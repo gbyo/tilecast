@@ -25,7 +25,10 @@ import {
   creatableProviders,
   dataFormatGuideFor,
 } from "@/content/dataSourceBindings";
-import { galleryHiddenProviders } from "@/content/dataSourceProviderMeta";
+import {
+  galleryHiddenProviders,
+  pluginManagedProviders,
+} from "@/content/dataSourceProviderMeta";
 import { useDataSourceLibrary } from "./dataSourceLibrary";
 import { SampleData, SelectedSource, SourceChooser } from "./DataSourceParts";
 import {
@@ -64,6 +67,13 @@ export function WidgetDataSourceField({
     definitions.data?.dataSources ?? [],
   );
   const selected = sources.find((source) => source.id === selectedId);
+  const definition = definitions.data?.dataSources.find(
+    (candidate) => candidate.id === selected?.provider,
+  );
+  // Every Widget on a plugin's data shows the same records.
+  const shared =
+    selected !== undefined &&
+    pluginManagedProviders(providerCatalog.data).includes(selected.provider);
   const missing = Boolean(selectedId) && library.isSuccess && !selected;
   const [connecting, setConnecting] = useState<
     DataSourceProvider | "choose" | null
@@ -100,6 +110,7 @@ export function WidgetDataSourceField({
       <SelectedSource
         labelId={`${id}-label`}
         selected={selected}
+        kind={definition?.source ? definition.name : undefined}
         missing={missing}
         loading={library.isLoading}
         compatibleCount={sources.length}
@@ -116,6 +127,9 @@ export function WidgetDataSourceField({
           <Plus aria-hidden="true" />
           {t("widgets.editor.data.connect")}
         </Button>
+      )}
+      {shared && (
+        <FieldDescription>{t("widgets.editor.data.shared")}</FieldDescription>
       )}
       {field.description && (
         <FieldDescription id={`${id}-description`}>

@@ -62,7 +62,7 @@
     "createDescription": "Name the canvas, pick its size, and choose a starting point.",
     "formName": "Name *",
     "formDescription": "Description",
-    "formDescriptionHint": "Optional context that makes the layout easier to find later.",
+    "formDescriptionHint": "Optional description.",
     "templateLegend": "Starting point",
     "templateBlank": "Blank canvas",
     "templateBlankHint": "Start with an empty layout.",

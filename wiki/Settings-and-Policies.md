@@ -131,4 +131,4 @@ Import requires validation, preview, confirmation, and revision checking.
 
 ## Revision conflicts
 
-Settings use optimistic concurrency. If another administrator saves changes first, Studio asks you to reload instead of silently overwriting the newer revision.
+Settings use optimistic concurrency. If another administrator saves changes first, Studio asks you to reload before saving again.

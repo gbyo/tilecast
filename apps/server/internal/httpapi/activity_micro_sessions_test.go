@@ -70,6 +70,33 @@ func TestZeroExpectedDurationIsNormalizedToUnknown(t *testing.T) {
 	}
 }
 
+func TestActivityObservationReleaseIsValidatedTogether(t *testing.T) {
+	for _, test := range []struct{ family, version, want string }{
+		{"edge", "v1.6.0", "1.6.0"}, {"android", "1.6.0-beta.2", "1.6.0-beta.2"},
+		{"unknown", "1.6.0", ""}, {"edge", "private-build", ""}, {"", "1.6.0", ""},
+	} {
+		event := playerActivityEventInput{ID: uuid.New(), Sequence: 1, EventType: "renderer.failure", OccurredAt: time.Now().UTC(), Metadata: map[string]any{
+			"observedPlayerFamily": test.family, "observedPlayerVersion": test.version, "stallReason": "renderer_unresponsive",
+		}}
+		if err := normalizePlayerActivity(&event, time.Now().UTC()); err != nil {
+			t.Fatal(err)
+		}
+		if test.want == "" {
+			if _, found := event.Metadata["observedPlayerFamily"]; found {
+				t.Fatalf("invalid metadata retained: %v", event.Metadata)
+			}
+			if _, found := event.Metadata["observedPlayerVersion"]; found {
+				t.Fatalf("invalid metadata retained: %v", event.Metadata)
+			}
+		} else if event.Metadata["observedPlayerFamily"] != test.family || event.Metadata["observedPlayerVersion"] != test.want {
+			t.Fatalf("unexpected metadata: %v", event.Metadata)
+		}
+		if event.Metadata["stallReason"] != "renderer_unresponsive" {
+			t.Fatal("failure metadata lost")
+		}
+	}
+}
+
 // One stuck item used to produce tens of thousands of "completed" plays that
 // lasted a millisecond. The raw events are evidence of the storm; the derived
 // Proof of Play rows are not evidence of anything a viewer saw.

@@ -140,7 +140,7 @@ declared kind, so the Server rejects a mismatch at composition.
 Every other adapter reads an adapter-specific configuration shape or
 runs executable code. A module that names one is rejected at
 composition. Executable Data Sources stay on
-`plugin.DataSourceProvider`. Plugin API v1 does not change.
+`plugin.DataSourceProvider`.
 
 The `fetch` input mirrors Go `FetchSpec`. It declares an absolute HTTPS
 URL template, `json` or `csv` format, an optional accept header, an

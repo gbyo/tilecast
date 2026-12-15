@@ -102,6 +102,7 @@ handler transaction is the only writer of that state.
 | `incident.recovered@1`    | Incident derivation, the connectivity sweep, Content Health, and the operator resolve and ignore actions | `incident:<id>`     |
 | `schedule.changed@1`      | `scheduling.Service`, Campaigns, sync group membership, and screen archive                               | `schedule:<id>`     |
 | `feed.stale@1`            | Content Health feed sweep                                                                                | `feed:<dataset id>` |
+| `instance.changed@1`      | Host instance create, update, and delete                                                                 | `instance:<id>`     |
 
 The payload of each core event is a Go type in
 `apps/server/internal/coreevents`. `TestCorePayloadsAreFrozen` compares each
@@ -224,6 +225,23 @@ a plugin without feeds is inactive.
 
 Payload: `datasetId`, `feed`, `instanceId`, `publishedAt`,
 `expectedRefreshSeconds`, and `staleSince`.
+
+### Instance changes
+
+`instance.changed@1` reports that the host created, changed, or deleted one
+instance of the receiving plugin. The host emits it in the transaction of
+the change. A rolled-back change emits nothing.
+
+`instance.changed@1` reaches only the plugin that owns the instance. A
+subscription of a plugin that declares no instance kinds is inactive.
+
+Use this event to start or stop durable work for one instance, for example
+to resolve an active alert when an operator disables its rule. Read the
+current instance with `instances.read@1`. A deleted instance is gone.
+
+Payload: `instanceId`, `kind`, `change` (`created`, `updated`, or
+`deleted`), `revision`, and `at`. `revision` is the stored revision after
+the change, and the last revision for a deletion.
 
 ## Publish an event
 
@@ -374,12 +392,13 @@ doubled to at most 15 minutes, and parking after 8 failed attempts.
 An install of a subscriber does not need the publisher. A subscription that
 cannot receive anything is inactive. The plugin status gives the reason:
 
-| Reason                    | Cause                                                               |
-| ------------------------- | ------------------------------------------------------------------- |
-| `publisher_unknown`       | This release does not include the publishing plugin on API 3.       |
-| `publisher_not_installed` | The publishing plugin is not installed.                             |
-| `event_not_declared`      | The publisher does not declare this name and version.               |
-| `no_own_feeds`            | `feed.stale@1` reaches only own feeds, and the plugin has no feeds. |
+| Reason                    | Cause                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `publisher_unknown`       | This release does not include the publishing plugin on API 3.                               |
+| `publisher_not_installed` | The publishing plugin is not installed.                                                     |
+| `event_not_declared`      | The publisher does not declare this name and version.                                       |
+| `no_own_feeds`            | `feed.stale@1` reaches only own feeds, and the plugin has no feeds.                         |
+| `no_own_instances`        | `instance.changed@1` reaches only own instances, and the plugin declares no instance kinds. |
 
 A subscription becomes active when its cause ends. The host does not deliver
 earlier occurrences.
@@ -425,6 +444,9 @@ The tables are in backups.
   clock: publication rules, subscriptions that follow the publisher, order,
   retry, rollback, removal, the core payloads, and the owner rule of
   `feed.stale@1`.
+- `TestV3InstanceChangesReachTheOwningPlugin` in
+  `apps/server/internal/plugins` tests `instance.changed@1` for a create, an
+  update, and a delete.
 - `apps/server/internal/takeovers/expiry_test.go` tests the expiry of a
   Takeover on several screens: a manifest request on one screen, the sweep
   first, a concurrent expiry that waits, and racing sweeps and manifest

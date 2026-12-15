@@ -36,7 +36,10 @@ import {
   localDayKey,
   TilecastWidgetElement,
   emptyState,
+  fieldRef,
+  optionalBoolean,
   type HourCycle,
+  cssProps,
 } from "@tilecast/widget-kit";
 
 export const AGENDA_STYLES = ["agenda", "now-next", "schedule-board"] as const;
@@ -86,19 +89,6 @@ export interface AgendaData {
   readonly total: number;
   /** Legacy now-and-next records with no usable time mapping retain source order. */
   readonly sourceOrderFallback: boolean;
-}
-
-const MAX_FIELD_LENGTH = 120;
-
-function fieldRef(value: unknown): string | null {
-  if (value === undefined || value === null) return "";
-  if (typeof value !== "string" || value.length > MAX_FIELD_LENGTH) return null;
-  return value;
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 /** Read one event instant from a date or datetime value. */
@@ -1051,11 +1041,10 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
                 (event) =>
                   html`<article
                     class="schedule-card"
-                    style=${
-                      this.config.cardBackground
-                        ? `background-color:${this.config.cardBackground}`
-                        : ""
-                    }
+                    style=${cssProps({
+                      "background-color":
+                        this.config.cardBackground || undefined,
+                    })}
                   >
                     <div class="schedule-card-title">
                       ${this.titleFor(event, data)}

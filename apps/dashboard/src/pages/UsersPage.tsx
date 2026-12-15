@@ -396,12 +396,14 @@ function RoleSelect({
   allowedRoles,
   value,
   onChange,
+  disabled = false,
 }: {
   id: string;
   roles: readonly Role[];
   allowedRoles: readonly Role[];
   value: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation("account");
   const labels = useRoleLabels(roles);
@@ -409,6 +411,7 @@ function RoleSelect({
   const custom = allowedRoles.filter((role) => !role.builtin);
   return (
     <Select
+      disabled={disabled}
       items={allowedRoles.map((role) => ({
         value: role.key,
         label: labels.name(role.key, role.name),
@@ -781,6 +784,7 @@ function UserEditorDialog({
 }) {
   const { t } = useTranslation(["account", "common"]);
   const labels = useRoleLabels(roles);
+  const isSelf = user.id === currentUser.id;
   const [tab, setTab] = useState<EditorTab>("account");
   const [name, setName] = useState(user.name);
   const [username, setUsername] = useState(user.username);
@@ -802,7 +806,7 @@ function UserEditorDialog({
           {
             name: name.trim(),
             username: username.trim(),
-            role,
+            role: isSelf ? user.role : role,
             active,
             ...(password ? { password } : {}),
           },
@@ -850,10 +854,10 @@ function UserEditorDialog({
       await onChanged();
     },
   });
-  const isSelf = user.id === currentUser.id;
   const { confirm, dialog: confirmDialog } = useConfirm();
   const savedRole = roles.find((entry) => entry.key === user.role);
-  const chosenRole = roles.find((entry) => entry.key === role);
+  const effectiveRole = isSelf ? user.role : role;
+  const chosenRole = roles.find((entry) => entry.key === effectiveRole);
   const profileTab = tab === "account" || tab === "role";
 
   return (
@@ -977,29 +981,36 @@ function UserEditorDialog({
                       : t("users.editDialog.mfaNotEnrolled")}
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
-                  disabled={!user.mfaEnrolled || resetSecurity.isPending}
-                  onClick={() => {
-                    void confirm({
-                      title: t("users.editDialog.resetConfirmTitle", {
-                        name: user.name,
-                      }),
-                      body: t("users.editDialog.resetConfirmBody"),
-                      action: t("users.editDialog.resetAction"),
-                      destructive: true,
-                    }).then((ok) => {
-                      if (ok) resetSecurity.mutate();
-                    });
-                  }}
-                >
-                  <ShieldOff size={15} aria-hidden="true" />{" "}
-                  {resetSecurity.isPending
-                    ? t("users.editDialog.resetting")
-                    : t("users.editDialog.resetAction")}
-                </Button>
+                {isSelf ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("myAccount.title")} /{" "}
+                    {t("myAccount.sections.security.title")}
+                  </p>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    disabled={!user.mfaEnrolled || resetSecurity.isPending}
+                    onClick={() => {
+                      void confirm({
+                        title: t("users.editDialog.resetConfirmTitle", {
+                          name: user.name,
+                        }),
+                        body: t("users.editDialog.resetConfirmBody"),
+                        action: t("users.editDialog.resetAction"),
+                        destructive: true,
+                      }).then((ok) => {
+                        if (ok) resetSecurity.mutate();
+                      });
+                    }}
+                  >
+                    <ShieldOff size={15} aria-hidden="true" />{" "}
+                    {resetSecurity.isPending
+                      ? t("users.editDialog.resetting")
+                      : t("users.editDialog.resetAction")}
+                  </Button>
+                )}
               </section>
             </TabsContent>
             <TabsContent value="role" keepMounted className="grid gap-4 pt-4">
@@ -1013,11 +1024,16 @@ function UserEditorDialog({
                 <RoleSelect
                   id="users-edit-role"
                   roles={roles}
-                  allowedRoles={allowedRoles}
-                  value={role}
+                  allowedRoles={
+                    isSelf && savedRole ? [savedRole] : allowedRoles
+                  }
+                  value={effectiveRole}
                   onChange={setRole}
+                  disabled={isSelf}
                 />
-                <FieldDescription>{labels.description(role)}</FieldDescription>
+                <FieldDescription>
+                  {labels.description(effectiveRole)}
+                </FieldDescription>
               </Field>
               <RoleCapabilitySummary
                 capabilities={chosenRole?.capabilities ?? []}

@@ -103,28 +103,7 @@ export async function check(repo: Repo): Promise<Problem[]> {
         );
       manifestTypes.set(type, id);
     }
-    if (manifest.apiVersion === 1 && manifest.runtime) {
-      if (manifest.runtime.entrypoint) {
-        requireFile(
-          plugin,
-          manifest.runtime.entrypoint,
-          "runtime.entrypoint",
-          add,
-        );
-      }
-      if (!manifest.capabilities.playerManifest) {
-        add("a runtime entry needs capabilities.playerManifest");
-      }
-      if (
-        manifest.runtime.surfaces.length > 0 &&
-        !manifest.runtime.entrypoint
-      ) {
-        add(
-          "a plugin that declares runtime.surfaces must render them in ./runtime/index.ts",
-        );
-      }
-    }
-    if (manifest.apiVersion >= 2) checkPlayerContribution(plugin, add);
+    checkPlayerContribution(plugin, add);
 
     if (manifest.api) {
       if (!manifest.server) add("api routes need a server entry point");
@@ -427,7 +406,6 @@ function requireFile(
  */
 function checkPlayerContribution(plugin: DiscoveredPlugin, add: Add) {
   const { manifest } = plugin;
-  if (manifest.apiVersion === 1) return;
   const player = manifest.player;
   if (player?.runtime) {
     requireFile(

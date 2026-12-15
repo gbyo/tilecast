@@ -182,7 +182,7 @@ The ones most often relevant here:
   (`scripts/release/stamp_version.py`) and commits nothing.
 - The update version code comes from one ordering shared with the server, the
   Windows Player and the Android build
-  (`edge_release::manifest::version_code`, `stage-release.py`,
+  (`player_release::version`, re-exported by `edge_release::manifest`, `stage-release.py`,
   `packages/player-contracts/fixtures/release-versions.json`). A Beta and its
   Stable have different codes. The helper that installs an update is the
   previous release's, so a screen on an older rule cannot install a release

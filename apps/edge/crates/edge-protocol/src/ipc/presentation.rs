@@ -161,10 +161,16 @@ pub struct StatusSurface {
 pub enum PhoneSetupDocument {
     /// Show `url`, the setup page address, as a QR code.
     Ready {
-        url: SafeText<512>,
+        url: SafeText<4096>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        code: Option<SafeText<8>>,
         /// The last address from a phone could not be used.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         rejected: bool,
+    },
+    Confirm {
+        url: SafeText<512>,
+        code: SafeText<8>,
     },
     /// The session reached its time limit; offer to resume it.
     Paused {},
@@ -312,48 +318,6 @@ impl PresentationDocument {
             Self::ExternalPresentation { .. } => "external-presentation",
         }
     }
-
-    /// Renderer features this presentation needs, in the vocabulary a
-    /// renderer advertises in `renderer.ready`. The daemon activates only
-    /// presentations whose requirements the connected renderer advertises;
-    /// otherwise the screen reports the presentation as incompatible instead
-    /// of silently dropping content (docs/tilecast-edge.md §10.4).
-    pub fn required_features(&self) -> Vec<&'static str> {
-        let mut features = vec!["status-surfaces-v1"];
-        if let Self::Playing { items, synchronized, requires, .. } = self {
-            let mut add = |feature: &'static str| {
-                if !features.contains(&feature) {
-                    features.push(feature);
-                }
-            };
-            for item in items {
-                match item.kind {
-                    ItemKind::Image => add("image"),
-                    ItemKind::Video => add("video"),
-                    ItemKind::Website => {
-                        add("website");
-                        add("remote-web-v1");
-                    }
-                    ItemKind::Widget => add("render-tree-v1"),
-                    ItemKind::Layout => add("layout-v1"),
-                    ItemKind::Youtube => {
-                        add("youtube");
-                        add("remote-web-v1");
-                    }
-                }
-            }
-            for feature in requires {
-                add(feature.as_str());
-            }
-            if *synchronized {
-                add("synchronized-playback-v1");
-            }
-            if items.iter().any(|item| item.viewport.is_some()) {
-                add("span-viewport-v1");
-            }
-        }
-        features
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -453,7 +417,6 @@ mod tests {
             "takeover": false, "generation": 3
         }))
         .expect("playing");
-        assert_eq!(playing.required_features(), vec!["status-surfaces-v1", "image"]);
         validate_content_references(&playing, &content()).expect("references valid");
         assert!(serde_json::from_value::<PresentationDocument>(json!({"state": "hologram"})).is_err());
         assert!(
@@ -472,7 +435,6 @@ mod tests {
         }))
         .expect("external presentation");
         assert_eq!(document.state_name(), "external-presentation");
-        assert_eq!(document.required_features(), vec!["status-surfaces-v1"]);
         let debug = format!("{document:?}");
         assert!(!debug.contains("0000") && !debug.contains(&source), "{debug}");
         for source in [

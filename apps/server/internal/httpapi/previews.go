@@ -21,9 +21,16 @@ func (s *server) previewRoutes(next http.Handler) http.Handler {
 	router := chi.NewRouter()
 	router.With(s.requireDevice).Get("/api/v1/player/preview-session", s.playerPreviewSession)
 	router.With(s.requireDevice).Post("/api/v1/player/preview", s.uploadPlayerPreview)
-	router.With(s.requireSession, s.requireCapability(auth.CapScreenRead), s.requireCSRF).Post("/api/v1/screens/{id}/preview-session", s.renewScreenPreview)
-	router.With(s.requireSession, s.requireCapability(auth.CapScreenRead)).Get("/api/v1/screens/{id}/preview", s.getScreenPreview)
-	router.With(s.requireSession, s.requireCapability(auth.CapScreenRead)).Get("/api/v1/screens/{id}/preview/image", s.getScreenPreviewImage)
+	// The Studio routes sit in front of the main router, so they apply the
+	// dashboard group's gates here and register through the guarded router,
+	// which applies each route's object rule.
+	router.Group(func(r chi.Router) {
+		dashboard := guardedRouter{Router: r, s: s}
+		dashboard.Use(s.requireSession, s.requireEnrollment, s.withAuditContext)
+		dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireCSRF).Post("/api/v1/screens/{id}/preview-session", s.renewScreenPreview)
+		dashboard.With(s.requireCapability(auth.CapScreenRead)).Get("/api/v1/screens/{id}/preview", s.getScreenPreview)
+		dashboard.With(s.requireCapability(auth.CapScreenRead)).Get("/api/v1/screens/{id}/preview/image", s.getScreenPreviewImage)
+	})
 	router.NotFound(next.ServeHTTP)
 	router.MethodNotAllowed(next.ServeHTTP)
 	return router

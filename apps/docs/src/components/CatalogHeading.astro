@@ -1,0 +1,19 @@
+---
+/** The top of a directory. */
+interface Props {
+  title: string;
+  links: { label: string; href: string }[];
+}
+
+const { title, links } = Astro.props;
+---
+
+<header class="mb-6 grid gap-3">
+  <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+  <p class="max-w-prose text-base text-muted-foreground"><slot /></p>
+  <ul class="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+    {links.map(({ label, href }) => (
+      <li><a class="font-medium underline underline-offset-4" href={href}>{label}</a></li>
+    ))}
+  </ul>
+</header>

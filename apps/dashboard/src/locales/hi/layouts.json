@@ -62,7 +62,7 @@
     "createDescription": "कैनवास को नाम दें, उसका आकार चुनें और एक प्रारंभिक बिंदु चुनें।",
     "formName": "नाम*",
     "formDescription": "विवरण",
-    "formDescriptionHint": "वैकल्पिक संदर्भ जो लेआउट को बाद में ढूंढना आसान बनाता है।",
+    "formDescriptionHint": "वैकल्पिक विवरण।",
     "templateLegend": "प्रस्थान बिंदू",
     "templateBlank": "खाली कैनवास",
     "templateBlankHint": "एक खाली लेआउट से प्रारंभ करें.",

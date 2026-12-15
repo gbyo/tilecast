@@ -193,7 +193,8 @@ sealed interface CorePairingState {
 /** Phone setup on the setup screens (docs/phone-setup.md). */
 sealed interface CorePhoneSetup {
     /** Show [url] as a QR code. [rejected]: the last address from a phone could not be used. */
-    data class Ready(val url: String, val rejected: Boolean) : CorePhoneSetup
+    data class Ready(val url: String, val rejected: Boolean, val code: String? = null) : CorePhoneSetup
+    data class Confirm(val url: String, val code: String) : CorePhoneSetup
     data object Paused : CorePhoneSetup
     data object Unavailable : CorePhoneSetup
 
@@ -201,8 +202,12 @@ sealed interface CorePhoneSetup {
         fun parse(element: kotlinx.serialization.json.JsonElement?): CorePhoneSetup? {
             val root = element as? JsonObject ?: return null
             return when (root.stringOrNull("state")) {
-                "ready" -> root.stringOrNull("url")?.takeIf { it.length <= 512 }?.let { url ->
-                    Ready(url, (root["rejected"] as? JsonPrimitive)?.booleanOrNull == true)
+                "ready" -> root.stringOrNull("url")?.takeIf { it.length <= 4096 }?.let { url ->
+                    Ready(url, (root["rejected"] as? JsonPrimitive)?.booleanOrNull == true,
+                        root.stringOrNull("code")?.takeIf { it.matches(Regex("[0-9A-HJKMNP-TV-Z]{8}")) })
+                }
+                "confirm" -> root.stringOrNull("url")?.takeIf { it.length <= 512 }?.let { url ->
+                    root.stringOrNull("code")?.takeIf { it.matches(Regex("[0-9A-HJKMNP-TV-Z]{8}")) }?.let { Confirm(url, it) }
                 }
                 "paused" -> Paused
                 "unavailable" -> Unavailable
@@ -476,6 +481,7 @@ interface CoreBridge {
     fun resetPairing(handle: Long): Int
     fun resetServer(handle: Long): Int
     fun resumePhoneSetup(handle: Long): Int = 1
+    fun respondPhoneSetup(handle: Long, code: String, decision: String): Int = 1
     fun syncConfig(handle: Long): String?
     fun syncManifest(handle: Long): String?
     fun importLegacy(handle: Long): String?
@@ -487,6 +493,23 @@ interface CoreBridge {
     fun fetchIdentity(handle: Long, url: String): String?
     fun backgroundLiveness(handle: Long): String?
     fun close(handle: Long): Int
+
+    // Watch Live H.264. JVM test fakes keep the MJPEG-only defaults.
+    fun liveEncoderPlan(handle: Long): String? = null
+    fun liveEncoderProbed(handle: Long, json: String): Int = -1
+    fun liveAccessUnit(
+        handle: Long,
+        encoderId: Long,
+        data: ByteArray,
+        parameterSets: ByteArray?,
+        timestampMicros: Long,
+        keyframe: Boolean,
+        width: Int,
+        height: Int,
+    ): Int = 2
+    fun liveEncoderSample(handle: Long, encoderId: Long, captureMicros: Long, encodeMicros: Long, missedDeadline: Boolean) = Unit
+    fun liveEncoderFailed(handle: Long, encoderId: Long, reason: String) = Unit
+    fun fitEncoderDimensions(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Long = 0L
 }
 
 internal class JniCoreBridge : CoreBridge {
@@ -500,6 +523,8 @@ internal class JniCoreBridge : CoreBridge {
     override fun resetPairing(handle: Long): Int = PlayerCoreNative.nativeResetPairing(handle)
     override fun resetServer(handle: Long): Int = PlayerCoreNative.nativeResetServer(handle)
     override fun resumePhoneSetup(handle: Long): Int = PlayerCoreNative.nativeResumePhoneSetup(handle)
+    override fun respondPhoneSetup(handle: Long, code: String, decision: String): Int =
+        PlayerCoreNative.nativeRespondPhoneSetup(handle, code, decision)
     override fun syncConfig(handle: Long): String? = PlayerCoreNative.nativeSyncConfig(handle)
     override fun syncManifest(handle: Long): String? = PlayerCoreNative.nativeSyncManifest(handle)
     override fun importLegacy(handle: Long): String? = PlayerCoreNative.nativeImportLegacy(handle)
@@ -515,6 +540,24 @@ internal class JniCoreBridge : CoreBridge {
     override fun fetchIdentity(handle: Long, url: String): String? = PlayerCoreNative.nativeFetchIdentity(handle, url)
     override fun backgroundLiveness(handle: Long): String? = PlayerCoreNative.nativeBackgroundLiveness(handle)
     override fun close(handle: Long): Int = PlayerCoreNative.nativeClose(handle)
+    override fun liveEncoderPlan(handle: Long): String? = PlayerCoreNative.nativeLiveEncoderPlan(handle)
+    override fun liveEncoderProbed(handle: Long, json: String): Int = PlayerCoreNative.nativeLiveEncoderProbed(handle, json)
+    override fun liveAccessUnit(
+        handle: Long,
+        encoderId: Long,
+        data: ByteArray,
+        parameterSets: ByteArray?,
+        timestampMicros: Long,
+        keyframe: Boolean,
+        width: Int,
+        height: Int,
+    ): Int = PlayerCoreNative.nativeLiveAccessUnit(handle, encoderId, data, parameterSets, timestampMicros, keyframe, width, height)
+    override fun liveEncoderSample(handle: Long, encoderId: Long, captureMicros: Long, encodeMicros: Long, missedDeadline: Boolean) =
+        PlayerCoreNative.nativeLiveEncoderSample(handle, encoderId, captureMicros, encodeMicros, missedDeadline, 0)
+    override fun liveEncoderFailed(handle: Long, encoderId: Long, reason: String) =
+        PlayerCoreNative.nativeLiveEncoderFailed(handle, encoderId, reason)
+    override fun fitEncoderDimensions(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Long =
+        PlayerCoreNative.nativeFitEncoderDimensions(width, height, maxWidth, maxHeight)
     fun initTls(context: Context): Int = PlayerCoreNative.nativeInitTls(context)
 }
 
@@ -546,7 +589,9 @@ class PlayerCoreHost private constructor(
     val updateManager: PlayerUpdateManager?,
 ) {
     private val mutex = Mutex()
-    private var handle: Long = 0L
+    // Written under [mutex]; read without it only by the Watch Live encoder
+    // fast path, whose native calls refuse a handle that is no longer live.
+    @Volatile private var handle: Long = 0L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val handler: CoreBridgeHandler = handlerFactory.create { json ->
         val parsed = CorePairingState.parse(json)
@@ -737,6 +782,55 @@ class PlayerCoreHost private constructor(
             }
         }
 
+    /** Core's H.264 probe plan for this Player, or null before the host is ready. */
+    suspend fun liveEncoderPlan(): String? =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                if (_state.value !is CoreHostState.Ready) return@withLock null
+                runCatching { bridge.liveEncoderPlan(handle) }.getOrNull()
+            }
+        }
+
+    /** Hands the probe output to Core, which decides the H.264 profiles. */
+    suspend fun recordLiveEncoderProbe(json: String): Int =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                if (_state.value !is CoreHostState.Ready) return@withLock -1
+                runCatching { bridge.liveEncoderProbed(handle, json) }.getOrDefault(-1)
+            }
+        }
+
+    /**
+     * Where the Watch Live encoder thread sends its output. These calls run at
+     * the stream's frame rate, so they skip [mutex]; native refuses them once
+     * the host is closed, and Core refuses units for an encoder it dropped.
+     */
+    internal val liveEncoderOutput: org.tilecast.player.live.LiveEncoderOutput =
+        object : org.tilecast.player.live.LiveEncoderOutput {
+            override fun accessUnit(
+                encoderId: Long,
+                data: ByteArray,
+                parameterSets: ByteArray?,
+                timestampMicros: Long,
+                keyframe: Boolean,
+                width: Int,
+                height: Int,
+            ): Int = runCatching {
+                bridge.liveAccessUnit(handle, encoderId, data, parameterSets, timestampMicros, keyframe, width, height)
+            }.getOrDefault(org.tilecast.player.live.UnitCode.STOP)
+
+            override fun sample(encoderId: Long, captureMicros: Long, encodeMicros: Long, missedDeadline: Boolean) {
+                runCatching { bridge.liveEncoderSample(handle, encoderId, captureMicros, encodeMicros, missedDeadline) }
+            }
+
+            override fun failed(encoderId: Long, reason: String) {
+                runCatching { bridge.liveEncoderFailed(handle, encoderId, reason) }
+            }
+
+            override fun fit(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Long =
+                runCatching { bridge.fitEncoderDimensions(width, height, maxWidth, maxHeight) }.getOrDefault(0L)
+        }
+
     /** Sends one renderer report: connection, readiness, evidence, errors, captures. */
     suspend fun rendererReport(json: String): Int =
         withContext(Dispatchers.IO) {
@@ -787,6 +881,14 @@ class PlayerCoreHost private constructor(
             mutex.withLock {
                 if (_state.value !is CoreHostState.Ready) return@withLock false
                 runCatching { bridge.resumePhoneSetup(handle) }.getOrDefault(1) == 0
+            }
+        }
+
+    suspend fun respondPhoneSetup(code: String, accept: Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                if (_state.value !is CoreHostState.Ready) return@withLock false
+                runCatching { bridge.respondPhoneSetup(handle, code, if (accept) "accept" else "reject") }.getOrDefault(1) == 0
             }
         }
 

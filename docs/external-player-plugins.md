@@ -12,7 +12,7 @@ The response policy follows the frame kind. The native message listener
 accepts only the main Runtime document. Native capability reporting remains
 a separate qualification gate.
 
-External Plugin API 2 is separate from bundled Plugin API 1.
+External Plugin API 2 is separate from the bundled plugin APIs.
 An external package contributes a local `tilecast.plugin.json` descriptor.
 The Server gives the contribution a qualified identity.
 The descriptor must declare `playerManifest: true`.
@@ -207,7 +207,7 @@ other. The Server checks `plugin.external-runtime` only.
 | Edge (WPE) | Implemented              | Yes                                 | Enabled. Software and WPE qualification passed. See below.          |
 | Windows    | Implemented              | No                                  | Gated until real WebView2 qualification passes.                     |
 | Android    | Implemented              | No                                  | Gated until real WebView qualification on a physical device passes. |
-| Browser    | Not implemented          | No                                  | No external Plugin surface.                                         |
+| Browser    | Implemented              | Yes, under a service worker         | Experimental. Chromium corpus run passed. See below.                |
 
 A gated host fails closed. It does not set `externalPluginFrames` in its Runtime
 host capabilities. Its heartbeat does not include `plugin.external-runtime`.
@@ -270,6 +270,81 @@ a renderer built without the opt-out.
 Physical display hardware and DRM output are a separate qualification. It is a
 manual canary on one Edge screen after the coordinated release exists. Windows
 and Android need their own qualification before they report the capability.
+
+### Browser enablement
+
+The Browser host sets `externalPluginFrames` while a service worker controls
+the page, the same condition as for Widget frames. The heartbeat reports the
+Runtime support, so it includes `plugin.external-runtime@1` only then. See
+[Browser Player](browser-player.md#external-plugin-surfaces) for preparation,
+grants, and the plugin-only refresh.
+
+`apps/player-web/e2e/frames/security.spec.ts` runs the shared Plugin surface
+from the shared security corpus in Chromium. It uses the production service
+worker, the production surface host, and the production shell policy. It
+checks these results:
+
+- The worker serves the verified frame from its Plugin grant with the Plugin
+  response policy, and the surface claims its slot only after the probe
+  found no escape.
+- No request reaches the canary.
+- A state change reaches the same frame document.
+- A second surface that navigates itself is retired. The first surface keeps
+  its slot and the page stays on the Player.
+- The same bytes with a weakened meta policy and header leak to the canary.
+
+Unit tests cover the grant kinds, the Plugin response policy, the plugin-only
+refresh, the removal of a surface, and the refusal of a refresh when the
+active activation changed. The Browser Player is experimental. The `Browser
+Player` CI lane runs the adapter in Playwright Chromium, Google Chrome stable,
+and Microsoft Edge stable on Linux, and writes one evidence file for each. Google
+Chrome 158 on macOS also passed locally. The Browser Player continuity test
+installs a bundled overlay through the Server, changes its message, and
+removes it while a video plays. It checks the video element, playback time,
+media grant, and activation across each revision and a clock change.
+An installed external package still needs this playback check with
+an ordinary playlist and a synchronized group playlist.
+
+### Windows and Android qualification
+
+The Developer Readiness work (2026-12-05) did not qualify Windows or Android.
+Both hosts stay gated. The work ran on macOS only. It had no Windows WebView2
+host and no physical Android device, and an emulator does not satisfy the
+Android requirement. A package that needs Windows or Android must not use an
+external Plugin surface. A managed presentation with a built-in Widget plays on
+these Players, because it uses no external frame. The external Widget frame
+(`widget.external-runtime@2`) has its own security gate on these hosts. See
+[Widget sandbox threat model](widget-sandbox-threat-model.md).
+
+To qualify a host, run these checks on that host with the production Runtime
+and a real package. Record the evidence in this section.
+
+1. The host verifies, pins, and shows the Server frame that it fetched with the
+   device credential.
+2. The frame cannot reach the parent DOM, the native bridge, or the network. A
+   network canary receives no request.
+3. A state change reaches the same frame without a new fetch of the frame.
+4. The host refuses a corrupt replacement and keeps the last verified surface.
+5. Removal clears only the plugin surface.
+6. A surface that tries to navigate or reload itself fails closed. The Runtime,
+   the presentation, and the video stay in place.
+7. Through checks 3 to 6, the presentation generation and the activation count
+   do not change, and a video item does not restart. Run the checks with an
+   ordinary playlist and with a synchronized group playlist.
+8. The plugin frame grant differs from every presentation media grant.
+
+Windows runs the checks in WebView2 on Windows 10 and Windows 11. Android runs
+the checks on one physical Android TV or Google TV device and one Fire TV
+device, with the WebView version that each device ships.
+
+Enable a host in one change, after its checks pass:
+
+- Set `externalPluginFrames: true` in the host capabilities of that host.
+- Report `plugin.external-runtime` at `EXTERNAL_PLUGIN_RUNTIME_VERSION` in its
+  heartbeat.
+- Remove the host from the gated list in
+  `packages/player-runtime/src/host/external-support.test.ts`.
+- Update the support matrix above.
 
 ## Relation to Plugin API v2
 

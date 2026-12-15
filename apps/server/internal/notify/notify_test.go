@@ -194,13 +194,13 @@ func TestComposeEmailSingleCondition(t *testing.T) {
 		category: CategoryIncident, severity: "error",
 		subject: "Screen stopped reporting - Cafeteria",
 		body:    "The Player stopped reporting.",
-		payload: []byte(`{"studioPath":"/activity/incidents"}`),
+		payload: []byte(`{"studioPath":"/activity?tab=incidents"}`),
 	}}, "https://signage.example.org")
 
 	if subject != "Screen stopped reporting - Cafeteria" {
 		t.Errorf("subject = %q", subject)
 	}
-	if !strings.Contains(body, "https://signage.example.org/activity/incidents") {
+	if !strings.Contains(body, "https://signage.example.org/activity?tab=incidents") {
 		t.Errorf("body has no Studio link:\n%s", body)
 	}
 	if !strings.Contains(body, "My preferences") {
@@ -278,6 +278,20 @@ func TestCategoryPreferenceKeyIsClosed(t *testing.T) {
 	}
 	if categoryPreferenceKey(CategoryContentHealth) != "preference.notifications.content_health" {
 		t.Error("content health maps to the wrong preference key")
+	}
+}
+
+func TestIncidentEventLinksToStudioIncidentsTab(t *testing.T) {
+	// Studio serves incidents at /activity with the tab in the query. Any
+	// other path falls through to the catch-all and opens the home page.
+	for _, kind := range []string{"opened", "recovered"} {
+		event := incidentTransition{kind: kind, incidentTyp: "connectivity", severity: "error", at: time.Now()}.event()
+		if event.URL != "/activity?tab=incidents" {
+			t.Errorf("%s: URL = %q, want /activity?tab=incidents", kind, event.URL)
+		}
+		if path := event.Payload["studioPath"]; path != "/activity?tab=incidents" {
+			t.Errorf("%s: studioPath = %v, want /activity?tab=incidents", kind, path)
+		}
 	}
 }
 

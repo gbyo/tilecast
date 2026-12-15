@@ -49,6 +49,7 @@ const SAMPLE_FIELD_LIMIT = 6;
 export function SelectedSource({
   labelId,
   selected,
+  kind,
   missing,
   loading,
   compatibleCount,
@@ -56,6 +57,8 @@ export function SelectedSource({
 }: {
   labelId: string;
   selected: DataSource | undefined;
+  /** The source's kind, when its catalog entry names it. */
+  kind?: string;
   missing: boolean;
   loading: boolean;
   compatibleCount: number;
@@ -70,7 +73,7 @@ export function SelectedSource({
         </ItemMedia>
         <ItemContent className="min-w-0">
           <ItemTitle className="truncate">{selected.name}</ItemTitle>
-          <ItemDescription>{sourceSummary(selected, t)}</ItemDescription>
+          <ItemDescription>{sourceSummary(selected, t, kind)}</ItemDescription>
         </ItemContent>
         {chooser && <ItemActions>{chooser}</ItemActions>}
       </Item>
@@ -107,9 +110,10 @@ export function SelectedSource({
 function sourceSummary(
   source: DataSource,
   t: ReturnType<typeof useTranslation<["content", "common"]>>["t"],
+  kind?: string,
 ) {
   return [
-    providerLabel(source.provider, t),
+    kind ?? providerLabel(source.provider, t),
     statusLabel(source.status, t),
     recordCountLabel(source.cachedRecordCount, t),
   ]

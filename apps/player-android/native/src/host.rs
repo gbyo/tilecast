@@ -146,6 +146,7 @@ pub struct AndroidHost {
     renderer_broker: Arc<player_core::CaptureBroker>,
     renderer_snapshot: Arc<Mutex<RendererSnapshot>>,
     resume: Arc<Mutex<crate::resume::ResumeState>>,
+    live_encoders: Arc<crate::live_stream::LiveEncoders>,
 }
 
 impl std::fmt::Debug for AndroidHost {
@@ -208,6 +209,7 @@ impl AndroidHost {
             clock.now(),
         )));
         let renderer_broker = Arc::new(player_core::CaptureBroker::default());
+        let live_encoders = Arc::new(crate::live_stream::LiveEncoders::default());
         let drivers = Drivers::new(
             pairing,
             Arc::clone(&meta),
@@ -227,6 +229,7 @@ impl AndroidHost {
                 renderer_snapshot: renderer_snapshot.clone(),
                 signals: signals.clone(),
                 resume: resume.clone(),
+                live_encoders: live_encoders.clone(),
             },
         );
         // The engine reports through the same Activity channel the
@@ -250,7 +253,14 @@ impl AndroidHost {
             renderer_broker,
             renderer_snapshot,
             resume,
+            live_encoders,
         })
+    }
+
+    /// The Watch Live H.264 encoders: the probe verdict and the running
+    /// encoder that Kotlin's output goes to.
+    pub fn live_encoders(&self) -> &crate::live_stream::LiveEncoders {
+        &self.live_encoders
     }
 
     /// The coarse status snapshot shared with Kotlin (bridge contract v1).
@@ -577,6 +587,10 @@ impl AndroidHost {
         self.drivers.pairing().resume_phone_setup();
     }
 
+    pub fn respond_phone_setup(&self, code: &str, accept: bool) -> bool {
+        self.drivers.pairing().respond_phone_setup(code, accept)
+    }
+
     /// Resets pairing: suppresses auto-begin, drops the saved session, and
     /// reports reset to the Kotlin surface.
     pub fn reset_pairing(&self) {
@@ -747,6 +761,10 @@ impl AndroidHost {
             let now = engine.clock().now();
             let applied = match kind {
                 "connected" => engine.renderer_connected(generation, now),
+                "process-failed" => match report.get("code").and_then(serde_json::Value::as_str) {
+                    Some(code) => engine.renderer_process_failed(generation, code),
+                    None => return MALFORMED,
+                },
                 "disconnected" => {
                     engine.renderer_disconnected(generation);
                     true

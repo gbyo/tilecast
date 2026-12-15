@@ -40,7 +40,6 @@ pub mod presentation_capabilities;
 pub mod preview;
 pub mod projection;
 pub mod ranges;
-pub mod release_version;
 pub mod remote_web;
 pub mod renderer_adapter;
 pub mod runtime_files;
@@ -51,3 +50,6 @@ pub mod telemetry;
 pub mod testing;
 pub mod ui;
 pub mod widget_capabilities;
+
+// Preserve the host API for the platform update adapters.
+pub use player_release::version as release_version;

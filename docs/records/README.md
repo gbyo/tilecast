@@ -8,14 +8,14 @@ Read the owning contract first. A record proves only the commit, environment,
 hardware, or scenario that it names. It does not qualify a later release or a
 different device automatically.
 
-Current contracts stay in the root `docs/` directory until their domain is
-reorganized deliberately. Abandoned implementation plans do not belong here;
-Git history is sufficient for plans that no current contract or source comment
-needs.
+Keep current contracts in `docs/`. Keep superseded plans in Git history unless
+a current contract or source comment references them.
 
 ## Records
 
 - [Native Player Core readiness](player-core-readiness.md)
+- [Native projection ownership map](native-projection-ownership.md)
+- [iOS adaptive presentations qualification](ios-adaptive-presentations.md)
 - [External Widget sandbox spike](widget-sandbox-spike.md)
 - [Tilecast Edge records](edge/)
 

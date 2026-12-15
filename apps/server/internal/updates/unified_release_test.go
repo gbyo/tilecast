@@ -155,6 +155,8 @@ func TestAndroidManifestFollowsTheUnifiedOrdering(t *testing.T) {
 		{"a Beta name cannot ship as Stable", "0.26.0-beta.1", 2600001, "stable", true},
 		{"a Stable name cannot ship as Beta", "0.26.0", 2600099, "beta", true},
 		{"unknown prerelease label", "0.26.0-rc.1", 2600001, "beta", true},
+		{"a padded name cannot skip the unified rule", "0.026.0", 999999999, "stable", true},
+		{"a padded legacy name is refused too", "0.025.0", 47, "stable", true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			f.reset()

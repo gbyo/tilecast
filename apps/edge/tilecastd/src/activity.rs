@@ -149,6 +149,8 @@ pub async fn run(context: Arc<DaemonContext>, signals: mpsc::Receiver<Signal>) {
     core.run_activity(player_core::ActivityServices {
         clocks: &clocks,
         timezone: &timezone,
+        player_family: edge_release::envelope::PLAYER_FAMILY,
+        player_version: crate::daemon::VERSION,
         handle: &context.activity,
         signals,
         server: context.command_server.subscribe(),

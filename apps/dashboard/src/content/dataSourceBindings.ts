@@ -86,7 +86,7 @@ export function dataSourceKeysIn(
 
 // acceptsDefinition applies a `data_source` control's declared acceptance rules to a provider
 // definition: the dataset kind it renders and any output fields it requires.
-function acceptsDefinition(
+export function acceptsDefinition(
   field: ContentDefinitionField,
   definition: DataSourceDefinition,
 ) {
@@ -164,7 +164,7 @@ type WidgetsT = TFunction<["content", "common"], undefined>;
 // An explicit dataSourceKey wins; otherwise the level with exactly one Data
 // Source control is unambiguous, mirroring resolveDataSourceKey. A keyless
 // nested field with no local source falls back to the root single source.
-function collectSelectableFields(
+export function collectSelectableFields(
   fields: readonly ContentDefinitionField[],
   sourceKey: string,
   rootFields: readonly ContentDefinitionField[] = fields,

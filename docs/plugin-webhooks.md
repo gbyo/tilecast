@@ -112,12 +112,13 @@ request for an unknown plugin or webhook gets `404` and uses none of the quota.
 By default the address is the address of the direct connection. Behind a
 reverse proxy that is the proxy, so every sender shares one quota. Set
 `TILECAST_TRUSTED_PROXIES` to a comma-separated list of proxy addresses or
-CIDR ranges, for example `10.0.0.0/8`. For a connection from one of those
+CIDR ranges restricted exclusively to controlled reverse proxies, for example `192.168.1.5`. Never trust a shared Docker subnet. For a bundled Cloudflare Tunnel use `TILECAST_TRUSTED_PROXY_SERVICE=cloudflared`, which follows the current connector address. For a connection from one of those
 proxies, the host counts the request under the nearest `X-Forwarded-For`
 address that is not itself a trusted proxy. A connection from any other peer
 is counted under its own address, and the host ignores a malformed header.
-The list is for these limits only. A range that trusts every address is
-refused when the Server starts.
+The same address is used for the sign-in, pairing and code limits, audit
+entries, and pairing requests (see [deployment.md](deployment.md)). A range
+that trusts every address is refused when the Server starts.
 
 ## Authentication
 
@@ -386,8 +387,7 @@ For example, Microsoft Graph sends `validationToken` and needs the answer
 within 10 seconds. A value that is empty or longer than 512 bytes receives
 `400`.
 
-A handshake never chooses a status, a header, or a body shape. A webhook is
-not a general anonymous HTTP endpoint.
+A handshake never chooses a status, a header, or a body shape. Anonymous webhook requests are limited to the declared operations.
 
 ## Delivery
 

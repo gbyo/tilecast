@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 )
@@ -37,7 +38,7 @@ func (approvalAlwaysRequired) Organization(context.Context) (settings.Document, 
 func TestApprovalGateIsAtomicWithTheAssignment(t *testing.T) {
 	f := setupCapabilityFixture(t)
 	review := approvals.NewService(f.pool, approvalAlwaysRequired{})
-	f.service.SetApprovalGate(review.GateTx)
+	f.service.SetApprovalGate(review)
 
 	playlist, err := f.service.Create(f.ctx, f.user, "Morning Announcements", "", "static")
 	if err != nil {
@@ -93,7 +94,7 @@ func TestApprovalGateIsAtomicWithTheAssignment(t *testing.T) {
 func TestSyncGroupAssignmentPassesTheApprovalGate(t *testing.T) {
 	f := setupCapabilityFixture(t)
 	review := approvals.NewService(f.pool, approvalAlwaysRequired{})
-	f.service.SetApprovalGate(review.GateTx)
+	f.service.SetApprovalGate(review)
 
 	playlist, err := f.service.Create(f.ctx, f.user, "Gym Board", "", "static")
 	if err != nil {
@@ -117,4 +118,8 @@ func TestSyncGroupAssignmentPassesTheApprovalGate(t *testing.T) {
 	if err := f.service.AssignGroup(f.ctx, group, playlist.ID, f.user); err != nil {
 		t.Fatalf("assigning approved content to a sync group: %v", err)
 	}
+}
+
+func (s approvalAlwaysRequired) OrganizationInTx(ctx context.Context, _ pgx.Tx) (settings.Document, error) {
+	return s.Organization(ctx)
 }

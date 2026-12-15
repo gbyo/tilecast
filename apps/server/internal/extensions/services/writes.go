@@ -16,6 +16,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/displaycontrol"
+	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/playercaps"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers"
 	plugin "github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
@@ -109,15 +110,23 @@ func (d *Dispatcher) managedEnsure(ctx context.Context, call Call) (any, *Denial
 		return nil, nil, unavailable(err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	existing, err := d.ownedManaged(ctx, tx, call.PackageID)
+	existing, adopted, err := d.ownedManaged(ctx, tx, call.PackageID)
 	if err != nil {
 		return nil, nil, unavailable(err)
 	}
+	if adopted {
+		return nil, nil, managedAdopted()
+	}
+	provider := strings.TrimSpace(input.DataSourceProvider)
+	cachedPayload, err := d.managedPayload(provider, input.DataSourceConfiguration, input.CachedPayload)
+	if err != nil {
+		return nil, nil, invalidInput("%v", err)
+	}
 	managed, err := d.deps.Shared.ManagedPresentations.EnsureInTx(ctx, tx, existing, plugin.ManagedPresentationRequest{
 		Name: name, Description: description,
-		DataSourceProvider:      strings.TrimSpace(input.DataSourceProvider),
+		DataSourceProvider:      provider,
 		DataSourceConfiguration: input.DataSourceConfiguration,
-		CachedPayload:           input.CachedPayload, CacheCategory: input.CacheCategory, CacheExpiresAt: expires,
+		CachedPayload:           cachedPayload, CacheCategory: input.CacheCategory, CacheExpiresAt: expires,
 		WidgetProvider: strings.TrimSpace(input.WidgetProvider),
 		// The host binds the widget to the managed data source it just
 		// created: the guest names every other field, never the link.
@@ -181,18 +190,36 @@ func (d *Dispatcher) managedUpdateData(ctx context.Context, call Call) (any, *De
 		return nil, nil, unavailable(err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	owned, err := d.ownedManaged(ctx, tx, call.PackageID)
+	owned, adopted, err := d.ownedManaged(ctx, tx, call.PackageID)
 	if err != nil {
 		return nil, nil, unavailable(err)
+	}
+	if adopted {
+		return nil, nil, managedAdopted()
 	}
 	if owned == (plugin.ManagedPresentation{}) {
 		return nil, nil, conflict("no managed presentation exists; call ensure first")
 	}
-	updated, err := d.deps.Shared.ManagedPresentations.UpdateDataInTx(ctx, tx, owned.DataSourceID, input.Configuration, input.CachedPayload, input.CacheCategory, expires)
+	var provider string
+	if err := tx.QueryRow(ctx, `SELECT provider FROM data_sources WHERE id=$1`, owned.DataSourceID).Scan(&provider); err != nil {
+		return nil, nil, unavailable(err)
+	}
+	cachedPayload, err := d.managedPayload(provider, input.Configuration, input.CachedPayload)
+	if err != nil {
+		return nil, nil, invalidInput("%v", err)
+	}
+	updated, err := d.deps.Shared.ManagedPresentations.UpdateDataInTx(ctx, tx, owned.DataSourceID, input.Configuration, cachedPayload, input.CacheCategory, expires)
 	if err != nil {
 		return nil, nil, unavailable(err)
 	}
+	var changes []manifestchanges.Change
 	if updated {
+		// Changed rows reach assigned screens only with a new manifest.
+		if d.deps.Playlists != nil {
+			if changes, err = d.deps.Playlists.DataSourceChangedInTx(ctx, tx, owned.DataSourceID, "package.managed_presentation.data_updated"); err != nil {
+				return nil, nil, unavailable(err)
+			}
+		}
 		if err := d.deps.Shared.Audit.RecordInTx(auditContext(ctx, call), tx, plugin.AuditEvent{
 			Action: "package.managed_presentation.data_updated", ResourceType: "data_source",
 			ResourceID: owned.DataSourceID.String(),
@@ -204,7 +231,28 @@ func (d *Dispatcher) managedUpdateData(ctx context.Context, call Call) (any, *De
 	if err := tx.Commit(ctx); err != nil {
 		return nil, nil, unavailable(err)
 	}
+	if d.deps.Playlists != nil {
+		d.deps.Playlists.NotifyManifestChanges(changes)
+	}
 	return map[string]any{"updated": updated}, nil, nil
+}
+
+// managedPayload returns the Player-facing cache for a managed Data Source
+// write. A manual Data Source takes the Server projection of its
+// configuration, because the Player reads typed datasets and not the
+// configuration; any other provider keeps the payload the package wrote.
+func (d *Dispatcher) managedPayload(provider, configuration, written string) (string, error) {
+	if d.deps.Media == nil {
+		return written, nil
+	}
+	payload, ok, err := d.deps.Media.ManagedManualPayload(provider, json.RawMessage(configuration))
+	if err != nil {
+		return "", errors.New("the configuration does not match the data source")
+	}
+	if !ok {
+		return written, nil
+	}
+	return payload, nil
 }
 
 func (d *Dispatcher) managedGet(ctx context.Context, call Call) (any, *Denial, *CallError) {
@@ -223,15 +271,21 @@ func (d *Dispatcher) managedGet(ctx context.Context, call Call) (any, *Denial, *
 	return map[string]any{"dataSourceId": owned.DataSourceID, "widgetId": owned.WidgetID, "playlistId": owned.PlaylistID}, nil, nil
 }
 
+// managedAdopted refuses a write to a managed presentation whose data a
+// feed of the package took over. The service never recreates it.
+func managedAdopted() *CallError {
+	return conflict("a feed of this package took over its managed presentation; publish the feed instead")
+}
+
 // ownedManaged reads the package's managed row under lock. A zero value
-// means the package owns nothing yet.
-func (d *Dispatcher) ownedManaged(ctx context.Context, tx pgx.Tx, packageID string) (plugin.ManagedPresentation, error) {
-	var owned plugin.ManagedPresentation
-	err := tx.QueryRow(ctx, `SELECT data_source_id,widget_id,playlist_id FROM external_package_managed_presentations WHERE organization_id=(SELECT id FROM organization_settings WHERE singleton) AND package_id=$1 FOR UPDATE`, packageID).Scan(&owned.DataSourceID, &owned.WidgetID, &owned.PlaylistID)
+// means the package owns nothing yet. adopted reports that a feed took over
+// its data.
+func (d *Dispatcher) ownedManaged(ctx context.Context, tx pgx.Tx, packageID string) (owned plugin.ManagedPresentation, adopted bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT data_source_id,widget_id,playlist_id,adopted_at IS NOT NULL FROM external_package_managed_presentations WHERE organization_id=(SELECT id FROM organization_settings WHERE singleton) AND package_id=$1 FOR UPDATE`, packageID).Scan(&owned.DataSourceID, &owned.WidgetID, &owned.PlaylistID, &adopted)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return plugin.ManagedPresentation{}, nil
+		return plugin.ManagedPresentation{}, false, nil
 	}
-	return owned, err
+	return owned, adopted, err
 }
 
 func (d *Dispatcher) rememberManaged(ctx context.Context, tx pgx.Tx, packageID string, managed plugin.ManagedPresentation) error {

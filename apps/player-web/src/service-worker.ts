@@ -6,10 +6,12 @@ import { IndexedObjects } from "./storage/index";
 import { VerifiedStore } from "./storage/verified-store";
 import {
   FRAME_ROUTE_PATTERN,
-  authorizeFrameMedia,
   serveLocalFrame,
   serveLocalMedia,
 } from "./media-service";
+import { slotShell } from "./slot-shell";
+import { RemoteWebContainers } from "./remote-web/containers";
+import { REMOTE_WEB_ROUTE_PATTERN } from "./remote-web/plan";
 
 declare const __SHELL_VERSION__: string;
 declare const __SHELL_FILES__: string[];
@@ -20,6 +22,7 @@ const authorizations = new Map<
   string,
   { clientId: string; resolve(value: boolean): void }
 >();
+const remoteWeb = new RemoteWebContainers(() => Date.now());
 
 worker.addEventListener("install", (event) => {
   // Updates wait while the old Host plays. No unconditional skipWaiting.
@@ -50,6 +53,12 @@ worker.addEventListener("message", (event) => {
   if (message?.type === "version" && event.ports[0]) {
     event.ports[0].postMessage({ shell: __SHELL_VERSION__ });
   }
+  if (message?.type === "remote-web-register" && event.ports[0]) {
+    const port = event.ports[0];
+    port.postMessage({
+      ok: isPlayerWindow(event.source) && remoteWeb.register(event.data),
+    });
+  }
   if (message?.type === "media-authorization" && message.requestId) {
     const pending = authorizations.get(message.requestId);
     if (
@@ -61,6 +70,18 @@ worker.addEventListener("message", (event) => {
       pending.resolve(message.allowed === true);
   }
 });
+
+/** The Player page itself: a window of this origin outside the frame routes. */
+function isPlayerWindow(source: ExtendableMessageEvent["source"]): boolean {
+  if (!source || !("type" in source) || source.type !== "window") return false;
+  const url = new URL(source.url);
+  return (
+    url.origin === worker.location.origin &&
+    /^\/player(?:\/|$)/.test(url.pathname) &&
+    !FRAME_ROUTE_PATTERN.test(url.pathname) &&
+    !REMOTE_WEB_ROUTE_PATTERN.test(url.pathname)
+  );
+}
 
 async function authorized(
   event: FetchEvent,
@@ -86,17 +107,11 @@ async function authorized(
     !/^\/player(?:\/|$)/.test(url.pathname)
   )
     return false;
-  if (FRAME_ROUTE_PATTERN.test(url.pathname)) {
-    // An untrusted sandbox frame cannot vouch for itself: asking it
-    // would hand the decision to the frame. Resolve the frame's own
-    // grant and the media grant against each other instead; anything
-    // else on this route (a nested frame fetch) fails closed below.
-    return authorizeFrameMedia(
-      client.url,
-      new URL(event.request.url).pathname,
-      (uri) => activeGrant(database, uri),
-    );
-  }
+  // An untrusted sandbox frame never authorizes a read: asking it would
+  // hand the decision to the frame. Frames receive their granted media as
+  // bytes from the Runtime (externalFrameMedia), so nothing on this route
+  // reads through the worker.
+  if (FRAME_ROUTE_PATTERN.test(url.pathname)) return false;
   const requestId = crypto.randomUUID();
   return new Promise((resolve) => {
     const finish = (allowed: boolean) => {
@@ -159,14 +174,6 @@ async function localFrame(event: FetchEvent): Promise<Response> {
   }
 }
 
-async function slotShell(shell: Response, slot: string): Promise<Response> {
-  const text = (await shell.text()).replace(
-    'href="/player/manifest.webmanifest"',
-    `href="/player/${slot}/manifest.webmanifest"`,
-  );
-  return new Response(text, { status: 200, headers: shell.headers });
-}
-
 worker.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== worker.location.origin) return;
@@ -179,6 +186,24 @@ worker.addEventListener("fetch", (event) => {
   if (FRAME_ROUTE_PATTERN.test(url.pathname)) {
     event.respondWith(
       localFrame(event).catch(() => new Response(null, { status: 503 })),
+    );
+    return;
+  }
+  if (REMOTE_WEB_ROUTE_PATTERN.test(url.pathname)) {
+    // A container exists once, for the frame navigation the Runtime makes.
+    // Anything else, including a guessed or reused token, finds nothing.
+    const response =
+      event.request.mode === "navigate" &&
+      event.request.destination === "iframe" &&
+      !url.search
+        ? remoteWeb.take(url.pathname)
+        : null;
+    event.respondWith(
+      response ??
+        new Response(null, {
+          status: 404,
+          headers: { "Content-Security-Policy": "default-src 'none'" },
+        }),
     );
     return;
   }

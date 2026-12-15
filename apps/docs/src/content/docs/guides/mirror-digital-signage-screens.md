@@ -3,7 +3,7 @@ title: "Show the same content on multiple TVs"
 description: "Use a Tilecast Display Group to share a presentation and playback position across several screens, and test synchronization limits."
 ---
 
-Use a Display Group when several televisions should show the same full presentation. Each display still needs a compatible Player and network access. You do not need to make a separate copy of the Playlist for every screen.
+Use a Display Group when several televisions should show the same full presentation. Each display needs a compatible Player and network access. The group shares one presentation.
 
 ## Choose Mirror or Span
 
@@ -26,7 +26,7 @@ Use a short video with a visible change or a Playlist with contrasting items. Wa
 
 Disconnect one Player and reconnect it during playback. Check that it rejoins the current group presentation. For a production installation, verify playback with the media formats and hardware you plan to use.
 
-If the screens must show different messages, use separate presentations and targets rather than trying to force synchronization across unrelated content.
+If screens must show different messages, use separate presentations and targets.
 
 - [Build a Span video wall](../../screens/span-video-walls/).
 - [Understand playback selection](../../screens/explain-playback/).

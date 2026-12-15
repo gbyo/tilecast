@@ -423,6 +423,7 @@ export function ContentReviewPage() {
                 </strong>
               )}
             </p>
+            <PackageNotice packageName={selected.packageName} />
             {selected.lastNote && (
               <p className="text-sm text-muted-foreground">
                 {t("contentReview.sheet.lastNote", {
@@ -551,16 +552,34 @@ function badgeVariant(state: ContentReviewState) {
   return "secondary";
 }
 
+/**
+ * A package's managed playlist has no draft: the package changes it, and its
+ * data refreshes keep the approved revision.
+ */
+function PackageNotice({ packageName }: { packageName?: string }) {
+  const { t } = useTranslation("review");
+  if (!packageName) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t("contentReview.sheet.packageNotice", { package: packageName })}
+    </p>
+  );
+}
+
 function itemMeta(
   t: TFunction<"review">,
   item: ContentReviewItem,
   updatedAt: string,
 ): string {
-  const type = t(
-    item.contentType === "playlist"
-      ? "contentReview.contentType.playlist"
-      : "contentReview.contentType.layout",
-  );
+  const type = item.packageName
+    ? t("contentReview.contentType.packagePlaylist", {
+        package: item.packageName,
+      })
+    : t(
+        item.contentType === "playlist"
+          ? "contentReview.contentType.playlist"
+          : "contentReview.contentType.layout",
+      );
   if (item.authorName) {
     return t("contentReview.itemMetaWithAuthor", {
       type,

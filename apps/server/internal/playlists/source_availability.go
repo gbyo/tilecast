@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
-	pluginsdk "github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
 // requireWidgetSourceUsable refuses a Widget whose provider comes from a
@@ -38,9 +37,9 @@ func (s *Service) requireWidgetSourceUsable(installed map[string]bool, name, pro
 func (s *Service) requireDataSourceSourceUsable(installed map[string]bool, name, provider string) error {
 	definition, ok := s.definitions.DataSource(provider)
 	if !ok {
-		// A plugin feed is not in the content catalog: its provider names
-		// the plugin that publishes it.
-		owner, feed := pluginsdk.FeedProviderPlugin(provider)
+		// A bundled plugin's feed is not in the content catalog. An installed
+		// package's feed is.
+		owner, feed := plugins.BundledFeedOwner(provider)
 		if !feed || installed[owner] {
 			return nil
 		}

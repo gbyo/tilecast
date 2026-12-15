@@ -43,10 +43,20 @@ func (s *server) mountPluginRoutes(api chi.Router) {
 			// Core RBAC decides whether the account may reach plugin areas at
 			// all. A plugin then applies its own resource rules (Forms grants,
 			// for example) inside the handler.
-			switch route.Access {
-			case plugin.AccessManager:
+			switch {
+			case route.Access.IsCapability():
+				// A plugin capability says what the account may do here. An
+				// inactive key grants nothing, so the route answers 403 while
+				// its plugin is not installed.
+				middlewares = append(middlewares, s.requireCapability(auth.CapPluginsUse), s.requireCapability(route.Capability))
+				if unsafe {
+					middlewares = append(middlewares, s.requireCSRF, s.requireScope("write"))
+				} else {
+					middlewares = append(middlewares, s.requireScope("read"))
+				}
+			case route.Access == plugin.AccessManager:
 				middlewares = append(middlewares, s.requireCapability(auth.CapPluginsManage), s.requireCSRF, s.requireScope("admin"))
-			case plugin.AccessSession:
+			case route.Access == plugin.AccessSession:
 				if unsafe {
 					middlewares = append(middlewares, s.requireCapability(auth.CapPluginsUse), s.requireCSRF, s.requireScope("write"))
 				} else {

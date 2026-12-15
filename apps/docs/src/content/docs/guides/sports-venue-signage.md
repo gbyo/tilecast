@@ -9,7 +9,7 @@ An entrance screen can show the day's fixtures and gate directions. A concession
 
 Create a general venue [Layout](../../layouts/) for non-event days. Prepare separate event presentations with the date, event name and approved public directions. Keep sponsor slides in a Playlist so they can rotate without replacing the fixed wayfinding information.
 
-Use one-time [Schedules](../../schedules/) for event blocks, including the time spectators arrive and leave. A schedule is not a live scoreboard: its start and end are times you configure. If games run late, plan who can extend or change the presentation.
+Use one-time [Schedules](../../schedules/) for event blocks, including the time spectators arrive and leave. Set the start and end times and decide who can extend or change the presentation if a game runs late.
 
 A live score can be shown through a compatible Data Source and Widget or an approved Website App if the source provides the information. Tilecast does not calculate scores or guarantee the availability of a third-party feed.
 

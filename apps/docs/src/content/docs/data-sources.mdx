@@ -7,7 +7,7 @@ import Screenshot from "../../components/Screenshot.astro";
 import screenshot from "../../assets/screenshots/data-source-providers.png";
 import darkScreenshot from "../../assets/screenshots/data-source-providers-dark.png";
 
-A **Data Source** connects Tilecast to structured information that a Widget or Layout can display. The source holds the data; the [Widget](../widgets/) or text binding controls how it appears. Tilecast Server fetches remote sources and caches the parsed data, and Studio shows the source's status and refresh diagnostics.
+A **Data Source** connects Tilecast to structured information that a Widget or Layout can display. The source holds the data; the [Widget](../studio/widgets/) or text binding controls how it appears. Tilecast Server fetches remote sources and caches the parsed data, and Studio shows the source's status and refresh diagnostics.
 
 Because the two are separate, one source can feed several displays. A Google Sheet of club meetings can drive a Table in the office and a Ticker in the hallway.
 
@@ -32,7 +32,7 @@ import { Steps } from "@astrojs/starlight/components";
 
 </Steps>
 
-The provider determines what you configure. For example, a public calendar needs an ICS feed URL; a JSON or CSV source needs field mappings; a **Manual Table** lets you define typed columns and enter up to 200 rows in Studio. When it has a single text column, you can switch between **Table** and **Simple list**. Simple list accepts pasted text with one entry per line, ignores blank lines, and keeps the original order. The result is still a Manual Table, and each entry may contain up to 500 characters. Installed plugins can add providers; Forms, for example, publishes approved submissions as a Data Source. The [content definition reference](../reference/content-definitions/) lists the providers in your Tilecast version.
+The provider determines what you configure. For example, a public calendar needs an ICS feed URL; a JSON or CSV source needs field mappings; a **Manual Table** lets you define typed columns and enter up to 200 rows in Studio. When it has a single text column, you can switch between **Table** and **Simple list**. Simple list accepts pasted text with one entry per line, ignores blank lines, and keeps the original order. The result is still a Manual Table, and each entry may contain up to 500 characters. Installed plugins can add providers; Forms, for example, publishes approved submissions as a Data Source. A plugin can also keep a Data Source up to date for you. It appears in the list as soon as you install the plugin, and opening it shows the plugin's records. The [content definition reference](../reference/content-definitions/) lists the providers in your Tilecast version.
 
 You can also create a Data Source from a Widget or Layout editor. Select **Connect new data** in the **Choose data** list. The list shows only sources that the Widget or binding can use.
 
@@ -73,9 +73,11 @@ Calendar expands supported RFC 5545 recurrence rules into a bounded upcoming win
 
 When you map a date field, prefer ISO dates or RFC 3339 timestamps. Tilecast can also parse the explicit month-first and day-first formats offered in Studio. An ambiguous value such as `03/04/2026` stays text under automatic detection; choose its format instead of relying on a browser, server, or Player locale to guess.
 
+When a source selects records by date, **Maximum items** limits the records shown after the selection. Each refresh keeps up to 200 records, starting with the ones the selection shows, so a daily menu or event list that runs months ahead still shows today's entry. A preview of another date reads every record in the source.
+
 ## Use its data
 
-In a Widget editor, choose a compatible Data Source under **Data**. Studio fills in the Widget's fields from the source, and you can change each one. See [Create a Widget](../widgets/#create-a-widget). In a Layout, select a text layer, switch **Content mode** to **Dynamic field**, then choose a Data Source and field. For a structured, repeatable display such as a list or ticker, use a Widget rather than a single text binding.
+In a Widget editor, choose a compatible Data Source under **Data**. Studio fills in the Widget's fields from the source, and you can change each one. See [Create a Widget](../studio/widgets/#create-a-widget). In a Layout, select a text layer, switch **Content mode** to **Dynamic field**, then choose a Data Source and field. For a structured, repeatable display such as a list or ticker, use a Widget rather than a single text binding.
 
 One Data Source can feed several Widgets and Layout bindings. Studio's Data Source details show where it is used. If you need to remove a source, first remove every Widget and Layout binding that uses it; Tilecast prevents deleting a source that is still referenced.
 
@@ -83,14 +85,14 @@ One Data Source can feed several Widgets and Layout bindings. Studio's Data Sour
 
 Open the Data Source and check **Last success**, **Last attempt**, its status, and whether the displayed values are cached. A failed refresh keeps the last-known-good prepared data only until that source's staleness deadline. After the deadline, consuming Widgets use their empty-state behavior instead of presenting the old records indefinitely.
 
-A failed fetch is tried again at the source's configured refresh interval; Tilecast does not add a separate exponential failure backoff. A provider may have its own minimum refresh interval. Fixing and saving the source schedules a new refresh.
+A failed fetch is retried at the configured refresh interval. Some providers set a minimum interval. Save the source again to schedule a refresh after fixing it.
 
-Tilecast Server makes the remote request. The default `TILECAST_SOURCE_ALLOW_PRIVATE_NETWORKS=false` policy blocks private, loopback, link-local, multicast, and other non-global destinations. That check applies during validation, redirects, DNS resolution, and the final connection, so a public URL cannot bypass the policy by redirecting to a private address. An administrator must change the setting only when a source is intentionally hosted on the installation's private network. A source hosted elsewhere must be reachable from the server, not only from your browser or the Player.
+Tilecast Server must be able to reach the source. By default, `TILECAST_SOURCE_ALLOW_PRIVATE_NETWORKS=false` blocks private, loopback, link-local, multicast, and other non-public addresses, including redirects to them. An administrator should change this setting only to connect to a source on the installation's private network.
 
 Players receive prepared source data, not the upstream URL or credentials. A Player that is offline can keep using the prepared data already in its verified manifest until its configured staleness deadline. It cannot fetch a fresh copy itself.
 
 ## Next steps
 
-- Connect a source to a [Widget](../widgets/).
+- Connect a source to a [Widget](../studio/widgets/).
 - Bind a field to text in a [Layout](../layouts/).
 - Read about [integrations](../integrations/) for supported connection patterns.

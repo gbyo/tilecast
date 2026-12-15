@@ -12,7 +12,8 @@ Use these documents for detailed contracts:
 - [Widget authoring](widget-authoring.md) for Studio authoring and field
   mapping.
 - [Data Source modules](data-source-modules.md) for declarative Data Sources.
-- [Plugin API v1](plugin-api.md) and [Plugin API v2](plugin-api-v2.md) for trusted bundled plugins.
+- [Plugin API](plugin-api.md), [Plugin API v2](plugin-api-v2.md), and
+  [Plugin Manifest API 3](plugin-api-v3.md) for trusted bundled plugins.
 - [Extension packages](packages.md) for package format, installation, runtime
   capabilities, updates, rollback, and restore.
 - [Marketplace](marketplace.md) for the curated catalog.
@@ -35,6 +36,12 @@ Tilecast has three extension units and one distribution unit:
 
 Do not add a fifth content model for Marketplace items, custom repositories, or
 package-owned contributions.
+
+An installed package publishes data through a [feed](plugin-feeds.md), and an
+operator shows it in an ordinary Widget. The released external managed
+presentation service remains a compatibility contract. See
+[ADR: Plugin-provided content](adr/plugin-provided-content.md).
+Internal system-managed Takeover content remains a separate lifecycle.
 
 ## 1. Widget is the visual extension unit
 
@@ -77,8 +84,8 @@ the Server. Package-owned Data Sources use the supported declarative adapters.
 ## 3. Plugin is the application and integration unit
 
 A bundled plugin is trusted release code below `plugins/`. Plugin API v1 is
-frozen. Plugin API v2 is the contract for new bundled plugins. Both are
-separate from the external package runtime.
+retired. Plugin Manifest API 3 is the contract for new bundled plugins, and
+Plugin API v2 stays supported. Both are separate from the external package runtime.
 
 A bundled plugin may contribute Studio routes, Server routes, migrations,
 background behavior, Widgets, and Data Sources through the Plugin API
@@ -120,8 +127,7 @@ directory name. A package's stable identity comes from
 `tilecast.package.json`, not a repository or OCI path.
 
 Two definitions may project to the same Widget component only when the
-component type, version, tag, and entry point are identical. That case is a
-compatibility alias, not a second component implementation.
+component type, version, tag, and entry point are identical. This is a compatibility alias.
 
 ## 6. Keep version concepts separate
 
@@ -235,7 +241,7 @@ There are two Widget execution classes.
 A core or bundled-plugin Widget is compiled into the Tilecast release. Hosts
 mount it directly through the trusted Widget registry and `WidgetMount`.
 
-Trusted does not mean unrestricted. The Widget SDK still withholds arbitrary
+The Widget SDK withholds arbitrary
 networking, storage, credentials, host internals, and playback evidence APIs.
 
 ### External Widget
@@ -426,7 +432,7 @@ new contribution appear.
 
 The following are current product capabilities:
 
-- bundled Plugin API v1 and v2 plugins;
+- bundled Plugin API v2 and Plugin Manifest API 3 plugins;
 - core and bundled-plugin Widgets and Data Sources;
 - package format, OCI resolution, provenance verification, install, update,
   rollback, removal, and backup metadata;

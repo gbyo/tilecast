@@ -264,10 +264,19 @@ export function instantToWall(instant: string, timezone: string) {
 
 /**
  * The instant a zone's wall time names. A time that happens twice when the
- * clocks go back takes the earlier one; a time that never happens when they
- * go forward lands an hour later, like the engine's own advance.
+ * clocks go back takes the earlier one, with two ways to choose the later:
+ * `after` takes the earlier one that is later than that instant, and
+ * `editing` takes the one with the same offset as the instant being edited,
+ * when that instant is itself in the repeated hour, so changing the minutes
+ * of a time in the second run stays in the second run. An instant outside
+ * the repeated hour says nothing about which run is meant. A time that never happens
+ * when they go forward lands an hour later, like the engine's own advance.
  */
-export function wallToInstant(wall: string, timezone: string) {
+export function wallToInstant(
+  wall: string,
+  timezone: string,
+  prefer: { after?: number; editing?: string } = {},
+) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(wall);
   if (!match) return "";
   const zone = usableZone(timezone);
@@ -279,15 +288,43 @@ export function wallToInstant(wall: string, timezone: string) {
     number,
   ];
   const local = Date.UTC(year, month - 1, day, hour, minute);
-  const first = zoneOffset(local, zone);
-  let guess = local - first;
-  const second = zoneOffset(guess, zone);
-  if (second !== first) {
-    guess -= second - first;
-    const third = zoneOffset(guess, zone);
-    if (third !== second) guess = local - Math.min(second, third);
+  const { before, fits: candidates } = wallInstants(local, zone);
+  let fits = candidates;
+  // No fit means the clocks skipped this time: the offset from before the
+  // jump moves it forward by the length of the gap.
+  if (!fits.length) return new Date(before).toISOString();
+  const narrow = (keep: (ms: number) => boolean) => {
+    const kept = fits.filter(keep);
+    if (kept.length) fits = kept;
+  };
+  const { after, editing } = prefer;
+  if (after !== undefined) narrow((ms) => ms > after);
+  const edited = editing ? Date.parse(editing) : NaN;
+  if (
+    fits.length > 1 &&
+    !Number.isNaN(edited) &&
+    wallInstants(edited + zoneOffset(edited, zone), zone).fits.length > 1
+  ) {
+    const offset = zoneOffset(edited, zone);
+    narrow((ms) => zoneOffset(ms, zone) === offset);
   }
-  return new Date(guess).toISOString();
+  return new Date(Math.min(...fits)).toISOString();
+}
+
+/**
+ * The instants that show a local wall time, given as milliseconds as if it
+ * were UTC: two in an hour the clocks repeat, none in one they skip. The
+ * offsets a day either side are the ones in force before and after any
+ * transition near this wall time, and each gives one candidate.
+ */
+function wallInstants(local: number, zone: string) {
+  const oneDay = 24 * 60 * 60 * 1000;
+  const before = local - zoneOffset(local - oneDay, zone);
+  const later = local - zoneOffset(local + oneDay, zone);
+  const fits = [...new Set([before, later])].filter(
+    (ms) => ms + zoneOffset(ms, zone) === local,
+  );
+  return { before, fits };
 }
 
 /** Keep the same wall-clock event when the schedule's timezone changes. */
@@ -325,9 +362,12 @@ export function defaultOneTimeWindow(now: Date, timezone: string) {
     .toISOString()
     .slice(0, 10);
   const minutes = rounded % 1440;
+  // In the second run of an hour the clocks repeat, the earlier instant of
+  // the next quarter hour can already be past, so take the first after now.
   const start = wallToInstant(
     `${date}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
     timezone,
+    { after: now.getTime() },
   );
   return {
     start,

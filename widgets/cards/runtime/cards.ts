@@ -30,6 +30,7 @@ import {
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
+  fieldRef,
 } from "@tilecast/widget-kit";
 
 export const CARDS_DENSITIES = ["comfortable", "compact"] as const;
@@ -87,12 +88,6 @@ const SLOT_KEYS: Readonly<Record<CardSlot, CardFieldKey>> = {
   badge: "badgeField",
   metadata: "metadataField",
 };
-
-function fieldRef(value: unknown): string | null {
-  if (value === undefined || value === null) return "";
-  if (typeof value !== "string" || value.length > 120) return null;
-  return value;
-}
 
 export function parseCardsConfig(value: unknown): ConfigResult<CardsConfig> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {

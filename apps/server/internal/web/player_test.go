@@ -8,6 +8,25 @@ import (
 	"testing"
 )
 
+func TestPlayerFramePolicyFollowsTheRequestHost(t *testing.T) {
+	cases := map[string]string{
+		"tilecast.example:8443":   "frame-src tilecast.example:8443/player/widget-frame/ tilecast.example:8443/player/plugin-frame/ tilecast.example:8443/player/remote-web/",
+		"192.168.1.20":            "frame-src 192.168.1.20/player/widget-frame/ 192.168.1.20/player/plugin-frame/ 192.168.1.20/player/remote-web/",
+		"[fd00::1]:8080":          "frame-src [fd00::1]:8080/player/widget-frame/ [fd00::1]:8080/player/plugin-frame/ [fd00::1]:8080/player/remote-web/",
+		"":                        "frame-src 'none'",
+		"evil.example; frame-src": "frame-src 'none'",
+		"evil example":            "frame-src 'none'",
+		"*.example":               "frame-src 'none'",
+		"https://x":               "frame-src 'none'",
+	}
+	for host, want := range cases {
+		policy := playerPolicy(host)
+		if !strings.HasSuffix(policy, "; "+want) || strings.Count(policy, "frame-src") != 1 {
+			t.Fatalf("%q: %s", host, policy)
+		}
+	}
+}
+
 func TestPlayerShellBoundary(t *testing.T) {
 	for _, target := range []string{"/player", "/player/", "/player/11111111-1111-4111-8111-111111111111"} {
 		recorder := httptest.NewRecorder()
@@ -22,11 +41,11 @@ func TestPlayerShellBoundary(t *testing.T) {
 		if !strings.Contains(csp, "script-src 'self'") || strings.Contains(csp, "cloudflare") || strings.Contains(csp, "unsafe-eval") {
 			t.Fatalf("invalid Player policy: %s", csp)
 		}
-		if !strings.Contains(csp, "frame-src https: 'self'") {
-			t.Fatalf("Player policy must permit same-origin frame grants: %s", csp)
+		if !strings.HasSuffix(csp, "; frame-src example.com/player/widget-frame/ example.com/player/plugin-frame/ example.com/player/remote-web/") || strings.Contains(csp, "https:") {
+			t.Fatalf("Player policy must frame only same-origin frame grants: %s", csp)
 		}
 	}
-	for _, target := range []string{"/player/not-a-slot", "/player/media/1/11111111-1111-4111-8111-111111111111", "/player/widget-frame/1/11111111-1111-4111-8111-111111111111", "/player/../static/index.html", "/api/v1/player/heartbeat", "/player/missing.js"} {
+	for _, target := range []string{"/player/not-a-slot", "/player/media/1/11111111-1111-4111-8111-111111111111", "/player/widget-frame/1/11111111-1111-4111-8111-111111111111", "/player/plugin-frame/1/11111111-1111-4111-8111-111111111111", "/player/remote-web/0123456789abcdef0123456789abcdef", "/player/../static/index.html", "/api/v1/player/heartbeat", "/player/missing.js"} {
 		recorder := httptest.NewRecorder()
 		PlayerHandler().ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, target, nil))
 		if recorder.Code != 404 {

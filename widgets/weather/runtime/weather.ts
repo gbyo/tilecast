@@ -42,6 +42,7 @@ import {
   TilecastWidgetElement,
   emptyState,
   toFiniteNumber,
+  optionalBoolean,
 } from "@tilecast/widget-kit";
 
 export interface WeatherConfig {
@@ -70,11 +71,6 @@ export interface WeatherData {
   readonly forecast: readonly Readonly<Record<string, WidgetValue>>[];
   readonly fields: Readonly<Record<string, WidgetField>>;
   readonly total: number;
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 export function parseWeatherConfig(

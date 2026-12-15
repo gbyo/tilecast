@@ -40,7 +40,7 @@ func (s *server) createPairingSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	body.Metadata.ApproximateAddress = remoteIP(r.RemoteAddr)
+	body.Metadata.ApproximateAddress = s.clientAddress(r)
 	result, err := s.devices.CreatePairing(r.Context(), body.InstallationID, body.Metadata)
 	if err != nil {
 		s.writeDeviceError(w, r, err)

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
@@ -142,4 +143,8 @@ func TestPlaylistSubmissionStaysFrozenWhileTheDraftMoves(t *testing.T) {
 	if len(working.Items) != 2 || !working.HasUnpublishedChanges {
 		t.Fatalf("working draft was not preserved: %#v", working)
 	}
+}
+
+func (s editorialTestSettings) OrganizationInTx(ctx context.Context, _ pgx.Tx) (settings.Document, error) {
+	return s.Organization(ctx)
 }

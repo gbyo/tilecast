@@ -5,9 +5,10 @@
   "version": 1,
   "configVersion": 2,
   "name": "Table",
-  "description": "Show records as a comparison grid with a header row.",
+  "description": "Show records in rows and columns.",
   "category": "Data display",
   "icon": "table",
+  "keywords": ["grid", "rows", "columns", "timetable", "spreadsheet", "scores"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [

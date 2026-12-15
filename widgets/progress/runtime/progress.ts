@@ -5,7 +5,7 @@
  * The author picks a records or single-object source, a current-value
  * field, and either a target field or a fixed positive target. A valid
  * target field wins over the fixed target. Values below zero are shown;
- * percentages above one hundred display honestly while the visual fill
+ * percentages above one hundred retain their values while the visual fill
  * clamps to its drawable range. The Widget never branches on the source
  * provider and never divides by zero.
  *
@@ -39,6 +39,7 @@ import {
   emptyState,
   toFiniteNumber,
   type NumericDisplayStyle,
+  cssProps,
 } from "@tilecast/widget-kit";
 
 export const PROGRESS_STYLES = ["bar", "ring", "thermometer"] as const;
@@ -449,7 +450,7 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
         role="img"
         aria-label=${`${view.valueText}, ${view.percentText}`}
       >
-        <div class="bar-fill" style="width:${fill}%"></div>
+        <div class="bar-fill" style=${cssProps({ width: `${fill}%` })}></div>
       </div>`;
   }
 
@@ -518,7 +519,10 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
       }
       <div class="thermo-wrap">
         <div class="thermo-tube" role="img" aria-label=${label}>
-          <div class="thermo-fill" style="height:${fill}%"></div>
+          <div
+            class="thermo-fill"
+            style=${cssProps({ height: `${fill}%` })}
+          ></div>
         </div>
         <div class="thermo-side">
           <div class="progress-main">${view.valueText}</div>

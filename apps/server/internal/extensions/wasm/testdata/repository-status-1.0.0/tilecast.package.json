@@ -1,0 +1,95 @@
+{
+  "apiVersion": 5,
+  "packageId": "example.repository-status",
+  "packageVersion": "1.0.0",
+  "name": "Repository Status",
+  "description": "Build, latest release, and open issues of selected GitHub repositories, as a table that plays on every screen.",
+  "publisher": {
+    "id": "example",
+    "name": "Example"
+  },
+  "repository": "https://github.com/gbyo/tilecast",
+  "license": "Apache-2.0",
+  "tilecast": {
+    "version": ">=1.0.0 <2.0.0"
+  },
+  "distribution": {
+    "oci": "ghcr.io/example/tilecast-repository-status"
+  },
+  "contributions": [
+    {
+      "type": "dataSource",
+      "path": "./data-sources/repositories"
+    }
+  ],
+  "runtime": {
+    "module": "./runtime/repository_status.wasm"
+  },
+  "settings": {
+    "organization": [
+      {
+        "key": "github",
+        "label": "GitHub connection",
+        "description": "The connection to the GitHub REST API.",
+        "control": "connection",
+        "required": true,
+        "connections": ["github"]
+      },
+      {
+        "key": "token",
+        "label": "Access token",
+        "description": "A fine-grained personal access token with read-only Metadata, Actions, and Contents permissions. Public repositories work without one, at a lower rate limit.",
+        "control": "secret",
+        "maxLength": 512
+      },
+      {
+        "key": "repositories",
+        "label": "Repositories",
+        "description": "Up to six repositories as owner/name.",
+        "control": "string_list",
+        "maximumItems": 6,
+        "maxLength": 100,
+        "required": true
+      }
+    ]
+  },
+  "capabilities": {
+    "background": {
+      "jobs": [
+        {
+          "id": "refresh",
+          "intervalMinutes": 5
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "settings.read",
+        "version": 1
+      },
+      {
+        "id": "http.fetch",
+        "version": 1
+      },
+      {
+        "id": "storage.kv",
+        "version": 1
+      },
+      {
+        "id": "managed-presentations.manage",
+        "version": 1
+      }
+    ],
+    "connections": [
+      {
+        "id": "github",
+        "title": "GitHub REST API",
+        "description": "Reads repository, workflow run, and release metadata.",
+        "hosts": ["api.github.com"],
+        "methods": ["GET"],
+        "maxResponseBytes": 262144,
+        "timeoutSeconds": 10
+      }
+    ]
+  }
+}

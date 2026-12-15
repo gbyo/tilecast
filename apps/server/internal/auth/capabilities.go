@@ -219,20 +219,21 @@ func CapabilityCatalog() []CapabilityDefinition {
 
 // LookupCapability reports whether key names a vocabulary entry.
 func LookupCapability(key string) (CapabilityDefinition, bool) {
-	definition, ok := capabilityIndex[Capability(key)]
+	definition, ok := definitionOf(Capability(key))
 	return definition, ok
 }
 
 // CapabilitySet is an immutable-by-convention set of capabilities.
 type CapabilitySet map[Capability]struct{}
 
-// NewCapabilitySet builds a set, keeping only vocabulary entries. Unknown
-// strings are dropped: a stale or tampered database value can never become
-// authority.
+// NewCapabilitySet builds a set, keeping only vocabulary entries: core
+// capabilities and active plugin capabilities. Unknown strings and inactive
+// plugin keys are dropped: a stale or tampered database value can never
+// become authority.
 func NewCapabilitySet(values ...Capability) CapabilitySet {
 	set := make(CapabilitySet, len(values))
 	for _, value := range values {
-		if _, ok := capabilityIndex[value]; ok {
+		if _, ok := definitionOf(value); ok {
 			set[value] = struct{}{}
 		}
 	}
@@ -296,7 +297,8 @@ func (s CapabilitySet) Strings() []string {
 func (s CapabilitySet) MissingRequirements() []string {
 	missing := []string{}
 	for _, capability := range s.Sorted() {
-		for _, requirement := range capabilityIndex[capability].Requires {
+		definition, _ := definitionOf(capability)
+		for _, requirement := range definition.Requires {
 			if !s.Has(requirement) {
 				missing = append(missing, string(capability)+" needs "+string(requirement))
 			}

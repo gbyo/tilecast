@@ -209,10 +209,8 @@ uses the platform sans-serif family at TV scale.
 | Metric label  | `--tc-text-metric-label`  | 13 / 17.55 px, medium      | What that number counts                            |
 | Metric delta  | `--tc-text-metric-delta`  | 12 / 15.6 px, semibold     | Change against a stated comparison period          |
 
-Metric roles are for a tile whose whole purpose is one figure. They are not a
-license to enlarge arbitrary numbers inside body copy or tables. A delta is only
-honest next to a stated comparison period, so do not render one without saying
-what it is compared against.
+Use metric roles in single-figure summary tiles. Use body or table typography
+for other numbers. Label every delta with its comparison period.
 
 Use tabular numerals for counts, timestamps, durations, storage, versions, and
 percentages when values align or update in place. Do not reduce essential
@@ -338,6 +336,11 @@ New work must:
 ## Studio components
 
 Generated shadcn Base UI components live in `apps/dashboard/src/components/ui`.
+A component that the public website also uses lives in `packages/ui`, and
+Studio re-exports it from that directory. `packages/catalog` holds the plugin
+cards, plugin page sections, and Widget gallery that Studio and the public
+website share. These packages contain no requests, routes, or installation
+state. Each application supplies its data, links, and actions.
 Use them before writing equivalent markup in a page. Their current registry
 implementation and rendered semantics are the source of truth. Keep these files
 canonical; do not turn them into a Tilecast wrapper library.
@@ -383,6 +386,10 @@ Choose the component that matches the content and task:
   inside the Tilecast native host.
 - A bottom or side `Drawer` reserves the bottom safe area inside its content.
   Keep actions above the system navigation area.
+- For a form or review that is a dialog or side sheet on a wide screen and a
+  drawer on a phone, use `AdaptiveWorkflow` from `native-presentation`. Do not
+  write a new switch between `Dialog`, `Sheet`, and `Drawer`. The same frame
+  shows the workflow in a native iOS presentation.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
@@ -488,17 +495,13 @@ product requirement.
 
 #### Reporting primitives
 
-These primitives exist to keep a number honest, not merely to display it. Each
-rule below is here because a plainer treatment misled.
-
 A `MetricTile` states one figure. Its delta requires a `comparisonLabel`,
 because a change with no stated period is not interpretable, and it takes a
 `direction` so a rise is toned by whether rising is good news rather than by its
 sign. A metric with no better or worse direction reports movement without a
-success or danger tone. Give a tile a `to` when the number has records behind
-it: a count a person cannot open is a dead end.
+success or danger tone. Set `to` when the metric has underlying records that users can open.
 
-The `hint` is not decoration. It carries the measurement's scope. A tile
+The `hint` states the measurement's scope. A tile
 without one invites the reader to assume the selected date range applies, so say
 "Right now, not over the range" wherever that is true.
 
@@ -525,10 +528,8 @@ filters survive, and so a filter the destination cannot apply is dropped rather
 than carried. A link that opens a differently-filtered report is worse than no
 link, because it silently contradicts the figure just read.
 
-**Excluded quantities stay visible.** Where a metric deliberately removes
-something from its denominator, such as emergency-overridden or intentionally
-stopped playback, list those amounts beside it. Silently improving a percentage
-makes it unexplainable.
+**Excluded quantities stay visible.** List quantities excluded from a metric denominator, such as emergency-overridden
+or intentionally stopped playback, beside the metric.
 
 **Severity lives on a rail, not only in color.** Timeline rows carry severity
 as a left border alongside their badge text, so a failure is findable while
@@ -634,6 +635,12 @@ Phone-width touch and touch-only devices use the swipeable action drawer;
 wider hybrid devices with a precise hovering pointer use an anchored menu
 with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
 menus respect the available collision width.
+
+The trigger is a three-dot icon by default. For a labeled trigger, such as
+"Organize" or the arrow half of a split button, put the visible content in
+`children`. The visible text is then the accessible name, and `label` names
+the menu and the drawer. Do not write a new `DropdownMenu` for commands. Keep
+`DropdownMenu` for radio and checkbox choices, such as sort and view menus.
 
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in
@@ -751,7 +758,7 @@ including its larger coarse-pointer target. A collapsed offcanvas sidebar is
 inert, and its mobile Sheet closes after navigation commits.
 
 Use matching foreground/background tokens for controls and status text,
-including on previews. Artwork placeholders on deliberately dark canvases
+including on previews. Artwork placeholders on dark canvases
 need fixed inverse colors independent of the Studio theme. Keep editor
 selection outlines and resize targets in a separate, non-captured overlay above
 all artwork layers: canvas clipping and placement opacity must not affect them.
@@ -770,12 +777,49 @@ three stacked, slanted tiles. The logo has one color.
 - `.github/logos/tilecast-logo-white.svg` is the logo for dark surfaces.
 - `.github/logos/animated/` has looping logo and mark animations for loading
   and startup screens. See its [README](../.github/logos/animated/README.md) for file selection.
+- `.github/logos/tilecast-edge-mark-black.svg` and
+  `.github/logos/tilecast-edge-mark-white.svg` are the Tilecast Edge mark. The
+  mark is one slanted tile with a separate outer edge. Use it only for Tilecast
+  Edge.
 - In Studio, the logo components use the current text color.
 - Application icons show the mark only, in light color on the signal
   background. The Studio and documentation favicons show the mark in white on
   black.
 
 Do not redraw, distort, or recolor the logo per page.
+
+### Sign-in background
+
+The built-in sign-in background has two independent layers:
+
+1. A CSS radial gradient (`--login-backdrop` in
+   `apps/dashboard/src/styles.css`). Its center, radius, and color stops are
+   fitted to the rendered pixels of the Blender backdrop. Its geometry is the
+   16:9 render scaled to cover the viewport, so all aspect ratios show the
+   same glow. A fine inline SVG noise layer, overlay-blended, prevents
+   banding. It does not change the average color.
+2. The three glass panels, `apps/dashboard/src/assets/login-glass.webp`. This
+   is a WebP image with a transparent background. Studio places it on the
+   right of desktop layouts. Phones and short landscape windows do not show
+   it and do not download it.
+
+While the sign-in page shows, the document root also carries the gradient,
+the page sets `viewport-fit=cover`, and `theme-color` matches the gradient.
+Thus the backdrop fills the Safari safe areas and the area behind its
+toolbars. The page pads its content by the safe-area insets. When the page
+closes, Studio restores the root background, the viewport, and
+`theme-color`.
+
+`apps/server/internal/httpapi/assets/login-background.py` renders both
+images from one Blender scene. `LAYER=glass` renders the panels on a
+transparent background. The backdrop stays invisible to the camera but the
+glass reflects and refracts it. `LAYER=composite` renders the full-frame
+image that `GET /api/v1/auth/background` serves when no custom background is
+set. The commands are in the script header. If you change the scene, render
+both layers again and fit the gradient again.
+
+An administrator's custom background replaces both layers. If the custom
+image does not load, Studio shows the built-in layers.
 
 ## Player interface
 

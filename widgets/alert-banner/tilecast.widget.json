@@ -7,7 +7,7 @@
   "description": "Show one urgent or time-sensitive message in a compact horizontal strip.",
   "category": "Information",
   "icon": "alert",
-  "thumbnail": "alert-banner",
+  "keywords": ["alert", "emergency", "warning", "closing", "strip"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [

@@ -100,6 +100,7 @@
       "documentation": "Documentation",
       "issues": "Suivi des problèmes",
       "officialCatalog": "Répertorié sur le marché officiel Tilecast.",
+      "publicListing": "Voir sur tilecast.org",
       "featuredLabel": "Pleins feux",
       "featured": "Liste en vedette",
       "categoriesLabel": "Catégories",
@@ -192,7 +193,9 @@
     "installDescription": "Installez {{name}} pour commencer à l'utiliser. {{description}}",
     "lockedDescription": "{{description}} Un propriétaire ou un administrateur peut l'installer.",
     "installAction": "Installer {{name}}",
-    "backToPlugins": "Retour aux plugins"
+    "backToPlugins": "Retour aux plugins",
+    "notAllowedTitle": "Vous ne pouvez pas ouvrir cette page",
+    "notAllowedDescription": "Votre rôle n’inclut pas la capacité dont cette page a besoin. Demandez à un Propriétaire ou à un Administrateur de l’ajouter à votre rôle."
   },
   "shared": {
     "scope": {
@@ -427,7 +430,22 @@
           "directory": "Annuaire",
           "manage": "Gérer",
           "audit": "Vérification"
+        },
+        "runsIn": "S’exécute dans : {{places}}",
+        "studioOnly": "Uniquement lorsqu’une personne connectée l’utilise dans Studio, avec les droits de cette personne.",
+        "unattendedRead": "Peut lire ces données lorsque le plugin s’exécute automatiquement. Cet accès couvre toute l’installation et est approuvé ici ; il ne provient pas d’une personne connectée.",
+        "unattended": "Peut utiliser ce service lorsque le plugin s’exécute automatiquement, sans personne connectée.",
+        "contexts": {
+          "studio": "Studio",
+          "background": "Travaux en arrière-plan",
+          "system": "Rappels système"
         }
+      },
+      "connection": {
+        "title": "Connexion",
+        "body": "Envoie des requêtes {{methods}} uniquement vers :",
+        "limits": "Réponses jusqu’à {{size}}, délai de {{seconds}} s",
+        "credentials": "Tilecast ajoute les identifiants que vous saisissez dans les paramètres de ce paquet. Le paquet ne les lit jamais."
       }
     },
     "requirements": {
@@ -512,6 +530,41 @@
       "rollbackBody": "Revenez à la version active avant la dernière mise à jour.",
       "confirmTitle": "Restaurer la version précédente ?",
       "confirmBody": "{{name}} revient à la version qui était active avant la dernière mise à jour. Si le contenu utilise toujours quelque chose ajouté par la version la plus récente, la restauration attend que vous supprimiez ce contenu."
+    },
+    "configuration": {
+      "title": "Configuration",
+      "settings": "Paramètres",
+      "settingsBody": "Valeurs et jetons d’accès que lit le paquet. Tilecast les stocke ; les jetons restent en écriture seule.",
+      "openSettings": "Ouvrir les paramètres",
+      "connections": "Connexions",
+      "connectionsBody": "Les services que le paquet peut joindre. Tilecast ajoute les identifiants à chaque requête.",
+      "openConnections": "Gérer les connexions",
+      "back": "Retour à {{name}}",
+      "unavailable": "Ce paquet ne déclare pas cette configuration."
+    },
+    "content": {
+      "widgets": "Widgets",
+      "widgetsBody": "Créez-en autant que nécessaire. Chacun a ses propres réglages et s’utilise dans les playlists et les mises en page comme tout autre widget.",
+      "create": "Créer un widget",
+      "createNamed": "Créer un widget {{name}}",
+      "feeds": "Données publiées",
+      "feedsBody": "Le plugin tient ces données à jour. Tout widget compatible peut les afficher.",
+      "setup": "Le plugin n’a encore rien publié. Vérifiez ses réglages et ses connexions."
+    },
+    "adoption": {
+      "title": "Contenu que cette mise à jour déplace",
+      "body": "Cette version publie les données de sa présentation sous la forme du flux « {{feed}} ». La playlist et le widget conservent leurs écrans, leurs programmations et leurs approbations.",
+      "playlist_one": "Playlist · utilisée à {{count}} endroit",
+      "playlist_many": "Playlist · utilisée à {{count}} endroits",
+      "playlist_other": "Playlist · utilisée à {{count}} endroits",
+      "widget": "Widget · reste tel quel et passe définitivement en lecture seule",
+      "dataSource": "Source de données · devient le flux « {{feed}} » et garde son identifiant",
+      "blockedTitle": "Mettez d’abord ces lecteurs à jour",
+      "blocked_one": "{{screens}} ne peut pas retirer les données à leur expiration. Mettez son lecteur à jour ou changez ce qu’il affiche, puis recherchez à nouveau les mises à jour.",
+      "blocked_many": "{{screens}} ne peuvent pas retirer les données à leur expiration. Mettez leurs lecteurs à jour ou changez ce qu’ils affichent, puis recherchez à nouveau les mises à jour.",
+      "blocked_other": "{{screens}} ne peuvent pas retirer les données à leur expiration. Mettez leurs lecteurs à jour ou changez ce qu’ils affichent, puis recherchez à nouveau les mises à jour.",
+      "afterwards": "Après la mise à jour, vous ne pourrez plus revenir à une version qui utilise la présentation gérée. Pour modifier la présentation plus tard, créez une copie modifiable de son widget.",
+      "confirm": "Déplacer les données vers « {{feed}} »"
     }
   },
   "hosted": {
@@ -739,8 +792,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "À jour",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -801,7 +852,13 @@
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
         "personal_many": "{{field}} is personal data, deleted {{count}} days after it last changes",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "Champs : {{fields}}",
+        "staff": "Toute personne autorisée à modifier le contenu peut afficher ces valeurs sur un écran.",
+        "added": "Nouveau",
+        "changed": "Modifié",
+        "removed": "Supprimé",
+        "inUse": "Tilecast refuse la mise à jour tant qu’un widget ou une mise en page utilise des données qu’elle supprime."
       },
       "pagination": "Pages d’enregistrements du flux",
       "pageStatus": "{{from}}–{{to}} sur {{total}}",
@@ -812,7 +869,26 @@
         "integer": "Saisissez un nombre entier.",
         "number": "Saisissez un nombre.",
         "boolean": "Choisissez oui ou non."
-      }
+      },
+      "state": {
+        "pending": "En attente de données",
+        "healthy": "À jour",
+        "empty": "Aucun enregistrement",
+        "stale": "En retard",
+        "expired": "Expiré",
+        "failed": "Échec de la mise à jour"
+      },
+      "stateHelp": {
+        "pending": "Le plugin n’a pas encore publié de données. Les widgets qui utilisent ce flux n’affichent rien d’ici là.",
+        "expired": "Le plugin n’a pas publié de nouvelles données à temps. Les écrans n’affichent plus les anciennes valeurs.",
+        "failed": "Tilecast a refusé la dernière publication du plugin. Les écrans conservent les enregistrements ci-dessous jusqu’à leur expiration."
+      },
+      "expiresAt": "Valable jusqu’au {{date}}",
+      "layoutsUsing_one": "Utilisé par {{count}} mise en page",
+      "layoutsUsing_many": "Utilisé par {{count}} mises en page",
+      "layoutsUsing_other": "Utilisé par {{count}} mises en page",
+      "packageDescription": "Les données que publie ce plugin. Chaque flux est une source de données que les widgets peuvent afficher. Le plugin tient les enregistrements à jour.",
+      "packageRecordsDescription": "Les enregistrements tels que les écrans les affichent. Seul le plugin les modifie."
     },
     "status": {
       "title": "Statut",
@@ -878,7 +954,8 @@
         "incidentOpened": "An incident opens",
         "incidentRecovered": "An incident closes",
         "scheduleChanged": "A schedule changes",
-        "feedStale": "One of this plugin's feeds stops updating"
+        "feedStale": "One of this plugin's feeds stops updating",
+        "instanceChanged": "Une des instances de ce plugin est créée, modifiée ou supprimée"
       },
       "status": {
         "subscriptions": {
@@ -892,7 +969,8 @@
           "publisher_not_installed": "{{publisher}} is not installed. Install it to receive this event.",
           "event_not_declared": "{{publisher}} does not publish this event version.",
           "no_own_feeds": "This event reports only this plugin's own feeds, and the plugin has none.",
-          "other": "Tilecast does not deliver this event now."
+          "other": "Tilecast does not deliver this event now.",
+          "no_own_instances": "Cet événement ne signale que les instances propres au plugin, et le plugin ne déclare aucun type d'instance."
         },
         "published": {
           "title": "Events this plugin publishes",
@@ -1059,6 +1137,18 @@
         "channel": "Notification channel: delivers the notifications Tilecast already sends, under your notification settings.",
         "check": "Content Health check: reads one item at a time when it changes ({{kinds}}) and reports problems as incidents."
       }
+    },
+    "kindSelectorLabel": "Type",
+    "playlistField": {
+      "loading": "Chargement…",
+      "missing": "Playlist introuvable",
+      "none": "Aucune playlist",
+      "change": "Modifier",
+      "choose": "Choisir une playlist",
+      "clear": "Effacer",
+      "missingHint": "La playlist choisie a été supprimée. Choisissez une autre playlist.",
+      "pickerTitle": "Choisir : {{label}}",
+      "confirm": "Utiliser la playlist"
     }
   },
   "secrets": {
@@ -1078,5 +1168,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Capacités de rôle",
+      "description": "Le Propriétaire et l’Administrateur détiennent chacune d’elles tant que le plugin est installé. Vous pouvez les accorder à des rôles personnalisés sur la page Rôles.",
+      "holders": "Réinstaller ce plugin rétablit ces autorisations :",
+      "holder": "{{role}} : {{capabilities}}"
+    }
   }
 }

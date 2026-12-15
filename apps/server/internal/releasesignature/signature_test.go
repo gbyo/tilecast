@@ -138,3 +138,28 @@ func TestVerificationIdentityTracksBothKeysAndCutoff(t *testing.T) {
 		}
 	}
 }
+
+func TestConfiguredPolicyUsesEmbeddedAnchor(t *testing.T) {
+	policy, err := ConfiguredPolicy("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	official := strings.TrimSpace(defaultPolicy)
+	if official == "" {
+		if policy.Configured() {
+			t.Fatal("unexpected embedded policy")
+		}
+		return
+	}
+	cutoff := policy.LegacyCutoff()
+	if !policy.Configured() || policy.RequiresPostQuantum(cutoff) || !policy.RequiresPostQuantum(cutoff+1) {
+		t.Fatal("embedded policy must allow the bridge and require post-quantum signatures above it")
+	}
+	if _, err := ConfiguredPolicy(official); err != nil {
+		t.Fatalf("the exact embedded policy should be accepted: %v", err)
+	}
+	changed := fmt.Sprintf("%s:%d:%s", Algorithm, cutoff-1, base64.StdEncoding.EncodeToString(policy.publicKey.Bytes()))
+	if _, err := ConfiguredPolicy(changed); err == nil {
+		t.Fatal("a custom policy must not replace the embedded cutoff")
+	}
+}

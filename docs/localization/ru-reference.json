@@ -361,7 +361,7 @@
   "Command": "Команда",
   "Command expiration": "Срок действия команды",
   "Command history retention": "Хранение истории команд",
-  "Command queued; this does not mean it has completed.": "Команда поставлена в очередь; это не означает, что она уже выполнена.",
+  "Command queued.": "Команда поставлена в очередь.",
   "Commands and updates": "Команды и обновления",
   "Commands remain pending during brief disconnections and expire automatically.": "При кратковременном отключении команды ожидают выполнения и автоматически истекают.",
   "Comment": "Комментарий",

@@ -21,8 +21,7 @@ apps/player-macos/           macOS native Player host in development (Rust + obj
 apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
 apps/mosaic/                 optional usage and reliability reporting collector (Cloudflare Worker)
 apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
-apps/player-linux/           retired Linux Electron Player and helper; compatibility/migration
-crates/player-{types,state,cas,client,core}/  shared native Player crates
+crates/player-{types,state,cas,release,client,core}/  shared native Player crates
 crates/webview-host/         Core composition shared by the Windows and macOS hosts
 packages/presentation-model/ shared pure presentation decisions
 packages/player-runtime/     shared presentation execution
@@ -31,6 +30,8 @@ packages/{manifest,layout,settings}-schema/  shared versioned contracts
 packages/config-schema/      configuration field vocabulary shared by Widgets and API 3 plugins (TypeScript + Go)
 packages/{plugin,widget,data-source,package}-sdk/  extension contracts and tools
 packages/{widget-kit,design-tokens,api-schema,native-bridge-schema}/  shared UI and API contracts
+packages/ui/                 shadcn primitives and theme that Studio and the public website share
+packages/catalog/            plugin marketplace and Widget gallery presentation that Studio and the public website share
 plugins/                     bundled first-party plugin modules
 widgets/                     widget modules and fixtures
 data-sources/                data-source modules
@@ -47,7 +48,10 @@ Use the actual directory and its owning documentation as the source of truth. Th
 Tilecast Container runs the Server with an operator-owned container configuration.
 Tilecast Managed adds the separate Linux host Supervisor. The Supervisor owns
 deployment lifecycle and host maintenance through its restricted management API.
-It does not replace the Server as the authority for application data. Managed
+It does not replace the Server as the authority for application data. The
+Supervisor is the only component that calls the Cloudflare API, for
+automatic tunnel setup, with a temporary token that the Owner supplies. No
+Tilecast-operated service takes part. Managed
 is in development until its release gates pass. See [Managed](tilecast-managed.md),
 [release trust](tilecast-managed-release-trust.md), and [deployment](deployment.md).
 
@@ -61,7 +65,8 @@ is in development until its release gates pass. See [Managed](tilecast-managed.m
 - `internal/pluginsecrets` owns the plugin secret store: the key file, wrapped data encryption keys, AES-256-GCM secret envelopes, key rotation, and the export confirmation. See [plugin secrets](plugin-secrets.md). `internal/extensions/services` is the one Server service registry, for installed packages and for bundled Plugin Manifest API 3 plugins. Each registry operation carries its own transport bounds; package operations keep the default call window.
 - `internal/outbound` is the one engine for outbound requests the Server makes for a plugin. It checks origins, resolves each host once per socket, checks every address, dials only checked addresses, verifies TLS against the original host name, follows redirects step by step, never uses an environment proxy, and reports stable failure codes. `http.fetch@1` uses it through the host connection records of `internal/plugins`, and so do the OAuth token and revocation requests of an `oauth2` connection. See [plugin connections](plugin-connections.md).
 - `internal/durable` is the claim and lease mechanism of durable Server work: rows that become due are claimed with `FOR UPDATE SKIP LOCKED`, a random token, and a lease, run outside the claiming transaction, and completed or retried only by the same claim. Feed image imports use it.
-- `internal/plugindelivery` is the one durable queue for plugin callbacks: timers, events, and webhook requests. It orders items by plugin and subject, bounds the items in progress for each plugin across Server processes with an advisory lock, parks an item after 8 failed attempts, and knows no plugin or HTTP handler. See [plugin delivery](plugin-delivery.md). `internal/extensions/kvstore` holds the bounds, validation, write lock, and quota of both plugin key/value stores (package KV and `storage.kv@1`). See [plugin storage and timers](plugin-storage.md).
+- `internal/plugindelivery` is the one durable queue for plugin callbacks: timers, events, and webhook requests. It orders items by plugin and subject, bounds the items in progress for each plugin across Server processes with an advisory lock, parks an item after 8 failed attempts, and knows no plugin or HTTP handler. See [plugin delivery](plugin-delivery.md). `internal/extensions/kvstore` holds the bounds, validation, comparison rule, write lock, and quota of both plugin key/value stores (the package store and the bundled store). `storage.kv@1` serves both kinds of caller. The package `http_fetch` import and `http.fetch@1` share `internal/outbound`. See [plugin storage and timers](plugin-storage.md) and [installed plugin parity](plugin-installed-parity.md).
+- `internal/activityreport` owns the Activity reports that more than one consumer reads: the proof list and summary, compliance with the expected-window judgement, and the fleet classification with current screen activity. The Studio Activity routes and the `activity.read@1` service both call it, so the two cannot report different numbers. `internal/keyset` is the position type of keyset-paginated domain reads. See [plugin read services](plugin-read-services.md).
 - Plugin feeds (`internal/plugins/v3_feeds*.go`) are ordinary Data Sources with the provider `<plugin>.<feed>`: the host writes the cached payload and invalidates screens through the normal Data Source path, so the Player Data Document is unchanged. Feed images are private plugin assets (the historical private asset origin with `owning_plugin`); `internal/playlists` grants one to a Player only while a current feed record names it. See [plugin feeds](plugin-feeds.md).
 - `internal/plugins/v3_oauth.go` is the OAuth 2.0 client of plugin connections: Tilecast signs in to an external provider and stores the tokens as connection secrets. It is a different system from `internal/oauth`, where Tilecast is the authorization server for its own CLI, iOS, and MCP clients. The two share no table, token, or route.
 - `packages/config-schema` owns the configuration field vocabulary that Widgets and API 3 plugins share. See [configuration schema](config-schema.md).
@@ -69,7 +74,7 @@ is in development until its release gates pass. See [Managed](tilecast-managed.m
 - `internal/media` owns resumable upload state, generated storage keys, local storage, trusted inspection, compatibility decisions, persistent jobs, and delivery metadata.
 - `internal/fonts` owns the organization font library: catalog access, upload validation, stored font faces, and deletion rules. Font files are system-managed assets, so Players download them through the ordinary verified asset route. See [Organization font library](fonts.md).
 - `internal/playlists` owns ordered playlists, direct assignments, per-screen manifest versions, manifest contracts, and summarized synchronization status.
-- `internal/plugins` owns the built-in registry, installation lifecycle, and legacy Emergency Alerts and Forms integration. Installation gates runtime projection and background work. Countdown Bar is a bundled [Plugin Manifest API 3](plugin-api-v3.md) plugin: this package stores its instances and settings, enforces revisions, targets, schedules, and resource usage, mounts its generated routes, and projects its Player state. Brand Bug and Noise Meter are retired: old installation rows and tables remain for compatibility, while the catalog distinguishes retired rows from unknown newer plugins. Neither retired feature is projected into new manifests or configured in Studio. Old `noiseMeter` heartbeats are accepted and ignored. Plugins reach the Linux renderer on a channel independent of presentation playback. `internal/extensions` owns external package resolution, provenance, activation, contributions, sandbox frames, and the isolated WebAssembly package runtime.
+- `internal/plugins` owns the built-in registry, installation lifecycle, and the Forms integration. Installation gates runtime projection and background work. Every bundled plugin uses [Plugin Manifest API 3](plugin-api-v3.md): this package stores its instances and settings, enforces revisions, targets, schedules, and resource usage, mounts its generated routes, and projects its Player state. Brand Bug and Noise Meter are retired: old installation rows and tables remain for compatibility, while the catalog distinguishes retired rows from unknown newer plugins. Neither retired feature is projected into new manifests or configured in Studio. Old `noiseMeter` heartbeats are accepted and ignored. Plugins reach the Linux renderer on a channel independent of presentation playback. `internal/extensions` owns external package resolution, provenance, activation, contributions, sandbox frames, and the isolated WebAssembly package runtime.
 - `internal/web` serves immutable dashboard assets and the SPA fallback.
 - `packages/api-schema` owns the generated OpenAPI TypeScript contract. `apps/dashboard/src/api/transport.ts` owns the typed first-party JSON transport. Domain modules in `apps/dashboard/src/api/domains/` expose operations to Studio. Dynamic plugin operations use the plugin API boundary.
 - `apps/dashboard/src/data` owns domain query keys and `queryOptions()` factories. Screen queries preserve the existing cache keys during adoption.
@@ -88,7 +93,7 @@ is in development until its release gates pass. See [Managed](tilecast-managed.m
 
 The first successful setup request acquires a PostgreSQL advisory transaction lock, creates the single organization and owner, records an audit event, and issues a session atomically. Passwords use Argon2id with a unique random salt. The browser receives a random opaque session token in an HttpOnly, SameSite=Strict cookie; PostgreSQL stores only its SHA-256 hash. Authenticated state-changing requests also require a session-specific CSRF token.
 
-Sessions are revocable database records rather than self-contained tokens. This is intentionally compatible with later user deactivation and administrative session revocation. OIDC may be added behind the authentication boundary without changing resource APIs.
+Sessions are revocable database records rather than self-contained tokens. This supports user deactivation and administrative session revocation. OIDC may be added behind the authentication boundary without changing resource APIs.
 
 An account may carry a second factor: an authenticator app, one or more WebAuthn passkeys, or single-use recovery codes. A correct password on an enrolled account produces a short-lived single-use challenge rather than a session, and the cookie is issued only once the factor is verified. A passkey is both first and second factor, so a discoverable ceremony signs the user in with no username at all. Because WebAuthn requires a secure context and a registrable domain, passkeys are unavailable on the plain-HTTP LAN installations Tilecast also has to support; the server resolves this at startup and reports the reason rather than offering a control that cannot work. The organization-wide enrollment requirement is a session flag rather than a login refusal, so tightening policy can never lock an installation out of itself. See [multi-factor-authentication.md](multi-factor-authentication.md).
 
@@ -198,7 +203,7 @@ Player manifests contain only schedules relevant to the authenticated screen, it
 
 Website configuration is normalized in `website_assets`; no page data or credentials are stored. Manifest v3 includes only websites referenced by relevant playlists, plus optional fallback-image variants. The Android player isolates WebView policy, lifecycle, timeout/reload control, failure state, and data clearing from Compose playlist orchestration. Scheduling is unchanged.
 
-The server validates URLs without fetching them, avoiding SSRF and network-topology assumptions. Top-level navigation uses an exact-host allowlist on the player. Subresource filtering is intentionally not claimed because Milestone 6 does not install a request-interception proxy.
+The server validates URLs without fetching them, avoiding SSRF and network-topology assumptions. Top-level navigation uses an exact-host allowlist on the player. Milestone 6 does not include a request-interception proxy for subresource filtering.
 
 ## Apps and data Sources
 

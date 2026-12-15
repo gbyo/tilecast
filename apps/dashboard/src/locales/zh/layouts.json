@@ -260,7 +260,7 @@
     "createDescription": "为画布命名，选择大小和起点。",
     "formName": "名称 *",
     "formDescription": "描述",
-    "formDescriptionHint": "可选的背景信息，便于以后查找布局。",
+    "formDescriptionHint": "可选描述。",
     "templateLegend": "起点",
     "templateBlank": "空白画布",
     "templateBlankHint": "从空布局开始。",

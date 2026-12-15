@@ -6,8 +6,7 @@ Windows 10 and Windows 11, x64 and ARM64.
 
 Player Core owns pairing, the server link, configuration, manifests,
 selection, scheduling, offline activation, commands, Activity, and
-telemetry policy. The Player Runtime owns presentation. This document
-covers only the behavior that must touch Windows.
+telemetry policy. The Player Runtime owns presentation. This document covers Windows-specific behavior.
 
 For physical proof, see `tilecast-windows-qualification.md`. For the
 release contract, see `player-updates.md`. For the pairing and device
@@ -64,10 +63,15 @@ so the Player cannot cancel a file dialog from a remote page: do not
 assign pages with file inputs to Windows screens. See
 `website-content.md` for the cross-engine browsing-data contract.
 
-The trusted Runtime view intercepts every resource request. It serves only
+The trusted Runtime view requires WebView2 request interception for all
+sources, including cross-origin frames. It waits for the document guard
+before navigation and removes WebView2 messaging from child documents.
+Only the top-level Runtime has a native message listener. The view serves only
 packaged Runtime files and authorized media or frame grants. Other requests
 receive a refusal. A child frame may make one initial navigation to a live
-frame grant. Later navigation is refused before a request is sent.
+frame grant. The navigation guard cancels later navigation. The request
+filter also refuses network requests that start before cancellation.
+Only the weakened controls in the security test can reach its listener.
 The host bootstrap runs only in the exact top-level Runtime document.
 Frame code receives no Runtime or native bridge.
 

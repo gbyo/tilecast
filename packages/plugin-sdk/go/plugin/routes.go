@@ -2,7 +2,7 @@ package plugin
 
 import "strings"
 
-// Plugin API v1 route patterns have two kinds of segment: a plain segment,
+// Plugin route patterns have two kinds of segment: a plain segment,
 // which matches only itself, and a {name} parameter, which matches any one
 // segment. That grammar is small enough to compare route shapes exactly
 // instead of probing a router with sample paths.

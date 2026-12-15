@@ -17,7 +17,7 @@ Keep arrows consistent with the visitor's position. A single graphic used at opp
 
 For a temporary room relocation, publish an updated directory or prepare a separate dated notice. Use a [Schedule](../../schedules/) to limit the duration of a temporary presentation. Check that the normal directory has also been corrected when the change is permanent.
 
-If an external directory supplies the room list, use a deliberately public view. Test its network behavior and keep a downloaded version available for outages. Never expose a private staff directory or reservation list simply because the data is convenient to access.
+If an external directory supplies the room list, use a public view. Test it on the Player's network and keep a downloaded version available for outages. Keep private staff directories and reservation lists off public screens.
 
 ## Check readability on site
 

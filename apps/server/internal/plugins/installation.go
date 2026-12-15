@@ -17,6 +17,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
@@ -65,6 +67,9 @@ type UnsupportedInstallation struct {
 // IsInstalled is the top-level runtime gate: the plugin must be known to this
 // release and recorded as installed. Feature data alone never activates it.
 func (s *Service) IsInstalled(ctx context.Context, id string) (bool, error) {
+	if isPackageID(id) {
+		return packageInstalled(ctx, s.db, id)
+	}
 	if _, known := s.lookup(id); !known {
 		return false, nil
 	}
@@ -108,6 +113,9 @@ func LockInstallation(ctx context.Context, tx pgx.Tx, id string) error {
 }
 
 func (s *Service) lockInstallation(ctx context.Context, tx pgx.Tx, id string) error {
+	if isPackageID(id) {
+		return lockPackageInstallation(ctx, tx, id)
+	}
 	if _, known := s.lookup(id); !known {
 		return ErrPluginNotFound
 	}
@@ -222,7 +230,18 @@ func (s *Service) Install(ctx context.Context, id string, userID uuid.UUID) (Cat
 	}
 	created := tag.RowsAffected() > 0
 	var notes []note
+	var feedChanges []manifestchanges.Change
 	if created {
+		// Content can bind the plugin's feeds before its first publication.
+		// A dataset that a removal kept waits for a publication again.
+		if hosted, ok := s.hostedPlugin(id); ok {
+			if _, err = tx.Exec(ctx, `UPDATE plugin_feed_datasets SET created_at=$2 WHERE plugin_id=$1 AND published_at IS NULL`, id, s.clock.Now().UTC()); err != nil {
+				return CatalogPlugin{}, false, err
+			}
+			if feedChanges, err = s.materializeFeeds(ctx, tx, hosted, "plugin.feed.activated"); err != nil {
+				return CatalogPlugin{}, false, err
+			}
+		}
 		if err = auditInstallation(ctx, tx, "plugin.installed", definition, userID); err != nil {
 			return CatalogPlugin{}, false, err
 		}
@@ -231,11 +250,22 @@ func (s *Service) Install(ctx context.Context, id string, userID uuid.UUID) (Cat
 				return CatalogPlugin{}, false, err
 			}
 		}
+		// The plugin's capabilities become active with the installation,
+		// and roles that held them before regain them.
+		if err = syncCapabilities(ctx, tx, s.hosted); err != nil {
+			return CatalogPlugin{}, false, err
+		}
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return CatalogPlugin{}, false, err
 	}
+	if created {
+		if err = auth.LoadPluginCapabilities(ctx, s.db); err != nil {
+			return CatalogPlugin{}, false, err
+		}
+	}
 	s.notify(notes)
+	s.notifyDataSources(feedChanges)
 	item, err := s.CatalogItem(ctx, id)
 	return item, created, err
 }
@@ -274,6 +304,8 @@ func (s *Service) Remove(ctx context.Context, id string, userID uuid.UUID) error
 		}
 		return tx.Commit(ctx)
 	}
+	// Removal leaves role rows in place. The plugin's capabilities become
+	// inactive and grant nothing until it is installed again.
 	// Lock the installation row so a concurrent install/remove serializes here.
 	var locked string
 	err = tx.QueryRow(ctx, `SELECT plugin_id FROM plugin_installations WHERE plugin_id=$1 FOR UPDATE`, id).Scan(&locked)
@@ -315,7 +347,13 @@ func (s *Service) Remove(ctx context.Context, id string, userID uuid.UUID) error
 			return err
 		}
 	}
+	if err = syncCapabilities(ctx, tx, s.hosted); err != nil {
+		return err
+	}
 	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	if err = auth.LoadPluginCapabilities(ctx, s.db); err != nil {
 		return err
 	}
 	s.notify(notes)
@@ -398,17 +436,28 @@ func (s *Service) staticContributionBlockers(ctx context.Context, tx pgx.Tx, id 
 		}
 	}
 	// A plugin feed's Data Sources are host-owned and stay for a reinstall,
-	// but a Widget that shows one would lose its records: it blocks removal.
-	var feedWidgets int
-	if err := tx.QueryRow(ctx, `SELECT count(DISTINCT w.asset_id) FROM plugin_feed_datasets d
-		JOIN widgets w ON w.configuration->>'dataSourceId'=d.id::text
-		JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL WHERE d.plugin_id=$1`, id).Scan(&feedWidgets); err != nil {
+	// but content that shows one would lose its records: it blocks removal.
+	rows, err := tx.Query(ctx, `SELECT d.id FROM plugin_feed_datasets d JOIN data_sources ds ON ds.id=d.id WHERE d.plugin_id=$1 FOR UPDATE OF ds`, id)
+	if err != nil {
+		return nil, err
+	}
+	datasets, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
+	}
+	use, err := feedUse(ctx, tx, datasets, FeedUseExcept{})
+	if err != nil {
 		return nil, fmt.Errorf("plugin %s: feed Data Source usage: %w", id, err)
 	}
-	if feedWidgets > 0 {
-		blocker := plugin.Blocker{Kind: "feed_widget", Count: feedWidgets, Singular: "Widget that shows its feed records",
-			Plural: "Widgets that show its feed records", Resolution: plugin.ResolveDelete}
-		resources = append(resources, InUseResource{Kind: blocker.Kind, Count: blocker.Count, Label: blocker.Label(), Resolution: string(blocker.Resolution)})
+	for _, blocker := range []plugin.Blocker{
+		{Kind: "feed_widget", Count: use.Widgets, Singular: "Widget that shows its feed records",
+			Plural: "Widgets that show its feed records", Resolution: plugin.ResolveDelete},
+		{Kind: "feed_layout", Count: use.Layouts, Singular: "Layout that shows its feed records",
+			Plural: "Layouts that show its feed records", Resolution: plugin.ResolveDelete},
+	} {
+		if blocker.Count > 0 {
+			resources = append(resources, InUseResource{Kind: blocker.Kind, Count: blocker.Count, Label: blocker.Label(), Resolution: string(blocker.Resolution)})
+		}
 	}
 	if len(resources) == 0 {
 		return nil, nil

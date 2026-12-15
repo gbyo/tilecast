@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#18201d" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="description" content="Tilecast signage management" />
+    <script src="/appearance-bootstrap.js"></script>
+    <style>html{background:#f6f8fa}html.dark{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background:#101820}</style>
+    <title>Tilecast</title>
+    <script type="module" crossorigin src="/assets/index-CKD6e7aR.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-B7ABLSa7.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

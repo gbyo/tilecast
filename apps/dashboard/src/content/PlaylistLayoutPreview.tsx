@@ -15,7 +15,7 @@ export function PlaylistLayoutPreview({
   onReady,
   onError,
 }: {
-  item: PlaylistItem;
+  item: Pick<PlaylistItem, "layoutId" | "fitMode">;
   active: boolean;
   paused: boolean;
   muted: boolean;

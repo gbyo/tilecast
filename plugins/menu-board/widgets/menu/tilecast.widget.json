@@ -7,6 +7,7 @@
   "description": "Show menu items by category with prices, pictures, and sold-out items.",
   "category": "Data display",
   "icon": "utensils",
+  "keywords": ["food", "prices", "restaurant", "cafe", "square"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [
@@ -18,6 +19,7 @@
         "acceptedDataSourceKinds": ["records"],
         "default": "",
         "ui": {
+          "needs": ["nameField", "priceField"],
           "section": "data",
           "order": 1
         }

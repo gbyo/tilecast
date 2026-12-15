@@ -1,4 +1,26 @@
 {
+  "phoneSetup": {
+    "title": "Configurar com o seu telefone",
+    "body": "Envie este endereço do Studio ao ecrã. Ainda terá de aprovar o ecrã após a ligação.",
+    "send": "Enviar endereço",
+    "sent": "Endereço enviado. Aguarde o código de emparelhamento de seis caracteres no ecrã e introduza-o abaixo ou leia o novo código QR.",
+    "notArrived": "Se a tela mostrar um novo código de configuração de oito caracteres, o endereço não chegou. Leia o novo código QR novamente ou digite abaixo o código de pareamento de seis caracteres da tela.",
+    "expired": "O código já foi usado ou expirou. Se o ecrã mostrar um código de emparelhamento, continue abaixo. Caso contrário, leia o código QR de configuração atual.",
+    "failed": "Não foi possível confirmar o envio. Verifique o ecrã antes de tentar novamente ou introduza nele o endereço.",
+    "httpsRequired": "A configuração pelo telefone requer HTTPS. Introduza o endereço no ecrã.",
+    "connectStep": "1 · Ligar",
+    "approveStep": "2 · Aprovar",
+    "continueTitle": "Veja o seu ecrã",
+    "serverAddress": "Endereço do servidor",
+    "checking": "A verificar o servidor…",
+    "identityError": "Não foi possível verificar o servidor. Verifique a ligação e tente novamente.",
+    "pairingDisabled": "O emparelhamento está desativado. Peça a um administrador para o ativar.",
+    "sending": "A enviar endereço…",
+    "retry": "Tentar novamente",
+    "useCode": "Usar código de emparelhamento",
+    "check": "Se o ecrã mostrar um código de emparelhamento de seis caracteres, introduza-o aqui. Caso contrário, ligue-o por descoberta ou introdução manual do endereço.",
+    "invalid": "Este código QR de configuração é inválido. Leia o código atual no ecrã ou ligue-o manualmente."
+  },
   "edgeInstall": {
     "installTitle": "Instalar um Player para Linux",
     "migrationTitle": "Migrar para o Tilecast Edge",
@@ -12,6 +34,7 @@
     "error": "Não foi possível verificar as versões do Edge.",
     "available": "Versões estáveis no cache: {{releases}}",
     "noRelease": "Não há uma versão estável do Edge no cache para esta seleção.",
+    "noReleaseGuide": "Este servidor não conseguiu baixar o Edge. O guia do Edge mostra como instalá-lo.",
     "releaseLibrary": "Abrir a biblioteca de versões do Edge",
     "askAdministrator": "Peça a um administrador com acesso às versões do Player para armazenar uma versão estável do Edge no cache.",
     "runInstall": "Execute no computador da tela. O instalador detecta a arquitetura.",
@@ -54,8 +77,6 @@
     "recoveryDisabled": "A recuperação gerenciada está desativada.",
     "lastRecovered": "Última recuperação: {{time}}",
     "recoveryFailed": "Não foi possível carregar ou atualizar a recuperação gerenciada. Verifique sua conexão e tente novamente.",
-    "monitorTitle": "Monitoramento do navegador Player",
-    "captureUnsupported": "Assista ao vivo e as capturas de tela não estão disponíveis no navegador Player. O status de reprodução e a atividade permanecem disponíveis.",
     "serverUpdates": "Gerenciado por servidor",
     "diagnostics": {
       "title": "Navegador Player",
@@ -190,8 +211,8 @@
           "body": "Esta é a configuração recomendada para uma exibição autônoma."
         },
         "watchLive": {
-          "title": "Assistir ao vivo não está disponível",
-          "body": "Um navegador não pode capturar sua própria exibição. O status de reprodução e a atividade permanecem disponíveis."
+          "title": "Assistir ao vivo e as pré-visualizações precisam da captura",
+          "body": "Ligue a captura no Tilecast Browser Companion no computador do player. Enquanto a captura está ligada, a tela aparece online e Assistir ao vivo fica disponível."
         }
       }
     },
@@ -234,17 +255,17 @@
     "selection": "Seleção e alternativas",
     "precedence": "Prioridade {{priority}} · Especificidade do alvo {{specificity}}",
     "synchronization": "Sincronização relatada",
-    "synchronizationLimit": "A sincronização do manifesto não prova a prontidão do conteúdo ou a reprodução bem-sucedida.",
+    "synchronizationLimit": "Verifique separadamente o estado do download e da reprodução.",
     "capabilities": "Suporte de apresentação Widget relatado",
-    "capabilityLimit": "O suporte relatado não estabelece a prontidão da mídia, o comportamento do decodificador, o acesso à rede ou a renderização real.",
-    "boundaryLimit": "A próxima reavaliação poderá deixar o conteúdo selecionado inalterado. As previsões futuras usam a configuração atual e o estado Player relatado mais recente.",
-    "observationLimit": "Esta é uma seleção esperada, não uma prova do que apareceu no display.",
+    "capabilityLimit": "Verifique separadamente a disponibilidade da mídia, o acesso à rede e a reprodução.",
+    "boundaryLimit": "O conteúdo pode continuar igual na próxima verificação da programação. As previsões usam as configurações atuais e o último relatório do Player.",
+    "observationLimit": "Para consultar o histórico de reprodução:",
     "viewActivity": "Ver atividade confirmada por Player",
     "recordedPresentation": "Apresentação gravada",
     "recordedRevision": "{{type}} · Revisão {{revision}}",
     "recordedInterval": "Janela gravada",
     "openWindow": "Abrir janela gravada",
-    "historyGap": "Nenhuma expectativa registrada cobre este instante. As atribuições atuais não podem preencher esta lacuna histórica.",
+    "historyGap": "Nenhuma previsão de reprodução foi registrada para este horário.",
     "presentationId": "ID da apresentação",
     "revision": "Revisão",
     "recordedSource": "Fonte gravada",
@@ -315,14 +336,17 @@
       "player_capabilities_not_reported": "O Player não relatou um perfil de capacidade de apresentação.",
       "no_widget_presentation_requirements": "Esta seleção não possui requisitos de apresentação Widget.",
       "manifest_v13_capabilities_not_reported": "Este conteúdo requer suporte ao manifesto v13, mas o Player não relatou recursos.",
-      "widget_requirements_unsupported": "Pelo menos um requisito Widget não pode usar o perfil relatado deste Player."
+      "data_expiry_unsupported": "Este conteúdo usa dados que expiram. Atualize o Player para uma versão que possa remover dados expirados offline.",
+      "widget_requirements_unsupported": "Pelo menos um requisito Widget não pode usar o perfil relatado deste Player.",
+      "layout_playlist_widgets_unsupported": "Este conteúdo mostra Widgets em uma zona de playlist de um Layout. Atualize o Player para uma versão que suporte Widgets em zonas de playlist."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "O Player não relatou suas capacidades de apresentação.",
       "component_capabilities_not_reported": "Este Widget somente de componente precisa de um perfil Player relatado.",
       "no_presentation_requirements": "Este Widget não possui requisitos de apresentação.",
       "presentation_requirements_unsupported": "Os requisitos do renderizador selecionado não são suportados pelo perfil relatado.",
-      "reported_requirements_supported": "O perfil relatado suporta o renderizador selecionado deste Widget."
+      "reported_requirements_supported": "O perfil relatado suporta o renderizador selecionado deste Widget.",
+      "layout_playlist_widgets_unsupported": "Este Widget está em uma zona de playlist de um Layout, e este Player não consegue mostrar Widgets nela."
     }
   },
   "playback": {
@@ -492,6 +516,7 @@
       "gatewayUpdated": "Gateway AirPlay atualizado.",
       "playlistsGroup": "Listas de reprodução",
       "layoutsGroup": "Layouts",
+      "packagePlaylistsGroup": "De pacotes de extensão",
       "fallbackSearch": "Pesquisar listas de reprodução e layouts…",
       "fallbackNoMatch": "Nenhuma apresentação correspondente",
       "fallbackHint": "Escolha “Sem apresentação alternativa” para remover a tarefa.",
@@ -873,7 +898,7 @@
     "wrongServer": "Este código QR pertence a outro servidor Tilecast."
   },
   "success": {
-    "title": "“{{name}}” emparelhado",
+    "title": "“{{name}}” aprovado",
     "body": "O player agora pode se conectar ao Tilecast.",
     "openScreen": "Abrir tela",
     "done": "Concluído"
@@ -1214,14 +1239,14 @@
     "retryRecovery": "Tentar novamente a recuperação",
     "exitSafe": "Sair do modo de segurança",
     "autostartTitle": "Inicialização automática do Linux",
-    "autostartBody": "Instala o serviço de usuário systemd do próprio player para que ele comece com a sessão gráfica e reinicie após qualquer saída. A configuração é segura enquanto o player está em execução: Tilecast captura a exibição, o diretório de dados e o endereço do servidor deste AppImage, grava e habilita o serviço e não inicia um processo duplicado. O processo manual atual continua em execução até a próxima reinicialização controlada, reinicialização de sessão ou reinicialização, quando o systemd assume a propriedade. Um arquivo de serviço que você mesmo escreveu nunca será substituído. Uma sessão gráfica que começa na inicialização (login automático ou compositor de quiosque) permanece como configuração do sistema operacional.",
+    "autostartBody": "Cria um serviço de usuário systemd que inicia o Player na sessão gráfica e o reinicia após sair. O Player atual continua funcionando até a próxima reinicialização; os serviços personalizados permanecem inalterados. Configure o login automático ou uma sessão de quiosque no Linux para iniciar a reprodução no boot.",
     "setupAutostart": "Configurar inicialização automática",
     "removeAutostartTitle": "Remover a inicialização automática do player?",
     "removeAutostartBody": "Esta tela continuará sendo reproduzida agora, mas não retornará sozinha após uma reinicialização ou atualização do player.",
     "removeAutostartAction": "Remover inicialização automática",
     "removeAutostart": "Remover inicialização automática",
     "displayTitle": "Controle de exibição",
-    "displayBody": "A conectividade Player e a potência do display são estados separados. Os controles aparecem apenas para capacidades relatadas por este jogador; os comandos do provedor têm um tempo limite limitado e podem reportar envio sem um estado de painel confirmado.",
+    "displayBody": "Os controles dependem dos recursos informados pelo Player. Após enviar um comando, verifique o estado de energia informado pela tela.",
     "powerOn": "Exibição de energia",
     "powerOff": "Tela de desligamento",
     "inputTitle": "Definir entrada de exibição",
@@ -1267,7 +1292,7 @@
     "disableBody": "O reprodutor permanecerá emparelhado e conectado, mas a reprodução programada normal será interrompida.",
     "disableAction": "Desativar reprodução",
     "enablePlayback": "Habilitar reprodução",
-    "commandQueued": "Comando na fila; isso não significa que foi concluído.",
+    "commandQueued": "Comando na fila.",
     "unknownCommand": "Comando desconhecido",
     "noResult": "Nenhum resultado ainda",
     "recentOps": "Operações recentes",
@@ -1616,14 +1641,16 @@
     },
     "unavailable": {
       "protected": "A visualização é pausada enquanto a tela protegida do player está aberta.",
-      "notYet": "Uma prévia ainda não está disponível neste player."
+      "notYet": "Uma prévia ainda não está disponível neste player.",
+      "captureOff": "A captura está desligada neste Browser Player."
     },
     "age": {
       "seconds": "{{value}}s atrás",
       "minutes": "{{value}}m atrás",
       "hours": "{{value}}h atrás",
       "days": "{{value}}d atrás"
-    }
+    },
+    "captureOff": "Ligue a captura no Tilecast Browser Companion no computador do player. A captura para quando a página do player é recarregada ou o navegador reinicia."
   },
   "snapshots": {
     "label": "Histórico de instantâneos",
@@ -1741,24 +1768,26 @@
         "instructions": "Verifique se o WebView2 está instalado e se o editor é confiável. Abra o MSIX no Instalador de Aplicativos, instale e inicie o Tilecast Player no menu Iniciar."
       }
     },
-    "edgeNoticeTitle": "Somente tela dedicada",
-    "edgeNotice": "Use um computador compatível com Debian 13 e saída DRM/KMS. O Edge assume o controlo do ecrã; para uma instalação Legacy existente, use o guia de migração.",
     "download": "Baixar o player",
     "architecture": "Arquitetura do dispositivo",
     "loadingDownloads": "Verificando downloads disponíveis…",
     "loadError": "Não foi possível carregar os downloads e o endereço do servidor.",
+    "noCachedRelease": "Nenhum pacote estável verificado está em cache para este dispositivo.",
+    "noCachedReleaseGuide": "Este servidor não conseguiu baixar o player. O guia de instalação aponta para o download publicado.",
+    "preparing": "Preparando o player…",
+    "preparingProgress": "{{done}} de {{total}}",
+    "prepareFailed": "O download não terminou. Verifique se este servidor acessa a Internet e tente novamente.",
     "stableRelease": "Estável · {{version}}",
     "verifiedCached": "Verificado e disponível neste servidor",
     "downloadRelease": "Baixar",
     "downloadInBrowser": "Para baixar este pacote, abra o Studio em um navegador e entre neste servidor.",
-    "noCachedRelease": "Nenhum pacote estável verificado está em cache para este dispositivo.",
     "installationGuide": "Guia de instalação",
     "installPlayer": "Instalar no dispositivo",
     "connect": "Conectar a este servidor",
     "connectDescription": "Se o Tilecast Player não encontrar este servidor, insira o endereço abaixo.",
     "copyServer": "Copiar endereço do servidor",
-    "codeHint": "Continue quando a tela exibir um código de pareamento.",
     "migrateGuide": "Migrar um player existente",
+    "edgeRequirement": "Para um computador que só exibe sinalização: Debian 13 com saída de vídeo. O Edge ocupa a tela inteira.",
     "haveCode": "Tenho um código de pareamento",
     "continue": "Continuar",
     "back": "Voltar",

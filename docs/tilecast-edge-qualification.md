@@ -22,9 +22,8 @@ Evidence:
   renderer, server reconnection, playback evidence, and reboot recovery
   were observed. That early release needed a field workaround.
 - On 2026-11-30 the project maintainer confirmed sustained use of Edge on
-  school production screens over the preceding months. This is field
-  deployment evidence for ordinary signage operation, not a claim of
-  uninterrupted uptime or a controlled test of every scenario below.
+  school production screens over the preceding months. This is field evidence of ordinary signage operation. It does not establish
+  uninterrupted uptime or controlled test results for every scenario below.
 
 The decision accepts this field experience as the production-readiness
 basis for the reference profile. It does not retroactively qualify each

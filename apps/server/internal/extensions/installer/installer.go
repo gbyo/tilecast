@@ -31,7 +31,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/execution"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
+	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
+	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -146,6 +149,11 @@ type Activation struct {
 	// reinstalls a package removed in the meantime. Empty means a fresh
 	// install or an unconditional activation.
 	Replaces string
+	// AdoptLegacy is the operator's confirmation, from the update review,
+	// that a feed of this version takes over the package's legacy managed
+	// presentation. An update that declares such a migration without it
+	// answers AdoptionRequiredError.
+	AdoptLegacy bool
 }
 
 // Service activates external packages.
@@ -154,6 +162,8 @@ type Service struct {
 	tilecastVersion string
 	allowUnsigned   bool
 	reserved        func(kind, id string) (owner string, ok bool)
+	feeds           FeedHost
+	adoptionTargets AdoptionTargets
 }
 
 // Option configures a Service.
@@ -278,13 +288,14 @@ func (s *Service) Manifest(ctx context.Context, packageID string) (packagemanife
 	return manifest, nil
 }
 
-// Contributions reports what one activated package owns.
+// Contributions reports the packaged definitions one activated package owns.
+// Its feeds are in the manifest.
 func (s *Service) Contributions(ctx context.Context, packageID string) ([]Contribution, error) {
 	if _, err := s.Get(ctx, packageID); err != nil {
 		return nil, err
 	}
 	rows, err := s.db.Query(ctx, `SELECT kind,contribution_id,contribution_path,definition_digest
-		FROM installed_package_contributions WHERE package_id=$1
+		FROM installed_package_contributions WHERE package_id=$1 AND contribution_path NOT LIKE 'feed:%'
 		ORDER BY kind,contribution_id`, packageID)
 	if err != nil {
 		return nil, err
@@ -328,13 +339,14 @@ func (s *Service) Activate(ctx context.Context, activation Activation) (Installe
 	); err != nil {
 		return InstalledPackage{}, err
 	}
-	if !packagemanifest.SatisfiesTilecastRange(manifest.Tilecast.Version, s.tilecastVersion) {
+	if !packages.AllowsTilecastRange(manifest.Tilecast.Version, s.tilecastVersion) {
 		return InstalledPackage{}, fmt.Errorf("package requires Tilecast %s: %w", manifest.Tilecast.Version, ErrIncompatible)
 	}
-	if err := checkContributions(manifest, activation.Contributions); err != nil {
+	owned, err := withFeeds(manifest, activation.Contributions)
+	if err != nil {
 		return InstalledPackage{}, err
 	}
-	if err := s.checkReserved(activation.Contributions); err != nil {
+	if err := s.checkReserved(owned); err != nil {
 		return InstalledPackage{}, err
 	}
 
@@ -374,7 +386,14 @@ func (s *Service) Activate(ctx context.Context, activation Activation) (Installe
 	if err != nil {
 		return InstalledPackage{}, err
 	}
+	var adoptChanges []manifestchanges.Change
 	if current != nil {
+		if err := refuseLegacyAfterAdoption(ctx, tx, manifest); err != nil {
+			return InstalledPackage{}, err
+		}
+		if adoptChanges, err = s.adopt(ctx, tx, current, manifest, activation.AdoptLegacy, activation.InstalledBy); err != nil {
+			return InstalledPackage{}, err
+		}
 		resources, err := droppedInUse(ctx, tx, manifest.PackageID, activation.Contributions)
 		if err != nil {
 			return InstalledPackage{}, err
@@ -383,9 +402,18 @@ func (s *Service) Activate(ctx context.Context, activation Activation) (Installe
 			return InstalledPackage{}, &InUseError{PackageID: manifest.PackageID, Name: manifest.Name, Action: "updated", Resources: resources}
 		}
 	}
-	if err := replaceContributions(ctx, tx, manifest.PackageID, activation.Contributions); err != nil {
+	if err := replaceContributions(ctx, tx, manifest.PackageID, owned); err != nil {
 		return InstalledPackage{}, err
 	}
+	var replaced []byte
+	if current != nil {
+		replaced = current.manifest
+	}
+	feedChanges, err := s.activateFeeds(ctx, tx, replaced, manifest, "updated")
+	if err != nil {
+		return InstalledPackage{}, err
+	}
+	feedChanges = append(adoptChanges, feedChanges...)
 	action := "package.installed"
 	if current != nil {
 		action = "package.updated"
@@ -396,6 +424,7 @@ func (s *Service) Activate(ctx context.Context, activation Activation) (Installe
 	if err := tx.Commit(ctx); err != nil {
 		return InstalledPackage{}, err
 	}
+	s.notifyFeeds(feedChanges)
 	return installed, nil
 }
 
@@ -435,7 +464,7 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 			return InstalledPackage{}, fmt.Errorf("%w: %v", ErrServiceUnknown, err)
 		}
 	}
-	if !packagemanifest.SatisfiesTilecastRange(snapshot.Manifest.Tilecast.Version, s.tilecastVersion) {
+	if !packages.AllowsTilecastRange(snapshot.Manifest.Tilecast.Version, s.tilecastVersion) {
 		return InstalledPackage{}, fmt.Errorf("package requires Tilecast %s: %w", snapshot.Manifest.Tilecast.Version, ErrIncompatible)
 	}
 	if snapshot.Manifest.PackageID != packageID {
@@ -456,10 +485,17 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 	); err != nil {
 		return InstalledPackage{}, fmt.Errorf("previous activation provenance: %w", err)
 	}
-	if err := checkContributions(snapshot.Manifest, snapshot.Contributions); err != nil {
+	owned, err := withFeeds(snapshot.Manifest, snapshot.Contributions)
+	if err != nil {
 		return InstalledPackage{}, err
 	}
-	if err := s.checkReserved(snapshot.Contributions); err != nil {
+	if err := s.checkReserved(owned); err != nil {
+		return InstalledPackage{}, err
+	}
+	// A feed that took over the managed presentation stays its owner: the
+	// legacy service cannot write it, and recreating it would put a second
+	// publisher on the same screens.
+	if err := refuseLegacyAfterAdoption(ctx, tx, snapshot.Manifest); err != nil {
 		return InstalledPackage{}, err
 	}
 	installed, err := restoreRow(ctx, tx, current, snapshot)
@@ -473,7 +509,11 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 	if len(resources) > 0 {
 		return InstalledPackage{}, &InUseError{PackageID: packageID, Name: snapshot.Manifest.Name, Action: "rolled back", Resources: resources}
 	}
-	if err := replaceContributions(ctx, tx, packageID, snapshot.Contributions); err != nil {
+	if err := replaceContributions(ctx, tx, packageID, owned); err != nil {
+		return InstalledPackage{}, err
+	}
+	feedChanges, err := s.activateFeeds(ctx, tx, current.manifest, snapshot.Manifest, "rolled back")
+	if err != nil {
 		return InstalledPackage{}, err
 	}
 	if err := auditPackage(ctx, tx, "package.rolled_back", installed, userID); err != nil {
@@ -482,10 +522,13 @@ func (s *Service) Rollback(ctx context.Context, packageID string, userID uuid.UU
 	if err := tx.Commit(ctx); err != nil {
 		return InstalledPackage{}, err
 	}
+	s.notifyFeeds(feedChanges)
 	return installed, nil
 }
 
-// Remove deletes an installation record and its contribution rows. Content
+// Remove deletes an installation record, its contribution rows, its managed
+// presentation, its feeds, and its host-owned settings, secrets, and
+// connection records. Content
 // blockers arrive with effective-catalog composition; until then the caller
 // reads Contributions to explain what a package owns.
 func (s *Service) Remove(ctx context.Context, packageID string, userID uuid.UUID) error {
@@ -518,6 +561,11 @@ func (s *Service) Remove(ctx context.Context, packageID string, userID uuid.UUID
 	if err != nil {
 		return err
 	}
+	feedUses, err := s.feedBlockers(ctx, tx, packageID)
+	if err != nil {
+		return err
+	}
+	resources = append(resources, feedUses...)
 	if len(resources) > 0 {
 		name := packageID
 		if manifest, err := packagemanifest.Parse(manifestRaw); err == nil {
@@ -525,13 +573,34 @@ func (s *Service) Remove(ctx context.Context, packageID string, userID uuid.UUID
 		}
 		return &InUseError{PackageID: packageID, Name: name, Resources: resources}
 	}
+	managed, err := managedPresentationOf(ctx, tx, packageID)
+	if err != nil {
+		return err
+	}
+	if err := deleteManagedPresentation(ctx, tx, packageID, managed); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM installed_packages WHERE package_id=$1`, packageID); err != nil {
+		return err
+	}
+	// Settings, secrets, and connection records belong to the installation.
+	// An update or a rollback keeps them; a removal deletes them, so a
+	// reinstalled package starts without the old credentials.
+	if err := plugins.DeletePackageDataInTx(ctx, tx, packageID); err != nil {
+		return err
+	}
+	feedChanges, err := s.removeFeeds(ctx, tx, packageID)
+	if err != nil {
 		return err
 	}
 	if err := auditPackage(ctx, tx, "package.removed", installed, userID); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	s.notifyFeeds(feedChanges)
+	return nil
 }
 
 func checkContributions(manifest packagemanifest.Manifest, contributions []Contribution) error {
@@ -687,7 +756,7 @@ type activationSnapshot struct {
 func snapshotPrevious(ctx context.Context, tx pgx.Tx, current *installedRow) ([]byte, error) {
 	rows, err := tx.Query(ctx, `SELECT kind,contribution_id,contribution_path,definition_digest
 		FROM installed_package_contributions
-		WHERE organization_id=$1 AND package_id=$2
+		WHERE organization_id=$1 AND package_id=$2 AND contribution_path NOT LIKE 'feed:%'
 		ORDER BY kind,contribution_id`, current.organizationID, current.packageID)
 	if err != nil {
 		return nil, err

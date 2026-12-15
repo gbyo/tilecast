@@ -33,6 +33,7 @@ import {
   configLimitProblem,
   widgetDirPattern,
 } from "../../src/manifest.ts";
+import { galleryProblems } from "./gallery.ts";
 import { generate, stale } from "./generate.ts";
 import {
   discover,
@@ -147,6 +148,19 @@ export function authoringUiProblem(
   ) {
     return `${where} has a non-boolean type-fallback flag`;
   }
+  if (record["needs"] !== undefined) {
+    const needs = record["needs"];
+    if (control !== "data_source") {
+      return `${where} declares needs but is not a data_source control`;
+    }
+    if (
+      !Array.isArray(needs) ||
+      needs.length === 0 ||
+      needs.some((need) => typeof need !== "string" || !need)
+    ) {
+      return `${where} has an invalid needs list`;
+    }
+  }
   if (record["legacyKeys"] !== undefined) {
     const keys = record["legacyKeys"];
     if (
@@ -159,6 +173,12 @@ export function authoringUiProblem(
   }
   return null;
 }
+
+/**
+ * A template style attribute that is not a cssProps binding. Lit's
+ * styleMap is not enough: its first render writes the attribute string.
+ */
+export const INLINE_STYLE_ATTRIBUTE = /(?<![\w.-])style=(?!\$\{\s*cssProps\()/;
 
 export async function check(repo: Repo): Promise<Problem[]> {
   const problems: Problem[] = [...repo.problems];
@@ -232,6 +252,19 @@ export async function check(repo: Repo): Promise<Problem[]> {
     if (!runtimeFiles.some((name) => name.endsWith(".test.ts"))) {
       add("runtime/ has no *.test.ts");
     }
+    // The Player Runtime CSP is style-src 'self': a style attribute never
+    // applies on a Player, although Studio and Storybook show it. Dynamic
+    // styles go through CSSOM: widget-kit's cssProps only calls setProperty.
+    for (const name of runtimeFiles) {
+      if (!name.endsWith(".ts") || /\.(test|stories)\.ts$/.test(name)) continue;
+      const source = readFileSync(join(runtimeDir, name), "utf8");
+      if (INLINE_STYLE_ATTRIBUTE.test(source)) {
+        add(
+          "sets a style attribute, which the Player Runtime CSP refuses; bind cssProps from @tilecast/widget-kit",
+          `runtime/${name}`,
+        );
+      }
+    }
     if (!widget.fixtures.some(({ fixture }) => fixture.expect === "ready")) {
       add("fixtures/ has no fixture that expects ready");
     }
@@ -281,6 +314,7 @@ export async function check(repo: Repo): Promise<Problem[]> {
     compile(manifest.defaultConfiguration);
     for (const { file, fixture } of widget.fixtures)
       compile(fixture.configuration, file);
+    for (const { file, message } of galleryProblems(widget)) add(message, file);
   }
   const files = await generate(repo);
   for (const path of stale(repo, files)) {
@@ -494,6 +528,18 @@ export const Zone = story("zone");
         name: "Default",
         configuration: { title: displayName },
         expect: "ready",
+      },
+      null,
+      2,
+    )}\n`,
+    // Photographed for the Widget gallery by npm run widgets:gallery.
+    "fixtures/gallery.json": `${JSON.stringify(
+      {
+        name: "Gallery",
+        description: "Sample content for the Widget gallery image.",
+        configuration: { title: displayName },
+        expect: "ready",
+        frame: { width: 480, height: 270 },
       },
       null,
       2,

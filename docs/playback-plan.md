@@ -12,8 +12,8 @@ Calendar arithmetic uses local noon to avoid skipped dates during a clock change
 
 The Playback card shows Expected now with a source badge: Takeover, Show
 Now, Schedule, or Default. It also shows the default content that plays when
-nothing overrides it. The Schedule card shows the active schedule, a truthful
-Next row, and the other content schedules. Display-control schedules stay out
+nothing overrides it. The Schedule card shows the active schedule, the Next row,
+and the other content schedules. Display-control schedules stay out
 of content selection. These decisions come from the API. Studio does not
 evaluate precedence or capability compatibility.
 

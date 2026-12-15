@@ -163,6 +163,29 @@ detail page with a placeholder. A listing with no screenshots has no
 screenshot section on that page.
 Custom repositories have no artwork. Their entries use the generic icon.
 
+### Public website
+
+The website at tilecast.org lists included plugins, marketplace listings, and
+Widgets at `/plugins/` and `/widgets/`. A listing page has the address
+`/plugins/<package-id>/`. The build reads only files in this repository:
+
+- `marketplace/catalog.json`.
+- The manifests and store listings of included plugins and Widgets.
+- `apps/docs/src/catalog/released.json`, which names the plugins and Widgets
+  that a Stable release contains. The website omits all others.
+- `apps/docs/src/catalog/marketplace/`, the verified package snapshot.
+
+The `tilecast-public-catalog` command writes the snapshot. It resolves each
+listing with the install pipeline of the server, and it verifies the release
+provenance, the pinned digest, and each nested definition. It applies the
+artwork rules above and saves each image, so the website serves the image
+itself. It does not run package code. If the command cannot verify a package,
+it keeps the previous record only when the digest is the same. The website
+uses a record only when its digest matches the catalog.
+
+The website has no connection to an installation. It cannot show a custom
+repository, and it cannot install a package.
+
 ## Fetching and caching
 
 The Server owns marketplace fetching. Studio never contacts the catalog
@@ -195,15 +218,15 @@ The server binary ships a bundled snapshot of the repository catalog.
 Before the first successful refresh, the store serves that snapshot, so
 a fresh installation lists the marketplace even when GitHub is
 unreachable at first boot. A later successful refresh replaces the
-snapshot. The snapshot is a build copy of `marketplace/catalog.json`,
-not a second source of truth. Repository checks fail when the copy
+snapshot. The snapshot is a build copy of `marketplace/catalog.json`. Repository checks fail when the copy
 drifts from its source.
 
 ## Store merge
 
 The plugin store joins cached listings with the release-owned entries.
 Each marketplace entry carries the listing, the compatibility result
-against the running release, the installed state from
+against the running build (see [Installer lifecycle](packages.md#installer-lifecycle)),
+the installed state from
 `installed_packages`, and the update state. The store answers a
 marketplace status block with the last fetch time, the stale flag, and
 the last error.
@@ -224,6 +247,12 @@ pins identity, version, and digest; the pipeline verifies provenance
 and reads the published manifest for review, and the install
 re-resolves and activates through the same path as a custom install.
 See [Extension packages](packages.md).
+
+The detail page of a listing that is not installed calls the same
+`resolve` route for an account with `plugins.manage`. The page shows the
+contributions and the permissions from the published manifest. Studio
+reads a digest one time. For other accounts, and when the read fails, the
+page refers to the install review.
 
 ## Offline behavior
 

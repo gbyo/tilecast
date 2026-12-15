@@ -17,7 +17,6 @@ import { capabilitiesFrom } from "../auth/capabilities";
 import { mediaPermissionsFrom } from "../content/mediaPermissions";
 import { authStatusFor, builtinCapabilities } from "../test/capabilities";
 import type { Asset } from "../api/types";
-import { WidgetProviderGallery } from "../content/SourceEditors";
 import enContent from "../locales/en/content.json";
 import esContent from "../locales/es/content.json";
 import ruContent from "../locales/ru/content.json";
@@ -457,92 +456,6 @@ describe("content library", () => {
     expect(
       screen.getByRole("button", { name: "Archive Welcome" }),
     ).toBeVisible();
-  });
-
-  it("offers catalog-driven Widget entries", async () => {
-    const choose = vi.fn();
-    vi.spyOn(api, "contentDefinitions").mockResolvedValue({
-      revision: "1",
-      compilerVersion: "1",
-      fingerprint: "catalog",
-      widgets: [
-        {
-          id: "youtube",
-          version: 1,
-          name: "YouTube",
-          description: "Play a YouTube video or playlist.",
-          category: "Web and video",
-          icon: "youtube",
-          runtime: "web",
-          configurationSchema: {
-            fields: [{ key: "url", label: "Web address", control: "url" }],
-          },
-          defaultConfiguration: {},
-          presentationSchemaVersion: 1,
-          requiredCapabilities: {},
-          emptyStateBehavior: "placeholder",
-          legacyEditor: true,
-        },
-        {
-          id: "website",
-          version: 1,
-          name: "Website",
-          description: "Display an approved webpage.",
-          category: "Web and video",
-          icon: "globe",
-          runtime: "web",
-          configurationSchema: {
-            fields: [{ key: "url", label: "Web address", control: "url" }],
-          },
-          defaultConfiguration: {},
-          presentationSchemaVersion: 1,
-          requiredCapabilities: {},
-          emptyStateBehavior: "placeholder",
-          legacyEditor: true,
-        },
-        {
-          id: "espn",
-          version: 1,
-          name: "ESPN",
-          description: "Sports headlines and stories from ESPN.",
-          category: "News",
-          icon: "espn",
-          runtime: "native",
-          // The gallery lists only Widgets the one editor can author, and a
-          // native Widget does that by naming its component.
-          component: {
-            type: "tilecast.espn",
-            version: 1,
-            tagName: "tc-widget-espn",
-            entrypoint: "./runtime/index.ts",
-            configTemplate: {},
-            empty: "render",
-          },
-          configurationSchema: { fields: [] },
-          defaultConfiguration: {},
-          presentationSchemaVersion: 1,
-          requiredCapabilities: {},
-          emptyStateBehavior: "placeholder",
-        },
-      ],
-      dataSources: [],
-    });
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <WidgetProviderGallery onChoose={choose} onClose={vi.fn()} />
-      </QueryClientProvider>,
-    );
-    fireEvent.click(await screen.findByRole("button", { name: /YouTube/ }));
-    expect(choose).toHaveBeenCalledWith("youtube");
-    expect(screen.getByText(/Display an approved webpage/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Website/ }));
-    expect(choose).toHaveBeenCalledWith("website");
-    fireEvent.click(screen.getByRole("button", { name: /ESPN/ }));
-    expect(choose).toHaveBeenCalledWith("espn");
   });
 });
 

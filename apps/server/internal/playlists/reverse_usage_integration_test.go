@@ -190,6 +190,56 @@ func TestReverseUsageReachesScreens(t *testing.T) {
 		t.Fatalf("manifest Data Sources = %v", projectedSources)
 	}
 
+	// The draft reports the Data Sources of its own items. After the Widget
+	// leaves the draft, the draft reaches none while the published playlist
+	// still reaches both.
+	draft, err := service.GetDraft(ctx, playlist.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(draft.DataSourceIDs) != 2 {
+		t.Fatalf("draft dataSourceIds=%v before the edit, want 2", draft.DataSourceIDs)
+	}
+	tagID := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO content_tags(id,organization_id,name) VALUES($1,$2,'Review tag')`, tagID, org); err != nil {
+		t.Fatal(err)
+	}
+	tagDraft, err := service.SetTagRule(ctx, playlist.ID, owner.User.ID, TagRuleInput{Enabled: true, TagIDs: []uuid.UUID{tagID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tagDraft.DataSourceIDs) != 0 {
+		t.Fatalf("tag draft dataSourceIds=%v, want none", tagDraft.DataSourceIDs)
+	}
+	draft, err = service.SetTagRule(ctx, playlist.ID, owner.User.ID, TagRuleInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(draft.DataSourceIDs) != 2 {
+		t.Fatalf("manual draft dataSourceIds=%v, want 2", draft.DataSourceIDs)
+	}
+	for _, item := range draft.Items {
+		if item.AssetID == widgetID {
+			if _, err = service.DeleteItem(ctx, playlist.ID, item.ID, owner.User.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	draft, err = service.GetDraft(ctx, playlist.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(draft.DataSourceIDs) != 0 {
+		t.Fatalf("draft dataSourceIds=%v after the Widget left the draft, want none", draft.DataSourceIDs)
+	}
+	published, err := service.Get(ctx, playlist.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(published.DataSourceIDs) != 2 {
+		t.Fatalf("published dataSourceIds=%v changed by a draft edit", published.DataSourceIDs)
+	}
+
 	// A playlist nothing plays reports empty arrays, never null, so Studio can render it directly.
 	empty, err := service.Get(ctx, other.ID)
 	if err != nil {

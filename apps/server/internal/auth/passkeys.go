@@ -39,9 +39,8 @@ type WebAuthnConfig struct {
 //
 // WebAuthn requires a secure context and a registrable domain: an installation
 // reached over plain HTTP at an IP address — the default for a signage LAN —
-// cannot use passkeys at all, and the honest answer is to say so rather than
-// to present a button that always fails. localhost is exempt because browsers
-// treat it as a secure context.
+// cannot use passkeys, so Studio hides the enrollment button.
+// Browsers treat localhost as a secure context.
 func ResolveWebAuthnConfig(displayName, publicURL, overrideRPID, overrideOrigins string) (WebAuthnConfig, string) {
 	config := WebAuthnConfig{RPDisplayName: strings.TrimSpace(displayName)}
 	if config.RPDisplayName == "" {
@@ -270,7 +269,6 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, user User, toke
 	}
 	credential, err := s.webauthn.CreateCredential(subject, session, response)
 	if err != nil {
-		s.failChallenge(ctx, record.id)
 		return PasskeySummary{}, ErrPasskeyRejected
 	}
 	if err := s.deleteChallenge(ctx, record.id); err != nil {
@@ -379,35 +377,93 @@ func (s *Service) FinishPasskeyLogin(ctx context.Context, token string, response
 	if err != nil {
 		return Session{}, err
 	}
+	var verifiedHash string
+	if record.userID != nil {
+		verifiedHash, err = s.passwordChallengeHash(ctx, record)
+		if err != nil {
+			return Session{}, err
+		}
+	}
 	var session webauthn.SessionData
 	if err := json.Unmarshal(record.session, &session); err != nil {
 		return Session{}, fmt.Errorf("decode passkey ceremony: %w", err)
 	}
 
 	var matched User
-	handler := func(rawID, userHandle []byte) (webauthn.User, error) {
-		user, err := s.userByWebAuthnHandle(ctx, userHandle)
-		if err != nil {
-			return nil, err
+	var credential *webauthn.Credential
+	if record.userID != nil {
+		// A second-factor ceremony names its account, so the library's
+		// discoverable path, which refuses a session that names one, cannot
+		// verify it.
+		user, loadErr := s.loadUser(ctx, *record.userID)
+		if loadErr != nil {
+			return Session{}, loadErr
+		}
+		subject, subjectErr := s.webauthnUser(ctx, user, false)
+		if subjectErr != nil {
+			return Session{}, subjectErr
 		}
 		matched = user
-		return s.webauthnUser(ctx, user, false)
+		credential, err = s.webauthn.ValidateLogin(subject, session, response)
+	} else {
+		handler := func(rawID, userHandle []byte) (webauthn.User, error) {
+			user, err := s.userByWebAuthnHandle(ctx, userHandle)
+			if err != nil {
+				return nil, err
+			}
+			matched = user
+			return s.webauthnUser(ctx, user, false)
+		}
+		credential, err = s.webauthn.ValidateDiscoverableLogin(handler, session, response)
 	}
-	credential, err := s.webauthn.ValidateDiscoverableLogin(handler, session, response)
 	if err != nil {
-		s.failChallenge(ctx, record.id)
 		if errors.Is(err, ErrInactive) {
 			return Session{}, ErrInactive
 		}
 		return Session{}, ErrPasskeyRejected
 	}
-	if err := s.deleteChallenge(ctx, record.id); err != nil {
+	// Consume the ceremony and recheck the credential inside the transaction
+	// issuing the session. Factor resets take the same account lock first.
+	consume := func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, record.id)
+		if err != nil {
+			return fmt.Errorf("consume passkey challenge: %w", err)
+		}
+		if tag.RowsAffected() != 1 {
+			return ErrInvalidChallenge
+		}
+		return updatePasskeyUse(ctx, tx, matched.ID, credential)
+	}
+	if record.userID != nil {
+		if matched.ID != *record.userID {
+			return Session{}, ErrInvalidChallenge
+		}
+		return s.completePasswordChallengeLogin(ctx, matched.ID, verifiedHash, "passkey", policy, consume)
+	}
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
 		return Session{}, err
 	}
-	if err := s.updatePasskeyUse(ctx, credential); err != nil {
+	defer tx.Rollback(ctx) //nolint:errcheck
+	err = tx.QueryRow(ctx, `SELECT id,name,username,role,active,created_at,last_login_at FROM users WHERE id=$1 FOR NO KEY UPDATE`, matched.ID).
+		Scan(&matched.ID, &matched.Name, &matched.Username, &matched.Role, &matched.Active, &matched.CreatedAt, &matched.LastLoginAt)
+	if err != nil {
 		return Session{}, err
 	}
-	return s.completeLogin(ctx, matched, "passkey", policy)
+	if !matched.Active {
+		return Session{}, ErrInactive
+	}
+	if err := consume(tx); err != nil {
+		return Session{}, err
+	}
+	result, err := s.recordLogin(ctx, tx, matched, "passkey", false)
+	if err != nil {
+		return Session{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Session{}, err
+	}
+	return result, nil
 }
 
 // BeginPasskeyChallenge continues a password sign-in whose second factor is a
@@ -422,6 +478,10 @@ func (s *Service) BeginPasskeyChallenge(ctx context.Context, token string) (*pro
 	}
 	if record.userID == nil {
 		return nil, "", ErrInvalidChallenge
+	}
+	verifiedHash, err := s.passwordChallengeHash(ctx, record)
+	if err != nil {
+		return nil, "", err
 	}
 	user, err := s.loadUser(ctx, *record.userID)
 	if err != nil {
@@ -444,12 +504,30 @@ func (s *Service) BeginPasskeyChallenge(ctx context.Context, token string) (*pro
 	}
 	// The pending sign-in is replaced by a ceremony-bearing challenge so the
 	// original token cannot also be spent on a code.
-	if err := s.deleteChallenge(ctx, record.id); err != nil {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return nil, "", fmt.Errorf("begin passkey challenge: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := lockVerifiedPasswordAccount(ctx, tx, user.ID, verifiedHash); err != nil {
+		if errors.Is(err, ErrInvalidCredentials) || errors.Is(err, ErrInactive) {
+			return nil, "", ErrInvalidChallenge
+		}
 		return nil, "", err
 	}
-	next, err := s.createChallenge(ctx, &user.ID, "passkey_login", encoded)
+	tag, err := tx.Exec(ctx, `DELETE FROM mfa_challenges WHERE id=$1 AND expires_at>now()`, record.id)
+	if err != nil {
+		return nil, "", fmt.Errorf("consume password challenge: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return nil, "", ErrInvalidChallenge
+	}
+	next, err := createChallenge(ctx, tx, &user.ID, "passkey_login", encoded)
 	if err != nil {
 		return nil, "", err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, "", fmt.Errorf("commit passkey challenge: %w", err)
 	}
 	return assertion, next, nil
 }
@@ -473,13 +551,17 @@ func (s *Service) userByWebAuthnHandle(ctx context.Context, handle []byte) (User
 // updatePasskeyUse persists the credential record after a successful
 // assertion. The sign count and backup flags move, and discarding them would
 // forfeit clone detection.
-func (s *Service) updatePasskeyUse(ctx context.Context, credential *webauthn.Credential) error {
+func updatePasskeyUse(ctx context.Context, db querier, userID uuid.UUID, credential *webauthn.Credential) error {
 	encoded, err := json.Marshal(credential)
 	if err != nil {
 		return fmt.Errorf("encode passkey credential: %w", err)
 	}
-	if _, err := s.db.Exec(ctx, `UPDATE user_passkeys SET credential=$2, last_used_at=now() WHERE credential_id=$1`, credential.ID, encoded); err != nil {
+	tag, err := db.Exec(ctx, `UPDATE user_passkeys SET credential=$2, last_used_at=now() WHERE credential_id=$1 AND user_id=$3`, credential.ID, encoded, userID)
+	if err != nil {
 		return fmt.Errorf("record passkey use: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrPasskeyRejected
 	}
 	return nil
 }

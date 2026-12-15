@@ -312,7 +312,10 @@
       "addError": "Er kon geen inhoud worden toegevoegd.",
       "addFailed": "Sommige inhoud kan niet worden toegevoegd.",
       "selectionName": "Inhoud selectie",
-      "tryAgain": "Probeer het opnieuw"
+      "tryAgain": "Probeer het opnieuw",
+      "selectionUnavailable": "Die keuze is niet meer beschikbaar. Kies opnieuw.",
+      "pickerUnavailable": "Deze kiezer kon niet worden geopend. Sluit hem en probeer het opnieuw.",
+      "selectionNotReturned": "Je keuze kon niet worden doorgegeven. Probeer het opnieuw of annuleer."
     },
     "footer": {
       "adding": "Toevoegen…",
@@ -359,6 +362,9 @@
       "noPresentations": "Nog geen presentaties. Maak er eerst een.",
       "noPresentationsMatch": "Er zijn geen presentaties die overeenkomen met deze zoekopdracht.",
       "playlistsLoadError": "Afspeellijsten konden niet worden geladen.",
+      "packagePlaylists": "Uit extensiepakketten",
+      "packagePlaylistSource": "Pakket · {{name}}",
+      "packagePlaylistsLoadError": "Afspeellijsten van pakketten konden niet worden geladen.",
       "presentationsLoadError": "Presentaties konden niet worden geladen.",
       "retryRequest": "Probeer het bibliotheekverzoek opnieuw.",
       "searchLayouts": "Zoek lay-outs",
@@ -366,7 +372,15 @@
       "searchPresentations": "Presentaties zoeken",
       "clearSearchPresentations": "Duidelijke presentatiezoekopdracht",
       "clearSearchLayouts": "Duidelijke lay-outzoekopdracht",
-      "clearSearchPlaylists": "Zoeken naar afspeellijsten wissen"
+      "clearSearchPlaylists": "Zoeken naar afspeellijsten wissen",
+      "managedBadge": "Beheerd",
+      "managedTitle": "Beheerde presentaties",
+      "managedDescription": "Gemaakt en bijgewerkt door geïnstalleerde extensies. Bekijk of gebruik ze zonder de inhoud te wijzigen.",
+      "managedPending": "Wachten tot de extensie de presentatie maakt. Deze verschijnt hier automatisch.",
+      "noManagedPresentations": "Geen beheerde presentaties gevonden.",
+      "editableCopy": "Bewerkbare kopie maken",
+      "editableCopyFailed": "De kopie kon niet worden gemaakt",
+      "adoptedDescription": "Het pakket publiceert deze gegevens nu als feed. Deze presentatie blijft alleen-lezen; maak een bewerkbare kopie van de widget om die te wijzigen."
     },
     "toolbar": {
       "allCollections": "Alle collecties",
@@ -526,6 +540,7 @@
       "playlistDepsError": "Afhankelijkheden van de afspeellijst kunnen niet worden geladen",
       "widgetKind": "Widget",
       "playlistNoSources": "Niets in deze afspeellijst leest een gegevensbron.",
+      "playlistSourcesHidden": "Uw rol kan geen gegevensbronnen bekijken, dus deze lijst kan ze niet tonen.",
       "sourceKind": "Gegevensbron",
       "sourceFailed": "Laatste vernieuwing mislukt",
       "sourceMissing": "Gekoppelde gegevensbron {{id}} is niet beschikbaar.",
@@ -600,7 +615,6 @@
     "gallery": {
       "title": "Maak Widget",
       "subtitle": "Kies een app of bouwsteen voor uw bewegwijzering.",
-      "searchPlaceholder": "Zoekapps en Widgets",
       "searchLabel": "Zoek in de Widget-catalogus",
       "categoriesLabel": "Widget-categorieën",
       "categories": {
@@ -610,14 +624,39 @@
         "dataDisplay": "Gegevensweergave",
         "integrations": "Integraties"
       },
-      "featured": "Uitgelicht",
-      "featuredHint": "Aanbevolen integraties voor algemene signage-behoeften.",
-      "noResults": "Er zijn geen Widgets die overeenkomen met deze zoekopdracht.",
       "noMatch": "Er zijn geen apps of Widgets die overeenkomen met \"{{search}}\".",
       "sourcePlugin": "Plug-in · {{name}}",
       "requiresPlugin": "Vereist {{name}}",
       "pluginChecking": "Controleren of {{name}} is geïnstalleerd",
-      "pluginUnknown": "Kan niet bevestigen dat {{name}} is geïnstalleerd"
+      "pluginUnknown": "Kan niet bevestigen dat {{name}} is geïnstalleerd",
+      "clearSearch": "Zoekopdracht wissen",
+      "browseLabel": "Widgets bekijken",
+      "browseAll": "Alle widgets",
+      "browseSource": "Per gegevensbron",
+      "loadFailed": "Widgets konden niet worden geladen",
+      "noMatchTitle": "Geen widgets gevonden",
+      "searchEverywhere": "Zoeken in alle categorieën",
+      "moreTitle": "Meer widgets zoeken",
+      "moreBody": "Plug-ins kunnen widgets aan deze installatie toevoegen.",
+      "unavailable": "Niet beschikbaar",
+      "viewPlugin": "Plug-in bekijken",
+      "results_one": "{{count}} widget",
+      "results_other": "{{count}} widgets",
+      "source": {
+        "choose": "Kies een gegevensbron",
+        "search": "Gegevensbronnen zoeken",
+        "noMatch": "Geen gegevensbronnen gevonden",
+        "noneTitle": "Nog geen gegevensbronnen",
+        "noneBody": "Voeg een gegevensbron toe om de widgets te zien die deze kunnen tonen.",
+        "add": "Gegevensbron toevoegen",
+        "loadFailed": "Deze gegevensbron kon niet worden geladen",
+        "results": "Widgets die {{name}} kunnen tonen",
+        "preview": "Voorbeeld met deze gegevens",
+        "change": "Gegevensbron wijzigen",
+        "noFit": "Geen widgets kunnen deze gegevensbron tonen",
+        "noFitBody": "De velden komen niet overeen met wat een beschikbare widget leest.",
+        "sample": "Voorbeeld"
+      }
     },
     "preview": {
       "webUnavailable": "Webpresentatie URL is niet beschikbaar.",
@@ -950,7 +989,8 @@
         "auto": "Auto",
         "custom": "Aangepast",
         "chooseSourceFirst": "Kies eerst gegevens",
-        "noFieldMatch": "Geen overeenkomende velden."
+        "noFieldMatch": "Geen overeenkomende velden.",
+        "shared": "De plug-in publiceert deze gegevens. Elke widget die ze gebruikt, toont dezelfde records; de andere instellingen gelden alleen voor deze widget."
       },
       "media": {
         "none": "Geen geselecteerd",
@@ -1058,6 +1098,37 @@
         "typeOutdated": "{{name}} moet worden bijgewerkt om het huidige Widget-auteurcontract te ondersteunen.",
         "typeSaved": "De opgeslagen Widget is niet gewijzigd."
       }
+    },
+    "use": {
+      "showNow": "Nu tonen",
+      "showNowBody": "Toont {{name}} gedurende een bepaalde tijd. Daarna gaat de normale inhoud verder.",
+      "assign": "Aan scherm toewijzen",
+      "assignBody": "Schermen spelen afspeellijsten af. {{name}} staat in een afspeellijst die u altijd kunt bewerken.",
+      "destination": "Scherm of schermgroep",
+      "chooseDestination": "Kies waar u het toont",
+      "destinationHint": "Een scherm in een schermgroep speelt met zijn groep mee.",
+      "review": {
+        "title": "Deze widget heeft een goedgekeurde afspeellijst of lay-out nodig",
+        "choose": "Inhoudscontrole geldt voor u, dus een widget kan niet los naar een scherm. Toon in plaats daarvan een van deze.",
+        "none": "Inhoudscontrole geldt voor u, dus een widget kan niet los naar een scherm. Voeg hem toe aan een afspeellijst en dien die in voor controle.",
+        "show": "{{name}} tonen",
+        "openPlaylists": "Afspeellijsten openen"
+      },
+      "playlist": "Afspeellijst",
+      "newPlaylist": "Nieuwe afspeellijst",
+      "playlistName": "Naam van de nieuwe afspeellijst",
+      "playlistNameHint": "Tilecast maakt deze afspeellijst met de widget als enige item.",
+      "noPlaylist": "Geen gepubliceerde afspeellijst toont deze widget, en uw rol kan er geen maken.",
+      "replaces": "Aan {{destination}} is {{current}} toegewezen. Dit vervangt het.",
+      "schedule": "In plaats daarvan plannen",
+      "assignAction": "Toewijzen",
+      "assigning": "Toewijzen…",
+      "assigned": "{{playlist}} is toegewezen aan {{destination}}.",
+      "assignFailed": "De widget is niet toegewezen",
+      "created": "De afspeellijst {{name}} is opgeslagen",
+      "openPlaylist": "Afspeellijst openen",
+      "inReviewTitle": "Wacht op controle",
+      "inReview": "De afspeellijst {{name}} is ingediend voor controle. Wijs hem toe nadat hij is gepubliceerd."
     }
   },
   "dataSources": {
@@ -1112,7 +1183,7 @@
       "checklistTitle": "Controlelijst voor instellen",
       "connectDescription": "Kies waar de gegevens van deze inhoud vandaan komen. Je blijft in deze editor.",
       "createTitle": "Maak een {{label}}-gegevensbron",
-      "galleryDescription": "Kies wat u aansluit. Elke provider gebruikt hetzelfde compacte, voorspelbare installatiepatroon. {{count}}-projectoren zijn beschikbaar in de huidige servercatalogus.",
+      "galleryDescription": "Kies een gegevensbron om te verbinden.",
       "galleryTitle": "Gegevensbron maken",
       "goodToKnow": "Goed om te weten",
       "noProviders": "Er zijn geen gegevensbronproviders beschikbaar in deze installatie.",

@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/packages/config-schema/go/configschema"
+	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
@@ -47,6 +48,9 @@ type FeedPublication struct {
 	// Connections are the connection records remote images come through,
 	// by connection declaration.
 	Connections map[string]uuid.UUID
+	// Activation is the package activation a guest publishes under. The host
+	// binds it; a package publication without one is refused.
+	Activation *ActivationBinding
 }
 
 // FeedPublished is the answer of a publication.
@@ -75,9 +79,14 @@ func feedInvalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrFeedInvalid, fmt.Sprintf(format, args...))
 }
 
-func (s *Service) feedPlugin(pluginID, feedID string) (hostedPlugin, plugin.Feed, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 {
+// feedPlugin returns the owner of a feed and its declaration: a bundled
+// plugin, or the installed package that binding names when it is set.
+func (s *Service) feedPlugin(ctx context.Context, q queryer, pluginID, feedID string, binding *ActivationBinding) (hostedPlugin, plugin.Feed, error) {
+	hosted, err := s.declaredFor(ctx, q, pluginID, binding)
+	if err != nil {
+		return hostedPlugin{}, plugin.Feed{}, err
+	}
+	if hosted.manifest.APIVersion < 3 {
 		return hostedPlugin{}, plugin.Feed{}, ErrPluginNotFound
 	}
 	feed, ok := hosted.manifest.FeedByID(feedID)
@@ -96,15 +105,19 @@ type feedDataset struct {
 	revision    int64
 	publishedAt *time.Time
 	validUntil  *time.Time
+	createdAt   time.Time
+	failedAt    *time.Time
+	failureCode *string
 	connections map[string]uuid.UUID
 }
 
-const feedDatasetColumns = `id,plugin_id,feed_id,feed_version,instance_id,revision,published_at,valid_until,image_connections`
+const feedDatasetColumns = `id,plugin_id,feed_id,feed_version,instance_id,revision,published_at,valid_until,created_at,failed_at,failure_code,image_connections`
 
 func scanFeedDataset(row pgx.Row) (feedDataset, error) {
 	var out feedDataset
 	var connections []byte
-	err := row.Scan(&out.id, &out.pluginID, &out.feedID, &out.version, &out.instanceID, &out.revision, &out.publishedAt, &out.validUntil, &connections)
+	err := row.Scan(&out.id, &out.pluginID, &out.feedID, &out.version, &out.instanceID, &out.revision, &out.publishedAt, &out.validUntil,
+		&out.createdAt, &out.failedAt, &out.failureCode, &connections)
 	if err == nil {
 		out.connections = map[string]uuid.UUID{}
 		_ = json.Unmarshal(connections, &out.connections)
@@ -166,11 +179,24 @@ func sameJSON(a, b any) bool {
 
 // PublishFeed replaces the records of one dataset. It validates the whole
 // publication first, then applies it in one transaction with the dataset
-// row locked: the revision check, the record replacement, the override
-// rules, the image queue, and the Data Source projection commit together.
-// Image fetches happen after the commit.
+// row locked: the activation fence of a package, the revision check, the
+// record replacement, the override rules, the image queue, and the Data
+// Source projection commit together. Image fetches happen after the commit.
 func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication FeedPublication) (FeedPublished, error) {
-	hosted, feed, err := s.feedPlugin(pluginID, publication.Feed)
+	published, err := s.publishFeed(ctx, pluginID, publication)
+	if code := feedFailureCode(err); code != "" {
+		if recordErr := s.recordFeedFailure(ctx, pluginID, publication, code); recordErr != nil {
+			s.logger.Warn("feed failure not recorded", "plugin", pluginID, "feed", publication.Feed, "error", recordErr)
+		}
+	}
+	return published, err
+}
+
+func (s *Service) publishFeed(ctx context.Context, pluginID string, publication FeedPublication) (FeedPublished, error) {
+	if isPackageID(pluginID) && publication.Activation == nil {
+		return FeedPublished{}, ErrActivationChanged
+	}
+	hosted, feed, err := s.feedPlugin(ctx, s.db, pluginID, publication.Feed, publication.Activation)
 	if err != nil {
 		return FeedPublished{}, err
 	}
@@ -181,8 +207,19 @@ func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication 
 	if publication.Replaces < 0 {
 		return FeedPublished{}, feedInvalid("replaces is a revision, 0 or more")
 	}
-	if publication.ValidUntil != nil && !publication.ValidUntil.After(s.clock.Now()) {
+	now := s.clock.Now()
+	if publication.ValidUntil != nil && !publication.ValidUntil.After(now) {
 		return FeedPublished{}, feedInvalid("validUntil must be in the future")
+	}
+	if hosted.pkg != nil {
+		// The data of third-party code expires on a Player that cannot reach
+		// the Server.
+		if publication.ValidUntil == nil || publication.ValidUntil.After(now.Add(packagemanifest.MaxFeedValidity)) {
+			return FeedPublished{}, feedInvalid("a package publication needs a validUntil at most %d hours ahead", int(packagemanifest.MaxFeedValidity.Hours()))
+		}
+		if len(publication.Connections) > 0 {
+			return FeedPublished{}, feedInvalid("a package feed imports no images; send no connections")
+		}
 	}
 	connections, err := s.feedImageConnections(ctx, hosted, feed, records, publication.Connections)
 	if err != nil {
@@ -191,6 +228,10 @@ func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication 
 	var result FeedPublished
 	var changes []manifestchanges.Change
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		ctx, err := checkActivation(ctx, tx, pluginID, publication.Activation)
+		if err != nil {
+			return err
+		}
 		dataset, err := s.lockFeedDataset(ctx, tx, hosted, feed, publication.Instance)
 		if err != nil {
 			return err
@@ -205,7 +246,7 @@ func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication 
 		connectionsJSON, _ := json.Marshal(connections)
 		now := s.clock.Now().UTC()
 		if _, err := tx.Exec(ctx, `UPDATE plugin_feed_datasets SET revision=revision+1,published_at=$2,valid_until=$3,feed_version=$4,image_connections=$5,stale_reported_at=NULL,
-			expected_refresh_seconds=$6 WHERE id=$1`, dataset.id, now, publication.ValidUntil, feed.Version, connectionsJSON, feed.ExpectedRefreshSeconds); err != nil {
+			expected_refresh_seconds=$6,failed_at=NULL,failure_code=NULL WHERE id=$1`, dataset.id, now, publication.ValidUntil, feed.Version, connectionsJSON, feed.ExpectedRefreshSeconds); err != nil {
 			return err
 		}
 		if err := s.queueFeedImages(ctx, tx, feed, dataset.id, dataset.revision+1, records, connections, queued); err != nil {
@@ -228,6 +269,38 @@ func (s *Service) PublishFeed(ctx context.Context, pluginID string, publication 
 	}
 	s.notifyDataSources(changes)
 	return result, nil
+}
+
+// feedFailureCode is the stable code of a publication the host refused
+// because of its content. A conflict, a fence, and an unknown feed are not
+// failures of the dataset.
+func feedFailureCode(err error) string {
+	switch {
+	case errors.Is(err, ErrFeedTooLarge):
+		return "too_large"
+	case errors.Is(err, ErrFeedInvalid):
+		return "invalid"
+	}
+	return ""
+}
+
+// recordFeedFailure marks the dataset of a refused publication, so Studio
+// can tell a failed feed from a late one. The published records stay as they
+// are, with their own validity.
+func (s *Service) recordFeedFailure(ctx context.Context, pluginID string, publication FeedPublication, code string) error {
+	var instance *uuid.UUID
+	if publication.Instance != uuid.Nil {
+		instance = &publication.Instance
+	}
+	statement := `UPDATE plugin_feed_datasets SET failed_at=$4,failure_code=$5
+		WHERE plugin_id=$1 AND feed_id=$2 AND instance_id IS NOT DISTINCT FROM $3`
+	args := []any{pluginID, publication.Feed, instance, s.clock.Now().UTC(), code}
+	if binding := publication.Activation; binding != nil {
+		statement += ` AND EXISTS(SELECT 1 FROM installed_packages WHERE package_id=$1 AND digest=$6 AND execution_epoch=$7)`
+		args = append(args, binding.Digest, binding.Epoch)
+	}
+	_, err := s.db.Exec(ctx, statement, args...)
+	return err
 }
 
 // feedImageConnections checks the connection records of image fields: each
@@ -263,37 +336,48 @@ func (s *Service) feedImageConnections(ctx context.Context, hosted hostedPlugin,
 	return out, nil
 }
 
-// lockFeedDataset locks a dataset, or creates it with its Data Source row
-// at the first publication.
+// lockFeedDataset locks the dataset of a publication. An organization
+// dataset exists from the activation of its owner; a per-instance dataset is
+// created at its first publication.
 func (s *Service) lockFeedDataset(ctx context.Context, tx pgx.Tx, hosted hostedPlugin, feed plugin.Feed, instance uuid.UUID) (feedDataset, error) {
 	pluginID := hosted.manifest.ID
-	var instanceID *uuid.UUID
-	instanceName := ""
-	switch feed.Dataset {
-	case plugin.FeedDatasetInstance:
-		if instance == uuid.Nil {
-			return feedDataset{}, feedInvalid("feed %q has a dataset for each instance; name the instance", feed.ID)
-		}
-		err := tx.QueryRow(ctx, `SELECT name FROM plugin_instances WHERE id=$1 AND plugin_id=$2 AND kind=$3 FOR SHARE`, instance, pluginID, feed.InstanceKind).Scan(&instanceName)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return feedDataset{}, feedInvalid("instance %s is not a %q instance of this plugin", instance, feed.InstanceKind)
-		}
-		if err != nil {
-			return feedDataset{}, err
-		}
-		instanceID = &instance
-	default:
+	if feed.Dataset != plugin.FeedDatasetInstance {
 		if instance != uuid.Nil {
 			return feedDataset{}, feedInvalid("feed %q has one organization dataset; name no instance", feed.ID)
 		}
+		dataset, err := scanFeedDataset(tx.QueryRow(ctx, `SELECT `+feedDatasetColumns+` FROM plugin_feed_datasets
+			WHERE plugin_id=$1 AND feed_id=$2 AND instance_id IS NULL FOR UPDATE`, pluginID, feed.ID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return feedDataset{}, ErrPluginNotFound
+		}
+		return dataset, err
 	}
+	if instance == uuid.Nil {
+		return feedDataset{}, feedInvalid("feed %q has a dataset for each instance; name the instance", feed.ID)
+	}
+	var instanceName string
+	err := tx.QueryRow(ctx, `SELECT name FROM plugin_instances WHERE id=$1 AND plugin_id=$2 AND kind=$3 FOR SHARE`, instance, pluginID, feed.InstanceKind).Scan(&instanceName)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return feedDataset{}, feedInvalid("instance %s is not a %q instance of this plugin", instance, feed.InstanceKind)
+	}
+	if err != nil {
+		return feedDataset{}, err
+	}
+	dataset, _, err := s.ensureFeedDataset(ctx, tx, hosted, feed, &instance, instanceName)
+	return dataset, err
+}
+
+// ensureFeedDataset locks a dataset, or creates it at revision 0 with its
+// Data Source row, and reports whether it created it.
+func (s *Service) ensureFeedDataset(ctx context.Context, tx pgx.Tx, hosted hostedPlugin, feed plugin.Feed, instanceID *uuid.UUID, instanceName string) (feedDataset, bool, error) {
+	pluginID := hosted.manifest.ID
 	dataset, err := scanFeedDataset(tx.QueryRow(ctx, `SELECT `+feedDatasetColumns+` FROM plugin_feed_datasets
 		WHERE plugin_id=$1 AND feed_id=$2 AND instance_id IS NOT DISTINCT FROM $3 FOR UPDATE`, pluginID, feed.ID, instanceID))
 	if err == nil {
-		return dataset, nil
+		return dataset, false, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return feedDataset{}, err
+		return feedDataset{}, false, err
 	}
 	name := hosted.manifest.Name + ": " + feed.Title
 	if instanceName != "" {
@@ -307,16 +391,15 @@ func (s *Service) lockFeedDataset(ctx context.Context, tx pgx.Tx, hosted hostedP
 	if _, err := tx.Exec(ctx, `INSERT INTO data_sources(id,organization_id,name,description,provider,config_version,configuration)
 		SELECT $1,id,$2,$3,$4,1,$5::jsonb FROM organization_settings WHERE singleton`,
 		id, name, feed.Description, feed.ProviderID(pluginID), string(configuration)); err != nil {
-		return feedDataset{}, err
+		return feedDataset{}, false, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO data_source_refresh_states(data_source_id,next_refresh_at) VALUES($1,now()+interval '100 years')`, id); err != nil {
-		return feedDataset{}, err
+		return feedDataset{}, false, err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO plugin_feed_datasets(id,plugin_id,feed_id,feed_version,instance_id,expected_refresh_seconds) VALUES($1,$2,$3,$4,$5,$6)`,
-		id, pluginID, feed.ID, feed.Version, instanceID, feed.ExpectedRefreshSeconds); err != nil {
-		return feedDataset{}, err
-	}
-	return feedDataset{id: id, pluginID: pluginID, feedID: feed.ID, version: feed.Version, instanceID: instanceID, connections: map[string]uuid.UUID{}}, nil
+	dataset, err = scanFeedDataset(tx.QueryRow(ctx, `INSERT INTO plugin_feed_datasets(id,plugin_id,feed_id,feed_version,instance_id,expected_refresh_seconds,created_at)
+		VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING `+feedDatasetColumns,
+		id, pluginID, feed.ID, feed.Version, instanceID, feed.ExpectedRefreshSeconds, s.clock.Now().UTC()))
+	return dataset, true, err
 }
 
 // applyPublication replaces the records and applies the override rules. It
@@ -517,16 +600,29 @@ func (s *Service) projectFeedDataset(ctx context.Context, tx pgx.Tx, datasetID u
 	if err != nil {
 		return nil, err
 	}
-	hosted, feed, err := s.feedPlugin(dataset.pluginID, dataset.feedID)
+	_, feed, err := s.feedPlugin(ctx, tx, dataset.pluginID, dataset.feedID, nil)
 	if err != nil {
 		return nil, err
 	}
+	return s.projectFeed(ctx, tx, feed, dataset, reason)
+}
+
+// projectFeed is projectFeedDataset with the declaration in hand: an
+// activation projects the manifest it is about to install. A dataset with no
+// publication projects its fields and no records.
+func (s *Service) projectFeed(ctx context.Context, tx pgx.Tx, feed plugin.Feed, dataset feedDataset, reason string) ([]manifestchanges.Change, error) {
+	datasetID := dataset.id
 	records, err := s.effectiveRecords(ctx, tx, feed, datasetID)
 	if err != nil {
 		return nil, err
 	}
 	typed := plugin.TypedDataset{ID: feed.ID, Kind: "records", Fields: feedDocumentFields(feed), Records: make([]plugin.TypedRecord, 0, len(records)),
 		CachedAt: dataset.publishedAt, StaleAt: dataset.validUntil}
+	// A package's values also expire on a Player that is offline. A bundled
+	// plugin's values stay until the Player next reaches the Server.
+	if isPackageID(dataset.pluginID) {
+		typed.ExpiresAt = dataset.validUntil
+	}
 	for _, record := range records {
 		values := map[string]string{}
 		for _, field := range feed.Fields {
@@ -550,7 +646,6 @@ func (s *Service) projectFeedDataset(ctx context.Context, tx pgx.Tx, datasetID u
 		cached_payload=$2::jsonb,error_code=NULL,locked_at=NULL,locked_by=NULL,updated_at=now() WHERE data_source_id=$1`, args...); err != nil {
 		return nil, err
 	}
-	_ = hosted
 	if s.dsInvalidator == nil {
 		return nil, nil
 	}
@@ -777,6 +872,7 @@ func (p feedProvider) CanonicalEditor() string  { return p.route + "/feeds/:id" 
 func (p feedProvider) CanonicalCreator() string { return "" }
 func (p feedProvider) ManagedExternally() bool  { return true }
 func (p feedProvider) HiddenFromGallery() bool  { return true }
+func (p feedProvider) PublishedByPlugin() bool  { return true }
 
 func (p feedProvider) ExternalMessage(action string) string {
 	if action == "delete" {
@@ -815,8 +911,8 @@ func feedAPIError(err error) error {
 
 // FeedRevision returns the current revision of a dataset: 0 before the
 // first publication.
-func (s *Service) FeedRevision(ctx context.Context, pluginID, feedID string, instance uuid.UUID) (int64, error) {
-	_, feed, err := s.feedPlugin(pluginID, feedID)
+func (s *Service) FeedRevision(ctx context.Context, pluginID, feedID string, instance uuid.UUID, binding *ActivationBinding) (int64, error) {
+	_, feed, err := s.feedPlugin(ctx, s.db, pluginID, feedID, binding)
 	if err != nil {
 		return 0, err
 	}

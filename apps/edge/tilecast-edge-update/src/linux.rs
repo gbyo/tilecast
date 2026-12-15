@@ -19,7 +19,7 @@ use edge_protocol::ipc::Role;
 use edge_protocol::ipc::method::{Empty, Method};
 use edge_protocol::ipc::status::DaemonStatus;
 use edge_release::desktop::SOCKET_UNIT as DESKTOP_SOCKET;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 use crate::host::{EDGE_RENDERER, GUARD_SERVICE, GUARD_TIMER, HostError, UnitActivity, UpdateHost};
 
@@ -69,14 +69,12 @@ impl LinuxHost {
 
     async fn property<T>(&self, path: &OwnedObjectPath, interface: &str, name: &str) -> Result<T, HostError>
     where
-        T: TryFrom<zbus::zvariant::OwnedValue>,
-        T::Error: Into<zbus::Error>,
+        T: serde::de::DeserializeOwned + zbus::Type,
     {
         let proxy: zbus::Proxy<'_> = zbus::proxy::Builder::new(&self.system)
             .destination("org.freedesktop.systemd1")
-            .and_then(|b| b.path(path.clone()))
-            .and_then(|b| b.interface(interface.to_owned()))
-            .map_err(|e| failed("unit proxy", e))?
+            .path(path.clone())
+            .interface(interface.to_owned())
             .cache_properties(zbus::proxy::CacheProperties::No)
             .build()
             .await

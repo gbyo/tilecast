@@ -96,6 +96,7 @@
       "documentation": "文档",
       "issues": "问题追踪",
       "officialCatalog": "列于官方 Tilecast Marketplace。",
+      "publicListing": "在 tilecast.org 上查看",
       "featuredLabel": "重点推荐",
       "featured": "精选条目",
       "categoriesLabel": "类别",
@@ -186,7 +187,9 @@
     "installDescription": "安装 {{name}} 以开始使用。{{description}}",
     "lockedDescription": "{{description}} 所有者或管理员可以安装它。",
     "installAction": "安装 {{name}}",
-    "backToPlugins": "返回插件"
+    "backToPlugins": "返回插件",
+    "notAllowedTitle": "您无法打开此页面",
+    "notAllowedDescription": "您的角色不包含此页面所需的权限。请让所有者或管理员将其添加到您的角色。"
   },
   "shared": {
     "scope": {
@@ -419,7 +422,22 @@
           "directory": "目录",
           "manage": "管理",
           "audit": "审计"
+        },
+        "runsIn": "运行环境：{{places}}",
+        "studioOnly": "仅当已登录的用户在 Studio 中使用时运行，并使用该用户的访问权限。",
+        "unattendedRead": "插件自动运行时可以读取这些数据。此权限涵盖整个安装实例，在此处批准，不来自任何已登录用户。",
+        "unattended": "插件自动运行时可以使用此服务，无需用户登录。",
+        "contexts": {
+          "studio": "Studio",
+          "background": "后台任务",
+          "system": "系统回调"
         }
+      },
+      "connection": {
+        "title": "连接",
+        "body": "仅向以下地址发送 {{methods}} 请求：",
+        "limits": "响应最多 {{size}}，超时 {{seconds}} 秒",
+        "credentials": "Tilecast 会添加您在此软件包设置中输入的凭据。软件包从不读取这些凭据。"
       }
     },
     "requirements": {
@@ -504,6 +522,37 @@
       "rollbackBody": "返回上次更新前生效的版本。",
       "confirmTitle": "恢复上一版本？",
       "confirmBody": "{{name}} 将返回上次更新前生效的版本。如果内容仍使用较新版本添加的功能，恢复会等待您删除该内容。"
+    },
+    "configuration": {
+      "title": "配置",
+      "settings": "设置",
+      "settingsBody": "软件包读取的值和访问令牌。Tilecast 负责存储；令牌只能写入。",
+      "openSettings": "打开设置",
+      "connections": "连接",
+      "connectionsBody": "软件包可以访问的服务。Tilecast 会在每个请求中添加凭据。",
+      "openConnections": "管理连接",
+      "back": "返回 {{name}}",
+      "unavailable": "此软件包未声明此类配置。"
+    },
+    "content": {
+      "widgets": "小组件",
+      "widgetsBody": "可按需创建任意数量。每个小组件都有自己的设置，并可像其他小组件一样用于播放列表和布局。",
+      "create": "创建小组件",
+      "createNamed": "创建“{{name}}”小组件",
+      "feeds": "发布的数据",
+      "feedsBody": "插件会保持此数据为最新。任何兼容的小组件都可以显示它。",
+      "setup": "插件尚未发布数据。请检查其设置和连接。"
+    },
+    "adoption": {
+      "title": "此更新迁移的内容",
+      "body": "此版本将其演示的数据发布为数据源“{{feed}}”。播放列表和小组件保留其屏幕、日程和审批。",
+      "playlist_other": "播放列表 · 在 {{count}} 处使用",
+      "widget": "小组件 · 保持原样，并永久变为只读",
+      "dataSource": "数据源 · 成为数据源“{{feed}}”并保留其 ID",
+      "blockedTitle": "请先更新这些播放器",
+      "blocked_other": "{{screens}} 无法在数据过期时将其移除。请更新其播放器或更改其显示内容，然后再次检查更新。",
+      "afterwards": "更新后，您无法回到使用托管演示的版本。如需以后更改演示，请为其小组件创建可编辑副本。",
+      "confirm": "将数据迁移到“{{feed}}”"
     }
   },
   "hosted": {
@@ -731,8 +780,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "已是最新",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -785,7 +832,13 @@
         "perInstance": "Publishes a Data Source ({{provider}}) for each item you create.",
         "organization": "Publishes one Data Source ({{provider}}).",
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "字段：{{fields}}",
+        "staff": "任何可以编辑内容的人都可以在屏幕上显示这些值。",
+        "added": "新增",
+        "changed": "已更改",
+        "removed": "已移除",
+        "inUse": "如果小部件或布局正在使用将被移除的数据，Tilecast 会拒绝更新。"
       },
       "pagination": "源记录分页",
       "pageStatus": "第 {{from}}–{{to}} 条，共 {{total}} 条",
@@ -796,7 +849,24 @@
         "integer": "请输入整数。",
         "number": "请输入数字。",
         "boolean": "请选择是或否。"
-      }
+      },
+      "state": {
+        "pending": "等待数据",
+        "healthy": "已是最新",
+        "empty": "没有记录",
+        "stale": "已延迟",
+        "expired": "已过期",
+        "failed": "更新失败"
+      },
+      "stateHelp": {
+        "pending": "插件尚未发布数据。在发布之前，使用此数据的小部件不会显示任何记录。",
+        "expired": "插件未及时发布新数据。屏幕不再显示旧值。",
+        "failed": "Tilecast 拒绝了插件的上次发布。屏幕会保留以下记录直至其过期。"
+      },
+      "expiresAt": "有效期至 {{date}}",
+      "layoutsUsing_other": "被 {{count}} 个布局使用",
+      "packageDescription": "此插件发布的数据。每个数据流都是小部件可以显示的数据源。插件会保持记录最新。",
+      "packageRecordsDescription": "屏幕上显示的记录。只有插件会更改它们。"
     },
     "status": {
       "title": "状态",
@@ -852,7 +922,8 @@
         "incidentOpened": "An incident opens",
         "incidentRecovered": "An incident closes",
         "scheduleChanged": "A schedule changes",
-        "feedStale": "One of this plugin's feeds stops updating"
+        "feedStale": "One of this plugin's feeds stops updating",
+        "instanceChanged": "此插件的某个实例被创建、更改或删除"
       },
       "status": {
         "subscriptions": {
@@ -866,7 +937,8 @@
           "publisher_not_installed": "{{publisher}} is not installed. Install it to receive this event.",
           "event_not_declared": "{{publisher}} does not publish this event version.",
           "no_own_feeds": "This event reports only this plugin's own feeds, and the plugin has none.",
-          "other": "Tilecast does not deliver this event now."
+          "other": "Tilecast does not deliver this event now.",
+          "no_own_instances": "此事件仅报告插件自己的实例，而该插件未声明任何实例类型。"
         },
         "published": {
           "title": "Events this plugin publishes",
@@ -1019,6 +1091,18 @@
         "channel": "Notification channel: delivers the notifications Tilecast already sends, under your notification settings.",
         "check": "Content Health check: reads one item at a time when it changes ({{kinds}}) and reports problems as incidents."
       }
+    },
+    "kindSelectorLabel": "类型",
+    "playlistField": {
+      "loading": "正在加载…",
+      "missing": "找不到播放列表",
+      "none": "无播放列表",
+      "change": "更改",
+      "choose": "选择播放列表",
+      "clear": "清除",
+      "missingHint": "所选播放列表已被删除。请选择其他播放列表。",
+      "pickerTitle": "选择{{label}}",
+      "confirm": "使用播放列表"
     }
   },
   "secrets": {
@@ -1038,5 +1122,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "角色权限",
+      "description": "插件安装期间，所有者和管理员拥有其中每一项。您可以在“角色”页面将它们授予自定义角色。",
+      "holders": "再次安装此插件会恢复以下授权：",
+      "holder": "{{role}}：{{capabilities}}"
+    }
   }
 }

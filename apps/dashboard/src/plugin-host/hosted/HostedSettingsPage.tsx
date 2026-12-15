@@ -5,7 +5,7 @@ import {
   type ConfigField,
 } from "@tilecast/config-schema";
 import { normalizeConfigValues } from "@tilecast/config-schema";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useNavigationWarning } from "../../settings/useNavigationWarning";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -18,6 +18,7 @@ import { RowIdentityEpoch } from "@/components/content/widget-editor/fields/rowI
 import { apiErrorMessage } from "@/i18n";
 import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
 import { PluginPage } from "../PluginPage";
+import { PluginPageChromeContext } from "../pageChrome";
 import { useStudioSession } from "../session";
 import {
   hostedSettingsKey,
@@ -26,6 +27,7 @@ import {
   type HostedSettings,
 } from "./api";
 import { HostedSecretField } from "./HostedSecretField";
+import { HostedPlaylistField } from "./HostedPlaylistField";
 import { HostedConnectionField } from "./connections/HostedConnectionField";
 import { withValue } from "./connections/model";
 import { localizePluginFields } from "./localize";
@@ -40,17 +42,22 @@ import { webhooksKey } from "./webhooks/api";
  * which validates, audits, and stores them; the plugin writes no settings
  * storage. Secrets are write-only here.
  */
-export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
+export function HostedSettingsPage({
+  pluginId,
+  manifest,
+  settingsVersion,
+}: HostedPluginProps) {
   const { t } = useTranslation(["plugins", "common"]);
   const regional = useOrganizationRegionalProfile();
   const client = settingsClient(manifest.api!.basePaths[0]!);
   const saved = useQuery({
-    queryKey: hostedSettingsKey(pluginId),
+    queryKey: hostedSettingsKey(pluginId, settingsVersion),
     queryFn: client.get,
   });
-  const backTo = manifest.instances.length
-    ? manifest.studio!.route
-    : "/plugins";
+  const chrome = useContext(PluginPageChromeContext);
+  const backTo =
+    chrome?.backTo ??
+    (manifest.instances.length ? manifest.studio!.route : "/plugins");
   return (
     <PluginPage
       pluginId={pluginId}
@@ -69,9 +76,10 @@ export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
       )}
       {saved.data && regional.ready ? (
         <HostedSettingsForm
-          key={pluginId}
+          key={`${pluginId}:${settingsVersion ?? ""}`}
           pluginId={pluginId}
           manifest={manifest}
+          settingsVersion={settingsVersion}
           initial={saved.data}
           timezone={regional.timezone}
           backTo={backTo}
@@ -91,6 +99,7 @@ export function HostedSettingsPage({ pluginId, manifest }: HostedPluginProps) {
 function HostedSettingsForm({
   pluginId,
   manifest,
+  settingsVersion,
   initial,
   timezone,
   backTo,
@@ -179,7 +188,10 @@ function HostedSettingsForm({
       ),
     onSuccess: (next) => {
       reset(next);
-      queryClient.setQueryData(hostedSettingsKey(pluginId), next);
+      queryClient.setQueryData(
+        hostedSettingsKey(pluginId, settingsVersion),
+        next,
+      );
       if (hasWebhooksPage(manifest)) {
         void queryClient.invalidateQueries({ queryKey: webhooksKey(pluginId) });
       }
@@ -261,6 +273,19 @@ function HostedSettingsForm({
                         ? [...cleared, field.key]
                         : cleared.filter((key) => key !== field.key),
                     )
+                  }
+                />
+              ) : field.control === "playlist" ? (
+                <HostedPlaylistField
+                  key={field.key}
+                  field={field}
+                  label={field.label}
+                  description={field.description}
+                  value={values[field.key]}
+                  readOnly={readOnly}
+                  error={errorFor(field.key)}
+                  onChange={(next) =>
+                    setValues({ ...values, [field.key]: next ?? "" })
                   }
                 />
               ) : field.control === "connection" ? (

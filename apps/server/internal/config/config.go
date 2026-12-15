@@ -41,12 +41,15 @@ type Config struct {
 	Backup             BackupConfig
 	WebAuthn           WebAuthnConfig
 	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
-	// Server believes, for the address limits of inbound plugin webhooks and
-	// nothing else. Empty, the default, means no header is read and every
-	// request counts against the address of its own connection.
+	// Server believes for the client address of rate limits, audit entries
+	// and pairing requests. Empty, the default, means no header is read and
+	// every request counts against the address of its own connection.
 	TrustedProxies []netip.Prefix
-	Notifications  NotificationsConfig
-	Demo           DemoConfig
+	// TrustedProxyService is a bundled Compose proxy's service name, resolved
+	// to its current address rather than trusting the entire Docker network.
+	TrustedProxyService string
+	Notifications       NotificationsConfig
+	Demo                DemoConfig
 	// PresentationNetworkKey seals Wi-Fi credentials for Presentation Networks.
 	// Empty is a supported state: the server starts normally and every other
 	// feature works, but creating or provisioning a Presentation Network
@@ -465,6 +468,12 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.TrustedProxies = trusted
+	cfg.TrustedProxyService = strings.TrimSpace(get("TILECAST_TRUSTED_PROXY_SERVICE", ""))
+	switch cfg.TrustedProxyService {
+	case "", "cloudflared", "tunnel", "proxy":
+	default:
+		return Config{}, fmt.Errorf("TILECAST_TRUSTED_PROXY_SERVICE must name a bundled proxy: cloudflared, tunnel, or proxy")
+	}
 
 	cfg.Inventory = effectiveInventory(cfg)
 	return cfg, nil

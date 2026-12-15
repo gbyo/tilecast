@@ -24,10 +24,10 @@ func prefixes(t *testing.T, values ...string) []netip.Prefix {
 	return out
 }
 
-// A webhook counts under the address of its own connection, unless that
+// A rate-limited request counts under the address of its own connection, unless that
 // connection is a trusted proxy; then under the nearest forwarded address that
 // is not a trusted proxy.
-func TestWebhookClientAddress(t *testing.T) {
+func TestClientAddress(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		trusted []netip.Prefix
@@ -41,6 +41,8 @@ func TestWebhookClientAddress(t *testing.T) {
 		{"a client cannot prepend a forged address", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"1.2.3.4, 203.0.113.9"}, "203.0.113.9"},
 		{"a chain of trusted proxies is skipped", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"203.0.113.9, 10.0.0.7"}, "203.0.113.9"},
 		{"several header lines are one list", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"1.2.3.4", "203.0.113.9"}, "203.0.113.9"},
+		{"empty first field cannot mask a client appended by a trusted proxy", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"", "203.0.113.9"}, "203.0.113.9"},
+		{"empty final field is malformed", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"203.0.113.9", ""}, "10.0.0.2"},
 		{"a malformed entry falls back to the peer", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", []string{"not-an-address"}, "10.0.0.2"},
 		{"no header falls back to the peer", prefixes(t, "10.0.0.0/8"), "10.0.0.2:5000", nil, "10.0.0.2"},
 		{"IPv6 peer in a trusted range", prefixes(t, "fd00::/8"), "[fd00::2]:5000", []string{"2001:db8::1"}, "2001:db8::1"},
@@ -53,10 +55,35 @@ func TestWebhookClientAddress(t *testing.T) {
 			for _, line := range tc.header {
 				request.Header.Add("X-Forwarded-For", line)
 			}
-			if got := s.webhookClientAddress(request); got != tc.want {
+			if got := s.clientAddress(request); got != tc.want {
 				t.Fatalf("address %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestServiceProxyTrustFollowsOnlyCurrentAddress(t *testing.T) {
+	current := netip.MustParseAddr("172.18.0.3")
+	lookup := func(_ context.Context, network, host string) ([]netip.Addr, error) {
+		if network != "ip" || host != "tunnel." {
+			t.Fatalf("unexpected lookup: %s %s", network, host)
+		}
+		return []netip.Addr{current}, nil
+	}
+	trusted := appendServiceProxy(context.Background(), nil, "tunnel", lookup)
+	if !trustedAddress(trusted, current) || trustedAddress(trusted, netip.MustParseAddr("172.18.0.4")) {
+		t.Fatalf("trust is not limited to connector: %v", trusted)
+	}
+	current = netip.MustParseAddr("172.18.0.5")
+	trusted = appendServiceProxy(context.Background(), nil, "tunnel", lookup)
+	if !trustedAddress(trusted, current) || trustedAddress(trusted, netip.MustParseAddr("172.18.0.3")) {
+		t.Fatalf("trust did not follow connector recreation: %v", trusted)
+	}
+	trusted = appendServiceProxy(context.Background(), nil, "tunnel", func(context.Context, string, string) ([]netip.Addr, error) {
+		return nil, context.DeadlineExceeded
+	})
+	if len(trusted) != 0 {
+		t.Fatalf("failed lookup added trust: %v", trusted)
 	}
 }
 
@@ -71,7 +98,7 @@ func TestWebhookClientAddressHonoursAMappedProxyEntry(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/hooks/x/y", nil)
 	request.RemoteAddr = "10.0.0.2:5000"
 	request.Header.Set("X-Forwarded-For", "203.0.113.9")
-	if got := s.webhookClientAddress(request); got != "203.0.113.9" {
+	if got := s.clientAddress(request); got != "203.0.113.9" {
 		t.Fatalf("address %q, want the forwarded client", got)
 	}
 }

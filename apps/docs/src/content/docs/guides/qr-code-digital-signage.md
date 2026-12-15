@@ -13,7 +13,7 @@ Write a short instruction next to the code, such as View today's menu. A visible
 
 ## Create the Widget
 
-In Studio, create a [QR Code Widget](../../widgets/) and enter the link or text. This Widget does not need a Data Source. Add it to a Layout with the relevant heading and instructions.
+In Studio, create a [QR Code Widget](../../widgets/qr-code/) and enter the link or text. This Widget does not need a Data Source. Add it to a Layout with the relevant heading and instructions.
 
 Keep the code large enough to scan and preserve clear space around it. Avoid placing it on a busy or animated background. Preview the Layout and publish it using the normal content workflow.
 

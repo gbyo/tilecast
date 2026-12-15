@@ -14,5 +14,5 @@
     "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["*/runtime/**/*.ts", ".storybook/**/*.ts"]
+  "include": ["*/runtime/**/*.ts", ".storybook/**/*.ts", "visual/*.stories.ts"]
 }

@@ -1,6 +1,6 @@
 //! The Player half of phone setup (docs/phone-setup.md).
 //!
-//! A Player with no server makes a P-256 key pair and a setup code, shows
+//! A Player with no server makes a hybrid X-Wing key pair and a setup code, shows
 //! them in a QR code, and waits on the setup relay. Studio seals the server
 //! address for that key; the relay only carries the envelope. The private
 //! key lives in memory for one setup code and is consumed by the one
@@ -14,9 +14,10 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use futures_util::{SinkExt as _, StreamExt as _};
+use hpke::{Deserializable, Kem, OpModeR, Serializable, aead::AesGcm256, kdf::HkdfSha256, kem::XWing};
 use player_types::InstallationId;
+use ring::digest::{SHA256, digest};
 use ring::rand::{SecureRandom as _, SystemRandom};
-use ring::{aead, agreement, hkdf};
 use serde::Deserialize;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest as _;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
@@ -32,12 +33,11 @@ pub const DEFAULT_RELAY_URL: &str = "https://setup.tilecast.org";
 /// Cloudflare closes a WebSocket that carries nothing for 100 seconds.
 pub const PING_INTERVAL: Duration = Duration::from_secs(25);
 const ACTIVITY_TIMEOUT: Duration = Duration::from_secs(60);
-const INFO: &[u8] = b"tilecast-setup-v1";
-const MAX_ENVELOPE_BYTES: usize = 2048;
+const INFO: &[u8] = b"tilecast-setup-v2";
+const MAX_ENVELOPE_BYTES: usize = 4096;
 const MAX_PLAINTEXT_BYTES: usize = 1024;
 const CODE_BYTES: usize = 16;
-const P256_POINT_BYTES: usize = 65;
-const NONCE_BYTES: usize = 12;
+const ENCAPSULATED_KEY_BYTES: usize = 1120;
 const TAG_BYTES: usize = 16;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -60,7 +60,7 @@ pub enum PhoneSetupError {
 
 /// One setup code and the key it is shown with.
 pub struct SetupKey {
-    private: agreement::EphemeralPrivateKey,
+    private: <XWing as Kem>::PrivateKey,
     public: Vec<u8>,
     code: String,
 }
@@ -74,9 +74,8 @@ impl std::fmt::Debug for SetupKey {
 impl SetupKey {
     pub fn generate() -> Result<Self, PhoneSetupError> {
         let rng = SystemRandom::new();
-        let private =
-            agreement::EphemeralPrivateKey::generate(&agreement::ECDH_P256, &rng).map_err(|_| PhoneSetupError::Key)?;
-        let public = private.compute_public_key().map_err(|_| PhoneSetupError::Key)?.as_ref().to_vec();
+        let (private, public) = XWing::gen_keypair();
+        let public = public.to_bytes().to_vec();
         let mut code = [0u8; CODE_BYTES];
         rng.fill(&mut code).map_err(|_| PhoneSetupError::Key)?;
         Ok(Self { private, public, code: URL_SAFE_NO_PAD.encode(code) })
@@ -86,55 +85,81 @@ impl SetupKey {
         &self.code
     }
 
+    /// Code entry uses a different recipient key in the same rendezvous
+    /// slot. Never publish the QR recipient key to the relay.
+    pub fn code_entry_key(&self) -> Self {
+        let (private, public) = XWing::gen_keypair();
+        Self { private, public: public.to_bytes().to_vec(), code: self.code.clone() }
+    }
+
+    /// A human-readable commitment to the code-entry key and slot (40 bits).
+    /// This is a locator, not proof of authorization; manual deliveries must
+    /// be confirmed on the display before any server connection.
+    pub fn short_code(&self) -> String {
+        const ALPHABET: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+        let input = format!("tilecast-setup-code-v2\0{}\0{}", self.code, URL_SAFE_NO_PAD.encode(&self.public));
+        let hash = digest(&SHA256, input.as_bytes());
+        let bits = hash.as_ref()[..5].iter().fold(0u64, |bits, &byte| (bits << 8) | u64::from(byte));
+        (0..8).rev().map(|index| char::from(ALPHABET[((bits >> (index * 5)) & 31) as usize])).collect()
+    }
+
+    /// The separate recipient key can be looked up with the short code.
+    /// Older relays simply refuse POST; the QR remains usable.
+    pub async fn register_code(&self, relay: &RelayAddress, user_agent: &str) -> Result<(), PhoneSetupError> {
+        self.code_request(relay, user_agent, false).await
+    }
+
+    pub async fn revoke_code(&self, relay: &RelayAddress, user_agent: &str) -> Result<(), PhoneSetupError> {
+        self.code_request(relay, user_agent, true).await
+    }
+
+    async fn code_request(&self, relay: &RelayAddress, user_agent: &str, revoke: bool) -> Result<(), PhoneSetupError> {
+        let client = reqwest::Client::builder()
+            .use_preconfigured_tls(tls_config(&[]).map_err(|_| PhoneSetupError::RelayUrl)?)
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(if revoke { 2 } else { 6 }))
+            .user_agent(user_agent)
+            .build()
+            .map_err(|_| PhoneSetupError::Network)?;
+        let k = URL_SAFE_NO_PAD.encode(&self.public);
+        let body = if revoke { serde_json::json!({"k": k, "revoke": true}) } else { serde_json::json!({"k": k}) };
+        let response = client
+            .post(format!("{}/v2/rendezvous", relay.origin))
+            .header("Authorization", format!("Rendezvous {}", self.code))
+            .json(&body)
+            .send()
+            .await
+            .map_err(|_| PhoneSetupError::Network)?;
+        match response.status().as_u16() {
+            201 if !revoke => Ok(()),
+            204 if revoke => Ok(()),
+            429 => Err(PhoneSetupError::RateLimited),
+            _ => Err(PhoneSetupError::Network),
+        }
+    }
+
     /// The setup page address the QR code carries. The values are in the
     /// fragment, which a browser never sends to a server.
     pub fn qr_url(&self, relay: &RelayAddress) -> String {
-        format!("{}/#v=1&r={}&k={}", relay.origin, self.code, URL_SAFE_NO_PAD.encode(&self.public))
+        format!("{}/#v=2&r={}&k={}", relay.origin, self.code, URL_SAFE_NO_PAD.encode(&self.public))
     }
 
     /// Opens an envelope sealed for this key and setup code. The key is
     /// spent either way: a Player makes a new one after any envelope.
     pub fn open(self, envelope: &Envelope) -> Result<SetupPayload, PhoneSetupError> {
-        let peer = agreement::UnparsedPublicKey::new(&agreement::ECDH_P256, &envelope.epk);
-        let code = self.code;
-        let public = self.public;
-        agreement::agree_ephemeral(self.private, &peer, |shared| {
-            open_with_shared_secret(shared, &public, &code, envelope)
-        })
-        .map_err(|_| PhoneSetupError::Open)?
+        let enc = <XWing as Kem>::EncappedKey::from_bytes(&envelope.enc).map_err(|_| PhoneSetupError::Envelope)?;
+        let mut receiver =
+            hpke::setup_receiver::<AesGcm256, HkdfSha256, XWing>(&OpModeR::Base, &self.private, &enc, INFO)
+                .map_err(|_| PhoneSetupError::Open)?;
+        let plaintext = receiver.open(&envelope.ct, self.code.as_bytes()).map_err(|_| PhoneSetupError::Open)?;
+        SetupPayload::parse(&plaintext)
     }
-}
-
-/// HKDF-SHA-256 and AES-256-GCM, from an ECDH shared secret. Split from
-/// [`SetupKey::open`] so the shared fixture can check it: ring cannot load a
-/// fixed private key.
-pub fn open_with_shared_secret(
-    shared: &[u8],
-    player_public: &[u8],
-    code: &str,
-    envelope: &Envelope,
-) -> Result<SetupPayload, PhoneSetupError> {
-    let mut salt = Vec::with_capacity(P256_POINT_BYTES * 2);
-    salt.extend_from_slice(&envelope.epk);
-    salt.extend_from_slice(player_public);
-    let key: aead::UnboundKey = hkdf::Salt::new(hkdf::HKDF_SHA256, &salt)
-        .extract(shared)
-        .expand(&[INFO], &aead::AES_256_GCM)
-        .map_err(|_| PhoneSetupError::Open)?
-        .into();
-    let nonce = aead::Nonce::try_assume_unique_for_key(&envelope.iv).map_err(|_| PhoneSetupError::Envelope)?;
-    let mut in_out = envelope.ct.clone();
-    let plaintext = aead::LessSafeKey::new(key)
-        .open_in_place(nonce, aead::Aad::from(code.as_bytes()), &mut in_out)
-        .map_err(|_| PhoneSetupError::Open)?;
-    SetupPayload::parse(plaintext)
 }
 
 /// A sealed envelope as the relay delivers it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Envelope {
-    epk: Vec<u8>,
-    iv: Vec<u8>,
+    enc: Vec<u8>,
     ct: Vec<u8>,
 }
 
@@ -148,8 +173,7 @@ impl std::fmt::Debug for Envelope {
 #[serde(deny_unknown_fields)]
 struct EnvelopeWire {
     v: u8,
-    epk: String,
-    iv: String,
+    enc: String,
     ct: String,
 }
 
@@ -160,11 +184,9 @@ impl Envelope {
         }
         let wire: EnvelopeWire = serde_json::from_str(text).map_err(|_| PhoneSetupError::Envelope)?;
         let bytes = |value: &str| URL_SAFE_NO_PAD.decode(value).map_err(|_| PhoneSetupError::Envelope);
-        let envelope = Self { epk: bytes(&wire.epk)?, iv: bytes(&wire.iv)?, ct: bytes(&wire.ct)? };
-        let valid = wire.v == 1
-            && envelope.epk.len() == P256_POINT_BYTES
-            && envelope.epk.first() == Some(&0x04)
-            && envelope.iv.len() == NONCE_BYTES
+        let envelope = Self { enc: bytes(&wire.enc)?, ct: bytes(&wire.ct)? };
+        let valid = wire.v == 2
+            && envelope.enc.len() == ENCAPSULATED_KEY_BYTES
             && envelope.ct.len() > TAG_BYTES
             && envelope.ct.len() <= MAX_PLAINTEXT_BYTES + TAG_BYTES;
         if valid { Ok(envelope) } else { Err(PhoneSetupError::Envelope) }
@@ -198,7 +220,12 @@ pub struct RelayAddress {
 
 impl RelayAddress {
     pub fn new(origin: &str) -> Result<Self, PhoneSetupError> {
-        normalize_server_url(origin).map(|origin| Self { origin }).map_err(|_| PhoneSetupError::RelayUrl)
+        normalize_server_url(origin).map_err(|_| PhoneSetupError::RelayUrl).and_then(|origin| {
+            if origin.len() > 384 {
+                return Err(PhoneSetupError::RelayUrl);
+            }
+            Ok(Self { origin })
+        })
     }
 
     pub fn origin(&self) -> &str {
@@ -208,7 +235,7 @@ impl RelayAddress {
     fn socket_url(&self) -> Result<String, PhoneSetupError> {
         let (scheme, rest) = self.origin.split_once("://").ok_or(PhoneSetupError::RelayUrl)?;
         let scheme = if scheme == "https" { "wss" } else { "ws" };
-        Ok(format!("{scheme}://{rest}/v1/rendezvous"))
+        Ok(format!("{scheme}://{rest}/v2/rendezvous"))
     }
 }
 
@@ -317,53 +344,33 @@ mod tests {
         URL_SAFE_NO_PAD.decode(value.as_str().expect("string")).expect("base64url")
     }
 
-    /// Studio's half, for the round trip only.
+    /// Studio's half, using the same draft HPKE suite for test messages.
     fn seal(code: &str, player_public: &[u8], plaintext: &[u8]) -> String {
-        let rng = SystemRandom::new();
-        let ephemeral = agreement::EphemeralPrivateKey::generate(&agreement::ECDH_P256, &rng).expect("key");
-        let epk = ephemeral.compute_public_key().expect("public").as_ref().to_vec();
-        let peer = agreement::UnparsedPublicKey::new(&agreement::ECDH_P256, player_public);
-        let mut salt = epk.clone();
-        salt.extend_from_slice(player_public);
-        let key: aead::UnboundKey = agreement::agree_ephemeral(ephemeral, &peer, |shared| {
-            hkdf::Salt::new(hkdf::HKDF_SHA256, &salt)
-                .extract(shared)
-                .expand(&[INFO], &aead::AES_256_GCM)
-                .expect("okm")
-                .into()
-        })
-        .expect("agree");
-        let mut iv = [0u8; NONCE_BYTES];
-        rng.fill(&mut iv).expect("iv");
-        let mut ct = plaintext.to_vec();
-        aead::LessSafeKey::new(key)
-            .seal_in_place_append_tag(aead::Nonce::assume_unique_for_key(iv), aead::Aad::from(code.as_bytes()), &mut ct)
-            .expect("seal");
-        serde_json::json!({"v": 1, "epk": URL_SAFE_NO_PAD.encode(epk), "iv": URL_SAFE_NO_PAD.encode(iv), "ct": URL_SAFE_NO_PAD.encode(ct)})
+        let player = <XWing as Kem>::PublicKey::from_bytes(player_public).expect("public key");
+        let (enc, mut sender) =
+            hpke::setup_sender::<AesGcm256, HkdfSha256, XWing>(&hpke::OpModeS::Base, &player, INFO).expect("sender");
+        let ct = sender.seal(plaintext, code.as_bytes()).expect("seal");
+        serde_json::json!({"v": 2, "enc": URL_SAFE_NO_PAD.encode(enc.to_bytes()), "ct": URL_SAFE_NO_PAD.encode(ct)})
             .to_string()
     }
 
     #[test]
     fn shared_fixture_opens_only_the_valid_case() {
         let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture");
-        let player_public = decode(&fixture["player"]["publicKey"]);
+        let private =
+            <XWing as Kem>::PrivateKey::from_bytes(&decode(&fixture["player"]["privateKey"])).expect("private key");
+        let public = decode(&fixture["player"]["publicKey"]);
         let code = fixture["player"]["setupCode"].as_str().expect("code");
-        for case in fixture["cases"].as_array().expect("cases") {
-            let name = case["name"].as_str().expect("name");
-            let envelope = Envelope::parse(&case["envelope"].to_string()).expect(name);
-            let opened = open_with_shared_secret(&decode(&case["sharedSecret"]), &player_public, code, &envelope);
-            if case["accepted"].as_bool().expect("accepted") {
-                let payload = opened.expect(name);
-                assert_eq!(payload.server_url, case["payload"]["serverUrl"].as_str().expect("url"), "{name}");
-                assert_eq!(
-                    payload.installation_id.to_string(),
-                    case["payload"]["installationId"].as_str().expect("id"),
-                    "{name}"
-                );
-            } else {
-                assert!(opened.is_err(), "{name}");
-            }
-        }
+        let envelope = Envelope::parse(&fixture["envelope"].to_string()).expect("envelope");
+        let key = SetupKey { private, public, code: code.into() };
+        assert_eq!(key.short_code(), "VCPGYHV2");
+        let secondary = key.code_entry_key();
+        assert_eq!(key.code(), secondary.code());
+        assert_ne!(key.public, secondary.public);
+        assert_eq!(secondary.open(&envelope), Err(PhoneSetupError::Open));
+        let payload = key.open(&envelope).expect("JavaScript envelope opens in Rust");
+        assert_eq!(payload.server_url, fixture["payload"]["serverUrl"].as_str().unwrap());
+        assert_eq!(payload.installation_id.to_string(), fixture["payload"]["installationId"].as_str().unwrap());
     }
 
     #[test]
@@ -391,14 +398,26 @@ mod tests {
     }
 
     #[test]
+    fn wrong_key_and_modified_ciphertext_fail() {
+        let key = SetupKey::generate().expect("key");
+        let text = seal(key.code(), &key.public, b"test");
+        let mut envelope = Envelope::parse(&text).unwrap();
+        envelope.ct[0] ^= 1;
+        assert_eq!(key.open(&envelope), Err(PhoneSetupError::Open));
+        let key = SetupKey::generate().expect("key");
+        let other = SetupKey::generate().expect("other key");
+        let text = seal(key.code(), &other.public, b"test");
+        assert_eq!(key.open(&Envelope::parse(&text).unwrap()), Err(PhoneSetupError::Open));
+    }
+
+    #[test]
     fn envelope_shape_is_strict() {
-        let valid = serde_json::json!({"v": 1, "epk": format!("BA{}", "A".repeat(85)), "iv": "A".repeat(16), "ct": "C".repeat(40)});
+        let valid = serde_json::json!({"v": 2, "enc": "A".repeat(1494), "ct": "A".repeat(40)});
         assert!(Envelope::parse(&valid.to_string()).is_ok());
         for (field, value) in [
-            ("v", serde_json::json!(2)),
-            ("epk", serde_json::json!("A".repeat(87))),
-            ("iv", serde_json::json!("A".repeat(15))),
-            ("ct", serde_json::json!("C".repeat(20))),
+            ("v", serde_json::json!(1)),
+            ("enc", serde_json::json!("A".repeat(87))),
+            ("ct", serde_json::json!("A".repeat(20))),
         ] {
             let mut bad = valid.clone();
             bad[field] = value;
@@ -413,20 +432,19 @@ mod tests {
     fn qr_url_carries_the_code_and_key_in_the_fragment() {
         let key = SetupKey::generate().expect("key");
         let url = key.qr_url(&RelayAddress::default());
-        let fragment = url.strip_prefix("https://setup.tilecast.org/#v=1&r=").expect("prefix");
+        let fragment = url.strip_prefix("https://setup.tilecast.org/#v=2&r=").expect("prefix");
         let (code, public) = fragment.split_once("&k=").expect("key");
         assert_eq!(code.len(), 22);
-        assert_eq!(public.len(), 87);
-        assert!(public.starts_with('B'));
+        assert_eq!(public.len(), 1622);
     }
 
     #[test]
     fn relay_address_follows_the_server_url_policy() {
         assert_eq!(
             RelayAddress::new("http://127.0.0.1:8787").expect("loopback").socket_url().expect("url"),
-            "ws://127.0.0.1:8787/v1/rendezvous"
+            "ws://127.0.0.1:8787/v2/rendezvous"
         );
-        assert_eq!(RelayAddress::default().socket_url().expect("url"), "wss://setup.tilecast.org/v1/rendezvous");
+        assert_eq!(RelayAddress::default().socket_url().expect("url"), "wss://setup.tilecast.org/v2/rendezvous");
         assert_eq!(RelayAddress::new("http://relay.example.org"), Err(PhoneSetupError::RelayUrl));
     }
 }

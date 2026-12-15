@@ -15,9 +15,11 @@ import (
 const APIVersion = 3
 
 // SupportedAPIVersions lists the Plugin API versions this release can load.
-// Version 1 is frozen; versions 1, 2, and Plugin Manifest API 3 are all
-// fully supported.
-var SupportedAPIVersions = []int{1, 2, 3}
+// Plugin API v1 is retired: Plugin API v2 and Plugin Manifest API 3 are
+// supported. The Player keeps the v1 manifest entries that a version 2 or 3
+// plugin declares in player.v1ManifestTypes for Players without the Plugin
+// API 2 host.
+var SupportedAPIVersions = []int{2, 3}
 
 // Manifest is a parsed tilecast.plugin.json. It mirrors the Zod schema in
 // packages/plugin-sdk/src/manifest.ts; the shared fixtures in
@@ -41,8 +43,9 @@ type Manifest struct {
 	Migrations        string        `json:"migrations,omitempty"`
 	API               *APIEntry     `json:"api,omitempty"`
 	Studio            *StudioEntry  `json:"studio,omitempty"`
-	// Runtime is the Plugin API v1 surface-only Player declaration.
-	Runtime *RuntimeEntry `json:"runtime,omitempty"`
+	// Runtime is the retired Plugin API v1 Player declaration. It is kept
+	// only so that a manifest that still has it gets a clear refusal.
+	Runtime json.RawMessage `json:"runtime,omitempty"`
 	// Player is the Plugin API v2 and API 3 Player contribution.
 	Player *PlayerEntry `json:"player,omitempty"`
 	Docs   *DocsEntry   `json:"docs,omitempty"`
@@ -68,6 +71,9 @@ type Manifest struct {
 	// Providers are the core provider slots the plugin fills. Plugin
 	// Manifest API 3 only.
 	Providers *Providers `json:"providers,omitempty"`
+	// Access declares plugin capabilities that roles can hold. Plugin
+	// Manifest API 3 only.
+	Access *AccessDeclaration `json:"access,omitempty"`
 }
 
 type InstanceNoun struct {
@@ -86,7 +92,8 @@ type Requirement struct {
 // Capabilities are machine-readable declarations. The host checks each
 // contribution a plugin implements against them, so a plugin cannot, for
 // example, run a background worker it never declared. PlayerManifest is a
-// Plugin API v1 member; a v2 plugin declares Player state in Player.
+// retired Plugin API v1 member, kept so that a manifest that still has it gets
+// a clear refusal; a plugin declares Player state in Player.
 type Capabilities struct {
 	PlayerManifest    bool     `json:"playerManifest,omitempty"`
 	BackgroundWorkers bool     `json:"backgroundWorkers,omitempty"`
@@ -110,17 +117,6 @@ type StudioEntry struct {
 	// AdditionalRoutes are absolute Studio routes outside /plugins/<id> the
 	// plugin owns, such as a portal or inbox.
 	AdditionalRoutes []string `json:"additionalRoutes,omitempty"`
-}
-
-type RuntimeEntry struct {
-	// Entrypoint is the shared Player runtime module. It is empty when only
-	// native Players render the plugin's manifest types.
-	Entrypoint    string   `json:"entrypoint,omitempty"`
-	ManifestTypes []string `json:"manifestTypes"`
-	Surfaces      []string `json:"surfaces,omitempty"`
-	// Tier is the arbitration tier of every surface the plugin claims:
-	// emergency, live, scheduled, or ambient.
-	Tier string `json:"tier"`
 }
 
 // PlayerEntry is a Plugin API v2 Player contribution: the Player state the
@@ -219,12 +215,9 @@ func (m Manifest) StudioRoute() string {
 }
 
 // ManifestTypes lists the Player manifest entry types the plugin owns: the
-// v1 runtime.manifestTypes, or the distinct v2 player.state types and
-// player.v1ManifestTypes. Both versions share one namespace.
+// distinct player.state types and player.v1ManifestTypes. Both share one
+// namespace.
 func (m Manifest) ManifestTypes() []string {
-	if m.Runtime != nil {
-		return append([]string(nil), m.Runtime.ManifestTypes...)
-	}
 	if m.Player == nil {
 		return nil
 	}
@@ -261,12 +254,9 @@ func (m Manifest) PlayerStateVersions(stateType string) []int {
 }
 
 // PlayerFacing reports whether the Server sends Player manifest data for the
-// plugin: v1 capabilities.playerManifest, or a v2 player contribution.
+// plugin: a plugin with a player contribution.
 func (m Manifest) PlayerFacing() bool {
-	if m.APIVersion >= 2 {
-		return m.Player != nil
-	}
-	return m.Capabilities.PlayerManifest
+	return m.Player != nil
 }
 
 // Conventional entry points. Each build finds plugin code by these fixed
@@ -330,6 +320,9 @@ func (m Manifest) Validate() error {
 		}
 		return fmt.Errorf("plugin manifest %s: %s", id, fmt.Sprintf(format, args...))
 	}
+	if m.APIVersion == 1 {
+		return fail("Plugin API v1 is retired; use Plugin Manifest API 3 (apiVersion 3)")
+	}
 	if !contains(SupportedAPIVersions, m.APIVersion) {
 		return fail("apiVersion %d is not supported by this release", m.APIVersion)
 	}
@@ -383,8 +376,8 @@ func (m Manifest) Validate() error {
 			return fail("%v", err)
 		}
 	}
-	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil) {
-		return fail("services, settings, instances, connections, feeds, events, webhooks, and providers are Plugin Manifest API 3 members")
+	if m.APIVersion < 3 && (len(m.Services) > 0 || m.Settings != nil || len(m.Instances) > 0 || len(m.Connections) > 0 || len(m.Feeds) > 0 || m.Events != nil || len(m.Webhooks) > 0 || m.Providers != nil || m.Access != nil) {
+		return fail("services, settings, instances, connections, feeds, events, webhooks, providers, and access are Plugin Manifest API 3 members")
 	}
 	switch m.APIVersion {
 	case 3:
@@ -400,10 +393,6 @@ func (m Manifest) Validate() error {
 		}
 		if err := m.Player.validate(); err != nil {
 			return fail("%v", err)
-		}
-	default:
-		if m.Player != nil {
-			return fail("player is a Plugin API 2 member")
 		}
 	}
 	for _, host := range m.Capabilities.Network {
@@ -465,29 +454,6 @@ func (m Manifest) Validate() error {
 			if route == "/plugins" || strings.HasPrefix(route, "/plugins/") {
 				return fail("studio additional route %q must not live below /plugins", route)
 			}
-		}
-	}
-	if m.Runtime != nil {
-		if m.Runtime.Entrypoint != "" {
-			if err := conventional("runtime.entrypoint", m.Runtime.Entrypoint, RuntimeEntrypoint); err != nil {
-				return err
-			}
-		}
-		if len(m.Runtime.ManifestTypes) == 0 {
-			return fail("runtime.manifestTypes needs at least one type")
-		}
-		for _, kind := range m.Runtime.ManifestTypes {
-			if !IDPattern.MatchString(kind) {
-				return fail("invalid runtime manifest type %q", kind)
-			}
-		}
-		for _, slot := range m.Runtime.Surfaces {
-			if !surfaceSlots[slot] {
-				return fail("unknown runtime surface %q", slot)
-			}
-		}
-		if !surfaceTiers[m.Runtime.Tier] {
-			return fail("unknown runtime tier %q", m.Runtime.Tier)
 		}
 	}
 	if m.Docs != nil {

@@ -64,7 +64,7 @@
     "createDescription": "Назовите холст, выберите размер и начальный вариант.",
     "formName": "Название *",
     "formDescription": "Описание",
-    "formDescriptionHint": "Необязательное описание, чтобы было проще найти макет.",
+    "formDescriptionHint": "Необязательное описание.",
     "templateLegend": "Начальный вариант",
     "templateBlank": "Пустой холст",
     "templateBlankHint": "Начните с пустого макета.",

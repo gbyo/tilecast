@@ -65,17 +65,17 @@ head:
     attrs:
       name: twitter:image
       content: https://tilecast.org/social-card.png
-  - tag: script
-    attrs:
-      type: application/ld+json
-    content: >-
-      {"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Tilecast","url":"https://tilecast.org/"},{"@type":"SoftwareApplication","name":"Tilecast","url":"https://tilecast.org/","description":"Tilecast is open-source, self-hosted digital signage for Android TV, Linux and Windows. Create, publish and manage content across your screens.","applicationCategory":"BusinessApplication","operatingSystem":"Linux, Android TV, Windows","isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/agpl-3.0.html","sameAs":"https://github.com/gbyo/tilecast"}]}
 hero:
   tagline: Open-source, self-hosted digital signage for creating, publishing and managing content across your screens.
   actions:
     - text: Get started
       link: getting-started/
       icon: right-arrow
+      attrs:
+        class: home-hero-cta
+    - text: Try the demo
+      link: /demo/
+      variant: secondary
       attrs:
         class: home-hero-cta
     - text: Find your setup
@@ -88,8 +88,11 @@ hero:
 import ProductTour from "../../components/ProductTour.astro";
 import HomeSections from "../../components/HomeSections.astro";
 import ProductFooter from "../../components/ProductFooter.astro";
-import { Card, CardGrid } from "@astrojs/starlight/components";
-import ManagedStatus from "../../components/ManagedStatus.astro";
+import { Card, CardGrid, LinkButton } from "@astrojs/starlight/components";
+import readiness from "../../../../../deploy/managed/readiness.json";
+import { managedStatus } from "../../managed/status.mjs";
+
+export const managed = managedStatus(readiness);
 
 <ProductTour />
 
@@ -100,21 +103,19 @@ import ManagedStatus from "../../components/ManagedStatus.astro";
 Choose how to run Tilecast on your own infrastructure. Both methods use the same Server and Studio.
 
 <CardGrid>
-  <Card title="Tilecast Managed" icon="setting">
-    On a qualified, dedicated Linux host, the Tilecast Supervisor manages installation, updates, and backups for you.
-
-    [Tilecast Managed guide](/administration/managed/) · [Introducing Tilecast Managed](/news/introducing-tilecast-managed/)
-
-  </Card>
   <Card title="Tilecast Container" icon="seti:docker">
     Run Tilecast with Docker Compose and manage the deployment yourself, including on a host that runs other services.
 
-    [Container installation guide](installation/) · [Read the installer](/install-container.sh)
+    <LinkButton href="/installation/" icon="right-arrow" variant={managed.available ? "secondary" : "primary"}>Install Tilecast Container</LinkButton>
+
+  </Card>
+  <Card title="Tilecast Managed" icon="setting">
+    On a dedicated Debian or Ubuntu computer, the Tilecast Supervisor manages installation, updates, and backups for you.
+
+    <LinkButton href="/administration/managed/" icon="right-arrow" variant={managed.available ? "primary" : "secondary"}>Install Tilecast Managed</LinkButton>
 
   </Card>
 </CardGrid>
-
-<ManagedStatus />
 
 [Compare installation methods](setup/installation-methods/) · [Find your setup](setup/)
 

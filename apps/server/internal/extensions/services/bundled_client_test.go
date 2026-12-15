@@ -2,6 +2,7 @@ package services
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -31,12 +32,27 @@ func TestBundledClientIsCurrent(t *testing.T) {
 func TestBundledCallersAreExplicit(t *testing.T) {
 	for _, capability := range All() {
 		bundled := capability.AllowsCaller(CallerBundled)
+		grant := fmt.Sprintf("%s@%d", capability.ID, capability.Version)
+		switch {
+		case grant == "content.read@1":
+			// Frozen: content.read@2 is the shared version.
+			if bundled || !capability.AllowsCaller(CallerPackage) {
+				t.Errorf("%s should serve packages only", grant)
+			}
+			continue
+		case grant == "content.read@2" || grant == "activity.read@1":
+			if !bundled || !capability.AllowsCaller(CallerPackage) {
+				t.Errorf("%s should serve packages and bundled plugins", grant)
+			}
+			continue
+		}
 		switch capability.ID {
-		case "organization.read", "instance.read", "screens.read", "targets.resolve", "users.read-basic":
+		case "organization.read", "instance.read", "screens.read", "targets.resolve", "users.read-basic", "storage.kv",
+			"settings.read", "http.fetch", "feeds.publish":
 			if !bundled || !capability.AllowsCaller(CallerPackage) {
 				t.Errorf("%s@%d should serve packages and bundled plugins", capability.ID, capability.Version)
 			}
-		case "settings.read", "secrets.read", "http.fetch", "storage.kv", "timers.schedule", "timers.cancel", "feeds.publish", "instances.read", "events.publish":
+		case "secrets.read", "timers.schedule", "timers.cancel", "instances.read", "events.publish":
 			if !bundled || capability.AllowsCaller(CallerPackage) {
 				t.Errorf("%s@%d should serve bundled plugins only", capability.ID, capability.Version)
 			}

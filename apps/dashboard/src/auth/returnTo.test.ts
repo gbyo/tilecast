@@ -25,6 +25,19 @@ describe("authReturnTo", () => {
     ).toBe("/screens/screen-1?tab=activity#event-42");
   });
 
+  it.each(["/screens/setup", "/Screens/Setup/"])(
+    "keeps phone setup codes out of the login return query for %s",
+    (pathname) => {
+      expect(
+        authReturnTo({
+          pathname,
+          search: "",
+          hash: "#v=2&r=code&k=key",
+        }),
+      ).toBe("/screens/setup");
+    },
+  );
+
   it("drops a plugin OAuth callback fragment so the code stays out of the login URL", () => {
     expect(
       authReturnTo({

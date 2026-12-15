@@ -1,7 +1,21 @@
 pluginManagement {
+    // Resolve the pinned Kotlin plugins directly from their implementation
+    // modules. The separate marker POMs have failed to resolve in clean CI
+    // builds even when the implementation artifacts are available.
+    resolutionStrategy {
+        eachPlugin {
+            val version = requested.version ?: return@eachPlugin
+            when (requested.id.id) {
+                "org.jetbrains.kotlin.plugin.compose" ->
+                    useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:$version")
+                "org.jetbrains.kotlin.plugin.serialization" ->
+                    useModule("org.jetbrains.kotlin:kotlin-serialization:$version")
+            }
+        }
+    }
     repositories {
-        google()
         mavenCentral()
+        google()
         gradlePluginPortal()
     }
 }

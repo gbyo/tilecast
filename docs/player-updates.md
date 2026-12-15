@@ -166,7 +166,16 @@ openssl pkey -pubin -in tilecast-update-public.pem -outform DER | tail -c 32 | o
 
 Never rotate the Android signing key casually: Android accepts an APK update only when its signing identity matches the installed application. Never commit either private key, keystore, aliases, passwords, signed APKs, or GitHub tokens.
 
-For a local signed build, set `TILECAST_ANDROID_KEYSTORE_PATH`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD`, `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE`, `ANDROID_HOME`, and run `scripts/build-player-release.sh`. Outputs go to ignored `release-output/` unless overridden.
+For a local signed build, install the Go toolchain specified in `apps/server/go.mod`.
+Set `TILECAST_ANDROID_KEYSTORE_PATH`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`,
+`TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD`,
+`TILECAST_UPDATE_MANIFEST_PRIVATE_KEY`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_FILE`,
+and `ANDROID_HOME`. For versions above the pinned signing cutoff, also set
+`TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY` to the ML-DSA-65 private key file.
+Run `scripts/build-player-release.sh`. The script builds the policy-aware release
+verifier from the current checkout before it starts Gradle. To use a verifier
+already built from this checkout, set `TILECAST_RELEASE_VERIFIER` to its path.
+Outputs go to ignored `release-output/` unless overridden.
 
 ## Release builds
 
@@ -252,20 +261,21 @@ Cache removal requires confirmation.
 An active or paused deployment prevents cache removal.
 A purged direct upload must be uploaded again.
 
-Authenticated GitHub requests receive a higher API allowance.
-The Owner opens **More → Configure source** to configure or connect GitHub.
-To enable the device flow, create a GitHub OAuth App and enable **Device Flow**.
-Set its public client ID in Studio or with `TILECAST_GITHUB_CLIENT_ID`.
-GitHub requires a callback URL but does not use it for device flow.
-The fixed Tilecast repository URL is a valid callback.
+The Owner opens **More → Configure source** to select GitHub access.
+
+- **Default:** Retrieve public releases without a GitHub account.
+- **Authenticated:** Connect with the official Tilecast Updates OAuth App for a higher API allowance. Tilecast requests no repository or write scopes.
+- **Advanced:** Use a custom GitHub OAuth App with Device Flow enabled. Enter its public client ID in Studio or set `TILECAST_GITHUB_CLIENT_ID` on the Server. The Server setting takes precedence. The optional `TILECAST_GITHUB_TOKEN` overrides all Studio authorization.
+
+GitHub requires a callback URL for a custom OAuth App but does not use it for device flow.
 Tilecast Server does not require an OAuth client secret.
 
 The Owner starts sign-in, opens GitHub's device page, and enters the displayed code.
 The private device code stays in server memory.
 After approval, Tilecast validates the account.
-Tilecast stores the token in `/data/updates/github-oauth.json` with owner-only permissions.
-The API, audit metadata, diagnostics, and logs never contain the token.
-Disconnect removes the local credential.
+Tilecast stores the access token and any refresh token in `/data/updates/github-oauth.json` with owner-only permissions. When a token expires, the Server refreshes it before a release request. If the refresh token is no longer valid, the Server returns to public access.
+The API, audit metadata, diagnostics, and logs never contain the tokens.
+Disconnect removes the local credential and returns to Default access.
 The GitHub account can revoke the OAuth App grant separately.
 `TILECAST_GITHUB_TOKEN` is an environment-managed override.
 Studio cannot disconnect that override.
@@ -277,6 +287,32 @@ URL and the latest installable release of each architecture. It links to
 the existing release library when the account has `player.releases`.
 Reports from a connected screen identify its current Player family.
 Migration acceptance remains in the local migrator's attempt record.
+
+## Setup downloads
+
+A new installation has an empty release cache. When the Add screen flow
+finds no cached Stable release for the selected device, and the account has
+`player.releases`, Studio sends `POST /api/v1/install/prepare` with
+`playerFamily` (`android`, `windows` or `edge`) and `architecture` (empty
+for Android, `x86_64` or `aarch64` otherwise). For Edge, Studio sends one
+request for each architecture, because the display computer has not
+reported its CPU.
+
+The Server does these steps:
+
+1. If a verified Stable release for the device is cached, it returns
+   `ready`.
+2. If no Stable release is listed, it reads the provider release list once.
+3. It starts the cache job for the newest listed Stable release and
+   returns `preparing`. The cache job is the job that **Prepare artifact**
+   starts, with the same signature, size, and hash checks.
+
+A repeated request while the download runs does not start a second
+download. `GET /api/v1/install/prepare` returns the same state and never
+starts a download; it requires `screen.pair`. The state `failed` reports a
+failed download or verification. The state `unavailable` reports that no
+Stable release is listed, for example when the Server has no Internet
+access. Studio then shows the installation guide.
 
 The public Linux provisioning API uses the release cache and the installation
 rate limit. Ask for `GET /api/v1/install/edge/latest/{architecture}` with
@@ -365,7 +401,10 @@ Each install attempt expires seven days after creation, or seven days after the 
 Already-current screens receive no update command.
 Canary size is 1–50 and must leave targets for the next cohort.
 Studio disallows a canary selection that contains already-current screens.
-The server retains its existing canary rules.
+The server chooses canaries only among eligible screens, in screen ID order.
+Incompatible and already-current screens are never canaries.
+If the canary size is not smaller than the eligible count, the deployment rolls out to every target at once.
+The next cohort starts once every canary has installed, or, for a download-only rollout, once every canary has verified the download and reports ready.
 
 After creation, Studio closes the workflow and opens the new deployment.
 Players retrieve artifacts from their paired Tilecast Server.

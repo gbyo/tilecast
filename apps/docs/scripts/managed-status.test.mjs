@@ -16,6 +16,7 @@ import {
   managedPlatformEvidence,
   managedStatus,
   renderManagedBootstrap,
+  renderManagedPreviewBootstrap,
 } from "../src/managed/status.mjs";
 
 const model = JSON.parse(
@@ -23,6 +24,13 @@ const model = JSON.parse(
     new URL("../../../deploy/managed/readiness.json", import.meta.url),
   ),
 );
+const earlyAccess = {
+  version: "1.6.0",
+  installer: {
+    name: "tilecast-managed-install.sh",
+    sha256: "bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9",
+  },
+};
 const launch = {
   version: "0.30.0",
   installer: { name: "tilecast-managed-install.sh", sha256: "a".repeat(64) },
@@ -46,8 +54,61 @@ test("the committed model matches its launch state", () => {
       .filter((platform) => platform.qualified)
       .map((platform) => platform.id)
       .sort(),
-    [...(model.launch?.platforms ?? [])].sort(),
+    [
+      ...(model.launch?.decision === "maintainer-approved"
+        ? []
+        : (model.launch?.platforms ?? [])),
+    ].sort(),
   );
+});
+
+test("public installer availability and host support are separate from qualification", () => {
+  const release = { ...model, stage: "release", launch: null, earlyAccess };
+  const available = managedStatus(release);
+  assert.equal(available.available, true);
+  assert.equal(available.enabled, false);
+  assert.ok(
+    available.platforms.every(
+      (platform) => platform.supported && !platform.qualified,
+    ),
+  );
+  const qualified = managedStatus({ ...model, stage: "enabled", launch });
+  assert.equal(qualified.available, true);
+  assert.deepEqual(
+    qualified.platforms
+      .filter((platform) => platform.supported)
+      .map((platform) => platform.id),
+    launch.platforms,
+  );
+  const unavailable = managedStatus({
+    ...model,
+    stage: "qualification",
+    launch: null,
+  });
+  assert.equal(unavailable.available, false);
+  assert.ok(unavailable.platforms.every((platform) => !platform.supported));
+});
+
+test("approved availability does not grant qualification", () => {
+  const approved = { ...launch, decision: "maintainer-approved" };
+  const status = managedStatus({
+    ...model,
+    stage: "enabled",
+    launch: approved,
+  });
+  assert.equal(status.enabled, true);
+  assert.ok(status.platforms.every((p) => !p.qualified));
+  assert.deepEqual(
+    status.platforms.filter((p) => p.supported).map((p) => p.id),
+    launch.platforms,
+  );
+  const script = renderManagedBootstrap({
+    ...model,
+    stage: "enabled",
+    launch: approved,
+  });
+  assert.match(script, /supports: Debian 12 \(amd64\)/);
+  assert.match(script, /sha256sum --check --status/);
 });
 
 test("VM results show historical testing, not release qualification", () => {
@@ -129,6 +190,54 @@ test("the bootstrap installs nothing before launch", () => {
         stdio: "pipe",
       }),
     (error) => error.status === 1,
+  );
+});
+
+test("early access pins the immutable installer without granting production qualification", () => {
+  const release = { ...model, stage: "release", launch: null, earlyAccess };
+  const status = managedStatus(release);
+  assert.equal(status.enabled, false);
+  assert.equal(
+    status.platforms.some((platform) => platform.qualified),
+    false,
+  );
+  assert.equal(status.earlyAccess.version, "1.6.0");
+  assert.doesNotMatch(renderManagedBootstrap(release), /releases\/download/);
+  const script = renderManagedPreviewBootstrap(release);
+  assert.match(
+    script,
+    /releases\/download\/v1\.6\.0\/tilecast-managed-install\.sh/,
+  );
+  assert.match(
+    script,
+    /bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9/,
+  );
+  assert.match(script, /early access: use a test host/);
+  assert.match(script, /sha256sum --check --status/);
+  execFileSync("bash", ["-n"], { input: script });
+  for (const stage of ["development", "qualification"]) {
+    const beforeRelease = { ...model, stage, launch: null };
+    assert.doesNotMatch(
+      renderManagedPreviewBootstrap(beforeRelease),
+      /releases\/download/,
+    );
+  }
+  const launched = { ...model, stage: "enabled", launch };
+  assert.equal(
+    renderManagedPreviewBootstrap(launched),
+    renderManagedBootstrap(launched),
+  );
+  assert.doesNotMatch(
+    renderManagedPreviewBootstrap({ ...release, earlyAccess: null }),
+    /releases\/download/,
+  );
+  assert.throws(
+    () =>
+      renderManagedPreviewBootstrap({
+        ...release,
+        earlyAccess: { ...release.earlyAccess, version: "1.6.0-beta.1" },
+      }),
+    /Stable release/,
   );
 });
 

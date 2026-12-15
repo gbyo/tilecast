@@ -16,23 +16,63 @@ import (
 // Every level requires an authenticated Tilecast user, whether the
 // credential was a session cookie or a bearer grant; there is no plugin
 // route that a Player credential or an integration token can reach.
-type Access int
+type Access struct {
+	level      accessLevel
+	capability string
+}
+
+type accessLevel int
 
 const (
+	accessViewer accessLevel = iota + 1
+	accessManager
+	accessSession
+	accessCapability
+)
+
+var (
 	// AccessViewer allows any authenticated user whose role may use plugins
 	// (the core plugins.use capability). Use it for reads.
-	AccessViewer Access = iota + 1
+	AccessViewer = Access{level: accessViewer}
 	// AccessManager allows a user whose role may manage plugins (the core
 	// plugins.manage capability: Owner and Administrator among the built-in
 	// roles) with the admin grant scope, and requires the session CSRF token
 	// on cookie requests. Use it for configuration writes.
-	AccessManager
+	AccessManager = Access{level: accessManager}
 	// AccessSession allows any authenticated user whose role may use plugins,
 	// requires the CSRF token on unsafe cookie requests but never on bearer
 	// requests, and leaves the finer authorization to the handler through
 	// PrincipalFrom.
-	AccessSession
+	AccessSession = Access{level: accessSession}
 )
+
+// AccessCapability allows a user who holds one capability: a plugin
+// capability of the same plugin, named by its short name (see
+// Manifest.Access), or a core capability, named by its full key such as
+// "screen.read". plugins.use is always required as well. The host applies the
+// CSRF token and the write grant scope to unsafe requests, and the read
+// scope to safe ones, as for AccessSession.
+func AccessCapability(name string) Access {
+	return Access{level: accessCapability, capability: name}
+}
+
+// Capability is the capability name of an AccessCapability level, and empty
+// for every other level.
+func (a Access) Capability() string { return a.capability }
+
+// IsCapability reports whether the level is AccessCapability.
+func (a Access) IsCapability() bool { return a.level == accessCapability }
+
+// Valid reports whether the value is one of the declared levels.
+func (a Access) Valid() bool {
+	switch a.level {
+	case accessViewer, accessManager, accessSession:
+		return a.capability == ""
+	case accessCapability:
+		return a.capability != ""
+	}
+	return false
+}
 
 // Handler is a plugin HTTP handler. Returning an error lets the host write the
 // standard error envelope: sentinel errors map to fixed codes, an *APIError is

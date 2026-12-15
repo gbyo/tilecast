@@ -39,6 +39,9 @@ function testPresentation() {
     navigate: vi.fn(),
     onAction: () => () => {},
     requestFullSize: vi.fn(),
+    input: null,
+    resultType: null,
+    complete: vi.fn(() => Promise.resolve(false)),
   } satisfies NativePresentation;
 }
 
@@ -65,6 +68,7 @@ function nativeHost(systemFileExport: boolean, context = "presentation") {
 function renderFlow(
   canManage = true,
   presentation: NativePresentation | null = null,
+  firstRun?: { onExit: () => void; onSkip: () => void },
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -102,22 +106,30 @@ function renderFlow(
     ],
   });
   vi.spyOn(api, "locations").mockResolvedValue({ items: [], total: 0 });
+  // By default the Server cannot fetch a Player, as on an offline installation.
+  const prepare = vi.spyOn(api, "prepareSetupPlayer").mockResolvedValue({
+    state: "unavailable",
+    downloadedBytes: 0,
+    sizeBytes: 0,
+  });
   render(
     <QueryClientProvider client={client}>
       <NativeHostProvider>
         <NativePresentationContext.Provider value={presentation}>
           <MemoryRouter>
             <AddScreenFlow
+              embedded={Boolean(firstRun)}
               canManage={canManage}
               onClose={vi.fn()}
               onOpenScreen={vi.fn()}
+              {...firstRun}
             />
           </MemoryRouter>
         </NativePresentationContext.Provider>
       </NativeHostProvider>
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup(), options, edge };
+  return { user: userEvent.setup(), options, edge, prepare };
 }
 
 describe("guided Add screen", () => {
@@ -175,18 +187,36 @@ describe("guided Add screen", () => {
       screen.getByRole("textbox", { name: "Pairing code" }),
     ).toBeInTheDocument();
   });
+  it("warns when a separate Player cannot use the configured address", async () => {
+    const { user, options } = renderFlow();
+    options.mockResolvedValue({
+      serverUrl: "http://127.0.0.1:8080",
+      releases: [],
+    });
+    await user.click(screen.getByRole("radio", { name: /Windows/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/This address works only on the server/),
+    ).toBeVisible();
+    expect(screen.queryByDisplayValue("http://127.0.0.1:8080")).toBeNull();
+  });
   it("uses the signed Edge bootstrap and offers migration, not Legacy installation", async () => {
-    const { user, options, edge } = renderFlow();
+    const { user, options, edge, prepare } = renderFlow();
     await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(
-      await screen.findByText("Dedicated display only"),
+      await screen.findByText(/only shows signage: Debian 13/),
     ).toBeInTheDocument();
     expect(
       await screen.findByText(/install-edge\.sh.*sudo bash/),
     ).toBeVisible();
     expect(edge).toHaveBeenCalledTimes(1);
     expect(options).not.toHaveBeenCalled();
+    // Only x86_64 is cached, and the display may be ARM.
+    expect(prepare).toHaveBeenCalledWith(
+      { playerFamily: "edge", architecture: "aarch64" },
+      expect.anything(),
+    );
     expect(
       screen.queryByRole("link", { name: "Download" }),
     ).not.toBeInTheDocument();
@@ -219,6 +249,101 @@ describe("guided Add screen", () => {
     expect(
       screen.getByRole("button", { name: "I have a pairing code" }),
     ).toBeEnabled();
+  });
+  it("keeps first-run setup on the guide and carries its Back and Skip", async () => {
+    const onExit = vi.fn();
+    const onSkip = vi.fn();
+    const { user, edge } = renderFlow(true, null, { onExit, onSkip });
+    edge.mockResolvedValue({
+      serverUrl: "https://signage.example.org",
+      releases: [],
+    });
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("radio", { name: /Tilecast Edge/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText(/could not download Edge/)).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Open the Edge release library" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Migrate an existing player" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(screen.getByRole("radio", { name: /^Android TV/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/could not download the player/),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Manage player downloads" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+  it("fetches the newest Stable Player and then offers its download", async () => {
+    const { user, options, prepare } = renderFlow();
+    const apk = {
+      id: windowsID,
+      playerFamily: "android" as const,
+      architecture: "universal",
+      versionName: "1.2.0",
+      sizeBytes: 10,
+      sha256: "hash",
+    };
+    options
+      .mockResolvedValueOnce({
+        serverUrl: "https://signage.example.org",
+        releases: [],
+      })
+      .mockResolvedValue({
+        serverUrl: "https://signage.example.org",
+        releases: [apk],
+      });
+    prepare.mockResolvedValue({
+      state: "preparing",
+      downloadedBytes: 0,
+      sizeBytes: 10,
+    });
+    vi.spyOn(api, "setupPreparation")
+      .mockResolvedValueOnce({
+        state: "preparing",
+        downloadedBytes: 5,
+        sizeBytes: 10,
+      })
+      .mockResolvedValue({ state: "ready", downloadedBytes: 0, sizeBytes: 0 });
+    await user.click(screen.getByRole("radio", { name: /^Android TV/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("5 B of 10 B")).toBeVisible();
+    expect(prepare).toHaveBeenCalledWith(
+      { playerFamily: "android", architecture: "" },
+      expect.any(String),
+    );
+    expect(
+      await screen.findByText("Stable · 1.2.0", {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(screen.queryByText(/Getting the player ready/)).toBeNull();
+  });
+  it("offers a retry when the Server's download fails", async () => {
+    const { user, prepare } = renderFlow();
+    prepare
+      .mockResolvedValueOnce({
+        state: "failed",
+        downloadedBytes: 0,
+        sizeBytes: 10,
+      })
+      .mockResolvedValue({
+        state: "unavailable",
+        downloadedBytes: 0,
+        sizeBytes: 0,
+      });
+    await user.click(screen.getByRole("radio", { name: /^Android TV/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText(/The download did not finish/),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(prepare).toHaveBeenCalledTimes(2);
   });
   it("explains a missing cached package without inventing a download", async () => {
     const { user } = renderFlow();

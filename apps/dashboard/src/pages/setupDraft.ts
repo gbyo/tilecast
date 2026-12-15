@@ -1,8 +1,11 @@
+import {
+  isTimezoneIdentifier,
+  normalizeTimezone,
+} from "../settings/settingValues";
+
 export type SetupAnswers = {
   ownerName: string;
   username: string;
-  password: string;
-  confirmPassword: string;
   organizationName: string;
   timezone: string;
 };
@@ -55,5 +58,17 @@ export function clearSetupDraft() {
     sessionStorage.removeItem(DRAFT_KEY);
   } catch {
     // Nothing to clear.
+  }
+}
+
+/** The browser's IANA timezone, used as the organization default. */
+export function browserTimezone() {
+  try {
+    const name = normalizeTimezone(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+    return name !== "Local" && isTimezoneIdentifier(name) ? name : "UTC";
+  } catch {
+    return "UTC";
   }
 }

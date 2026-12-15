@@ -8,7 +8,6 @@
       "description": "Show progress toward a fundraising or campaign goal.",
       "category": "Information",
       "icon": "target",
-      "thumbnail": "fundraising-thermometer",
       "runtime": "native",
       "configurationSchema": {
         "fields": [
@@ -300,7 +299,6 @@
       "description": "Feature the current record and list the ones that follow it.",
       "category": "Schedules",
       "icon": "schedule",
-      "thumbnail": "now-and-next",
       "runtime": "native",
       "configurationSchema": {
         "fields": [
@@ -665,7 +663,6 @@
       "description": "Display names and short notes in a card grid.",
       "category": "Information",
       "icon": "award",
-      "thumbnail": "recognition-board",
       "runtime": "native",
       "configurationSchema": {
         "fields": [

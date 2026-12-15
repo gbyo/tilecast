@@ -205,7 +205,7 @@ func (s *Service) oauthDeclaration(pluginID string, row connectionRow) (hostedPl
 // Studio sends the operator to. A new attempt replaces an earlier one of
 // the same connection.
 func (s *Service) StartOAuth(ctx context.Context, pluginID string, id, userID uuid.UUID) (string, error) {
-	if _, err := s.hostedV3(pluginID); err != nil {
+	if _, err := s.hostedV3(ctx, pluginID); err != nil {
 		return "", err
 	}
 	if s.secrets == nil {
@@ -399,7 +399,7 @@ func oauthFailed(reason string) error {
 // connection, or operator, and every provider or exchange failure answer
 // plugin_oauth_failed with a stable reason and never with provider text.
 func (s *Service) CompleteOAuth(ctx context.Context, pluginID string, id, userID uuid.UUID, callback OAuthCallback) (ConnectionDocument, error) {
-	if _, err := s.hostedV3(pluginID); err != nil {
+	if _, err := s.hostedV3(ctx, pluginID); err != nil {
 		return ConnectionDocument{}, err
 	}
 	if s.secrets == nil {
@@ -841,7 +841,7 @@ func (s *Service) finishRefreshFailure(ctx context.Context, tx pgx.Tx, row conne
 // never keeps an active token because a provider is unreachable. The record
 // says whether the revocation was confirmed.
 func (s *Service) DisconnectOAuth(ctx context.Context, pluginID string, id, userID uuid.UUID) (ConnectionDocument, error) {
-	if _, err := s.hostedV3(pluginID); err != nil {
+	if _, err := s.hostedV3(ctx, pluginID); err != nil {
 		return ConnectionDocument{}, err
 	}
 	if s.secrets == nil {

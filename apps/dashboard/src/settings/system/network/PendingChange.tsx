@@ -39,9 +39,12 @@ function useNow() {
 export function PendingChange({
   view,
   transaction,
+  returnPath = NETWORK_PATH,
 }: {
   view: ManagedNetworkView;
   transaction: ManagedNetworkTransaction;
+  /** The page opened at the new address to confirm the change there. */
+  returnPath?: string;
 }) {
   const { t } = useTranslation("system");
   const auth = useAuth();
@@ -74,6 +77,7 @@ export function PendingChange({
             <ConfirmationDetails
               view={view}
               transaction={transaction}
+              returnPath={returnPath}
               busy={confirm.isPending || cancel.isPending}
               onConfirm={() => confirm.mutate()}
               onCancel={() => cancel.mutate()}
@@ -104,12 +108,14 @@ export function PendingChange({
 function ConfirmationDetails({
   view,
   transaction,
+  returnPath,
   busy,
   onConfirm,
   onCancel,
 }: {
   view: ManagedNetworkView;
   transaction: ManagedNetworkTransaction;
+  returnPath: string;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -141,7 +147,7 @@ function ConfirmationDetails({
       {isOwner ? (
         <ConfirmationActions
           here={here}
-          origin={transaction.candidateOrigin}
+          target={transaction.candidateOrigin + returnPath}
           busy={busy}
           onConfirm={onConfirm}
           onCancel={onCancel}
@@ -156,13 +162,13 @@ function ConfirmationDetails({
 
 function ConfirmationActions({
   here,
-  origin,
+  target,
   busy,
   onConfirm,
   onCancel,
 }: {
   here: boolean;
-  origin: string;
+  target: string;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -178,7 +184,7 @@ function ConfirmationActions({
       ) : (
         <a
           className={buttonVariants()}
-          href={origin + NETWORK_PATH}
+          href={target}
           target="_blank"
           rel="noopener"
         >

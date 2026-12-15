@@ -10,6 +10,22 @@ CHANNEL="${TILECAST_RELEASE_CHANNEL:-stable}"
 NOTES="${TILECAST_RELEASE_NOTES:-Tilecast Player release}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUTPUT="${TILECAST_RELEASE_OUTPUT:-$ROOT/release-output}"
+
+# Local builds must use the current checkout's policy, just like CI.
+if [[ -z ${TILECAST_RELEASE_VERIFIER:-} ]]; then
+	verifier_dir="$(mktemp -d "${TMPDIR:-/tmp}/tilecast-release-verify.XXXXXX")"
+	verifier_dir="$(cd "$verifier_dir" && pwd)"
+	trap 'rm -rf -- "$verifier_dir"' EXIT
+	export TILECAST_RELEASE_VERIFIER="$verifier_dir/tilecast-release-verify"
+	(cd "$ROOT/apps/server" && CGO_ENABLED=0 go build -o "$TILECAST_RELEASE_VERIFIER" ./cmd/tilecast-release-verify)
+fi
+if ! verifier="$(command -v "$TILECAST_RELEASE_VERIFIER")" || [[ ! -f $verifier || ! -x $verifier ]]; then
+	echo 'TILECAST_RELEASE_VERIFIER must point to an executable release verifier.' >&2
+	exit 1
+fi
+# Resolve relative paths before changing into the Android project.
+[[ $verifier = /* ]] || verifier="$PWD/$verifier"
+export TILECAST_RELEASE_VERIFIER="$verifier"
 mkdir -p "$OUTPUT"
 
 cd "$ROOT/apps/player-android"

@@ -3,6 +3,8 @@
   "title": "Alertas de emergência",
   "description": "Assista aos alertas meteorológicos oficiais NWS e assuma as telas correspondentes automaticamente e, em seguida, restaure a reprodução normal quando o alerta for eliminado.",
   "readOnlyNotice": "É necessário acesso de proprietário ou administrador para fazer alterações.",
+  "leaveTitle": "Sair sem salvar?",
+  "leaveBody": "As configurações do monitor têm alterações não salvas.",
   "prepare": {
     "title": "Prepare conteúdo de emergência automático",
     "description": "Tilecast pode gerar um alerta em tela cheia diretamente dos dados NWS ao vivo. Uma lista de reprodução personalizada permanece opcional para organizações com conteúdo de resposta próprio. Este plugin configura respostas automáticas; um Takeover manual é a ação separada “mostrar isto agora” nas telas, e seus padrões estão nas Configurações.",
@@ -41,7 +43,8 @@
       "oneMinute": "1 minuto",
       "twoMinutes": "2 minutos",
       "fiveMinutes": "5 minutos",
-      "fifteenMinutes": "15 minutos"
+      "fifteenMinutes": "15 minutos",
+      "custom": "{{seconds}} segundos"
     },
     "lastSuccess": "Último sucesso",
     "lastAttempt": "Última tentativa",
@@ -51,7 +54,11 @@
     "never": "Nunca",
     "saveMonitor": "Salvar monitor NWS",
     "checking": "Verificando…",
-    "checkNow": "Verifique agora"
+    "checkNow": "Verifique agora",
+    "connectionTitle": "Conectar ao Serviço Nacional de Meteorologia",
+    "connectionBody": "O monitoramento chega a api.weather.gov por uma conexão. Não é preciso conta: adicione a conexão uma vez e depois ative o monitoramento.",
+    "reloadSettings": "Recarregar configurações salvas",
+    "connectionAction": "Adicionar a conexão"
   },
   "rules": {
     "title": "Regras de eventos climáticos",
@@ -59,10 +66,6 @@
     "enabledBadge": "Habilitado",
     "disabledBadge": "Desativado",
     "allEventTypes": "Todos os tipos de eventos",
-    "deleteTitle": "Excluir “{{name}}”?",
-    "formTitleAdd": "Adicionar regra",
-    "formTitleEdit": "Editar regra",
-    "nameLabel": "Nome da regra",
     "eventsLabel": "Nomes de eventos NWS",
     "severityLabel": "Gravidade mínima",
     "severity": {
@@ -78,25 +81,12 @@
       "expected": "Esperado",
       "immediate": "Imediato"
     },
-    "displayLabel": "Exibição de emergência",
-    "displayOptions": {
-      "builtin": "Alerta Tilecast NWS ao vivo – tela cheia",
-      "ticker": "Alerta Tilecast NWS ao vivo - barra de ticker",
-      "playlist": "Use uma lista de reprodução personalizada – tela inteira"
-    },
-    "displayHint": "O display integrado mostra automaticamente o evento NWS exato, título, gravidade, área afetada, instruções, remetente e expiração. Uma barra de ticker mostra o mesmo texto de alerta na parte inferior e deixa tudo o que está sendo reproduzido na tela.",
     "tickerPlacement": "Colocação do ticker",
     "placementOptions": {
       "push": "Aumente o conteúdo - nada é coberto",
       "overlay": "Sobreposição – a barra cobre a borda inferior"
     },
     "tickerHeight": "Altura do relógio",
-    "heightOptions": {
-      "compact": "Compacto – 64px",
-      "standard": "Padrão – 96px",
-      "large": "Grande – 140px",
-      "extraLarge": "Extra grande – 200px"
-    },
     "tickerSpeed": "Velocidade do ticker",
     "speedOptions": {
       "slow": "Lento",
@@ -104,45 +94,40 @@
       "fast": "Rápido"
     },
     "playlistLabel": "Playlist de emergência personalizada",
-    "playlistPlaceholder": "Selecione uma lista de reprodução",
     "playlistHint": "Apenas listas de reprodução não vazias podem ser ativadas.",
-    "playlistHintLink": "Crie ou edite listas de reprodução",
-    "durationLabel": "Duração máxima",
-    "durationOptions": {
-      "oneHour": "1 hora",
-      "sixHours": "6 horas",
-      "twelveHours": "12 horas",
-      "day": "24 horas"
-    },
-    "targetScreens": "Telas de destino",
-    "targetGroups": "Grupos-alvo",
-    "targetsEmpty": "Nenhum disponível.",
-    "enableRule": "Habilite esta regra",
-    "saveRule": "Salvar regra",
     "addRuleButton": "Adicionar regra",
-    "validation": {
-      "nameRequired": "Insira um nome de regra.",
-      "playlistRequired": "Selecione uma lista de reprodução de emergência predefinida.",
-      "targetsRequired": "Selecione pelo menos uma tela ou grupo."
-    }
+    "empty": "Ainda não há regras de alerta. Adicione uma regra para escolher quais alertas assumem quais telas.",
+    "manage": "Gerenciar regras de alerta"
   },
   "displaySummary": {
     "ticker": "Barra de ticker Tilecast NWS ao vivo",
     "builtin": "Alerta Tilecast NWS ao vivo",
-    "noPlaylist": "Nenhuma lista de reprodução"
-  },
-  "playlist": {
-    "empty": "{{name}} — vazio, adicione conteúdo primeiro",
-    "count_one": "{{name}} — item {{count}}",
-    "count_other": "{{name}} — itens {{count}}",
-    "count_many": "{{name}} — itens {{count}}"
+    "playlist": "Playlist personalizada"
   },
   "active": {
     "title": "Emergências climáticas ativas",
     "description": "Alertas atualmente correspondentes a uma regra e exibindo conteúdo.",
     "emptyTitle": "Nenhum alerta ativo",
-    "emptyBody": "Nenhum alerta NWS está ativo no momento."
+    "emptyBody": "Nenhum alerta NWS está ativo no momento.",
+    "rule": "Regra: {{name}}"
   },
-  "leaveTitle": "Sair sem salvar?",
-  "leaveBody": "As configurações do monitor ou regras de alerta possuem alterações não salvas."
+  "fields": {
+    "eventNamesHint": "Por exemplo, Tornado Warning. Deixe vazio para responder a todos os eventos que atingem os limites.",
+    "responseMode": "Resposta",
+    "responseTakeover": "Tomada de controle em tela cheia",
+    "responseTicker": "Barra de avisos",
+    "presentationMode": "Conteúdo da tomada de controle",
+    "maximumDuration": "Duração máxima (minutos)",
+    "maximumDurationHint": "Aplica-se quando um alerta não tem fim ou o fim está longe demais.",
+    "tickerHeight": "Altura da barra (px)"
+  },
+  "settings": {
+    "connection": "Conexão com o Serviço Nacional de Meteorologia",
+    "connectionHint": "O monitoramento chega a api.weather.gov por esta conexão.",
+    "areas": "Estados e territórios",
+    "areasHint": "Códigos de área do NWS com duas letras, por exemplo OH.",
+    "zones": "Condados e zonas de previsão",
+    "zonesHint": "Códigos de zona do NWS com seis caracteres, por exemplo OHC049.",
+    "pollInterval": "Intervalo de consulta (segundos)"
+  }
 }

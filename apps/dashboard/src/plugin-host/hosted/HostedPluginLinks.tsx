@@ -15,7 +15,7 @@ export function HostedPluginLinks({
   current,
 }: {
   manifest: PluginManifestV3;
-  current?: "settings" | "connections" | "webhooks";
+  current?: "settings" | "connections" | "feeds" | "webhooks";
 }) {
   const { t } = useTranslation("plugins");
   const route = manifest.studio!.route;

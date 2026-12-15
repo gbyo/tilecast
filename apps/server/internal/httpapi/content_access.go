@@ -118,6 +118,10 @@ func (s *server) authorizeAssets(w http.ResponseWriter, r *http.Request, ids []u
 			writeError(w, http.StatusForbidden, "insufficient_role", "Your role does not allow this action.")
 			return nil, false
 		}
+		if action != assetRead && ref.PackageManaged {
+			writeError(w, http.StatusConflict, "asset_managed", "This content is managed by an extension package.")
+			return nil, false
+		}
 	}
 	return refs, true
 }
@@ -131,8 +135,8 @@ func (s *server) authorizeAsset(w http.ResponseWriter, r *http.Request, id uuid.
 	return refs[0], true
 }
 
-// authorizeAssetReferences checks that an account with restricted content
-// access can see every library item it is adding to a playlist or Layout.
+// authorizeAssetReferences checks both asset-type capabilities and content
+// access for every new library item added to a playlist or Layout.
 // Without it, a restricted author could place an item from another folder by
 // guessing its id and then read its name back from the playlist. Only new
 // references are checked, so editing a Layout that already shows content
@@ -140,14 +144,6 @@ func (s *server) authorizeAsset(w http.ResponseWriter, r *http.Request, id uuid.
 // written the response.
 func (s *server) authorizeAssetReferences(w http.ResponseWriter, r *http.Request, ids []uuid.UUID) bool {
 	if len(ids) == 0 {
-		return true
-	}
-	access, err := s.contentAccess(r)
-	if err != nil {
-		s.internalError(w, r, err)
-		return false
-	}
-	if access.LibraryAll {
 		return true
 	}
 	_, ok := s.authorizeAssets(w, r, ids, assetRead, false)
@@ -276,8 +272,27 @@ func (s *server) putUserContentAccess(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if err := s.media.ReplaceContentAccess(r.Context(), principal.User.ID, actorAccess, id, body); err != nil {
+	// Refuse what the actor could not grant before asking whether the account
+	// that set the password could, so the actor sees their own refusal.
+	if err := s.media.ContentAccessDelegable(r.Context(), actorAccess, body); err != nil {
 		s.writeContentAccessError(w, r, err)
+		return
+	}
+	tx, err := s.db.Begin(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	defer tx.Rollback(r.Context()) //nolint:errcheck
+	if !s.delegatedCredentialsAllow(w, r, tx, id, nil, &body) {
+		return
+	}
+	if err := media.ReplaceContentAccessTx(r.Context(), tx, principal.User.ID, actorAccess, id, body); err != nil {
+		s.writeContentAccessError(w, r, err)
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		s.internalError(w, r, err)
 		return
 	}
 	s.getUserContentAccess(w, r)

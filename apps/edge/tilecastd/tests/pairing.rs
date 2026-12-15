@@ -647,37 +647,18 @@ async fn serve_relay(relay: Arc<FakeRelay>) -> String {
 fn seal(qr_url: &str, payload: &Value) -> (String, String) {
     use base64::Engine as _;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-    use ring::rand::SecureRandom as _;
-    use ring::{aead, agreement, hkdf};
     let fragment = qr_url.split_once('#').unwrap().1;
     let params: std::collections::HashMap<&str, &str> =
         fragment.split('&').map(|pair| pair.split_once('=').unwrap()).collect();
     let (code, player) = (params["r"], URL_SAFE_NO_PAD.decode(params["k"]).unwrap());
-    let rng = ring::rand::SystemRandom::new();
-    let ephemeral = agreement::EphemeralPrivateKey::generate(&agreement::ECDH_P256, &rng).unwrap();
-    let epk = ephemeral.compute_public_key().unwrap().as_ref().to_vec();
-    let mut salt = epk.clone();
-    salt.extend_from_slice(&player);
-    let key: aead::UnboundKey = agreement::agree_ephemeral(
-        ephemeral,
-        &agreement::UnparsedPublicKey::new(&agreement::ECDH_P256, &player),
-        |shared| {
-            hkdf::Salt::new(hkdf::HKDF_SHA256, &salt)
-                .extract(shared)
-                .expand(&[b"tilecast-setup-v1".as_slice()], &aead::AES_256_GCM)
-                .unwrap()
-                .into()
-        },
-    )
-    .unwrap();
-    let mut iv = [0u8; 12];
-    rng.fill(&mut iv).unwrap();
-    let mut ct = payload.to_string().into_bytes();
-    aead::LessSafeKey::new(key)
-        .seal_in_place_append_tag(aead::Nonce::assume_unique_for_key(iv), aead::Aad::from(code.as_bytes()), &mut ct)
-        .unwrap();
-    let envelope = json!({"v": 1, "epk": URL_SAFE_NO_PAD.encode(epk), "iv": URL_SAFE_NO_PAD.encode(iv),
-        "ct": URL_SAFE_NO_PAD.encode(ct)});
+    use hpke::{Deserializable, Kem, Serializable, aead::AesGcm256, kdf::HkdfSha256, kem::XWing};
+    let player = <XWing as Kem>::PublicKey::from_bytes(&player).unwrap();
+    let (enc, mut sender) =
+        hpke::setup_sender::<AesGcm256, HkdfSha256, XWing>(&hpke::OpModeS::Base, &player, b"tilecast-setup-v2")
+            .unwrap();
+    let ct = sender.seal(payload.to_string().as_bytes(), code.as_bytes()).unwrap();
+    let envelope =
+        serde_json::json!({"v": 2, "enc": URL_SAFE_NO_PAD.encode(enc.to_bytes()), "ct": URL_SAFE_NO_PAD.encode(ct)});
     (code.to_owned(), envelope.to_string())
 }
 
@@ -700,7 +681,7 @@ async fn a_phone_sends_the_server_address_through_the_setup_relay() {
     let renderer = Renderer::connect(&player.socket).await;
 
     let qr = wait_for("the setup QR code", || phone_setup_url(renderer.last())).await;
-    assert!(qr.starts_with(&format!("{relay_url}/#v=1&r=")), "{qr}");
+    assert!(qr.starts_with(&format!("{relay_url}/#v=2&r=")), "{qr}");
     let installation = harness.fake.installation.lock().unwrap().to_string();
     let (code, envelope) = seal(&qr, &json!({"serverUrl": harness.url, "installationId": installation}));
     let waiting = wait_for("the Player on the relay", || relay.waiting.lock().unwrap().remove(&code)).await;

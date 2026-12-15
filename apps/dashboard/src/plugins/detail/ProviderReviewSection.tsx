@@ -7,8 +7,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../../components/ui/item";
-import { DetailSection } from "./DetailSections";
-import { ItemRow } from "./CapabilityItems";
+import { DetailSection, ItemRow } from "@tilecast/catalog/plugins";
 import type { PluginDetailViewModel } from "./detailView";
 
 const knownKinds = [

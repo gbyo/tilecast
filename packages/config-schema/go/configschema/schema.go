@@ -14,7 +14,7 @@ var connectionIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 // shape check for Widget definitions (apps/server/internal/contentdefs) and
 // for Plugin Manifest API 3 settings and instance schemas (the plugin SDK).
 func ValidateFields(fields []Field, profile Profile) error {
-	if profile != ProfileWidget && profile != ProfilePlugin && profile != ProfileEvent {
+	if profile != ProfileWidget && profile != ProfilePlugin && profile != ProfileEvent && profile != ProfilePackage {
 		return fmt.Errorf("unknown configuration profile %q", profile)
 	}
 	if err := validateLevel(fields, profile, 0); err != nil {
@@ -74,7 +74,7 @@ func validateLevel(fields []Field, profile Profile, depth int) error {
 					return fmt.Errorf("weekdays field %q default must be unique days from 0 through 6", field.Key)
 				}
 			}
-		case ControlSecret, ControlConnection:
+		case ControlSecret, ControlConnection, ControlPlaylist:
 			if depth > 0 {
 				return fmt.Errorf("%s field %q must be at the top level", field.Control, field.Key)
 			}

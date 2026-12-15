@@ -5,6 +5,8 @@ COPY package.json package-lock.json ./
 COPY apps/dashboard/package.json apps/dashboard/package.json
 COPY apps/player-web/package.json apps/player-web/package.json
 COPY packages/player-runtime/package.json packages/player-runtime/package.json
+COPY packages/ui/package.json packages/ui/package.json
+COPY packages/catalog/package.json packages/catalog/package.json
 COPY packages/design-tokens/package.json packages/design-tokens/package.json
 COPY packages/design-tokens/*.css packages/design-tokens/
 COPY packages/design-tokens/*.ts packages/design-tokens/
@@ -26,8 +28,13 @@ RUN --mount=type=cache,id=tilecast-npm,target=/root/.npm npm ci
 
 FROM node-deps AS dashboard-build
 COPY apps/dashboard apps/dashboard
+# The primitives and catalog components Studio shares with the website.
+COPY packages/ui packages/ui
+COPY packages/catalog packages/catalog
 COPY packages/player-runtime packages/player-runtime
 COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifest-schema/data-document-value-fixtures.json
+# Studio's phone setup tests type-check against the shared HPKE fixture.
+COPY packages/player-contracts/fixtures/phone-setup-envelope.json packages/player-contracts/fixtures/phone-setup-envelope.json
 # Studio imports the committed generated contract types
 # (@tilecast/api-schema/generated/openapi). They are copied, not regenerated,
 # so the image builds exactly the contract `make generated-check` pins.
@@ -48,7 +55,10 @@ COPY widgets widgets
 COPY data-sources data-sources
 COPY plugins plugins
 ARG TILECAST_DASHBOARD_SOURCEMAP=false
+# Studio's TypeScript program can exceed Node's default 2 GiB heap.
+ARG TILECAST_DASHBOARD_HEAP_MB=4096
 RUN --mount=type=cache,id=tilecast-dashboard-tsbuild,target=/src/apps/dashboard/node_modules/.tmp \
+    NODE_OPTIONS="--max-old-space-size=${TILECAST_DASHBOARD_HEAP_MB}" \
     TILECAST_DASHBOARD_SOURCEMAP="${TILECAST_DASHBOARD_SOURCEMAP}" npm run build --workspace @tilecast/dashboard
 
 FROM node-deps AS player-web-build
@@ -57,6 +67,7 @@ COPY packages/player-runtime packages/player-runtime
 COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifest-schema/data-document-value-fixtures.json
 COPY packages/api-schema/generated packages/api-schema/generated
 COPY packages/plugin-sdk packages/plugin-sdk
+COPY packages/package-sdk packages/package-sdk
 COPY packages/config-schema packages/config-schema
 COPY packages/widget-kit packages/widget-kit
 COPY packages/widget-sdk packages/widget-sdk
@@ -113,7 +124,7 @@ RUN --mount=type=cache,id=tilecast-go-mod,target=/go/pkg/mod \
     --mount=type=cache,id=tilecast-go-build,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/tilecast/tilecast/apps/server/internal/version.Version=${VERSION_NUMBER} -X github.com/tilecast/tilecast/apps/server/internal/version.Channel=${VERSION_CHANNEL} -X github.com/tilecast/tilecast/apps/server/internal/version.Commit=${VERSION_COMMIT} -X github.com/tilecast/tilecast/apps/server/internal/version.Date=${VERSION_DATE}" -o /out/tilecast-server ./cmd/tilecast-server
 
-FROM alpine:3.24
+FROM alpine:3.25
 # The tilecast account keeps uid 100 and gid 101, the values earlier images
 # received by allocation. Existing /data volumes are owned by these IDs, and
 # Tilecast Managed delivers secret files to them. If a base image update

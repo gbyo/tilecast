@@ -2,7 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { setupCode } from "./environment.mjs";
-import { stubManaged, stubRecovery, type ManagedState } from "./managed";
+import {
+  stubCloudflare,
+  stubManaged,
+  stubRecovery,
+  type ManagedState,
+} from "./managed";
 
 // Accessibility of the Tilecast Managed journeys in Studio: first-run setup
 // with a setup code, restore during setup, System overview, network,
@@ -140,6 +145,7 @@ test.describe("first run", () => {
   test("setup with a setup code is accessible and keyboard operable", async ({
     page,
   }) => {
+    await stubManaged(page, { connected: true });
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: "Tilecast is installed" }),
@@ -193,7 +199,27 @@ test.describe("first run", () => {
       .getByLabel("Organization name")
       .fill("Springfield Public Library");
     await page.getByRole("button", { name: "Create installation" }).click();
-    await expect(page).not.toHaveURL(/\/setup/);
+    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(
+      page.getByText("Tilecast Supervisor", { exact: true }),
+    ).toBeVisible();
+    await expectAccessible(page, "system check");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(
+      page.getByRole("radio", { name: /Only on this network/ }),
+    ).toBeChecked();
+    await page.getByRole("radio", { name: /Also away from this site/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "Choose how staff reach Studio" }),
+    ).toBeVisible();
+    await expectAccessible(page, "network remote access");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expectAccessible(page, "network");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByRole("radio", { name: /Windows/ })).toBeVisible();
+    await expectAccessible(page, "first device");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expectFits(page, "first device");
     await page.context().storageState({ path: session });
   });
 });
@@ -244,6 +270,62 @@ test.describe("an installed Managed host", () => {
     await page.keyboard.press("Enter");
     await expect(heading).toBeHidden();
     await expect(open).toBeFocused();
+  });
+
+  test("automatic Cloudflare setup finishes inside first-run setup", async ({
+    page,
+  }) => {
+    await stubManaged(page, connected);
+    await stubCloudflare(page);
+    await page.goto("/welcome?step=network");
+    await page.getByRole("radio", { name: /Also away from this site/ }).click();
+    await expect(
+      page.getByRole("radio", { name: /Automatic Cloudflare setup/ }),
+    ).toBeChecked();
+    await expectAccessible(page, "Cloudflare choice");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+
+    // Studio runs on a loopback address here, which is a secure context.
+    const token = page.getByLabel("API token");
+    await expect(token).toBeVisible();
+    await expectAccessible(page, "Cloudflare authorization");
+    await token.fill("cf-api-token-0123456789abcdefghijklmnopqrstuv");
+    await page.getByRole("button", { name: "Verify token" }).click();
+    await expect(page.getByLabel("Public name", { exact: true })).toHaveValue(
+      "signage",
+    );
+    await expectAccessible(page, "Cloudflare name");
+    await page.getByRole("button", { name: "Check name" }).click();
+    // Screens keep the local network: first-run setup never offers to drop it.
+    await expect(
+      page.getByText(
+        "Screens at this site keep using http://192.168.1.10:8080.",
+      ),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(
+      page.getByText("tilecast-signage-example-org-1a2b3c4d"),
+    ).toBeVisible();
+    await expectAccessible(page, "Cloudflare review");
+    await page.getByRole("button", { name: "Start setup" }).click();
+
+    const confirm = page.getByRole("button", {
+      name: "Keep this address",
+    });
+    await expect(confirm).toBeVisible();
+    await expectAccessible(page, "Cloudflare confirmation");
+    await confirm.click();
+    await expect(
+      page.getByText("Remote access is ready at signage.example.org"),
+    ).toBeVisible();
+    // Setup runs inside the first-run step, so it finishes where it began.
+    await expect(page).toHaveURL(/\/welcome\?step=network$/);
+    await expect(
+      page.getByText("https://signage.example.org").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText("http://192.168.1.10:8080").first(),
+    ).toBeVisible();
   });
 
   test("the update review dialog keeps focus and returns it", async ({

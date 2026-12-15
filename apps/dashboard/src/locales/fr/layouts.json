@@ -62,7 +62,7 @@
     "createDescription": "Nommez la toile, choisissez sa taille et choisissez un point de départ.",
     "formName": "Nom *",
     "formDescription": "Descriptif",
-    "formDescriptionHint": "Contexte facultatif qui facilite la recherche ultérieure de la mise en page.",
+    "formDescriptionHint": "Description facultative.",
     "templateLegend": "Point de départ",
     "templateBlank": "Toile vierge",
     "templateBlankHint": "Commencez avec une mise en page vide.",

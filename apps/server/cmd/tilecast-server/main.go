@@ -67,10 +67,11 @@ import (
 
 func main() {
 	if len(os.Args) > 1 {
-		switch os.Args[1] {
-		case "backup", "restore", "mfa", "maintenance":
+		if cliCommands[os.Args[1]] {
 			runCLI(os.Args[1], os.Args[2:])
 			return
+		}
+		switch os.Args[1] {
 		case "serve":
 			// Fall through to the server below.
 		case "help", "-h", "--help":
@@ -178,6 +179,11 @@ func serve() {
 	}
 	pluginSecrets := pluginsecrets.NewStore(db, secretRing, logger)
 	pluginService := plugins.NewService(db, deviceService, plugins.WithSecrets(pluginSecrets), plugins.WithLogger(logger), plugins.WithTakeovers(takeoverService), plugins.WithManagedPresentations(managedPresentationService), plugins.WithBackgroundJobsAllowed(backupGuard.BackgroundJobsAllowed), plugins.WithPublicURL(cfg.PublicURL), plugins.WithScreens(deviceService), plugins.WithDataSourceInvalidator(playlistService), plugins.WithAttachments(mediaService))
+	// Plugin capabilities resolve through roles from the stored
+	// definitions, so they are current before the first request.
+	if err := pluginService.SyncCapabilities(ctx); err != nil {
+		fail("plugin capabilities failed to load", err)
+	}
 	// The marketplace joins cached catalog listings into the plugin
 	// store. The server knows the official catalog address itself, so the
 	// marketplace is always on and needs no operator configuration.
@@ -202,7 +208,7 @@ func serve() {
 		logger.Warn("unsigned extension packages are disabled on release builds", "flag", "TILECAST_ALLOW_UNSIGNED_EXTENSIONS")
 		allowUnsigned = false
 	}
-	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities)}
+	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities), installer.WithFeeds(pluginService), installer.WithAdoptionTargets(playlistService)}
 	if allowUnsigned {
 		installerOptions = append(installerOptions, installer.WithUnsignedDevelopmentAllowed())
 	}
@@ -291,6 +297,9 @@ func serve() {
 	playlistService.SetPackagePayloads(contributionService)
 	pluginService.SetContentDefinitions(contentDefinitions)
 	managedPresentationService.SetContentDefinitions(contentDefinitions)
+	if err := pluginService.MaterializeInstalledFeeds(ctx); err != nil {
+		fail("plugin feeds failed to materialize", err)
+	}
 	layoutService := layouts.NewService(db)
 	layoutService.SetContentDefinitions(contentDefinitions)
 	layoutService.SetNotifier(deviceService)
@@ -310,7 +319,7 @@ func serve() {
 		Layouts: layoutService, Media: mediaService, Scheduling: schedulingService,
 		Takeovers: takeoverService, Managed: managedPresentationService,
 		Settings: settingsService, Shared: pluginService.Shared(),
-		ExternalPlugins: externalPluginService, Plugins: pluginService,
+		ExternalPlugins: externalPluginService, Plugins: pluginService, PackageKV: wasmStore,
 		Limits: services.Limits{MaxTakeoverTargets: cfg.Operations.MaxTakeoverTargets, MaxPendingCommands: cfg.Operations.MaxPendingCommands, DefaultCommandExpiryMinutes: cfg.Operations.DefaultCommandExpiryMinutes},
 	})
 	wasmService.SetServiceCaller(serviceDispatcher)
@@ -401,6 +410,11 @@ func serve() {
 	approvalService.SetProvider(approvals.TypePlaylist, playlistService)
 	approvalService.SetProvider(approvals.TypeLayout, layoutService)
 	approvalService.SetProvider(approvals.TypeCampaign, campaignService)
+	// Install both publication gates before processing submissions due
+	// during downtime.
+	playlistService.SetApprovalGate(approvalService)
+	layoutService.SetApprovalGate(approvalService.GateTx)
+	presentationService.SetWidgetReviewGate(approvalService)
 	if err := approvalService.ReconcileScheduled(ctx); err != nil {
 		logger.Error("scheduled publication startup reconciliation failed", "error", err)
 	}
@@ -424,7 +438,6 @@ func serve() {
 	// locked against a concurrent edit until the assignment commits. The bulk
 	// preview gets the advisory one: it reports what would happen and writes
 	// nothing, and the apply that follows goes through the assignment path.
-	playlistService.SetApprovalGate(approvalService.GateTx)
 	fleetService.SetApprovalGate(approvalService.Gate)
 	fleetService.SetScopeAuthorizer(authz.New(db))
 	// Core events (docs/plugin-events.md): each domain service emits in the
@@ -534,6 +547,7 @@ func serve() {
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
 		TrustedProxies:       cfg.TrustedProxies,
+		TrustedProxyService:  cfg.TrustedProxyService,
 		LocalPlayerURL:       cfg.LocalPlayerURL,
 		WebAuthn:             cfg.WebAuthn,
 		Devices:              deviceService,
@@ -737,6 +751,9 @@ func releaseReservedIdentities(release *contentdefs.Catalog) func(kind, id strin
 		case "dataSource":
 			if _, ok := release.DataSource(id); ok {
 				return "release data source " + id, true
+			}
+			if owner, ok := plugins.BundledFeedOwner(id); ok {
+				return "release plugin " + owner, true
 			}
 		}
 		return "", false

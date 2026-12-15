@@ -23,8 +23,7 @@ time, in which case it becomes Scheduled.
 
 The old `content.approval_required` setting is migrated predictably: `true`
 becomes `everyone`, and `false` becomes `off`. The old key remains available
-for compatibility. Review policy is enforced by the server; hiding a Studio
-button is not an authorization boundary.
+for compatibility. The Server enforces review policy independently of Studio controls.
 
 | Role          | Author drafts | Submit | Review | Publish Playlist/Layout | Publish Campaign |
 | ------------- | ------------- | ------ | ------ | ----------------------- | ---------------- |
@@ -74,6 +73,9 @@ history, audit event, and manifest invalidation in one transaction. Player
 notifications are sent only after commit. Assignment still performs the
 transactional approval/publication gate as defense in depth, including its
 revision-row locking against edit/assignment races.
+
+A direct Widget cannot go around review. See
+[Quick Present](quick-present.md#content-review).
 
 Layouts already had draft and published revisions; their Publish action now
 uses the same submission path. A review-required installation cannot publish a

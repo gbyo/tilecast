@@ -1,0 +1,512 @@
+{
+  "description": "The native manifest compatibility corpus. Player Core runs every case against the profiles named here. Each native host runs the hostConformance documents against its own packaged profile, so a host-specific copy of the rules cannot drift again. Expectations are the stable incompatibility code and its subject, in report order.",
+  "profiles": {
+    "release": {
+      "features": [
+        "status-surfaces-v1",
+        "image",
+        "video",
+        "render-tree-v1",
+        "layout-v1",
+        "synchronized-playback-v1",
+        "span-viewport-v1",
+        "remote-web-v1",
+        "website",
+        "youtube",
+        "plugin.countdown_bar",
+        "plugin.alert_ticker"
+      ],
+      "presentationSchemas": [1, 2, 3],
+      "declarative": { "web.remote": 3, "environment.time": 1 },
+      "widgetComponents": { "widget.tilecast.clock": 2 }
+    },
+    "no-remote-web": {
+      "features": [
+        "status-surfaces-v1",
+        "image",
+        "video",
+        "render-tree-v1",
+        "layout-v1",
+        "synchronized-playback-v1",
+        "span-viewport-v1",
+        "plugin.countdown_bar"
+      ],
+      "presentationSchemas": [1, 2, 3],
+      "declarative": { "environment.time": 1 },
+      "widgetComponents": {}
+    },
+    "connected-older": {
+      "features": ["status-surfaces-v1", "image", "video"],
+      "presentationSchemas": [1],
+      "declarative": { "web.remote": 3, "environment.time": 1 },
+      "widgetComponents": { "widget.tilecast.clock": 1 }
+    },
+    "connected-unreported": {
+      "features": [],
+      "presentationSchemas": [],
+      "declarative": {},
+      "widgetComponents": {}
+    }
+  },
+  "cases": [
+    {
+      "name": "an empty manifest is compatible",
+      "profile": "release",
+      "document": {},
+      "expect": []
+    },
+    {
+      "name": "image and video items with matching media types are compatible",
+      "profile": "release",
+      "document": {
+        "playlist": {
+          "items": [
+            {
+              "assetType": "image",
+              "assetId": "11111111-1111-4111-8111-111111111111",
+              "variantId": "22222222-2222-4222-8222-222222222222"
+            },
+            {
+              "assetType": "video",
+              "assetId": "33333333-3333-4333-8333-333333333333",
+              "variantId": "44444444-4444-4444-8444-444444444444"
+            }
+          ]
+        }
+      },
+      "assets": [
+        {
+          "assetId": "11111111-1111-4111-8111-111111111111",
+          "variantId": "22222222-2222-4222-8222-222222222222",
+          "mimeType": "image/png"
+        },
+        {
+          "assetId": "33333333-3333-4333-8333-333333333333",
+          "variantId": "44444444-4444-4444-8444-444444444444",
+          "mimeType": "video/mp4"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "name": "an item kind or media type the renderer cannot show is reported, never dropped",
+      "profile": "release",
+      "document": {
+        "playlists": [
+          {
+            "items": [
+              { "assetType": "pdf" },
+              {
+                "assetType": "image",
+                "assetId": "11111111-1111-4111-8111-111111111111",
+                "variantId": "22222222-2222-4222-8222-222222222222"
+              }
+            ]
+          }
+        ]
+      },
+      "assets": [
+        {
+          "assetId": "11111111-1111-4111-8111-111111111111",
+          "variantId": "22222222-2222-4222-8222-222222222222",
+          "mimeType": "application/pdf"
+        }
+      ],
+      "expect": [
+        ["presentation_incompatible_content_type", "pdf"],
+        ["presentation_incompatible_content_type", "application/pdf"]
+      ]
+    },
+    {
+      "name": "Layout and Widget items are checked through their documents, not as content",
+      "profile": "release",
+      "document": {
+        "directFallbackPlaylist": {
+          "items": [
+            {
+              "assetType": "layout",
+              "layoutId": "55555555-5555-4555-8555-555555555555"
+            },
+            { "assetType": "widget" }
+          ]
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "Website items need the remote web surface",
+      "profile": "no-remote-web",
+      "document": {
+        "playlist": {
+          "items": [{ "assetType": "website" }, { "assetType": "website" }]
+        }
+      },
+      "expect": [["presentation_incompatible_content_type", "website"]]
+    },
+    {
+      "name": "Website items are compatible where the remote web surface is installed",
+      "profile": "release",
+      "document": { "playlist": { "items": [{ "assetType": "website" }] } },
+      "expect": []
+    },
+    {
+      "name": "native, component and remote web Widgets are accepted; their capabilities decide",
+      "profile": "release",
+      "document": {
+        "widgets": [
+          {
+            "presentation": {
+              "kind": "native",
+              "requiredCapabilities": { "environment.time": 1 }
+            }
+          },
+          {
+            "presentation": {
+              "kind": "component",
+              "requiredCapabilities": { "widget.tilecast.clock": 2 }
+            }
+          },
+          {
+            "presentation": {
+              "kind": "web",
+              "web": { "mode": "remote" },
+              "requiredCapabilities": { "web.remote": 1 }
+            }
+          },
+          { "presentation": null },
+          {}
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a bundled web Widget and an unknown presentation kind are reported",
+      "profile": "release",
+      "document": {
+        "widgets": [
+          { "presentation": { "kind": "web", "web": { "mode": "bundle" } } },
+          { "presentation": { "kind": "canvas" } }
+        ]
+      },
+      "expect": [
+        ["presentation_incompatible_requirement", "web bundle"],
+        ["presentation_incompatible_widget_capability", "presentation kind"]
+      ]
+    },
+    {
+      "name": "capability names keep their namespace and versions are minimums",
+      "profile": "release",
+      "document": {
+        "widgets": [
+          {
+            "presentation": {
+              "kind": "native",
+              "requiredCapabilities": {
+                "widget.tilecast.clock": 3,
+                "environment.time": 1,
+                "web.remote": 4,
+                "widget.environment.time": 1,
+                "tilecast.clock": 1
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        ["presentation_incompatible_widget_capability", "tilecast.clock"],
+        ["presentation_incompatible_widget_capability", "web.remote"],
+        [
+          "presentation_incompatible_widget_capability",
+          "widget.environment.time"
+        ],
+        ["presentation_incompatible_widget_capability", "widget.tilecast.clock"]
+      ]
+    },
+    {
+      "name": "a malformed capability version is reported",
+      "profile": "release",
+      "document": {
+        "widgets": [
+          {
+            "presentation": {
+              "kind": "native",
+              "requiredCapabilities": {
+                "environment.time": 0,
+                "web.remote": "1"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        ["presentation_incompatible_widget_capability", "environment.time"],
+        ["presentation_incompatible_widget_capability", "web.remote"]
+      ]
+    },
+    {
+      "name": "a remote web Widget without the web.remote capability is reported",
+      "profile": "no-remote-web",
+      "document": {
+        "widgets": [
+          {
+            "presentation": {
+              "kind": "web",
+              "web": { "mode": "remote" },
+              "requiredCapabilities": { "web.remote": 1 }
+            }
+          }
+        ]
+      },
+      "expect": [["presentation_incompatible_widget_capability", "web.remote"]]
+    },
+    {
+      "name": "a valid synchronized group is compatible",
+      "profile": "release",
+      "document": {
+        "syncGroup": { "id": "lobby", "playbackEpoch": "2026-03-08T07:00:00Z" }
+      },
+      "expect": []
+    },
+    {
+      "name": "an epoch with an offset is the same instant",
+      "profile": "release",
+      "document": {
+        "syncGroup": {
+          "id": "lobby",
+          "playbackEpoch": "2026-03-08T02:00:00-05:00"
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "a malformed synchronized group is reported",
+      "profile": "release",
+      "document": {
+        "syncGroup": { "id": "lobby", "playbackEpoch": "yesterday" }
+      },
+      "expect": [["presentation_incompatible_synchronized_playback", ""]]
+    },
+    {
+      "name": "a synchronized group id must be 1 to 64 characters",
+      "profile": "release",
+      "document": {
+        "syncGroup": { "id": "", "playbackEpoch": "2026-03-08T07:00:00Z" }
+      },
+      "expect": [["presentation_incompatible_synchronized_playback", ""]]
+    },
+    {
+      "name": "a Span panel inside its canvas is compatible",
+      "profile": "release",
+      "document": {
+        "canvas": { "width": 3840, "height": 1080 },
+        "viewport": {
+          "x": 1920,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "rotation": 90,
+          "order": 1,
+          "bezelLeft": 12
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "a Span panel outside its canvas is reported",
+      "profile": "release",
+      "document": {
+        "canvas": { "width": 1920, "height": 1080 },
+        "viewport": {
+          "x": 1920,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "rotation": 0,
+          "order": 1
+        }
+      },
+      "expect": [["presentation_incompatible_span", ""]]
+    },
+    {
+      "name": "a canvas without a panel is reported",
+      "profile": "release",
+      "document": { "canvas": { "width": 1920, "height": 1080 } },
+      "expect": [["presentation_incompatible_span", ""]]
+    },
+    {
+      "name": "plugins need their installed feature; retired kinds and Runtime data are ignored",
+      "profile": "release",
+      "document": {
+        "plugins": [
+          { "type": "countdown_bar", "version": 1, "config": {} },
+          { "type": "noise_meter", "version": 1, "config": {} },
+          { "type": "unknown_plugin", "version": 1, "config": {} },
+          { "type": "unknown_plugin", "version": 1, "config": {} },
+          { "version": 1 }
+        ]
+      },
+      "expect": [
+        ["presentation_incompatible_plugin", "unknown_plugin"],
+        ["presentation_incompatible_plugin", "unknown"]
+      ]
+    },
+    {
+      "name": "every reason is reported once, in manifest order",
+      "profile": "no-remote-web",
+      "document": {
+        "widgets": [
+          { "presentation": { "kind": "web", "web": { "mode": "bundle" } } }
+        ],
+        "playlist": {
+          "items": [{ "assetType": "website" }, { "assetType": "pdf" }]
+        },
+        "syncGroup": { "id": "lobby" },
+        "viewport": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "rotation": 0,
+          "order": 0
+        },
+        "plugins": [{ "type": "alert_ticker", "version": 1, "config": {} }]
+      },
+      "expect": [
+        ["presentation_incompatible_requirement", "web bundle"],
+        ["presentation_incompatible_content_type", "website"],
+        ["presentation_incompatible_content_type", "pdf"],
+        ["presentation_incompatible_synchronized_playback", ""],
+        ["presentation_incompatible_span", ""],
+        ["presentation_incompatible_plugin", "alert_ticker"]
+      ]
+    },
+    {
+      "name": "a connection must also advertise each Widget capability",
+      "profile": "release",
+      "connected": "connected-older",
+      "document": {
+        "widgets": [
+          {
+            "presentation": {
+              "kind": "component",
+              "requiredCapabilities": {
+                "widget.tilecast.clock": 2,
+                "environment.time": 1
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        ["presentation_incompatible_widget_capability", "widget.tilecast.clock"]
+      ]
+    },
+    {
+      "name": "a connection cannot extend the installed release",
+      "profile": "no-remote-web",
+      "connected": "connected-older",
+      "document": {
+        "widgets": [
+          {
+            "presentation": {
+              "kind": "web",
+              "web": { "mode": "remote" },
+              "requiredCapabilities": { "web.remote": 1 }
+            }
+          }
+        ]
+      },
+      "expect": [["presentation_incompatible_widget_capability", "web.remote"]]
+    },
+    {
+      "name": "features come from the installed release, not the connection",
+      "profile": "release",
+      "connected": "connected-older",
+      "document": {
+        "playlist": { "items": [{ "assetType": "website" }] },
+        "plugins": [{ "type": "countdown_bar", "version": 1, "config": {} }]
+      },
+      "expect": []
+    },
+    {
+      "name": "a connection that advertises no presentation schema accepts nothing",
+      "profile": "release",
+      "connected": "connected-unreported",
+      "document": {},
+      "expect": [["presentation_incompatible_requirement", "renderer support"]]
+    }
+  ],
+  "hostConformance": {
+    "description": "Documents that every native host must accept with its installed release profile. A host that rejects one of these has drifted from the shared rules.",
+    "acceptedByEveryNativeHost": [
+      {
+        "name": "media, Website and a synchronized Span panel",
+        "document": {
+          "playlist": {
+            "items": [
+              { "assetType": "image" },
+              { "assetType": "video" },
+              { "assetType": "website" }
+            ]
+          },
+          "syncGroup": {
+            "id": "lobby",
+            "playbackEpoch": "2026-03-08T07:00:00Z"
+          },
+          "canvas": { "width": 3840, "height": 1080 },
+          "viewport": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080,
+            "rotation": 0,
+            "order": 0
+          }
+        }
+      },
+      {
+        "name": "a remote web Widget",
+        "document": {
+          "widgets": [
+            {
+              "presentation": {
+                "schemaVersion": 1,
+                "kind": "web",
+                "web": { "mode": "remote" },
+                "requiredCapabilities": { "web.remote": 1 }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "a retired plugin beside a supported one",
+        "document": {
+          "plugins": [
+            { "type": "noise_meter", "version": 1, "config": {} },
+            { "type": "brand_bug", "version": 1, "config": {} },
+            { "type": "countdown_bar", "version": 1, "config": {} }
+          ]
+        }
+      }
+    ],
+    "rejectedByEveryNativeHost": [
+      {
+        "name": "a bundled web Widget",
+        "document": {
+          "widgets": [
+            { "presentation": { "kind": "web", "web": { "mode": "bundle" } } }
+          ]
+        },
+        "expect": [["presentation_incompatible_requirement", "web bundle"]]
+      },
+      {
+        "name": "an unknown plugin kind",
+        "document": {
+          "plugins": [{ "type": "unheard_of", "version": 1, "config": {} }]
+        },
+        "expect": [["presentation_incompatible_plugin", "unheard_of"]]
+      }
+    ]
+  }
+}

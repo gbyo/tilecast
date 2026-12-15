@@ -81,6 +81,8 @@ fn rfc3339(wall_ms: i64) -> String {
 pub struct ActivityServices<'a> {
     pub clocks: &'a dyn Clocks,
     pub timezone: &'a str,
+    pub player_family: &'a str,
+    pub player_version: &'a str,
     pub handle: &'a Handle,
     pub signals: mpsc::Receiver<Signal>,
     pub server: watch::Receiver<Option<AuthenticatedServer>>,
@@ -122,6 +124,22 @@ async fn enqueue(db: &StateDb, clocks: &dyn Clocks, timezone: &str, events: Vec<
             tracing::warn!(component = "activity", event = "enqueue_failed", reason = error.reason_code());
         }
     }
+}
+
+// Stamp events before durable queueing. Reconstructed sessions from an old
+// process deliberately bypass this helper, as their producing release is unknown.
+fn observed_events(events: Vec<Event>, wall: i64, family: &str, version: &str) -> Vec<(i64, Event)> {
+    events
+        .into_iter()
+        .map(|mut event| {
+            let metadata = event.metadata.get_or_insert_with(|| serde_json::json!({}));
+            if let Some(object) = metadata.as_object_mut() {
+                object.insert("observedPlayerFamily".into(), family.into());
+                object.insert("observedPlayerVersion".into(), version.into());
+            }
+            (wall, event)
+        })
+        .collect()
 }
 
 async fn persist(db: &StateDb, tracker: &Tracker, alive_at_wall_ms: i64) {
@@ -201,6 +219,7 @@ pub(crate) async fn drive_activity(dependencies: Dependencies, services: Activit
     let db = dependencies.state;
     let clocks = services.clocks;
     let timezone = services.timezone;
+    let (family, version) = (services.player_family, services.player_version);
     let mut signals = services.signals;
     let mut tracker = Tracker::default();
 
@@ -228,7 +247,7 @@ pub(crate) async fn drive_activity(dependencies: Dependencies, services: Activit
                 let wall = clocks.wall_ms();
                 let events = tracker.apply(&signal, clocks);
                 if !events.is_empty() {
-                    enqueue(&db, clocks, timezone, events.into_iter().map(|e| (wall, e)).collect()).await;
+                    enqueue(&db, clocks, timezone, observed_events(events, wall, family, version)).await;
                     persist(&db, &tracker, wall).await;
                 }
                 // Reliability events are flushed at once, so Studio sees an
@@ -264,7 +283,7 @@ pub(crate) async fn drive_activity(dependencies: Dependencies, services: Activit
     // A clean stop closes what is on screen and flushes once, bounded.
     let wall = clocks.wall_ms();
     let closing = tracker.apply(&Signal::Shutdown, clocks);
-    enqueue(&db, clocks, timezone, closing.into_iter().map(|e| (wall, e)).collect()).await;
+    enqueue(&db, clocks, timezone, observed_events(closing, wall, family, version)).await;
     let _ = db.run(|c| outbox::set_open_sessions(c, None)).await;
     let current = server.borrow().clone();
     if let Some(api) = current {
@@ -359,6 +378,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn queued_failures_keep_the_release_that_observed_them() {
+        let (_dir, db) = database();
+        let clocks = Clock::new(3000, 42);
+        for version in ["1.5.0", "1.6.0"] {
+            let event = Event::new("renderer.process_failed", "reliability").with(|e| {
+                e.metadata = Some(json!({"stallReason": "renderer_unresponsive"}));
+            });
+            enqueue(&db, &clocks, "UTC", observed_events(vec![event], 1000, "edge", version)).await;
+        }
+        let rows = db.run(|c| outbox::pending(c, OutboxKind::ActivityEvent, 10)).await.unwrap();
+        for (row, version) in rows.iter().zip(["1.5.0", "1.6.0"]) {
+            let value: serde_json::Value = serde_json::from_str(&row.body).unwrap();
+            assert_eq!(value["metadata"]["observedPlayerFamily"], "edge");
+            assert_eq!(value["metadata"]["observedPlayerVersion"], version);
+            assert_eq!(value["metadata"]["stallReason"], "renderer_unresponsive");
+        }
+    }
+
+    #[tokio::test]
     async fn offline_restart_closes_persisted_sessions_at_last_alive_time() {
         let (_dir, db) = database();
         let clocks = Clock::new(2000, 42);
@@ -395,6 +433,8 @@ mod tests {
             ActivityServices {
                 clocks: &clocks,
                 timezone: "UTC",
+                player_family: "edge",
+                player_version: "1.6.0",
                 handle: &handle,
                 signals,
                 server,
@@ -410,5 +450,6 @@ mod tests {
         let event: serde_json::Value = serde_json::from_str(&rows[0].body).unwrap();
         assert_eq!(event["terminalReason"], "player_restart");
         assert_eq!(event["occurredAt"], "1970-01-01T00:00:01Z");
+        assert!(event["metadata"]["observedPlayerVersion"].is_null());
     }
 }

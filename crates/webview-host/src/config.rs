@@ -62,7 +62,7 @@ pub struct HostConfig {
 #[derive(Debug, Clone, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct PairingConfig {
-    /// `false` shows discovery and manual entry only.
+    /// Enable phone setup. Operators can disable the early-rollout feature.
     pub phone_setup: bool,
     /// The setup relay. Default: the public Tilecast relay.
     pub setup_relay_url: Option<String>,
@@ -136,5 +136,15 @@ mod tests {
         let config = HostConfig::load(&dir.path().join("absent.toml"), false).expect("defaults");
         assert_eq!(config, HostConfig::default());
         assert!(HostConfig::load(&dir.path().join("absent.toml"), true).is_err());
+    }
+
+    #[test]
+    fn phone_setup_defaults_on_and_can_be_disabled() {
+        for text in ["", "[pairing]", "[pairing]\nsetup_relay_url = 'http://localhost:8787'"] {
+            let config: HostConfig = toml::from_str(text).expect("config");
+            assert!(config.pairing.phone_setup);
+        }
+        let config: HostConfig = toml::from_str("[pairing]\nphone_setup = false").expect("explicit opt-out");
+        assert!(!config.pairing.phone_setup);
     }
 }

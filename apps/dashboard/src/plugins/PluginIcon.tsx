@@ -10,9 +10,10 @@ export function PluginIcon({
   pluginId,
   className,
 }: {
-  pluginId: string;
+  pluginId?: string;
   className?: string;
 }) {
-  const Icon = studioPluginById(pluginId)?.definition.icon ?? Puzzle;
+  const Icon =
+    (pluginId && studioPluginById(pluginId)?.definition.icon) || Puzzle;
   return <Icon className={className} aria-hidden="true" />;
 }

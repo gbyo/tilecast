@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ArrowRight, ArrowUpCircle, Download, Monitor } from "lucide-react";
 import type { PlayerRelease, Screen, ScreenGroup } from "../../api/types";
-import { UpdateSurface } from "./UpdateSurface";
+import { AdaptiveWorkflow } from "@/native-presentation/AdaptiveWorkflow";
 import {
   DeployAlerts,
   DeployFooter,
@@ -86,8 +86,11 @@ export function DeployUpdateSheet({
   // Native sheet dismissal arrives over an asynchronous bridge. Keep its
   // chrome locked during preparation; footer Cancel aborts before dismissal.
   return (
-    <UpdateSurface
-      embeddedTitle={embedded ? t("updates.panel.deployAction") : undefined}
+    <AdaptiveWorkflow
+      frame="wide"
+      bodyClassName="grid content-start gap-5"
+      embedded={embedded}
+      nativeTitle={t("updates.panel.deployAction")}
       busy={model.submitting || (embedded && model.preparing)}
       open
       onOpenChange={(open) => !open && model.dismiss()}
@@ -107,7 +110,6 @@ export function DeployUpdateSheet({
           preparing={model.preparing}
         />
       }
-      presentation="dialog"
     >
       <fieldset
         disabled={model.deploy.isPending}
@@ -333,6 +335,6 @@ export function DeployUpdateSheet({
           void model.candidates.refetch();
         }}
       />
-    </UpdateSurface>
+    </AdaptiveWorkflow>
   );
 }

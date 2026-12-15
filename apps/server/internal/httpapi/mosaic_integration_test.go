@@ -73,12 +73,28 @@ func TestMosaicHTTPBoundary(t *testing.T) {
 		if unknown := call(http.MethodPut, "/api/v1/system/mosaic/preferences", "owner", `{"revision":1,"decision":"share","categories":{"installation":true,"reliability":false,"features":false},"endpoint":"https://x"}`); unknown.Code != http.StatusBadRequest {
 			t.Fatalf("unknown field status=%d", unknown.Code)
 		}
-		saved := call(http.MethodPut, "/api/v1/system/mosaic/preferences", "owner", `{"revision":`+itoa(revision)+`,"decision":"share","categories":{"installation":true,"reliability":true,"features":false}}`)
+		if unreviewed := call(http.MethodPut, "/api/v1/system/mosaic/preferences", "owner", `{"revision":`+itoa(revision)+`,"decision":"share","categories":{"installation":true,"reliability":true,"features":false}}`); unreviewed.Code != http.StatusConflict || !strings.Contains(unreviewed.Body.String(), "mosaic_policy_review_required") {
+			t.Fatalf("unreviewed opt-in status=%d body=%s", unreviewed.Code, unreviewed.Body.String())
+		}
+		saved := call(http.MethodPut, "/api/v1/system/mosaic/preferences", "owner", `{"revision":`+itoa(revision)+`,"reviewedPolicyVersion":`+itoa(int64(status.Data.CurrentPolicyVersion))+`,"decision":"share","categories":{"installation":true,"reliability":true,"features":false}}`)
 		if saved.Code != http.StatusOK || json.Unmarshal(saved.Body.Bytes(), &status) != nil || status.Data.Consent != "enabled" || status.Data.Categories.Features {
 			t.Fatalf("save status=%d body=%s", saved.Code, saved.Body.String())
 		}
 		if stale := call(http.MethodPut, "/api/v1/system/mosaic/preferences", "owner", `{"revision":`+itoa(revision)+`,"decision":"decline","categories":{"installation":false,"reliability":false,"features":false}}`); stale.Code != http.StatusConflict {
 			t.Fatalf("stale revision status=%d", stale.Code)
+		}
+		previousPolicy := status.Data.CurrentPolicyVersion - 1
+		if _, err := env.pool.Exec(ctx, "UPDATE mosaic_state SET policy_version=$1", previousPolicy); err != nil {
+			t.Fatal(err)
+		}
+		revision = status.Data.Revision
+		saved = call(http.MethodPut, "/api/v1/system/mosaic/preferences", "owner", `{"revision":`+itoa(revision)+`,"decision":"share","categories":{"installation":true,"reliability":true,"features":true}}`)
+		if saved.Code != http.StatusOK || json.Unmarshal(saved.Body.Bytes(), &status) != nil || !status.Data.ReviewRequired || status.Data.PolicyVersion != previousPolicy || !status.Data.Categories.Features {
+			t.Fatalf("unreviewed preference change status=%d body=%s", saved.Code, saved.Body.String())
+		}
+		saved = call(http.MethodPut, "/api/v1/system/mosaic/preferences", "owner", `{"revision":`+itoa(status.Data.Revision)+`,"reviewedPolicyVersion":`+itoa(int64(status.Data.CurrentPolicyVersion))+`,"decision":"share","categories":{"installation":true,"reliability":true,"features":true}}`)
+		if saved.Code != http.StatusOK || json.Unmarshal(saved.Body.Bytes(), &status) != nil || status.Data.ReviewRequired || status.Data.PolicyVersion != status.Data.CurrentPolicyVersion {
+			t.Fatalf("reviewed preference change status=%d body=%s", saved.Code, saved.Body.String())
 		}
 		preview := call(http.MethodGet, "/api/v1/system/mosaic/preview?categories=installation,reliability", "owner", "")
 		if preview.Code != http.StatusOK || !strings.Contains(preview.Body.String(), `"installationId"`) || strings.Contains(preview.Body.String(), "Cafeteria TV") || strings.Contains(preview.Body.String(), "Activity Test") {

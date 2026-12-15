@@ -27,9 +27,29 @@ If Weather looks wrong, there is one Weather renderer to fix.
 
 **Shared Player Runtime** means the complete trusted playback document and engine in `@tilecast/player-runtime`: presentation lifecycle, occurrence staging, transitions, evidence, host capabilities and bridges, synchronized playback, remote-web surfaces, and playback failure policy. Electron, Edge/WPE, and Android host that runtime.
 
-Studio intentionally does **not** instantiate the complete Player Runtime for ordinary Widget authoring preview. It supplies preview-specific `WidgetContext`, `WidgetResources`, locally edited configuration, and intrinsic preview geometry directly to `WidgetMount`.
+Studio does not instantiate the complete Player Runtime for ordinary Widget authoring previews. It supplies preview-specific `WidgetContext`, `WidgetResources`, locally edited configuration, and intrinsic preview geometry directly to `WidgetMount`.
 
 The architectural invariant is: **one Widget component renders fullscreen, Layout zones, Studio, and Storybook.**
+
+### Version terms
+
+These numbers change independently. A Player or package that supports one
+does not support another by implication.
+
+| Term                          | Where it lives                                   | Current                                                                                    |
+| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Widgets V2                    | The first-class component model in this document | One Web Component per Widget                                                               |
+| Component presentation schema | `presentation.schemaVersion` of a component      | 2 (components) and 3 (declared `empty` policy), from `widgetctl`                           |
+| Player manifest version       | `schemaVersion` of the Player manifest           | v16 adds components, v17 schema 3, v18 package bundles, v19 frames, v20 Plugin frames, v21 |
+| Widget manifest API           | `apiVersion` of `tilecast.widget.json`           | 1                                                                                          |
+| Plugin Manifest API           | `apiVersion` of `tilecast.plugin.json`           | 3 ([Plugin Manifest API 3](plugin-api-v3.md)); 2 is still read                             |
+| External Widget execution ABI | `widget.external-runtime` capability             | 2 (sandboxed frames); each host has its own qualification gate                             |
+| External Plugin execution ABI | `plugin.external-runtime` capability             | 1; see [external Player plugins](external-player-plugins.md)                               |
+
+A Player that reports component schema 3 renders the empty policy of
+built-in and bundled-plugin Widgets. Executing a third-party package
+Widget needs `widget.external-runtime@2` as well; Android reports schema 3
+without it (see [§12](#12-android)).
 
 ## 1. Compatibility baseline
 
@@ -122,9 +142,9 @@ With reduced motion or scrolling disabled, the component renders one static
 list from the start. CSS also disables transforms and hides the second group
 when `prefers-reduced-motion` applies. Static lists clip to the viewport.
 
-A **Data Source** owns acquisition, parsing, sanitization, refresh, caching, typed Data Documents, attribution, date-selection policy and diagnostics. Nothing in this document changes that.
+A **Data Source** owns acquisition, parsing, sanitization, refresh, caching, typed Data Documents, attribution, date-selection policy and diagnostics.
 
-Data Document v1 has a `schemaVersion` and a list of datasets. Each dataset has an ID, a kind and a required `cache` object. The cache object has `usingCachedData` and `unavailable` flags. It can also have `cachedAt`, `staleAt`, `lastModified` and `upstreamExpiry` values. A dataset can also carry attribution, a time zone, units and date-selection rules. The document has no cache object at its root. The SDK types follow the manifest v16 schema. When the cache of a typed Data Source expires, the Server removes the expired values but keeps the dataset IDs, kinds and fields. If the last refresh failed, it sets `unavailable` to true on each of these datasets, also when no refresh has succeeded yet.
+Data Document v1 has a `schemaVersion` and a list of datasets. Each dataset has an ID, a kind and a required `cache` object. The cache object has `usingCachedData` and `unavailable` flags. It can also have `cachedAt`, `staleAt`, `lastModified` and `upstreamExpiry` values. A dataset can also carry attribution, a time zone, units and date-selection rules. The document has no cache object at its root. The SDK types follow the manifest v16 schema. `upstreamExpiry` is a hard limit: the Runtime removes the records of a dataset at that time, also when the Player has no connection. Only a feed of an installed package has it. See [Offline expiry](plugin-feeds.md#offline-expiry). When the cache of a typed Data Source expires, the Server removes the expired values but keeps the dataset IDs, kinds and fields. If the last refresh failed, it sets `unavailable` to true on each of these datasets, also when no refresh has succeeded yet.
 
 Before the Player gives a Data Document to a component Widget, it applies each dataset's date-selection rules with the corrected Player clock, the policy time zone and the organization's first day of the week. Compatibility Widgets use the same selection function. A local date change updates the selected rows while the Player is offline.
 
@@ -246,6 +266,8 @@ interface WidgetResources {
 
 The context has no size. The element measures its own box with CSS container queries (§9). A size change never rerenders a Widget that does not measure.
 
+Widgets use the existing `fieldRef`, `optionalBoolean`, and other configuration and prepared-data helpers from `@tilecast/widget-kit` rather than duplicating their validation rules. Feature-specific defaults and schema validation stay with each Widget.
+
 Time-sensitive Widgets use the `ClockController` from `@tilecast/widget-kit`. It schedules against `context.clock`, can wake once at a declared future boundary, then returns to its normal second or minute cadence. A Widget must not create its own timer or read wall-clock time.
 
 `WidgetResources` answers only for Data Sources, media variants, and library fonts that the component presentation declares (§6). `font` is optional: the sandbox frame of a package Widget has no library fonts, so a Widget calls it as `resources.font?.(id) ?? null`. Every other lookup returns `null`. The resources object has no network, file, storage or host access.
@@ -358,20 +380,21 @@ The fullscreen `ComponentWidgetSurface` resolves `prepare()` when the mount is `
 
 - Elements use Shadow DOM and Lit static `styles`. Lit adopts them as constructed stylesheets (`adoptedStyleSheets`).
 - The runtime CSP stays `style-src 'self'` with no `unsafe-inline`. The runtime refuses to mount a V2 Widget when the engine does not support adopted stylesheets, and reports `widget_styles_unsupported`. It does not fall back to `<style>` elements.
-- Dynamic values use typed properties and CSS custom properties set through the CSSOM (`style.setProperty`). No code passes an input string to `unsafeCSS` or to a `style` attribute.
+- Dynamic values use typed properties and CSS custom properties set through the CSSOM (`style.setProperty`). No code passes an input string to `unsafeCSS` or to a `style` attribute. In a template, bind `style=${cssProps({ ... })}` from `@tilecast/widget-kit`. Lit's `styleMap` is not a substitute: its first render writes the attribute string, which the CSP refuses, so the value never applies on a Player even though jsdom, Storybook and Studio show it. `widgetctl check` rejects any other `style` binding in `runtime/`.
 - Layout uses CSS container queries on the Widget's own box (`container-type: size`) and container units. `ResizeObserver` is only for SVG scale and text-fit measurement.
 - `WidgetTheme` is a bounded set of validated colors plus a scheme (`TILECAST_DISPLAY_THEME` in `@tilecast/widget-sdk`). `@tilecast/widget-kit` derives surfaces, muted text, separators and status colors from it in code, so every engine computes the same values. A Widget may apply an author color only when its authoring schema declares that color. An author background that changes the scheme also changes the default accent.
 - The display type scale, spacing, radii and motion durations are container-relative tokens in `@tilecast/widget-kit` (`--tc-type-display` to `--tc-type-caption`). Widgets use the bundled Geist face ("Tilecast UI" in the runtime).
 
-The conformance fixture `widget-component` fails when the element has no shadow root, when its styles are not adopted, when a container query does not apply, or when the document records a CSP violation. It runs on Electron and WPE.
+The conformance fixture `widget-component` fails when the element has no shadow root, when its styles are not adopted, when a container query does not apply, or when the document records a CSP violation. The `widget-catalog` fixture renders every bundled Widget's `default` fixture, discovered from the manifests, under the same checks: the configuration is compiled through the manifest's `configTemplate` and the wall clock and regional context follow the fixture. Both run on the Chromium reference engine, WPE, WebView2 and the Android emulator.
 
 ## 10. Studio preview and authoring
 
 Studio renders V2 Widgets with the real element through `WidgetMount`. React
 owns forms, editor chrome, source selection, resize controls, focus and
-toolbars. The Widget owns only what appears on the display. The gallery keeps
-its lightweight schematic thumbnails (`WidgetThumbnail.tsx`); they are
-navigation, not playback previews.
+toolbars. The Widget owns only what appears on the display. The Widget Explorer
+shows committed images of each Widget (see
+[Gallery previews](widget-authoring.md#gallery-previews)); they are navigation,
+not playback previews.
 
 Studio keeps one production `WidgetMount` adapter, `WidgetPreviewHost`, and
 every V2 preview surface reuses it: the Widget editor, Layout zones
@@ -414,9 +437,16 @@ Layout remains active, and the error does not count as another render.
 
 No V2 Widget has Kotlin or Compose rendering code. Android packages the same
 Player Runtime in a trusted local WebView and reports generated component
-capabilities from the same Widget manifests as the other native hosts.
-Android-specific code owns the WebView host, lifecycle, storage, and platform
-integration; Widget rendering stays in the shared component.
+capabilities and component presentation schemas (2 and 3) from the same
+Widget manifests as the other native hosts. The empty policy, skipping, and
+`widget-empty` evidence are the Runtime's. Android-specific code owns the
+WebView host, lifecycle, storage, and platform integration; Widget rendering
+stays in the shared component.
+
+Android does not report `widget.external-runtime@2`. Schema 3 delivers its
+built-in and bundled-plugin Widgets; executable external Widgets wait for the
+Android WebView qualification in the
+[Widget sandbox threat model](widget-sandbox-threat-model.md).
 
 The Android conformance suite loads the packaged Runtime assets. Adding a
 Widget must not add a Kotlin renderer or a hand-maintained Android capability
@@ -424,7 +454,7 @@ entry.
 
 ## 13. Extension sources
 
-Plugin API v1 is frozen; new bundled plugins use [Plugin API v2](plugin-api-v2.md). `defineWidget()`,
+Plugin API v1 is retired; new bundled plugins use [Plugin Manifest API 3](plugin-api-v3.md). `defineWidget()`,
 `tilecast.widget.json`, and `WidgetMount` are the Widget contribution
 boundary regardless of where a Widget comes from.
 
@@ -480,6 +510,7 @@ Player bundle, Studio editor, and conformance. Only its source differs.
 - `npm run widgets:check` runs `widgetctl check` (manifests, identity, unique IDs, types and tags, entry points, stories, tests, fixtures, configuration bounds and generated files) and then the catalog suite, which mounts every Widget in jsdom and settles each fixture in its declared state.
 - `npm run widgets:generate` writes `schema/tilecast-widget.schema.json`, the host capability lists, and the Server-side plugin Widget ledger. `npm run widgets:new -- <name>` creates a complete Widget module; add `--plugin <plugin>` to scaffold a plugin-owned one.
 - `npm run widgets:storybook` starts the local Storybook. Stories render fixtures at fixed frames (1920×1080, 1080×1920, 960×540, a wide strip, a tall sidebar and a small zone) through the production mount. No hosted Storybook service is used.
+- `npm run widgets:gallery` writes the committed Widget Explorer images from each `fixtures/gallery.json`. `npm run widgets:visual` also compares those images with a new render.
 - `npm run widgets:visual` builds the stories and compares each one with a committed Linux Chromium baseline (`widgets/visual/__screenshots__/linux`). Regenerate the baselines in the `mcr.microsoft.com/playwright` image for the installed Playwright version.
 
 ### 14.1 Recorded performance

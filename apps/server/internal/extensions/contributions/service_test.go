@@ -497,3 +497,63 @@ func TestValidateRequiresWidgetBundle(t *testing.T) {
 		t.Fatalf("Validate with a bundle = %v", err)
 	}
 }
+
+func releaseGalleryImage(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("../../../../../widgets/clock/gallery/preview.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+func TestRebuildNamesGalleryImages(t *testing.T) {
+	f := newContributionsFixture(t)
+	// The manifest's own claim to an image is never believed.
+	withClaim := func(packageID string) string {
+		manifest := strings.Replace(releaseWidgetJSON(t, packageID, "scoreboard"), "pkg-scoreboard", "pkg-"+strings.ReplaceAll(packageID, ".", "-"), 1)
+		return strings.Replace(manifest, "{",
+			`{"galleryPreview":{"url":"https://images.example/track.webp","width":1,"height":1},`, 1)
+	}
+	seed := func(packageID, digest, image string) {
+		nested := map[string]string{
+			"widgets/scoreboard/tilecast.widget.json":        withClaim(packageID),
+			"widgets/scoreboard/runtime/index.js":            testWidgetBundle,
+			"data-sources/schedule/tilecast.datasource.json": releaseDataSourceJSON(t, "schedule"),
+		}
+		if image != "" {
+			nested["widgets/scoreboard/gallery/preview.webp"] = image
+		}
+		f.seedPackage(t, packageID, digest, testManifest(packageID), nested)
+	}
+	digest := func(n string) string { return "sha256:" + strings.Repeat(n, 64) }
+	seed("acme.pictured", digest("a"), releaseGalleryImage(t))
+	seed("acme.plain", digest("b"), "")
+	seed("acme.broken", digest("c"), "<svg/>")
+	if err := f.service.Rebuild(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	pictured, ok := f.provider.Widget("acme.pictured.scoreboard")
+	if !ok || pictured.GalleryPreview == nil {
+		t.Fatalf("pictured Widget = %+v", pictured.GalleryPreview)
+	}
+	sum := sha256.Sum256([]byte(releaseGalleryImage(t)))
+	want := "/api/v1/packages/acme.pictured/widgets/scoreboard/preview?v=" + hex.EncodeToString(sum[:6])
+	if got := *pictured.GalleryPreview; got.URL != want || max(got.Width, got.Height) != 960 {
+		t.Fatalf("gallery preview = %+v, want %s", got, want)
+	}
+	// A missing or unusable image leaves the Widget working, without one.
+	for _, id := range []string{"acme.plain.scoreboard", "acme.broken.scoreboard"} {
+		widget, ok := f.provider.Widget(id)
+		if !ok || widget.GalleryPreview != nil {
+			t.Fatalf("%s = present %v, preview %+v", id, ok, widget.GalleryPreview)
+		}
+	}
+	// Installation refuses the unusable image instead.
+	if err := f.service.Validate(f.content[digest("c")], testManifest("acme.broken"), digest("c")); err == nil || !strings.Contains(err.Error(), "still WebP") {
+		t.Fatalf("Validate with a broken image = %v", err)
+	}
+	if err := f.service.Validate(f.content[digest("a")], testManifest("acme.pictured"), digest("a")); err != nil {
+		t.Fatal(err)
+	}
+}

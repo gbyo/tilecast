@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/editorial"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
@@ -228,8 +229,19 @@ func (s *Service) GetDraft(ctx context.Context, id uuid.UUID) (Playlist, error) 
 		}
 		p.Items = append(p.Items, item)
 	}
+	if err = rows.Err(); err != nil {
+		return Playlist{}, err
+	}
 	p.ItemCount = len(p.Items)
-	return p, rows.Err()
+	// The Data Sources follow the draft items, not the published ones.
+	rows.Close()
+	p.DataSourceIDs = []uuid.UUID{}
+	if sourceType != "tag" {
+		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_draft_items"); err != nil {
+			return Playlist{}, err
+		}
+	}
+	return p, nil
 }
 
 func (s *Service) SnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (editorial.Snapshot, error) {
@@ -311,6 +323,22 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	}
 	if err := s.ValidateSnapshotTx(ctx, tx, id, raw); err != nil {
 		return editorial.Published{}, err
+	}
+	// Approval of the containing playlist does not approve a package's live
+	// backing Widget. Check the immutable snapshot before replacing playback.
+	if document.SourceType == "static" {
+		var refs []approvals.Reference
+		for _, item := range document.Items {
+			if item.AssetID != nil {
+				refs = append(refs, approvals.Reference{Kind: "asset", ID: *item.AssetID})
+			}
+			if item.LayoutID != nil {
+				refs = append(refs, approvals.Reference{Kind: "layout", ID: *item.LayoutID})
+			}
+		}
+		if err := approvals.GateManagedReferencesTx(ctx, tx, s.managedWriteGate(), refs); err != nil {
+			return editorial.Published{}, err
+		}
 	}
 	var current int64
 	if err := tx.QueryRow(ctx, `SELECT revision FROM playlists WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id).Scan(&current); err != nil {

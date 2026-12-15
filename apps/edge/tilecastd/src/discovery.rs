@@ -19,8 +19,7 @@ use edge_protocol::bounded::SafeText;
 use edge_protocol::ipc::method::{DiscoveredServer, DiscoveryListResult, MAX_DISCOVERED_SERVERS};
 use edge_server::url_policy::normalize_server_url;
 use futures_util::{Stream, StreamExt as _};
-use zbus::zvariant::{ObjectPath, OwnedObjectPath};
-use zbus::{MatchRule, Message, MessageStream, message::Type};
+use zbus::{MatchRule, Message, MessageStream, ObjectPath, OwnedObjectPath, message::Type};
 
 use crate::daemon::DaemonContext;
 
@@ -101,10 +100,10 @@ async fn browse() -> zbus::Result<Vec<DiscoveredServer>> {
     // before New can send cached results, and read ItemNew and AllForNow in
     // their original order.
     let owner = zbus::fdo::DBusProxy::new(&connection).await?.get_name_owner(AVAHI.try_into()?).await?;
-    let rule = MatchRule::builder().msg_type(Type::Signal).sender(owner)?.interface(BROWSER_INTERFACE)?.build();
-    let signals = MessageStream::for_match_rule(rule, &connection, Some(128)).await?;
+    let rule = MatchRule::builder().msg_type(Type::Signal).sender(owner).interface(BROWSER_INTERFACE).build()?;
+    let signals = MessageStream::for_match_rule(rule, &connection, std::num::NonZeroUsize::new(128)).await?;
     let path = server.service_browser_new(UNSPEC, UNSPEC, SERVICE_TYPE, "", 0).await?;
-    let browser = ServiceBrowserProxy::builder(&connection).path(path.clone())?.build().await?;
+    let browser = ServiceBrowserProxy::builder(&connection).path(path.clone()).build().await?;
     let found = collect_services(signals, &path).await;
     let _ = browser.free().await;
     let mut servers = Vec::new();
@@ -174,10 +173,30 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    async fn a_browse_collects_only_its_own_signals_in_order() {
+        let path = ObjectPath::try_from("/browser").expect("valid object path");
+        let item = |path: &str, name: &str| {
+            Message::signal(path, BROWSER_INTERFACE, "ItemNew")
+                .build(&(0i32, 0i32, name, SERVICE_TYPE, "local", 0u32))
+                .expect("valid signal")
+        };
+        let complete = Message::signal(&path, BROWSER_INTERFACE, "AllForNow").build(&()).expect("valid signal");
+        let signals = futures_util::stream::iter([
+            Ok(item("/other_browser", "Other")),
+            Ok(item("/browser", "Tilecast")),
+            Ok(complete),
+            Ok(item("/browser", "Late")),
+        ]);
+        assert_eq!(
+            collect_services(signals, &path).await.unwrap(),
+            vec![(0, 0, "Tilecast".to_owned(), "local".to_owned())]
+        );
+    }
+
+    #[tokio::test]
     async fn a_browse_must_not_succeed_when_its_signal_stream_stops_early() {
         let path = ObjectPath::try_from("/browser").expect("valid object path");
         let item = Message::signal(&path, BROWSER_INTERFACE, "ItemNew")
-            .expect("valid signal header")
             .build(&(0i32, 0i32, "Tilecast", SERVICE_TYPE, "local", 0u32))
             .expect("valid signal body");
         let ended = futures_util::stream::iter([Ok(item.clone())]);

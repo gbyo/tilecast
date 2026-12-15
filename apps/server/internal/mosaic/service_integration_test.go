@@ -165,7 +165,7 @@ func makeDue(t *testing.T, pool *pgxpool.Pool) {
 func share(t *testing.T, service *Service, choice Categories) Status {
 	t.Helper()
 	status := mustStatus(t, service)
-	next, err := service.SetPreferences(bg, nil, status.Revision, DecisionShare, choice)
+	next, err := service.SetPreferences(bg, nil, status.Revision, DecisionShare, choice, &status.CurrentPolicyVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,8 +219,10 @@ func seed(t *testing.T, pool *pgxpool.Pool) {
 				VALUES($1,$2,10,280,20,270,20,10,5,2,7,1,1048576,42.5,30,-15,'{"nominal":300,"bogus":5}',12,1)`,
 				id, yesterday.Add(10*time.Hour+time.Duration(bucket)*5*time.Minute))
 		}
-		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_message,content_id)
-			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','Picture Day Video failed','Board Meeting Layout')`, uuid.New(), id, yesterday.Add(11*time.Hour))
+		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_message,content_id,failure_code,metadata)
+			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','Picture Day Video failed','Board Meeting Layout','renderer_failure','{"stallReason":"private-zone-name"}')`, uuid.New(), id, yesterday.Add(11*time.Hour))
+		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_code,metadata)
+			VALUES($1,$2,'self_heal.attempted','reliability','warning',$3,'UTC','failed','restart_renderer_process','{"stallReason":"renderer_not_responding","itemId":"private-item-id"}')`, uuid.New(), id, yesterday.Add(11*time.Hour))
 		exec(`INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result)
 			VALUES($1,$2,'custom.secret_event','playback','error',$3,'UTC','failed')`, uuid.New(), id, yesterday.Add(11*time.Hour))
 	}
@@ -292,7 +294,10 @@ func TestPreferenceRulesAreEnforcedByTheServer(t *testing.T) {
 	service := newTestService(t, pool, "")
 	ctx := bg
 	status := mustStatus(t, service)
-	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Reliability: true}); !errors.Is(err, ErrInvalidPreferences) {
+	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Installation: true}, nil); !errors.Is(err, ErrPolicyReviewRequired) {
+		t.Fatalf("initial sharing without review: %v", err)
+	}
+	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Reliability: true}, nil); !errors.Is(err, ErrInvalidPreferences) {
 		t.Fatalf("dependent without parent: %v", err)
 	}
 	status = share(t, service, Categories{Installation: true, Reliability: true, Features: true})
@@ -300,13 +305,16 @@ func TestPreferenceRulesAreEnforcedByTheServer(t *testing.T) {
 		t.Fatalf("after share: %+v", status)
 	}
 	// A stale revision cannot overwrite a newer decision.
-	if _, err := service.SetPreferences(ctx, nil, status.Revision-1, DecisionDecline, Categories{}); !errors.Is(err, ErrConflict) {
+	if _, err := service.SetPreferences(ctx, nil, status.Revision-1, DecisionDecline, Categories{}, nil); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale revision: %v", err)
 	}
 	status = share(t, service, Categories{Installation: true, Features: true})
 	status = share(t, service, Categories{})
 	if status.Consent != "declined" || status.Categories != (Categories{}) {
 		t.Fatalf("disabling the parent: %+v", status)
+	}
+	if _, err := service.SetPreferences(ctx, nil, status.Revision, DecisionShare, Categories{Installation: true}, nil); !errors.Is(err, ErrPolicyReviewRequired) {
+		t.Fatalf("re-enabling without review: %v", err)
 	}
 	// Re-enabling the parent does not bring back what was turned off.
 	status = share(t, service, Categories{Installation: true})
@@ -324,7 +332,7 @@ func TestDeclineIsKeptAcrossUpgrades(t *testing.T) {
 	collector := newFakeCollector(t)
 	service := newTestService(t, pool, collector.server.URL)
 	status := mustStatus(t, service)
-	status, err := service.SetPreferences(bg, nil, status.Revision, DecisionDecline, Categories{Installation: true, Reliability: true})
+	status, err := service.SetPreferences(bg, nil, status.Revision, DecisionDecline, Categories{Installation: true, Reliability: true}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,6 +444,21 @@ func TestReportIsSentOnceSignedAndSanitized(t *testing.T) {
 	}
 	if observed != 4*3*300 {
 		t.Fatalf("observed seconds = %v, want %v", observed, 4*3*300)
+	}
+	for _, raw := range reliability["failureDiagnostics"].([]any) {
+		item := raw.(map[string]any)
+		if item["version"] != OtherValue {
+			t.Fatalf("failure diagnostics attributed to current version: %v", item)
+		}
+		codes := item["failureCodes"].(map[string]any)
+		reasons := item["stallReasons"].(map[string]any)
+		if codes["renderer_failure"] != float64(1) || codes["restart_renderer_process"] != float64(1) ||
+			reasons["renderer_not_responding"] != float64(1) || reasons["other"] != float64(1) || len(reasons) != 2 {
+			t.Fatalf("failure diagnostics = %v", item)
+		}
+	}
+	if strings.Contains(string(requests[0].Body), "private-zone-name") || strings.Contains(string(requests[0].Body), "private-item-id") {
+		t.Fatal("private Activity metadata leaked")
 	}
 	connectivity := reliability["connectivity"].(map[string]any)
 	if connectivity["requests"] != float64(4*3*12) {
@@ -668,7 +691,7 @@ func TestDeploymentOverrideAndDevelopmentBuildsNeverReport(t *testing.T) {
 		t.Fatal("override not applied")
 	}
 	status := mustStatus(t, disabled)
-	if _, err := disabled.SetPreferences(bg, nil, status.Revision, DecisionShare, Categories{Installation: true, Reliability: true}); !errors.Is(err, ErrDisabledByPolicy) {
+	if _, err := disabled.SetPreferences(bg, nil, status.Revision, DecisionShare, Categories{Installation: true, Reliability: true}, nil); !errors.Is(err, ErrDisabledByPolicy) {
 		t.Fatalf("Studio overrode the deployment policy: %v", err)
 	}
 	if ok, _ := disabled.ClaimPrompt(bg); ok {
@@ -802,5 +825,191 @@ func TestCountersNeverIncludeTimeBeforeConsent(t *testing.T) {
 	}
 	if usage := document["features"].(map[string]any)["usage"]; usage != nil {
 		t.Fatalf("feature usage counters from before consent were sent: %v", usage)
+	}
+}
+
+func TestPlaybackReleaseBreakdownPreservesLegacyRemainder(t *testing.T) {
+	pool := testPool(t)
+	seed(t, pool)
+	yesterday := time.Now().UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour)
+	bucket := yesterday.Add(10 * time.Hour)
+	var screenID string
+	if err := pool.QueryRow(bg, `SELECT id::text FROM screens WHERE name='Lobby Secret Screen'`).Scan(&screenID); err != nil {
+		t.Fatal(err)
+	}
+	// Two releases in one bucket, plus unversioned historical observations.
+	for _, version := range []string{"1.5.0", "1.6.0"} {
+		if _, err := pool.Exec(bg, `INSERT INTO screen_telemetry_playback_releases
+			(screen_id,bucket_start,player_family,player_version,samples,healthy_playback_seconds,stalled_playback_seconds,black_output_seconds,dropped_frames,jank_frame_count)
+			VALUES($1,$2,'edge',$3,2,54,4,2,1,1)`, screenID, bucket, version); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(bg, `DELETE FROM screen_telemetry_playback_releases WHERE screen_id=$1 AND bucket_start=$2`, screenID, bucket)
+	})
+	registry := DefaultRegistry()
+	c := collector{db: pool, registry: registry}
+	window := Window{Start: bucket, End: bucket.Add(2 * time.Hour)}
+	report := newReport(registry, registry.Policy, "AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB", window,
+		[]string{CategoryInstallation, CategoryReliability})
+	if err := c.reliability(bg, report, window, false); err != nil {
+		t.Fatal(err)
+	}
+	items := map[string]map[string]any{}
+	for _, raw := range report.Document()["reliability"].(map[string]any)["playback"].([]any) {
+		item := raw.(map[string]any)
+		items[item["family"].(string)+"/"+item["version"].(string)] = item
+	}
+	for key, seconds := range map[string]int64{"edge/1.5.0": 60, "edge/1.6.0": 60, "edge/other": 780} {
+		if items[key] == nil || items[key]["observed"] != seconds || items[key]["screens"] != int64(1) {
+			t.Fatalf("breakdown %s = %+v; want %d seconds and one screen", key, items[key], seconds)
+		}
+	}
+	for _, version := range []string{"1.5.0", "1.6.0"} {
+		if _, ok := items["edge/"+version]["events"]; ok {
+			t.Fatalf("unversioned Activity events attributed to release %s", version)
+		}
+	}
+	if items["edge/other"]["events"].(map[string]any)["renderer.failure"] != int64(1) {
+		t.Fatal("unversioned Activity event was lost")
+	}
+	// The producing release is independent of the current screen and rollup.
+	var activityIDs []uuid.UUID
+	t.Cleanup(func() {
+		for _, id := range activityIDs {
+			if _, err := pool.Exec(bg, `DELETE FROM player_activity_events WHERE id=$1`, id); err != nil {
+				t.Errorf("clean up Activity fixture: %v", err)
+			}
+		}
+	})
+	for _, version := range []string{"1.5.0", "1.6.0", "private-build-secret"} {
+		eventID := uuid.New()
+		activityIDs = append(activityIDs, eventID)
+		if _, err := pool.Exec(bg, `INSERT INTO player_activity_events(id,screen_id,event_type,category,severity,occurred_at,player_timezone,result,failure_code,metadata)
+			VALUES($1,$2,'renderer.failure','playback','error',$3,'UTC','failed','renderer_failure',jsonb_build_object('observedPlayerFamily','edge','observedPlayerVersion',$4::text))`, eventID, screenID, bucket.Add(time.Hour), version); err != nil {
+			t.Fatal(err)
+		}
+	}
+	updated := newReport(registry, registry.Policy, "AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB", window, []string{CategoryInstallation, CategoryReliability})
+	if err := c.reliability(bg, updated, window, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, metric := range []string{"playback", "failureDiagnostics"} {
+		found := map[string]int64{}
+		for _, raw := range updated.Document()["reliability"].(map[string]any)[metric].([]any) {
+			item := raw.(map[string]any)
+			if item["family"] != "edge" {
+				continue
+			}
+			if events, ok := item["events"].(map[string]any); ok {
+				if count, ok := events["renderer.failure"].(int64); ok {
+					found[item["version"].(string)] = count
+				}
+			}
+		}
+		if found["1.5.0"] != 1 || found["1.6.0"] != 1 || found["other"] != 2 || len(found) != 3 {
+			t.Fatalf("%s release counts: %v", metric, found)
+		}
+	}
+	// Upgraded Servers must continue to report under the previously accepted
+	// policy without linking Activity codes or counts to a release.
+	legacy := newReport(registry, 2, "AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB", window, []string{CategoryInstallation, CategoryReliability})
+	if err := c.reliability(bg, legacy, window, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, metric := range []string{"playback", "failureDiagnostics"} {
+		var failures int64
+		for _, raw := range legacy.Document()["reliability"].(map[string]any)[metric].([]any) {
+			item := raw.(map[string]any)
+			if item["family"] != "edge" {
+				continue
+			}
+			if events, ok := item["events"].(map[string]any); ok {
+				if item["version"] != OtherValue {
+					t.Fatalf("policy 2 %s leaked a named Activity release: %v", metric, item)
+				}
+				if count, ok := events["renderer.failure"].(int64); ok {
+					failures += count
+				}
+			}
+		}
+		if failures != 4 {
+			t.Fatalf("policy 2 %s lost family-only failures: %d", metric, failures)
+		}
+	}
+	if _, err := legacy.Encode(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := updated.Encode(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := report.Encode(); err != nil {
+		t.Fatal(err)
+	}
+
+}
+
+func TestReleaseLinkedDiagnosticsRequirePolicyReview(t *testing.T) {
+	pool := testPool(t)
+	service := newTestService(t, pool, "")
+	choice := Categories{Installation: true, Reliability: true}
+	share(t, service, choice)
+	if _, err := pool.Exec(bg, `UPDATE mosaic_state SET policy_version=2, reliability_enabled_at=now()-interval '3 days'`); err != nil {
+		t.Fatal(err)
+	}
+	upgraded := newTestService(t, pool, "")
+	now := time.Now().UTC().Truncate(time.Second)
+	upgraded.now = func() time.Time { return now }
+	status := mustStatus(t, upgraded)
+	if !status.ReviewRequired || status.PolicyVersion != 2 || status.CurrentPolicyVersion != 3 || status.Consent != "enabled" {
+		t.Fatalf("upgrade did not request review: %+v", status)
+	}
+	// Saving unrelated preferences must neither accept the new policy nor
+	// discard observations already covered by policy 2.
+	var originalEnabledAt time.Time
+	if err := pool.QueryRow(bg, `SELECT reliability_enabled_at FROM mosaic_state WHERE singleton`).Scan(&originalEnabledAt); err != nil {
+		t.Fatal(err)
+	}
+	choice.Features = true
+	saved, err := upgraded.SetPreferences(bg, nil, status.Revision, DecisionShare, choice, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.ReviewRequired || saved.PolicyVersion != 2 || saved.Categories != choice {
+		t.Fatalf("ordinary save accepted the expanded policy: %+v", saved)
+	}
+	var savedEnabledAt time.Time
+	if err := pool.QueryRow(bg, `SELECT reliability_enabled_at FROM mosaic_state WHERE singleton`).Scan(&savedEnabledAt); err != nil {
+		t.Fatal(err)
+	}
+	if !savedEnabledAt.Equal(originalEnabledAt) {
+		t.Fatalf("ordinary save restarted the consented window: %v", savedEnabledAt)
+	}
+	preview, err := upgraded.Preview(bg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document map[string]any
+	if err := json.Unmarshal(preview, &document); err != nil || document["policy"] != float64(2) {
+		t.Fatalf("ordinary save changed the report policy: %s (%v)", preview, err)
+	}
+	stale := 2
+	if _, err := upgraded.SetPreferences(bg, nil, saved.Revision, DecisionShare, choice, &stale); !errors.Is(err, ErrPolicyReviewRequired) {
+		t.Fatalf("accepted a stale reviewed policy: %v", err)
+	}
+	if unchanged := mustStatus(t, upgraded); unchanged.Revision != saved.Revision || unchanged.PolicyVersion != 2 {
+		t.Fatalf("stale review changed the decision: %+v", unchanged)
+	}
+	status = share(t, upgraded, choice)
+	if status.ReviewRequired || status.PolicyVersion != 3 {
+		t.Fatalf("policy review not accepted: %+v", status)
+	}
+	var enabledAt time.Time
+	if err := pool.QueryRow(bg, `SELECT reliability_enabled_at FROM mosaic_state WHERE singleton`).Scan(&enabledAt); err != nil {
+		t.Fatal(err)
+	}
+	if !enabledAt.Equal(now) {
+		t.Fatalf("newly eligible observations predate consent: %v, want %v", enabledAt, now)
 	}
 }

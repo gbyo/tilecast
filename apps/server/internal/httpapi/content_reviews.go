@@ -308,6 +308,8 @@ func (s *server) writeEditorialError(w http.ResponseWriter, r *http.Request, err
 		writeError(w, http.StatusUnprocessableEntity, "layout_playlist_zone_unsupported", zone.Error())
 	case errors.Is(err, approvals.ErrNotFound):
 		writeError(w, http.StatusNotFound, "submission_not_found", "The requested editorial resource was not found.")
+	case errors.Is(err, approvals.ErrNotApproved):
+		writeError(w, http.StatusConflict, "content_not_approved", err.Error())
 	case errors.Is(err, approvals.ErrReviewRequired):
 		writeError(w, http.StatusConflict, "review_required", "Submit this exact draft for review before publishing it.")
 	case errors.Is(err, approvals.ErrConflict):

@@ -17,10 +17,22 @@ import {
   WorkflowHeader,
   WorkflowTitle,
 } from "@/native-presentation/WorkflowDialog";
-import { Field, FieldLabel, FieldDescription } from "../../components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "../../components/ui/field";
+import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { Input } from "../../components/ui/input";
 import { Spinner } from "../../components/ui/spinner";
 import { toast } from "../../components/ui/toast";
+
+// OAuth device flow uses a public client identifier, not a client secret.
+const officialClientId = "Ov23liZiqb6Mw5SZQZzz";
+type ReleaseSourceMode = "default" | "authenticated" | "advanced";
 
 export function ReleaseSourceDialog({
   embedded = false,
@@ -36,16 +48,17 @@ export function ReleaseSourceDialog({
   const client = useQueryClient();
   const csrf = auth.status?.csrfToken ?? "";
   const [clientId, setClientId] = useState("");
-  const [configured, setConfigured] = useState(false);
+  const [mode, setMode] = useState<ReleaseSourceMode>("default");
   const [flow, setFlow] = useState<
     GitHubDeviceStart & { retryAfterSeconds: number }
   >();
   const [error, setError] = useState("");
   const start = useMutation({
     mutationFn: async () => {
-      if (!github.available && !configured) {
+      if (mode === "authenticated") {
+        await configureGitHubReleases(officialClientId, csrf);
+      } else if (mode === "advanced" && clientId.trim()) {
         await configureGitHubReleases(clientId.trim(), csrf);
-        setConfigured(true);
       }
       return api.startGitHubDeviceAuthorization(csrf);
     },
@@ -152,9 +165,11 @@ export function ReleaseSourceDialog({
         </WorkflowHeader>
         <ReleaseSourceBody
           github={github}
-          configured={configured}
+          mode={mode}
           clientId={clientId}
           flow={flow}
+          busy={start.isPending}
+          onModeChange={setMode}
           onClientIdChange={setClientId}
         />
         {error && (
@@ -164,7 +179,7 @@ export function ReleaseSourceDialog({
         )}
         <ReleaseSourceFooter
           github={github}
-          configured={configured}
+          mode={mode}
           clientId={clientId}
           flow={flow}
           startPending={start.isPending}
@@ -183,15 +198,19 @@ export function ReleaseSourceDialog({
 
 function ReleaseSourceBody({
   github,
-  configured,
+  mode,
   clientId,
   flow,
+  busy,
+  onModeChange,
   onClientIdChange,
 }: {
   github: GitHubAuthStatus;
-  configured: boolean;
+  mode: ReleaseSourceMode;
   clientId: string;
   flow?: GitHubDeviceStart & { retryAfterSeconds: number };
+  busy: boolean;
+  onModeChange: (mode: ReleaseSourceMode) => void;
   onClientIdChange: (value: string) => void;
 }) {
   const { t } = useTranslation(["settings", "common"]);
@@ -232,35 +251,105 @@ function ReleaseSourceBody({
       </p>
     );
   }
-  if (github.available || configured) return null;
   return (
-    <Field>
-      <FieldLabel htmlFor="github-client-id">
-        {t("updates.setup.clientIdLabel")}
-      </FieldLabel>
-      <FieldDescription>{t("updates.setup.intro")}</FieldDescription>
-      <a
-        className="text-sm underline"
-        href="https://github.com/settings/developers"
-        target="_blank"
-        rel="noreferrer"
-      >
-        {t("updates.setup.openApps")}
-      </a>
-      <Input
-        id="github-client-id"
-        value={clientId}
-        onChange={(event) => onClientIdChange(event.target.value)}
-        autoComplete="off"
-      />
-      <FieldDescription>{t("updates.console.deviceFlowHint")}</FieldDescription>
-    </Field>
+    <div className="grid gap-4">
+      <FieldSet>
+        <FieldLegend variant="label">
+          {t("updates.console.configureSource")}
+        </FieldLegend>
+        <RadioGroup
+          value={mode}
+          disabled={busy}
+          onValueChange={(value: unknown) => {
+            if (
+              value === "default" ||
+              value === "authenticated" ||
+              value === "advanced"
+            ) {
+              onModeChange(value);
+            }
+          }}
+          aria-label={t("updates.console.configureSource")}
+        >
+          {(
+            [
+              [
+                "default",
+                "updates.sourceMode.default",
+                "updates.sourceMode.defaultDescription",
+              ],
+              [
+                "authenticated",
+                "updates.sourceMode.authenticated",
+                "updates.sourceMode.authenticatedDescription",
+              ],
+              [
+                "advanced",
+                "updates.sourceMode.advanced",
+                "updates.sourceMode.advancedDescription",
+              ],
+            ] as const
+          ).map(([option, label, description]) => (
+            <Field key={option} orientation="horizontal">
+              <RadioGroupItem
+                id={`release-source-${option}`}
+                value={option}
+                aria-labelledby={`release-source-${option}-label`}
+                aria-describedby={`release-source-${option}-description`}
+              />
+              <FieldContent>
+                <FieldLabel
+                  id={`release-source-${option}-label`}
+                  htmlFor={`release-source-${option}`}
+                >
+                  {t(label)}
+                </FieldLabel>
+                <FieldDescription id={`release-source-${option}-description`}>
+                  {t(description)}
+                </FieldDescription>
+              </FieldContent>
+            </Field>
+          ))}
+        </RadioGroup>
+      </FieldSet>
+      {mode === "advanced" && (
+        <Field>
+          <FieldLabel htmlFor="github-client-id">
+            {t("updates.setup.clientIdLabel")}
+          </FieldLabel>
+          <FieldDescription>{t("updates.setup.intro")}</FieldDescription>
+          <a
+            className="text-sm underline"
+            href="https://github.com/settings/developers"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("updates.setup.openApps")}
+          </a>
+          <Input
+            id="github-client-id"
+            value={clientId}
+            disabled={busy}
+            onChange={(event) => onClientIdChange(event.target.value)}
+            autoComplete="off"
+          />
+          <FieldDescription>
+            {t("updates.console.deviceFlowHint")}
+          </FieldDescription>
+          {github.available && (
+            <FieldDescription>
+              {t("updates.sourceMode.existingClient")}
+            </FieldDescription>
+          )}
+        </Field>
+      )}
+    </div>
   );
 }
 
 function ReleaseSourceFooter({
   github,
-  configured,
+  mode,
   clientId,
   flow,
   startPending,
@@ -270,7 +359,7 @@ function ReleaseSourceFooter({
   onDisconnect,
 }: {
   github: GitHubAuthStatus;
-  configured: boolean;
+  mode: ReleaseSourceMode;
   clientId: string;
   flow?: GitHubDeviceStart & { retryAfterSeconds: number };
   startPending: boolean;
@@ -281,9 +370,11 @@ function ReleaseSourceFooter({
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const clientIdReady =
-    github.available ||
-    configured ||
-    /^[A-Za-z0-9._-]{8,128}$/.test(clientId.trim());
+    mode === "authenticated" ||
+    (mode === "advanced" &&
+      (clientId.trim()
+        ? /^[A-Za-z0-9._-]{8,128}$/.test(clientId.trim())
+        : github.available));
   return (
     <WorkflowFooter>
       <Button
@@ -291,7 +382,9 @@ function ReleaseSourceFooter({
         disabled={startPending || disconnectPending}
         onClick={onCancel}
       >
-        {t("common:actions.cancel")}
+        {mode === "default" && !flow && !github.connected
+          ? t("common:actions.close")
+          : t("common:actions.cancel")}
       </Button>
       {!flow && github.canDisconnect && (
         <Button
@@ -303,12 +396,15 @@ function ReleaseSourceFooter({
           {t("updates.panel.disconnect")}
         </Button>
       )}
-      {!flow && !github.canDisconnect && !github.connected && (
-        <Button disabled={startPending || !clientIdReady} onClick={onStart}>
-          {startPending && <Spinner />}
-          {t("updates.panel.connect")}
-        </Button>
-      )}
+      {!flow &&
+        !github.canDisconnect &&
+        !github.connected &&
+        mode !== "default" && (
+          <Button disabled={startPending || !clientIdReady} onClick={onStart}>
+            {startPending && <Spinner />}
+            {t("updates.panel.connect")}
+          </Button>
+        )}
     </WorkflowFooter>
   );
 }

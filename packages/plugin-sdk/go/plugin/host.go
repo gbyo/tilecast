@@ -81,6 +81,32 @@ type AuditEvent struct {
 	Metadata     map[string]any
 }
 
+// HostedAuditAlias lets a migrated bundled plugin preserve its historic
+// audit vocabulary for host-owned writes. Empty ResourceID keeps the host ID.
+// The host retains the actor, changed-key metadata and transaction boundary.
+type HostedAuditAlias struct {
+	Action       string
+	ResourceType string
+	ResourceID   string
+}
+
+// HostedAuditAliaser is optional and only applies to bundled plugins.
+// kind is the instance kind or settings scope.
+type HostedAuditAliaser interface {
+	HostedAuditAlias(action, kind string) (HostedAuditAlias, bool)
+}
+
+// LegacyPlayerWire is optional and only applies to bundled plugins that
+// moved off Plugin API v1. When LegacyPlayerWire reports true, every Player
+// receives the plugin's player.v1ManifestTypes entries, also a Player that
+// hosts Plugin API v2, and no Player state is sent for the plugin. Players
+// released before the move have only the v1 renderer of the plugin, so a
+// Server upgraded first keeps them drawing. The plugin's current Player
+// runtime must accept the v1 entry.
+type LegacyPlayerWire interface {
+	LegacyPlayerWire() bool
+}
+
 // AfterCommit publishes change notifications. Call it only after the
 // transaction that produced it has committed.
 type AfterCommit func()
@@ -147,6 +173,11 @@ type Targets interface {
 	ValidateScreenTargetsInTx(ctx context.Context, tx pgx.Tx, targets ScreenTargets) error
 	ResolveScreensInTx(ctx context.Context, tx pgx.Tx, targets ScreenTargets) ([]uuid.UUID, error)
 	AppliesToScreen(ctx context.Context, screenID uuid.UUID, targets ScreenTargets) (bool, error)
+	// ScreenTargetsInTx converts an instance target to the screen and group
+	// union that a Takeover takes. Screens and sync groups stay as they are,
+	// so a group keeps its live membership. Locations and all screens become
+	// the screens they hold now. An empty result means nothing to target.
+	ScreenTargetsInTx(ctx context.Context, tx pgx.Tx, target Target) (ScreenTargets, error)
 }
 
 // TakeoverClass orders Takeovers that share a screen. On each screen the

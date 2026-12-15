@@ -17,9 +17,21 @@
         "minimum": 25,
         "maximum": 500
       },
-      { "key": "days", "label": "Days", "control": "weekdays" },
-      { "key": "at", "label": "At", "control": "time" },
-      { "key": "color", "label": "Color", "control": "color" }
+      {
+        "key": "days",
+        "label": "Days",
+        "control": "weekdays"
+      },
+      {
+        "key": "at",
+        "label": "At",
+        "control": "time"
+      },
+      {
+        "key": "color",
+        "label": "Color",
+        "control": "color"
+      }
     ],
     "input": {
       "message": "  Lunch  ",
@@ -38,29 +50,60 @@
   },
   {
     "name": "datetime becomes UTC",
-    "fields": [{ "key": "when", "label": "When", "control": "datetime" }],
-    "input": { "when": "2026-12-01T09:30:00-06:00" },
+    "fields": [
+      {
+        "key": "when",
+        "label": "When",
+        "control": "datetime"
+      }
+    ],
+    "input": {
+      "when": "2026-12-01T09:30:00-06:00"
+    },
     "valid": true,
-    "output": { "when": "2026-12-01T15:30:00Z" }
+    "output": {
+      "when": "2026-12-01T15:30:00Z"
+    }
   },
   {
     "name": "unknown key",
-    "fields": [{ "key": "a", "label": "A", "control": "text" }],
-    "input": { "b": "x" },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "text"
+      }
+    ],
+    "input": {
+      "b": "x"
+    },
     "valid": false
   },
   {
     "name": "required missing",
     "fields": [
-      { "key": "a", "label": "A", "control": "text", "required": true }
+      {
+        "key": "a",
+        "label": "A",
+        "control": "text",
+        "required": true
+      }
     ],
     "input": {},
     "valid": false
   },
   {
     "name": "integer with fraction",
-    "fields": [{ "key": "a", "label": "A", "control": "integer" }],
-    "input": { "a": 1.5 },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "integer"
+      }
+    ],
+    "input": {
+      "a": 1.5
+    },
     "valid": false
   },
   {
@@ -74,7 +117,9 @@
         "maximum": 1
       }
     ],
-    "input": { "a": 2 },
+    "input": {
+      "a": 2
+    },
     "valid": false
   },
   {
@@ -84,74 +129,164 @@
         "key": "a",
         "label": "A",
         "control": "select",
-        "options": [{ "value": "x", "label": "X" }]
+        "options": [
+          {
+            "value": "x",
+            "label": "X"
+          }
+        ]
       }
     ],
-    "input": { "a": "y" },
+    "input": {
+      "a": "y"
+    },
     "valid": false
   },
   {
     "name": "time malformed",
-    "fields": [{ "key": "a", "label": "A", "control": "time" }],
-    "input": { "a": "25:00" },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "time"
+      }
+    ],
+    "input": {
+      "a": "25:00"
+    },
     "valid": false
   },
   {
     "name": "weekdays repeat",
-    "fields": [{ "key": "a", "label": "A", "control": "weekdays" }],
-    "input": { "a": [1, 1] },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "weekdays"
+      }
+    ],
+    "input": {
+      "a": [1, 1]
+    },
     "valid": false
   },
   {
     "name": "weekdays out of range",
-    "fields": [{ "key": "a", "label": "A", "control": "weekdays" }],
-    "input": { "a": [7] },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "weekdays"
+      }
+    ],
+    "input": {
+      "a": [7]
+    },
     "valid": false
   },
   {
     "name": "required weekdays empty",
     "fields": [
-      { "key": "a", "label": "A", "control": "weekdays", "required": true }
+      {
+        "key": "a",
+        "label": "A",
+        "control": "weekdays",
+        "required": true
+      }
     ],
-    "input": { "a": [] },
+    "input": {
+      "a": []
+    },
     "valid": false
   },
   {
     "name": "url scheme",
-    "fields": [{ "key": "a", "label": "A", "control": "url" }],
-    "input": { "a": "ftp://example.com" },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "url"
+      }
+    ],
+    "input": {
+      "a": "ftp://example.com"
+    },
     "valid": false
   },
   {
     "name": "color shape",
-    "fields": [{ "key": "a", "label": "A", "control": "color" }],
-    "input": { "a": "red" },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "color"
+      }
+    ],
+    "input": {
+      "a": "red"
+    },
     "valid": false
   },
   {
     "name": "empty optional color",
-    "fields": [{ "key": "a", "label": "A", "control": "color" }],
-    "input": { "a": "" },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "color"
+      }
+    ],
+    "input": {
+      "a": ""
+    },
     "valid": true,
-    "output": { "a": "" }
+    "output": {
+      "a": ""
+    }
   },
   {
     "name": "font must be an identifier",
-    "fields": [{ "key": "a", "label": "A", "control": "font" }],
-    "input": { "a": "Inter" },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "font"
+      }
+    ],
+    "input": {
+      "a": "Inter"
+    },
     "valid": false
   },
   {
     "name": "font identifier is lowercased",
-    "fields": [{ "key": "a", "label": "A", "control": "font" }],
-    "input": { "a": "0A8F2B5E-7C1D-4E3F-9A6B-1C2D3E4F5A6B" },
+    "fields": [
+      {
+        "key": "a",
+        "label": "A",
+        "control": "font"
+      }
+    ],
+    "input": {
+      "a": "0A8F2B5E-7C1D-4E3F-9A6B-1C2D3E4F5A6B"
+    },
     "valid": true,
-    "output": { "a": "0a8f2b5e-7c1d-4e3f-9a6b-1c2d3e4f5a6b" }
+    "output": {
+      "a": "0a8f2b5e-7c1d-4e3f-9a6b-1c2d3e4f5a6b"
+    }
   },
   {
     "name": "secret values never travel in configuration",
-    "fields": [{ "key": "token", "label": "Token", "control": "secret" }],
-    "input": { "token": "abc" },
+    "fields": [
+      {
+        "key": "token",
+        "label": "Token",
+        "control": "secret"
+      }
+    ],
+    "input": {
+      "token": "abc"
+    },
     "valid": false
   },
   {
@@ -163,11 +298,18 @@
         "control": "secret",
         "required": true
       },
-      { "key": "a", "label": "A", "control": "boolean", "default": false }
+      {
+        "key": "a",
+        "label": "A",
+        "control": "boolean",
+        "default": false
+      }
     ],
     "input": {},
     "valid": true,
-    "output": { "a": false }
+    "output": {
+      "a": false
+    }
   },
   {
     "name": "repeating group nested",
@@ -187,9 +329,27 @@
         ]
       }
     ],
-    "input": { "rows": [{ "name": " A " }, { "name": "B" }] },
+    "input": {
+      "rows": [
+        {
+          "name": " A "
+        },
+        {
+          "name": "B"
+        }
+      ]
+    },
     "valid": true,
-    "output": { "rows": [{ "name": "A" }, { "name": "B" }] }
+    "output": {
+      "rows": [
+        {
+          "name": "A"
+        },
+        {
+          "name": "B"
+        }
+      ]
+    }
   },
   {
     "name": "repeating group over its bound",
@@ -199,10 +359,25 @@
         "label": "Rows",
         "control": "repeating_group",
         "maximumItems": 1,
-        "itemFields": [{ "key": "name", "label": "Name", "control": "text" }]
+        "itemFields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "control": "text"
+          }
+        ]
       }
     ],
-    "input": { "rows": [{ "name": "A" }, { "name": "B" }] },
+    "input": {
+      "rows": [
+        {
+          "name": "A"
+        },
+        {
+          "name": "B"
+        }
+      ]
+    },
     "valid": false
   },
   {
@@ -215,9 +390,13 @@
         "connections": ["calendar"]
       }
     ],
-    "input": { "service": "  0F6C1C8E-5B0A-4A47-9B7C-2E1F7B3A9D10 " },
+    "input": {
+      "service": "  0F6C1C8E-5B0A-4A47-9B7C-2E1F7B3A9D10 "
+    },
     "valid": true,
-    "output": { "service": "0f6c1c8e-5b0a-4a47-9b7c-2e1f7b3a9d10" }
+    "output": {
+      "service": "0f6c1c8e-5b0a-4a47-9b7c-2e1f7b3a9d10"
+    }
   },
   {
     "name": "connection value that is not an ID",
@@ -229,7 +408,9 @@
         "connections": ["calendar"]
       }
     ],
-    "input": { "service": "https://example.com" },
+    "input": {
+      "service": "https://example.com"
+    },
     "valid": false
   },
   {
@@ -242,7 +423,12 @@
         "connections": ["calendar"]
       }
     ],
-    "input": { "service": { "origin": "https://example.com", "token": "x" } },
+    "input": {
+      "service": {
+        "origin": "https://example.com",
+        "token": "x"
+      }
+    },
     "valid": false
   },
   {
@@ -253,6 +439,67 @@
         "label": "Service",
         "control": "connection",
         "connections": ["calendar"],
+        "required": true
+      }
+    ],
+    "input": {},
+    "valid": false
+  },
+  {
+    "name": "playlist value is a canonical ID",
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist"
+      }
+    ],
+    "input": {
+      "playlist": " 0F6C1C8E-5B0A-4A47-9B7C-2E1F7B3A9D10 "
+    },
+    "valid": true,
+    "output": {
+      "playlist": "0f6c1c8e-5b0a-4a47-9b7c-2e1f7b3a9d10"
+    }
+  },
+  {
+    "name": "playlist value that is not an ID",
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist"
+      }
+    ],
+    "input": {
+      "playlist": "lobby"
+    },
+    "valid": false
+  },
+  {
+    "name": "optional playlist left empty",
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist"
+      }
+    ],
+    "input": {
+      "playlist": ""
+    },
+    "valid": true,
+    "output": {
+      "playlist": ""
+    }
+  },
+  {
+    "name": "required playlist missing",
+    "fields": [
+      {
+        "key": "playlist",
+        "label": "Playlist",
+        "control": "playlist",
         "required": true
       }
     ],

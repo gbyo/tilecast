@@ -5,7 +5,6 @@ import {
   CircleAlert,
   CircleCheck,
   CircleDashed,
-  ExternalLink,
   RefreshCw,
 } from "lucide-react";
 import type { InstalledPackage } from "../../api/types";
@@ -13,26 +12,12 @@ import { Button } from "../../components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "../../components/ui/card";
 import { Spinner } from "../../components/ui/spinner";
 import type { PluginDetailViewModel } from "./detailView";
-
-function Rows({ children }: { children: ReactNode }) {
-  return <dl className="grid gap-2 text-sm">{children}</dl>;
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-end font-medium break-words">{children}</dd>
-    </div>
-  );
-}
 
 /** What the person can do about updates, owned by the page. */
 export type UpdateControls = {
@@ -274,131 +259,5 @@ function CompatibilityNote({ view }: { view: PluginDetailViewModel }) {
         </span>
       </span>
     </p>
-  );
-}
-
-function ExternalLinkItem({ href, label }: { href: string; label: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex items-center gap-1.5 text-sm underline-offset-4 outline-none hover:underline focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
-    >
-      <ExternalLink
-        className="size-3.5 text-muted-foreground rtl:-scale-x-100"
-        aria-hidden="true"
-      />
-      {label}
-    </a>
-  );
-}
-
-function SourceRows({
-  view,
-  installedPackage,
-}: {
-  view: PluginDetailViewModel;
-  installedPackage?: InstalledPackage;
-}) {
-  const { t } = useTranslation("plugins");
-  return (
-    <Rows>
-      {view.publisher && (
-        <Row label={t("store.detail.publisher")}>{view.publisher}</Row>
-      )}
-      {view.license && (
-        <Row label={t("store.detail.license")}>{view.license}</Row>
-      )}
-      {view.sourceKind === "marketplace" && (
-        <Row label={t("storeDetail.about.source")}>
-          {t("storeDetail.about.marketplaceSource")}
-        </Row>
-      )}
-      {view.sourceKind === "custom" && (
-        <>
-          <Row label={t("storeDetail.about.source")}>
-            {t("storeDetail.about.customSource")}
-          </Row>
-          <Row label={t("storeDetail.about.provenance")}>
-            {installedPackage?.trust === "verified"
-              ? t("storeDetail.about.verified")
-              : t("storeDetail.about.verifiedOnInstall")}
-          </Row>
-        </>
-      )}
-    </Rows>
-  );
-}
-
-/**
- * Who publishes the package and where it lives. Each source states what it
- * knows and nothing more: a Marketplace listing is a directory entry, a
- * custom package is not curated, and an included plugin downloads nothing.
- */
-export function PackageAboutCard({
-  view,
-  installedPackage,
-}: {
-  view: PluginDetailViewModel;
-  installedPackage?: InstalledPackage;
-}) {
-  const { t } = useTranslation("plugins");
-  const links = [
-    view.repository && {
-      key: "repository",
-      label: t("store.detail.repository"),
-      href: view.repository,
-    },
-    view.documentation && {
-      key: "documentation",
-      label: t("store.detail.documentation"),
-      href: view.documentation,
-    },
-    view.issues && {
-      key: "issues",
-      label: t("storeDetail.about.reportIssue"),
-      href: view.issues,
-    },
-  ].filter((link): link is { key: string; label: string; href: string } =>
-    Boolean(link),
-  );
-
-  return (
-    <Card role="region" aria-labelledby="package-about-title">
-      <CardHeader>
-        <CardTitle id="package-about-title">
-          {view.sourceKind === "included"
-            ? t("store.sources.included")
-            : view.sourceKind === "custom"
-              ? t("storeDetail.about.customTitle")
-              : t("storeDetail.about.cardTitle")}
-        </CardTitle>
-        <CardDescription>
-          {view.sourceKind === "included"
-            ? t("storeDetail.about.noDownload")
-            : view.sourceKind === "custom"
-              ? t("store.detail.customNote")
-              : t("store.detail.officialCatalog")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <SourceRows view={view} installedPackage={installedPackage} />
-        {view.sourceKind === "custom" && (
-          <p className="text-xs text-muted-foreground">
-            {t("storeDetail.about.customNotice")}
-          </p>
-        )}
-        {links.length > 0 && (
-          <ul aria-label={t("store.detail.links")} className="grid gap-1.5">
-            {links.map((link) => (
-              <li key={link.key}>
-                <ExternalLinkItem href={link.href} label={link.label} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
   );
 }

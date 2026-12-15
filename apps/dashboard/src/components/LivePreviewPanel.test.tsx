@@ -107,6 +107,25 @@ describe("LivePreviewPanel", () => {
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
   });
 
+  it("tells the operator to turn capture on at a Browser Player", async () => {
+    metadataMock.mockResolvedValue({
+      ...preview,
+      status: "capture_error",
+      imageAvailable: false,
+      captureFailureStatus: "capture_not_authorized",
+    });
+    renderPanel();
+    expect(
+      await screen.findByText("Capture is off on this Browser Player."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Turn on capture in the Tilecast Browser Companion/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByAltText("Current Tilecast output for Lobby"),
+    ).not.toBeInTheDocument();
+  });
+
   it("explains why an online player cannot capture a DRM display", async () => {
     metadataMock.mockResolvedValue({
       ...preview,

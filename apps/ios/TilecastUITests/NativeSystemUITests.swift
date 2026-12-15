@@ -24,7 +24,7 @@ final class NativeSystemUITests: XCTestCase {
     /// Launches with no servers, then adds the fixture through the app's own
     /// add-server flow.
     @MainActor private func launchWithFixtureServer(extraArguments: [String] = []) {
-        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         app = XCUIApplication()
         app.launchArguments = ["-TilecastEphemeralServers", "-AppleLanguages", "(en)"] + extraArguments
         app.launch()
@@ -58,10 +58,25 @@ final class NativeSystemUITests: XCTestCase {
     }
 
     @MainActor private func closeShareSheet() {
-        // The sheet has a close button on iPhone; an iPad popover closes when
-        // the person taps outside it.
-        let close = app.buttons["Close"]
-        if close.exists { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap() }
+        let close = app.buttons.matching(NSPredicate(
+            format: "label ==[c] 'Close' OR identifier ==[c] 'Close'"
+        )).firstMatch
+        if close.exists && close.isHittable {
+            close.tap()
+        } else if isPad {
+            // The popover dismisses on an outside tap.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+        } else {
+            // iOS can present the share sheet without a Close button.
+            // Dismiss that sheet with its native downward gesture, not a
+            // tap on the background (which a modal sheet ignores).
+            let grabber = app.otherElements["Sheet Grabber"].firstMatch
+            let start = grabber.exists && grabber.isHittable
+                ? grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                : shareSheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
         XCTAssertTrue(shareSheet.waitForNonExistence(timeout: 10))
     }
 
@@ -179,9 +194,17 @@ final class NativeSystemUITests: XCTestCase {
         launchWithFixtureServer(extraArguments: ["-TilecastFixtureMediaPicker", "-TilecastFixtureNativeCredential"])
         let document = documentLabel
         startIntake()
+        let source = app.buttons["Photo Library"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 10), "the native source choice appears")
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
-        cancel.tap()
+        if cancel.exists && cancel.isHittable {
+            cancel.tap()
+        } else {
+            // The system omits the Cancel row when it uses a popover.
+            // Dismissing outside the source choice must report cancellation.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+        }
+        XCTAssertTrue(source.waitForNonExistence(timeout: 10), "the native source choice closes")
         XCTAssertTrue(webText("Intake cancelled 0").waitForExistence(timeout: 15))
         XCTAssertEqual(documentLabel, document)
         XCTAssertTrue(server.api.uploads.isEmpty)
@@ -201,14 +224,16 @@ final class NativeSystemUITests: XCTestCase {
     func testIntakeKeepsTheRegularWidthSidebarOnIPad() throws {
         try XCTSkipUnless(isPad, "The sidebar is the regular-width iPad layout")
         launchWithFixtureServer(extraArguments: ["-TilecastFixtureMediaPicker", "-TilecastFixtureNativeCredential"])
-        XCTAssertTrue(app.otherElements["native.sidebar"].exists || app.collectionViews["native.sidebar"].exists || app.tables["native.sidebar"].exists)
+        let sidebar = NativeSidebar(app: app)
+        sidebar.show()
+        XCTAssertTrue(sidebar.destination("Layouts").isHittable)
         startIntake()
         let source = app.buttons["Photo Library"].firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 10))
         source.tap()
         XCTAssertTrue(webText("Intake completed 2").waitForExistence(timeout: 30))
         app.buttons["media.intake.done"].tap()
-        XCTAssertTrue(app.otherElements["native.sidebar"].exists || app.collectionViews["native.sidebar"].exists || app.tables["native.sidebar"].exists)
+        XCTAssertTrue(sidebar.destination("Layouts").wait(for: \.isHittable, toEqual: true, timeout: 10))
         XCTAssertEqual(server.api.uploads.count, 2)
     }
 }

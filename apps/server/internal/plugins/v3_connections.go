@@ -225,9 +225,12 @@ func (row connectionRow) approvedOrigins(declaration plugin.Connection) []plugin
 	return declaration.FixedOrigins()
 }
 
-func (s *Service) connectionDeclaration(pluginID, definition string) (hostedPlugin, plugin.Connection, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 {
+func (s *Service) connectionDeclaration(ctx context.Context, q queryer, pluginID, definition string) (hostedPlugin, plugin.Connection, error) {
+	hosted, err := s.declared(ctx, q, pluginID)
+	if err != nil {
+		return hostedPlugin{}, plugin.Connection{}, err
+	}
+	if hosted.manifest.APIVersion < 3 {
 		return hostedPlugin{}, plugin.Connection{}, ErrPluginNotFound
 	}
 	declaration, ok := hosted.manifest.ConnectionByID(definition)
@@ -345,9 +348,12 @@ func (s *Service) documentFor(ctx context.Context, q queryer, hosted hostedPlugi
 	return document, nil
 }
 
-func (s *Service) hostedV3(pluginID string) (hostedPlugin, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 || len(hosted.manifest.Connections) == 0 {
+func (s *Service) hostedV3(ctx context.Context, pluginID string) (hostedPlugin, error) {
+	hosted, err := s.declared(ctx, s.db, pluginID)
+	if err != nil {
+		return hostedPlugin{}, err
+	}
+	if hosted.manifest.APIVersion < 3 || len(hosted.manifest.Connections) == 0 {
 		return hostedPlugin{}, ErrPluginNotFound
 	}
 	return hosted, nil
@@ -355,7 +361,7 @@ func (s *Service) hostedV3(pluginID string) (hostedPlugin, error) {
 
 // ListConnections returns a plugin's connection records.
 func (s *Service) ListConnections(ctx context.Context, pluginID string) ([]ConnectionDocument, error) {
-	hosted, err := s.hostedV3(pluginID)
+	hosted, err := s.hostedV3(ctx, pluginID)
 	if err != nil {
 		return nil, err
 	}
@@ -389,7 +395,7 @@ func (s *Service) ListConnections(ctx context.Context, pluginID string) ([]Conne
 
 // GetConnection returns one record.
 func (s *Service) GetConnection(ctx context.Context, pluginID string, id uuid.UUID) (ConnectionDocument, error) {
-	hosted, err := s.hostedV3(pluginID)
+	hosted, err := s.hostedV3(ctx, pluginID)
 	if err != nil {
 		return ConnectionDocument{}, err
 	}
@@ -439,7 +445,7 @@ func normalizeConnectionOrigin(declaration plugin.Connection, value *string) (*s
 
 // CreateConnection adds a record.
 func (s *Service) CreateConnection(ctx context.Context, pluginID string, userID uuid.UUID, write ConnectionWrite) (ConnectionDocument, error) {
-	hosted, declaration, err := s.connectionDeclaration(pluginID, write.Definition)
+	hosted, declaration, err := s.connectionDeclaration(ctx, s.db, pluginID, write.Definition)
 	if err != nil {
 		return ConnectionDocument{}, err
 	}
@@ -509,7 +515,7 @@ func (s *Service) CreateConnection(ctx context.Context, pluginID string, userID 
 // UpdateConnection changes the name or the origin. A changed origin clears
 // every consent: a consent for one destination never carries to another.
 func (s *Service) UpdateConnection(ctx context.Context, pluginID string, id, userID uuid.UUID, write ConnectionWrite) (ConnectionDocument, error) {
-	if _, err := s.hostedV3(pluginID); err != nil {
+	if _, err := s.hostedV3(ctx, pluginID); err != nil {
 		return ConnectionDocument{}, err
 	}
 	if write.ExpectedRevision == nil {
@@ -533,7 +539,7 @@ func (s *Service) UpdateConnection(ctx context.Context, pluginID string, id, use
 		if write.Definition != "" && write.Definition != row.definition {
 			return nil, invalidConnection("The declaration of a connection never changes.")
 		}
-		_, declaration, err := s.connectionDeclaration(pluginID, row.definition)
+		_, declaration, err := s.connectionDeclaration(ctx, tx, pluginID, row.definition)
 		if err != nil {
 			return nil, err
 		}
@@ -580,7 +586,7 @@ func (s *Service) UpdateConnection(ctx context.Context, pluginID string, id, use
 // make possible is refused. Plain HTTP needs the private network consent,
 // and a plaintext secret needs plain HTTP.
 func (s *Service) SetConsents(ctx context.Context, pluginID string, id, userID uuid.UUID, write ConsentWrite) (ConnectionDocument, error) {
-	if _, err := s.hostedV3(pluginID); err != nil {
+	if _, err := s.hostedV3(ctx, pluginID); err != nil {
 		return ConnectionDocument{}, err
 	}
 	if write.ExpectedRevision == nil {
@@ -603,7 +609,7 @@ func (s *Service) SetConsents(ctx context.Context, pluginID string, id, userID u
 		if row.revision != *write.ExpectedRevision {
 			return nil, connectionConflict(row.revision)
 		}
-		_, declaration, err := s.connectionDeclaration(pluginID, row.definition)
+		_, declaration, err := s.connectionDeclaration(ctx, tx, pluginID, row.definition)
 		if err != nil {
 			return nil, err
 		}
@@ -650,7 +656,7 @@ func (s *Service) SetConsents(ctx context.Context, pluginID string, id, userID u
 // DeleteConnection removes an unused record. A record that a setting or an
 // instance names is refused with the list of those references.
 func (s *Service) DeleteConnection(ctx context.Context, pluginID string, id, userID uuid.UUID) error {
-	if _, err := s.hostedV3(pluginID); err != nil {
+	if _, err := s.hostedV3(ctx, pluginID); err != nil {
 		return err
 	}
 	_, err := s.inTx(ctx, func(tx pgx.Tx) ([]note, error) {
@@ -658,7 +664,10 @@ func (s *Service) DeleteConnection(ctx context.Context, pluginID string, id, use
 		if err != nil {
 			return nil, err
 		}
-		hosted, _ := s.hostedPlugin(pluginID)
+		hosted, err := s.declared(ctx, tx, pluginID)
+		if err != nil {
+			return nil, err
+		}
 		document, err := s.documentFor(ctx, tx, hosted, row)
 		if err != nil {
 			return nil, err

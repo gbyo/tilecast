@@ -162,11 +162,14 @@ func TestEmergencyAlertsRemovalBlockers(t *testing.T) {
 		if !entry.Installed || entry.Active || entry.Configured {
 			t.Fatalf("installed idle Emergency Alerts = %+v", entry)
 		}
-		if _, err := env.pool.Exec(env.ctx, `UPDATE alert_monitor SET enabled=TRUE,areas='{OH}'`); err != nil {
+		// The monitor's health row says whether it monitors; the rules are
+		// Plugin Manifest API 3 instances, which the host counts.
+		if _, err := env.pool.Exec(env.ctx, `UPDATE alert_monitor SET monitoring=TRUE`); err != nil {
 			t.Fatal(err)
 		}
 		ruleID := uuid.New()
-		if _, err := env.pool.Exec(env.ctx, `INSERT INTO alert_rules(id,organization_id,name,created_by) VALUES($1,$2,'Tornado',$3)`,
+		if _, err := env.pool.Exec(env.ctx, `INSERT INTO plugin_instances(id,organization_id,plugin_id,kind,name,enabled,priority,target_scope,configuration,created_by,updated_by)
+			VALUES($1,$2,'emergency_alerts','rule','Tornado',TRUE,0,'screens','{}'::jsonb,$3,$3)`,
 			ruleID, env.orgID, env.userID); err != nil {
 			t.Fatal(err)
 		}
@@ -178,7 +181,7 @@ func TestEmergencyAlertsRemovalBlockers(t *testing.T) {
 		if !strings.HasPrefix(inUse.Error(), "Emergency Alerts cannot be removed while ") {
 			t.Fatalf("message = %q", inUse.Error())
 		}
-		if _, err = env.pool.Exec(env.ctx, `UPDATE alert_monitor SET enabled=FALSE; DELETE FROM alert_rules`); err != nil {
+		if _, err = env.pool.Exec(env.ctx, `UPDATE alert_monitor SET monitoring=FALSE; DELETE FROM plugin_instances WHERE plugin_id='emergency_alerts'`); err != nil {
 			t.Fatal(err)
 		}
 		before := env.manifestVersion(t)

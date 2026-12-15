@@ -68,6 +68,8 @@ async fn gauges(context: &DaemonContext, now: edge_protocol::Timestamp) -> playe
         None => (None, None),
     };
     player_core::TelemetryGauges {
+        player_family: Some(edge_release::envelope::PLAYER_FAMILY.to_owned()),
+        player_version: Some(crate::daemon::VERSION.to_owned()),
         current_item_id: status.current_item_id.as_ref().map(|id| id.as_str().chars().take(128).collect()),
         item_started_at: status.current_item_started_at,
         last_meaningful_progress_at: status.last_progress_at,

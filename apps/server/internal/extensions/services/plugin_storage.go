@@ -28,21 +28,29 @@ func (d *Dispatcher) pluginSettingsGet(ctx context.Context, call Call) (any, *De
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if d.deps.Plugins == nil || call.PluginID == "" {
+	owner := hostOwner(call)
+	if d.deps.Plugins == nil || owner == "" {
 		return nil, nil, &CallError{Code: ErrCodeUnavailable, Message: "Plugin settings are unavailable."}
 	}
 	if input.Key != "" || (input.Scope != plugin.ScopeOrganization && input.Scope != plugin.ScopeScreen) ||
 		(input.Scope == plugin.ScopeScreen) != (input.OwnerID != uuid.Nil) {
 		return nil, nil, invalidInput("scope must be organization, or screen with ownerId")
 	}
-	document, err := d.deps.Plugins.ReadPluginSettings(ctx, call.PluginID, input.Scope, input.OwnerID)
+	if call.PackageID != "" && input.Scope != plugin.ScopeOrganization {
+		return nil, nil, invalidInput("a package has organization settings only")
+	}
+	document, err := d.deps.Plugins.ReadPluginSettings(ctx, owner, input.Scope, input.OwnerID)
 	switch {
 	case errors.Is(err, plugins.ErrPluginNotFound), errors.Is(err, plugins.ErrNotFound):
 		return nil, nil, notFound("the plugin declares no settings in that scope")
 	case err != nil:
 		return nil, nil, unavailable(err)
 	}
-	return map[string]any{"values": document.Values, "secrets": document.Secrets, "revision": document.Revision}, nil, nil
+	secrets := document.Secrets
+	if secrets == nil {
+		secrets = map[string]pluginsecrets.State{}
+	}
+	return map[string]any{"values": document.Values, "secrets": secrets, "revision": document.Revision}, nil, nil
 }
 
 func (d *Dispatcher) pluginSecretGet(ctx context.Context, call Call) (any, *Denial, *CallError) {
@@ -105,4 +113,14 @@ func capabilitySet(values []string) auth.CapabilitySet {
 		held = append(held, auth.Capability(value))
 	}
 	return auth.NewCapabilitySet(held...)
+}
+
+// hostOwner is the identity that owns host-owned settings, secrets, and
+// connections: the package ID of a package call or the plugin ID of a
+// bundled call. The host binds both; guest input never names one.
+func hostOwner(call Call) string {
+	if call.PackageID != "" {
+		return call.PackageID
+	}
+	return call.PluginID
 }

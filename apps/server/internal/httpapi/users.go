@@ -41,12 +41,13 @@ type managedUserInput struct {
 // one the principal may delegate: the Owner may manage anyone, nobody else
 // may manage the protected Owner and Administrator identities, and a role is
 // otherwise manageable only when it grants nothing the principal could not
-// grant themselves.
+// grant themselves. Handlers that act on an existing account also check its
+// screen and content access with accountWithinReach.
 func (s *server) canManageAccount(ctx context.Context, principal auth.Principal, role string) (bool, error) {
 	if !principal.Can(auth.CapUsersManage) {
 		return false, nil
 	}
-	capabilities, err := s.auth.ResolveCapabilities(ctx, role)
+	capabilities, err := s.auth.RoleGrantCapabilities(ctx, role)
 	if err != nil {
 		return false, err
 	}
@@ -141,9 +142,9 @@ func (s *server) createUser(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback(r.Context()) //nolint:errcheck
 	if err := tx.QueryRow(r.Context(), `
-		INSERT INTO users(id,name,username,password_hash,role,active)
-		VALUES($1,$2,$3,$4,$5,$6)
-		RETURNING created_at`, user.ID, user.Name, user.Username, passwordHash, user.Role, user.Active,
+		INSERT INTO users(id,name,username,password_hash,role,active,credentials_set_by)
+		VALUES($1,$2,$3,$4,$5,$6,$7)
+		RETURNING created_at`, user.ID, user.Name, user.Username, passwordHash, user.Role, user.Active, actor.ID,
 	).Scan(&user.CreatedAt); err != nil {
 		if uniqueViolation(err) {
 			writeError(w, http.StatusConflict, "username_exists", "That username is already in use.")
@@ -219,11 +220,11 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "validation_failed", "role must be an existing role")
 		return
 	}
-	if actor.ID == target.ID && body.Role != target.Role && !principal.IsOwner() {
+	if actor.ID == target.ID && body.Role != target.Role {
 		writeError(w, http.StatusForbidden, "cannot_change_own_role", "You cannot change your own role.")
 		return
 	}
-	if !s.canManageBoth(w, r, principal, target.Role, body.Role) {
+	if !s.canManageBoth(w, r, principal, target.ID, target.Role, body.Role) {
 		return
 	}
 	active := target.Active
@@ -245,6 +246,11 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 		passwordHash = &hash
 		passwordValue = hash
 	}
+	// The account that sets a password can sign in with it, so it is recorded.
+	var setBy any
+	if passwordHash != nil && actor.ID != id {
+		setBy = actor.ID
+	}
 	tx, err := s.db.Begin(r.Context())
 	if err != nil {
 		s.internalError(w, r, err)
@@ -253,6 +259,15 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback(r.Context()) //nolint:errcheck
 	if err := lockActiveOwnerInvariant(r.Context(), tx); err != nil {
 		s.internalError(w, r, err)
+		return
+	}
+	// Hold the account row while its access is checked again: an access
+	// change made meanwhile either waits for this update or is seen here.
+	if _, err := tx.Exec(r.Context(), `SELECT 1 FROM users WHERE id=$1 FOR NO KEY UPDATE`, id); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	if !s.accountWithinReach(w, r, tx, principal, id) {
 		return
 	}
 	lastOwner, err := removesLastActiveOwner(r.Context(), tx, id, body.Role != auth.RoleOwner || !active)
@@ -271,10 +286,11 @@ func (s *server) updateUser(w http.ResponseWriter, r *http.Request) {
 			username=$3,
 			role=$4,
 			active=$5,
-			password_hash=COALESCE($6,password_hash)
+			password_hash=COALESCE($6,password_hash),
+			credentials_set_by=CASE WHEN $6::text IS NULL THEN credentials_set_by ELSE $7::uuid END
 		WHERE id=$1
 		RETURNING id,name,username,role,active,created_at,last_login_at`,
-		id, body.Name, body.Username, body.Role, active, passwordValue,
+		id, body.Name, body.Username, body.Role, active, passwordValue, setBy,
 	).Scan(&updated.ID, &updated.Name, &updated.Username, &updated.Role, &updated.Active, &updated.CreatedAt, &updated.LastLoginAt)
 	if err != nil {
 		if uniqueViolation(err) {
@@ -358,7 +374,7 @@ func (s *server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if !s.canManageBoth(w, r, principal, target.Role, target.Role) {
+	if !s.canManageBoth(w, r, principal, target.ID, target.Role, target.Role) {
 		return
 	}
 	tx, err := s.db.Begin(r.Context())
@@ -426,7 +442,7 @@ func (s *server) permanentlyDeleteUser(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if !s.canManageBoth(w, r, principal, target.Role, target.Role) {
+	if !s.canManageBoth(w, r, principal, target.ID, target.Role, target.Role) {
 		return
 	}
 	if target.Active {
@@ -486,17 +502,16 @@ func validateManagedUser(input managedUserInput, requirePassword bool) error {
 		return errors.New("screen access is set with the screen-scopes endpoint after creation")
 	}
 	if requirePassword || input.Password != "" {
-		if len(input.Password) < 12 || len(input.Password) > 1024 {
-			return errors.New("password must be between 12 and 1024 characters")
-		}
+		return auth.ValidatePasswordLength(input.Password)
 	}
 	return nil
 }
 
-// canManageBoth checks that principal may manage an account on its current
-// role and on the role it is moving to. It returns false when it has already
-// written the response.
-func (s *server) canManageBoth(w http.ResponseWriter, r *http.Request, principal auth.Principal, current, next string) bool {
+// canManageBoth checks that principal may manage the existing account target
+// on its current role and on the role it is moving to, and that the account
+// reaches nothing principal could not grant. It returns false when it has
+// already written the response.
+func (s *server) canManageBoth(w http.ResponseWriter, r *http.Request, principal auth.Principal, target uuid.UUID, current, next string) bool {
 	for _, role := range []string{current, next} {
 		allowed, err := s.canManageAccount(r.Context(), principal, role)
 		if err != nil {
@@ -508,7 +523,140 @@ func (s *server) canManageBoth(w http.ResponseWriter, r *http.Request, principal
 			return false
 		}
 	}
+	return s.accountWithinReach(w, r, s.db, principal, target)
+}
+
+// accountRefusal is why a manager may not manage an existing account.
+type accountRefusal struct{ code, message string }
+
+func (refusal *accountRefusal) Error() string { return refusal.message }
+
+// accountOutsideReach reports why principal may not manage the existing
+// account target, or nil when it may: the account must reach no screen and no
+// content that principal could not grant. Managing an account includes setting
+// its password and resetting its sign-in methods, which lets the manager act as
+// that account, so its role being delegable is not enough. A grant whose
+// location or Display Group no longer exists reaches nothing and does not
+// count. An account is always within its own reach. It reads through db, the
+// pool or the caller's open transaction, so a caller that holds a connection
+// needs no second one.
+func (s *server) accountOutsideReach(r *http.Request, db authz.Querier, principal auth.Principal, target uuid.UUID) (*accountRefusal, error) {
+	if principal.User.ID == target {
+		return nil, nil
+	}
+	screens, err := authz.LivePolicyFor(r.Context(), db, target)
+	if err != nil {
+		return nil, err
+	}
+	err = authz.New(db).Delegable(r.Context(), authz.ActorFor(principal), authz.PolicyInput{Mode: screens.Mode, Grants: screens.Grants})
+	switch {
+	case errors.Is(err, authz.ErrDelegation):
+		return &accountRefusal{"screen_scope_delegation", "You cannot manage that account because it reaches screens outside the access you can grant."}, nil
+	case err != nil:
+		return nil, err
+	}
+	actorAccess, err := media.AccessForIn(r.Context(), db, principal.User.ID, principal.IsOwner())
+	if err != nil {
+		return nil, err
+	}
+	within, err := media.AccessWithinIn(r.Context(), db, actorAccess, target)
+	if err != nil {
+		return nil, err
+	}
+	if !within {
+		return &accountRefusal{"content_access_delegation", "You cannot manage that account because it reaches content outside the access you can grant."}, nil
+	}
+	return nil, nil
+}
+
+// accountWithinReach writes the response and returns false when
+// accountOutsideReach refuses principal the account target. db is the pool or
+// the caller's open transaction.
+func (s *server) accountWithinReach(w http.ResponseWriter, r *http.Request, db authz.Querier, principal auth.Principal, target uuid.UUID) bool {
+	refusal, err := s.accountOutsideReach(r, db, principal, target)
+	switch {
+	case err != nil:
+		s.internalError(w, r, err)
+		return false
+	case refusal != nil:
+		writeError(w, http.StatusForbidden, refusal.code, refusal.message)
+		return false
+	}
 	return true
+}
+
+// delegatedCredentialsAllow checks an access change for the account target
+// inside tx, which it holds the account row in. Whoever set the account's
+// password can sign in as the account. So when another account set it, the
+// change must only narrow the account, or give it nothing the account that set
+// the password could not grant. Otherwise the change waits until someone sets
+// a new password. Exactly one of screens and content is the new policy. It
+// returns false when it has already written the response.
+//
+// It holds the account row FOR NO KEY UPDATE until tx ends, so two access
+// changes for the account, or a change and a password set, run one after the
+// other, and each checks the policy the other left. Every read goes through
+// tx, so the check needs no second connection.
+func (s *server) delegatedCredentialsAllow(w http.ResponseWriter, r *http.Request, tx pgx.Tx, target uuid.UUID, screens *authz.PolicyInput, content *media.ContentAccessInput) bool {
+	ctx := r.Context()
+	var setter *uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT credentials_set_by FROM users WHERE id=$1 FOR NO KEY UPDATE`, target).Scan(&setter); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "user_not_found", "That account no longer exists.")
+			return false
+		}
+		s.internalError(w, r, err)
+		return false
+	}
+	if setter == nil || *setter == target {
+		return true
+	}
+	grants := func(actor uuid.UUID, owner bool) (bool, error) {
+		if screens != nil {
+			err := authz.New(tx).Delegable(ctx, authz.Actor{UserID: actor, Owner: owner}, *screens)
+			if errors.Is(err, authz.ErrDelegation) {
+				return false, nil
+			}
+			return err == nil, err
+		}
+		access, err := media.AccessForIn(ctx, tx, actor, owner)
+		if err != nil {
+			return false, err
+		}
+		err = media.ContentAccessDelegableIn(ctx, tx, access, *content)
+		var delegation *media.AccessDelegationError
+		if errors.As(err, &delegation) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	// A change the account could grant from its own access only narrows it.
+	narrows, err := grants(target, false)
+	if err != nil {
+		s.internalError(w, r, err)
+		return false
+	}
+	if narrows {
+		return true
+	}
+	var role string
+	err = tx.QueryRow(ctx, `SELECT role FROM users WHERE id=$1`, *setter).Scan(&role)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		s.internalError(w, r, err)
+		return false
+	}
+	if err == nil {
+		allowed, err := grants(*setter, role == auth.RoleOwner)
+		if err != nil {
+			s.internalError(w, r, err)
+			return false
+		}
+		if allowed {
+			return true
+		}
+	}
+	writeError(w, http.StatusConflict, "credentials_reset_required", "Another administrator set this account's password and cannot grant this access. Set a new password for the account first.")
+	return false
 }
 
 func uniqueViolation(err error) bool {
@@ -539,6 +687,30 @@ func (s *server) getUserScreenScopes(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
 	if !ok {
 		return
+	}
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	var targetRole string
+	if err := s.db.QueryRow(r.Context(), `SELECT role FROM users WHERE id=$1`, id).Scan(&targetRole); errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "user_not_found", "That account no longer exists.")
+		return
+	} else if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	// The account hierarchy that governs editing governs reading, so an account
+	// cannot learn another's screen grants without being able to manage it.
+	if principal.User.ID != id {
+		if allowed, err := s.canManageAccount(r.Context(), principal, targetRole); err != nil {
+			s.internalError(w, r, err)
+			return
+		} else if !allowed {
+			writeError(w, http.StatusForbidden, "forbidden", "You may not view that account.")
+			return
+		}
 	}
 	policy, err := authz.PolicyFor(r.Context(), s.db, id)
 	if err != nil {
@@ -617,6 +789,9 @@ func (s *server) putUserScreenScopes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context()) //nolint:errcheck
+	if !s.delegatedCredentialsAllow(w, r, tx, id, &policy, nil) {
+		return
+	}
 	if err := authz.ReplacePolicyTx(r.Context(), tx, actor.ID, id, policy); err != nil {
 		s.writeScreenAccessError(w, r, err)
 		return

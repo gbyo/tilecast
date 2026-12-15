@@ -22,7 +22,8 @@
     },
     "contentType": {
       "playlist": "Afspeellijst",
-      "layout": "Indeling"
+      "layout": "Indeling",
+      "packagePlaylist": "Afspeellijst van {{package}}"
     },
     "contentTypeName": {
       "playlist": "afspeellijst",
@@ -34,7 +35,12 @@
     "assignedScreens_other": "Al op {{count}}-schermen",
     "sheet": {
       "lastNote": "Laatste opmerking: {{note}}",
-      "openContent": "Open {{type}}"
+      "openContent": "Open {{type}}",
+      "packageNotice": "Het extensiepakket {{package}} beheert deze afspeellijst en wijzigt die alleen met eigen updates. Gegevensvernieuwingen houden deze goedkeuring geldig; een nieuwe revisie komt hier terug voor beoordeling."
+    },
+    "nextStep": {
+      "open": "Open Inhoud beoordeling om het goed te keuren",
+      "askReviewer": "Vraag iemand die inhoud beoordeelt om het goed te keuren onder Inhoud beoordeling."
     },
     "actions": {
       "approve": "Goedkeuren",

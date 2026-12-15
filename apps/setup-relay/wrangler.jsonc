@@ -3,7 +3,10 @@
   "name": "tilecast-setup-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
-  "workers_dev": true,
+  // Early-rollout deployment; see docs/phone-setup.md for rate limits and qualification.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "setup.tilecast.org", "custom_domain": true }],
   // The phone setup page, assembled by scripts/build.mjs. Asset requests
   // never reach the Worker.
   "assets": {
@@ -11,9 +14,15 @@
     "not_found_handling": "none",
   },
   "durable_objects": {
-    "bindings": [{ "name": "RENDEZVOUS", "class_name": "Rendezvous" }],
+    "bindings": [
+      { "name": "RENDEZVOUS", "class_name": "Rendezvous" },
+      { "name": "SETUP_CODES", "class_name": "SetupCode" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rendezvous"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Rendezvous"] },
+    { "tag": "v2", "new_sqlite_classes": ["SetupCode"] },
+  ],
   // Keyed by client address. A school can set up many screens at once behind
   // one address, so the Player limit leaves room for that.
   "ratelimits": [
@@ -26,6 +35,11 @@
       "name": "DELIVER_LIMITER",
       "namespace_id": "1002",
       "simple": { "limit": 20, "period": 60 },
+    },
+    {
+      "name": "CODE_LOOKUP_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 10, "period": 60 },
     },
   ],
   // No observability block: invocation logs would record request headers,

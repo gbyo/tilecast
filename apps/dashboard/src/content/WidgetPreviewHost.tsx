@@ -31,6 +31,7 @@ import {
   type SandboxedWidgetRequest,
 } from "@tilecast/widget-sdk/sandboxed-executor";
 import type { DeclaredWidgetInputs } from "@tilecast/widget-sdk/sandbox-bridge";
+import { previewMediaBlob } from "./previewMedia";
 import { studioWidgetDiscovery } from "./studioWidgets";
 
 export interface PreviewFrame {
@@ -68,6 +69,7 @@ function mountPreview(
       embedding: "hosted",
       frameUrl: args.sandbox!.frameUrl,
       declared: args.sandbox!.declared,
+      mediaBlob: previewMediaBlob,
     };
     return new SandboxedWidgetExecutor().mount(container, request);
   }
@@ -188,6 +190,7 @@ export function WidgetPreviewHost({
         embedding: "hosted",
         frameUrl: sandbox.frameUrl,
         declared: sandbox.declared,
+        mediaBlob: previewMediaBlob,
       };
       execution.update(request);
     } else {
@@ -213,7 +216,9 @@ export function WidgetPreviewHost({
       );
     };
 
-    fitToWidth(viewport.getBoundingClientRect().width);
+    // The layout width, before transforms: the zoomed Layout canvas already
+    // scales this preview, so its on-screen width would apply the zoom twice.
+    fitToWidth(viewport.clientWidth);
     if (typeof ResizeObserver === "undefined") return;
 
     const observer = new ResizeObserver((entries) => {

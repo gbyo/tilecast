@@ -70,6 +70,7 @@ export function WidgetMediaField({
       />
       <ContentPicker
         open={picking}
+        selectionOnly
         mode="single"
         csrf={csrf}
         allowedTypes={allowedTypes}

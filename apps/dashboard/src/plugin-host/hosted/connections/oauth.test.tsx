@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n, renderPluginRoute } from "../../testing";
-import { connectionReviewLines } from "../../../plugins/detail/connectionReview";
+import { connectionReviewLines } from "@tilecast/catalog/plugins";
 import type { PluginConnection, PluginConnectionOAuth } from "./api";
 import { HostedConnectionEditor } from "./HostedConnectionEditor";
 import {

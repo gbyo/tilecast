@@ -62,6 +62,8 @@ export type WidgetEditorSessionOptions = {
   authoring: Exclude<WidgetAuthoring, { kind: "unsupported" }>;
   /** The saved Widget; absent while creating a new one. */
   asset?: Asset;
+  /** What a new Widget starts with instead of its defaults. */
+  startingConfiguration?: WidgetConfiguration;
   csrf: string;
   readOnly: boolean;
   /** A validated in-app path the editor returns to. */
@@ -74,6 +76,7 @@ export function useWidgetEditorSession({
   definition,
   authoring,
   asset,
+  startingConfiguration,
   csrf,
   readOnly,
   returnTo,
@@ -84,9 +87,12 @@ export function useWidgetEditorSession({
   const location = useLocation();
   const queryClient = useQueryClient();
   const newName = t("widgets.editor.newName", { name: definition.name });
-  const [start] = useState(() =>
-    initialDraft(definition, authoring, asset, newName),
-  );
+  const [start] = useState(() => {
+    const draft = initialDraft(definition, authoring, asset, newName);
+    return asset || !startingConfiguration
+      ? draft
+      : { ...draft, configuration: startingConfiguration };
+  });
   // A create that changed the draft while in flight hands its newer draft to
   // the created Widget's route, so those edits survive the navigation.
   const carried = (location.state as { carriedDraft?: WidgetDraft } | null)

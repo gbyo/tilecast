@@ -11,9 +11,10 @@ import (
 )
 
 type mosaicPreferencesRequest struct {
-	Revision   int64             `json:"revision"`
-	Decision   mosaic.Decision   `json:"decision"`
-	Categories mosaic.Categories `json:"categories"`
+	Revision              int64             `json:"revision"`
+	Decision              mosaic.Decision   `json:"decision"`
+	Categories            mosaic.Categories `json:"categories"`
+	ReviewedPolicyVersion *int              `json:"reviewedPolicyVersion,omitempty"`
 }
 
 func (s *server) getMosaic(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +75,7 @@ func (s *server) putMosaicPreferences(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "mosaic_decision_invalid", "Decision must be share or decline.")
 		return
 	}
-	status, err := s.mosaic.SetPreferences(r.Context(), mosaicActor(r), body.Revision, body.Decision, body.Categories)
+	status, err := s.mosaic.SetPreferences(r.Context(), mosaicActor(r), body.Revision, body.Decision, body.Categories, body.ReviewedPolicyVersion)
 	if err != nil {
 		s.mosaicError(w, r, err)
 		return
@@ -124,6 +125,8 @@ func (s *server) mosaicError(w http.ResponseWriter, r *http.Request, err error) 
 	switch {
 	case errors.Is(err, mosaic.ErrConflict):
 		writeError(w, http.StatusConflict, "mosaic_preferences_changed", "Another administrator changed Mosaic preferences. Review the current choice.")
+	case errors.Is(err, mosaic.ErrPolicyReviewRequired):
+		writeError(w, http.StatusConflict, "mosaic_policy_review_required", "Review and accept the current Mosaic policy before sharing.")
 	case errors.Is(err, mosaic.ErrInvalidPreferences):
 		writeError(w, http.StatusUnprocessableEntity, "mosaic_dependent_category", "Reliability and feature usage need installation statistics.")
 	case errors.Is(err, mosaic.ErrDisabledByPolicy):

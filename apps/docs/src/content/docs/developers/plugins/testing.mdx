@@ -63,7 +63,7 @@ Use PostgreSQL tests for locking, uniqueness, foreign keys, migration compatibil
 
 Keep Studio tests under `plugins/<name>/studio/`. Shared plugin-host tests cover discovery, route collisions, and secondary-navigation rules.
 
-Keep runtime tests under `runtime/`. Use `@tilecast/plugin-sdk/runtime/testing` for the manual clock and deterministic context.
+Keep runtime tests under `runtime/`. Use `createTestPlayer` from `@tilecast/plugin-sdk/player/testing` for the manual clock and deterministic services.
 
 ## Regenerate before you commit
 

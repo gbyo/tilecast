@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -28,6 +30,9 @@ type InUseError struct {
 	PackageID string
 	Name      string
 	Action    string
+	// Reason says what the operation would change, when the resources alone
+	// do not.
+	Reason    string
 	Resources []InUseResource
 }
 
@@ -40,6 +45,9 @@ func (e *InUseError) Error() string {
 		return e.Name + " cannot be " + action + " while it is in use."
 	}
 	first := e.Resources[0]
+	if e.Reason != "" {
+		return fmt.Sprintf("%s cannot be %s while %d %s remain. %s", e.Name, action, first.Count, first.Label, e.Reason)
+	}
 	return fmt.Sprintf("%s cannot be %s while %d %s remain.", e.Name, action, first.Count, first.Label)
 }
 
@@ -52,7 +60,94 @@ func removalBlockers(ctx context.Context, tx pgx.Tx, packageID string) ([]InUseR
 	if err != nil {
 		return nil, err
 	}
-	return countUsage(ctx, tx, packageID, widgets, sources)
+	managed, err := managedPresentationOf(ctx, tx, packageID)
+	if err != nil {
+		return nil, err
+	}
+	resources, err := countUsageExcept(ctx, tx, packageID, widgets, sources, managed)
+	if err != nil || managed == nil {
+		return resources, err
+	}
+	// Lock the playlist as playlists.Delete does, so the count and the
+	// delete below see one state. An assignment row takes a key-share lock
+	// on the playlist, so one that is still committing finishes before this
+	// count, and the use check of a later one waits for this transaction.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM playlists WHERE id=$1 FOR UPDATE`, managed.playlist); err != nil {
+		return nil, err
+	}
+	// Composition stores the package's existing Widget in a library playlist.
+	// Lock the backing asset before counting such references.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM assets WHERE id=$1 FOR UPDATE`, managed.widget); err != nil {
+		return nil, err
+	}
+	uses, err := playlists.UsesInTx(ctx, tx, managed.playlist)
+	if err != nil {
+		return nil, err
+	}
+	var widgetUses int
+	if err := tx.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM playlists p WHERE p.id<>$2 AND p.deleted_at IS NULL AND
+		  (EXISTS(SELECT 1 FROM playlist_items i WHERE i.playlist_id=p.id AND i.asset_id=$1)
+		   OR EXISTS(SELECT 1 FROM playlist_draft_items i WHERE i.playlist_id=p.id AND i.asset_id=$1)))+
+		(SELECT count(*) FROM layouts l WHERE l.deleted_at IS NULL AND
+		  (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)
+		   OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_type IN ('widget','asset') AND d.dependency_id=$1)))+
+		(SELECT count(*) FROM presentation_overrides o WHERE o.content_type='asset' AND o.content_id=$1
+		  AND o.stopped_at IS NULL AND (o.expires_at IS NULL OR o.expires_at>now()) AND `+playlists.LiveOverrideTargetSQL("o")+`)`, managed.widget, managed.playlist).Scan(&widgetUses); err != nil {
+		return nil, err
+	}
+	uses += widgetUses
+	if uses > 0 {
+		resources = append(resources, InUseResource{Kind: "managed_playlist", Count: uses,
+			Label: pluralize(uses, "use of its playlist", "uses of its playlist"), Resolution: "delete"})
+	}
+	return resources, nil
+}
+
+// packageManaged is the managed presentation a package created through
+// managed-presentations.manage@1.
+type packageManaged struct {
+	dataSource, widget, playlist uuid.UUID
+}
+
+func managedPresentationOf(ctx context.Context, tx pgx.Tx, packageID string) (*packageManaged, error) {
+	var managed packageManaged
+	err := tx.QueryRow(ctx, `SELECT data_source_id,widget_id,playlist_id FROM external_package_managed_presentations
+		WHERE organization_id=(SELECT id FROM organization_settings WHERE singleton) AND package_id=$1 FOR UPDATE`, packageID).
+		Scan(&managed.dataSource, &managed.widget, &managed.playlist)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &managed, nil
+}
+
+// deleteManagedPresentation removes the package's managed presentation with
+// the package. Its rows are package-owned and hidden from Studio, so no
+// operator could delete them, and a Data Source that names a removed
+// package's definition cannot be read. The caller has checked that no
+// screen, schedule, Layout, takeover, or override uses the playlist.
+func deleteManagedPresentation(ctx context.Context, tx pgx.Tx, packageID string, managed *packageManaged) error {
+	if managed == nil {
+		return nil
+	}
+	for _, statement := range []struct {
+		sql string
+		id  uuid.UUID
+	}{
+		{`UPDATE playlists SET deleted_at=now(),updated_at=now() WHERE id=$1 AND system_managed AND deleted_at IS NULL`, managed.playlist},
+		{`UPDATE assets SET deleted_at=now(),updated_at=now() WHERE id=$1 AND system_managed AND deleted_at IS NULL`, managed.widget},
+		{`UPDATE data_sources SET deleted_at=now(),updated_at=now() WHERE id=$1 AND system_managed AND deleted_at IS NULL`, managed.dataSource},
+	} {
+		if _, err := tx.Exec(ctx, statement.sql, statement.id); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM external_package_managed_presentations
+		WHERE organization_id=(SELECT id FROM organization_settings WHERE singleton) AND package_id=$1`, packageID)
+	return err
 }
 
 // droppedInUse counts persisted content using contributions the next
@@ -116,9 +211,12 @@ func storedDefinitionDigests(ctx context.Context, tx pgx.Tx, packageID string) (
 	return digests, rows.Err()
 }
 
+// currentContributionIDs lists the packaged Widget and Data Source
+// definitions of a package. A feed is not one: its Data Source is host-owned,
+// exists without any content, and goes with the package.
 func currentContributionIDs(ctx context.Context, tx pgx.Tx, packageID string) (widgets, sources []string, err error) {
 	rows, err := tx.Query(ctx, `SELECT kind,contribution_id FROM installed_package_contributions
-		WHERE package_id=$1 ORDER BY kind,contribution_id`, packageID)
+		WHERE package_id=$1 AND contribution_path NOT LIKE 'feed:%' ORDER BY kind,contribution_id`, packageID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -139,12 +237,22 @@ func currentContributionIDs(ctx context.Context, tx pgx.Tx, packageID string) (w
 }
 
 func countUsage(ctx context.Context, tx pgx.Tx, packageID string, widgets, sources []string) ([]InUseResource, error) {
+	return countUsageExcept(ctx, tx, packageID, widgets, sources, nil)
+}
+
+// countUsageExcept counts like countUsage but leaves out the package's own
+// managed presentation, which removal deletes with the package.
+func countUsageExcept(ctx context.Context, tx pgx.Tx, packageID string, widgets, sources []string, managed *packageManaged) ([]InUseResource, error) {
 	resources := []InUseResource{}
+	ownWidget, ownSource := uuid.Nil, uuid.Nil
+	if managed != nil {
+		ownWidget, ownSource = managed.widget, managed.dataSource
+	}
 	if len(widgets) > 0 {
 		var count int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM widgets widget
 			JOIN assets asset ON asset.id=widget.asset_id AND asset.deleted_at IS NULL
-			WHERE widget.provider=ANY($1)`, widgets).Scan(&count); err != nil {
+			WHERE widget.provider=ANY($1) AND widget.asset_id<>$2`, widgets, ownWidget).Scan(&count); err != nil {
 			return nil, fmt.Errorf("package %s: contributed Widget usage: %w", packageID, err)
 		}
 		if count > 0 {
@@ -153,7 +261,11 @@ func countUsage(ctx context.Context, tx pgx.Tx, packageID string, widgets, sourc
 	}
 	if len(sources) > 0 {
 		var count int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM data_sources WHERE provider=ANY($1) AND deleted_at IS NULL`, sources).Scan(&count); err != nil {
+		// A feed dataset is not contributed content, even when its provider
+		// has the name of a dropped contribution: an adopted legacy Data
+		// Source keeps its provider name when a feed of the same ID takes it.
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM data_sources source WHERE source.provider=ANY($1) AND source.deleted_at IS NULL AND source.id<>$2
+			AND NOT EXISTS(SELECT 1 FROM plugin_feed_datasets dataset WHERE dataset.id=source.id AND dataset.plugin_id=$3)`, sources, ownSource, packageID).Scan(&count); err != nil {
 			return nil, fmt.Errorf("package %s: contributed Data Source usage: %w", packageID, err)
 		}
 		if count > 0 {

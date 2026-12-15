@@ -164,7 +164,7 @@ export function activeSchedule(
 }
 
 /**
- * Identity comparison for the truthful "Next" row: the same content selected
+ * Identity comparison for the "Next" row: the same content selected
  * through the same source is not a change, even across an evaluation boundary.
  */
 export function sameSelection(

@@ -11,7 +11,9 @@ import {
   useEditorHeaderRename,
   useEditorHeaderTitle,
 } from "@/components/studio/EditorHeaderSlots";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useWidgetUse } from "@/content/widget-use/useWidgetUse";
 import { DeleteWidgetDialog } from "./header/DeleteWidgetDialog";
 import { useWidgetHeaderActions } from "./header/useWidgetHeaderActions";
 import { useNarrowHeader } from "./header/useNarrowHeader";
@@ -59,6 +61,10 @@ export function WidgetEditorHeader({
     usage > 0
       ? t("widgets.editor.usage.button", { count: usage })
       : t("widgets.editor.usage.unused");
+  const widgetUse = useWidgetUse();
+  const { assign } = widgetUse;
+  // A screen shows the saved Widget, so unsaved edits come first.
+  const usable = asset && !session.changed;
   const actions = useWidgetHeaderActions({
     session,
     csrf,
@@ -66,6 +72,7 @@ export function WidgetEditorHeader({
     compact,
     usageLabel,
     diagnostics,
+    use: asset ? widgetUse.actionsFor(asset, session.changed) : [],
     open: {
       details: () => setDetailsOpen(true),
       usage: () => setUsageOpen(true),
@@ -86,6 +93,16 @@ export function WidgetEditorHeader({
                 onOpen={() => setUsageOpen(true)}
               />
             )}
+            {usable && assign && !compact && !session.returnTo && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => assign(asset)}
+              >
+                {t("widgets.use.assign")}
+              </Button>
+            )}
             {!compact && <Separator orientation="vertical" className="h-4" />}
             <WidgetHeaderStatus session={session} compact={compact} />
             <ActionMenuButton
@@ -97,6 +114,7 @@ export function WidgetEditorHeader({
           </div>
         }
       />
+      {widgetUse.dialog}
       {asset && (
         <WidgetUsagePanel
           asset={asset}

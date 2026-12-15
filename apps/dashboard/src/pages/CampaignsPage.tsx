@@ -10,12 +10,10 @@ import type { TFunction } from "i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
-  Archive,
   CalendarRange,
   ChevronDown,
   ChevronUp,
   Plus,
-  MoreHorizontal,
   RotateCcw,
   Save,
   Send,
@@ -31,18 +29,10 @@ import type {
 } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { PageHeader } from "../components/PageHeader";
+import { ActionMenuButton } from "../components/studio/ActionMenu";
 import { DateInput, DateTimeInput } from "../components/date-picker";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
@@ -85,12 +75,6 @@ import {
   ComboboxList,
   ComboboxItem,
 } from "../components/ui/combobox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu";
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -404,7 +388,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   const [destinationType, setDestinationType] =
     useState<CampaignDestination["type"]>("screen");
   const [destination, setDestination] = useState("");
-  const [confirmingArchive, setConfirmingArchive] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [expandedBlockId, setExpandedBlockId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -703,29 +687,34 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               </Button>
             )}
             {canEdit && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={t("common:actions.toggleOptions")}
-                    />
-                  }
-                >
-                  <MoreHorizontal aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={dirty || authoringBusy || save.isPending}
-                    onClick={() => setConfirmingArchive(true)}
-                  >
-                    <Archive aria-hidden="true" />
-                    {t("campaigns.editor.archiveButton")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ActionMenuButton
+                label={t("common:actions.toggleOptions")}
+                actions={[
+                  {
+                    actions: [
+                      {
+                        id: "archive",
+                        label: t("campaigns.editor.archiveButton"),
+                        icon: "archive",
+                        role: "destructive",
+                        disabled: dirty || authoringBusy || save.isPending,
+                        onSelect: () => {
+                          void confirm({
+                            title: t("campaigns.editor.archiveTitle", {
+                              name: campaign.name,
+                            }),
+                            body: t("campaigns.editor.archiveBody"),
+                            action: t("campaigns.editor.archiveConfirm"),
+                            destructive: true,
+                          }).then((confirmed) => {
+                            if (confirmed) archive.mutate();
+                          });
+                        },
+                      },
+                    ],
+                  },
+                ]}
+              />
             )}
           </>
         }
@@ -751,35 +740,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
           </AlertDescription>
         </Alert>
       )}
-      <AlertDialog
-        open={confirmingArchive}
-        onOpenChange={(open) => {
-          if (!open) setConfirmingArchive(false);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("campaigns.editor.archiveTitle", { name: campaign.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("campaigns.editor.archiveBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={archive.isPending}
-              onClick={() => {
-                setConfirmingArchive(false);
-                archive.mutate();
-              }}
-            >
-              {t("campaigns.editor.archiveConfirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
       {(save.error ||
         publish.error ||
         restore.error ||

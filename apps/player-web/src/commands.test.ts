@@ -65,7 +65,7 @@ function controls(): CommandControls & { calls: string[] } {
     syncNow: async () => void calls.push("sync"),
     reloadPlayback: async () => (calls.push("reload"), true),
     retryItem: () => (calls.push("retry"), true),
-    skipItem: () => (calls.push("skip"), true),
+    skipItem: () => (calls.push("skip"), "skipped"),
     identify: (seconds) => (calls.push(`identify:${seconds}`), true),
   };
 }
@@ -210,6 +210,51 @@ describe("Browser Player commands", () => {
     ]);
   });
 
+  it("does not invoke a provider again after a reload while it ran", async () => {
+    const database = await openDatabase(new IDBFactory());
+    let invocations = 0;
+    let started!: () => void;
+    const running = new Promise<void>((resolve) => (started = resolve));
+    const registry = new CapabilityProviderRegistry();
+    registry.add({
+      id: "fake-display",
+      describe: () => ({
+        "display.power": { version: 1, provider: "fake" },
+      }),
+      // The page goes away while the provider works: the first call never
+      // answers. A second call would answer at once.
+      invoke: async () => {
+        invocations++;
+        if (invocations > 1) return { success: true, code: "fake_powered_off" };
+        started();
+        return new Promise(() => {});
+      },
+    });
+    const pending = () => [command("display_power_off", "k1")];
+    void new CommandRunner(
+      server(pending).api,
+      new CommandStore(database, "slot"),
+      browserCommandHandlers(controls()),
+      registry,
+    ).poll();
+    await running;
+    // A new page load, with the same database. The server still lists the
+    // acknowledged command.
+    const second = server(pending);
+    await new CommandRunner(
+      second.api,
+      new CommandStore(database, "slot"),
+      browserCommandHandlers(controls()),
+      registry,
+    ).poll();
+    expect(invocations).toBe(1);
+    expect(second.log).toEqual(["/api/v1/player/commands/command-k1/result"]);
+    expect(second.results[0]).toMatchObject({
+      success: false,
+      code: "interrupted",
+    });
+  });
+
   it("bounds identify to the range the Runtime accepts", async () => {
     const h = await setup(() => [
       command("identify_screen", "k1", { payload: { durationSeconds: 900 } }),
@@ -225,7 +270,7 @@ describe("Browser Player commands", () => {
   });
 
   it("reports a command that cannot run now as a failure", async () => {
-    const handlers = { ...controls(), skipItem: () => false };
+    const handlers = { ...controls(), skipItem: () => "not_ready" as const };
     const h = await setup(
       () => [command("skip_current_item", "k1")],
       {},

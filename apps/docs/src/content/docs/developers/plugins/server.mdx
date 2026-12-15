@@ -1,6 +1,6 @@
 ---
 title: Add server behavior
-description: Use Plugin API v1 Host services for routes, workers, status, removal checks, and core Tilecast resources.
+description: Use the plugin Host services for routes, workers, status, removal checks, and core Tilecast resources.
 ---
 
 Server code lives in the plugin directory and imports the Go Plugin SDK. It must not import `apps/server/internal`.
@@ -32,6 +32,7 @@ Choose the access level that matches the endpoint:
 - `AccessViewer` is for enrolled read-only `GET` and `HEAD` requests.
 - `AccessManager` requires Owner or Administrator and CSRF on mutations.
 - `AccessSession` requires an enrolled session and leaves resource-specific authorization to the plugin.
+- `AccessCapability("name")` requires a plugin capability that the manifest declares in `access.capabilities`, or a core capability such as `AccessCapability("screen.read")`. Owner and Administrator hold every plugin capability; custom roles hold the ones an operator grants. See the [access control contract](https://github.com/gbyo/tilecast/blob/main/docs/access-control.md#plugin-capabilities).
 
 Use `plugin.PrincipalFrom` for the signed-in user and `plugin.DecodeJSON` for strict JSON requests.
 
@@ -53,7 +54,7 @@ A `WorkerProvider` returns named workers. Automatic work should check the plugin
 
 The second gate pauses background changes during backup and restore. An explicit operator action does not use that gate.
 
-Emergency Alerts is the current example of a networked background worker.
+Forms uses a worker. A plugin on Plugin Manifest API 3 can use a durable timer instead: Emergency Alerts polls the National Weather Service from one.
 
 ## Seed Demo Mode
 
@@ -190,3 +191,23 @@ func (p *Plugin) CheckContent(ctx context.Context, item plugin.ContentItem) ([]p
 ```
 
 Tilecast passes one changed playlist, Layout, Widget, or media item at a time, as a read-only model. Return named conditions with a severity and a short reason; Tilecast opens, deduplicates, and recovers the incidents. An error keeps the item's earlier conditions and tries again later. Checks run on their own schedule, about once a minute, and never delay a notification. An open incident keeps its highest severity until the condition recovers. A `plugin.Notification` carries the time of the event, not the time it was queued. See [Plugin provider slots](https://github.com/gbyo/tilecast/blob/main/docs/plugin-providers.md).
+
+## Read content and Activity (Plugin Manifest API 3)
+
+A plugin that needs to know what exists or what played declares a read service in `services`, and only the ones it needs:
+
+- `content.read@2` reads playlists, Layouts, Widgets, media, Data Sources, schedules, and screen groups.
+- `activity.read@1` reads proof of play, playback compliance, and what each screen is showing now.
+
+Both work in a route, a worker or timer, and a host callback. When a person calls your route from Studio, the read uses that person's access, exactly like Studio. When your plugin runs by itself, the read covers the whole installation, because the person who installed the plugin approved that service on its review. It is not administrator access: it reads only that one service, and it never borrows the access of whoever configured the plugin.
+
+```go
+var page struct {
+	Items      []json.RawMessage `json:"items"`
+	NextCursor string            `json:"nextCursor"`
+}
+err := p.services.ContentReadV2PlaylistsList(ctx, map[string]any{"limit": 50}, &page)
+// Pass page.NextCursor back as "cursor" for the next page, with the same filters.
+```
+
+Lists return at most 250 items and use an opaque cursor. Answers never include file paths, secrets, Data Source payloads, or Activity diagnostics. For the exact models and rules, see the [plugin read services reference](https://github.com/gbyo/tilecast/blob/main/docs/plugin-read-services.md).

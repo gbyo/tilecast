@@ -1,0 +1,185 @@
+{
+  "name": "Gallery",
+  "description": "A neighborhood café menu.",
+  "frame": {
+    "width": 640,
+    "height": 360
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "titleField": "item",
+    "descriptionField": "notes",
+    "priceField": "price",
+    "categoryField": "section",
+    "heading": "Corner Street Café",
+    "maximumItems": 12,
+    "emptyText": "",
+    "density": "compact",
+    "showDividers": true,
+    "backgroundColor": "#2B1B12",
+    "foregroundColor": "#F8E9D3"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "item",
+              "label": "Item",
+              "type": "text"
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "type": "text"
+            },
+            {
+              "key": "price",
+              "label": "Price",
+              "type": "currency",
+              "currency": "USD"
+            },
+            {
+              "key": "section",
+              "label": "Section",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "item": {
+                  "kind": "text",
+                  "text": "Cortado"
+                },
+                "notes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "price": {
+                  "kind": "currency",
+                  "number": 4.25
+                },
+                "section": {
+                  "kind": "text",
+                  "text": "Coffee"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "item": {
+                  "kind": "text",
+                  "text": "Flat white"
+                },
+                "notes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "price": {
+                  "kind": "currency",
+                  "number": 4.75
+                },
+                "section": {
+                  "kind": "text",
+                  "text": "Coffee"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "item": {
+                  "kind": "text",
+                  "text": "Maple latte"
+                },
+                "notes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "price": {
+                  "kind": "currency",
+                  "number": 5.5
+                },
+                "section": {
+                  "kind": "text",
+                  "text": "Coffee"
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "item": {
+                  "kind": "text",
+                  "text": "Almond croissant"
+                },
+                "notes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "price": {
+                  "kind": "currency",
+                  "number": 4.5
+                },
+                "section": {
+                  "kind": "text",
+                  "text": "Bakery"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "item": {
+                  "kind": "text",
+                  "text": "Cardamom bun"
+                },
+                "notes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "price": {
+                  "kind": "currency",
+                  "number": 4.25
+                },
+                "section": {
+                  "kind": "text",
+                  "text": "Bakery"
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "item": {
+                  "kind": "text",
+                  "text": "Olive focaccia"
+                },
+                "notes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "price": {
+                  "kind": "currency",
+                  "number": 6
+                },
+                "section": {
+                  "kind": "text",
+                  "text": "Bakery"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

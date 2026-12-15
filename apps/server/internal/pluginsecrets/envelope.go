@@ -48,13 +48,18 @@ const (
 	OwnerConnection = "connection"
 )
 
+// maxOwnerIDLength is the longest plugin or package ID a secret names. It
+// matches the owner ID checks of the plugin tables: an installed package ID
+// can be 128 characters, a bundled plugin ID at most 80.
+const maxOwnerIDLength = 128
+
 func (ref SecretRef) validate() error {
 	switch ref.OwnerType {
 	case OwnerOrganization, OwnerInstance, OwnerScreen, OwnerConnection:
 	default:
 		return fmt.Errorf("unknown secret owner type %q", ref.OwnerType)
 	}
-	if ref.PluginID == "" || ref.Key == "" || ref.OwnerID == uuid.Nil || len(ref.PluginID) > 80 || len(ref.Key) > 80 {
+	if ref.PluginID == "" || ref.Key == "" || ref.OwnerID == uuid.Nil || len(ref.PluginID) > maxOwnerIDLength || len(ref.Key) > 80 {
 		return errors.New("a secret needs a plugin, an owner, and a key")
 	}
 	return nil

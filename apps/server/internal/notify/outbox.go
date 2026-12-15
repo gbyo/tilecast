@@ -9,10 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// StaleTransitionWindow bounds how far back the outbox will look. A server
-// that was down for a week comes back to a table full of transitions nobody
-// can act on any more; sending them would bury whatever is wrong right now.
-// They are marked notified and left in Activity, where history belongs.
+// StaleTransitionWindow bounds the age of incident transitions eligible for
+// notification. Older transitions are marked notified and retained in Activity.
 //
 // It is measured against when Tilecast noticed the condition, not against when
 // the condition began. Several sweeps deliberately backdate opened_at so that
@@ -124,6 +122,11 @@ func categoryForIncidentType(incidentType string) string {
 	}
 }
 
+// incidentsStudioPath is the Studio page for incidents. Studio has one
+// Activity route and picks the tab from the query; it has no per-incident
+// page in the browser, so the link opens the Incidents tab.
+const incidentsStudioPath = "/activity?tab=incidents"
+
 func (t incidentTransition) event() Event {
 	where := t.screenName
 	if where != "" && t.locationName != "" {
@@ -151,7 +154,7 @@ func (t incidentTransition) event() Event {
 		"incidentId":   t.incidentID.String(),
 		"incidentType": t.incidentTyp,
 		"transition":   t.kind,
-		"studioPath":   "/activity/incidents",
+		"studioPath":   incidentsStudioPath,
 	}
 	if t.screenID != nil {
 		payload["screenId"] = t.screenID.String()
@@ -170,6 +173,6 @@ func (t incidentTransition) event() Event {
 		Body:          body,
 		OccurredAt:    t.at,
 		Payload:       payload,
-		URL:           "/activity/incidents",
+		URL:           incidentsStudioPath,
 	}
 }

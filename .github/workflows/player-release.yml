@@ -55,6 +55,7 @@ concurrency:
 
 jobs:
   release:
+    environment: player-release-signing
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

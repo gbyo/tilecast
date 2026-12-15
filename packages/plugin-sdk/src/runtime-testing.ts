@@ -1,8 +1,10 @@
 /**
- * A runtime plugin context for tests. Time moves only when a test advances
- * it, timers fire in deadline order, and invalidations are counted rather
- * than acted on, so a plugin's own tests can drive mount, update, and render
- * without the Player runtime host.
+ * A surface-only runtime context for tests. Time moves only when a test
+ * advances it, timers fire in deadline order, and invalidations are counted
+ * rather than acted on.
+ *
+ * Plugin API v1 is retired. A plugin tests its Player contribution with
+ * `createTestPlayer` from `@tilecast/plugin-sdk/player/testing`.
  */
 import type {
   RuntimePluginContext,

@@ -15,6 +15,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import * as activity from "../api/domains/activity";
+import * as playbackPlan from "../api/domains/playbackPlan";
 import type { ContentHealthReport } from "../api/types";
 import {
   deployment,
@@ -40,9 +41,15 @@ vi.mock("../components/FleetUptimePanel", () => ({
   FleetUptimePanel: () => <div data-testid="uptime" />,
 }));
 
+vi.mock("../api/domains/playbackPlan", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/domains/playbackPlan")>()),
+  getScreenPlaybackPlan: vi.fn(),
+}));
+
 vi.mock("../api/domains/activity", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/domains/activity")>()),
   getActivityOverview: vi.fn(),
+  getScreenTimeline: vi.fn(),
   getPlaybackCompliance: vi.fn(),
   listIncidents: vi.fn(),
 }));
@@ -129,7 +136,40 @@ function mockAll({
     overview() as never,
   );
   vi.mocked(activity.getPlaybackCompliance).mockResolvedValue(compliance(98.5));
+  vi.spyOn(api, "settings").mockResolvedValue({
+    revision: 1,
+    schemaVersion: 1,
+    definitions: [],
+    updatedAt: "2026-09-29T12:00:00Z",
+    values: setupValues,
+  });
+  vi.spyOn(api, "updateSettings").mockImplementation((revision, values) =>
+    Promise.resolve({
+      revision: revision + 1,
+      schemaVersion: 1,
+      definitions: [],
+      updatedAt: "2026-09-29T12:00:00Z",
+      values: { ...setupValues, ...values },
+    }),
+  );
+  vi.mocked(playbackPlan.getScreenPlaybackPlan).mockResolvedValue(
+    plan as never,
+  );
+  vi.spyOn(api, "playlistAssignment").mockResolvedValue(
+    assignmentData as never,
+  );
 }
+
+const SETUP_SCREEN = "11111111-1111-4111-8111-111111111111";
+const SETUP_PLAYLIST = "33333333-3333-4333-8333-333333333333";
+let setupValues: Record<string, unknown> = {};
+let plan: unknown = { current: undefined, evaluatedAt: "2026-09-29T12:00:00Z" };
+let assignmentData: unknown = {
+  screenId: SETUP_SCREEN,
+  manifestVersion: 1,
+  groups: [],
+  relevantSchedules: [],
+};
 
 function renderPage() {
   const client = new QueryClient({
@@ -162,6 +202,14 @@ function fleetScreens(online: number, total: number) {
 beforeEach(() => {
   localStorage.clear();
   role = "owner";
+  setupValues = {};
+  plan = { current: undefined, evaluatedAt: "2026-09-29T12:00:00Z" };
+  assignmentData = {
+    screenId: SETUP_SCREEN,
+    manifestVersion: 1,
+    groups: [],
+    relevantSchedules: [],
+  };
 });
 
 afterEach(() => {
@@ -829,29 +877,28 @@ describe("Overview content health", () => {
 });
 
 describe("Overview installation states", () => {
-  it("invites an owner to pair the first screen", async () => {
+  it("invites an owner into guided setup at the screen stage", async () => {
     mockAll({ screens: [] });
     renderPage();
     expect(
-      await screen.findByRole("link", { name: "Add screen" }),
-    ).toHaveAttribute("href", "/screens/add");
+      await screen.findByText("1 of 4 steps complete"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute(
+      "href",
+      "/welcome?step=screen",
+    );
     expect(
       screen.queryByRole("region", { name: "On air now" }),
     ).not.toBeInTheDocument();
   });
 
-  it("tracks actual progress and persists a dismissal without hiding Add screen", async () => {
+  it("persists a dismissal without hiding Add screen", async () => {
     mockAll({ screens: [] });
     vi.mocked(activity.getActivityOverview).mockResolvedValue(
       overview({}, null) as never,
     );
     renderPage();
-    expect(
-      await screen.findByText("1 of 4 steps complete"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open media library" }),
-    ).toHaveAttribute("href", "/assets");
+    await screen.findByText("1 of 4 steps complete");
     fireEvent.click(screen.getByRole("button", { name: "Hide setup guide" }));
     expect(
       await screen.findByText("No screens paired yet"),
@@ -863,43 +910,199 @@ describe("Overview installation states", () => {
       "href",
       "/screens/add",
     );
+    expect(localStorage.getItem("tilecast.first-run.v1.u1")).toBe("dismissed");
   });
 
-  it("resumes a started guide after pairing without mistaking connection for playback", async () => {
+  it("resumes a started guide without mistaking connection for playback", async () => {
     localStorage.setItem("tilecast.first-run.v1.u1", "started");
-    mockAll({ screens: [screenFixture()] });
-    vi.mocked(activity.getActivityOverview).mockResolvedValue(
-      overview({}, null) as never,
-    );
-    vi.spyOn(api, "assets").mockResolvedValue({
-      items: [],
-      total: 1,
-      page: 1,
-      pageSize: 1,
+    mockAll({ screens: [screenFixture({ id: SETUP_SCREEN })] });
+    vi.mocked(activity.getScreenTimeline).mockResolvedValue({
+      status: { health: "unmeasured", healthReason: "playback_not_expected" },
+      entries: [],
+      range: { from: "2026-01-01T00:00:00Z", to: "2026-01-01T00:01:00Z" },
     });
     renderPage();
     expect(
-      await screen.findByText("3 of 4 steps complete"),
+      await screen.findByText("2 of 4 steps complete"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open screen" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute(
+      "href",
+      "/welcome?step=content",
+    );
     expect(
       screen.queryByRole("button", { name: "Done" }),
     ).not.toBeInTheDocument();
+    expect(api.updateSettings).not.toHaveBeenCalled();
   });
 
-  it("finishes only on server-confirmed playback", async () => {
+  it("asks which screen when several exist and none was chosen", async () => {
     localStorage.setItem("tilecast.first-run.v1.u1", "started");
-    mockAll({ screens: [screenFixture()] });
+    mockAll({
+      screens: [
+        screenFixture({ id: SETUP_SCREEN }),
+        screenFixture({
+          id: "22222222-2222-4222-8222-222222222222",
+          name: "Hall",
+        }),
+      ],
+    });
+    renderPage();
+    expect(
+      await screen.findByText("1 of 4 steps complete"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute(
+      "href",
+      "/welcome?step=screen",
+    );
+  });
+
+  it("keeps an approved Player pending until enrollment", async () => {
+    localStorage.setItem("tilecast.first-run.v1.u1", "started");
+    setupValues = { "onboarding.screen_id": SETUP_SCREEN };
+    // The Server lists a screen only once its Player holds a credential.
+    mockAll({ screens: [] });
+    // Before enrollment the screen has no credential and reads as revoked;
+    // the approved pairing request is what marks it as enrolling.
+    const detail = vi.spyOn(api, "screen").mockResolvedValue(
+      screenFixture({
+        id: SETUP_SCREEN,
+        status: "revoked",
+        hasActiveCredential: false,
+      }),
+    );
+    vi.spyOn(api, "pendingPairings").mockResolvedValue({
+      items: [
+        {
+          id: "pairing-1",
+          status: "approved",
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+          previouslyPaired: false,
+          existingScreenId: SETUP_SCREEN,
+          hasActiveCredential: false,
+          credentialReplacementAuthorized: false,
+        },
+      ],
+    } as never);
+    renderPage();
+    expect(
+      await screen.findByText(
+        "Approved. Waiting for the Player to finish connecting.",
+      ),
+    ).toBeInTheDocument();
+    expect(detail).toHaveBeenCalledWith(SETUP_SCREEN);
+    expect(screen.getByText("1 of 4 steps complete")).toBeInTheDocument();
+  });
+
+  it("finishes only when the Player reports the assigned presentation", async () => {
+    setupValues = { "onboarding.screen_id": SETUP_SCREEN };
+    plan = {
+      evaluatedAt: "2026-09-29T12:00:00Z",
+      current: {
+        selected: {
+          source: "assignment",
+          contentType: "playlist",
+          contentId: SETUP_PLAYLIST,
+          name: "Welcome",
+          reason: "assigned_fallback",
+        },
+        candidates: [],
+      },
+    };
+    assignmentData = {
+      screenId: SETUP_SCREEN,
+      playlistId: SETUP_PLAYLIST,
+      manifestVersion: 3,
+      playerActiveManifestVersion: 3,
+      groups: [],
+      relevantSchedules: [],
+    };
+    vi.mocked(activity.getScreenTimeline).mockResolvedValue({
+      status: {
+        health: "healthy",
+        healthReason: "playing",
+        activeManifestVersion: 3,
+        presentationSession: {
+          presentationType: "playlist",
+          presentationId: SETUP_PLAYLIST,
+          startedAt: "2026-09-29T11:59:30Z",
+        },
+      },
+      entries: [],
+      range: { from: "2026-01-01T00:00:00Z", to: "2026-01-01T00:01:00Z" },
+    });
+    localStorage.setItem("tilecast.first-run.v1.u1", "started");
+    mockAll({ screens: [screenFixture({ id: SETUP_SCREEN })] });
     renderPage();
     expect(
       await screen.findByText("4 of 4 steps complete"),
     ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.updateSettings).toHaveBeenCalledWith(
+        1,
+        {
+          "onboarding.first_playback": "reported",
+          "onboarding.screen_id": SETUP_SCREEN,
+        },
+        "",
+      ),
+    );
+    expect(screen.getByRole("link", { name: /Check startup/ })).toHaveAttribute(
+      "href",
+      "https://tilecast.org/setup/production-readiness/",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(
       screen.queryByText("Get started with Tilecast"),
     ).not.toBeInTheDocument();
+  });
+
+  it("does not finish on another presentation still playing", async () => {
+    setupValues = { "onboarding.screen_id": SETUP_SCREEN };
+    plan = {
+      evaluatedAt: "2026-09-29T12:00:00Z",
+      current: {
+        selected: {
+          source: "assignment",
+          contentType: "playlist",
+          contentId: SETUP_PLAYLIST,
+          reason: "assigned_fallback",
+        },
+        candidates: [],
+      },
+    };
+    assignmentData = {
+      screenId: SETUP_SCREEN,
+      playlistId: SETUP_PLAYLIST,
+      manifestVersion: 3,
+      playerActiveManifestVersion: 3,
+      groups: [],
+      relevantSchedules: [],
+    };
+    vi.mocked(activity.getScreenTimeline).mockResolvedValue({
+      status: {
+        health: "healthy",
+        healthReason: "playing",
+        activeManifestVersion: 3,
+        presentationSession: {
+          presentationType: "playlist",
+          presentationId: "44444444-4444-4444-8444-444444444444",
+          startedAt: "2026-09-29T11:00:00Z",
+        },
+      },
+      entries: [],
+      range: { from: "2026-01-01T00:00:00Z", to: "2026-01-01T00:01:00Z" },
+    });
+    localStorage.setItem("tilecast.first-run.v1.u1", "started");
+    mockAll({ screens: [screenFixture({ id: SETUP_SCREEN })] });
+    renderPage();
+    expect(
+      await screen.findByText(
+        "The Player reports different content. Waiting for it to switch.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3 of 4 steps complete")).toBeInTheDocument();
+    expect(api.updateSettings).not.toHaveBeenCalled();
   });
 
   it("tells an editor to ask an administrator instead", async () => {

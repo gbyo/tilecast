@@ -177,6 +177,7 @@ func TestSubscriptionsFollowThePublisher(t *testing.T) {
 		eventplugins.Missing:           plugins.ReasonPublisherUnknown,
 		eventplugins.BellPeriodStarted: plugins.ReasonPublisherUnknown,
 		plugin.CoreFeedStale:           plugins.ReasonNoOwnFeeds,
+		plugin.CoreInstanceChanged:     plugins.ReasonNoOwnInstances,
 		plugin.CoreIncidentOpened:      "",
 	} {
 		if got := subscription(status, event); got.Reason != want || (want == "") != (got.State == plugins.SubscriptionActive) {

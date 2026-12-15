@@ -1217,7 +1217,7 @@
     "verify": "验证",
     "download": "下载",
     "restore": "恢复",
-    "deleteArchive": "删除{{fileName}}",
+    "actionsFor": "{{fileName}}的操作",
     "recent": "最近的备份活动",
     "jobInProgress": "{{kind}} 进行中",
     "restoreTitle": "恢复{{fileName}}？",
@@ -1321,6 +1321,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "默认（推荐）",
+      "defaultDescription": "无需 GitHub 账户即可获取公开发行版。",
+      "authenticated": "已认证",
+      "authenticatedDescription": "通过 Tilecast Updates 连接以提高 API 限额。",
+      "advanced": "高级",
+      "advancedDescription": "使用自定义 OAuth 应用或服务器管理的令牌。",
+      "existingClient": "留空以使用之前配置的客户端。"
+    },
     "overview": {
       "selectedTitle": "确认已选更新",
       "reviewScreen": "确认屏幕更新",
@@ -1805,6 +1814,7 @@
     "overrides_other": "{{count}} 覆盖",
     "resetAll": "重置所有覆盖",
     "resetTitle": "重置每个玩家设置覆盖？",
+    "resetErrorTitle": "未能重置覆盖设置。",
     "resetDescription": "这会清除该目标的每个玩家设置覆盖。此操作无法撤消。",
     "keepOverrides": "保留覆盖",
     "resetting": "正在重置...",
@@ -2147,13 +2157,15 @@
     "categories": {
       "legend": "要共享的信息",
       "requiresInstallation": "需要启用安装统计。",
+      "reliabilityDisabledTitle": "崩溃报告已关闭",
+      "reliabilityDisabledBody": "没有崩溃报告，Tilecast 的问题可能更难修复。本地诊断仍可使用。",
       "installation": {
         "title": "安装统计",
         "description": "软件版本、屏幕数量和平台。"
       },
       "reliability": {
         "title": "可靠性与性能",
-        "description": "播放稳定性、硬件兼容性和更新结果。"
+        "description": "播放稳定性、硬件兼容性、更新结果以及按类别汇总的崩溃和故障统计数据。"
       },
       "features": {
         "title": "功能使用情况",
@@ -2165,7 +2177,7 @@
       "nothing": "未选择任何类别，因此不会发送任何内容。",
       "error": "无法生成预览。{{error}}",
       "loading": "正在生成预览…",
-      "summary": "{{size}}，发送至 {{destination}}。这是由发送报告的同一代码生成的准确报告。",
+      "summary": "{{size}}，发送至 {{destination}}。",
       "label": "Mosaic 报告预览"
     },
     "dialog": {
@@ -2200,6 +2212,7 @@
     },
     "review": {
       "title": "Mosaic 已更新",
+      "releaseAttribution": "可靠性报告可能包含按播放器版本统计的播放故障和恢复次数。原始错误和单个事件不会共享。",
       "body": "较新的报告可能包含您尚未查看的信息。在您查看之前不会发送这些信息。",
       "action": "查看更改"
     },

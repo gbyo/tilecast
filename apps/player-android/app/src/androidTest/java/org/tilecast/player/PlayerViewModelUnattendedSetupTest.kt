@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,7 @@ import org.tilecast.player.core.CoreHostStatus
 import org.tilecast.player.core.CoreIdentity
 import org.tilecast.player.core.CoreManifestResult
 import org.tilecast.player.core.CorePairingState
+import org.tilecast.player.core.CorePhoneSetup
 import org.tilecast.player.core.CorePlayerConfig
 import org.tilecast.player.core.CoreRecoveryResult
 import org.tilecast.player.core.DiscoveredServer
@@ -56,6 +58,92 @@ class PlayerViewModelUnattendedSetupTest {
         scheduler.runCurrent()
 
         assertEquals(listOf(server.baseUrl), host.beginPairingUrls)
+    }
+
+    @Test
+    fun unavailableRelayAllowsUnattendedLanPairing() {
+        val server = DiscoveredServer("Tilecast", "http://192.168.1.50:8080", "installation-1")
+        val host = FakePlayerCoreHost(
+            scheduler,
+            initialPairing = CorePairingState.Setup(CorePhoneSetup.Unavailable),
+        )
+
+        newViewModel(host, FakeLanDiscovery(server))
+        scheduler.runCurrent()
+
+        assertEquals(listOf(server.baseUrl), host.beginPairingUrls)
+    }
+
+    @Test
+    fun pendingPhonePairingStopsRepeatedLanDiscovery() {
+        val lan = DiscoveredServer("LAN", "http://192.168.1.50:8080", "installation-1")
+        val host = FakePlayerCoreHost(
+            scheduler,
+            initialPairing = CorePairingState.Setup(CorePhoneSetup.Ready("https://setup.tilecast.org/#v=2", false)),
+        )
+        val discovery = FakeLanDiscovery(lan)
+        newViewModel(host, discovery)
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(11_000)
+        scheduler.runCurrent()
+        assertTrue(discovery.scans > 1)
+        assertTrue(host.beginPairingUrls.isEmpty())
+
+        host.publishPairing(waiting())
+        scheduler.runCurrent()
+        val scans = discovery.scans
+        scheduler.advanceTimeBy(30_000)
+        scheduler.runCurrent()
+        assertEquals(scans, discovery.scans)
+        assertTrue(host.beginPairingUrls.isEmpty())
+
+        // Core also owns renewal of the same pending session.
+        host.publishPairing(CorePairingState.Renewing("expired"))
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(30_000)
+        assertEquals(scans, discovery.scans)
+        assertTrue(host.beginPairingUrls.isEmpty())
+    }
+
+    @Test
+    fun pendingPhonePairingCancelsAnInFlightLanIdentityCheck() {
+        val lan = DiscoveredServer("LAN", "http://192.168.1.50:8080", "installation-1")
+        val host = FakePlayerCoreHost(
+            scheduler,
+            initialPairing = CorePairingState.Setup(CorePhoneSetup.Unavailable),
+            identityDelayMillis = 2_000,
+        )
+
+        newViewModel(host, FakeLanDiscovery(lan))
+        scheduler.runCurrent()
+        assertEquals(1, host.identityCalls.size)
+        host.publishPairing(waiting())
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(30_000)
+        scheduler.runCurrent()
+        assertTrue(host.beginPairingUrls.isEmpty())
+        assertEquals(1, host.identityCalls.size)
+    }
+
+    @Test
+    fun recoveredRelayPreventsUnattendedLanRetry() {
+        val lan = DiscoveredServer("LAN", "http://192.168.1.50:8080", "installation-1")
+        val unreachable = CoreIdentity(false, null, null, null, null, false, "unreachable")
+        val host = FakePlayerCoreHost(
+            scheduler,
+            identityResults = mutableListOf(unreachable, goodIdentity()),
+            initialPairing = CorePairingState.Setup(CorePhoneSetup.Unavailable),
+        )
+
+        newViewModel(host, FakeLanDiscovery(lan))
+        scheduler.runCurrent()
+        assertEquals(1, host.identityCalls.size)
+        host.publishPairing(CorePairingState.Setup(CorePhoneSetup.Ready("https://setup.tilecast.org/#v=2", false)))
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(30_000)
+        scheduler.runCurrent()
+        assertEquals(1, host.identityCalls.size)
+        assertTrue(host.beginPairingUrls.isEmpty())
     }
 
     @Test
@@ -119,19 +207,26 @@ class PlayerViewModelUnattendedSetupTest {
         vararg servers: DiscoveredServer,
     ) : LanDiscoverySource {
         private val servers = servers.toList()
+        var scans = 0
+            private set
 
-        override fun discover(): Flow<DiscoveredServer> = flowOf(*servers.toTypedArray())
+        override fun discover(): Flow<DiscoveredServer> {
+            scans++
+            return flowOf(*servers.toTypedArray())
+        }
     }
 
     private class FakePlayerCoreHost(
         private val scheduler: TestCoroutineScheduler,
         initialStatus: CoreHostStatus = readyStatus(),
         private val identityResults: MutableList<CoreIdentity> = mutableListOf(goodIdentity()),
+        initialPairing: CorePairingState = CorePairingState.Unknown,
+        private val identityDelayMillis: Long = 0,
     ) : PlayerViewModelHost {
         private val mutableState = MutableStateFlow<CoreHostState>(
             CoreHostState.Ready("test", initialStatus, coreRunning = true),
         )
-        private val mutablePairingState = MutableStateFlow<CorePairingState>(CorePairingState.Unknown)
+        private val mutablePairingState = MutableStateFlow(initialPairing)
 
         override val state: StateFlow<CoreHostState> = mutableState
         override val pairingState: StateFlow<CorePairingState> = mutablePairingState
@@ -141,6 +236,10 @@ class PlayerViewModelUnattendedSetupTest {
         val identityCalls = mutableListOf<Pair<Long, String>>()
         val events = mutableListOf<String>()
 
+        fun publishPairing(pairing: CorePairingState) {
+            mutablePairingState.value = pairing
+        }
+
         override suspend fun startDrivers() = Unit
 
         override suspend fun refreshStatus() = Unit
@@ -148,6 +247,7 @@ class PlayerViewModelUnattendedSetupTest {
         override suspend fun fetchIdentity(url: String): CoreIdentity {
             identityCalls += scheduler.currentTime to url
             events += "fetchIdentity:$url"
+            delay(identityDelayMillis)
             return if (identityResults.isNotEmpty()) identityResults.removeAt(0) else goodIdentity()
         }
 
@@ -177,6 +277,15 @@ class PlayerViewModelUnattendedSetupTest {
     }
 
     private companion object {
+        fun waiting() = CorePairingState.Waiting(
+            code = "ABC123",
+            approvalUrl = "https://studio.example.org/screens/pair/ABC123",
+            organizationName = "Remote Studio",
+            expiresAt = null,
+            serverTime = null,
+            serverUrl = "https://studio.example.org",
+        )
+
         fun goodIdentity() = CoreIdentity(
             ok = true,
             product = "tilecast",

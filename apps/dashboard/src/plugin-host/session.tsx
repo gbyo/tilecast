@@ -13,9 +13,12 @@ export interface StudioSession {
   role?: string;
   /** The core plugins.manage capability: may change plugin configuration. */
   canManage: boolean;
-  /** The core capabilities the account's role grants. */
+  /**
+   * The capabilities the account's role grants: core capabilities and the
+   * active plugin capabilities (`plugin.<id>.<name>`).
+   */
   capabilities: readonly string[];
-  /** Whether the account's role grants a core capability. */
+  /** Whether the account's role grants a core or plugin capability. */
   can: (capability: string) => boolean;
   /**
    * Whether the session is authenticated. Top-level portal shells render

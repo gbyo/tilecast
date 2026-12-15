@@ -1217,7 +1217,7 @@
     "verify": "Verificar",
     "download": "Descargar",
     "restore": "Restaurar",
-    "deleteArchive": "Eliminar {{fileName}}",
+    "actionsFor": "Acciones para {{fileName}}",
     "recent": "Actividad reciente de copias",
     "jobInProgress": "{{kind}} en curso",
     "restoreTitle": "¿Restaurar {{fileName}}?",
@@ -1325,6 +1325,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "Predeterminado (recomendado)",
+      "defaultDescription": "Obtén las versiones públicas sin una cuenta de GitHub.",
+      "authenticated": "Autenticado",
+      "authenticatedDescription": "Conéctate con Tilecast Updates para obtener límites de API más altos.",
+      "advanced": "Avanzado",
+      "advancedDescription": "Usa una aplicación OAuth propia o un token gestionado por el servidor.",
+      "existingClient": "Déjalo vacío para usar el cliente configurado anteriormente."
+    },
     "overview": {
       "selectedTitle": "Revisar actualizaciones seleccionadas",
       "reviewScreen": "Revisar actualización de pantalla",
@@ -1829,6 +1838,7 @@
     "overrides_other": "{{count}} ajustes anulados",
     "resetAll": "Restablecer anulaciones",
     "resetTitle": "¿Restablecer cada anulación de ajuste del reproductor?",
+    "resetErrorTitle": "No se restablecieron las anulaciones.",
     "resetDescription": "Esto borra cada anulación de ajuste del reproductor para este destino. No se puede deshacer.",
     "keepOverrides": "Conservar anulaciones",
     "resetting": "Restableciendo…",
@@ -2191,13 +2201,15 @@
     "categories": {
       "legend": "Información que se compartirá",
       "requiresInstallation": "Requiere las estadísticas de instalación.",
+      "reliabilityDisabledTitle": "Los informes de fallos están desactivados",
+      "reliabilityDisabledBody": "Sin informes de fallos, puede ser más difícil resolver problemas de Tilecast. El diagnóstico local sigue funcionando.",
       "installation": {
         "title": "Estadísticas de instalación",
         "description": "Versiones de software, número de pantallas y plataformas."
       },
       "reliability": {
         "title": "Fiabilidad y rendimiento",
-        "description": "Estabilidad de reproducción, compatibilidad de hardware y resultados de actualizaciones."
+        "description": "Estabilidad de reproducción, compatibilidad de hardware, resultados de actualizaciones y estadísticas de fallos clasificadas."
       },
       "features": {
         "title": "Uso de funciones",
@@ -2209,7 +2221,7 @@
       "nothing": "No hay categorías seleccionadas, así que no se enviaría nada.",
       "error": "No se pudo generar la vista previa. {{error}}",
       "loading": "Generando la vista previa…",
-      "summary": "{{size}}, enviado a {{destination}}. Es el informe exacto, generado por el mismo código que lo envía.",
+      "summary": "{{size}}, se envía a {{destination}}.",
       "label": "Vista previa del informe de Mosaic"
     },
     "dialog": {
@@ -2244,6 +2256,7 @@
     },
     "review": {
       "title": "Mosaic ha cambiado",
+      "releaseAttribution": "Los informes de fiabilidad pueden incluir recuentos de fallos de reproducción y recuperaciones por versión del reproductor. No se comparten los errores sin procesar ni los eventos individuales.",
       "body": "Los informes más recientes pueden incluir información que no ha revisado. No se envía hasta que la revise.",
       "action": "Revisar los cambios"
     },

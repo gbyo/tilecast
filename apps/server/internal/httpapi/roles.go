@@ -27,6 +27,11 @@ type roleView struct {
 
 func (s *server) roleView(principal auth.Principal, role auth.Role) roleView {
 	set := auth.NewCapabilitySet(role.Capabilities...)
+	for _, keys := range [][]string{role.InactiveCapabilities, role.PendingCapabilities} {
+		for _, key := range keys {
+			set[auth.Capability(key)] = struct{}{}
+		}
+	}
 	delegator := principal.Delegator()
 	return roleView{
 		Role:       role,
@@ -78,12 +83,40 @@ func (s *server) listCapabilities(w http.ResponseWriter, r *http.Request) {
 	type capabilityView struct {
 		auth.CapabilityDefinition
 		Grantable bool `json:"grantable"`
+		// Plugin, Title, Description, and Active describe a plugin
+		// capability. Studio names core capabilities from its own copy.
+		Plugin      string `json:"plugin,omitempty"`
+		PluginName  string `json:"pluginName,omitempty"`
+		Title       string `json:"title,omitempty"`
+		Description string `json:"description,omitempty"`
+		Active      *bool  `json:"active,omitempty"`
 	}
 	delegator := principal.Delegator()
 	items := []capabilityView{}
 	for _, definition := range auth.CapabilityCatalog() {
 		grantable := !definition.OwnerReserved && delegator.CanDelegate(auth.NewCapabilitySet(definition.Key))
 		items = append(items, capabilityView{CapabilityDefinition: definition, Grantable: grantable})
+	}
+	// Plugin capabilities follow, grouped by plugin. An inactive key is
+	// listed so a role that holds it stays explainable, and it is never
+	// grantable.
+	for _, plugin := range auth.PluginCapabilities() {
+		active := plugin.Active
+		requires := []auth.Capability{auth.CapPluginsUse}
+		for _, requirement := range plugin.Requires {
+			if requirement != auth.CapPluginsUse {
+				requires = append(requires, requirement)
+			}
+		}
+		grantable := active && delegator.CanDelegate(auth.NewCapabilitySet(plugin.Key))
+		name := plugin.Plugin
+		if s.plugins != nil {
+			name = s.plugins.PluginName(plugin.Plugin)
+		}
+		items = append(items, capabilityView{
+			CapabilityDefinition: auth.CapabilityDefinition{Key: plugin.Key, Group: auth.GroupPlugin, Requires: requires, Delegable: true},
+			Grantable:            grantable, Plugin: plugin.Plugin, PluginName: name, Title: plugin.Title, Description: plugin.Description, Active: &active,
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"items": items}})
 }

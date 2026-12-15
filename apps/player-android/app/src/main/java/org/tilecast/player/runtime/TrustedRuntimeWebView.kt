@@ -9,6 +9,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.RequiresApi
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
@@ -42,7 +43,7 @@ class TrustedRuntimeWebView(
     private val documentStartScript: String = RuntimeBridgeProtocol.bootstrapScript(),
     /** Serves host-authorized media (tcmedia:) and sandbox frames (tcwidget:) to the trusted page. */
     private val mediaInterceptor: (url: String, rangeHeader: String?) -> WebResourceResponse? = { _, _ -> null },
-    private val onRendererGone: (deadGeneration: Long) -> Unit = {},
+    private val onRendererGone: (deadGeneration: Long, didCrash: Boolean) -> Unit = { _, _ -> },
     /**
      * Receives the Widget runtime feature-probe outcome. The first
      * capability heartbeat can leave before the startup WebView probe
@@ -197,13 +198,14 @@ class TrustedRuntimeWebView(
 
             private var probeDispatched = false
 
+            @RequiresApi(Build.VERSION_CODES.O)
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 val dead = crashPolicy.onRendererGone()
                 // Capabilities must be re-proven on the recreated WebView,
                 // never inherited from the dead renderer.
                 RuntimeComponentProbe.record(false)
                 onComponentProbeDone(false)
-                onRendererGone(dead)
+                onRendererGone(dead, detail.didCrash())
                 view.post {
                     runCatching {
                         view.stopLoading()

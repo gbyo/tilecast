@@ -494,6 +494,15 @@ persistent boot enablement. Headless installations do not change display units.
 
 Acceptance is a local decision that ends the rollback window. After acceptance a later maintenance release may remove the legacy AppImage and data. A revoked credential is revoked for both stacks; re-pair the screen in Studio in that case.
 
+On an accepted DRM installation, Edge 1.6.1 checks the recorded display
+manager before the direct-display renderer starts. The signed
+`tilecast-edge-display-ownership.service` restores a missing persistent
+mask and stops the recorded manager if it is active. An open migration,
+desktop profile, or different display manager prevents changes. The
+service does not change the migration record or the Player state. The
+mask remains if an Edge update rolls back because the accepted migration
+already assigned the display to Edge.
+
 A server-side migration session with a separate candidate credential is not part of Edge 1. It becomes worth its complexity only if field evidence shows legacy players being restarted beside Edge; [`tilecast-edge-future.md`](tilecast-edge-future.md) records it as deferred.
 
 ## 15. Updates

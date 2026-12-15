@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"context"
+	"crypto/tls"
 	"crypto/x509"
 	"errors"
 	"net"
@@ -92,6 +93,51 @@ func TestHostProberSendsNoCredentialsAndFollowsNoRedirect(t *testing.T) {
 	defer cancel()
 	if _, err := prober.Identity(ctx, IdentityRequest{Origin: "http://169.254.169.254"}); err == nil {
 		t.Fatal("reached a link-local address")
+	}
+}
+
+func TestHostProberTLSNegotiation(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		config  *tls.Config
+		version uint16
+		curve   tls.CurveID
+	}{
+		{"hybrid", &tls.Config{MinVersion: tls.VersionTLS13}, tls.VersionTLS13, tls.X25519MLKEM768},
+		{"classical TLS 1.3", &tls.Config{MinVersion: tls.VersionTLS13, CurvePreferences: []tls.CurveID{tls.X25519}}, tls.VersionTLS13, tls.X25519},
+		{"classical TLS 1.2", &tls.Config{MinVersion: tls.VersionTLS12, MaxVersion: tls.VersionTLS12, CurvePreferences: []tls.CurveID{tls.X25519}}, tls.VersionTLS12, tls.X25519},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			seen := make(chan tls.ConnectionState, 1)
+			server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
+					t.Error("the probe sent credentials")
+				}
+				seen <- *r.TLS
+				_, _ = w.Write([]byte(`{"data":{"product":"tilecast","installationId":"test-installation"}}`))
+			}))
+			server.TLS = test.config
+			server.StartTLS()
+			defer server.Close()
+			pool := x509.NewCertPool()
+			pool.AddCert(server.Certificate())
+			prober := HostProber(func() *x509.CertPool { return pool })
+			result, err := prober.Identity(t.Context(), IdentityRequest{Origin: server.URL, AllowLoopback: true})
+			if err != nil || result.Product != "tilecast" {
+				t.Fatalf("identity = %+v, error = %v", result, err)
+			}
+			state := <-seen
+			if state.Version != test.version || state.CurveID != test.curve {
+				t.Fatalf("negotiated %s with %s; want %s with %s", tls.VersionName(state.Version), state.CurveID, tls.VersionName(test.version), test.curve)
+			}
+			// Neither hybrid nor classical compatibility permits bypassing trust.
+			untrusted := HostProber(x509.NewCertPool)
+			_, err = untrusted.Identity(t.Context(), IdentityRequest{Origin: server.URL, AllowLoopback: true})
+			var unknownAuthority x509.UnknownAuthorityError
+			if !errors.As(err, &unknownAuthority) {
+				t.Fatalf("untrusted certificate: want unknown authority, got %v", err)
+			}
+		})
 	}
 }
 

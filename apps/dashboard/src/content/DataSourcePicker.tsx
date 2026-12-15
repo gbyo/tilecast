@@ -13,10 +13,12 @@
 //      count, and sample values.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Database, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { api } from "../api/client";
+import { apiErrorMessage } from "../i18n";
 import type { DataSource, DataSourceProvider } from "../api/types";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -53,6 +55,16 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../components/ui/item";
+import { Alert, AlertDescription } from "../components/ui/alert";
+import {
+  presentationPath,
+  useNativePresentationResultsAvailable,
+  useOpenNativePresentationForResult,
+} from "../native-presentation/openNativePresentation";
+import {
+  useNativePresentation,
+  usePresentationChrome,
+} from "../native-presentation/presentationContext";
 import { ConnectDataFlow } from "./DataSourceCreateFlow";
 import { previewRecordMaps } from "./previewRecords";
 import {
@@ -424,6 +436,9 @@ export function DataSourcePicker({
   const label = labelProp ?? t("dataSources.picker.defaultLabel");
   const connect = useConnectDataFlow(createProviders, csrf, onChange);
   const [choosing, setChoosing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const resultsAvailable = useNativePresentationResultsAvailable();
+  const openForResult = useOpenNativePresentationForResult();
   const selected = sources.find((source) => source.id === value);
   // A referenced source that is not in the compatible list — deleted, or no longer accepted by
   // this field — must be shown as missing rather than silently resolving to another source.
@@ -431,6 +446,57 @@ export function DataSourcePicker({
   const canCreate = allowCreate && !disabled && Boolean(csrf);
   const resolvedFormatGuide =
     formatGuide ?? inferredFormatGuide(t, createProviders);
+  // The list and callbacks when a native sheet ends, not when it opened.
+  const latest = useRef({ sources, allowEmpty, canCreate, onChange, connect });
+  useEffect(() => {
+    latest.current = { sources, allowEmpty, canCreate, onChange, connect };
+  });
+  const choose = () => {
+    setNotice("");
+    const input: DataSourcePickerInput = {
+      ids: sources.map((source) => source.id),
+      ...(value ? { value } : {}),
+      allowEmpty,
+      canCreate,
+    };
+    if (!resultsAvailable || !dataSourcePickerInput.safeParse(input).success) {
+      setChoosing(true);
+      return;
+    }
+    void openForResult({
+      path: presentationPath("data-source-picker"),
+      title: t("dataSources.picker.dialogTitle"),
+      size: "compact",
+      result: "data-source-selection",
+      input,
+      readOnly: true,
+    }).then((outcome) => {
+      if (outcome.status === "unavailable") {
+        setChoosing(true);
+        return;
+      }
+      if (outcome.status !== "completed") return;
+      const { sources, allowEmpty, canCreate, onChange, connect } =
+        latest.current;
+      const result = outcome.value;
+      if (result.kind === "connect") {
+        if (canCreate) connect.open();
+        return;
+      }
+      if (result.kind === "none") {
+        if (allowEmpty) onChange("");
+        return;
+      }
+      // Only a source this field still accepts: the list may have changed
+      // while the sheet was open.
+      if (sources.some((source) => source.id === result.id)) {
+        onChange(result.id);
+        return;
+      }
+      setNotice(t("picker.errors.selectionUnavailable"));
+      setChoosing(true);
+    });
+  };
 
   // Sample values come from the saved-source preview, fetched only for the selected source.
   // The list response carries no records, so previewing every row would be an N+1.
@@ -486,7 +552,7 @@ export function DataSourcePicker({
               aria-haspopup="dialog"
               aria-expanded={choosing}
               disabled={disabled}
-              onClick={() => setChoosing(true)}
+              onClick={choose}
             >
               <span aria-hidden="true">
                 {selected ? (
@@ -553,6 +619,7 @@ export function DataSourcePicker({
             sources={sources}
             allowEmpty={allowEmpty}
             canCreate={canCreate}
+            notice={notice}
             onSelect={(id) => {
               onChange(id);
               setChoosing(false);
@@ -570,12 +637,28 @@ export function DataSourcePicker({
   );
 }
 
+/**
+ * What the main page sends to the native data source picker: the ids of the
+ * sources this field accepts, which the caller already narrowed.
+ */
+export const dataSourcePickerInput = z
+  .object({
+    ids: z.array(z.string().min(1).max(128)).max(300),
+    value: z.string().min(1).max(128).optional(),
+    allowEmpty: z.boolean(),
+    canCreate: z.boolean(),
+  })
+  .strict();
+
+type DataSourcePickerInput = z.infer<typeof dataSourcePickerInput>;
+
 function DataSourceSelectionDialog({
   open,
   value,
   sources,
   allowEmpty,
   canCreate,
+  notice,
   onSelect,
   onConnect,
   onClose,
@@ -585,9 +668,70 @@ function DataSourceSelectionDialog({
   sources: DataSource[];
   allowEmpty: boolean;
   canCreate: boolean;
+  notice?: string;
   onSelect: (id: string) => void;
   onConnect: () => void;
   onClose: () => void;
+}) {
+  const { t } = useTranslation(["content", "common"]);
+  // Cleared on close: each opening starts with the whole list.
+  const [session, setSession] = useState(0);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setSession((current) => current + 1);
+          onClose();
+        }
+      }}
+    >
+      <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden">
+        <DialogHeader>
+          <DialogTitle>{t("dataSources.picker.dialogTitle")}</DialogTitle>
+          <DialogDescription>
+            {t("dataSources.picker.dialogDescription")}
+          </DialogDescription>
+        </DialogHeader>
+        {notice && (
+          <Alert variant="destructive">
+            <AlertDescription>{notice}</AlertDescription>
+          </Alert>
+        )}
+        <DataSourceChoices
+          key={session}
+          value={value}
+          sources={sources}
+          allowEmpty={allowEmpty}
+          onSelect={onSelect}
+        />
+        <DialogFooter>
+          {canCreate && (
+            <Button type="button" onClick={onConnect}>
+              <Plus size={15} aria-hidden="true" />{" "}
+              {t("dataSources.picker.connectButton")}
+            </Button>
+          )}
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t("common:actions.cancel")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Search and the list of sources; choosing one reports it at once. */
+function DataSourceChoices({
+  value,
+  sources,
+  allowEmpty,
+  onSelect,
+}: {
+  value: string;
+  sources: DataSource[];
+  allowEmpty: boolean;
+  onSelect: (id: string) => void;
 }) {
   const { t } = useTranslation(["content", "common"]);
   const [query, setQuery] = useState("");
@@ -603,125 +747,229 @@ function DataSourceSelectionDialog({
       )
     : sources;
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setQuery("");
-          onClose();
-        }
-      }}
-    >
-      <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden">
-        <DialogHeader>
-          <DialogTitle>{t("dataSources.picker.dialogTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("dataSources.picker.dialogDescription")}
-          </DialogDescription>
-        </DialogHeader>
-        {sources.length > 1 && (
-          <Input
-            type="search"
-            value={query}
-            placeholder={t("dataSources.picker.searchPlaceholder")}
-            aria-label={t("dataSources.picker.searchLabel")}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        )}
-        <ScrollArea className="min-h-0 flex-1">
-          <ItemGroup role="group" className="gap-1 p-1">
-            {allowEmpty && (
-              <Item
-                variant={!value ? "muted" : "outline"}
-                size="sm"
-                render={
-                  <button
-                    type="button"
-                    className="w-full text-left hover:bg-muted"
-                    aria-pressed={!value}
+    <>
+      {sources.length > 1 && (
+        <Input
+          type="search"
+          value={query}
+          placeholder={t("dataSources.picker.searchPlaceholder")}
+          aria-label={t("dataSources.picker.searchLabel")}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
+      <ScrollArea className="min-h-0 flex-1">
+        <ItemGroup role="group" className="gap-1 p-1">
+          {allowEmpty && (
+            <Item
+              variant={!value ? "muted" : "outline"}
+              size="sm"
+              render={
+                <button
+                  type="button"
+                  className="w-full text-left hover:bg-muted"
+                  aria-pressed={!value}
+                />
+              }
+              onClick={() => onSelect("")}
+            >
+              <ItemMedia variant="icon" aria-hidden="true">
+                <X size={18} />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{t("dataSources.picker.noData")}</ItemTitle>
+                <ItemDescription>
+                  {t("dataSources.picker.noDataHint")}
+                </ItemDescription>
+              </ItemContent>
+              {!value && (
+                <ItemActions>
+                  <Check
+                    size={18}
+                    aria-label={t("dataSources.picker.selected")}
                   />
-                }
-                onClick={() => onSelect("")}
-              >
-                <ItemMedia variant="icon" aria-hidden="true">
-                  <X size={18} />
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>{t("dataSources.picker.noData")}</ItemTitle>
-                  <ItemDescription>
-                    {t("dataSources.picker.noDataHint")}
-                  </ItemDescription>
-                </ItemContent>
-                {!value && (
-                  <ItemActions>
-                    <Check
-                      size={18}
-                      aria-label={t("dataSources.picker.selected")}
-                    />
-                  </ItemActions>
-                )}
-              </Item>
-            )}
-            {visible.map((source) => (
-              <Item
-                key={source.id}
-                variant={value === source.id ? "muted" : "outline"}
-                size="sm"
-                render={
-                  <button
-                    type="button"
-                    className="w-full text-left hover:bg-muted"
-                    aria-pressed={value === source.id}
-                  />
-                }
-                onClick={() => onSelect(source.id)}
-              >
-                <ItemMedia variant="icon" aria-hidden="true">
-                  {sourceIcon(source.provider, undefined, 20)}
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle className="truncate">{source.name}</ItemTitle>
-                  <ItemDescription>
-                    {providerLabel(source.provider, t)}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions className="flex-col items-end gap-1">
-                  <SourceStatus status={source.status} />
-                  {recordCountLabel(source.cachedRecordCount, t) && (
-                    <small className="text-xs text-muted-foreground">
-                      {recordCountLabel(source.cachedRecordCount, t)}
-                    </small>
-                  )}
                 </ItemActions>
-                {value === source.id && (
-                  <ItemActions>
-                    <Check
-                      size={18}
-                      aria-label={t("dataSources.picker.selected")}
-                    />
-                  </ItemActions>
+              )}
+            </Item>
+          )}
+          {visible.map((source) => (
+            <Item
+              key={source.id}
+              variant={value === source.id ? "muted" : "outline"}
+              size="sm"
+              render={
+                <button
+                  type="button"
+                  className="w-full text-left hover:bg-muted"
+                  aria-pressed={value === source.id}
+                />
+              }
+              onClick={() => onSelect(source.id)}
+            >
+              <ItemMedia variant="icon" aria-hidden="true">
+                {sourceIcon(source.provider, undefined, 20)}
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle className="truncate">{source.name}</ItemTitle>
+                <ItemDescription>
+                  {providerLabel(source.provider, t)}
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions className="flex-col items-end gap-1">
+                <SourceStatus status={source.status} />
+                {recordCountLabel(source.cachedRecordCount, t) && (
+                  <small className="text-xs text-muted-foreground">
+                    {recordCountLabel(source.cachedRecordCount, t)}
+                  </small>
                 )}
-              </Item>
-            ))}
-          </ItemGroup>
-          {needle && visible.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t("dataSources.picker.noMatch", { query })}
-            </p>
-          )}
-        </ScrollArea>
-        <DialogFooter>
-          {canCreate && (
-            <Button type="button" onClick={onConnect}>
-              <Plus size={15} aria-hidden="true" />{" "}
-              {t("dataSources.picker.connectButton")}
-            </Button>
-          )}
-          <Button type="button" variant="secondary" onClick={onClose}>
-            {t("common:actions.cancel")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              </ItemActions>
+              {value === source.id && (
+                <ItemActions>
+                  <Check
+                    size={18}
+                    aria-label={t("dataSources.picker.selected")}
+                  />
+                </ItemActions>
+              )}
+            </Item>
+          ))}
+        </ItemGroup>
+        {needle && visible.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            {t("dataSources.picker.noMatch", { query })}
+          </p>
+        )}
+      </ScrollArea>
+    </>
+  );
+}
+
+const CONNECT = "connect";
+
+/**
+ * The data source picker in a native sheet. It shows the sources the caller
+ * accepts and returns one id; the main page applies it. It changes nothing
+ * itself: Connect returns to the main page, which runs the connect flow.
+ */
+export function DataSourcePickerPresentation() {
+  const { t } = useTranslation(["content", "common"]);
+  const presentation = useNativePresentation();
+  const parsed = dataSourcePickerInput.safeParse(presentation?.input ?? null);
+  // Input is untrusted: the route also opens without one, from a link.
+  if (
+    !presentation ||
+    presentation.resultType !== "data-source-selection" ||
+    !parsed.success
+  ) {
+    return (
+      <div className="p-4">
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("picker.errors.pickerUnavailable")}
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+  return <DataSourceSheet input={parsed.data} />;
+}
+
+function DataSourceSheet({ input }: { input: DataSourcePickerInput }) {
+  const { t } = useTranslation(["content", "common"]);
+  const presentation = useNativePresentation();
+  const [completing, setCompleting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // The editors list the first hundred sources by name. A source the caller
+  // offered beyond that page is loaded on its own; one that is gone or no
+  // longer readable is left out.
+  const listed = useQuery({
+    queryKey: ["data-source-picker", input.ids],
+    queryFn: async (): Promise<DataSource[]> => {
+      const page = await api.listDataSources(
+        new URLSearchParams({ page: "1", pageSize: "100", sort: "name" }),
+      );
+      const found = new Map(page.items.map((source) => [source.id, source]));
+      const missing = input.ids.filter((id) => !found.has(id));
+      const loaded = await Promise.allSettled(
+        missing.map((id) => api.getDataSource(id)),
+      );
+      for (const result of loaded) {
+        if (result.status === "fulfilled") {
+          found.set(result.value.id, result.value);
+        }
+      }
+      return input.ids.flatMap((id) => found.get(id) ?? []);
+    },
+  });
+  const sources = listed.data ?? [];
+  const complete = (
+    value:
+      { kind: "source"; id: string } | { kind: "none" } | { kind: "connect" },
+  ) => {
+    if (!presentation || completing) return;
+    setCompleting(true);
+    setFailed(false);
+    void presentation
+      .complete("data-source-selection", value)
+      .then((returned) => {
+        // An accepted result ends the sheet. A refused one leaves it open.
+        if (!returned) {
+          setCompleting(false);
+          setFailed(true);
+        }
+      });
+  };
+  usePresentationChrome(
+    {
+      header: {
+        title: t("dataSources.picker.dialogTitle"),
+        navigation: "cancel",
+        navigationLabel: t("common:actions.cancel"),
+        actions: input.canCreate
+          ? [
+              {
+                id: CONNECT,
+                label: t("dataSources.picker.connectButton"),
+                icon: "data",
+                disabled: completing,
+              },
+            ]
+          : [],
+      },
+    },
+    (actionId) => {
+      if (actionId === CONNECT) complete({ kind: "connect" });
+    },
+  );
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3 p-4">
+      <p className="text-sm text-muted-foreground">
+        {t("dataSources.picker.dialogDescription")}
+      </p>
+      {listed.isPending ? (
+        <p className="text-sm text-muted-foreground">
+          {t("common:status.loading")}
+        </p>
+      ) : listed.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(listed.error)}</AlertDescription>
+        </Alert>
+      ) : (
+        <DataSourceChoices
+          value={input.value ?? ""}
+          sources={sources}
+          allowEmpty={input.allowEmpty}
+          onSelect={(id) =>
+            complete(id ? { kind: "source", id } : { kind: "none" })
+          }
+        />
+      )}
+      {failed && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("picker.errors.selectionNotReturned")}
+          </AlertDescription>
+        </Alert>
+      )}
+    </div>
   );
 }

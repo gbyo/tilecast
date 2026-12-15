@@ -8,7 +8,17 @@ import { AlertCircle, LibraryBig, Plus, SearchX, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import type { Asset, WidgetProvider } from "../../api/types";
+import { useAuth } from "@/auth/AuthProvider";
 import { apiErrorMessage } from "../../i18n";
+import {
+  presentationPath,
+  useNativePresentationResultsAvailable,
+  useOpenNativePresentationForResult,
+} from "../../native-presentation/openNativePresentation";
+import {
+  useNativePresentation,
+  usePresentationChrome,
+} from "../../native-presentation/presentationContext";
 import {
   ContentLibraryGrid,
   ContentLibraryList,
@@ -41,6 +51,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { useUploadCloseGuard } from "./MediaUploadDialog";
 import { MediaUploadPanel } from "./MediaUploadPanel";
 import { SelectedContentTray } from "./SelectedContentTray";
+import {
+  contentPickerInput,
+  resolveContentSelection,
+  type ContentPickerInput,
+} from "./contentPickerSelection";
+import { SelectionUnavailableError } from "./playlistPickerSelection";
 
 export type ContentPickerResult = {
   failures: { id: string; name: string; message: string }[];
@@ -67,6 +83,19 @@ export type ContentPickerProps = {
    * action is hidden when no caller provides one.
    */
   onCreateWidget?: () => void;
+  /**
+   * The caller only takes the selection: onConfirm closes the picker and
+   * reports no failures. In the iOS app such a picker opens as a native
+   * sheet that returns the selection.
+   */
+  selectionOnly?: boolean;
+};
+
+type SurfaceProps = Omit<ContentPickerProps, "selectionOnly"> & {
+  /** Shown in a native presentation, under native chrome. */
+  embedded?: boolean;
+  /** A message from an earlier native session, shown with the selection. */
+  notice?: string;
 };
 
 // Stable defaults: an inline `= []` is a new array on every render.
@@ -77,7 +106,9 @@ const DEFAULT_ALLOWED_TYPES: Array<"image" | "video" | "widget"> = [
 ];
 const NO_IDS: string[] = [];
 
-export function ContentPicker({
+function ContentPickerSurface({
+  embedded = false,
+  notice,
   open,
   mode,
   csrf,
@@ -92,7 +123,7 @@ export function ContentPicker({
   onClose,
   onCloseComplete,
   onCreateWidget,
-}: ContentPickerProps) {
+}: SurfaceProps) {
   const { t } = useTranslation(["content", "common"]);
   const queryClient = useQueryClient();
   const resolvedConfirmLabel = confirmLabel ?? t("picker.dialog.addContent");
@@ -310,6 +341,261 @@ export function ContentPicker({
     highlightedIds: highlighted,
     onToggle: toggle,
   };
+  const confirmText =
+    chosen.length > 0
+      ? t("picker.footer.confirmWithCount", {
+          label: resolvedConfirmLabel,
+          count: chosen.length,
+        })
+      : resolvedConfirmLabel;
+  const canConfirm = chosen.length > 0 && !selectionPreparing && !confirming;
+  const shownFailures = notice
+    ? [
+        {
+          id: "native",
+          name: t("picker.errors.selectionName"),
+          message: notice,
+        },
+        ...failures,
+      ]
+    : failures;
+  const tabs = (
+    <Tabs
+      value={tab}
+      onValueChange={(value) => setTab(value as "library" | "upload")}
+      className="min-h-0 flex-1 gap-0"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 sm:flex-nowrap sm:gap-3 sm:px-6">
+        <TabsList variant="line" className="min-w-0">
+          <TabsTrigger value="library">
+            <LibraryBig aria-hidden="true" />
+            {t("picker.tabs.library")}
+          </TabsTrigger>
+          {canUpload && (
+            <TabsTrigger value="upload">
+              <Upload aria-hidden="true" />
+              {t("picker.tabs.upload")}
+            </TabsTrigger>
+          )}
+        </TabsList>
+        {allowed.has("widget") && onCreateWidget && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onCreateWidget}
+          >
+            <Plus aria-hidden="true" />
+            {t("picker.dialog.createWidget")}
+          </Button>
+        )}
+      </div>
+      <TabsContent
+        value="library"
+        className="flex min-h-0 flex-1 flex-col data-hidden:hidden"
+      >
+        <div className="border-b px-4 py-3 sm:px-6">
+          <ContentPickerToolbar
+            search={search}
+            filter={filter}
+            allowedTypes={allowedTypes}
+            sort={sort}
+            view={view}
+            folders={folders.data ?? []}
+            collections={collections.data ?? []}
+            tags={tags.data ?? []}
+            folderFilter={folderFilter}
+            collectionFilter={collectionFilter}
+            tagFilter={tagFilter}
+            onSearch={setSearch}
+            onFilter={setFilter}
+            onFolderFilter={setFolderFilter}
+            onCollectionFilter={setCollectionFilter}
+            onTagFilter={setTagFilter}
+            onSort={setSort}
+            onView={setView}
+          />
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+          {library.isLoading ? (
+            <ContentLibraryLoading view={view} />
+          ) : library.isError ? (
+            <Alert variant="destructive">
+              <AlertCircle aria-hidden="true" />
+              <AlertTitle>{t("picker.library.loadError")}</AlertTitle>
+              <AlertDescription>
+                {t("picker.library.loadErrorHint")}
+              </AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void library.refetch()}
+                >
+                  {t("picker.errors.tryAgain")}
+                </Button>
+              </AlertAction>
+            </Alert>
+          ) : combined.length === 0 ? (
+            <Empty className="h-full">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SearchX aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {filtered
+                    ? t("picker.library.noMatch")
+                    : t("picker.library.emptyTitle")}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {filtered
+                    ? t("picker.library.noMatchClearHint")
+                    : canUpload
+                      ? t("picker.library.emptyUploadHint")
+                      : t("picker.library.emptyWidgetHint")}
+                </EmptyDescription>
+              </EmptyHeader>
+              {(filtered || canUpload) && (
+                <EmptyContent className="flex-row justify-center">
+                  {filtered && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={clearFilters}
+                    >
+                      {t("picker.library.clearFilters")}
+                    </Button>
+                  )}
+                  {canUpload && (
+                    <Button type="button" onClick={() => setTab("upload")}>
+                      <Upload aria-hidden="true" />
+                      {t("picker.upload.uploadMedia")}
+                    </Button>
+                  )}
+                </EmptyContent>
+              )}
+            </Empty>
+          ) : (
+            <div className="grid gap-6">
+              {view === "grid" ? (
+                <ContentLibraryGrid {...libraryProps} />
+              ) : (
+                <ContentLibraryList {...libraryProps} />
+              )}
+              {library.hasNextPage && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="justify-self-center"
+                  disabled={library.isFetchingNextPage}
+                  onClick={() => void library.fetchNextPage()}
+                >
+                  {library.isFetchingNextPage && <Spinner aria-hidden="true" />}
+                  {t("picker.library.loadMore")}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </TabsContent>
+      {canUpload && (
+        // Kept mounted so switching back to the library never drops an
+        // upload that is still transferring or processing.
+        <TabsContent
+          value="upload"
+          keepMounted
+          className="min-h-0 flex-1 overflow-y-auto px-4 py-4 data-hidden:hidden sm:px-6"
+        >
+          <MediaUploadPanel
+            csrf={csrf}
+            onAsset={trackUpload}
+            onActiveChange={(active) => {
+              setUploadsActive(active);
+              uploads.setActive(active);
+            }}
+          />
+          {created.size > 0 && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              <Trans
+                i18nKey="picker.upload.newUploadsHint"
+                ns="content"
+                components={{
+                  libraryLink: (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto p-0"
+                      onClick={() => setTab("library")}
+                    />
+                  ),
+                }}
+              />
+            </p>
+          )}
+        </TabsContent>
+      )}
+    </Tabs>
+  );
+  const failureAlert = shownFailures.length > 0 && (
+    <div className="px-4 pb-3 sm:px-6">
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden="true" />
+        <AlertTitle>{t("picker.errors.addFailed")}</AlertTitle>
+        <AlertDescription>
+          <ul className="list-disc pl-4">
+            {shownFailures.map((failure) => (
+              <li key={failure.id}>
+                <b>{failure.name}:</b> {failure.message}
+              </li>
+            ))}
+          </ul>
+        </AlertDescription>
+      </Alert>
+    </div>
+  );
+  const tray = (
+    <SelectedContentTray
+      items={chosen}
+      preparing={selectionPreparing}
+      onRemove={(id) => {
+        deselected.current.add(id);
+        setSelected(
+          (current) => new Map([...current].filter(([key]) => key !== id)),
+        );
+      }}
+      onClear={() => {
+        for (const id of initialIds.current) deselected.current.add(id);
+        for (const id of selected.keys()) deselected.current.add(id);
+        setSelected(new Map());
+      }}
+    />
+  );
+  if (embedded) {
+    return (
+      <div className="flex h-svh min-h-0 flex-col">
+        {uploads.dialog}
+        <EmbeddedChrome
+          title={resolvedTitle}
+          confirmLabel={confirmText}
+          canConfirm={canConfirm}
+          busy={confirming}
+          dismissible={!uploadsActive && !confirming}
+          onConfirm={() => void confirm()}
+          onCancel={close}
+        />
+        <header className="px-4 pt-3 pb-2">
+          <h1 className="sr-only">{resolvedTitle}</h1>
+          <p className="text-sm text-muted-foreground">{resolvedDescription}</p>
+        </header>
+        {tabs}
+        {failureAlert}
+        <footer className="border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {tray}
+        </footer>
+      </div>
+    );
+  }
   return (
     <Dialog
       open={open}
@@ -326,238 +612,279 @@ export function ContentPicker({
           <DialogTitle className="text-base">{resolvedTitle}</DialogTitle>
           <DialogDescription>{resolvedDescription}</DialogDescription>
         </DialogHeader>
-        <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(value as "library" | "upload")}
-          className="min-h-0 flex-1 gap-0"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 sm:flex-nowrap sm:gap-3 sm:px-6">
-            <TabsList variant="line" className="min-w-0">
-              <TabsTrigger value="library">
-                <LibraryBig aria-hidden="true" />
-                {t("picker.tabs.library")}
-              </TabsTrigger>
-              {canUpload && (
-                <TabsTrigger value="upload">
-                  <Upload aria-hidden="true" />
-                  {t("picker.tabs.upload")}
-                </TabsTrigger>
-              )}
-            </TabsList>
-            {allowed.has("widget") && onCreateWidget && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onCreateWidget}
-              >
-                <Plus aria-hidden="true" />
-                {t("picker.dialog.createWidget")}
-              </Button>
-            )}
-          </div>
-          <TabsContent
-            value="library"
-            className="flex min-h-0 flex-1 flex-col data-hidden:hidden"
-          >
-            <div className="border-b px-4 py-3 sm:px-6">
-              <ContentPickerToolbar
-                search={search}
-                filter={filter}
-                allowedTypes={allowedTypes}
-                sort={sort}
-                view={view}
-                folders={folders.data ?? []}
-                collections={collections.data ?? []}
-                tags={tags.data ?? []}
-                folderFilter={folderFilter}
-                collectionFilter={collectionFilter}
-                tagFilter={tagFilter}
-                onSearch={setSearch}
-                onFilter={setFilter}
-                onFolderFilter={setFolderFilter}
-                onCollectionFilter={setCollectionFilter}
-                onTagFilter={setTagFilter}
-                onSort={setSort}
-                onView={setView}
-              />
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-              {library.isLoading ? (
-                <ContentLibraryLoading view={view} />
-              ) : library.isError ? (
-                <Alert variant="destructive">
-                  <AlertCircle aria-hidden="true" />
-                  <AlertTitle>{t("picker.library.loadError")}</AlertTitle>
-                  <AlertDescription>
-                    {t("picker.library.loadErrorHint")}
-                  </AlertDescription>
-                  <AlertAction>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void library.refetch()}
-                    >
-                      {t("picker.errors.tryAgain")}
-                    </Button>
-                  </AlertAction>
-                </Alert>
-              ) : combined.length === 0 ? (
-                <Empty className="h-full">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <SearchX aria-hidden="true" />
-                    </EmptyMedia>
-                    <EmptyTitle>
-                      {filtered
-                        ? t("picker.library.noMatch")
-                        : t("picker.library.emptyTitle")}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      {filtered
-                        ? t("picker.library.noMatchClearHint")
-                        : canUpload
-                          ? t("picker.library.emptyUploadHint")
-                          : t("picker.library.emptyWidgetHint")}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  {(filtered || canUpload) && (
-                    <EmptyContent className="flex-row justify-center">
-                      {filtered && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={clearFilters}
-                        >
-                          {t("picker.library.clearFilters")}
-                        </Button>
-                      )}
-                      {canUpload && (
-                        <Button type="button" onClick={() => setTab("upload")}>
-                          <Upload aria-hidden="true" />
-                          {t("picker.upload.uploadMedia")}
-                        </Button>
-                      )}
-                    </EmptyContent>
-                  )}
-                </Empty>
-              ) : (
-                <div className="grid gap-6">
-                  {view === "grid" ? (
-                    <ContentLibraryGrid {...libraryProps} />
-                  ) : (
-                    <ContentLibraryList {...libraryProps} />
-                  )}
-                  {library.hasNextPage && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="justify-self-center"
-                      disabled={library.isFetchingNextPage}
-                      onClick={() => void library.fetchNextPage()}
-                    >
-                      {library.isFetchingNextPage && (
-                        <Spinner aria-hidden="true" />
-                      )}
-                      {t("picker.library.loadMore")}
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-          </TabsContent>
-          {canUpload && (
-            // Kept mounted so switching back to the library never drops an
-            // upload that is still transferring or processing.
-            <TabsContent
-              value="upload"
-              keepMounted
-              className="min-h-0 flex-1 overflow-y-auto px-4 py-4 data-hidden:hidden sm:px-6"
-            >
-              <MediaUploadPanel
-                csrf={csrf}
-                onAsset={trackUpload}
-                onActiveChange={(active) => {
-                  setUploadsActive(active);
-                  uploads.setActive(active);
-                }}
-              />
-              {created.size > 0 && (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  <Trans
-                    i18nKey="picker.upload.newUploadsHint"
-                    ns="content"
-                    components={{
-                      libraryLink: (
-                        <Button
-                          type="button"
-                          variant="link"
-                          className="h-auto p-0"
-                          onClick={() => setTab("library")}
-                        />
-                      ),
-                    }}
-                  />
-                </p>
-              )}
-            </TabsContent>
-          )}
-        </Tabs>
-        {failures.length > 0 && (
-          <div className="px-4 pb-3 sm:px-6">
-            <Alert variant="destructive">
-              <AlertCircle aria-hidden="true" />
-              <AlertTitle>{t("picker.errors.addFailed")}</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc pl-4">
-                  {failures.map((failure) => (
-                    <li key={failure.id}>
-                      <b>{failure.name}:</b> {failure.message}
-                    </li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          </div>
-        )}
+        {tabs}
+        {failureAlert}
         <DialogFooter className="m-0 gap-3 rounded-none border-t px-4 py-3 sm:items-center sm:justify-between sm:px-6">
-          <SelectedContentTray
-            items={chosen}
-            preparing={selectionPreparing}
-            onRemove={(id) => {
-              deselected.current.add(id);
-              setSelected(
-                (current) =>
-                  new Map([...current].filter(([key]) => key !== id)),
-              );
-            }}
-            onClear={() => {
-              for (const id of initialIds.current) deselected.current.add(id);
-              for (const id of selected.keys()) deselected.current.add(id);
-              setSelected(new Map());
-            }}
-          />
+          {tray}
           <div className="flex shrink-0 items-center justify-end gap-2">
             <Button type="button" variant="outline" onClick={close}>
               {t("common:actions.cancel")}
             </Button>
             <Button
               type="button"
-              disabled={chosen.length === 0 || selectionPreparing || confirming}
+              disabled={!canConfirm}
               onClick={() => void confirm()}
             >
               {confirming && <Spinner aria-hidden="true" />}
-              {chosen.length > 0
-                ? t("picker.footer.confirmWithCount", {
-                    label: resolvedConfirmLabel,
-                    count: chosen.length,
-                  })
-                : resolvedConfirmLabel}
+              {confirmText}
             </Button>
           </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+const CONFIRM = "confirm";
+
+function EmbeddedChrome({
+  title,
+  confirmLabel,
+  canConfirm,
+  busy,
+  dismissible,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  confirmLabel: string;
+  canConfirm: boolean;
+  busy: boolean;
+  dismissible: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("common");
+  usePresentationChrome(
+    {
+      header: {
+        title,
+        navigation: "cancel",
+        navigationLabel: t("actions.cancel"),
+        actions: [
+          {
+            id: CONFIRM,
+            role: "primary",
+            label: confirmLabel,
+            icon: "media",
+            disabled: !canConfirm,
+            busy,
+          },
+        ],
+      },
+      size: "full",
+      // While an upload runs, Cancel comes back here and asks first.
+      dismissible,
+    },
+    (actionId) => {
+      if (actionId === CONFIRM) onConfirm();
+      else if (actionId === "cancel") onCancel();
+    },
+  );
+  return null;
+}
+
+/** web: the dialog. native: a native sheet shows the picker. resolving: the
+ * sheet returned a selection that is loading. */
+type Frame = "web" | "native" | "resolving";
+
+/**
+ * Chooses library content or uploads new media. In the iOS app, a caller
+ * that sets selectionOnly gets a native sheet that returns the selection; the
+ * main page reloads each asset before it hands them to onConfirm. A caller
+ * that keeps the picker open to report failures keeps the web dialog, which
+ * is also the browser path.
+ */
+export function ContentPicker({
+  selectionOnly = false,
+  ...props
+}: ContentPickerProps) {
+  const { t } = useTranslation(["content", "common"]);
+  const client = useQueryClient();
+  const resultsAvailable = useNativePresentationResultsAvailable();
+  const openForResult = useOpenNativePresentationForResult();
+  const { open, onCloseComplete } = props;
+  const [frame, setFrame] = useState<Frame>("web");
+  const [nativeEnded, setNativeEnded] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setNotice("");
+      setNativeEnded(false);
+      setFrame(resultsAvailable && selectionOnly ? "native" : "web");
+    }
+  }
+  const allowedTypes = props.allowedTypes ?? DEFAULT_ALLOWED_TYPES;
+  const input: ContentPickerInput = {
+    mode: props.mode,
+    allowedTypes: [...allowedTypes],
+    ...(props.allowedProviders
+      ? { allowedProviders: [...props.allowedProviders] }
+      : {}),
+    ...(props.selectedIds?.length ? { selectedIds: props.selectedIds } : {}),
+    ...(props.disabledItemIds?.length
+      ? { disabledItemIds: props.disabledItemIds }
+      : {}),
+    ...(props.title ? { title: props.title } : {}),
+    ...(props.description ? { description: props.description } : {}),
+    ...(props.confirmLabel ? { confirmLabel: props.confirmLabel } : {}),
+    ...(props.onCreateWidget && allowedTypes.includes("widget")
+      ? { createWidget: true }
+      : {}),
+  };
+  // What the next native session needs, read when it starts and when it
+  // ends, so a re-render does not open a second sheet.
+  const session = useRef({ input, props, client, openForResult, t });
+  useEffect(() => {
+    session.current = { input, props, client, openForResult, t };
+  });
+  const nativeRequest = open && frame === "native";
+  useEffect(() => {
+    if (!nativeRequest) return;
+    let current = true;
+    const { input, props, openForResult, t } = session.current;
+    // Not read-only: the sheet can upload media, so the main page refetches
+    // when it ends.
+    void openForResult({
+      path: presentationPath("content-picker"),
+      title: props.title ?? t("picker.dialog.chooseContent"),
+      size: "full",
+      result: "content-selection",
+      input,
+    }).then(async (outcome) => {
+      if (!current) return;
+      const { props } = session.current;
+      if (outcome.status === "unavailable") {
+        setFrame("web");
+        return;
+      }
+      if (outcome.status !== "completed") {
+        setNativeEnded(true);
+        props.onClose();
+        return;
+      }
+      if (outcome.value.kind === "create-widget") {
+        setNativeEnded(true);
+        if (props.onCreateWidget) props.onCreateWidget();
+        else props.onClose();
+        return;
+      }
+      setFrame("resolving");
+      try {
+        const assets = await resolveContentSelection(
+          session.current.client,
+          outcome.value,
+          {
+            mode: input.mode,
+            allowedTypes: input.allowedTypes,
+            allowedProviders: input.allowedProviders,
+            disabledItemIds: input.disabledItemIds ?? [],
+          },
+        );
+        if (!current) return;
+        setNativeEnded(true);
+        await session.current.props.onConfirm(assets);
+      } catch (error) {
+        if (!current) return;
+        // An asset is gone or no longer offerable: say so in the picker
+        // instead of adding nothing without a word.
+        setNotice(
+          error instanceof SelectionUnavailableError
+            ? session.current.t("picker.errors.selectionUnavailable")
+            : apiErrorMessage(error),
+        );
+        setNativeEnded(false);
+        setFrame("web");
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [nativeRequest]);
+
+  // The web dialog reports its own close completion. A native sheet is
+  // already gone when the caller closes the picker.
+  useEffect(() => {
+    if (!open && nativeEnded) {
+      setNativeEnded(false);
+      onCloseComplete?.();
+    }
+  }, [open, nativeEnded, onCloseComplete]);
+
+  return (
+    <ContentPickerSurface
+      {...props}
+      open={open && frame === "web"}
+      notice={notice || undefined}
+    />
+  );
+}
+
+/**
+ * The content picker in a native sheet. It returns the selection to the main
+ * page, which reloads and applies it. Uploads made here go to the library as
+ * they would from the web dialog.
+ */
+export function ContentPickerPresentation() {
+  const { t } = useTranslation(["content", "common"]);
+  const presentation = useNativePresentation();
+  const auth = useAuth();
+  const parsed = contentPickerInput.safeParse(presentation?.input ?? null);
+  // Input is untrusted: the route also opens without one, from a link.
+  if (
+    !presentation ||
+    presentation.resultType !== "content-selection" ||
+    !parsed.success
+  ) {
+    return (
+      <div className="p-4">
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("picker.errors.pickerUnavailable")}
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+  const input = parsed.data;
+  const refused = () => {
+    throw new Error(t("picker.errors.selectionNotReturned"));
+  };
+  return (
+    <ContentPickerSurface
+      embedded
+      open
+      mode={input.mode}
+      csrf={auth.status?.csrfToken ?? ""}
+      allowedTypes={input.allowedTypes}
+      allowedProviders={input.allowedProviders}
+      selectedIds={input.selectedIds}
+      disabledItemIds={input.disabledItemIds}
+      title={input.title}
+      description={input.description}
+      confirmLabel={input.confirmLabel}
+      onConfirm={async (items) => {
+        const accepted = await presentation.complete("content-selection", {
+          kind: "assets",
+          ids: items.map((item) => item.id),
+        });
+        // An accepted result ends the sheet. A refused one leaves it open,
+        // so the person can try again or cancel.
+        if (!accepted) refused();
+      }}
+      onClose={() => presentation.close()}
+      onCreateWidget={
+        input.createWidget
+          ? () =>
+              void presentation
+                .complete("content-selection", { kind: "create-widget" })
+                .then((accepted) => {
+                  if (!accepted) presentation.close();
+                })
+          : undefined
+      }
+    />
   );
 }

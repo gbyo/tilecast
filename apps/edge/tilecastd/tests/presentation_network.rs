@@ -2,7 +2,7 @@
 //! (`apps/server/internal/httpapi/install/tilecast-networkd`, the bytes a
 //! player downloads), run unprivileged with `TILECAST_NETWORKD_ALLOW_
 //! UNPRIVILEGED` and a fake `nmcli` whose state lives in a temporary file.
-//! The helper's own unit tests (`apps/player-linux/helper/
+//! The helper's own unit tests (`apps/server/tests/
 //! test_tilecast_networkd.py`) use the same fake shape.
 #![cfg(unix)]
 #![allow(clippy::unwrap_used)]

@@ -27,9 +27,8 @@ Tilecast gateway
 
 Tilecast does not bridge VLANs, route traffic between VLANs, enable NAT or IP
 forwarding, provide an mDNS reflector, or bypass access-point client isolation.
-A successful Wi-Fi association therefore does not guarantee that an AirPlay
-sender can discover the gateway: the sender must be able to reach the gateway's
-Wi-Fi address, and the Wi-Fi network must permit peer-to-peer traffic.
+AirPlay discovery requires the sender to reach the gateway's Wi-Fi address on
+a network that permits peer-to-peer traffic.
 
 ## Supported authentication
 
@@ -175,7 +174,7 @@ grant the kiosk user sudo or replace the helper with an arbitrary script.
 Studio shows **Presentation Network authentication failed**. Confirm the
 network's security type, saved PSK/password, Enterprise identity, and CA/domain
 configuration. Rotate the secret in Settings if the network administrator
-changed it. The credential is intentionally not displayed for recovery.
+changed it. Studio does not display the saved credential.
 
 ### SSID not found or DHCP failure
 

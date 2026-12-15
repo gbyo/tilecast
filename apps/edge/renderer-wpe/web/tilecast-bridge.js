@@ -425,6 +425,16 @@
           .postMessage({ type: "setup.resume_phone_setup" })
           .catch(() => {});
       },
+      respondPhoneSetup(code, accept) {
+        if (!handlers.tilecastRequest) return;
+        handlers.tilecastRequest
+          .postMessage({
+            type: "setup.respond_phone_setup",
+            code: text(code, 8),
+            decision: accept ? "accept" : "reject",
+          })
+          .catch(() => {});
+      },
     }),
     discovery: Object.freeze({
       list() {

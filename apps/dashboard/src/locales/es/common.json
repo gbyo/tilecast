@@ -51,13 +51,19 @@
     "remove": "Quitar el filtro {{label}}: {{value}}",
     "title": "Filtros"
   },
-  "planned": {
-    "eyebrow": "HITO {{milestone}}",
-    "title": "{{feature}} aún no están disponibles.",
-    "body": "Esta instalación incluye actualmente la base del Hito 1. {{feature}} se implementará y se probará en el Hito {{milestone}}.",
-    "backLink": "Volver al estado de la instalación"
-  },
   "demo": {
+    "stop": "Detener presentación",
+    "interactive": "Demo interactiva",
+    "local": "Las pantallas y la actividad son simuladas. Los cambios se guardan en este navegador.",
+    "temporary": "Pantallas simuladas. Al recargar se pierden los cambios.",
+    "install": "Instalar Tilecast",
+    "reset": "Restablecer demo",
+    "confirmReset": "¿Eliminar los archivos locales y restaurar los ejemplos?",
+    "add": "Añadir pantalla simulada",
+    "simulated": "Pantalla simulada",
+    "retry": "Recarga la demo e inténtalo de nuevo.",
+    "limits": "PNG, JPEG, WebP, MP4 o WebM · 32 MiB por archivo · 96 MiB en total · Sin transcodificación",
+    "unavailable": "Permite los service workers y vuelve a cargar la demo por HTTPS o localhost.",
     "title": "Modo de demostración",
     "description": "Esta instalación contiene datos de ejemplo y puede restablecerse automáticamente.",
     "badge": "Demo"
@@ -97,7 +103,7 @@
     },
     "pairLinux": {
       "title": "Elegir el reproductor Linux adecuado",
-      "body": "El antiguo reproductor AppImage se está retirando. Si lo estás emparejando, considera Tilecast Edge para una pantalla dedicada compatible. Conserva el antiguo para el escritorio u otras funciones no compatibles."
+      "body": "Legacy Linux está retirado. Usa Tilecast Edge en pantallas dedicadas compatibles. Comprueba el hardware y las funciones antes de migrar reproductores existentes."
     },
     "pairBrowser": {
       "title": "Limitaciones del reproductor web",
@@ -154,7 +160,7 @@
     },
     "browserContent": {
       "title": "Limitaciones del contenido web",
-      "body": "El reproductor web no admite sitios web ni YouTube. Revisa la presentación publicada antes de asignarla."
+      "body": "El reproductor web reproduce sitios web y YouTube en Chrome y Microsoft Edge, pero rechaza un agente de usuario personalizado o una posición de desplazamiento. Prueba la presentación publicada en el navegador antes de asignarla."
     }
   }
 }

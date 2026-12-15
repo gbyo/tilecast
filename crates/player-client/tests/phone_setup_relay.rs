@@ -15,8 +15,7 @@ use tokio_tungstenite::tungstenite::{Message, http};
 const CODE: &str = "Z5ySczQ0pPyM7NbIDHKMmA";
 
 fn envelope_text() -> String {
-    serde_json::json!({"v": 1, "epk": format!("BA{}", "A".repeat(85)), "iv": "A".repeat(16), "ct": "C".repeat(40)})
-        .to_string()
+    serde_json::json!({"v": 2, "enc": "A".repeat(1494), "ct": "A".repeat(40)}).to_string()
 }
 
 enum Relay {
@@ -36,7 +35,7 @@ async fn serve(behavior: Relay) -> RelayAddress {
             _ => None,
         };
         let callback = move |request: &Request, response: Response| -> Result<Response, ErrorResponse> {
-            assert_eq!(request.uri().path(), "/v1/rendezvous");
+            assert_eq!(request.uri().path(), "/v2/rendezvous");
             assert_eq!(request.headers()["authorization"], format!("Rendezvous {CODE}"));
             match refuse {
                 Some(status) => {
@@ -120,6 +119,11 @@ async fn keeps_the_socket_open_with_ping_frames_only() {
 async fn an_unreachable_relay_is_a_network_error() {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let relay = RelayAddress::new(&format!("http://{}", listener.local_addr().expect("addr"))).expect("relay");
-    drop(listener);
+    // Keep the port reserved so concurrent tests cannot reuse it.
+    let task = tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.expect("accept");
+        drop(stream);
+    });
     assert_eq!(wait(&relay).await, Err(PhoneSetupError::Network));
+    task.await.expect("listener task");
 }

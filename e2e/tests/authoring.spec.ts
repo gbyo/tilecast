@@ -508,6 +508,59 @@ test("installed plugin content opens through Studio discovery", async ({
   ).toHaveValue("Lunch ends");
 });
 
+test("plugin screenshots respond to horizontal trackpad scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 650 });
+  await page.goto("/plugins/store/countdown_bar");
+  const gallery = page.getByRole("region", { name: "Screenshots" });
+  const viewport = gallery.locator('[data-slot="carousel-content"]');
+  const first = gallery.getByRole("group").first();
+  const previous = gallery.getByRole("button", { name: "Previous slide" });
+  const next = gallery.getByRole("button", { name: "Next slide" });
+  async function swipe(deltaX: number) {
+    for (let step = 0; step < 10; step++) {
+      await page.mouse.wheel(deltaX / 10, 0);
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve()),
+          ),
+      );
+    }
+  }
+  await expect(next).toBeEnabled();
+  await expect(previous).toBeDisabled();
+  await viewport.hover();
+  const start = (await first.boundingBox())!;
+
+  await page.mouse.wheel(0, 150);
+  await expect
+    .poll(async () => (await first.boundingBox())!.y)
+    .toBeLessThan(start.y);
+  await expect(previous).toBeDisabled();
+  expect((await first.boundingBox())!.x).toBeCloseTo(start.x, 0);
+
+  await viewport.hover();
+  await swipe(450);
+  await expect(previous).toBeEnabled();
+  await expect
+    .poll(async () => (await first.boundingBox())!.x)
+    .toBeLessThan(start.x - 50);
+  await expect(viewport).not.toHaveClass(/is-wheel-dragging/);
+  await swipe(-450);
+  await expect(previous).toBeDisabled();
+  await expect
+    .poll(async () => (await first.boundingBox())!.x)
+    .toBeCloseTo(start.x, 0);
+  await expect(viewport).not.toHaveClass(/is-wheel-dragging/);
+
+  await first.getByRole("button").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(first.getByRole("button")).toBeFocused();
+});
+
 test("create, check, edit, and delete a schedule in the unified editor", async ({
   page,
 }) => {

@@ -114,7 +114,7 @@ pub fn presentation_protected(context: &DaemonContext) -> bool {
 
 /// Scales a BGRA frame into the requested bounds (never up) and encodes
 /// the smallest JPEG that fits the byte budget: the quality ladder first,
-/// then smaller dimensions. `None` means no honest frame fits.
+/// then smaller dimensions. `None` means no encoded frame fits the budget.
 pub fn encode_jpeg_fit(
     frame: &CapturedBgra,
     max_width: u32,

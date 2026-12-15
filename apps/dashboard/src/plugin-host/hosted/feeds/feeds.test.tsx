@@ -50,9 +50,11 @@ const dataset = {
   records: 1,
   publishedAt: "2026-11-23T09:00:00Z",
   stale: false,
+  state: "healthy",
   imageIssues: 1,
   overrides: 1,
   widgetsUsing: 2,
+  layoutsUsing: 0,
 };
 
 const page: PluginFeedRecords = {
@@ -179,6 +181,22 @@ describe("feed pages", () => {
     expect(screen.getByText("Up to date")).toBeInTheDocument();
     expect(screen.getByText("1 image problem")).toBeInTheDocument();
     expect(screen.getByText(/Used by 2 Widgets/)).toBeInTheDocument();
+  });
+
+  it("links to the other generated pages of a plugin that lands on Feeds", async () => {
+    stub();
+    const landing = {
+      ...manifest,
+      webhooks: [{ id: "changes", title: "Changes", authentication: "token" }],
+    } as unknown as PluginManifestV3;
+    renderPluginRoute(
+      <HostedFeedsPage pluginId="menu_board" manifest={landing} />,
+      { path: "/plugins/menu-board/feeds" },
+    );
+    expect(
+      await screen.findByRole("link", { name: /Webhooks/ }),
+    ).toHaveAttribute("href", "/plugins/menu-board/webhooks");
+    expect(screen.queryByRole("link", { name: /^Feeds$/ })).toBeNull();
   });
 
   it("shows upstream and effective values and saves an override", async () => {

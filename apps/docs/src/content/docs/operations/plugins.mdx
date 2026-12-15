@@ -9,7 +9,9 @@ import darkScreenshot from "../../../assets/screenshots/plugins-dark.png";
 
 Tilecast plugins add optional features that ship with Tilecast. They are not downloaded from a third-party plugin store. Only an Owner or Administrator can install or remove a plugin.
 
-The Forms, Countdown Bar, and Emergency Alerts listings include an icon and
+To see what's available before you install anything, browse the [plugin directory](/plugins/).
+
+Plugin listings include an icon and
 screenshots of their configuration and display output. Select a screenshot
 to view it larger. These images ship with Tilecast and need no external image
 service. See the [plugin artwork contract](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api.md).
@@ -42,6 +44,8 @@ The built-in catalog includes:
 | **Countdown Bar**                                       | A timed bar over normal playback.                                          | Target Players must support plugin bars.                                     |
 | **Emergency Alerts** <Badge text="US" variant="note" /> | Automatic response to matching National Weather Service alerts.            | Covers U.S. alerts and needs outbound server access to the NWS service.      |
 | **Forms**                                               | Submission and approval workflows whose approved records can feed Widgets. | Forms are managed from their plugin page, not from the Data Sources library. |
+| **Room Sign**                                           | A room's current and next meeting from Google Calendar.                    | Needs a Google OAuth client and a public HTTPS address.                      |
+| **Square Menu Board**                                   | A menu with prices and pictures from your Square item library.             | Needs a Square OAuth client and a public HTTPS address.                      |
 
 ## Marketplace listings
 
@@ -65,7 +69,7 @@ Every entry in **Explore** opens the same page, whether it is built in, from the
 
 Below the heading the page covers:
 
-- **Screenshots** from the plugin's listing, when it has any. Both built-in plugins and Marketplace listings can provide them. Swipe or use the arrows to browse, and select a screenshot to see it larger. The larger view shows which screenshot you are on (for example **2 of 4**) and has **Previous** and **Next** buttons; the left and right arrow keys work too, and **Esc** closes it. Nothing advances on its own, and the section is left out when a listing has no screenshots.
+- **Screenshots** from the plugin's listing, when it has any. Both built-in plugins and Marketplace listings can provide them. Swipe, scroll horizontally on a trackpad, or use the arrows to browse. Select a screenshot to see it larger. The larger view shows which screenshot you are on (for example **2 of 4**) and has **Previous** and **Next** buttons; the left and right arrow keys work too, and **Esc** closes it. Nothing advances on its own, and the section is left out when a listing has no screenshots.
 - **About**, a longer description of the plugin. It appears only when the plugin or Marketplace listing provides a longer description than the short one at the top of the page, so the same text never shows twice.
 - **What this plugin adds**, such as Widgets and Data Sources, named by what they are rather than by file path.
 - **Permissions & behavior**, which says in plain words whether the plugin connects to the network (and to which hosts), stores its own data on the server, runs background jobs, or adds its own settings interface. A plugin with none of these says so.
@@ -75,6 +79,8 @@ The sidebar holds two cards. **Package status** leads with the current state, su
 
 A Marketplace package does not list what it adds or what it can do until you review it, because Tilecast reads that from the published package. Select **Review & install** to see it before anything installs. On a wide screen the review opens in a dialog; on a phone it opens as a sheet from the bottom. **Cancel** and **Install plugin** stay in view while you scroll.
 
+Development builds (`0.0.0-dev`) allow you to try packages without a matching release version. A package may not work on a particular development build. Stable and Beta releases still enforce the package's version range, and all builds require the usual install review and verification.
+
 Package capabilities are requests, not blanket host access. A server runtime that needs outbound network access declares the HTTPS hostnames it needs, and install or update review shows those hosts before activation. Storage, background jobs, Studio interface access, and Tilecast service grants are likewise bounded capabilities. An update can change those requests, which is why **Review update** calls out permission changes before you install the new version.
 
 A capability in the package manifest is a request, not a self-granted permission. Server network access is limited to the HTTPS hostnames the package declares and Tilecast exposes to that package. The package does not receive the Tilecast Server's general network access or Player credentials. Storage, background jobs, and Studio interfaces are separate requested capabilities and are shown in the same review.
@@ -83,7 +89,7 @@ A capability in the package manifest is a request, not a self-granted permission
 
 Some built-in plugins read from another system: a calendar, a point-of-sale catalog, or a device on your network. These plugins can't reach the network on their own. They use **connections** that you create, and Tilecast checks every request they send.
 
-Before you install such a plugin, its page has a **Network connections** section, and a plugin that publishes data for screens has a **Data for screens** section listing the Data Sources it creates, whether it downloads pictures, and which fields hold personal data and for how long. In **Network connections**, for each connection it shows where the plugin sends requests, whether you choose that address, and what extra permission the connection could ask for. A connection that waits longer than 10 seconds or accepts responses larger than 1 MiB says so there too.
+Before installing a plugin, review **Network connections** for its destinations, permissions, and any extended request limits. Review **Data for screens** to see which Data Sources it creates, whether it downloads images, and how it handles personal data.
 
 To set up a connection after you install the plugin:
 
@@ -133,7 +139,9 @@ A sign-in that takes longer than ten minutes, or that someone else started, does
 
 ## Data that plugins publish
 
-Some plugins publish data for your screens, such as a room's meetings or a menu. Each set of data is a **feed**, and each feed is an ordinary Data Source: choose it in a Widget like any other source. The plugin keeps it up to date. Open **Feeds** on the plugin's page to see each feed, when it was last published, how many records it has, and which Widgets use it.
+Some plugins publish data for your screens, such as a room's meetings or a menu. Each set of data is a **feed**, and each feed is an ordinary Data Source: choose it in a Widget like any other source. The plugin keeps it up to date. To see each feed, when it was last published, how many records it has, and which Widgets use it, open **Feeds** on a built-in plugin's page or look under **Published data** on an installed package's page.
+
+When a plugin adds its own Widgets, its page lists them with **Create Widget**. They also appear in the [Widget gallery](../../studio/widgets/#choose-a-widget) with the plugin's name. A new Widget starts connected to the plugin's feed when only one fits. You can create several Widgets from the same feed: they share its records, and each keeps its own settings.
 
 If a plugin stops publishing for twice as long as it normally takes, the feed is marked late, and **Content Health** reports it like any other Data Source that stopped refreshing. It recovers on its own at the next publication.
 
@@ -250,6 +258,31 @@ Recovery and removal are at the bottom of the page, apart from everyday actions:
 
 - **Package management** has **Restore previous version**, which returns to the last activation when one exists, after you confirm.
 - **Danger zone** has **Remove package**, which deletes the installation and its contributions after confirmation. A custom repository binding survives, so the package can be reinstalled from **Explore**.
+
+### Show a package's playlist on screens
+
+Packages publish their data as [feeds](#data-that-plugins-publish), which you show in your own Widgets. Some packages built for earlier Tilecast versions instead build their own presentation, such as a table of live data, and keep it in a playlist that the package manages. Only the package can change that playlist. Studio shows the managed-playlist choices below only while such a playlist exists. You can put it on screens:
+
+1. Open a screen and select **Change default** (or **Choose default** when the screen has none).
+2. Find the playlist under **From extension packages**, select it, and select **Set default**.
+
+For a Display Group, open the group's **Playback** tab, choose the playlist under **From extension packages** in **Presentation**, and select **Save changes**.
+
+You need permission to assign screens. A package appears in the list only after its first background job has created the playlist. If it isn't there yet, check **Background jobs** on the package page.
+
+When content review is on, approve the playlist under **Content review** before you assign it. Its data refreshes keep the approval. See [approve a package's playlist](../../studio/content-review/#approve-a-packages-playlist).
+
+Find the managed presentation in **Content → Playlists** or on the installed package page. Preview it, assign it to screens, or schedule it. In an editable playlist choose **Add → Managed presentation** to play its live Widget alongside your other items, with your own timing and transitions. The extension remains in charge of its contents.
+
+While any screen, Display Group, schedule, Layout, takeover, Quick Present, or editable playlist uses the presentation, Tilecast refuses to remove the package. Remove those references first. Updating or restoring a version keeps the playlist and its assignments. See [managed playlist assignment](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#managed-playlist-assignment) for the exact rules.
+
+### When an update moves the playlist to a feed
+
+A newer version of such a package can publish the same data as a feed. Its update review then lists **Content this update moves**: the Data Source becomes the feed and keeps its ID, and the playlist and Widget keep their screens, schedules, and approvals. Check **Move the data** to confirm, then update.
+
+The review names any screen whose Player can't remove the data when it expires. Update those Players, or change what those screens show, then check for updates again. Tilecast refuses the update until then.
+
+After the update, the playlist and its Widget stay read-only and keep playing the feed's records. To change the presentation, open the package page and select **Create editable copy** under the presentation. The copy is an ordinary Widget that you edit, review, and place like any other; it needs access to the whole content library. You can't restore a version of the package that uses the managed playlist after the move.
 
 See the [package contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md) for the manifest format, provenance rules, and lifecycle behavior.
 

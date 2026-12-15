@@ -31,7 +31,7 @@ type AuthContextValue = {
   error: Error | null;
   /** Set when a password was accepted but a second factor is still owed. */
   challenge?: MFAChallenge;
-  setup: (input: SetupInput) => Promise<void>;
+  setup: (input: SetupInput) => Promise<SessionResult | undefined>;
   login: (input: LoginInput) => Promise<void>;
   verifyMfa: (code: string) => Promise<void>;
   /** Completes a pending challenge with the account's passkey. */
@@ -321,7 +321,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       isLoading: query.isLoading,
       error,
       challenge,
-      setup: (input) => settle(setupAsync(input)),
+      setup: (input) => setupAsync(input).catch(() => undefined),
       login: (input) => settle(loginAsync(input)),
       verifyMfa: (code) => settle(verifyAsync(code)),
       verifyMfaPasskey: () => settle(verifyPasskeyAsync()),

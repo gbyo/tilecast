@@ -30,7 +30,7 @@ Creating, changing, and deleting networks, and assigning one network to many scr
 
 ## Check the connection
 
-The Player joins Wi-Fi only while it is the AirPlay gateway. Wi-Fi association alone does not guarantee discovery: the sender must still reach the gateway through Bonjour/mDNS. Guest-network client isolation, multicast filtering, a missing Wi-Fi adapter, a wrong password, or a failed DHCP request can prevent a session.
+The Player joins Wi-Fi only while it is the AirPlay gateway. The sender must be able to discover the gateway through Bonjour/mDNS. Guest-network client isolation, multicast filtering, a missing Wi-Fi adapter, a wrong password, or a failed DHCP request can prevent a session.
 
 A Presentation Network does not bridge VLANs, route traffic between wired and wireless networks, or bypass NAT or client isolation. If the sender and gateway cannot reach each other on the local network, use a network that permits discovery and traffic between them.
 

@@ -1,10 +1,10 @@
 /**
- * The Tilecast plugin manifest (`tilecast.plugin.json`): Plugin API v1 and
- * v2, and Plugin Manifest API 3.
+ * The Tilecast plugin manifest (`tilecast.plugin.json`): Plugin API v2 and
+ * Plugin Manifest API 3.
  *
- * Plugin API v1 is frozen: its `runtime` member describes surface-only Player
- * behavior. Plugin API v2 describes a plugin by independent contributions:
- * Server and Studio exactly as in v1, and an optional `player` contribution
+ * Plugin API v1 is retired: a v1 manifest is refused with a message that names
+ * the replacement. Plugin API v2 describes a plugin by independent
+ * contributions: Server, Studio, and an optional `player` contribution
  * whose Shared Runtime and native parts request versioned Player services.
  * A surface is one of those services, not what defines a plugin. Plugin
  * Manifest API 3 keeps the v2 Player contribution and adds host-owned
@@ -98,12 +98,13 @@ export const PLUGIN_API_VERSION = 3;
 export const SUPPORTED_PLUGIN_API_VERSIONS = [1, 2, 3] as const;
 
 /**
- * The most instance kinds one plugin may declare. Studio renders each kind
- * as one tab of the plugin's page; four is the most tabs Studio already
- * shows in one tab list (the Widget inspector's sections), and it fits a
- * phone-width page without a scrolling tab list.
+ * The most instance kinds one plugin may declare. The bound limits generated
+ * contract surface: each kind creates generated routes, CRUD OpenAPI
+ * operations, automation commands, Studio resources, and validation work.
+ * Sixteen permits complex plugins while keeping that surface bounded and
+ * reviewable. Studio shows two to four kinds as tabs and more as a selector.
  */
-export const MAX_INSTANCE_KINDS = 4;
+export const MAX_INSTANCE_KINDS = 16;
 /** The most fields of one settings scope or instance kind. */
 export const MAX_SCHEMA_FIELDS = 64;
 /** The most Server services one plugin declares. */
@@ -380,49 +381,6 @@ const sharedMembers = {
           }),
         )
         .default([]),
-    })
-    .optional(),
-};
-
-const v1Members = {
-  apiVersion: z
-    .literal(1)
-    .describe("Version of the Tilecast Plugin API the plugin is written for."),
-  capabilities: z
-    .strictObject({
-      playerManifest: z
-        .boolean()
-        .default(false)
-        .describe("Contributes entries to the authenticated Player manifest."),
-      backgroundWorkers: z.boolean().default(false),
-      network: z
-        .array(hostname)
-        .default([])
-        .describe("Hosts Tilecast Server contacts for this plugin."),
-    })
-    .default({
-      playerManifest: false,
-      backgroundWorkers: false,
-      network: [],
-    }),
-  runtime: z
-    .strictObject({
-      entrypoint: z
-        .literal(conventionalEntrypoints.runtime)
-        .optional()
-        .describe(
-          "Shared Player runtime module that renders the manifest types. Always ./runtime/index.ts; omitted when only native Players render them.",
-        ),
-      manifestTypes: z
-        .array(z.string().regex(pluginIdPattern))
-        .min(1)
-        .describe("Player manifest plugin entry types this runtime renders."),
-      surfaces: z.array(z.enum(surfaceSlots)).default([]),
-      tier: z
-        .enum(surfaceTiers)
-        .describe(
-          "Arbitration tier of the plugin's surfaces: emergency, live, scheduled, or ambient. Declared once; a claim cannot choose its own tier.",
-        ),
     })
     .optional(),
 };
@@ -907,6 +865,93 @@ const providersDeclaration = z.strictObject({
     ),
 });
 
+export const MAX_PLUGIN_CAPABILITIES = 32;
+
+const accessDeclaration = z
+  .strictObject({
+    capabilities: z
+      .array(
+        z.strictObject({
+          name: z
+            .string()
+            .regex(/^[a-z][a-z0-9_]{0,31}$/)
+            .describe(
+              "Short name. The role capability key is plugin.<plugin id>.<name>, and its meaning never changes.",
+            ),
+          title: z.string().min(1).max(80),
+          description: z.string().min(1).max(280),
+          requires: z
+            .array(z.string().regex(/^[a-z][a-z0-9_.]{0,63}$/))
+            .max(MAX_PLUGIN_CAPABILITIES)
+            .optional()
+            .describe(
+              "Short names of this plugin's capabilities, or full core capability keys. plugins.use is always required.",
+            ),
+        }),
+      )
+      .max(MAX_PLUGIN_CAPABILITIES)
+      .optional(),
+  })
+  .superRefine((access, context) => {
+    const names = new Set<string>();
+    for (const capability of access.capabilities ?? []) {
+      if (names.has(capability.name))
+        context.addIssue({
+          code: "custom",
+          message: `capability ${capability.name} is declared twice`,
+        });
+      names.add(capability.name);
+    }
+    for (const capability of access.capabilities ?? []) {
+      for (const reference of capability.requires ?? []) {
+        if (reference.startsWith("plugin."))
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires ${reference}; use the short name of a capability of this plugin`,
+          });
+        else if (!reference.includes(".") && !names.has(reference))
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires ${reference}, which is not declared`,
+          });
+        else if (reference === capability.name)
+          context.addIssue({
+            code: "custom",
+            message: `${capability.name} requires itself`,
+          });
+      }
+    }
+    const byName = new Map(
+      (access.capabilities ?? []).map((capability) => [
+        capability.name,
+        capability,
+      ]),
+    );
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+    const visit = (name: string): boolean => {
+      if (visiting.has(name)) return false;
+      if (visited.has(name)) return true;
+      visiting.add(name);
+      const valid = (byName.get(name)?.requires ?? [])
+        .filter((required) => byName.has(required))
+        .every(visit);
+      visiting.delete(name);
+      visited.add(name);
+      return valid;
+    };
+    if (![...byName.keys()].every(visit))
+      context.addIssue({
+        code: "custom",
+        message: "plugin capability requirements contain a cycle",
+      });
+  });
+
+/** The role capability key of a plugin capability. */
+export function pluginCapabilityKey(pluginId: string, name: string): string {
+  return `plugin.${pluginId}.${name}`;
+}
+
 const v3Members = {
   apiVersion: z
     .literal(3)
@@ -988,11 +1033,12 @@ const v3Members = {
     .describe(
       "Core provider slots the plugin fills: notification channels and Content Health checks.",
     ),
+  access: accessDeclaration
+    .optional()
+    .describe(
+      "Plugin capabilities that roles can hold. Owner and Administrator hold every one; custom roles hold those an operator grants.",
+    ),
 };
-
-export const pluginManifestV1Schema = z
-  .strictObject({ ...sharedMembers, ...v1Members })
-  .describe("Tilecast plugin manifest (tilecast.plugin.json), Plugin API v1.");
 
 export const pluginManifestV2Schema = z
   .strictObject({ ...sharedMembers, ...v2Members })
@@ -1008,12 +1054,10 @@ export const pluginManifestV3Schema = z
 
 export const pluginManifestSchema = z
   .discriminatedUnion("apiVersion", [
-    pluginManifestV1Schema,
     pluginManifestV2Schema,
     pluginManifestV3Schema,
   ])
   .superRefine((manifest, context) => {
-    if (manifest.apiVersion === 1) return;
     for (const message of playerContributionProblems(manifest.player)) {
       context.addIssue({ code: "custom", path: ["player"], message });
     }
@@ -1028,11 +1072,24 @@ export const pluginManifestSchema = z
 export type PluginManifestInput = z.input<typeof pluginManifestSchema>;
 export type PluginManifest = z.output<typeof pluginManifestSchema>;
 
+/** The refusal for a manifest of the retired Plugin API v1. */
+export const retiredPluginAPIMessage =
+  "Plugin API v1 is retired; use Plugin Manifest API 3 (apiVersion 3).";
+
+/** Whether a raw manifest declares the retired Plugin API v1. */
+export function isRetiredPluginAPI(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { apiVersion?: unknown }).apiVersion === 1
+  );
+}
+
 export function parsePluginManifest(value: unknown): PluginManifest {
+  if (isRetiredPluginAPI(value)) throw new Error(retiredPluginAPIMessage);
   return pluginManifestSchema.parse(value);
 }
 
-export type PluginManifestV1 = Extract<PluginManifest, { apiVersion: 1 }>;
 export type PluginManifestV2 = Extract<PluginManifest, { apiVersion: 2 }>;
 export type PluginManifestV3 = Extract<PluginManifest, { apiVersion: 3 }>;
 export type InstanceKind = PluginManifestV3["instances"][number];
@@ -1363,13 +1420,10 @@ export function playerContributionProblems(
 }
 
 /**
- * Player manifest entry types the plugin owns: v1 `runtime.manifestTypes`,
- * or v2 `player.state` types and `player.v1ManifestTypes`. One namespace
- * across every plugin.
+ * Player manifest entry types the plugin owns: `player.state` types and
+ * `player.v1ManifestTypes`. One namespace across every plugin.
  */
 export function playerEntryTypes(manifest: PluginManifest): string[] {
-  if (manifest.apiVersion === 1)
-    return [...(manifest.runtime?.manifestTypes ?? [])];
   return [
     ...new Set([
       ...(manifest.player?.state ?? []).map((state) => state.type),
@@ -1380,18 +1434,14 @@ export function playerEntryTypes(manifest: PluginManifest): string[] {
 
 /** Whether the Server projects Player manifest data for this plugin. */
 export function isPlayerFacing(manifest: PluginManifest): boolean {
-  return manifest.apiVersion === 1
-    ? manifest.capabilities.playerManifest
-    : manifest.player !== undefined;
+  return manifest.player !== undefined;
 }
 
 /** The Shared Runtime entry point the manifest declares, if any. */
 export function runtimeEntrypoint(
   manifest: PluginManifest,
 ): string | undefined {
-  return manifest.apiVersion === 1
-    ? manifest.runtime?.entrypoint
-    : manifest.player?.runtime?.entrypoint;
+  return manifest.player?.runtime?.entrypoint;
 }
 
 /** The portable Draft 2020-12 JSON Schema generated from the Zod schema. */

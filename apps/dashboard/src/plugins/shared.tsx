@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/ui/select";
-import type { PluginsT } from "./pluginCatalog";
+import type { PluginsT } from "@tilecast/catalog/plugin-model";
 import { hasCapability } from "../auth/capabilities";
 import type { AuthStatus } from "../api/types";
 

@@ -170,7 +170,10 @@ export class CommandRunner {
     if (!handler && this.capabilities) {
       // A provider-backed command (for example a Companion display
       // operation) runs through the registry, with the same
-      // store-before-report durability as a static handler.
+      // store-before-run and store-before-report durability as a static
+      // handler: a reload while the provider works is reported as
+      // interrupted instead of invoking the provider a second time.
+      await this.store.put({ ...base, status: "running" });
       const routed = await this.capabilities.invokeCommand(
         command.type,
         command.payload,
@@ -237,7 +240,7 @@ export function handlerGaps(
   ];
 }
 
-/** What the Host can do for an operator. Each answer is a fact, not a guess. */
+/** Operator commands supported by the Host. */
 export interface CommandControls {
   /** Reconciles the manifest, configuration and server selection now. */
   syncNow(): Promise<void>;
@@ -246,7 +249,7 @@ export interface CommandControls {
   /** Asks the shared Runtime to restart the item on screen. */
   retryItem(): boolean;
   /** Asks the shared Runtime to advance. */
-  skipItem(): boolean;
+  skipItem(): "skipped" | "synchronized" | "not_ready";
   /** Shows the Screen name through the shared Runtime. */
   identify(durationSeconds: number): boolean;
 }
@@ -296,8 +299,18 @@ export function browserCommandHandlers(
     ],
     [
       "skip_current_item",
-      async () =>
-        controls.skipItem() ? commandResult(true, "skipped") : notReady(),
+      async () => {
+        const outcome = controls.skipItem();
+        if (outcome === "synchronized")
+          return commandResult(
+            false,
+            "unsupported_command",
+            "A Screen cannot skip independently during synchronized playback.",
+          );
+        return outcome === "skipped"
+          ? commandResult(true, "skipped")
+          : notReady();
+      },
     ],
   ]);
 }

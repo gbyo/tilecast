@@ -1,6 +1,6 @@
 {
   "$schema": "../../packages/plugin-sdk/schema/tilecast-plugin.schema.json",
-  "apiVersion": 1,
+  "apiVersion": 3,
   "id": "forms",
   "definitionVersion": 1,
   "name": "Forms",

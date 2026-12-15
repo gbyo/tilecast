@@ -243,8 +243,7 @@ export class LayoutSurface implements MediaSurface {
         zone.fallback ?? "background",
       );
     } else {
-      // An empty zone owes nothing; reporting for it keeps the pending set
-      // honest rather than leaving a zone permanently outstanding.
+      // Mark an empty zone rendered so it does not remain in the pending set.
       queueMicrotask(rendered);
     }
     return el;

@@ -1,6 +1,6 @@
 # Engineering documentation
 
-This directory contains Tilecast's versioned engineering contracts, operator-grade technical references, qualification evidence, and historical implementation plans. It is **not** the public user documentation site; that lives in [`apps/docs/src/content/docs`](../apps/docs/src/content/docs/).
+Engineering contracts, technical references, and qualification records. See the [public documentation](../apps/docs/src/content/docs/) for user guides.
 
 ## How to use these files
 
@@ -14,7 +14,7 @@ Start with [`AGENTS.md`](../AGENTS.md) for repository rules, [architecture](arch
 ## Current contracts and references
 
 - **API and authentication:** [API](api.md), [Player protocol](player-protocol.md), [device credentials](device-credential-security.md). See also [MFA and passkeys](multi-factor-authentication.md), [canonical OpenAPI](openapi.yaml).
-- **Native Players:** [Player Core](player-core.md), [Player Runtime](player-runtime.md). See also [Presentation Model](presentation-model.md), [cross-player contracts](player-contracts.md).
+- **Native Players:** [Player Core](player-core.md), [Player Runtime](player-runtime.md). See also [Presentation Model](presentation-model.md), [cross-player contracts](player-contracts.md), [native support matrix](player-support-matrix.md).
 - **Linux Edge:** [Edge architecture](tilecast-edge.md), [capability matrix](tilecast-edge-capabilities.md), [production readiness](tilecast-edge-readiness.md), [hardware qualification](tilecast-edge-qualification.md), [decision checklist](tilecast-edge-readiness-checklist.md), and [adoption plan](tilecast-edge-adoption.md). See also [experimental desktop profile](tilecast-edge-desktop.md), [desktop release gates](tilecast-edge-desktop-release-checklist.md), [migration threat review](tilecast-edge-migration-threat-review.md), [update threat review](tilecast-edge-update-threat-review.md), [remote web threat review](tilecast-edge-remote-web-threat-review.md), and the dated [0.2.1 hardening record](records/edge/0.2.1-sandbox-review.md).
 - **Other platforms:** [Android development](android-development.md), [Windows Player](tilecast-windows.md), [macOS Player](tilecast-macos.md), [Browser Player](browser-player.md), [Browser Companion](browser-companion.md), [iOS/iPadOS Studio](ios-app.md). See also [Fire TV](fire-tv.md), [Google TV](google-tv.md), [Windows qualification](tilecast-windows-qualification.md).
 - **Studio:** [Design system](design-system.md), [localization](localization.md). See also [widget authoring](widget-authoring.md), [Widgets V2](widgets-v2.md), [layouts](widgets-and-layouts.md).
@@ -25,7 +25,7 @@ Start with [`AGENTS.md`](../AGENTS.md) for repository rules, [architecture](arch
 - **Project telemetry:** [Mosaic](mosaic.md), [ADR](adr/mosaic.md), [operations](mosaic-operations.md), [capacity model](mosaic-capacity.md), [metric registry](../apps/mosaic/contract/metrics.json).
 - **Authoring and content:** [Content review](content-review.md), [playback plan](playback-plan.md), [structured sources](structured-sources.md). See also [playlist history](playlist-history.md), [website content](website-content.md), [snapshot history](snapshots.md).
 
-Read the platform's own README and any closer `AGENTS.md` before making changes. The list is navigational and does not override a deeper subsystem contract.
+Read the platform's own README and any closer `AGENTS.md` before making changes.
 
 ## Dated engineering records
 
@@ -39,14 +39,15 @@ architecture instructions.
   milestone sequence, M9/M10/M11 implementation records, and the 0.2.1 field
   hardening review.
 
-Abandoned implementation plans such as Rhea, the old Studio flow plan, the
-Widgets V2 first-wave migration plan, the superseded design-system roadmap, and
-dated CI timing snapshots are intentionally removed from the current tree. The
-[archived plans and previous contract editions](records/README.md#archived-plans-and-previous-contract-editions)
-index links to the full original text in Git history.
+The [archive index](records/README.md#archived-plans-and-previous-contract-editions)
+links to superseded plans and contract editions in Git history.
 
 Architecture decision records are in [`adr/`](adr/). Decisions remain useful
 even when the implementation context that motivated them is historical.
+
+- [Plugin-provided content](adr/plugin-provided-content.md): the accepted
+  direction for replacing external managed presentations with feeds and
+  ordinary operator-owned content. Implementation is pending.
 
 ## Updating documentation
 

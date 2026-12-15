@@ -2,14 +2,15 @@
 // Setup Advisor wizard. Questions are rendered here at build time so the
 // markup is plain HTML; the script below only shows one at a time and builds
 // the recommendation. All decisions come from ../setup-advisor/model.ts.
-import { QUESTIONS, STAGES, STEPS, TOPOLOGIES } from "../setup-advisor/model";
+import { QUESTIONS, STAGES, STEPS, TOPOLOGIES, MANAGED_STEPS, CONTAINER_INSTALL_STEP } from "../setup-advisor/model";
 import readiness from "../../../../deploy/managed/readiness.json";
 import { managedStatus } from "../managed/status.mjs";
 
-const managed = managedStatus(readiness).enabled;
+const status = managedStatus(readiness);
+const managed = status.available;
 
 const base = import.meta.env.BASE_URL;
-const guides = Object.values(STEPS);
+const guides = [...Object.values(STEPS), CONTAINER_INSTALL_STEP, MANAGED_STEPS["install-server"]!];
 const topologies = Object.values(TOPOLOGIES).filter(
   (topology) => topology.id !== "choose-server",
 );
@@ -133,7 +134,9 @@ const topologies = Object.values(TOPOLOGIES).filter(
   const app = root?.querySelector<HTMLElement>("[data-app]");
   if (root && app) {
     const base = root.dataset.base ?? "/";
-    const advisorOptions = { managedAvailable: root.dataset.managed === "true" };
+    const advisorOptions = {
+      managedAvailable: root.dataset.managed === "true",
+    };
     const form = app.querySelector<HTMLFormElement>("[data-form]")!;
     const result = app.querySelector<HTMLElement>("[data-result]")!;
     const errorBox = app.querySelector<HTMLElement>("[data-error]")!;
@@ -370,6 +373,13 @@ const topologies = Object.values(TOPOLOGIES).filter(
       title.dataset.focus = "";
       const intro = el("div", "result-intro");
       intro.append(el("p", "progress", "Your recommended setup"), title, text(el("p", "lead"), plan.topology.summary));
+      const chooseHost = plan.then || plan.considerations.some((note) => note.id === "host-unsure");
+      const next = plan.steps.find((step) => chooseHost || step.id !== "choose-server");
+      if (next) {
+        const action = el("a", "btn primary", `Start here · ${next.title}`);
+        action.href = `${base}${next.href}`;
+        intro.append(action);
+      }
       result.append(intro);
 
       if (plan.then) {
@@ -388,6 +398,7 @@ const topologies = Object.values(TOPOLOGIES).filter(
         );
         result.append(...planSections(plan, "h3"), ...planDetails(plan), later);
       } else {
+        result.append(el("p", "progress", `Installation method: ${plan.installation.title}`));
         result.append(...planPrerequisites(plan, "h3"));
         result.append(el("h3", undefined, "Your setup path"), stepList(plan));
         result.append(...planSections(plan, "h3"), ...planDetails(plan));
@@ -640,6 +651,13 @@ const topologies = Object.values(TOPOLOGIES).filter(
     font: inherit;
     font-weight: 500;
     cursor: pointer;
+  }
+  .advisor a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    padding-block: var(--tc-space-2);
+    text-decoration: none;
   }
   .advisor .btn.primary {
     background: var(--tc-button-primary-bg);

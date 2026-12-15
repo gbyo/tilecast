@@ -228,10 +228,12 @@ export function resolveGitHubRepository(
 export function resolveMarketplacePackage(
   packageId: string,
   csrfToken: string,
+  signal?: AbortSignal,
 ): Promise<GitHubInstallReview> {
   return apiPost("/api/v1/plugin-store/{packageId}/resolve", {
     params: { path: { packageId } },
     csrfToken,
+    signal,
   });
 }
 
@@ -276,15 +278,19 @@ export function checkPackageUpdate(
   });
 }
 
-/** Activate the digest an update check approved. */
+/**
+ * Activate the digest an update check approved. adoptLegacy confirms the
+ * adoption the check described.
+ */
 export function applyPackageUpdate(
   packageId: string,
   digest: string,
   csrfToken: string,
+  adoptLegacy = false,
 ): Promise<PackageUpdateResult> {
   return apiPost("/api/v1/packages/{packageId}/update", {
     params: { path: { packageId } },
-    body: { digest },
+    body: adoptLegacy ? { digest, adoptLegacy } : { digest },
     csrfToken,
   });
 }

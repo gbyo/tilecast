@@ -11,8 +11,22 @@ import (
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
-// Operation transport limits: the defaults stay the package call window,
-// and only bundled-only operations ask for more.
+// Operation transport limits: the defaults stay the package call window.
+// Bundled-only operations ask for more when their domain needs it. A
+// package-callable operation asks for more only when it carries a domain
+// value that packages already store through a legacy import: storage.kv@1
+// holds the 64 KiB value that kv_set accepts.
+var packageWindowExceptions = map[string]bool{
+	"storage.kv@1/get":           true,
+	"storage.kv@1/set":           true,
+	"storage.kv@1/compareAndSet": true,
+	// A package connection bounds its response body to 1 MiB and sends no
+	// request body, so a package answer stays far below the operation's
+	// bundled transport bound.
+	"http.fetch@1/request": true,
+	// A publication of 512 KiB fits the 16 MiB guest memory.
+	"feeds.publish@1/publish": true,
+}
 
 func TestPackageOperationsKeepTheDefaultWindow(t *testing.T) {
 	for _, capability := range All() {
@@ -21,9 +35,15 @@ func TestPackageOperationsKeepTheDefaultWindow(t *testing.T) {
 			if limits.MaxInputBytes > MaxTransportBytes || limits.MaxOutputBytes > MaxTransportBytes {
 				t.Errorf("%s asks for more than %d bytes", operation.Name, MaxTransportBytes)
 			}
-			if capability.AllowsCaller(CallerPackage) && (limits.MaxInputBytes != MaxInputBytes || limits.MaxOutputBytes != MaxOutputBytes) {
+			changed := limits.MaxInputBytes != MaxInputBytes || limits.MaxOutputBytes != MaxOutputBytes
+			if capability.AllowsCaller(CallerPackage) && changed && !packageWindowExceptions[operation.Name] {
 				t.Errorf("%s is callable by packages but changes the package call window", operation.Name)
 			}
+		}
+	}
+	for name := range packageWindowExceptions {
+		if _, _, ok := LookupOperation(name); !ok {
+			t.Errorf("window exception %s names no operation", name)
 		}
 	}
 	if got := OperationLimits("unknown@1/op"); got.MaxInputBytes != MaxInputBytes || got.MaxOutputBytes != MaxOutputBytes {
@@ -111,17 +131,9 @@ func TestInputBoundIsPerOperation(t *testing.T) {
 	}
 }
 
-func TestPackagesCannotCallHTTPFetch(t *testing.T) {
-	_, denial, _ := testDispatcher().Call(context.Background(), Call{
-		PackageID: "acme.test", Context: ContextBackground,
-		Grants:    []packagemanifest.ServiceGrant{{ID: "http.fetch", Version: 1}},
-		Operation: "http.fetch@1/request", Input: []byte(`{}`),
-	})
-	if denial == nil || denial.Kind != DenialMissingGrant {
-		t.Fatalf("denial = %+v, want missing grant", denial)
-	}
-	if err := ValidateGrants([]packagemanifest.ServiceGrant{{ID: "http.fetch", Version: 1}}); err == nil {
-		t.Fatal("a package grant for http.fetch@1 validated")
+func TestPackagesMayGrantSettingsAndFetch(t *testing.T) {
+	if err := ValidateGrants([]packagemanifest.ServiceGrant{{ID: "settings.read", Version: 1}, {ID: "http.fetch", Version: 1}}); err != nil {
+		t.Fatalf("package grants for settings.read@1 and http.fetch@1: %v", err)
 	}
 }
 

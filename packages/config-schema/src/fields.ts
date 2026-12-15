@@ -2,11 +2,12 @@
  * The Tilecast configuration schema: the field vocabulary Widget
  * definitions and Plugin Manifest API 3 plugins share.
  *
- * One vocabulary, two profiles. The `widget` profile is a Widget
+ * One vocabulary, four profiles. The `widget` profile is a Widget
  * definition's `configurationSchema`. The `plugin` profile is an API 3
  * plugin's settings or instance schema; it adds the plugin-only controls
  * `secret` and `connection` and the `personal` marker, which the `widget`
- * profile refuses.
+ * profile refuses. The `event` profile is a plugin event payload, and the
+ * `package` profile is the settings schema of an installed package.
  *
  * The Go validator in `go/configschema` is authoritative on the Server. This
  * module mirrors every shape rule so Studio, pluginctl, and widgetctl refuse
@@ -18,7 +19,7 @@
  */
 import { z } from "zod";
 
-export type ConfigProfile = "widget" | "plugin" | "event";
+export type ConfigProfile = "widget" | "plugin" | "event" | "package";
 
 /** Controls every profile accepts. */
 export const SHARED_CONTROLS = [
@@ -49,9 +50,14 @@ export const SHARED_CONTROLS = [
  * Plugin-only controls. A secret value is stored only through the secret
  * store and is never part of a configuration document. A connection value
  * is the ID of a host-owned connection record of the same plugin;
- * `connections` names the declarations the field accepts.
+ * `connections` names the declarations the field accepts. A playlist value
+ * is the ID of a library playlist that the host checks when it is written.
  */
-export const PLUGIN_ONLY_CONTROLS = ["secret", "connection"] as const;
+export const PLUGIN_ONLY_CONTROLS = [
+  "secret",
+  "connection",
+  "playlist",
+] as const;
 
 export type SharedControl = (typeof SHARED_CONTROLS)[number];
 export type PluginOnlyControl = (typeof PLUGIN_ONLY_CONTROLS)[number];
@@ -92,8 +98,23 @@ export const EVENT_CONTROLS = [
   "weekdays",
 ] as const satisfies readonly SharedControl[];
 
+/**
+ * The controls of the `package` profile: the organization settings of an
+ * installed extension package. It takes the scalar controls of the event
+ * profile and the two controls that keep a credential with the host,
+ * `secret` and `connection`. It refuses content references, nested groups,
+ * and the personal marker, because an installed guest has no content
+ * authorization of its own.
+ */
+export const PACKAGE_CONTROLS = [
+  ...EVENT_CONTROLS,
+  "secret",
+  "connection",
+] as const satisfies readonly ConfigControl[];
+
 export function controlsFor(profile: ConfigProfile): readonly ConfigControl[] {
   if (profile === "event") return EVENT_CONTROLS;
+  if (profile === "package") return PACKAGE_CONTROLS;
   return profile === "plugin"
     ? [...SHARED_CONTROLS, ...PLUGIN_ONLY_CONTROLS]
     : SHARED_CONTROLS;
@@ -124,6 +145,12 @@ export interface ConfigFieldUi {
   semanticRole?: string;
   legacyKeys?: string[];
   typeFallback?: boolean;
+  /**
+   * On a `data_source` control: what a source must offer before Studio
+   * suggests this Widget for it. Each entry is the key of a mapping control
+   * that needs a field, or a field key or semantic role of the source.
+   */
+  needs?: string[];
   /**
    * An integer stored in seconds that a person enters in whole minutes.
    * The stored value and its bounds stay in seconds.
@@ -386,6 +413,7 @@ export function configSchemaProblems(
           break;
         case "secret":
         case "connection":
+        case "playlist":
           if (depth > 0) {
             problems.push(
               `${field.control} field "${field.key}" must be at the top level`,

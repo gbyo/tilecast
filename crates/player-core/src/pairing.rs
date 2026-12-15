@@ -12,7 +12,7 @@ use player_state::repo::{
     binding::{self, CredentialState, ServerBinding},
     daemon,
 };
-use player_types::PlayerId;
+use player_types::{InstallationId, PlayerId};
 
 use crate::Dependencies;
 
@@ -28,6 +28,8 @@ pub enum PairingError {
     LocalStateUnavailable,
     #[error("the Player is already paired")]
     AlreadyPaired,
+    #[error("setup was cancelled")]
+    Cancelled,
     #[error("pairing is disabled")]
     PairingDisabled,
     #[error("the pairing session could not be stored")]
@@ -93,6 +95,8 @@ struct Control {
     phone_active: tokio::sync::watch::Sender<bool>,
     phone_view: Mutex<Option<PhoneSetupView>>,
     phone_resume: tokio::sync::Notify,
+    begin_lock: tokio::sync::Mutex<()>,
+    phone_confirmation: Mutex<Option<(String, tokio::sync::oneshot::Sender<bool>)>>,
 }
 
 impl Default for Control {
@@ -104,6 +108,8 @@ impl Default for Control {
             phone_active: tokio::sync::watch::Sender::new(false),
             phone_view: Mutex::default(),
             phone_resume: tokio::sync::Notify::new(),
+            begin_lock: tokio::sync::Mutex::new(()),
+            phone_confirmation: Mutex::default(),
         }
     }
 }
@@ -127,19 +133,67 @@ impl PairingCoordinator {
     }
 
     pub async fn begin(&self, url: &str, user_agent: &str, host: &impl PairingHost) -> Result<(), PairingError> {
-        self.may_pair().await?;
-        self.set_phone_active(false);
-        self.control.suppressed.store(false, Ordering::Release);
-        let client = ServerClient::new(url, user_agent)?;
-        let session = self.create_session(&client, host).await?;
-        tracing::info!(component = "pairing", event = "session_created", server = %client.base_url());
-        self.show_session(host, &session).await;
-        Ok(())
+        self.begin_with_identity(url, None, user_agent, host).await
+    }
+
+    async fn begin_with_identity(
+        &self,
+        url: &str,
+        expected: Option<InstallationId>,
+        user_agent: &str,
+        host: &impl PairingHost,
+    ) -> Result<(), PairingError> {
+        // Explicit local entry cancels any phone handoff already in flight.
+        // A phone handoff itself stays active until its session is created,
+        // so rejection can rotate the consumed rendezvous.
+        let (epoch, was_phone_active) = if expected.is_none() {
+            let epoch = self.control.epoch.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+            let was_active = self.control.phone_active.send_if_modified(|active| std::mem::replace(active, false));
+            (epoch, was_active)
+        } else {
+            (self.control.epoch.load(Ordering::Acquire), false)
+        };
+        let _begin = self.control.begin_lock.lock().await;
+        if self.cancelled_since(epoch) || (expected.is_some() && !self.phone_active()) {
+            return Err(PairingError::Cancelled);
+        }
+        let result: Result<(), PairingError> = async {
+            self.may_pair().await?;
+            if self.cancelled_since(epoch) {
+                return Err(PairingError::Cancelled);
+            }
+            // An explicit repair attempt resumes automatic repair, even if
+            // this address is rejected. A failed phone handoff does not.
+            if expected.is_none() {
+                self.control.suppressed.store(false, Ordering::Release);
+            }
+            let client = ServerClient::new(url, user_agent)?;
+            let session = self.create_with_identity(&client, host, expected, Some(epoch)).await?;
+            self.set_phone_active(false);
+            self.control.suppressed.store(false, Ordering::Release);
+            tracing::info!(component = "pairing", event = "session_created", server = %client.base_url());
+            self.show_session(host, &session).await;
+            Ok(())
+        }
+        .await;
+        // Restore phone setup after a failed local attempt, but never over a
+        // newer attempt, a reset, or an existing saved pairing session.
+        if result.is_err()
+            && was_phone_active
+            && self.may_pair().await.is_ok()
+            && matches!(self.sessions.load(), Ok(None))
+            && !self.cancelled_since(epoch)
+        {
+            self.set_phone_active(true);
+        }
+        result
     }
 
     pub async fn reset(&self, host: &impl PairingHost) {
         self.control.suppressed.store(true, Ordering::Release);
         self.control.epoch.fetch_add(1, Ordering::AcqRel);
+        self.set_phone_active(false);
+        let _begin = self.control.begin_lock.lock().await;
         self.take_renewal();
         let _ = self.sessions.remove();
         host.show_pairing(PairingStatus::Reset).await;
@@ -316,14 +370,38 @@ impl PairingCoordinator {
         client: &impl PairingApi,
         metadata: &impl PairingMetadataProvider,
     ) -> Result<PairingSession, PairingError> {
+        self.create_with_identity(client, metadata, None, None).await
+    }
+
+    async fn create_with_identity(
+        &self,
+        client: &impl PairingApi,
+        metadata: &impl PairingMetadataProvider,
+        expected: Option<InstallationId>,
+        epoch: Option<u64>,
+    ) -> Result<PairingSession, PairingError> {
         let identity = client.identity().await?;
+        if epoch.is_some_and(|epoch| self.cancelled_since(epoch)) {
+            return Err(PairingError::Cancelled);
+        }
+        if let Some(expected) = expected
+            && identity.installation_id != expected
+        {
+            return Err(ServerError::IdentityMismatch { expected, actual: identity.installation_id }.into());
+        }
         if !identity.pairing_enabled {
             return Err(PairingError::PairingDisabled);
         }
         let player = self.player_id(metadata.new_player_id()).await?;
         let metadata = metadata.metadata(player).await;
+        if epoch.is_some_and(|epoch| self.cancelled_since(epoch)) {
+            return Err(PairingError::Cancelled);
+        }
         let session =
             client.create(identity.installation_id, &metadata).await?.received_at(self.dependencies.clock.now());
+        if epoch.is_some_and(|epoch| self.cancelled_since(epoch)) {
+            return Err(PairingError::Cancelled);
+        }
         self.sessions.save(&session).map_err(|_| PairingError::SessionNotStored)?;
         Ok(session)
     }

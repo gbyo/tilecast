@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Plugin API v2 in the Shared Runtime: discovery, the event-driven Player
- * Plugin Host, and its services. The fixture plugins exist only here; no
- * bundled plugin uses Plugin API v2 yet.
+ * Plugin Host, and its services. The fixture plugins exist only here and run
+ * beside the bundled plugins.
  */
 import { describe, expect, it } from "vitest";
 import type { PluginManifestInput } from "@tilecast/plugin-sdk/manifest";
@@ -15,12 +15,7 @@ import {
 import type { RuntimeManifestEntry } from "@tilecast/plugin-sdk/runtime";
 import { ManualClock } from "../clock/scheduler";
 import type { ProjectedFontFace } from "../compat/font-faces";
-import {
-  discoverRuntimePlugins,
-  playerDiscovery,
-  runtimeDiscovery,
-  type RuntimeModules,
-} from "./discovery";
+import { playerDiscovery, type RuntimeModules } from "./discovery";
 import { RuntimeSurfaceHost, SURFACE_EXIT_MS } from "./host";
 import { PlayerPluginHost } from "./player-host";
 import { discoverPlayerPlugins } from "./player-discovery";
@@ -107,7 +102,7 @@ function stateEntry(
   };
 }
 
-/** A Player: the real surface host with the bundled v1 plugins, plus v2. */
+/** A Player: the real surface host and the bundled plugins, plus fixtures. */
 function player(
   plugins: { manifest: PluginManifestInput; definition: unknown }[],
   options: { withSurface?: boolean; withPresentation?: boolean } = {},
@@ -117,7 +112,6 @@ function player(
   const diagnostics: string[] = [];
   const surfaces = new RuntimeSurfaceHost({
     clock,
-    plugins: runtimeDiscovery.plugins,
     animationScale: 0,
     reducedMotion: () => true,
     mediaUrl: (asset, variant) => `tcmedia://variant/${asset}/${variant}`,
@@ -185,13 +179,10 @@ const status = (host: PlayerPluginHost, id: string) =>
   host.describe().plugins.find((plugin) => plugin.id === id);
 
 describe("Plugin API v2 discovery", () => {
-  it("discovers the bundled plugins of both generations without problems", () => {
+  it("discovers the bundled plugins without problems", () => {
     expect(playerDiscovery.problems).toEqual([]);
-    expect(runtimeDiscovery.problems).toEqual([]);
     expect(playerDiscovery.plugins.map((p) => p.declaration.id)).toEqual([
       "countdown_bar",
-    ]);
-    expect(runtimeDiscovery.plugins.map((p) => p.definition.id)).toEqual([
       "emergency_alerts",
     ]);
   });
@@ -218,33 +209,6 @@ describe("Plugin API v2 discovery", () => {
     expect(
       discovered([{ manifest, definition: { id: "beacon" } }]).problems[0],
     ).toMatch(/definePlayerPlugin/);
-  });
-
-  it("keeps v2 modules out of v1 discovery and v1 types out of v2 state", () => {
-    const manifest = manifestV2(
-      "countdown_bar",
-      {},
-      [],
-      [{ type: "countdown_bar", version: 1 }],
-    );
-    const definition = definePlayerPlugin({
-      id: "countdown_bar",
-      services: { required: [], optional: [] },
-      activate: () => ({}),
-    });
-    const manifests = {
-      [path("countdown_bar", "tilecast.plugin.json")]: manifest,
-    };
-    const modules: RuntimeModules = {
-      [path("countdown_bar", "runtime/index.ts")]: { default: definition },
-    };
-    expect(discoverRuntimePlugins(manifests, modules)).toEqual({
-      plugins: [],
-      problems: [],
-    });
-    expect(
-      discoverPlayerPlugins(manifests, modules, ["countdown_bar"]).problems[0],
-    ).toMatch(/also owned by a Plugin API 1 plugin/);
   });
 });
 
@@ -426,7 +390,7 @@ describe("Player Plugin Host", () => {
   // Case: the surface service, with push geometry and arbitration shared
   // with the v1 Emergency Alerts and with Countdown Bar, which receives its
   // v1 entry as state.
-  it("arbitrates v2 surface contributions with v1 plugins by declared tier", () => {
+  it("arbitrates surface contributions across plugins by declared tier", () => {
     let grant = null as PlayerSurfaceGrant | null;
     let container = null as HTMLElement | null;
     let claim: (priority: number | null) => void = () => undefined;
@@ -515,7 +479,7 @@ describe("Player Plugin Host", () => {
       alert,
       stateEntry("service_notices", "n", { priority: 999_999 }),
     ]);
-    expect(holder()).toBe("emergency_alerts");
+    expect(holder()).toBe("emergency_alerts/ticker");
     expect(grant?.shown.has("strip.bottom")).toBe(false);
     expect(p.stage.style.getPropertyValue("--tc-stage-bottom")).toBe("96px");
 
@@ -707,7 +671,10 @@ describe("Player Plugin Host", () => {
     p.clock.advance(30);
     const states = p.host
       .describe()
-      .plugins.filter((plugin) => plugin.id !== "countdown_bar")
+      .plugins.filter(
+        (plugin) =>
+          plugin.id !== "countdown_bar" && plugin.id !== "emergency_alerts",
+      )
       .map((plugin) => [plugin.id, plugin.status]);
     expect(states).toEqual([
       ["broken_activate", "failed"],

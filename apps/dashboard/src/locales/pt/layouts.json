@@ -62,7 +62,7 @@
     "createDescription": "Dê um nome à tela, escolha seu tamanho e escolha um ponto de partida.",
     "formName": "Nome *",
     "formDescription": "Descrição",
-    "formDescriptionHint": "Contexto opcional que torna o layout mais fácil de encontrar posteriormente.",
+    "formDescriptionHint": "Descrição opcional.",
     "templateLegend": "Ponto de partida",
     "templateBlank": "Tela em branco",
     "templateBlankHint": "Comece com um layout vazio.",

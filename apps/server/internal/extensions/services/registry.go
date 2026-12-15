@@ -141,24 +141,34 @@ func (c Capability) AllowsCaller(caller string) bool {
 
 var bothCallers = []string{CallerPackage, CallerBundled}
 
+// readContexts are the contexts of an install-granted read service that may
+// run unattended. A capability lists them explicitly; no read is available
+// in every context by default.
+var readContexts = []string{ContextStudio, ContextBackground, ContextSystem}
+
 // Detail is the registry-resolved display metadata Studio renders for one
 // requested grant. The review payload carries it so Studio never decodes
 // raw capability tokens itself.
 type Detail struct {
-	ID          string            `json:"id"`
-	Version     int               `json:"version"`
-	Name        string            `json:"name"`
-	Description string            `json:"description"`
-	Category    string            `json:"category"`
-	Operations  []OperationDetail `json:"operations"`
+	ID          string `json:"id"`
+	Version     int    `json:"version"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Category    string `json:"category"`
+	// Contexts are the capability's invocation contexts, and each operation
+	// lists its own, so Studio can say whether the grant works while the
+	// plugin runs automatically without decoding service names.
+	Contexts   []string          `json:"contexts"`
+	Operations []OperationDetail `json:"operations"`
 }
 
 // OperationDetail is the review rendering of one registry operation.
 type OperationDetail struct {
-	Name        string `json:"name"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Mutating    bool   `json:"mutating"`
+	Name        string   `json:"name"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	Mutating    bool     `json:"mutating"`
+	Contexts    []string `json:"contexts"`
 }
 
 var capabilities = []Capability{
@@ -248,6 +258,50 @@ var capabilities = []Capability{
 		},
 	},
 	{
+		// The shared content read contract. content.read@1 stays frozen for
+		// the packages that hold it; this version is a separate grant.
+		ID:          "content.read",
+		Version:     2,
+		Callers:     bothCallers,
+		Name:        "Content library (version 2)",
+		Description: "Read playlists, Layouts, Widgets, media, Data Sources, schedules, and screen groups, including while running automatically.",
+		Category:    CategoryRead,
+		Contexts:    readContexts,
+		Operations: []Operation{
+			{Name: "content.read@2/playlists.list", CapabilityID: "content.read", CapabilityVersion: 2, Title: "List playlists", Description: "List playlists, oldest first, with cursor pagination.", Contexts: readContexts},
+			{Name: "content.read@2/playlists.get", CapabilityID: "content.read", CapabilityVersion: 2, Title: "Read playlist", Description: "Read one playlist, its items, and the Data Sources it reaches.", Contexts: readContexts},
+			{Name: "content.read@2/layouts.list", CapabilityID: "content.read", CapabilityVersion: 2, Title: "List layouts", Description: "List Layouts, oldest first, with cursor pagination.", Contexts: readContexts},
+			{Name: "content.read@2/layouts.get", CapabilityID: "content.read", CapabilityVersion: 2, Title: "Read layout", Description: "Read one Layout and the content it depends on.", Contexts: readContexts},
+			{Name: "content.read@2/widgets.list", CapabilityID: "content.read", CapabilityVersion: 2, Title: "List widgets", Description: "List Widgets, oldest first, with cursor pagination.", Contexts: readContexts},
+			{Name: "content.read@2/widgets.get", CapabilityID: "content.read", CapabilityVersion: 2, Title: "Read widget", Description: "Read one Widget and its authored configuration, without secrets.", Contexts: readContexts},
+			{Name: "content.read@2/media.list", CapabilityID: "content.read", CapabilityVersion: 2, Title: "List media", Description: "List images and videos, oldest first, with cursor pagination.", Contexts: readContexts},
+			{Name: "content.read@2/media.get", CapabilityID: "content.read", CapabilityVersion: 2, Title: "Read media item", Description: "Read one image or video, without files, paths, or URLs.", Contexts: readContexts},
+			{Name: "content.read@2/dataSources.list", CapabilityID: "content.read", CapabilityVersion: 2, Title: "List data sources", Description: "List Data Sources and their refresh status, oldest first, with cursor pagination.", Contexts: readContexts},
+			{Name: "content.read@2/dataSources.get", CapabilityID: "content.read", CapabilityVersion: 2, Title: "Read data source", Description: "Read one Data Source's fields and freshness, without its configuration or cached records.", Contexts: readContexts},
+			{Name: "content.read@2/schedules.list", CapabilityID: "content.read", CapabilityVersion: 2, Title: "List schedules", Description: "List schedules, oldest first, with cursor pagination.", Contexts: readContexts},
+			{Name: "content.read@2/schedules.get", CapabilityID: "content.read", CapabilityVersion: 2, Title: "Read schedule", Description: "Read one schedule and its targets.", Contexts: readContexts},
+			{Name: "content.read@2/groups.list", CapabilityID: "content.read", CapabilityVersion: 2, Title: "List screen groups", Description: "List screen groups, oldest first, with cursor pagination.", Contexts: readContexts},
+			{Name: "content.read@2/groups.get", CapabilityID: "content.read", CapabilityVersion: 2, Title: "Read screen group", Description: "Read one screen group and its member screens.", Contexts: readContexts},
+		},
+	},
+	{
+		// Measured operational evidence. Kept apart from content.read because
+		// it exposes a different class of data.
+		ID:          "activity.read",
+		Version:     1,
+		Callers:     bothCallers,
+		Name:        "Playback activity",
+		Description: "Read proof of play, playback compliance, and current screen activity, including while running automatically.",
+		Category:    CategoryRead,
+		Contexts:    readContexts,
+		Operations: []Operation{
+			{Name: "activity.read@1/proof.list", CapabilityID: "activity.read", CapabilityVersion: 1, Title: "List proof of play", Description: "List proof-of-play sessions in a range, newest first, with cursor pagination and the safe Activity fields only.", Contexts: readContexts},
+			{Name: "activity.read@1/proof.summary", CapabilityID: "activity.read", CapabilityVersion: 1, Title: "Summarize proof of play", Description: "Summarize confirmed screen playback, content exposure, and session outcomes by screen, content, presentation, or schedule.", Contexts: readContexts},
+			{Name: "activity.read@1/compliance.summary", CapabilityID: "activity.read", CapabilityVersion: 1, Title: "Summarize compliance", Description: "Summarize expected against confirmed playback, with the exclusions and miss reasons Activity reports.", Contexts: readContexts},
+			{Name: "activity.read@1/screens.current", CapabilityID: "activity.read", CapabilityVersion: 1, Title: "Read current screen activity", Description: "Read each screen's health classification and what it is playing now.", Contexts: readContexts},
+		},
+	},
+	{
 		ID:          "managed-presentations.manage",
 		Version:     1,
 		Name:        "Managed presentations",
@@ -316,15 +370,15 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only in this release: a package has no host-owned settings
-		// until Plugin Model V3 gives packages instance parity.
+		// A version 5 package declares organization settings and reads them
+		// here. A package has no screen settings.
 		ID:          "settings.read",
 		Version:     1,
 		Name:        "Plugin settings",
 		Description: "Read this plugin's own non-secret settings for the organization or one screen.",
 		Category:    CategoryRead,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "settings.read@1/get", CapabilityID: "settings.read", CapabilityVersion: 1, Title: "Read settings", Description: "Read this plugin's non-secret settings and whether each secret is set.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem}},
 		},
@@ -345,30 +399,32 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only until installed-plugin parity (ADR phase 6). The old
-		// package http_fetch import keeps its own contract.
+		// A version 5 package sends requests through the connections it
+		// declares, with the declared methods and no body; the host adds
+		// secret headers. The old package http_fetch import keeps its own
+		// contract.
 		ID:          "http.fetch",
 		Version:     1,
 		Name:        "Outbound HTTP",
 		Description: "Send HTTP requests through this plugin's own host connections.",
 		Category:    CategoryRead,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "http.fetch@1/request", CapabilityID: "http.fetch", CapabilityVersion: 1, Title: "Send request", Description: "Send one request through a connection of this plugin. The host checks the origin and the addresses, adds secret headers, and bounds the body and the time.", Mutating: true, Network: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxInputBytes: HTTPFetchMaxInputBytes, MaxOutputBytes: HTTPFetchMaxOutputBytes}},
 		},
 	},
 	{
-		// Bundled only. The package KV imports keep their own contract and
-		// share the bounds through internal/extensions/kvstore.
+		// A package's namespace is the one its kv_get and kv_set imports
+		// use. The bounds are the shared ones of internal/extensions/kvstore.
 		ID:          "storage.kv",
 		Version:     1,
 		Name:        "Plugin key/value storage",
 		Description: "Keep small values of this plugin: 128-byte keys, 64 KiB values, 1 MiB in all.",
 		Category:    CategoryManage,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "storage.kv@1/get", CapabilityID: "storage.kv", CapabilityVersion: 1, Title: "Read value", Description: "Read one value of this plugin. A missing key answers not_found.", Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxOutputBytes: KVMaxValueTransportBytes}},
@@ -404,15 +460,17 @@ var capabilities = []Capability{
 		},
 	},
 	{
-		// Bundled only. A feed is a dataset the plugin publishes; the host
-		// projects it as the Data Source provider <plugin>.<feed>.
+		// A feed is a dataset the plugin or package publishes; the host
+		// projects it as the Data Source provider <owner>.<feed>. A package
+		// publishes organization datasets only, with a validUntil at most 72
+		// hours ahead.
 		ID:          "feeds.publish",
 		Version:     1,
 		Name:        "Feed publication",
-		Description: "Publish the complete record set of one of this plugin's feed datasets.",
+		Description: "Publish the complete record set of one of this plugin's feed datasets, which Widgets show as a Data Source.",
 		Category:    CategoryManage,
 		Contexts:    []string{ContextStudio, ContextBackground, ContextSystem},
-		Callers:     []string{CallerBundled},
+		Callers:     bothCallers,
 		Operations: []Operation{
 			{Name: "feeds.publish@1/publish", CapabilityID: "feeds.publish", CapabilityVersion: 1, Title: "Publish feed", Description: "Replace the records of one dataset. The publication names the revision it replaces; a concurrent publication fails with a conflict.", Mutating: true, Contexts: []string{ContextStudio, ContextBackground, ContextSystem},
 				Limits: TransportLimits{MaxInputBytes: FeedPublishMaxInputBytes}},
@@ -565,6 +623,7 @@ func Details(grants []packagemanifest.ServiceGrant) ([]Detail, error) {
 			Name:        capability.Name,
 			Description: capability.Description,
 			Category:    capability.Category,
+			Contexts:    append([]string{}, capability.Contexts...),
 			Operations:  make([]OperationDetail, 0, len(capability.Operations)),
 		}
 		for _, operation := range capability.Operations {
@@ -573,6 +632,7 @@ func Details(grants []packagemanifest.ServiceGrant) ([]Detail, error) {
 				Title:       operation.Title,
 				Description: operation.Description,
 				Mutating:    operation.Mutating,
+				Contexts:    append([]string{}, operation.Contexts...),
 			})
 		}
 		details = append(details, detail)

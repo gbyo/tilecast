@@ -15,6 +15,13 @@ import type {
 /** A Browser Player identifies itself exactly once, on handshake. */
 const PLAYER_IDENTITY = "tilecast-browser-player";
 
+/**
+ * Capabilities the Companion offers to this Host itself. They are not
+ * registry capabilities, so they stay out of the heartbeat report and the
+ * command routes; the Host uses them through `invoke`.
+ */
+const HOST_CAPABILITIES = new Set(["capture.tab"]);
+
 /** Invoke round-trip budget before the provider answers failure. */
 const INVOKE_TIMEOUT_MS = 10_000;
 
@@ -50,6 +57,7 @@ export class CompanionBridge {
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly provider: BrowserCapabilityProvider;
   private registered = false;
+  private readonly listeners = new Set<() => void>();
 
   constructor(
     private readonly registry: CapabilityProviderRegistry,
@@ -61,13 +69,40 @@ export class CompanionBridge {
   ) {
     this.provider = {
       id: "companion",
-      describe: () => ({ ...this.described }),
-      invoke: (operation, input) => this.invoke(operation, input),
+      describe: () =>
+        Object.fromEntries(
+          Object.entries(this.described).filter(
+            ([id]) => !HOST_CAPABILITIES.has(id),
+          ),
+        ),
+      invoke: (operation, input) =>
+        HOST_CAPABILITIES.has(operation)
+          ? Promise.resolve({
+              success: false,
+              code: "unsupported_command",
+              message: "This capability is not a Player command.",
+            })
+          : this.invoke(operation, input),
     };
   }
 
   get connected(): boolean {
     return this.connection !== undefined;
+  }
+
+  /** True while the Companion describes this capability to this page. */
+  has(capability: string): boolean {
+    return this.described[capability] !== undefined;
+  }
+
+  /** Called whenever the described set changes or the Companion leaves. */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private changed(): void {
+    for (const listener of this.listeners) listener();
   }
 
   /** Starts listening. Safe to call once per page. */
@@ -118,6 +153,7 @@ export class CompanionBridge {
           this.registry.add(this.provider);
           this.registered = true;
         }
+        this.changed();
         break;
       case "companion-result":
         this.resolveInvoke(parsed);
@@ -160,7 +196,8 @@ export class CompanionBridge {
     );
   }
 
-  private invoke(
+  /** Invokes one described capability; failures are typed results. */
+  invoke(
     operation: string,
     input: Record<string, unknown>,
   ): Promise<TypedCapabilityResult> {
@@ -210,6 +247,7 @@ export class CompanionBridge {
       ...(parsed.result.message !== undefined
         ? { message: parsed.result.message }
         : {}),
+      ...(parsed.result.data !== undefined ? { data: parsed.result.data } : {}),
     });
   }
 
@@ -237,5 +275,6 @@ export class CompanionBridge {
       this.registry.remove("companion");
       this.registered = false;
     }
+    this.changed();
   }
 }

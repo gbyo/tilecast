@@ -64,4 +64,4 @@ Check [Player capabilities](../../players/capabilities/) before replacing an exi
 - [Compare cloud and self-hosted signage](../cloud-vs-self-hosted-digital-signage/).
 - [Plan a migration](../migrate-to-self-hosted-signage/).
 
-Official documentation reviewed December 1, 2026; no comparative performance testing was performed.
+Based on official documentation reviewed December 1, 2026.

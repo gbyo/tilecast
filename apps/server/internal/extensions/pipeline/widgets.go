@@ -34,26 +34,7 @@ type WidgetBundle struct {
 // or oversized bundles answer installer.ErrNotFound: Players must never
 // distinguish "no such package" from "no such bundle".
 func (s *Service) WidgetBundle(ctx context.Context, packageID, nestedID string) (WidgetBundle, error) {
-	qualified := packageID + "." + nestedID
-	installed, err := s.installer.Get(ctx, packageID)
-	if err != nil {
-		return WidgetBundle{}, err
-	}
-	contributions, err := s.installer.Contributions(ctx, packageID)
-	if err != nil {
-		return WidgetBundle{}, err
-	}
-	var dir string
-	for _, contribution := range contributions {
-		if contribution.Kind == packagemanifest.ContributionWidget && contribution.ID == qualified {
-			dir = contribution.Path
-			break
-		}
-	}
-	if dir == "" {
-		return WidgetBundle{}, installer.ErrNotFound
-	}
-	contentDir, err := s.ContentDir(ctx, installed.RegistryReference, installed.Digest)
+	installed, contentDir, dir, err := s.widgetContribution(ctx, packageID, nestedID)
 	if err != nil {
 		return WidgetBundle{}, err
 	}
@@ -82,4 +63,41 @@ func (s *Service) WidgetBundle(ctx context.Context, packageID, nestedID string) 
 		Digest: installed.Digest, SHA256Hex: hex.EncodeToString(sum[:]),
 		Size: info.Size(), Path: joined,
 	}, nil
+}
+
+// WidgetGalleryImage resolves the gallery image of one installed Widget
+// contribution. Unknown packages, non-Widget contributions, and missing or
+// unusable images answer installer.ErrNotFound.
+func (s *Service) WidgetGalleryImage(ctx context.Context, packageID, nestedID string) (packages.WidgetGalleryImage, error) {
+	_, contentDir, dir, err := s.widgetContribution(ctx, packageID, nestedID)
+	if err != nil {
+		return packages.WidgetGalleryImage{}, err
+	}
+	image, err := packages.ReadWidgetGalleryImage(filepath.Join(contentDir, dir))
+	if err != nil {
+		return packages.WidgetGalleryImage{}, installer.ErrNotFound
+	}
+	return image, nil
+}
+
+// widgetContribution finds one installed Widget contribution: its package,
+// the package's verified content directory, and the contribution directory
+// inside it.
+func (s *Service) widgetContribution(ctx context.Context, packageID, nestedID string) (installer.InstalledPackage, string, string, error) {
+	qualified := packageID + "." + nestedID
+	installed, err := s.installer.Get(ctx, packageID)
+	if err != nil {
+		return installer.InstalledPackage{}, "", "", err
+	}
+	contributions, err := s.installer.Contributions(ctx, packageID)
+	if err != nil {
+		return installer.InstalledPackage{}, "", "", err
+	}
+	for _, contribution := range contributions {
+		if contribution.Kind == packagemanifest.ContributionWidget && contribution.ID == qualified {
+			contentDir, err := s.ContentDir(ctx, installed.RegistryReference, installed.Digest)
+			return installed, contentDir, contribution.Path, err
+		}
+	}
+	return installer.InstalledPackage{}, "", "", installer.ErrNotFound
 }

@@ -3,6 +3,8 @@
   "title": "Emergency Alerts",
   "description": "Watch official NWS weather alerts and take matching screens over automatically, then restore normal playback when the alert clears.",
   "readOnlyNotice": "Owner or Administrator access is required to make changes.",
+  "leaveTitle": "Leave without saving?",
+  "leaveBody": "The monitor settings have unsaved changes.",
   "prepare": {
     "title": "Prepare automatic emergency content",
     "description": "Tilecast can generate a fullscreen alert directly from live NWS data. A custom playlist remains optional for organizations with their own response content. This plugin configures automatic responses; a manual Takeover is the separate “show this now” action on Screens, and its defaults live in Settings.",
@@ -41,7 +43,8 @@
       "oneMinute": "1 minute",
       "twoMinutes": "2 minutes",
       "fiveMinutes": "5 minutes",
-      "fifteenMinutes": "15 minutes"
+      "fifteenMinutes": "15 minutes",
+      "custom": "{{seconds}} seconds"
     },
     "lastSuccess": "Last success",
     "lastAttempt": "Last attempt",
@@ -51,7 +54,11 @@
     "never": "Never",
     "saveMonitor": "Save NWS monitor",
     "checking": "Checking…",
-    "checkNow": "Check now"
+    "checkNow": "Check now",
+    "connectionTitle": "Connect to the National Weather Service",
+    "connectionBody": "Monitoring reaches api.weather.gov through a connection. It needs no account: add the connection once, then turn monitoring on.",
+    "reloadSettings": "Reload saved settings",
+    "connectionAction": "Add the connection"
   },
   "rules": {
     "title": "Weather event rules",
@@ -59,10 +66,6 @@
     "enabledBadge": "Enabled",
     "disabledBadge": "Disabled",
     "allEventTypes": "All event types",
-    "deleteTitle": "Delete “{{name}}”?",
-    "formTitleAdd": "Add rule",
-    "formTitleEdit": "Edit rule",
-    "nameLabel": "Rule name",
     "eventsLabel": "NWS event names",
     "severityLabel": "Minimum severity",
     "severity": {
@@ -78,25 +81,12 @@
       "expected": "Expected",
       "immediate": "Immediate"
     },
-    "displayLabel": "Emergency display",
-    "displayOptions": {
-      "builtin": "Tilecast live NWS alert — fullscreen",
-      "ticker": "Tilecast live NWS alert — ticker bar",
-      "playlist": "Use a custom playlist — fullscreen"
-    },
-    "displayHint": "The built-in display automatically shows the exact NWS event, headline, severity, affected area, instructions, sender, and expiration. A ticker bar shows the same alert text along the bottom and leaves whatever is playing on screen.",
     "tickerPlacement": "Ticker placement",
     "placementOptions": {
       "push": "Push content up — nothing is covered",
       "overlay": "Overlay — the bar covers the bottom edge"
     },
     "tickerHeight": "Ticker height",
-    "heightOptions": {
-      "compact": "Compact — 64px",
-      "standard": "Standard — 96px",
-      "large": "Large — 140px",
-      "extraLarge": "Extra large — 200px"
-    },
     "tickerSpeed": "Ticker speed",
     "speedOptions": {
       "slow": "Slow",
@@ -104,44 +94,40 @@
       "fast": "Fast"
     },
     "playlistLabel": "Custom emergency playlist",
-    "playlistPlaceholder": "Select a playlist",
     "playlistHint": "Only non-empty playlists can be activated.",
-    "playlistHintLink": "Create or edit playlists",
-    "durationLabel": "Maximum duration",
-    "durationOptions": {
-      "oneHour": "1 hour",
-      "sixHours": "6 hours",
-      "twelveHours": "12 hours",
-      "day": "24 hours"
-    },
-    "targetScreens": "Target screens",
-    "targetGroups": "Target groups",
-    "targetsEmpty": "None available.",
-    "enableRule": "Enable this rule",
-    "saveRule": "Save rule",
     "addRuleButton": "Add rule",
-    "validation": {
-      "nameRequired": "Enter a rule name.",
-      "playlistRequired": "Select a pre-made emergency playlist.",
-      "targetsRequired": "Select at least one screen or group."
-    }
+    "empty": "No alert rules yet. Add a rule to choose which alerts take over which screens.",
+    "manage": "Manage alert rules"
   },
   "displaySummary": {
     "ticker": "Tilecast live NWS ticker bar",
     "builtin": "Tilecast live NWS alert",
-    "noPlaylist": "No playlist"
-  },
-  "playlist": {
-    "empty": "{{name}} — empty, add content first",
-    "count_one": "{{name}} — {{count}} item",
-    "count_other": "{{name}} — {{count}} items"
+    "playlist": "Custom playlist"
   },
   "active": {
     "title": "Active weather emergencies",
     "description": "Alerts currently matched to a rule and displaying content.",
     "emptyTitle": "No active alerts",
-    "emptyBody": "No NWS alerts are currently active."
+    "emptyBody": "No NWS alerts are currently active.",
+    "rule": "Rule: {{name}}"
   },
-  "leaveTitle": "Leave without saving?",
-  "leaveBody": "The monitor settings or alert rules have unsaved changes."
+  "fields": {
+    "eventNamesHint": "For example Tornado Warning. Leave empty to answer every event at or above the thresholds.",
+    "responseMode": "Response",
+    "responseTakeover": "Fullscreen takeover",
+    "responseTicker": "Ticker bar",
+    "presentationMode": "Takeover content",
+    "maximumDuration": "Maximum duration (minutes)",
+    "maximumDurationHint": "Applies when an alert has no end or its end is too far away.",
+    "tickerHeight": "Ticker height (px)"
+  },
+  "settings": {
+    "connection": "National Weather Service connection",
+    "connectionHint": "Monitoring reaches api.weather.gov through this connection.",
+    "areas": "States and territories",
+    "areasHint": "Two-letter NWS area codes, for example OH.",
+    "zones": "Counties and forecast zones",
+    "zonesHint": "Six-character NWS zone codes, for example OHC049.",
+    "pollInterval": "Poll interval (seconds)"
+  }
 }

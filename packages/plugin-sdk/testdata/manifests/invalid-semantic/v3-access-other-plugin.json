@@ -1,0 +1,24 @@
+{
+  "apiVersion": 3,
+  "id": "minimal_plugin",
+  "definitionVersion": 1,
+  "name": "Minimal",
+  "description": "The smallest manifest the API accepts.",
+  "category": "Workflow",
+  "icon": "puzzle",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "item",
+    "plural": "items"
+  },
+  "access": {
+    "capabilities": [
+      {
+        "name": "call",
+        "title": "Call",
+        "description": "A.",
+        "requires": ["plugin.other.call"]
+      }
+    ]
+  }
+}

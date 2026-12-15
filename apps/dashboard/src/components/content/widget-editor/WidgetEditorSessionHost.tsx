@@ -1,6 +1,7 @@
 import type { Asset, WidgetDefinition } from "@/api/types";
 import { useWidgetEditorSession } from "./useWidgetEditorSession";
 import type { WidgetAuthoring } from "./widgetAuthoring";
+import type { WidgetConfiguration } from "./widgetEditorModel";
 import { WidgetEditorWorkspace } from "./WidgetEditorWorkspace";
 
 /**
@@ -11,6 +12,7 @@ export function WidgetEditorSessionHost({
   definition,
   authoring,
   asset,
+  startingConfiguration,
   csrf,
   canManage,
   returnTo,
@@ -19,6 +21,8 @@ export function WidgetEditorSessionHost({
   definition: WidgetDefinition;
   authoring: Exclude<WidgetAuthoring, { kind: "unsupported" }>;
   asset?: Asset;
+  /** What a new Widget starts with instead of its defaults. */
+  startingConfiguration?: WidgetConfiguration;
   csrf: string;
   canManage: boolean;
   returnTo: string | null;
@@ -28,6 +32,7 @@ export function WidgetEditorSessionHost({
     definition,
     authoring,
     asset,
+    startingConfiguration,
     csrf,
     readOnly: !canManage,
     returnTo,

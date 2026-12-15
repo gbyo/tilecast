@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import { RouteAccessGate } from "../navigation/RouteAccessGate";
-import { useTranslation } from "react-i18next";
 import { accountQueries } from "@/data/account";
 import type { User } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
-import { authReturnTo } from "@/auth/returnTo";
+import { authReturnTo, isPhoneSetupPath } from "@/auth/returnTo";
 import { AppSidebar } from "@/components/studio/AppSidebar";
 import { ThemeProvider } from "@/components/studio/ThemeProvider";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -33,7 +32,6 @@ import {
 import { ContextualGuidance } from "../guidance/ContextualGuidance";
 import { OperationsDashboard } from "./OperationsDashboard";
 import { EnrollmentWizard } from "./EnrollmentWizard";
-import { ResumeOnboarding } from "./ResumeOnboarding";
 
 const sidebarOpenKey = "tilecast.sidebar.open";
 const legacySidebarCompactKey = "tilecast.sidebar.compact";
@@ -137,7 +135,7 @@ export function DashboardShell() {
       void navigate(
         auth.status?.setupRequired
           ? "/setup"
-          : `/login?returnTo=${encodeURIComponent(returnTo)}`,
+          : `/login?returnTo=${encodeURIComponent(returnTo)}${isPhoneSetupPath(location.pathname) ? location.hash : ""}`,
         { replace: true },
       );
     }
@@ -216,7 +214,7 @@ function StudioChrome({
           signOutDisabled={auth.isSubmitting}
         />
       )}
-      <SidebarInset className="min-h-svh min-w-0 overflow-hidden">
+      <SidebarInset className="min-h-svh min-w-0 overflow-clip">
         <EditorHeaderProvider>
           {auth.status?.demoMode && !editorRoute ? <DemoModeBanner /> : null}
           <StudioTopbar
@@ -233,7 +231,9 @@ function StudioChrome({
             className={
               editorRoute
                 ? "min-h-0 flex-1 overflow-auto"
-                : "min-h-0 flex-1 overflow-auto px-4 py-5 md:px-7 md:py-6"
+                : // A page with a sticky rail cannot sit in a scroll container that
+                  // never scrolls; the window scrolls Studio pages.
+                  "min-h-0 flex-1 overflow-auto px-4 py-5 has-data-[slot=widget-explorer]:overflow-clip md:px-7 md:py-6"
             }
           >
             <RouteErrorBoundary key={location.pathname}>
@@ -254,36 +254,5 @@ function StudioChrome({
 }
 
 export function FoundationPage() {
-  return (
-    <>
-      <ResumeOnboarding />
-      <OperationsDashboard />
-    </>
-  );
-}
-
-export function PlannedPage({
-  feature,
-  milestone,
-}: {
-  feature: string;
-  milestone: number;
-}) {
-  const { t } = useTranslation("common");
-  return (
-    <section className="mx-auto max-w-2xl py-12">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground">
-        {t("planned.eyebrow", { milestone })}
-      </p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-        {t("planned.title", { feature })}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {t("planned.body", { feature, milestone })}
-      </p>
-      <NavLink className="mt-4 inline-flex text-sm underline" to="/">
-        {t("planned.backLink")}
-      </NavLink>
-    </section>
-  );
+  return <OperationsDashboard />;
 }

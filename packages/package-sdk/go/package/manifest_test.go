@@ -189,3 +189,28 @@ func TestParseAcceptsSampleManifest(t *testing.T) {
 		t.Fatalf("services = %+v", manifest.Capabilities)
 	}
 }
+
+// The Repository Status sample is the version 6 feed package that takes over
+// the managed presentation of its version 1.
+func TestParseAcceptsRepositoryStatusSample(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "package-samples", "repository-status", "tilecast.package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := Parse(data)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	connection, ok := manifest.ConnectionByID("github")
+	feed, hasFeed := manifest.FeedByID("repositories")
+	migration := manifest.Migrations.ManagedPresentation
+	if !hasFeed || len(feed.Fields) != 4 || migration.Feed != feed.ID || !migration.Applies("1.0.0") || migration.Applies("2.0.0") {
+		t.Fatalf("feeds = %+v, migrations = %+v", manifest.Feeds, migration)
+	}
+	if manifest.APIVersion != 6 || len(manifest.Contributions) != 0 || !ok || connection.ResponseLimit() != 256<<10 || !connection.AllowsMethod("GET") || connection.AllowsMethod("POST") {
+		t.Fatalf("manifest = %+v", manifest)
+	}
+	if len(manifest.OrganizationSettings()) != 3 {
+		t.Fatalf("settings = %+v", manifest.Settings)
+	}
+}

@@ -7,15 +7,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// bumpResourcesInTx is the one manifest dependency traversal. It walks both
-// directions because a mutation may be made at either end of a presentation
-// graph: a playlist edit needs to reach nested layouts, while an asset/data
-// source edit needs to walk back through widgets, layouts, playlists, and
-// assignments. It also clears cached Layout previews when a content dependency
-// changes. UNION (rather than UNION ALL) makes cycles in nested content finite
-// and deterministic.
-func bumpResourcesInTx(ctx context.Context, tx pgx.Tx, kind string, id uuid.UUID, reason string) ([]notification, error) {
-	rows, err := tx.Query(ctx, `
+// resourceGraphCTE walks the presentation graph from the resource ($1 kind,
+// $2 ID) in both directions, as refs(kind,id).
+const resourceGraphCTE = `
 WITH RECURSIVE refs(kind,id) AS (
 	SELECT $1::text,$2::uuid
 	UNION
@@ -100,17 +94,12 @@ WITH RECURSIVE refs(kind,id) AS (
 		FROM website_assets wa
 		WHERE r.kind='asset' AND wa.fallback_image_asset_id=r.id
 	) AS next(kind,id)
-), invalidate_layout_previews AS (
-	UPDATE layouts l
-	SET preview_image=NULL,preview_content_type=NULL,preview_width=NULL,preview_height=NULL,
-	    preview_updated_at=NULL,preview_capture_version=NULL
-	FROM refs r
-	WHERE (($1::text IN ('asset','widget','playlist','data_source') AND r.kind='layout' AND r.id=l.id)
-	       OR $1::text='plugin')
-	  AND l.deleted_at IS NULL
-	  AND l.preview_image IS NOT NULL
-	RETURNING l.id
-), affected(screen_id) AS (
+)`
+
+// affectedScreensCTE resolves refs to the screens that show any of it, as
+// affected(screen_id): assignments, Display Groups, schedules, takeovers,
+// overrides, plugin configuration, and organization branding.
+const affectedScreensCTE = `affected(screen_id) AS (
 	SELECT a.screen_id
 	FROM screen_playlist_assignments a JOIN refs r ON (r.kind='playlist' AND r.id=a.playlist_id) OR (r.kind='layout' AND r.id=a.layout_id)
 	UNION
@@ -161,6 +150,28 @@ WITH RECURSIVE refs(kind,id) AS (
 	  AND (o.settings->>'branding.logo_asset_id'=r.id::text
 	       OR o.settings->>'branding.icon_asset_id'=r.id::text
 	       OR o.settings->>'website.default_fallback_image_id'=r.id::text)
+)`
+
+// bumpResourcesInTx is the one manifest dependency traversal. It walks both
+// directions because a mutation may be made at either end of a presentation
+// graph: a playlist edit needs to reach nested layouts, while an asset/data
+// source edit needs to walk back through widgets, layouts, playlists, and
+// assignments. It also clears cached Layout previews when a content dependency
+// changes. UNION (rather than UNION ALL) makes cycles in nested content finite
+// and deterministic.
+func bumpResourcesInTx(ctx context.Context, tx pgx.Tx, kind string, id uuid.UUID, reason string) ([]notification, error) {
+	rows, err := tx.Query(ctx, resourceGraphCTE+`,
+`+affectedScreensCTE+`,
+invalidate_layout_previews AS (
+	UPDATE layouts l
+	SET preview_image=NULL,preview_content_type=NULL,preview_width=NULL,preview_height=NULL,
+	    preview_updated_at=NULL,preview_capture_version=NULL
+	FROM refs r
+	WHERE (($1::text IN ('asset','widget','playlist','data_source') AND r.kind='layout' AND r.id=l.id)
+	       OR $1::text='plugin')
+	  AND l.deleted_at IS NULL
+	  AND l.preview_image IS NOT NULL
+	RETURNING l.id
 )
 INSERT INTO screen_manifest_state(screen_id,manifest_version,previous_manifest_version,changed_at,change_reason)
 SELECT DISTINCT screen_id,1,NULL::bigint,now(),$3 FROM affected

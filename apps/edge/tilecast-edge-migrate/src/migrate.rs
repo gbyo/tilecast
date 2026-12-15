@@ -49,6 +49,64 @@ const RESERVED_FREE_BYTES: u64 = 1024 * 1024 * 1024;
 pub const SETTLE_SECONDS_RANGE: std::ops::RangeInclusive<u64> = 120..=3_600;
 pub const DEFAULT_SETTLE_SECONDS: u64 = 600;
 
+/// Restore the persistent display ownership of an already accepted DRM
+/// installation. Older migrators stopped the display manager without masking
+/// it. A package update could then restore its boot enablement. This is not a
+/// new cutover: the original display manager and profile are the authority.
+pub async fn repair_display_ownership(host: &impl Host, attempt: &Attempt) -> Result<bool, HostError> {
+    if attempt.schema_version != SCHEMA_VERSION || attempt.phase != Phase::Accepted || attempt.backend != Backend::Drm {
+        return Ok(false);
+    }
+    if host.desktop_profile_selected()? {
+        return Ok(false);
+    }
+    let mut managers = attempt.display_units.iter().filter(|unit| unit.name != CONSOLE_UNIT);
+    let Some(record) = managers.next() else { return Ok(false) };
+    if managers.next().is_some() {
+        return Err(HostError::failed("more than one recorded display manager"));
+    }
+    let name = match record.name.as_str() {
+        "lightdm.service" => "lightdm.service",
+        "gdm.service" => "gdm.service",
+        "gdm3.service" => "gdm3.service",
+        "sddm.service" => "sddm.service",
+        "xdm.service" => "xdm.service",
+        "lxdm.service" => "lxdm.service",
+        "greetd.service" => "greetd.service",
+        _ => return Err(HostError::failed("recorded display manager requires manual repair")),
+    };
+    let alias = host.unit(DISPLAY_MANAGER_UNIT).await?;
+    if (alias.loaded || alias.active) && alias.id != name {
+        return Err(HostError::failed("display manager has changed since migration"));
+    }
+    let state = host.unit(name).await?;
+    if state.id != name {
+        return Err(HostError::failed("recorded display manager is no longer canonical"));
+    }
+    if !state.loaded && !state.masked && !state.runtime_masked && !state.active {
+        return Ok(false);
+    }
+    if state.masked && !state.active {
+        return Ok(false);
+    }
+    if state.enabled {
+        host.disable(&[name]).await?;
+    }
+    if !state.masked {
+        host.mask_display_manager(name).await?;
+    }
+    // Stop after masking, so a queued start cannot reacquire the display.
+    if state.active || host.unit(name).await?.active {
+        host.stop(name).await?;
+    }
+    let state = host.unit(name).await?;
+    if !state.masked || state.active || state.enabled {
+        return Err(HostError::failed("recorded display manager is not persistently masked and inactive"));
+    }
+    tracing::info!(component = "migrate", event = "display_ownership_repaired", unit = name);
+    Ok(true)
+}
+
 #[derive(Debug, Clone)]
 pub struct Options {
     pub kind: Kind,

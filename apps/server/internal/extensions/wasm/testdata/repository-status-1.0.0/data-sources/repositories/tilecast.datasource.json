@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../data-source-sdk/schema/tilecast-datasource.schema.json",
+  "apiVersion": 1,
+  "id": "repositories",
+  "version": 1,
+  "name": "Repository status",
+  "description": "One row per GitHub repository. The Repository Status package refreshes the rows; you can also edit them by hand.",
+  "category": "Structured",
+  "icon": "table",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "records",
+        "label": "Repositories",
+        "control": "repeating_group",
+        "maximumItems": 6,
+        "itemFields": [
+          {
+            "key": "repository",
+            "label": "Repository",
+            "control": "text",
+            "required": true,
+            "minLength": 1,
+            "maxLength": 100,
+            "default": "owner/name"
+          },
+          {
+            "key": "build",
+            "label": "Build",
+            "control": "text",
+            "default": "",
+            "maxLength": 40
+          },
+          {
+            "key": "release",
+            "label": "Latest release",
+            "control": "text",
+            "default": "",
+            "maxLength": 80
+          },
+          {
+            "key": "issues",
+            "label": "Open issues",
+            "control": "integer",
+            "required": true,
+            "default": 0,
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        ]
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "records": []
+  },
+  "outputSchema": {
+    "kind": "records",
+    "fields": [
+      {
+        "key": "repository",
+        "label": "Repository",
+        "type": "text",
+        "required": true
+      },
+      { "key": "build", "label": "Build", "type": "text" },
+      { "key": "release", "label": "Latest release", "type": "text" },
+      { "key": "issues", "label": "Open issues", "type": "integer" }
+    ]
+  },
+  "adapterId": "manual_records",
+  "refreshBehavior": "manual",
+  "deprecation": {}
+}

@@ -15,8 +15,8 @@ import qrcode from "qrcode-generator";
 export const PAIRING_QR_QUIET_ZONE = 4;
 
 export function pairingQrDataUri(value: string): string {
-  const text = value.slice(0, 2048);
-  if (text.length === 0) {
+  const text = value;
+  if (text.length === 0 || text.length > 2048) {
     return "";
   }
   const qr = qrcode(0, "M");

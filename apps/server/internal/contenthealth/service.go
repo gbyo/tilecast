@@ -225,9 +225,10 @@ func (s *Service) sweepDataSources(ctx context.Context, staleAfter time.Duration
 }
 
 // sweepFeeds is the Content Health condition of plugin feeds
-// (docs/plugin-feeds.md#staleness). A feed dataset that a Widget uses is
-// stale when its last publication is older than twice the feed's expected
-// refresh interval; a fresh publication recovers it. It is the same
+// (docs/plugin-feeds.md#staleness). A feed dataset that a Widget or Layout
+// uses is stale when its last publication, or the activation of a feed that
+// never published, is older than twice the feed's expected refresh interval;
+// a fresh publication recovers it. It is the same
 // data_source incident as any other Data Source.
 func (s *Service) sweepFeeds(ctx context.Context) error {
 	tx, err := s.db.Begin(ctx)
@@ -238,11 +239,17 @@ func (s *Service) sweepFeeds(ctx context.Context) error {
 	// The incident and feed.stale@1 have separate transitions. The incident
 	// reopens whenever an operator closed it and the feed is still stale.
 	// The event marks the dataset and fires once for each outage, which ends
-	// with a fresh publication or when no Widget uses the dataset.
+	// with a fresh publication or when no content uses the dataset.
 	const staleFeeds = `FROM plugin_feed_datasets f JOIN data_sources d ON d.id=f.id AND d.deleted_at IS NULL
 		WHERE COALESCE(f.published_at,f.created_at) < now()-make_interval(secs=>2*f.expected_refresh_seconds)
-		  AND EXISTS (SELECT 1 FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
-		              WHERE w.configuration->>'dataSourceId'=d.id::text OR w.managed_data_source_id=d.id)`
+		  AND (EXISTS (SELECT 1 FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
+		              WHERE w.managed_data_source_id=d.id
+		                 OR jsonb_path_exists(w.configuration,'$.** ? (@ == $id)',jsonb_build_object('id',d.id::text)))
+		       OR EXISTS (SELECT 1 FROM layouts l JOIN layout_draft_dependencies x ON x.layout_id=l.id
+		              WHERE l.deleted_at IS NULL AND x.dependency_type='data_source' AND x.dependency_id=d.id)
+		       OR EXISTS (SELECT 1 FROM layouts l JOIN layout_revisions r ON r.layout_id=l.id
+		              JOIN layout_revision_dependencies x ON x.revision_id=r.id
+		              WHERE l.deleted_at IS NULL AND x.dependency_type='data_source' AND x.dependency_id=d.id))`
 	rows, err := tx.Query(ctx, `
 		INSERT INTO incidents(
 			id,incident_type,severity,status,title,description,opened_at,last_seen_at,

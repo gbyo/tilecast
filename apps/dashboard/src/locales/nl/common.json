@@ -50,13 +50,19 @@
     "remove": "Filter verwijderen {{label}}: {{value}}",
     "title": "Filters"
   },
-  "planned": {
-    "eyebrow": "MIJLPAAL {{milestone}}",
-    "title": "{{feature}} zijn nog niet ingeschakeld.",
-    "body": "Deze installatie bevat momenteel de basis van mijlpaal 1. {{feature}} worden in mijlpaal {{milestone}} geïmplementeerd en getest.",
-    "backLink": "Terug naar installatiestatus"
-  },
   "demo": {
+    "stop": "Presentatie stoppen",
+    "interactive": "Interactieve demo",
+    "local": "Schermen en activiteit zijn gesimuleerd. Wijzigingen blijven in deze browser.",
+    "temporary": "Gesimuleerde schermen. Wijzigingen verdwijnen bij het herladen.",
+    "install": "Tilecast installeren",
+    "reset": "Demo herstellen",
+    "confirmReset": "Lokale uploads verwijderen en de voorbeelden herstellen?",
+    "add": "Gesimuleerd scherm toevoegen",
+    "simulated": "Gesimuleerd scherm",
+    "retry": "Herlaad de demo en probeer het opnieuw.",
+    "limits": "PNG, JPEG, WebP, MP4 of WebM · 32 MiB per bestand · 96 MiB totaal · Geen transcodering",
+    "unavailable": "Sta serviceworkers toe en herlaad de demo via HTTPS of localhost.",
     "title": "Demomodus",
     "description": "Deze installatie bevat voorbeeldgegevens en kan automatisch worden gereset.",
     "badge": "Demo"
@@ -96,7 +102,7 @@
     },
     "pairLinux": {
       "title": "De juiste Linux-player kiezen",
-      "body": "De oude AppImage-player wordt uitgefaseerd. Als u die koppelt, overweeg Tilecast Edge voor een compatibel, speciaal scherm. Behoud de oude player voor desktops of niet-ondersteunde functies."
+      "body": "Legacy Linux is uitgefaseerd. Gebruik Tilecast Edge op compatibele, speciale schermen. Controleer hardware en functies voordat je bestaande Players migreert."
     },
     "pairBrowser": {
       "title": "Beperkingen van de browserplayer",
@@ -153,7 +159,7 @@
     },
     "browserContent": {
       "title": "Inhoudsbeperkingen van de browserplayer",
-      "body": "De browserplayer ondersteunt geen websites of YouTube. Controleer de gepubliceerde presentatie vóór toewijzing."
+      "body": "De browserplayer speelt websites en YouTube af in Chrome en Microsoft Edge, maar weigert een aangepaste user-agent of scrollpositie. Test de gepubliceerde presentatie in de browser vóór toewijzing."
     }
   }
 }

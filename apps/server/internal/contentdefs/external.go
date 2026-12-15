@@ -71,6 +71,8 @@ func DecodePackageWidget(packageID string, raw []byte, source ExtensionSource) (
 	}
 	widget.ID = packageID + "." + nestedID
 	widget.Source = source
+	// Only the Server names a gallery image, from the installed bytes.
+	widget.GalleryPreview = nil
 	return widget, nil
 }
 

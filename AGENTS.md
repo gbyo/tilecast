@@ -17,6 +17,25 @@ Favor the smallest **complete** change that solves the requested problem, not th
 
 These principles are self-contained. No external agent plugin or skill is required to contribute. The optional [repository Agent Skills](CONTRIBUTING.md#optional-agent-workflows) in `.agents/skills/` (mirrored in `.claude/skills/`) describe recurring workflows. Use the relevant skill when appropriate, but always follow these rules, the nearest agent guide, and the engineering contracts even if skills are unavailable.
 
+## Writing rules
+
+Apply this rule to all prose in the repository, including news, docs, READMEs,
+comments, and interface text. Never add filler, defensive disclaimers about
+claims nobody made, repeated explanations, vague promises of improvement, or
+internal project terminology that the reader does not need. Cut introductions
+and conclusions that repeat the headline or body. Keep the implementation
+details that help the reader understand, use, or maintain Tilecast.
+
+Never manufacture a problem, anecdote, user frustration, or before-and-after
+contrast to introduce a feature. Do not use punchy fragments or wordplay to make
+ordinary observations sound dramatic. Lead with the actual change. Use examples
+to explain how something works, not to invent a reason for it to exist. Describe
+real problems and previous limitations when they are relevant and supported.
+
+Before submitting, check what each sentence adds. Cut it if the reader loses
+nothing by skipping it. State actual warnings, limits, and requirements next
+to the action they affect.
+
 ## Product and license
 
 Tilecast is a polished, open-source, self-hosted digital signage platform.
@@ -50,7 +69,7 @@ Read [`docs/player-core.md`](docs/player-core.md) before shared native Player ch
 - **Player Core** (`crates/player-core`) owns portable native policy: pairing, Server communication, commands, capture coordination, manifest/offline activation, telemetry, Activity, recovery, and other shared behavior as defined by the extraction contract. Pure types, state, CAS, and Server client behavior live in their respective shared crates.
 - **Platforms** own OS integration, process lifecycle, storage and credentials, renderer hosting, hardware providers, network facilities, distribution, and update installation. Runtime payload presentation data stays opaque to Core.
 - **Browser Player** uses its own browser host and session model while consuming shared presentation contracts; read [`docs/browser-player.md`](docs/browser-player.md). It is experimental, not automatically qualified for every browser.
-- **Linux Edge** has binding process, privilege, sandbox, offline, and update guarantees in [`docs/tilecast-edge.md`](docs/tilecast-edge.md) and [`apps/edge/AGENTS.md`](apps/edge/AGENTS.md). Retired Legacy Electron exists for migration and compatibility; do not introduce a second presentation implementation.
+- **Linux Edge** has binding process, privilege, sandbox, offline, and update guarantees in [`docs/tilecast-edge.md`](docs/tilecast-edge.md) and [`apps/edge/AGENTS.md`](apps/edge/AGENTS.md). Legacy AppImage migration and server compatibility remain supported; do not reintroduce the retired Electron implementation.
 - **Android** uses a Kotlin/Compose host and a Rust Player Core adapter; read [`docs/android-development.md`](docs/android-development.md). **Windows** uses the shared native architecture; read [`docs/tilecast-windows.md`](docs/tilecast-windows.md). **macOS** is in development on the same architecture; read [`docs/tilecast-macos.md`](docs/tilecast-macos.md). Windows and macOS share their Core composition in `crates/webview-host`, which calls no OS API; each platform supplies the narrow seams in `webview_host::host`. **iOS/iPadOS** hosts Studio rather than duplicating its application features; read [`docs/ios-app.md`](docs/ios-app.md).
 
 Do not depend on Edge crates or Edge wire framing from shared Player crates. Keep independent platform behavior consistent through natural-owner contracts and conformance fixtures, not copied implementations. Preserve shipped SQLite migration bytes and all Edge security, offline, crash, update, and renderer-isolation guarantees. Host adapters provide time and random IDs; pure shared values do not perform I/O. Run `python3 scripts/ci/check-player-architecture.py` when changing the shared architecture.
@@ -71,15 +90,15 @@ workflow, a version rule, or a release script.
   Linux Player is retired; historical releases remain immutable and no new
   releases are published on its former separate line.
 - The update version code is one rule, `(core code) * 100 + slot` from 0.26.0 on,
-  implemented in the Go server, Edge, `crates/webview-host` (the Windows and
-  macOS Players) and the release scripts.
+  implemented in the Go server, `crates/player-release` (shared by native Rust
+  Players), the Android build and the release scripts.
   `packages/player-contracts/fixtures/release-versions.json` is the one corpus
   each implementation runs. Change the rule everywhere and in the corpus in one
   change. A Beta and its Stable must have different codes.
 - `scripts/release/contract.json` says which platforms a Stable and a Beta
   release require. A missing required build, signature or artifact fails the
-  release. Never describe an unavailable platform as shipped. iOS is App Store
-  distributed and never gates a release.
+  release. Describe a platform as shipped only when it is available. The iOS
+  app ships through the App Store on its own schedule.
 - A published release is immutable. Assets are added to the draft only. A release
   resumes from its draft or its published release and never rebuilds or re-signs
   a verified platform.
@@ -193,7 +212,7 @@ Return computed status and `lastContactAt`. Do not duplicate the thresholds in R
 
 ### Plugins and extension packages
 
-A **bundled** plugin is a directory below `plugins/`. Read [`docs/plugin-api.md`](docs/plugin-api.md) before you change a bundled plugin or its host. Two generations are supported: Plugin API v1 (frozen; Emergency Alerts and Forms) and Plugin API v2 ([`docs/plugin-api-v2.md`](docs/plugin-api-v2.md)), where Server, Studio, and Player contributions are independent and Player behavior requests versioned services (Countdown Bar; it keeps v1 entries for Players without `plugin.host@2` through `player.v1ManifestTypes`). A Widget is presentation content; a plugin extends Tilecast; a surface is one Player service a plugin may use. New plugins use v2, or Plugin Manifest API 3 ([`docs/plugin-api-v3.md`](docs/plugin-api-v3.md)) when they store instances or settings: the host then owns storage, revisions, routes, OpenAPI, automation, and Studio pages, and secrets follow [`docs/plugin-secrets.md`](docs/plugin-secrets.md). Countdown Bar uses API 3. Do not move an existing plugin to a newer API as a side effect of another change. Marketplace packages are separately distributed and have distinct installation and trust boundaries; see [`docs/packages.md`](docs/packages.md) and [`docs/marketplace.md`](docs/marketplace.md). For Widgets V2 and data sources, use [`docs/widgets-v2.md`](docs/widgets-v2.md) and [`docs/data-source-modules.md`](docs/data-source-modules.md).
+A **bundled** plugin is a directory below `plugins/`. Read [`docs/plugin-api.md`](docs/plugin-api.md) before you change a bundled plugin or its host. Plugin API v1 is retired; a v1 manifest is refused. Two generations are supported: Plugin API v2 ([`docs/plugin-api-v2.md`](docs/plugin-api-v2.md)), where Server, Studio, and Player contributions are independent and Player behavior requests versioned services, and Plugin Manifest API 3 ([`docs/plugin-api-v3.md`](docs/plugin-api-v3.md)), which adds host-owned settings and instances: the host then owns storage, revisions, routes, OpenAPI, automation, and Studio pages, and secrets follow [`docs/plugin-secrets.md`](docs/plugin-secrets.md). Every bundled plugin uses API 3. A plugin keeps Plugin API 1 entries for Players without `plugin.host@2` through `player.v1ManifestTypes`. A Widget is presentation content; a plugin extends Tilecast; a surface is one Player service a plugin may use. New plugins use Plugin Manifest API 3 when they store instances or settings, otherwise v2. A plugin with its own domain tables, such as Forms, keeps them. Do not move an existing plugin to a newer API as a side effect of another change. Marketplace packages are separately distributed and have distinct installation and trust boundaries; see [`docs/packages.md`](docs/packages.md) and [`docs/marketplace.md`](docs/marketplace.md). For Widgets V2 and data sources, use [`docs/widgets-v2.md`](docs/widgets-v2.md) and [`docs/data-source-modules.md`](docs/data-source-modules.md).
 
 - Keep everything unique to a plugin in its directory. Do not add a plugin identifier to core code; extend the SDK contribution interfaces instead.
 - A new Player capability for plugins is a narrow, versioned service in `packages/plugin-sdk/player-services.json` with its mirrors, not a field for one plugin. Never add a generic native invoke bridge or branch shared behavior on a platform name.

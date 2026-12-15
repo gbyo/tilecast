@@ -1,0 +1,44 @@
+# Builds, validates, packs, and tests the package on every change. The
+# Tilecast SDK comes from the revision in tilecast-sdk.json.
+name: Check package
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/sdk.sh
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .tilecast-sdk/apps/server/go.mod
+          cache-dependency-path: .tilecast-sdk/apps/server/go.sum
+      # rustup reads rust-toolchain.toml and installs the pinned toolchain.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --manifest-path guest/Cargo.toml --check
+      - run: cargo clippy --manifest-path guest/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo test --manifest-path guest/Cargo.toml --locked
+      - name: Require source-only checkout
+        run: test -z "$(git ls-files -- 'runtime/*.wasm' 'widgets/*/runtime/index.js' 'plugins/*/runtime/index.js')"
+      - run: scripts/build.sh
+      - run: scripts/host-test.sh
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oci-layout
+          path: build/

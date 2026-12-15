@@ -615,6 +615,26 @@ impl PresentationEngine {
     /// health from evidence, never from this report.
     pub fn renderer_process_failed(&mut self, session: uuid::Uuid, kind: &str) {
         tracing::warn!(component = "presentation", event = "renderer_process_failed", kind);
+        if self.renderer_session() != Some(session) {
+            return;
+        }
+        // Keep actual host process failures separate from item playback errors.
+        let failure_code = match kind.rsplit_once(':').map(|(_, reason)| reason) {
+            Some("crashed") => "renderer_process_crashed",
+            Some("out-of-memory") => "renderer_process_oom",
+            Some("launch-failed") => "renderer_process_launch_failed",
+            Some("unresponsive") => "renderer_process_unresponsive",
+            Some("terminated") => "renderer_process_terminated",
+            Some("profile-deleted") => "renderer_process_profile_deleted",
+            Some("unexpected") => "renderer_process_unexpected",
+            _ => "renderer_process_unknown",
+        };
+        let event = player_core::ActivityEvent::new("renderer.process_failed", "reliability").with(|event| {
+            event.severity = Some("error".into());
+            event.result = Some("failed".into());
+            event.failure_code = Some(failure_code.into());
+        });
+        self.signal(player_core::ActivitySignal::Event(Box::new(event)));
         let Some(current) = self.current.as_ref() else {
             return;
         };
@@ -841,7 +861,7 @@ impl PresentationEngine {
 
     /// Tracks a validated remote surface. Returns the code the Runtime
     /// sees on refusal. The caller builds the child view next; if that
-    /// fails it must [`Self::remote_destroy`] to keep the tracker honest.
+    /// fails it must call [`Self::remote_destroy`] to remove the tracked view.
     pub fn remote_create(&mut self, spec: crate::remote_web::SurfaceSpec, now_ms: i64) -> Result<(), &'static str> {
         let surface_id = spec.surface_id.clone();
         self.remote.create(spec)?;
@@ -1223,12 +1243,18 @@ async fn refresh_unbound_surface(context: &DaemonContext, now_ms: i64) {
 /// The Runtime's `PhoneSetupStateV1`.
 fn phone_setup_document(view: &player_core::PhoneSetupView) -> Value {
     match view {
-        player_core::PhoneSetupView::Ready { url, rejected } => {
-            let mut document = serde_json::json!({"state": "ready", "url": url.chars().take(512).collect::<String>()});
+        player_core::PhoneSetupView::Ready { url, rejected, code } => {
+            let mut document = serde_json::json!({"state": "ready", "url": url.chars().take(4096).collect::<String>()});
+            if let Some(code) = code {
+                document["code"] = Value::String(code.clone());
+            }
             if *rejected {
                 document["rejected"] = Value::Bool(true);
             }
             document
+        }
+        player_core::PhoneSetupView::Confirm { url, code } => {
+            serde_json::json!({"state": "confirm", "url": url, "code": code})
         }
         player_core::PhoneSetupView::Paused => serde_json::json!({"state": "paused"}),
         player_core::PhoneSetupView::Unavailable => serde_json::json!({"state": "unavailable"}),
@@ -1247,6 +1273,10 @@ async fn handle_request(context: &DaemonContext, ui: &UiHandle, request: bridge:
         bridge::HostMethod::ResumePhoneSetup => {
             crate::pairing::resume_phone_setup(context);
             let _ = ui.post(bridge::response_message(&request.id, Ok(serde_json::json!({}))));
+        }
+        bridge::HostMethod::RespondPhoneSetup { code, accept } => {
+            let ok = crate::pairing::respond_phone_setup(context, &code, accept);
+            let _ = ui.post(bridge::response_message(&request.id, Ok(serde_json::json!({"ok": ok}))));
         }
         bridge::HostMethod::ListDiscoveredServers => {
             // A browse that finds nothing (or a multicast stack that does
@@ -2084,14 +2114,22 @@ mod tests {
     #[test]
     fn the_setup_surface_carries_phone_setup() {
         let (mut engine, _, _) = test_engine();
+        let url = format!("https://setup.tilecast.org/#v=2&r={}&k={}", "A".repeat(22), "A".repeat(1622));
         let ready =
-            player_core::PhoneSetupView::Ready { url: "https://setup.tilecast.org/#v=1".into(), rejected: true };
+            player_core::PhoneSetupView::Ready { url: url.clone(), rejected: true, code: Some("K7MF2X9P".into()) };
         engine.show_setup(Some(&ready), 1_000);
         let document = engine.current().expect("setup current").document.clone();
         assert_eq!(
             document,
             serde_json::json!({"state": "setup", "phoneSetup": {"state": "ready",
-                "url": "https://setup.tilecast.org/#v=1", "rejected": true}})
+                "url": url, "rejected": true, "code": "K7MF2X9P"}})
+        );
+        let confirm =
+            player_core::PhoneSetupView::Confirm { url: "https://studio.example.org".into(), code: "K7MF2X9P".into() };
+        engine.show_setup(Some(&confirm), 1_500);
+        assert_eq!(
+            engine.current().expect("confirm").document["phoneSetup"],
+            serde_json::json!({"state": "confirm", "url": "https://studio.example.org", "code": "K7MF2X9P"})
         );
         engine.show_setup(Some(&player_core::PhoneSetupView::Paused), 2_000);
         assert_eq!(engine.current().expect("paused").document["phoneSetup"], serde_json::json!({"state": "paused"}));

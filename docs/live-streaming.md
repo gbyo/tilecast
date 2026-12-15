@@ -245,12 +245,47 @@ viewer.
 
 ## Platforms
 
-| Player                | Watch Live                                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tilecast Edge         | H.264 when its encoder probe finds a working encoder (up to `h264-720p30` for a hardware encoder, `h264-540p15` for software); otherwise `mjpeg-540p10`. |
-| Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                 |
-| Android Player        | `mjpeg-360p8`. H.264 through MediaCodec is a separate change.                                                                                            |
-| Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.                                                                                    |
+| Player                | Watch Live                                                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tilecast Edge         | H.264 when its encoder probe finds a working encoder (up to `h264-720p30` for a hardware encoder, `h264-540p15` for software); otherwise `mjpeg-540p10`.                               |
+| Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                                               |
+| Android Player        | H.264 when its MediaCodec probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                                                     |
+| Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.                                                                                                                  |
+| Browser Player        | Only while capture is on in the Browser Companion. H.264 through WebCodecs when its probe passes (`h264-720p15` for hardware, `h264-540p15` for any encoder); otherwise `mjpeg-360p8`. |
+
+### Browser encoder
+
+The Browser Player streams its own tab, which the Browser Companion gives it
+after a person turns capture on ([Browser Companion
+architecture](browser-companion.md#tab-capture)). It opens the Player socket
+only while capture is on, so the Screen is `online` only then. It polls
+`/api/v1/player/live-stream-session` every 15 seconds, or every 5 seconds
+while a session is active, and wakes at once on a session-change nudge.
+
+The browser chooses the WebCodecs encoder. A hardware encoder can emit plain
+Baseline although `avc1.42e01f` asks for Constrained Baseline. So the probe
+encodes one frame at each profile size with `prefer-hardware`, then with
+`prefer-software`, and offers a profile only when the keyframe has SPS, PPS,
+and an IDR, and the SPS says Constrained Baseline at level 3.1 or lower.
+`h264-720p15` needs a hardware encoder, because a software encoder at 720p
+takes CPU from playback. The Browser Player never offers `h264-720p30` or
+`mjpeg-540p10`.
+
+Each frame slot draws the tab to a canvas at the session size, with even
+sides for H.264, and encodes it in real time with an IDR about once a second.
+The Player checks the capture gate for each frame. A protected state closes
+the encoder, and the first frame after it is a keyframe from a new encoder.
+The Player drops a frame before encoding when the encoder holds more than two
+frames. Each access unit takes a sequence number and passes the same Annex B
+checks as on the server before it is sent. The socket refuses a frame when
+it already holds 2 MiB. After a refused unit, deltas wait for the next
+keyframe and the Player asks the encoder for one. An encoder that fails to
+open, reports an error, or emits a unit that fails the checks degrades the
+session at once with the next poll.
+
+The Browser Player does not run Core's output-rate windows, so it does not
+degrade for a low frame rate. A background tab gets fewer timer callbacks
+from the browser, which lowers the frame rate.
 
 ### Edge encoder
 
@@ -336,6 +371,39 @@ Preview and MJPEG use the one-shot capture path.
 
 Physical qualification of the hardware and software encoder profiles
 is pending. See [Windows qualification](tilecast-windows-qualification.md).
+
+### Android encoder
+
+Core plans the probe: `h264-720p15` for a hardware encoder only, and
+`h264-540p15` and `h264-540p10` for any encoder. Android does not advertise
+`h264-720p30`, because each frame is read back from the GPU. Kotlin runs the
+probe once for each process after the Core host opens. It tries at most three
+MediaCodec H.264 encoders for each profile, hardware encoders first. Each
+encoder must support the size and rate. It then encodes real frames at the
+profile size, rate, and bitrate through an input surface. Kotlin sends the first
+keyframe and the codec parameter sets to Core. Core accepts the profile only
+when that keyframe has SPS, PPS, and IDR, and the SPS shows Constrained
+Baseline at level 3.1 or lower. Kotlin requests the Constrained Baseline profile
+where the encoder lists it (Android 8.1 and later), and Baseline on earlier
+releases. Until the probe reports, the Player offers MJPEG only.
+
+For an active H.264 lease, Core sends `live_encoder` controls (`start`,
+`keyframe`, `stop`) through the renderer request. These carry an encoder ID,
+the codec name, the size bounds, the frame rate, and the bitrate. One encoder
+thread captures the Player window through the screenshot capture path at the
+profile rate. It draws the frame into the MediaCodec input surface. A capture
+that fails or is late counts as a missed frame. The thread does not queue
+frames. A protected screen stops the thread before capture. Core uses
+`fit_encoder_dimensions` to set the output size.
+
+Every access unit goes to Core through JNI. Core refuses a unit for an
+encoder that it does not hold. Core adds the out-of-band SPS and PPS to each
+keyframe. Core then checks the unit against the codec contract before the unit
+goes into the sink. A unit that does not agree with the contract fails the
+encoder, and Core degrades the session.
+
+Emulator and physical-device qualification of the Android encoder profiles is
+pending.
 
 ## Diagnostics on a Player
 

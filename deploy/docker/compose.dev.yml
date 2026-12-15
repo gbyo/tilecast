@@ -12,4 +12,6 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
+      args:
+        TILECAST_DASHBOARD_HEAP_MB: ${TILECAST_DASHBOARD_HEAP_MB:-4096}
     image: tilecast/server:local

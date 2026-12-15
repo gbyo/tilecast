@@ -75,6 +75,10 @@ pub enum HostMethod {
     ListDiscoveredServers,
     /// `setup.resumePhoneSetup`: start a paused phone setup session again.
     ResumePhoneSetup,
+    RespondPhoneSetup {
+        code: String,
+        accept: bool,
+    },
     /// A `remoteWeb.create` spec; the handler validates it and answers
     /// `{ok, target|code}`, so refusals stay typed instead of silent.
     RemoteWebCreate {
@@ -246,6 +250,12 @@ pub fn parse_runtime_message(encoded: &str) -> Option<RuntimeMessage> {
                 }
                 "discovery.list" => HostMethod::ListDiscoveredServers,
                 "setup.resumePhoneSetup" => HostMethod::ResumePhoneSetup,
+                "setup.respondPhoneSetup" => {
+                    let params = object.get("params")?;
+                    let code = text(params.get("code")?, 8)?;
+                    let accept = params.get("accept")?.as_bool()?;
+                    HostMethod::RespondPhoneSetup { code, accept }
+                }
                 "remoteWeb.create" => {
                     let params = object.get("params")?.as_object()?;
                     HostMethod::RemoteWebCreate { params: Value::Object(params.clone()) }

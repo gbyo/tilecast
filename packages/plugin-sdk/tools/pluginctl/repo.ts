@@ -5,7 +5,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import {
+  isRetiredPluginAPI,
   pluginManifestSchema,
+  retiredPluginAPIMessage,
   type PluginManifest,
 } from "../../src/manifest.ts";
 
@@ -74,6 +76,10 @@ export function discover(root: string): Repo {
         file,
         message: `invalid JSON: ${String(error)}`,
       });
+      continue;
+    }
+    if (isRetiredPluginAPI(raw)) {
+      problems.push({ plugin: dir, file, message: retiredPluginAPIMessage });
       continue;
     }
     const parsed = pluginManifestSchema.safeParse(raw);

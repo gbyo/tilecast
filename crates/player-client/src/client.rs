@@ -50,6 +50,39 @@ pub const MAX_CONFIG_BYTES: usize = crate::player_api::MAX_CONFIG_BYTES;
 /// accepts, so this holds well over a hundred of the largest commands.
 pub const MAX_COMMANDS_BYTES: usize = 1024 * 1024;
 
+struct TelemetryRequestParts {
+    body: String,
+    release: Option<(reqwest::header::HeaderValue, reqwest::header::HeaderValue)>,
+}
+
+/// Strip queued release metadata before transport; an old queued sample
+/// must not be stamped with the version of the process delivering it.
+/// Keep malformed and old payloads unchanged so the server can still
+/// acknowledge or refuse them rather than blocking the outbox.
+fn telemetry_request_parts(raw: &str) -> TelemetryRequestParts {
+    let unchanged = || TelemetryRequestParts { body: raw.to_owned(), release: None };
+    let Ok(mut sample) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return unchanged();
+    };
+    let Some(object) = sample.as_object_mut() else {
+        return unchanged();
+    };
+    if !object.contains_key("playerFamily") && !object.contains_key("playerVersion") {
+        return unchanged();
+    }
+    let mut take_header = |key| {
+        object
+            .remove(key)
+            .and_then(|value| value.as_str().filter(|raw| raw.len() <= 120).and_then(|raw| raw.parse().ok()))
+    };
+    let family = take_header("playerFamily");
+    let version = take_header("playerVersion");
+    let Ok(body) = serde_json::to_string(&sample) else {
+        return unchanged();
+    };
+    TelemetryRequestParts { body, release: family.zip(version) }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ServerError {
     #[error("the server address is not allowed: {0}")]
@@ -770,13 +803,16 @@ impl AuthenticatedServer {
 
     /// `POST /player/telemetry` with one serialized sample.
     pub async fn post_telemetry(&self, sample: &str) -> Result<crate::player_api::TelemetryOutcome, ServerError> {
-        let response = self
-            .send(
-                self.request(reqwest::Method::POST, "/api/v1/player/telemetry")
-                    .header(reqwest::header::CONTENT_TYPE, "application/json")
-                    .body(sample.to_owned()),
-            )
-            .await?;
+        let TelemetryRequestParts { body, release } = telemetry_request_parts(sample);
+        let mut request = self
+            .request(reqwest::Method::POST, "/api/v1/player/telemetry")
+            .header(reqwest::header::CONTENT_TYPE, "application/json");
+        // Older Servers strictly decode the JSON body. Optional headers keep
+        // the sample compatible while retaining its observation-time release.
+        if let Some((family, version)) = release {
+            request = request.header("Tilecast-Player-Family", family).header("Tilecast-Player-Version", version);
+        }
+        let response = self.send(request.body(body)).await?;
         let status = response.status();
         if status == reqwest::StatusCode::UNPROCESSABLE_ENTITY || status == reqwest::StatusCode::BAD_REQUEST {
             let _ = error_from(response).await;
@@ -900,5 +936,34 @@ mod socket_tests {
         assert_eq!(classify_socket_text(r#"{"type":"future.unknown"}"#), Ok(PlayerSocketEvent::Other));
         assert_eq!(classify_socket_text(r#"{}"#), Ok(PlayerSocketEvent::Other));
         assert!(classify_socket_text("not json").is_err());
+    }
+}
+
+#[cfg(test)]
+mod telemetry_release_tests {
+    use super::*;
+
+    #[test]
+    fn queued_release_is_transferred_without_changing_the_legacy_json_contract() {
+        let parts = telemetry_request_parts(
+            r#"{"observedAt":"2026-12-01T12:00:00Z","playerFamily":"edge","playerVersion":"1.5.0","interval":{"seconds":60}}"#,
+        );
+        let (family, version) = parts.release.unwrap();
+        assert_eq!(family, "edge");
+        assert_eq!(version, "1.5.0");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&parts.body).unwrap(),
+            serde_json::json!({"observedAt":"2026-12-01T12:00:00Z","interval":{"seconds":60}})
+        );
+        let legacy = r#"{"interval":{"seconds":60}}"#;
+        let parts = telemetry_request_parts(legacy);
+        assert!(parts.release.is_none());
+        assert_eq!(parts.body, legacy);
+        let parts = telemetry_request_parts(r#"{"playerFamily":"edge","playerVersion":"invalid\nheader"}"#);
+        assert!(parts.release.is_none());
+        assert_eq!(parts.body, "{}");
+        let parts = telemetry_request_parts("malformed sample");
+        assert!(parts.release.is_none());
+        assert_eq!(parts.body, "malformed sample");
     }
 }

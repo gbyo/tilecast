@@ -282,7 +282,7 @@ The app uses one SwiftUI `TabView` with the `sidebarAdaptable` style. Studio's c
 - The first destinations that Studio marks `primary` become top-level tabs, up to four. Studio marks Overview, Fleet, and Media as `primary`.
 - In compact navigation — iPhone and horizontally compact iPad windows — the last tab is the app's More tab. It contains every other destination in Studio's groups plus server switching, Add Server, Manage Servers, Reload, and Sign Out. Opening one of those destinations keeps More selected.
 - On regular-width iPad, there is no app-owned More tab. Every non-primary destination becomes a real SwiftUI `Tab` inside a `TabSection` built from Studio's group. Those tabs use `.tabPlacement(.sidebarOnly)`, so they stay out of the content-first top tab bar but appear directly in the system sidebar.
-- iPhone and horizontally compact iPad windows use the compact bottom-tab representation. This intentionally changes the tab structure instead of letting every secondary `TabSection` item spill into the compact bar.
+- iPhone and horizontally compact iPad windows use the compact bottom-tab representation. The compact bar excludes secondary `TabSection` items.
 - Regular-width iPadOS defaults to the content-first top tab bar and can adapt it into the system sidebar as the person changes the representation or resizes the window. Tilecast does not force the sidebar open just because the horizontal size class is regular.
 - The native selection model keeps the actual Studio destination separately from the compact More slot. A secondary route therefore highlights its own sidebar row on regular-width iPad while mapping to More in compact navigation, without changing the bridge contract.
 
@@ -305,7 +305,7 @@ The one Studio web view is a sibling of the shell in `StudioShell`, and it is no
 - On iPad with native navigation, including a horizontally compact iPad window, the web view stays above the shell and is constrained to the selected tab's content slot. `TiledSidebarLayout` sets the system tab controller's public `sidebar.preferredLayout` to `.tile`. When the sidebar opens, the content slot becomes narrower instead of overlapping the sidebar, in portrait and landscape. The system still controls when the sidebar opens and closes.
 - In compact navigation, the More tab shows either the More list or Studio, because the list is opaque. Regular-width iPad secondary destinations each have their own system tab content slot.
 - `StudioShell` changes only `zIndex`, so the web view is not rebuilt and no second `WebView` exists.
-- `StudioSlotView(extendsBelowTabBar: true)` measures the frame of the tab content and the bottom inset that the tab bar causes, and adds the inset to the frame. On iPhone, `StudioOverlay` applies the same inset with `safeAreaPadding(.bottom, _)`, so content scrolls under the bar and stops above it.
+- `StudioSlotView(extendsBelowTabBar: true)` measures the tab content frame and bottom inset. On iPhone, the UIKit tab bar frame and the selected content view's safe area also supply bottom obstruction measurements. `StudioOverlay` extends the web view below the bar and applies the obstruction with `safeAreaPadding(.bottom, _)`, so content scrolls under the bar and stops above it.
 - Studio's bottom and side drawers reserve the CSS bottom safe area inside the drawer content to keep controls above the system navigation area.
 
 `TransparentTabContainer` is the one UIKit adapter for the iPhone floating-tab composition. `TabView` is a `UITabBarController`, and its container views paint an opaque background that SwiftUI cannot remove. The adapter finds the controller from inside a tab and clears the background color of its container views, never the tab bar. The container views also swallow touches where they are transparent. The adapter gives the controller's view, for that one instance, a runtime subclass with a `hitTest`, and it does the same for each wrapper view that SwiftUI puts around the controller. While Studio shows, the `hitTest` keeps only hits on the tab bar and the navigation bar, so every other touch reaches the web view behind. While the More list shows, it changes nothing. iPad does not install this hit-testing adapter; its system sidebar remains entirely system-owned.
@@ -353,16 +353,22 @@ The app has two privileged pages for the active server. Both use the server's pe
 
 Each bridge has a context, which the `config/get` reply reports as `context`:
 
-| Context        | Accepts                                                                                                                                                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`         | Navigation catalog and state, the auth lifecycle, `presentation/open`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export`                      |
-| `presentation` | `presentation/ready`, `presentation/update`, `presentation/close`, `presentation/navigate`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export` |
+| Context        | Accepts                                                                                                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`         | Navigation catalog and state, the auth lifecycle, `presentation/open`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export`                                               |
+| `presentation` | `presentation/ready`, `presentation/update`, `presentation/close`, `presentation/navigate`, `presentation/complete`, media intake, and the shared `system/haptic`, `system/share`, and `system/file-export` |
 
 A message from the other context gets a `forbidden` reply. The presentation page cannot publish the navigation catalog, the app never asks it to sign out, and it never receives an OAuth token. The auxiliary page has no bridge. It shows any same-origin page that Studio opens in a new window, so it must not get a privileged bridge.
 
 ### Capability negotiation
 
 The app reports `capabilities.nativePresentations: true`. Studio reports the same capability in `frontend/ready`. Studio sends `presentation/open` only to a main page whose host offers the capability. The app prewarms, shows, and relays only for a Studio that reported it. An older app does not offer the capability, so Studio shows its own dialogs. An older Studio does not report it, so the app makes no presentation page.
+
+Result-bearing presentations need `capabilities.presentationWorkflows` on both sides. The app offers it in the `config/get` reply of both pages, and Studio reports it in `frontend/ready`. Without it on both sides:
+
+- Studio sends no `input` or `result`, no `role: "primary"` action, and no `cancel` navigation.
+- The app refuses `input` and `result` from Studio, and it sends no result value to the main page.
+- A caller that needs a result shows its web dialog.
 
 ### The reserved route
 
@@ -375,19 +381,39 @@ Both sides validate paths. `presentation/open` and `presentation/show` accept on
 ### Lifecycle
 
 1. After signed-in Studio in the main page negotiates presentations and sends its catalog, the app prewarms the presentation page at `/__native/modal`. App launch and the main page do not wait for it.
-2. Studio sends `presentation/open` with a new opaque presentation id, the route, a localized title, and a size. The app accepts one presentation at a time. When the app refuses, Studio shows its web dialog.
-3. The sheet opens immediately with the title and a native loader. When the page is ready, the app sends `presentation/show`. Studio routes to the child with React Router and keys it with the presentation id. The app never loads a presentation route.
+2. Studio sends `presentation/open` with a new opaque presentation id, the route, a localized title, and a size. The app accepts one presentation at a time. When the app refuses, Studio shows its web dialog. When another presentation shows or is leaving, the reply has `reason: "busy"`, and Studio shows nothing, because a sheet is in front of the page. When the last sheet is still animating away, the app keeps the new presentation until that sheet is gone. If the app does not see the end of the animation in 2 seconds, it continues.
+3. The sheet opens immediately with the title and a native loader. When the page is ready, the app sends `presentation/show`. Studio routes to the child with React Router and keys it with the presentation id. The app never loads a presentation route. If the content is not ready in 20 seconds, the sheet shows the error state with Try Again.
 4. The page sends `presentation/update` with complete header snapshots. The app ignores messages for an id that is not active.
 5. When the sheet goes away for any reason, the app sends `presentation/dismissed`. Studio goes back to the empty root. This removes the content and stops transient work, for example a live stream lease.
-6. The presentation page has its own query cache, so a change that a presentation saved is stale in the main page. When any presentation ends, the app sends `presentation/ended` to the main page, if that page negotiated presentations. Studio refetches its active queries. This is generic: the app does not know what the presentation changed.
+6. The presentation page has its own query cache, so a change that a presentation saved is stale in the main page. When any presentation ends, the app sends `presentation/ended` to the main page, if that page negotiated presentations. Studio refetches its active queries. This is generic: the app does not know what the presentation changed. A caller that opened a read-only presentation, such as the playlist picker, tells Studio to skip the refetch for that presentation.
 
 Studio permits only one pending `presentation/open` request per host. It consumes repeated open actions until the first reply arrives. Only the initiating action uses its browser fallback if the host refuses the request. 7. `presentation/navigate` dismisses the sheet. The app then relays the path with `navigation/open-path`, and the React Router of the main page navigates, so unsaved-change blockers apply. The app never loads a URL in the main page for it.
 
 The app keeps the page for the next presentation. On a memory warning, the app discards the page when no sheet shows it. These also discard it: a server switch or removal, a changed installation, sign-out, and a new main document that did not negotiate. If its content process stops while the page is hidden, the app discards it. If the page is visible, the sheet shows an error with Try Again, which rebuilds only the presentation page.
 
+### Results
+
+A presentation can return a result to the main page that opened it. Use this for a choice that the main page applies, such as a picker. Do not use it to move a draft between the pages.
+
+1. The main page calls `useOpenNativePresentationForResult()` with the route, a result type, and optional `input`. The input holds identifiers and options only, at most 16384 bytes of JSON.
+2. The presentation page reads `input` and `resultType` from `useNativePresentation()`. It validates the input before use. A route that opens without the expected result type or valid input shows an error.
+3. The presentation calls `complete(type, value)`. Studio validates the value against the schema for its type in `native-presentation/presentationResults.ts`, and sends `presentation/complete`. The value is at most 32768 bytes of JSON.
+4. The app accepts one result, only for the active presentation that asked for one, and only after its content is ready. It then dismisses the sheet and sends `presentation/ended` with `outcome: "completed"`, `resultType`, and `value` to the main page. A refused result leaves the sheet open, and `complete` resolves `false`.
+5. The main page resolves its request once. `completed` gives the validated value. `cancelled` and `failed` give no value. `unavailable` means the caller shows its web dialog. `busy` means another sheet is in front, and the caller shows nothing. A result for another presentation id, a result of another type, or a value that does not validate does not complete the request.
+6. The main page loads what the result identifies from the Server again before it applies it. The result is a selection, not an authorization.
+
+Set `readOnly` only for a presentation that changes nothing on the Server. The main page then does not refetch when it ends. The content picker can upload media, so it is not read-only. The [iOS presentation inventory](ios-presentation-inventory.md#result-pickers) lists each result type and its route.
+
+A result never reaches a main document other than the one that opened the presentation. When the caller unmounts, or the host changes, its request resolves as `cancelled`.
+
+Never use input or results for a password, a recovery code, a one-time link, a token, or any other secret. Keep those surfaces in the page that asked. See [iOS presentation inventory](ios-presentation-inventory.md#secrets).
+
 ### The sheet
 
-`PresentationSheet` is a SwiftUI `.sheet` with a `NavigationStack`, a `WebView` of the presentation page, and a native toolbar: close or back, the title and subtitle, icon actions, and an overflow menu. All of it comes from the Studio descriptor. Action ids are opaque, and an unknown icon token shows the generic icon. Toolbar actions and menu items can declare optional `disabled` or `busy` flags; busy toolbar actions show a system progress indicator and both states refuse action dispatch on the host and in Studio. Omitted flags retain the original enabled state.
+`PresentationSheet` is a SwiftUI `.sheet` with a `NavigationStack`, a `WebView` of the presentation page, and a native toolbar: close, back, or cancel, the title and subtitle, a primary action, icon actions, and an overflow menu. All of it comes from the Studio descriptor. Action ids are opaque, and an unknown icon token shows the generic icon. Toolbar actions and menu items can declare optional `disabled` or `busy` flags; busy toolbar actions show a system progress indicator and both states refuse action dispatch on the host and in Studio. Omitted flags retain the original enabled state.
+
+- An action with `role: "primary"` shows as a text button in the confirmation position, for example Save, Add, or Done. While it is busy, it shows a progress indicator. An action without a role, or with an unknown role, is an icon action.
+- `navigation: "cancel"` shows a text Cancel button, or `navigationLabel`, in the leading position. It is never disabled. For a dismissible presentation it dismisses the sheet. Otherwise the app reports the action id `cancel`, and Studio decides. A workflow with unsaved changes sets `dismissible: false` and asks with `useConfirm` before it closes.
 
 - `compact` uses the medium and large detents with a drag indicator, and `.form` sizing on iPad.
 - `full` uses the large detent, and `.page` sizing on iPad. Any other size is `full`.
@@ -397,9 +423,9 @@ A dialog, sheet, or modal drawer that Studio opens in a presentation shows in th
 
 ### Adding a presentation
 
-Add a child route to `presentationRoutes` in `apps/dashboard/src/App.tsx`. Open it with `useOpenNativePresentation()` from `apps/dashboard/src/native-presentation/`, and show the web dialog when it returns `false`. Describe the chrome with `usePresentationChrome()`. Use `useNativePresentation()` to close or to navigate. Do not change `apps/ios`.
+Add a child route to `presentationRoutes` in `apps/dashboard/src/App.tsx`. Open it with `useOpenNativePresentation()` from `apps/dashboard/src/native-presentation/`, and show the web dialog when it returns `false`. Describe the chrome with `usePresentationChrome()`. Use `useNativePresentation()` to close, to navigate, or to return a result. Do not change `apps/ios`. A new picker adds a result type to `presentationResults.ts` and a route. It needs no SwiftUI change.
 
-For a shared form, use `WorkflowDialog` and its content, header, and footer components. Only the registered presentation route opts into embedded rendering. The browser uses its regular Shadcn dialog. Use `useOpenNativeWorkflow()` for a native-first action with a browser fallback, and set the presentation's `busy` state during a save. Prefer compact sheets for short forms and full sheets for multi-step workflows. A presentation must load and authorize its own data; the two WebViews do not share React state. Keep editor-local drafts and selection dialogs in the owning page until a typed result contract can preserve their state. Playlist details can open a native sheet when the editor has no unsaved changes or pending writes. The sheet owns its own draft and saves it through the same model as the web editor. It uses the native back action and a discard confirmation when dirty. Usage links navigate the main Studio page after dismissal. Playlist revision history and compact item inspection use the same clean-editor handoff. The native item inspector serializes autosaves and does not close during a queued write. Add Screens shares its batch picker with the web drawer; AirPlay shares the session controls and reads the current capabilities for its target.
+For a shared form, use `AdaptiveWorkflow`. It gives a header, a body that scrolls, and a footer that stays in view, as a native presentation, a phone drawer, a dialog, or a side sheet. For a layout that the frame does not supply, use `WorkflowDialog` and its content, header, and footer components. Only the registered presentation route opts into embedded rendering. The browser uses its regular Shadcn dialog. Use `useOpenNativeWorkflow()` for a native-first action with a browser fallback, and set the presentation's `busy` state during a save. Prefer compact sheets for short forms and full sheets for multi-step workflows. A presentation must load and authorize its own data; the two WebViews do not share React state. Keep editor-local drafts in the owning page. A selection dialog can return a typed result, see [Results](#results). Playlist details can open a native sheet when the editor has no unsaved changes or pending writes. The sheet owns its own draft and saves it through the same model as the web editor. It uses the native back action and a discard confirmation when dirty. Usage links navigate the main Studio page after dismissal. Playlist revision history and compact item inspection use the same clean-editor handoff. The native item inspector serializes autosaves and does not close during a queued write. Add Screens shares its batch picker with the web drawer; AirPlay shares the session controls and reads the current capabilities for its target.
 
 ### Alerts
 
@@ -410,28 +436,15 @@ A confirmation must match the platform, so Studio can ask the app to show a nati
 3. When the user chooses a button, the app sends `alert/action` with the alert id and the button id to the page that asked. Studio ignores an alert id that it does not know.
 4. An alert belongs to its page. A new document withdraws the alert of the main page. A presentation that ends withdraws the alert of the presentation page. Studio can also send `alert/cancel`, for example when the component that asked went away.
 
-`useConfirm` in Studio uses this path, so all its call sites, and the plugins that use it, get a native alert with no change. A request whose body is not plain text uses the web dialog. A confirmation written as its own `AlertDialog` is a web dialog on iOS until it moves to `useConfirm`. The media library and the media asset sheet have moved. The app shows the text that Studio sends. It has no copy of its own for any confirmation.
+`useConfirm` in Studio uses this path, so all its call sites, and the plugins that use it, get a native alert with no change. A request whose body is not plain text uses the web dialog. A confirmation written as its own `AlertDialog` is a web dialog on iOS until it moves to `useConfirm`. A dialog that stays open while its action runs and shows the action's error stays a web dialog. The [iOS presentation inventory](ios-presentation-inventory.md#native-alerts-and-confirmations-to-move) lists which confirmations moved. The app shows the text that Studio sends. It has no copy of its own for any confirmation.
 
 Each `useConfirm` instance queues requests in arrival order across native alerts and web dialogs. A second request cannot replace the first request. Confirm resolves `true`. Cancel or dismissal resolves `false`. Component unmount resolves all active and queued requests as `false` and withdraws its native alert. Late responses cannot confirm another request.
 
 ### Which surfaces move to a sheet
 
-A surface is a good fit when Studio can open it by an identifier, and when the page under it does not hold unsaved state that the surface must edit. The port is mostly on the app side: the sheet, the sizing, the lifecycle, and the refetch when a sheet ends are all generic. Each surface adds only a Studio route and one call where it opens.
+A surface is a good fit when Studio can open it by an identifier, and when the page under it does not hold unsaved state that the surface must edit. A picker is a good fit when it returns a typed result that the main page applies. The sheet, the sizing, the lifecycle, the results, and the refetch when a sheet ends are all generic. Each surface adds only a Studio route and one call where it opens.
 
-| Surface                                             | Status | Notes                                                                                               |
-| --------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
-| Live Stream                                         | Done   | `/__native/modal/live-stream/:screenId`                                                             |
-| Layout preview                                      | Done   | Saves the draft first. Replaces a popup, which the app cannot open                                  |
-| Playlist preview                                    | Done   | Replaces a popup, which the app cannot open                                                         |
-| Media asset details                                 | Done   | `/__native/modal/asset/:id`. Widgets, websites, and archived assets stay in Studio                  |
-| Activity incident details                           | Done   | `/__native/modal/activity-incident/:id`. Actions close the sheet, as they close the Drawer          |
-| Activity proof-of-play record details               | Stay   | The API has no read by identifier, and the bridge must not carry the record. Add the read first     |
-| Update deployment status                            | Done   | `/__native/modal/update-deployment/:id`. Polls, retries, and cancels as the Drawer does             |
-| Confirmations (`useConfirm`, 13 call sites)         | Done   | Not a presentation. Native alerts, through `alert/present`                                          |
-| Playlist item inspector and Playlist details drawer | Stay   | They edit unsaved editor state in the page beneath. A separate document cannot share that state     |
-| Create and edit forms                               | Stay   | Low value, and most save into page state                                                            |
-| Pair Screen                                         | Done   | `/__native/modal/pair-screen`. React owns the workflow. The app owns only scanning and sheet chrome |
-| Security, plugin pages, content pickers, settings   | Stay   | Secrets are shown once, plugins are not known to the app, and pickers and settings hold page state  |
+The [iOS presentation inventory](ios-presentation-inventory.md) lists every Studio popup surface and its iOS behavior. Update it with each change.
 
 A surface that saves data needs no code for the main page. When any sheet ends, the app sends `presentation/ended`, and Studio refetches its active queries.
 
@@ -530,7 +543,7 @@ Browser Studio never depends on this capability. A host without `systemMap` keep
 
 A deep link brings a person back into a configured Tilecast installation. The URL is `tilecast-ios://open?installation=<installation-id>&path=<studio-path>`. The path is percent-encoded. `DeepLink` in `TilecastCore/DeepLinks/` builds and reads it.
 
-- The URL holds no secret. It names an installation, never an address. The app does not claim universal links or associated domains, because a Tilecast installation can use any domain.
+- The URL holds no secret. It names an installation, never an address. A Tilecast installation can use any domain. The app uses its own URL scheme.
 - The OAuth callback `tilecast-ios://oauth/callback` uses the same scheme and a different host. `DeepLink.parse` ignores it, and the sign-in session keeps handling it.
 - A link with a repeated parameter, user information, a port, a fragment, or a URL longer than 4096 characters is invalid. Unknown extra parameters are ignored.
 
@@ -550,7 +563,7 @@ Studio can offer `systemFileExport`-aware download controls for settings JSON, b
 
 If an imported backup name does not meet the native filename requirements, Studio uses `tilecast-backup-<archive-id>.tar` for the exported copy. The Server archive and its download URL do not change.
 
-The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. The app does not promise background downloads. Other attachments still use the existing unsupported-download notice.
+The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. Keep the app open until the export finishes. Other attachments still use the existing unsupported-download notice.
 
 ### Native media intake
 
@@ -619,7 +632,7 @@ The generated client refuses enum values that the contract does not list. A newe
 
 #### Progress
 
-While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. The upload runs while the app is in the foreground. The app does not promise completion after iOS suspends or ends the app. A background `URLSession` is not part of Milestone 8A.
+While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. Keep the app in the foreground until the upload finishes. iOS can interrupt the transfer when it suspends or closes the app.
 
 A picker or the sheet never rebuilds or moves the Studio web view. Their presentations belong to the shell root, and the same `StudioPage` shows under them.
 
@@ -667,7 +680,7 @@ When Studio reaches `/login`, the app starts `ASWebAuthenticationSession` at the
 1. `IOSSignInRequest` makes a PKCE S256 challenge and a random state. The fixed `tilecast-ios` client uses the exact callback `tilecast-ios://oauth/callback`.
 2. The server records the approval and redirects to the callback with the code, the state, and `iss` (RFC 9207). `iss` is the origin of the approval page, as the browser reports it in the `Origin` header. The approval requires the session cookie and its CSRF token, so only a Studio page from that server can make the request. The server does not use forwarded headers for `iss`. When the request carries no usable `Origin`, the server refuses the ceremony instead of returning a callback without `iss`, so this server never looks like one released before `iss` existed.
 3. The app refuses the callback if the state is wrong, or if `iss` is present and is not the origin of the server that started the attempt. The app refuses it before the code goes anywhere. This prevents a mix-up between the many unrelated servers that one app can connect to.
-4. `NativeAuthSession` sends the code and the verifier to `POST /api/v1/oauth/ios-session`. The server sets the normal Studio cookie and returns the grant's native credential.
+4. `NativeAuthSession` sends the code and the verifier to `POST /api/v1/oauth/ios-session`. The server sets the normal Studio cookie and returns the grant's native credential. The app asks for the `read`, `write`, and `admin` scopes, because a Studio session has the full authority of the user. The server refuses a grant with fewer scopes and revokes it.
 5. If the sign-in ended while the code exchange was in flight, the app stores nothing and revokes the new grant. Sign-out, removal of the server, and closing the page end a sign-in this way. Otherwise the app writes the refresh token to the Keychain. Native API access starts only after this write succeeds. The app keeps the access token in memory.
 6. The app puts the cookie into only this server's data store, and reloads Studio.
 
@@ -772,7 +785,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - The app has one window. iPad multiple windows will return when each scene can own a server safely.
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
-- Native uploads run while the app is in the foreground. The app does not promise that an upload continues after iOS suspends or ends the app. See [Native media intake](#native-media-intake).
+- Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.
 - The Studio topbar stays a Studio component. This is intentional: breadcrumbs, search, notifications, and editor controls remain Studio features.
 
@@ -786,4 +799,4 @@ An iOS bridge test requires an application bundle as its process host.
 CI keeps the bridge suite in a separate step with its existing time limits and retry policy.
 The macOS `swift test` command still uses the package target.
 
-See `apps/ios/README.md` for commands. The `ios_ci` job in `.github/workflows/ci-ios.yml` runs in Extended validation on `macos-26`: nightly against `main` and on demand for a branch. Normal pull-request validation intentionally stays on deterministic checks. The affected-area graph still records which contracts belong to iOS — `apps/ios/`, `packages/native-bridge-schema/`, the OpenAPI contract, Studio's navigation icon mapping, and the shared server-address corpus — so a full validation selects the app when any of those inputs change. A change to the bridge schema also runs the dashboard checks because Studio tests run the same fixtures. An ordinary Studio or server change does not build the app because the app loads Studio from the server at runtime. Add an affected-area edge when the app starts to compile or test against another contract, such as the settings schema.
+See `apps/ios/README.md` for commands. The `ios_ci` job in `.github/workflows/ci-ios.yml` runs in Extended validation on `macos-26`: nightly against `main` and on demand for a branch. Normal pull-request validation runs deterministic checks. The affected-area graph still records which contracts belong to iOS — `apps/ios/`, `packages/native-bridge-schema/`, the OpenAPI contract, Studio's navigation icon mapping, and the shared server-address corpus — so a full validation selects the app when any of those inputs change. A change to the bridge schema also runs the dashboard checks because Studio tests run the same fixtures. An ordinary Studio or server change does not build the app because the app loads Studio from the server at runtime. Add an affected-area edge when the app starts to compile or test against another contract, such as the settings schema.

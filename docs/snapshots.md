@@ -1,10 +1,7 @@
 # Snapshot history
 
-Live preview answers "what is on that screen now" and forgets. Snapshot history
-answers "what was on it at 10:14".
-
-That is the question asked after somebody reports a wrong board, or over a break
-when nobody is in the building.
+Snapshot history stores captured images of a screen over time. Live preview
+shows only the latest image.
 
 Snapshot history is **off by default**.
 

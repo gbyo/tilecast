@@ -25,6 +25,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/registry"
+	"github.com/tilecast/tilecast/apps/server/internal/version"
 )
 
 const (
@@ -59,6 +60,15 @@ func pipelineManifest(t *testing.T, oci, version string) string {
 }`
 }
 
+func pipelineGalleryImage(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("../../../../../widgets/clock/gallery/preview.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
 func pipelineContent(t *testing.T) []byte {
 	t.Helper()
 	var raw bytes.Buffer
@@ -67,6 +77,7 @@ func pipelineContent(t *testing.T) []byte {
 	for name, body := range map[string]string{
 		"widgets/scoreboard/tilecast.widget.json":        `{"apiVersion":1,"id":"scoreboard"}`,
 		"widgets/scoreboard/runtime/index.js":            pipelineWidgetBundle,
+		"widgets/scoreboard/gallery/preview.webp":        pipelineGalleryImage(t),
 		"data-sources/schedule/tilecast.datasource.json": `{"apiVersion":1,"id":"schedule"}`,
 	} {
 		if err := tarWriter.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(body))}); err != nil {
@@ -647,9 +658,24 @@ func TestUpdateFlow(t *testing.T) {
 }
 
 func TestInstallMarketplace(t *testing.T) {
+	for _, serverVersion := range []string{pipelineTile, version.DevelopmentVersion} {
+		t.Run(serverVersion, func(t *testing.T) {
+			testInstallMarketplace(t, serverVersion)
+		})
+	}
+}
+
+func testInstallMarketplace(t *testing.T, serverVersion string) {
 	f := newPipelineFixture(t)
+	f.installer = installer.NewService(f.pool, serverVersion)
+	f.service.installer = f.installer
+	f.service.tilecastVersion = serverVersion
 	ctx := context.Background()
 	f.listing = f.catalogListing()
+	resolution, err := f.service.ResolveMarketplace(ctx, pipelinePID)
+	if err != nil || !resolution.Compatible || resolution.Trust != installer.TrustVerified {
+		t.Fatalf("marketplace resolution = %+v, %v", resolution, err)
+	}
 	installed, err := f.service.InstallMarketplace(ctx, pipelinePID, f.userID)
 	if err != nil {
 		t.Fatal(err)
@@ -680,6 +706,10 @@ func TestInstallMarketplace(t *testing.T) {
 	}
 	if !result.Updated || result.Installed.Version != "2.5.0" {
 		t.Fatalf("result = %+v", result)
+	}
+	rolled, err := f.service.Rollback(ctx, pipelinePID, f.userID)
+	if err != nil || rolled.Version != "2.4.1" {
+		t.Fatalf("rollback = %+v, %v", rolled, err)
 	}
 	// A non-GitHub listing repository refuses.
 	f.listing.Repository = "https://example.com/acme/tilecast-athletics"
@@ -805,6 +835,34 @@ func TestWidgetBundleNotFound(t *testing.T) {
 		if _, err := f.service.WidgetBundle(ctx, args[0], args[1]); !errors.Is(err, installer.ErrNotFound) {
 			t.Errorf("%s: err = %v, want ErrNotFound", name, err)
 		}
+	}
+}
+
+func TestWidgetGalleryImageServesInstalledImage(t *testing.T) {
+	f := newPipelineFixture(t)
+	ctx := context.Background()
+	if _, err := f.service.InstallCustom(ctx, "https://github.com/acme/tilecast-athletics", f.userID); err != nil {
+		t.Fatal(err)
+	}
+	image, err := f.service.WidgetGalleryImage(ctx, pipelinePID, "scoreboard")
+	if err != nil || string(image.Body) != pipelineGalleryImage(t) {
+		t.Fatalf("image = %d bytes, %v", len(image.Body), err)
+	}
+	for name, args := range map[string][2]string{
+		"unknown package":   {"acme.missing", "scoreboard"},
+		"unknown Widget":    {pipelinePID, "missing"},
+		"dataSource nested": {pipelinePID, "schedule"},
+	} {
+		if _, err := f.service.WidgetGalleryImage(ctx, args[0], args[1]); !errors.Is(err, installer.ErrNotFound) {
+			t.Errorf("%s: err = %v, want ErrNotFound", name, err)
+		}
+	}
+	// Removing the package removes its image.
+	if err := f.service.Remove(ctx, pipelinePID, f.userID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.WidgetGalleryImage(ctx, pipelinePID, "scoreboard"); !errors.Is(err, installer.ErrNotFound) {
+		t.Fatalf("after removal: err = %v, want ErrNotFound", err)
 	}
 }
 

@@ -5,9 +5,10 @@
   "version": 1,
   "configVersion": 1,
   "name": "Event Scroller",
-  "description": "Continuously scroll scheduled events on a full-screen board or a horizontal rail.",
+  "description": "Scroll upcoming events on a full screen or along a strip.",
   "category": "Information",
   "icon": "calendar",
+  "keywords": ["calendar", "events", "schedule", "program", "scroll"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [
@@ -20,6 +21,7 @@
         "acceptedDataSourceKinds": ["records"],
         "description": "Connect a calendar or another records source.",
         "ui": {
+          "needs": ["titleField", "startField"],
           "section": "data",
           "order": 1
         },

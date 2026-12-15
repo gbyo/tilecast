@@ -27,7 +27,7 @@ export function PlayerCompatibilityHelp({
     return (
       <GuidanceNotice
         id="browserContent"
-        href="https://tilecast.org/players/install-browser/#what-a-browser-player-cant-do"
+        href="https://tilecast.org/players/install-browser/#websites-and-youtube"
         warning
       />
     );

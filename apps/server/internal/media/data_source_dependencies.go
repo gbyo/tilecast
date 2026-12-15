@@ -1,8 +1,11 @@
 package media
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -92,4 +95,23 @@ func (s *Service) dataSourceHasExternalConsumersInTx(ctx context.Context, tx pgx
 	var bound bool
 	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layout_draft_dependencies WHERE dependency_id=$1 AND dependency_type='data_source') OR EXISTS(SELECT 1 FROM layout_revision_dependencies WHERE dependency_id=$1 AND dependency_type='data_source')`, id).Scan(&bound)
 	return bound, err
+}
+
+// lockWidgetDataSourcesInTx share-locks the Data Sources a Widget
+// configuration names, until the save commits. A deletion of one of them
+// locks its row FOR UPDATE before it reads the Widgets that use it, so a save
+// and a deletion cannot pass each other.
+func (s *Service) lockWidgetDataSourcesInTx(ctx context.Context, tx pgx.Tx, provider string, configuration json.RawMessage) error {
+	ids := s.definitions.WidgetDataSourceIDs(provider, configuration)
+	slices.SortFunc(ids, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	for _, id := range ids {
+		var exists bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM data_sources WHERE id=$1 AND deleted_at IS NULL FOR SHARE)`, id).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			return &ConfigurationError{Err: errors.New("the chosen Data Source is no longer available")}
+		}
+	}
+	return nil
 }

@@ -10,8 +10,12 @@ import (
 )
 
 type authTestProvider struct {
-	token string
-	polls int
+	token        string
+	polls        int
+	clientID     string
+	refreshes    int
+	refreshError error
+	result       *DeviceTokenResult
 }
 
 func (p *authTestProvider) Releases(context.Context, string) (ProviderResult, error) {
@@ -23,11 +27,15 @@ func (p *authTestProvider) Download(context.Context, string, int64) ([]byte, err
 func (p *authTestProvider) Open(context.Context, string) (*http.Response, error) {
 	return nil, errors.New("not implemented")
 }
-func (p *authTestProvider) BeginDeviceAuthorization(context.Context, string) (DeviceAuthorization, error) {
+func (p *authTestProvider) BeginDeviceAuthorization(_ context.Context, clientID string) (DeviceAuthorization, error) {
+	p.clientID = clientID
 	return DeviceAuthorization{DeviceCode: "device-secret", UserCode: "ABCD-EFGH", VerificationURI: "https://github.com/login/device", ExpiresIn: 15 * time.Minute, Interval: 5 * time.Second}, nil
 }
 func (p *authTestProvider) PollDeviceAuthorization(context.Context, string, string) (DeviceTokenResult, error) {
 	p.polls++
+	if p.result != nil {
+		return *p.result, nil
+	}
 	return DeviceTokenResult{AccessToken: "access-secret", Status: "connected"}, nil
 }
 func (p *authTestProvider) Viewer(context.Context, string) (string, error) {
@@ -104,5 +112,110 @@ func TestEnvironmentGitHubTokenCannotBeDisconnected(t *testing.T) {
 func TestGitHubClientIDValidation(t *testing.T) {
 	if _, err := NewService(nil, &authTestProvider{}, Config{Root: t.TempDir(), MaxAPKBytes: 1024, GitHubClientID: "bad client id"}); err == nil {
 		t.Fatal("invalid GitHub client ID accepted")
+	}
+}
+
+func (p *authTestProvider) RefreshDeviceToken(_ context.Context, clientID, refreshToken string) (DeviceTokenResult, error) {
+	p.refreshes++
+	if p.refreshError != nil {
+		return DeviceTokenResult{}, p.refreshError
+	}
+	if clientID != officialGitHubClientID || refreshToken != "refresh-original" {
+		return DeviceTokenResult{}, errors.New("unexpected refresh credentials")
+	}
+	return DeviceTokenResult{
+		AccessToken: "refreshed-access", RefreshToken: "refresh-rotated",
+		ExpiresAt: time.Now().Add(8 * time.Hour), RefreshExpiresAt: time.Now().Add(180 * 24 * time.Hour),
+		Status: "connected",
+	}, nil
+}
+
+func TestOfficialGitHubAuthorizationRefreshesAndPreservesRotatedCredentials(t *testing.T) {
+	root := t.TempDir()
+	provider := &authTestProvider{result: &DeviceTokenResult{
+		AccessToken: "access-original", RefreshToken: "refresh-original",
+		ExpiresAt: time.Now().Add(10 * time.Second), RefreshExpiresAt: time.Now().Add(time.Hour),
+		Status: "connected",
+	}}
+	service, err := NewService(nil, provider, Config{Root: root, MaxAPKBytes: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status := service.GitHubAuthStatus(); status.Connected || status.Source != "anonymous" {
+		t.Fatal("default should use anonymous release requests")
+	}
+	if err := service.ConfigureGitHubClientID(officialGitHubClientID); err != nil {
+		t.Fatal(err)
+	}
+	start, err := service.BeginGitHubDeviceAuthorization(t.Context())
+	if err != nil || provider.clientID != officialGitHubClientID {
+		t.Fatalf("official device authorization failed: %v", err)
+	}
+	service.github.flows[start.FlowID].nextPoll = time.Now().Add(-time.Second)
+	if _, err := service.PollGitHubDeviceAuthorization(t.Context(), start.FlowID); err != nil {
+		t.Fatal(err)
+	}
+	restartedProvider := &authTestProvider{}
+	restarted, err := NewService(nil, restartedProvider, Config{Root: root, MaxAPKBytes: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := restarted.github.refreshCredentials(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := restarted.github.refreshCredentials(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	credential, err := readGitHubCredential(restarted.github.credential)
+	if err != nil || credential.RefreshToken != "refresh-rotated" || restartedProvider.token != "refreshed-access" || restartedProvider.refreshes != 1 {
+		t.Fatal("refresh did not persist and reuse the rotated credential")
+	}
+}
+
+func TestGitHubExpiredRefreshReturnsToAnonymous(t *testing.T) {
+	root := t.TempDir()
+	provider := &authTestProvider{refreshError: ErrGitHubRefreshExpired}
+	service, err := NewService(nil, provider, Config{Root: root, MaxAPKBytes: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	credential := credentialFromToken(officialGitHubClientID, "tilecast-owner", DeviceTokenResult{
+		AccessToken: "access-original", RefreshToken: "refresh-original",
+		ExpiresAt: time.Now().Add(-time.Minute), RefreshExpiresAt: time.Now().Add(time.Hour),
+	})
+	if err := writeGitHubCredential(service.github.credential, credential); err != nil {
+		t.Fatal(err)
+	}
+	restarted, err := NewService(nil, provider, Config{Root: root, MaxAPKBytes: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := restarted.github.refreshCredentials(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if status := restarted.GitHubAuthStatus(); status.Connected || status.Source != "anonymous" || provider.token != "" {
+		t.Fatal("expired authorization should fall back to anonymous access")
+	}
+	if _, err := os.Stat(restarted.github.credential); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("expired authorization was retained")
+	}
+}
+
+func TestOfficialReleaseAuthorizationRejectsBroaderScopes(t *testing.T) {
+	provider := &authTestProvider{result: &DeviceTokenResult{AccessToken: "access-secret", Scope: "repo", Status: "connected"}}
+	service, err := NewService(nil, provider, Config{Root: t.TempDir(), MaxAPKBytes: 1024, GitHubClientID: officialGitHubClientID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, err := service.BeginGitHubDeviceAuthorization(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.github.flows[start.FlowID].nextPoll = time.Now().Add(-time.Second)
+	if _, err := service.PollGitHubDeviceAuthorization(t.Context(), start.FlowID); err == nil {
+		t.Fatal("accepted a token with repository scope")
+	}
+	if service.GitHubAuthStatus().Connected || provider.token != "" {
+		t.Fatal("unexpected authenticated connection")
 	}
 }

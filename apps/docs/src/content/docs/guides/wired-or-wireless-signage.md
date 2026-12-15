@@ -3,7 +3,7 @@ title: "Choose Ethernet or Wi-Fi for digital signage"
 description: "Compare wired and wireless networks for signage Players, with checks for guest networks, captive portals and recovery."
 ---
 
-Both Ethernet and Wi-Fi can carry content to a signage Player if the device can reach Tilecast Server. Choose the connection that works reliably at the display's location, not just at the installer’s desk.
+Both Ethernet and Wi-Fi can carry content to a signage Player if the device can reach Tilecast Server. Test the connection at the display's location.
 
 ## Compare the options
 
@@ -18,7 +18,7 @@ Use wired Ethernet where it is available and appropriate, especially for devices
 
 A guest or public network may require a browser-based sign-in, block device-to-device connections or disconnect idle clients. Do not assume a Player can complete an interactive captive portal after every power cut.
 
-Ask the network administrator to check DNS, HTTPS or local HTTP as appropriate, WebSocket upgrades and media downloads. The absence of automatic LAN discovery does not necessarily mean manual pairing will fail.
+Ask the network administrator to check DNS, HTTPS or local HTTP as appropriate, WebSocket upgrades and media downloads. Try manual pairing if automatic LAN discovery fails.
 
 Follow [Check that Players can reach the server](../../setup/network-readiness/) from the same network and physical location as the display.
 

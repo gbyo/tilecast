@@ -120,13 +120,16 @@ func TestCatalogAndAlertTickerProjection(t *testing.T) {
 	}
 	// The migration seeds the singleton row, but this test truncates users, and
 	// TRUNCATE ... CASCADE reaches every table referencing it.
-	if _, err = pool.Exec(ctx, `INSERT INTO alert_monitor(singleton,enabled) VALUES(TRUE,TRUE)
-		ON CONFLICT(singleton) DO UPDATE SET enabled=TRUE`); err != nil {
+	if _, err = pool.Exec(ctx, `INSERT INTO alert_monitor(singleton,enabled,monitoring,enabled_rules) VALUES(TRUE,TRUE,TRUE,1)
+		ON CONFLICT(singleton) DO UPDATE SET enabled=TRUE,monitoring=TRUE,enabled_rules=1`); err != nil {
 		t.Fatal(err)
 	}
+	// Alert rules are Plugin Manifest API 3 instances of the kind "rule".
 	alertRuleID := uuid.New()
-	if _, err = pool.Exec(ctx, `INSERT INTO alert_rules(id,organization_id,name,created_by,response_mode,ticker_display_mode,ticker_height_px,ticker_speed) VALUES($1,$2,'Tornado Warning',$3,'ticker','push',120,'fast')`,
-		alertRuleID, organizationID, userID); err != nil {
+	if _, err = pool.Exec(ctx, `INSERT INTO plugin_instances(id,organization_id,plugin_id,kind,name,enabled,priority,target_scope,configuration,created_by,updated_by)
+		VALUES($1,$2,'emergency_alerts','rule','Tornado Warning',TRUE,0,'screens',$3,$4,$4)`,
+		alertRuleID, organizationID, `{"eventNames":["Tornado Warning"],"minimumSeverity":"Severe","minimumUrgency":"Expected","responseMode":"ticker","presentationMode":"builtin","maximumDurationMinutes":360,"tickerDisplayMode":"push","tickerHeightPx":120,"tickerSpeed":"fast"}`,
+		userID); err != nil {
 		t.Fatal(err)
 	}
 	catalog, err = service.Catalog(ctx)
@@ -145,7 +148,7 @@ func TestCatalogAndAlertTickerProjection(t *testing.T) {
 
 	// A live alert answered with a bar reaches the screen through the same plugin
 	// array as a Countdown Bar, with its message composed from the alert itself.
-	if _, err = pool.Exec(ctx, `INSERT INTO alert_rule_targets(rule_id,target_type,screen_id) VALUES($1,'screen',$2)`,
+	if _, err = pool.Exec(ctx, `INSERT INTO plugin_instance_targets(instance_id,target_type,target_id) VALUES($1,'screens',$2)`,
 		alertRuleID, targetedScreen); err != nil {
 		t.Fatal(err)
 	}
@@ -158,9 +161,9 @@ func TestCatalogAndAlertTickerProjection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var ticker *emergency.ManifestAlertTickerConfig
+	var ticker *emergency.TickerState
 	for _, plugin := range withTicker {
-		if config, ok := plugin.Config.(emergency.ManifestAlertTickerConfig); ok && plugin.Type == "alert_ticker" {
+		if config, ok := plugin.Config.(emergency.TickerState); ok && plugin.Type == "alert_ticker" {
 			if plugin.ID != alertRuleID {
 				t.Fatalf("ticker plugin id = %s, want the rule that raised it", plugin.ID)
 			}
@@ -174,6 +177,30 @@ func TestCatalogAndAlertTickerProjection(t *testing.T) {
 		ticker.Severity != "Extreme" || ticker.DisplayMode != "push" ||
 		ticker.HeightPX != 120 || ticker.Speed != "fast" || ticker.Priority != 1000 {
 		t.Fatalf("alert ticker config = %#v", *ticker)
+	}
+	// A Server-first upgrade must also carry the legacy ticker to Players
+	// reporting plugin.host@2, with no duplicate v2 ticker state.
+	hosted, err := service.ManifestForPluginHost(ctx, targetedScreen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, entry := range hosted {
+		if entry.Type == "alert_ticker" && entry.ID == alertRuleID {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("a plugin.host@2 Player lost its emergency ticker")
+	}
+	states, err := service.PlayerStateForScreen(ctx, targetedScreen, map[string]int{"player.clock": 1, "player.surface": 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range states {
+		if entry.StateType == "alert_ticker" {
+			t.Fatal("duplicate emergency ticker in plugin_state")
+		}
 	}
 	// An untargeted screen is not carrying someone else's emergency.
 	untargeted, err := service.ManifestForScreen(ctx, otherScreen)

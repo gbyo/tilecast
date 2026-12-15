@@ -51,6 +51,7 @@ import {
   mixColors,
   TilecastWidgetElement,
   withAlpha,
+  optionalBoolean,
 } from "@tilecast/widget-kit";
 import {
   resolveCountdownTarget,
@@ -135,11 +136,6 @@ function oneOf<T extends string>(
 ): T | null {
   if (value === undefined || value === null || value === "") return fallback;
   return options.includes(value as T) ? (value as T) : null;
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 export function parseCountdownConfig(

@@ -118,6 +118,7 @@ func ExportContainer(desired DesiredState, credentials ContainerSecrets) Contain
 		}
 		env["COMPOSE_PROFILES"] = "tunnel"
 		env["CLOUDFLARE_TUNNEL_TOKEN"] = credentials.TunnelToken
+		env["TILECAST_TRUSTED_PROXY_SERVICE"] = "cloudflared"
 		ack(AckContainerTunnelImage, "Tilecast Container runs the cloudflared image by its latest tag, not the digest the Supervisor verified")
 	}
 	if network.Discovery.Enabled {

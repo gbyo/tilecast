@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type Ref,
 } from "react";
 import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
@@ -12,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronDown,
   Cloud,
   Copy,
   Globe,
@@ -19,6 +21,7 @@ import {
   Network,
   Router,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { api } from "../../../api/client";
 import type {
@@ -64,7 +67,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "../../../components/ui/tabs";
-import { Loading } from "../shared";
+import { Loading, useInstallationStatus } from "../shared";
+import { CloudflareSetup } from "./CloudflareSetup";
 import {
   PROXY_KINDS,
   REMOTE_MODES,
@@ -83,7 +87,12 @@ import {
 } from "./model";
 import { NetworkChecks } from "./NetworkChecks";
 
-const setupIcons: Record<Setup, typeof House> = {
+/** The radio value of automatic Cloudflare setup. */
+const AUTOMATIC = "cloudflare-automatic";
+type SetupChoice = Setup | typeof AUTOMATIC;
+
+const setupIcons: Record<SetupChoice, typeof House> = {
+  [AUTOMATIC]: Sparkles,
   local: House,
   mixed: Network,
   "cloudflare-tunnel": Cloud,
@@ -91,7 +100,8 @@ const setupIcons: Record<Setup, typeof House> = {
   "external-proxy": Router,
 };
 
-type Step = "choose" | "details" | "review";
+const STEP_ORDER = ["choose", "details", "review"] as const;
+type Step = (typeof STEP_ORDER)[number];
 
 /** A block of text with a copy button. */
 export function CopyBlock({
@@ -134,32 +144,69 @@ export function CopyBlock({
  * The guided network setup. It never changes anything until the last step:
  * the review runs the host checks, explains what moves, and the Supervisor
  * then applies the change as a transaction that confirms or rolls back.
+ *
+ * With `guided`, first-run setup embeds it after the Owner asked for remote
+ * access: it offers only the remote modes, keeps local access as it is, and
+ * renders without its own card. Automatic Cloudflare setup comes first when
+ * the installation offers it, otherwise Cloudflare Tunnel.
  */
 export function NetworkWizard({
   view,
+  guided = false,
+  remote = false,
   onClose,
   onStarted,
   onApplying,
 }: {
   view: ManagedNetworkView;
+  guided?: boolean;
+  /** Opened to add remote access: automatic Cloudflare is preselected. */
+  remote?: boolean;
   onClose: () => void;
   onStarted: () => void;
   onApplying: (origin: string) => void;
 }) {
   const { t } = useTranslation("system");
   const interfaces = useQuery(installationQueries.interfaces());
+  const status = useInstallationStatus();
+  const automatic =
+    view.available.cloudflareTunnel &&
+    (status.data?.operations ?? []).includes("network-cloudflare");
   if (interfaces.isPending)
     return <Loading label={t("network.wizard.loadingInterfaces")} />;
   return (
     <WizardBody
       view={view}
+      guided={guided}
       report={interfaces.data}
       interfacesError={interfaces.error}
+      automaticAvailable={automatic}
+      remote={remote || guided}
       onClose={onClose}
       onStarted={onStarted}
       onApplying={onApplying}
     />
   );
+}
+
+/** The remote mode first-run setup suggests: the first one available. */
+function suggestedRemoteMode(
+  view: ManagedNetworkView,
+): WizardState["mixedMode"] {
+  if (view.available.cloudflareTunnel) return "cloudflare-tunnel";
+  if (view.available.managedHttps) return "managed-https";
+  return "external-proxy";
+}
+
+function initialWizardState(
+  view: ManagedNetworkView,
+  report: Parameters<typeof initialState>[1],
+  guided: boolean,
+): WizardState {
+  const state = initialState(view, report);
+  if (!guided || state.setup !== "local") return state;
+  // Remote Studio for staff; screens at the site keep the local network.
+  return { ...state, setup: "mixed", mixedMode: suggestedRemoteMode(view) };
 }
 
 type Errors = Partial<
@@ -239,15 +286,21 @@ function validateDetails(
 
 function WizardBody({
   view,
+  guided,
   report,
   interfacesError,
+  automaticAvailable,
+  remote,
   onClose,
   onStarted,
   onApplying,
 }: {
   view: ManagedNetworkView;
+  guided: boolean;
   report: Parameters<typeof initialState>[1];
   interfacesError: unknown;
+  automaticAvailable: boolean;
+  remote: boolean;
   onClose: () => void;
   onStarted: () => void;
   onApplying: (origin: string) => void;
@@ -263,8 +316,13 @@ function WizardBody({
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [step]);
   const [state, setState] = useState<WizardState>(() =>
-    initialState(view, report),
+    initialWizardState(view, report, guided),
   );
+  // Automatic setup is recommended for remote access. It is preselected
+  // only when the Owner asked for remote access; changing other settings
+  // starts from the current setup.
+  const [automatic, setAutomatic] = useState(automaticAvailable && remote);
+  const [cloudflare, setCloudflare] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [acknowledged, setAcknowledged] = useState(false);
   const choices = useMemo(() => addressChoices(report), [report]);
@@ -316,86 +374,167 @@ function WizardBody({
     plan.mutate();
   };
 
-  return (
-    <Card>
-      <CardContent className="grid gap-6 py-6">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("network.wizard.step", {
-                current: step === "choose" ? 1 : step === "details" ? 2 : 3,
-                total: 3,
-              })}
-            </p>
-            <h3
-              id={headingId}
-              ref={heading}
-              tabIndex={-1}
-              className="text-base font-semibold outline-none"
-            >
-              {t(`network.wizard.${step}Title`)}
-            </h3>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={apply.isPending}
-            onClick={onClose}
-          >
-            {t("common:actions.cancel")}
-          </Button>
-        </header>
+  if (cloudflare)
+    return (
+      <CloudflareSetup
+        view={view}
+        report={report}
+        guided={guided}
+        onBack={() => setCloudflare(false)}
+        onClose={onClose}
+        onStarted={onStarted}
+        onApplying={onApplying}
+      />
+    );
 
-        {step === "choose" ? (
-          <ChooseStep state={state} set={set} view={view} />
-        ) : null}
-        {step === "details" ? (
-          <DetailsStep
+  return (
+    <WizardFrame guided={guided} headingId={headingId}>
+      <WizardHeader
+        guided={guided}
+        step={step}
+        headingId={headingId}
+        headingRef={heading}
+        applying={apply.isPending}
+        onClose={onClose}
+      />
+
+      {step === "choose" ? (
+        guided ? (
+          <GuidedChooseStep
             state={state}
             set={set}
-            errors={errors}
-            choices={choices}
-            proxyChoices={proxyChoices}
-            interfacesError={interfacesError}
             view={view}
-            tokenStored={tokenStored}
+            automatic={automaticAvailable ? automatic : undefined}
+            setAutomatic={setAutomatic}
           />
-        ) : null}
-        {step === "review" ? (
-          <ReviewStep
-            plan={plan.data?.plan}
-            passkeys={plan.data?.passkeys}
-            planError={plan.error}
-            planning={plan.isPending}
-            acknowledged={acknowledged}
-            setAcknowledged={setAcknowledged}
-            retry={() => plan.mutate()}
+        ) : (
+          <ChooseStep
+            state={state}
+            set={set}
+            view={view}
+            automatic={automaticAvailable ? automatic : undefined}
+            setAutomatic={setAutomatic}
           />
-        ) : null}
-
-        {apply.error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{apiErrorMessage(apply.error)}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        <WizardActions
-          step={step}
-          setStep={setStep}
-          review={review}
-          planning={plan.isPending}
-          applying={apply.isPending}
+        )
+      ) : null}
+      {step === "details" ? (
+        <DetailsStep
+          state={state}
+          set={set}
+          errors={errors}
+          choices={choices}
+          proxyChoices={proxyChoices}
+          interfacesError={interfacesError}
+          view={view}
+          tokenStored={tokenStored}
+          keepLocal={guided && view.network.local.enabled}
+        />
+      ) : null}
+      {step === "review" ? (
+        <ReviewStep
           plan={plan.data?.plan}
           passkeys={plan.data?.passkeys}
+          planError={plan.error}
+          planning={plan.isPending}
           acknowledged={acknowledged}
-          onApply={() => {
-            if (!plan.data?.plan.ready) return;
-            onApplying(plan.data.plan.studioOrigin);
-            apply.mutate(plan.data.plan.revision);
-          }}
+          setAcknowledged={setAcknowledged}
+          retry={() => plan.mutate()}
         />
-      </CardContent>
+      ) : null}
+
+      {apply.error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{apiErrorMessage(apply.error)}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <WizardActions
+        step={step}
+        setStep={setStep}
+        review={review}
+        planning={plan.isPending}
+        applying={apply.isPending}
+        plan={plan.data?.plan}
+        passkeys={plan.data?.passkeys}
+        acknowledged={acknowledged}
+        onNext={() => (automatic ? setCloudflare(true) : setStep("details"))}
+        onApply={() => {
+          if (!plan.data?.plan.ready) return;
+          onApplying(plan.data.plan.studioOrigin);
+          apply.mutate(plan.data.plan.revision);
+        }}
+      />
+    </WizardFrame>
+  );
+}
+
+/** Settings shows the wizard as a card; first-run setup, inside its own. */
+export function WizardFrame({
+  guided,
+  headingId,
+  children,
+}: {
+  guided: boolean;
+  headingId: string;
+  children: ReactNode;
+}) {
+  if (guided)
+    return (
+      <section aria-labelledby={headingId} className="grid gap-6 border-t pt-6">
+        {children}
+      </section>
+    );
+  return (
+    <Card>
+      <CardContent className="grid gap-6 py-6">{children}</CardContent>
     </Card>
+  );
+}
+
+function WizardHeader({
+  guided,
+  step,
+  headingId,
+  headingRef,
+  applying,
+  onClose,
+}: {
+  guided: boolean;
+  step: Step;
+  headingId: string;
+  headingRef: Ref<HTMLHeadingElement>;
+  applying: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation(["system", "common"]);
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="grid gap-1">
+        {/* First-run setup shows its own step; a second counter would
+            compete with it. */}
+        {guided ? null : (
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("network.wizard.step", {
+              current: STEP_ORDER.indexOf(step) + 1,
+              total: STEP_ORDER.length,
+            })}
+          </p>
+        )}
+        <h3
+          id={headingId}
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-base font-semibold outline-none"
+        >
+          {guided && step === "choose"
+            ? t("network.wizard.guidedChooseTitle")
+            : t(`network.wizard.${step}Title`)}
+        </h3>
+      </div>
+      <Button variant="ghost" size="sm" disabled={applying} onClick={onClose}>
+        {t("common:actions.cancel")}
+      </Button>
+    </header>
   );
 }
 
@@ -421,6 +560,7 @@ function WizardActions({
   plan,
   passkeys,
   acknowledged,
+  onNext,
   onApply,
 }: {
   step: Step;
@@ -431,6 +571,7 @@ function WizardActions({
   plan: ManagedNetworkPlan | undefined;
   passkeys: ManagedPasskeyImpact | undefined;
   acknowledged: boolean;
+  onNext: () => void;
   onApply: () => void;
 }) {
   const { t } = useTranslation(["system", "common"]);
@@ -449,7 +590,7 @@ function WizardActions({
         <span />
       )}
       {step === "choose" ? (
-        <Button onClick={() => setStep("details")}>
+        <Button onClick={onNext}>
           {t("common:actions.next")}
           <ArrowRight aria-hidden="true" />
         </Button>
@@ -478,10 +619,15 @@ function ChooseStep({
   state,
   set,
   view,
+  automatic,
+  setAutomatic,
 }: {
   state: WizardState;
   set: <K extends keyof WizardState>(key: K, value: WizardState[K]) => void;
   view: ManagedNetworkView;
+  /** Undefined when this release cannot set up Cloudflare automatically. */
+  automatic: boolean | undefined;
+  setAutomatic: (value: boolean) => void;
 }) {
   const { t } = useTranslation("system");
   const available = (setup: Setup) => {
@@ -493,50 +639,31 @@ function ChooseStep({
   return (
     <div className="grid gap-4">
       <RadioGroup
-        value={state.setup}
-        onValueChange={(value) => set("setup", value as Setup)}
+        value={automatic ? AUTOMATIC : state.setup}
+        onValueChange={(value) => {
+          setAutomatic(value === AUTOMATIC);
+          if (value !== AUTOMATIC) set("setup", value as Setup);
+        }}
         aria-label={t("network.wizard.chooseTitle")}
         className="grid gap-2"
       >
-        {SETUPS.map((setup) => {
-          const Icon = setupIcons[setup];
-          const disabled = setup !== "mixed" && !available(setup);
-          return (
-            <FieldLabel
-              key={setup}
-              htmlFor={`network-setup-${setup}`}
-              className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-data-checked:border-primary has-data-checked:bg-primary/5"
-            >
-              <RadioGroupItem
-                value={setup}
-                id={`network-setup-${setup}`}
-                disabled={disabled}
-                className="mt-0.5"
-              />
-              <Icon
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-              />
-              <span className="grid gap-0.5">
-                <span className="text-sm font-medium">
-                  {t(`network.setups.${setup}.title`)}
-                  {setup === "local" ? (
-                    <span className="ms-2 text-xs font-normal text-muted-foreground">
-                      {t("network.setups.simplest")}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="text-sm font-normal text-muted-foreground">
-                  {disabled
-                    ? t("network.setups.unavailable")
-                    : t(`network.setups.${setup}.description`)}
-                </span>
-              </span>
-            </FieldLabel>
-          );
-        })}
+        {automatic !== undefined ? (
+          <SetupOption
+            setup={AUTOMATIC}
+            disabled={false}
+            badge={t("network.setups.recommended")}
+          />
+        ) : null}
+        {SETUPS.map((setup) => (
+          <SetupOption
+            key={setup}
+            setup={setup}
+            disabled={setup !== "mixed" && !available(setup)}
+            badge={setup === "local" ? t("network.setups.simplest") : undefined}
+          />
+        ))}
       </RadioGroup>
-      {state.setup === "mixed" ? (
+      {state.setup === "mixed" && !automatic ? (
         <Field>
           <FieldLabel htmlFor="network-mixed-mode">
             {t("network.wizard.mixedMode")}
@@ -569,6 +696,148 @@ function ChooseStep({
   );
 }
 
+/** One setup in a chooser: a radio card with an icon and a description. */
+function SetupOption({
+  setup,
+  disabled,
+  badge,
+}: {
+  setup: SetupChoice;
+  disabled: boolean;
+  badge?: string;
+}) {
+  const { t } = useTranslation("system");
+  const Icon = setupIcons[setup];
+  const key = setup === AUTOMATIC ? "automatic" : setup;
+  return (
+    <FieldLabel
+      htmlFor={`network-setup-${setup}`}
+      className="flex w-full cursor-pointer items-start gap-3 rounded-lg border p-3 has-data-checked:border-primary has-data-checked:bg-primary/5"
+    >
+      <RadioGroupItem
+        value={setup}
+        id={`network-setup-${setup}`}
+        disabled={disabled}
+        className="mt-0.5"
+      />
+      <Icon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+      />
+      <span className="grid gap-0.5">
+        <span className="text-sm font-medium">
+          {t(`network.setups.${key}.title`)}
+          {badge ? (
+            <span className="ms-2 text-xs font-normal text-muted-foreground">
+              {badge}
+            </span>
+          ) : null}
+        </span>
+        <span className="text-sm font-normal text-muted-foreground">
+          {disabled
+            ? t("network.setups.unavailable")
+            : t(`network.setups.${key}.description`)}
+        </span>
+      </span>
+    </FieldLabel>
+  );
+}
+
+/**
+ * The first-run choice of a remote mode. Automatic Cloudflare setup, or a
+ * Cloudflare Tunnel without it, needs no router change, so it comes first;
+ * the modes that need a router or a proxy stay behind "Other ways" until
+ * asked for.
+ */
+function GuidedChooseStep({
+  state,
+  set,
+  view,
+  automatic,
+  setAutomatic,
+}: {
+  state: WizardState;
+  set: <K extends keyof WizardState>(key: K, value: WizardState[K]) => void;
+  view: ManagedNetworkView;
+  /** Undefined when this release cannot set up Cloudflare automatically. */
+  automatic: boolean | undefined;
+  setAutomatic: (value: boolean) => void;
+}) {
+  const { t } = useTranslation("system");
+  const offersAutomatic = automatic !== undefined;
+  const suggestedMode = suggestedRemoteMode(view);
+  const suggested: SetupChoice = offersAutomatic ? AUTOMATIC : suggestedMode;
+  const value: SetupChoice = automatic ? AUTOMATIC : state.mixedMode;
+  const [more, setMore] = useState(value !== suggested);
+  const available = (mode: WizardState["mixedMode"]) => {
+    if (mode === "managed-https") return view.available.managedHttps;
+    if (mode === "cloudflare-tunnel") return view.available.cloudflareTunnel;
+    return true;
+  };
+  const modes = more
+    ? REMOTE_MODES
+    : REMOTE_MODES.filter((mode) => mode === suggested);
+  const choose = (next: SetupChoice) => {
+    setAutomatic(next === AUTOMATIC);
+    if (next !== AUTOMATIC) set("mixedMode", next as WizardState["mixedMode"]);
+  };
+  return (
+    <div className="grid gap-3">
+      <RadioGroup
+        value={value}
+        onValueChange={(next) => choose(next as SetupChoice)}
+        aria-label={t("network.wizard.guidedChooseTitle")}
+        className="grid gap-2"
+      >
+        {offersAutomatic ? (
+          <SetupOption
+            setup={AUTOMATIC}
+            disabled={false}
+            badge={t("network.setups.recommended")}
+          />
+        ) : null}
+        {modes.map((mode) => (
+          <SetupOption
+            key={mode}
+            setup={mode}
+            disabled={!available(mode)}
+            // Without automatic setup, only the tunnel works without router
+            // or proxy changes.
+            badge={
+              !offersAutomatic &&
+              mode === "cloudflare-tunnel" &&
+              available(mode)
+                ? t("network.setups.recommended")
+                : undefined
+            }
+          />
+        ))}
+      </RadioGroup>
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-fit"
+        aria-expanded={more}
+        onClick={() => {
+          // Hiding the other ways leaves the suggested one chosen.
+          if (more) choose(suggested);
+          setMore(!more);
+        }}
+      >
+        <ChevronDown
+          aria-hidden="true"
+          className={
+            more
+              ? "rotate-180 motion-safe:transition-transform"
+              : "motion-safe:transition-transform"
+          }
+        />
+        {t("network.wizard.otherWays")}
+      </Button>
+    </div>
+  );
+}
+
 function DetailsStep({
   state,
   set,
@@ -578,6 +847,7 @@ function DetailsStep({
   interfacesError,
   view,
   tokenStored,
+  keepLocal,
 }: {
   state: WizardState;
   set: <K extends keyof WizardState>(key: K, value: WizardState[K]) => void;
@@ -587,8 +857,19 @@ function DetailsStep({
   interfacesError: unknown;
   view: ManagedNetworkView;
   tokenStored: boolean;
+  /** First-run setup keeps working local access as it is. */
+  keepLocal: boolean;
 }) {
+  const { t } = useTranslation("system");
   const mode = remoteModeOf(state);
+  const localOrigin = view.playerOrigins.find(
+    (origin) => origin.kind === "local",
+  )?.url;
+  // A local value that fails its check is shown so that it can be fixed.
+  const localProblem = Boolean(
+    errors.localAddress || errors.localPort || errors.localHostname,
+  );
+  const hideLocal = keepLocal && Boolean(localOrigin) && !localProblem;
   return (
     <FieldGroup>
       {interfacesError ? (
@@ -598,7 +879,12 @@ function DetailsStep({
           </AlertDescription>
         </Alert>
       ) : null}
-      {usesLocal(state) ? (
+      {usesLocal(state) && hideLocal ? (
+        <p className="text-sm text-muted-foreground">
+          {t("network.wizard.localKept", { origin: localOrigin })}
+        </p>
+      ) : null}
+      {usesLocal(state) && !hideLocal ? (
         <LocalFields
           state={state}
           set={set}

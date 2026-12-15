@@ -1217,7 +1217,7 @@
     "verify": "Verifique",
     "download": "Baixar",
     "restore": "Restaurar",
-    "deleteArchive": "Excluir {{fileName}}",
+    "actionsFor": "Ações para {{fileName}}",
     "recent": "Atividade de backup recente",
     "jobInProgress": "{{kind}} em andamento",
     "restoreTitle": "Restaurar {{fileName}}?",
@@ -1325,6 +1325,15 @@
     "screens_many": "Telas {{count}}"
   },
   "updates": {
+    "sourceMode": {
+      "default": "Padrão (recomendado)",
+      "defaultDescription": "Obtenha versões públicas sem uma conta do GitHub.",
+      "authenticated": "Autenticado",
+      "authenticatedDescription": "Conecte-se com Tilecast Updates para obter limites de API mais altos.",
+      "advanced": "Avançado",
+      "advancedDescription": "Use um aplicativo OAuth personalizado ou um token gerenciado pelo servidor.",
+      "existingClient": "Deixe em branco para usar o cliente configurado anteriormente."
+    },
     "overview": {
       "selectedTitle": "Revisar atualizações selecionadas",
       "reviewScreen": "Revisar atualização da tela",
@@ -1828,6 +1837,7 @@
     "overrides_other": "Substituições {{count}}",
     "resetAll": "Redefinir todas as substituições",
     "resetTitle": "Redefinir todas as substituições de configuração do player?",
+    "resetErrorTitle": "As substituições não foram redefinidas.",
     "resetDescription": "Isso limpa todas as substituições de configuração do jogador para este alvo. Isto não pode ser desfeito.",
     "keepOverrides": "Manter substituições",
     "resetting": "Redefinindo…",
@@ -2191,13 +2201,15 @@
     "categories": {
       "legend": "Informações a compartilhar",
       "requiresInstallation": "Requer as estatísticas de instalação.",
+      "reliabilityDisabledTitle": "Os relatórios de falhas estão desativados",
+      "reliabilityDisabledBody": "Sem relatórios de falhas, pode ser mais difícil corrigir problemas no Tilecast. O diagnóstico local continua funcionando.",
       "installation": {
         "title": "Estatísticas de instalação",
         "description": "Versões de software, quantidade de telas e plataformas."
       },
       "reliability": {
         "title": "Confiabilidade e desempenho",
-        "description": "Estabilidade de reprodução, compatibilidade de hardware e resultados de atualizações."
+        "description": "Estabilidade de reprodução, compatibilidade de hardware, resultados de atualizações e estatísticas de falhas por categoria."
       },
       "features": {
         "title": "Uso de recursos",
@@ -2209,7 +2221,7 @@
       "nothing": "Nenhuma categoria selecionada, então nada seria enviado.",
       "error": "Não foi possível gerar a prévia. {{error}}",
       "loading": "Gerando a prévia…",
-      "summary": "{{size}}, enviado para {{destination}}. Este é o relatório exato, gerado pelo mesmo código que o envia.",
+      "summary": "{{size}}, enviado para {{destination}}.",
       "label": "Prévia do relatório do Mosaic"
     },
     "dialog": {
@@ -2244,6 +2256,7 @@
     },
     "review": {
       "title": "O Mosaic mudou",
+      "releaseAttribution": "Os relatórios de confiabilidade podem incluir contagens de falhas de reprodução e recuperações por versão do Player. Erros brutos e eventos individuais não são compartilhados.",
       "body": "Relatórios mais recentes podem incluir informações que você não revisou. Elas só são enviadas depois da sua revisão.",
       "action": "Revisar as mudanças"
     },

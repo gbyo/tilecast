@@ -3,7 +3,7 @@ title: "Test a digital signage pilot before buying a fleet"
 description: "Run a representative hardware and playback pilot with acceptance criteria for content, connectivity, startup and maintenance."
 ---
 
-A pilot should answer whether the proposed deployment works in the environment where it will run. Installing a Player on a spare monitor at home does not establish that the same setup will work at a busy school or public building.
+Test the hardware, content, and network you plan to use at the installation site.
 
 ## Choose representative screens
 
@@ -21,13 +21,11 @@ Prepare the media that will actually play, including the largest video and the m
 | Connection loss | Prepared downloaded content continues; the screen reconnects |
 | Maintenance     | A supported update can be applied and its result checked     |
 
-These are example checks, not a promise that every combination of hardware and software will pass.
-
 ## Record the results
 
 Use [Verify before you leave screens unattended](../../setup/production-readiness/) to exercise the server and network as well as the screen. Record the display and device models, graphics configuration, operating system, Player version and any failures.
 
-Watch playback during normal hours and through a complete schedule change. Investigate failures using the screen's reported health and direct observation. An Online screen does not prove that its physical panel shows the expected picture.
+Watch the physical display during normal hours and through a complete schedule change. Investigate any failures in Player health.
 
 Expand only after the pilot meets the requirements for that hardware and site. Keep a maintenance window and recovery plan for the remaining installations.
 

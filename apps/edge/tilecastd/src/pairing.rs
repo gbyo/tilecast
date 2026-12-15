@@ -51,6 +51,7 @@ fn pairing_message(error: &PairingError) -> &'static str {
     match error {
         PairingError::LocalStateUnavailable => "This screen's local state is unavailable.",
         PairingError::AlreadyPaired => "This screen is already paired.",
+        PairingError::Cancelled => "Setup was cancelled.",
         PairingError::PairingDisabled => "Pairing is turned off on this Tilecast server.",
         PairingError::SessionNotStored => "The pairing session could not be stored.",
         PairingError::Server(error) => user_message(error),
@@ -175,7 +176,14 @@ impl player_core::PairingHost for Metadata<'_> {
 
 fn phone_document(view: PhoneSetupView) -> PhoneSetupDocument {
     match view {
-        PhoneSetupView::Ready { url, rejected } => PhoneSetupDocument::Ready { url: SafeText::lossy(&url), rejected },
+        PhoneSetupView::Ready { url, rejected, code } => PhoneSetupDocument::Ready {
+            url: SafeText::lossy(&url),
+            rejected,
+            code: code.as_deref().map(SafeText::lossy),
+        },
+        PhoneSetupView::Confirm { url, code } => {
+            PhoneSetupDocument::Confirm { url: SafeText::lossy(&url), code: SafeText::lossy(&code) }
+        }
         PhoneSetupView::Paused => PhoneSetupDocument::Paused {},
         PhoneSetupView::Unavailable => PhoneSetupDocument::Unavailable {},
     }
@@ -199,6 +207,15 @@ pub fn resume_phone_setup(context: &DaemonContext) {
     if let Ok(core) = coordinator(context) {
         core.resume_phone_setup();
     }
+}
+
+pub fn respond_phone_setup(context: &DaemonContext, code: &str, decision: &str) -> bool {
+    let accept = match decision {
+        "accept" => true,
+        "reject" => false,
+        _ => return false,
+    };
+    coordinator(context).is_ok_and(|core| core.respond_phone_setup(code, accept))
 }
 
 /// Abandons a session in progress and returns to the setup surface.

@@ -1217,7 +1217,7 @@
     "verify": "Verify",
     "download": "Download",
     "restore": "Restore",
-    "deleteArchive": "Delete {{fileName}}",
+    "actionsFor": "Actions for {{fileName}}",
     "recent": "Recent backup activity",
     "jobInProgress": "{{kind}} in progress",
     "restoreTitle": "Restore {{fileName}}?",
@@ -1323,6 +1323,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "Default (recommended)",
+      "defaultDescription": "Retrieve public releases without a GitHub account.",
+      "authenticated": "Authenticated",
+      "authenticatedDescription": "Connect with Tilecast Updates for higher API limits.",
+      "advanced": "Advanced",
+      "advancedDescription": "Use a custom OAuth app or a server-managed token.",
+      "existingClient": "Leave this blank to use the previously configured client."
+    },
     "overview": {
       "selectedTitle": "Review selected updates",
       "reviewScreen": "Review screen update",
@@ -1817,6 +1826,7 @@
     "overrides_other": "{{count}} overrides",
     "resetAll": "Reset all overrides",
     "resetTitle": "Reset every player-setting override?",
+    "resetErrorTitle": "The overrides were not reset.",
     "resetDescription": "This clears every player-setting override for this target. This cannot be undone.",
     "keepOverrides": "Keep overrides",
     "resetting": "Resetting…",
@@ -2169,13 +2179,15 @@
     "categories": {
       "legend": "Information to share",
       "requiresInstallation": "Requires installation statistics.",
+      "reliabilityDisabledTitle": "Crash reporting is disabled",
+      "reliabilityDisabledBody": "Without crash reports, it may be harder to fix issues in Tilecast. Local diagnostics still work.",
       "installation": {
         "title": "Installation statistics",
         "description": "Software versions, screen counts and platforms."
       },
       "reliability": {
         "title": "Reliability and performance",
-        "description": "Playback stability, hardware compatibility and update outcomes."
+        "description": "Playback stability, hardware compatibility, update outcomes, and categorized crash and failure statistics."
       },
       "features": {
         "title": "Feature usage",
@@ -2187,7 +2199,7 @@
       "nothing": "No categories are selected, so nothing would be sent.",
       "error": "The preview could not be built. {{error}}",
       "loading": "Building the preview…",
-      "summary": "{{size}}, sent to {{destination}}. This is the exact report, built by the same code that sends it.",
+      "summary": "{{size}}, sent to {{destination}}.",
       "label": "Mosaic report preview"
     },
     "dialog": {
@@ -2222,6 +2234,7 @@
     },
     "review": {
       "title": "Mosaic has changed",
+      "releaseAttribution": "Reliability reports can include counts of playback failures and recoveries by Player version. Raw errors and individual events are not shared.",
       "body": "Newer reports can include information you have not reviewed. It is not sent until you review it.",
       "action": "Review changes"
     },

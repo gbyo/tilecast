@@ -19,9 +19,17 @@ const (
 	saltLen      = 16
 )
 
+// ValidatePasswordLength preserves the byte-based limits used for account passwords.
+func ValidatePasswordLength(password string) error {
+	if len(password) < 12 || len(password) > 1024 {
+		return errors.New("password must be between 12 and 1024 bytes")
+	}
+	return nil
+}
+
 func HashPassword(password string) (string, error) {
 	if len(password) < 12 {
-		return "", errors.New("password must be at least 12 characters")
+		return "", errors.New("password must be at least 12 bytes")
 	}
 	salt := make([]byte, saltLen)
 	if _, err := rand.Read(salt); err != nil {

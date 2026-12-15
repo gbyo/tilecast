@@ -99,7 +99,7 @@ Tilecast does not currently provide a one-click restore workflow. Treat restore 
 
 ## Stable server upgrade
 
-Normal installs run a published server image, so a Stable upgrade is a version change, not a source rebuild.
+To upgrade a normal installation to a new Stable release, change the published server image version.
 
 If this installation still uses the former Compose file with a `build:` section under `server`, update the deployment files once first (pull them in the existing checkout) and confirm the Compose file now selects a published image through `TILECAST_VERSION`. Later upgrades never touch the checkout again.
 
@@ -110,7 +110,7 @@ docker compose   --env-file deploy/docker/.env   -f deploy/docker/compose.yml   
 docker compose   --env-file deploy/docker/.env   -f deploy/docker/compose.yml   up -d
 ```
 
-Database migrations run before the server begins accepting traffic. Preserve the `postgres_data` and `tilecast_data` volumes. To deliberately track main instead of Stable releases, set `TILECAST_VERSION=development`; it may be unstable.
+Database migrations run before the server begins accepting traffic. Preserve the `postgres_data` and `tilecast_data` volumes. To track Development builds from `main`, set `TILECAST_VERSION=development`. These builds can be unstable.
 
 ## Rollback warning
 

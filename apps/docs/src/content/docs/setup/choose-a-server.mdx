@@ -9,11 +9,11 @@ If you're starting from nothing, a computer in the same building as your display
 
 ## What the server needs
 
-- **Docker Engine and Docker Compose v2.** The [installation guide](../../installation/) starts everything with `docker compose`.
+- **An installation method.** [Tilecast Managed](../../administration/managed/) can install Docker and manages Tilecast on dedicated Debian or Ubuntu hosts. For a shared Docker host or a deployment you manage yourself, use [Tilecast Container](../../installation/) with Docker Engine and Docker Compose v2. [Compare the two methods](../installation-methods/).
 - **A computer that stays on.** Don't use a laptop that sleeps, or a machine that someone shuts down at night, if your displays need updates while it's off.
-- **Docker that starts at boot.** The Compose file restarts the containers with `restart: unless-stopped`, but only after Docker itself is running. Enable the Docker service at boot on your operating system.
+- **Services that start at boot.** The Supervisor manages this for Managed installations. On Container, enable Docker at boot so Compose can restart the containers.
 - **Disk space for media.** Tilecast keeps your uploads and the versions it prepares for Players. By default it also keeps the original files (`TILECAST_KEEP_ORIGINALS=true`) and rejects an upload that would leave less than 1 GiB free (`TILECAST_MEDIA_RESERVED_FREE_BYTES`).
-- **A 64-bit x86_64 CPU.** Tilecast's release workflows don't state a multi-architecture build. Before you use another architecture, such as an ARM single-board computer, check the platforms listed for the `ghcr.io/gbyo/tilecast-server` image on GitHub.
+- **A 64-bit CPU.** Tilecast 1.6 publishes Server images for AMD64 and ARM64. Check the Managed platform requirements if you choose that installation method.
 
 The Compose file starts PostgreSQL beside the server, and the server image includes FFmpeg and FFprobe. You don't install them separately.
 
@@ -44,8 +44,8 @@ Backups from Studio are stored in `tilecast_data`, so a failed disk takes them t
 Check that you can answer yes to each of these.
 
 - Does the computer stay on when nobody is using it?
-- Can you run `docker compose version` and see version 2 or later?
+- Does the host meet the requirements for [Managed](../../administration/managed/#requirements) or [Container](../../installation/#before-you-start)?
 - Is there room for your media, plus space for backups?
 - Will the computer keep a stable address on your network?
 
-If so, continue to [Installation](../../installation/). If you used the [Setup Advisor](../), return to your plan.
+If so, [choose an installation method](../installation-methods/). If you used the [Setup Advisor](../), return to your plan.

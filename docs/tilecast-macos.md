@@ -96,7 +96,7 @@ The host:
 - runs commands, Activity, and telemetry through Player Core;
 - removes the credential when the Server revokes it.
 
-The host reports truthful support:
+Unsupported capabilities:
 
 - `RendererHost::presents` is `false`. The heartbeat reports no
   presentation schemas and no native presentation capabilities. The

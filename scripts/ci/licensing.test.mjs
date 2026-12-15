@@ -47,20 +47,27 @@ test("public SDKs have Apache licenses and compatible workspace dependencies", (
     "packages/package-sdk/go",
     "packages/package-guest-sdk",
     "packages/package-samples/hello-services",
+    "packages/package-samples/shared-storage",
+    "packages/package-samples/repository-status",
+    "packages/package-template",
   ]) {
     assert.equal(read(`${path}/LICENSE`), license, path);
   }
   for (const path of [
     "packages/package-guest-sdk/Cargo.toml",
     "packages/package-samples/hello-services/guest/Cargo.toml",
+    "packages/package-samples/shared-storage/guest/Cargo.toml",
+    "packages/package-samples/repository-status/guest/Cargo.toml",
+    "packages/package-template/guest/Cargo.toml",
   ]) {
     assert.match(read(path), /^license = "Apache-2\.0"$/m, path);
   }
-  assert.equal(
-    json("packages/package-samples/hello-services/tilecast.package.json")
-      .license,
-    apache,
-  );
+  for (const sample of ["hello-services", "shared-storage"]) {
+    assert.equal(
+      json(`packages/package-samples/${sample}/tilecast.package.json`).license,
+      apache,
+    );
+  }
 });
 
 test("core stays AGPL while public HTTP descriptions declare Apache-2.0", () => {
@@ -68,7 +75,6 @@ test("core stays AGPL while public HTTP descriptions declare Apache-2.0", () => 
   for (const path of [
     "package.json",
     "apps/dashboard/package.json",
-    "apps/player-linux/package.json",
     "apps/player-web/package.json",
     "packages/player-runtime/package.json",
     "packages/presentation-model/package.json",

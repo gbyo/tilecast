@@ -14,7 +14,9 @@ Read [Testing and CI](../../../docs/testing.md), the root `Makefile`, and the af
    - Server/CLI: affected Go packages, route/contract parity, and database tests with an isolated `TEST_DATABASE_URL`.
    - Shared native Player: `make player-check player-test`, conformance fixtures and the affected host checks. Edge: `make edge-check edge-test`; Windows: `make windows-check windows-test`; Android: `make android-check`; macOS: `make macos-check macos-test`.
    - Extensions: `npm run extensions:check` and relevant runtime or package tests. Use the owning generator and `make generated-check` when generated outputs change.
+   - Managed, Mosaic and setup relay: follow their own workflow and contract checks in [Managed](../../../docs/tilecast-managed.md), [Mosaic operations](../../../docs/mosaic-operations.md) and [Phone setup](../../../docs/phone-setup.md). Exercise release verification, consent and relay envelope/expiry boundaries where applicable, using isolated infrastructure. For trust-path changes use `tilecast-security` and `tilecast-signing` as applicable.
    - Docs: `make docs-check` and `npm run docs:build`; CI: `npm run test:ci`.
+   - Agent Skills: `node scripts/ci/agent-skills.mjs --sync`, `node scripts/ci/agent-skills.mjs --check`, and `node --test scripts/ci/agent-skills.test.mjs`. Review the canonical diffs and generated mirrors; product builds are not needed for a skill-only change.
 4. Run applicable broader checks from the guide, including `make check` when the toolchains are available. Do not change tests just to pass or treat a static check as proof of runtime behavior.
 5. Inspect the final diff and status for accidental artifacts, drift, or unrelated changes.
 

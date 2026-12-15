@@ -1,8 +1,9 @@
 //! `tilecast-edge-migrate`: the Tilecast Edge installer and the one-way
 //! migration from the Electron Linux Player (M7).
 //!
-//! It runs as root, only when an operator starts it or at boot to finish an
-//! interrupted attempt. It is not a daemon: it has no listener, sends
+//! It runs as root when an operator starts it, at boot to finish an
+//! interrupted attempt, or before the direct-display renderer starts to
+//! repair accepted display ownership. It is not a daemon: it has no listener, sends
 //! nothing to the network and never reads the device credential. Its
 //! operations are a fixed set:
 //!

@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tilecast/tilecast/packages/package-sdk/go/layout"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -214,66 +215,9 @@ func readBlob(dir string, described descriptor, maxBytes int64) ([]byte, error) 
 }
 
 // WriteLayout writes one package as an OCI image layout: the manifest as
-// the config blob and content as a single gzip-tar layer. Tests and future
-// publish tooling build layouts through it, so the writer and the verifier
-// cannot disagree on the shape.
+// the config blob and content as a single gzip-tar layer. It is the package
+// SDK's writer, which the published packing tool uses, so the writer and
+// the verifier cannot disagree on the shape.
 func WriteLayout(dir string, manifestJSON, contentTarGzip []byte) (digest string, err error) {
-	if err := os.MkdirAll(filepath.Join(dir, "blobs", "sha256"), 0o755); err != nil {
-		return "", err
-	}
-	config, err := storeBlob(dir, MediaTypePackageConfig, manifestJSON)
-	if err != nil {
-		return "", err
-	}
-	layer, err := storeBlob(dir, MediaTypePackageContent, contentTarGzip)
-	if err != nil {
-		return "", err
-	}
-	image := imageManifest{
-		SchemaVersion: 2,
-		MediaType:     MediaTypeOCIManifest,
-		ArtifactType:  ArtifactTilecastPackage,
-		Config:        config,
-		Layers:        []descriptor{layer},
-	}
-	imageJSON, err := json.Marshal(image)
-	if err != nil {
-		return "", err
-	}
-	imageDescriptor, err := storeBlob(dir, MediaTypeOCIManifest, imageJSON)
-	if err != nil {
-		return "", err
-	}
-	imageDescriptor.ArtifactType = ArtifactTilecastPackage
-	index := index{
-		SchemaVersion: 2,
-		MediaType:     MediaTypeOCIIndex,
-		Manifests:     []descriptor{imageDescriptor},
-	}
-	indexJSON, err := json.Marshal(index)
-	if err != nil {
-		return "", err
-	}
-	if err := os.WriteFile(filepath.Join(dir, "index.json"), indexJSON, 0o644); err != nil {
-		return "", err
-	}
-	layout := `{"imageLayoutVersion":"1.0.0"}` + "\n"
-	if err := os.WriteFile(filepath.Join(dir, "oci-layout"), []byte(layout), 0o644); err != nil {
-		return "", err
-	}
-	return imageDescriptor.Digest, nil
-}
-
-func storeBlob(dir, mediaType string, data []byte) (descriptor, error) {
-	sum := sha256.Sum256(data)
-	encoded := hex.EncodeToString(sum[:])
-	path := filepath.Join(dir, "blobs", "sha256", encoded)
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		return descriptor{}, fmt.Errorf("write blob %s: %w", encoded, err)
-	}
-	return descriptor{
-		MediaType: mediaType,
-		Digest:    "sha256:" + encoded,
-		Size:      int64(len(data)),
-	}, nil
+	return layout.Write(dir, manifestJSON, contentTarGzip)
 }

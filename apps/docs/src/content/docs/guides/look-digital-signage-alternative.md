@@ -57,4 +57,4 @@ Test the same presentation on a representative display. Check staff access, a sc
 - [Compare cloud and self-hosted signage](../cloud-vs-self-hosted-digital-signage/).
 - [Estimate deployment costs](../digital-signage-costs/).
 
-Official product information reviewed December 1, 2026. No hands-on benchmark was performed.
+Based on official product information reviewed December 1, 2026.

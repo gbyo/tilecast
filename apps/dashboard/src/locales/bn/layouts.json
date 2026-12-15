@@ -62,7 +62,7 @@
     "createDescription": "ক্যানভাসের নাম ও আকার দিন এবং শুরুর ধরন বেছে নিন।",
     "formName": "নাম *",
     "formDescription": "বিবরণ",
-    "formDescriptionHint": "পরে লেআউট খুঁজে পেতে সহায়ক ঐচ্ছিক বিবরণ।",
+    "formDescriptionHint": "ঐচ্ছিক বিবরণ।",
     "templateLegend": "শুরুর ধরন",
     "templateBlank": "ফাঁকা ক্যানভাস",
     "templateBlankHint": "একটি ফাঁকা লেআউট দিয়ে শুরু করুন।",

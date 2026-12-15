@@ -319,6 +319,11 @@ func (s *Service) Revoke(ctx context.Context, id, userID uuid.UUID, reason strin
 	if _, err := tx.Exec(ctx, `DELETE FROM screen_playlist_assignments WHERE screen_id=$1`, id); err != nil {
 		return fmt.Errorf("remove archived screen content assignment: %w", err)
 	}
+	// Stop resolves its target first, and an archived screen no longer
+	// resolves, so a Quick Present left running here could never be stopped.
+	if _, err := tx.Exec(ctx, `UPDATE presentation_overrides SET stopped_at=now(),stop_reason='Screen pairing revoked' WHERE target_type='screen' AND target_id=$1 AND stopped_at IS NULL`, id); err != nil {
+		return fmt.Errorf("stop archived screen Quick Present: %w", err)
+	}
 	rows, err := tx.Query(ctx, `DELETE FROM schedule_targets WHERE target_type='screen' AND screen_id=$1 RETURNING schedule_id`, id)
 	if err != nil {
 		return fmt.Errorf("remove archived screen schedule targets: %w", err)

@@ -43,7 +43,9 @@ whose signed channel disagrees with its GitHub kind.
 ## Versions and update ordering
 
 A coordinated version is `X.Y.Z` or `X.Y.Z-beta.N`, from `0.26.0` on. `N` is a
-number from 1 to 98 with no leading zero. Any other suffix is refused.
+number from 1 to 98 with no leading zero. Any other suffix is refused. `X`,
+`Y`, and `Z` also have no leading zero. For example, `0.026.0` is refused,
+because it would get the same code as `0.26.0`.
 
 Every platform compares one number, the update version code. The code is:
 
@@ -68,8 +70,9 @@ to the next Beta or the next Stable release. No code is above `2100000000`,
 which is the Android `versionCode` limit. The largest major version is
 therefore `20`.
 
-The server, Tilecast Edge, the Windows Player, the Android build, and the
-release scripts each implement this rule. All of them run one corpus,
+The server, shared native Rust crate `crates/player-release` (used by Edge,
+Windows, and macOS), the Android build, and the release scripts each implement
+this rule. All of them run one corpus,
 `packages/player-contracts/fixtures/release-versions.json`. Change the rule in
 all of them and in the corpus in one change.
 
@@ -158,7 +161,7 @@ channels for which it is required, and the exact assets of each component.
 | Windows x64    | Required | Optional | MSIX package, envelope, signature                               |
 | Windows ARM64  | Required | Optional | MSIX package, envelope, signature                               |
 | Android        | Required | Required | `tilecast-player.apk`, `tilecast-player-update.json`, signature |
-| iOS and iPadOS | External | External | App Store. Not a GitHub asset. It never gates a release.        |
+| iOS and iPadOS | External | External | App Store                                                       |
 | Browser Player | Bundled  | Bundled  | In the Server image                                             |
 
 A required component that is missing, incomplete, or not verified fails the
@@ -270,20 +273,99 @@ run the coordinated bridge and subsequent release on each platform. Choose
 the bridge version, record its exact version code and public key in the
 policy file, and store the private key only in protected release secrets.
 Publish the classical bridge and confirm installed Players have reached it
-before publishing or offering a release requiring ML-DSA-65. Server deployment
-preflight blocks Edge and Windows Players below the pinned bridge code and
-waits for Edge confirmation. Verify recovery
-and rollback and retain the immutable historical artifacts. Existing APK and
-MSIX platform signatures stay in place.
+before publishing or offering a release requiring ML-DSA-65. The release planner
+requires fresh Player builds at the cutoff and again when moving past it.
+Server deployment preflight blocks Edge and Windows Players below the pinned
+bridge code and waits for Edge confirmation. Verify recovery and rollback and
+retain the immutable historical artifacts. Existing APK and MSIX platform
+signatures stay in place.
+
+### Provision the Player signing key
+
+Use a trusted maintainer checkout, OpenSSL 3.5 or later, and a new private
+directory outside the repository. The key must be different from the Managed
+TUF keys. Select the next unpublished coordinated Stable as the bridge; do not
+change an already published release. For example, for 1.6.0:
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  keydir="$HOME/tilecast-player-signing"
+  mkdir -m 700 "$keydir"
+  code="$(python3 scripts/release/release_version.py code 1.6.0)"
+  openssl genpkey -algorithm ML-DSA-65 \
+    -provparam ml-dsa.output_formats=seed-only -aes-256-cbc \
+    -out "$keydir/player-release.pem"
+  openssl pkey -in "$keydir/player-release.pem" -pubout -out "$keydir/player-public.pem"
+  openssl pkey -pubin -in "$keydir/player-public.pem" -outform DER -out "$keydir/player-public.der"
+  # The canonical ML-DSA-65 SPKI contains a 1952-byte public key BIT STRING.
+  openssl asn1parse -inform DER -in "$keydir/player-public.der" \
+    -strparse 17 -out "$keydir/player-public.raw" -noout
+  test "$(wc -c < "$keydir/player-public.raw" | tr -d '[:space:]')" = 1952
+  printf 'ML-DSA-65:%s:%s\n' "$code" "$(openssl base64 -A -in "$keydir/player-public.raw")" \
+    > "$keydir/player-release-policy.txt"
+  printf 'Tilecast Player key possession check\n' > "$keydir/challenge"
+  openssl pkeyutl -sign -rawin -inkey "$keydir/player-release.pem" \
+    -in "$keydir/challenge" -out "$keydir/challenge.sig"
+  openssl pkeyutl -verify -rawin -pubin -inkey "$keydir/player-public.pem" \
+    -in "$keydir/challenge" -sigfile "$keydir/challenge.sig"
+)
+```
+
+Keep encrypted, tested offline recovery copies of `player-release.pem` and
+its passphrase separately. Only `player-release-policy.txt` goes into the
+repository at the official policy path; it contains no private material.
+
+In GitHub repository settings, create the `player-release-signing` environment,
+allow deployments from the `main` branch only (no tags), and disable bypass
+of configured protection rules. A maintainer can require review of the signing
+jobs; a sole maintainer dispatching the coordinated release must be able to
+approve their own run if reviews are required. Signed standalone platform
+build checks also use this environment and run from `main`. Use disposable
+keys in CI qualification instead of exporting the production key to a branch.
+
+Decrypt the seed-only PEM in a subshell. Check that it is nonempty and that
+its public key matches the ceremony key before uploading it. A failed
+decryption must not start the secret upload. The command does not print the
+private key or write a plaintext key to disk:
+
+```bash
+(
+  set +x
+  set +a
+  set -euo pipefail
+  keydir="$HOME/tilecast-player-signing"
+  unset pem
+  pem="$(openssl pkey -in "$keydir/player-release.pem" \
+    -provparam ml-dsa.output_formats=seed-only)"
+  test -n "$pem"
+  printf '%s\n' "$pem" |
+    openssl pkey -pubout -outform DER |
+    cmp -s "$keydir/player-public.der" -
+  printf '%s\n' "$pem" |
+    gh secret set TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM \
+      --repo gbyo/tilecast --env player-release-signing
+  unset pem
+)
+```
+
+If decryption or the public key check fails, correct the problem and run the
+command again. Do not generate a different key after you commit the policy.
+
+Review and merge the official public policy before dispatching the bridge.
+Keep the existing Ed25519 key and OS package signing identities. Verify the
+bridge assets and the next release with the policy-aware verifier; the first
+release above the cutoff is not authorized by Ed25519.
 
 ### Secrets
 
-| Secret                                                                                                                                  | Used by                               |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android                |
-| `TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM`                                                                                        | Edge, Windows, Android (after cutoff) |
-| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                               |
-| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                               |
+| Secret                                                                                                                                  | Used by                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `TILECAST_UPDATE_MANIFEST_PRIVATE_KEY_PEM`, `TILECAST_UPDATE_MANIFEST_PUBLIC_KEY_PEM`                                                   | Edge, Windows, Android                                                      |
+| `TILECAST_PLAYER_RELEASE_ML_DSA_PRIVATE_KEY_PEM`                                                                                        | Edge, Windows, Android (after cutoff; `player-release-signing` environment) |
+| `TILECAST_ANDROID_KEYSTORE_BASE64`, `TILECAST_ANDROID_KEYSTORE_PASSWORD`, `TILECAST_ANDROID_KEY_ALIAS`, `TILECAST_ANDROID_KEY_PASSWORD` | Android                                                                     |
+| `TILECAST_MSIX_PFX_BASE64`, `TILECAST_MSIX_PFX_PASSWORD`, `TILECAST_MSIX_PUBLISHER`                                                     | Windows                                                                     |
 
 A missing required secret fails that platform build. The ML-DSA-65 secret is
 only required for releases above the pinned cutoff; the signer refuses to
@@ -398,16 +480,16 @@ plan. Development images from `server-image.yml` are not attested.
 amd64 and arm64, their SBOMs, and the stamped bootstrap installer, and attests
 each file. `release.yml` calls it as the `managed` job when
 `deploy/managed/readiness.json` says that releases build Tilecast Managed.
-`scripts/release/managed_readiness.py` is the only reader of that file.
+`scripts/release/managed_readiness.py` validates that file; the public site also consumes it.
 
-| Stage           | Effect on a coordinated release                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `development`   | The release does not build Managed.                                                                                                |
-| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.  |
-| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
-| `enabled`       | One qualified release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
+| Stage           | Effect on a coordinated release                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `development`   | The release does not build Managed.                                                                                                          |
+| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.            |
+| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded.           |
+| `enabled`       | One maintainer-approved release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
 
-The current stage is `release`. `scripts/release/contract.json` lists
+The current stage is `enabled`. `scripts/release/contract.json` lists
 the files as the `managed-amd64`, `managed-arm64`, and `managed-installer`
 components. `release_assemble.py` makes them required only from the `release`
 stage. `managed_release.py` verifies the package metadata, the SBOMs, and the
@@ -434,8 +516,14 @@ fails the gate. The `docs-accessibility` gate needs passing `Documentation`,
 `Studio browser validation`, and `Studio accessibility` checks.
 
 Only a maintainer moves the stage. A move to `enabled` also adds the launch
-record. The current evidence is in
+record. A qualified launch requires a passing gate report. An explicit `maintainer-approved` decision records the reason, supported platforms, approving maintainer and qualification record instead; it does not pass or change any qualification gate. The current evidence is in
 [`tilecast-managed-phase7-qualification.md`](tilecast-managed-phase7-qualification.md).
+
+In the `release` stage, the optional `earlyAccess` record pins an immutable
+Stable installer by version and SHA-256. The website offers that installer
+separately at `/install-managed-preview.sh` for test hosts. The production
+bootstrap requires an approved launch record. Remove the early-access record when the stage
+changes to `enabled`.
 
 ## Server image aliases
 

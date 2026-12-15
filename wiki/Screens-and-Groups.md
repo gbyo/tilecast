@@ -68,7 +68,7 @@ Do not revoke merely to fix an upgraded player that lost access to its local cre
 
 A screen may belong to multiple groups.
 
-Create groups around an operational purpose, not a temporary playlist. Examples:
+Create groups for screens with a common operational purpose. Examples:
 
 - Main building
 - Cafeterias

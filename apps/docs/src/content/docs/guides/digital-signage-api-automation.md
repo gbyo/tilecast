@@ -3,7 +3,7 @@ title: "Automate digital signage updates with an API"
 description: "Choose Tilecast integration tokens, Manual Table replacement or the CLI for scripted signage management and data updates."
 ---
 
-An automated signage workflow should update the presentation or source that owns the information, rather than simulating mouse clicks in Studio. Start by deciding what the script must change and what it must not be able to change.
+Use the API to update the presentation or data source that owns the information. Decide what the script needs to change and restrict its permissions to those actions.
 
 ## Choose the interface
 

@@ -104,6 +104,9 @@ type DocumentDateSelection struct {
 	ExcludePast     bool   `json:"excludePast"`
 	NoMatchBehavior string `json:"noMatchBehavior,omitempty"`
 	FallbackText    string `json:"fallbackText,omitempty"`
+	// MaxItems is how many records the Player keeps after selection. It is additive:
+	// a Player that predates it keeps every selected record.
+	MaxItems int `json:"maxItems,omitempty"`
 }
 
 type WidgetPresentation struct {
@@ -215,6 +218,7 @@ type typedRecordProjection struct {
 		FallbackText    string `json:"fallbackText"`
 	} `json:"dateSelection"`
 	DateField   string `json:"dateField"`
+	MaxItems    int    `json:"maxItems"`
 	Attribution string `json:"attribution"`
 }
 
@@ -241,6 +245,7 @@ func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 			Values          map[string]string `json:"values"`
 			CachedAt        *time.Time        `json:"cachedAt"`
 			StaleAt         *time.Time        `json:"staleAt"`
+			ExpiresAt       *time.Time        `json:"expiresAt"`
 			UsingCachedData bool              `json:"usingCachedData"`
 			Unavailable     bool              `json:"unavailable"`
 			Attribution     string            `json:"attribution"`
@@ -257,7 +262,7 @@ func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 			if source.ID == "" || len(source.ID) > 80 || (source.Kind != "records" && source.Kind != "time_series" && source.Kind != "object") || len(source.Fields) > 16 || len(source.Records) > 2000 || len(source.Points) > 5000 {
 				return nil, errors.New("projected dataset is invalid")
 			}
-			dataset := DocumentDataset{ID: source.ID, Kind: source.Kind, Cache: DocumentCacheState{CachedAt: source.CachedAt, StaleAt: source.StaleAt, UsingCached: source.UsingCachedData, Unavailable: source.Unavailable}, Attribution: source.Attribution, Timezone: source.Timezone, Units: source.Units}
+			dataset := DocumentDataset{ID: source.ID, Kind: source.Kind, Cache: DocumentCacheState{CachedAt: source.CachedAt, StaleAt: source.StaleAt, UpstreamExpiry: source.ExpiresAt, UsingCached: source.UsingCachedData, Unavailable: source.Unavailable}, Attribution: source.Attribution, Timezone: source.Timezone, Units: source.Units}
 			fieldTypes := map[string]string{}
 			for _, field := range source.Fields {
 				if !validScalarKind(field.Type) || field.Key == "" || !validSemanticRole(field.Role) {
@@ -332,6 +337,9 @@ func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 			CustomStartDate: projected.DateSelection.CustomStartDate, CustomEndDate: projected.DateSelection.CustomEndDate,
 			ExcludePast: projected.DateSelection.ExcludePast, NoMatchBehavior: projected.DateSelection.NoMatchBehavior,
 			FallbackText: projected.DateSelection.FallbackText,
+		}
+		if projected.MaxItems > 0 {
+			dataset.DateSelection.MaxItems = projected.MaxItems
 		}
 	}
 	return &DataDocument{SchemaVersion: DataDocumentSchemaVersion, Datasets: []DocumentDataset{dataset}}, nil

@@ -1,5 +1,9 @@
-import { Outlet, type RouteObject } from "react-router";
+import type { ReactNode } from "react";
+import { Outlet, useLocation, type RouteObject } from "react-router";
+import type { Capability } from "../auth/capabilities";
+import { PluginCapabilityGate } from "./PluginCapabilityGate";
 import { PluginRouteGate } from "../plugins/PluginRouteGate";
+import { RouteErrorBoundary } from "../components/RouteErrorBoundary";
 import { studioPlugins } from "./discovery";
 import { pluginNamespace } from "./translation";
 import { hostedRouteObjects } from "./hosted/routes";
@@ -42,10 +46,20 @@ function qualifyBreadcrumbs(
  */
 function checkStandaloneRoute(
   plugin: { id: string; route: string; additionalRoutes: string[] },
-  standalone: { path: string },
+  standalone: { path: string; capability?: string },
   owners: Map<string, string>,
 ): void {
-  const { path } = standalone;
+  const { path, capability } = standalone;
+  if (
+    capability !== undefined &&
+    (capability.startsWith("plugin.")
+      ? !capability.startsWith(`plugin.${plugin.id}.`)
+      : !/^[a-z][a-z0-9_.]{1,63}$/.test(capability))
+  ) {
+    throw new Error(
+      `plugins/${plugin.id} standalone route ${JSON.stringify(path)} names capability ${JSON.stringify(capability)}; use one of this plugin's capabilities or a core capability`,
+    );
+  }
   if (!path.startsWith("/") || path !== normalizeStandalonePath(path)) {
     throw new Error(
       `plugins/${plugin.id} standalone route ${JSON.stringify(path)} must be an absolute path without a trailing slash`,
@@ -79,6 +93,11 @@ function normalizeStandalonePath(path: string): string {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
+function StandaloneRouteBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <RouteErrorBoundary key={pathname}>{children}</RouteErrorBoundary>;
+}
+
 /**
  * Route objects for every plugin standalone route, mounted at their absolute
  * paths. Pass `topLevel: true` for routes with their own shell outside the
@@ -95,19 +114,56 @@ export function pluginStandaloneRouteObjects(
     for (const standalone of plugin.definition.standaloneRoutes ?? []) {
       checkStandaloneRoute(plugin, standalone, owners);
       if (standalone.topLevel !== options.topLevel) continue;
-      const children = qualifyBreadcrumbs(standalone.children, plugin.id);
+      const qualified = qualifyBreadcrumbs(standalone.children, plugin.id);
+      const children: RouteObject[] = standalone.capability
+        ? [
+            {
+              element: (
+                <PluginCapabilityGate capability={standalone.capability}>
+                  <Outlet />
+                </PluginCapabilityGate>
+              ),
+              children: qualified,
+            },
+          ]
+        : qualified;
       // Ownership marker for the composed-tree collision check: a plugin
-      // must never shadow a core Studio route, wherever it mounts.
-      const handle = { pluginStandaloneRoute: plugin.id };
+      // must never shadow a core Studio route, wherever it mounts. A route
+      // inside the Studio chrome also carries the plugin-use requirement
+      // the /plugins subtree declares, so RouteAccessGate refuses it for a
+      // role without plugins.use. A top-level route has its own shell and
+      // access model, so it declares none.
+      const handle = options.topLevel
+        ? { pluginStandaloneRoute: plugin.id }
+        : {
+            pluginStandaloneRoute: plugin.id,
+            capabilities: ["plugins.use"] satisfies Capability[],
+          };
+      // The Studio chrome wraps its routes in a route error boundary. A
+      // top-level route has no such chrome, so it carries its own and a
+      // render error stays inside the route.
+      const guard = (node: ReactNode): ReactNode =>
+        options.topLevel ? (
+          <StandaloneRouteBoundary>{node}</StandaloneRouteBoundary>
+        ) : (
+          node
+        );
       if (standalone.gate === "install") {
         out.push({
           path: standalone.path,
           handle,
-          element: (
+          element: guard(
             <PluginRouteGate pluginId={plugin.id}>
               <Outlet />
-            </PluginRouteGate>
+            </PluginRouteGate>,
           ),
+          children,
+        });
+      } else if (options.topLevel) {
+        out.push({
+          path: standalone.path,
+          handle,
+          element: guard(<Outlet />),
           children,
         });
       } else {

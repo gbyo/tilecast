@@ -8,8 +8,7 @@ Only the Owner creates or revokes a token. A token cannot create another token.
 
 ## What a token can do
 
-The capability set is closed and short, in the same spirit as the fixed player
-command set. There is no scope that reaches general administration, creates or
+The capability set is fixed. There is no scope that reaches general administration, creates or
 deletes content, or touches screens.
 
 | Capability          | What it permits                                        |
@@ -42,12 +41,10 @@ Copy it then.
 Every authentication failure returns the same `401 invalid_token`. A revoked
 token is not distinguishable from an unknown one.
 
-A token is attributed to the account that created it. Everything the token does
-is recorded against that person and the token, so a change always
-has a person behind it. **Removing that account stops the token working.** This
-is deliberate: a token must not outlive everybody who knows why it exists.
+Audit records identify the token and the account that created it.
+**Removing that account invalidates the token.**
 
-Revoking is permanent. There is no un-revoke; replace the token instead.
+Revocation is permanent. Create a replacement token if necessary.
 
 ## Expiry
 

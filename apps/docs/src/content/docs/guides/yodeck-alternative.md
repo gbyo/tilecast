@@ -81,4 +81,4 @@ There is no documented automatic Yodeck configuration importer. Export original 
 - [Plan a reversible migration](../migrate-to-self-hosted-signage/).
 - [Estimate operating costs](../digital-signage-costs/).
 
-Pricing and product documentation reviewed December 1, 2026. This is a documentation-based comparison, not a hands-on test.
+Based on pricing and product documentation reviewed December 1, 2026.

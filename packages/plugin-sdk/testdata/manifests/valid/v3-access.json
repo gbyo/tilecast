@@ -1,0 +1,29 @@
+{
+  "apiVersion": 3,
+  "id": "access_capabilities",
+  "definitionVersion": 1,
+  "name": "Minimal",
+  "description": "The smallest manifest the API accepts.",
+  "category": "Workflow",
+  "icon": "puzzle",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "item",
+    "plural": "items"
+  },
+  "access": {
+    "capabilities": [
+      {
+        "name": "call",
+        "title": "Call the next number",
+        "description": "Advance the queue."
+      },
+      {
+        "name": "reset",
+        "title": "Reset the queue",
+        "description": "Start again.",
+        "requires": ["call", "screen.read"]
+      }
+    ]
+  }
+}

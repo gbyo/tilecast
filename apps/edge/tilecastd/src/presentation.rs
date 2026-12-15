@@ -213,6 +213,12 @@ pub struct PresentationEngine {
     /// The stall last written to the log, so a stall is reported when it
     /// starts and when it ends rather than on every supervision tick.
     reported_stall: Option<(player_core::StallReason, Option<String>, Option<String>)>,
+    /// What the last ready renderer proved: its support and whether its
+    /// remote web helper was available. A restarted or reconnecting
+    /// renderer keeps it until a new ready report replaces it, so routine
+    /// recovery never withdraws and then announces capabilities again.
+    /// Renderer health is reported on its own.
+    proven: Option<(player_core::ConnectedRendererProfile, bool)>,
 }
 
 /// Recovery facts for heartbeat diagnostics. Core owns the ladder; Edge
@@ -260,6 +266,7 @@ impl PresentationEngine {
             desktop_output_at: None,
             clock_offset_ms: 0,
             loopback_port: None,
+            proven: None,
             // Edge provides no native plugin services yet, so a contribution
             // that requires one stays unsupported.
             native_plugins: player_core::NativePluginFeed::registered(
@@ -553,7 +560,9 @@ impl PresentationEngine {
             features = ready.features.len()
         );
         let profile = crate::renderer_adapter::connected_profile(&ready);
+        let remote_web = ready.remote_web.as_ref().is_some_and(|status| status.available);
         link.ready = Some(ready);
+        self.proven = Some((profile.clone(), remote_web));
         self.desktop_output_at = None;
         self.native.ready(*session.id().as_uuid(), profile);
         self.push_current();
@@ -930,6 +939,18 @@ impl PresentationEngine {
         self.renderer.as_ref().filter(|link| link.ready.is_some()).map(|link| link.session.clone())
     }
 
+    /// The support the heartbeat advertises: what the last ready renderer
+    /// proved, inside the installed release, and whether its remote web
+    /// helper was available. Before any renderer proves itself, the
+    /// installed release, with no remote web.
+    pub fn advertised_support(&self) -> (player_core::ConnectedRendererProfile, bool) {
+        let packaged = crate::renderer_adapter::packaged_profile();
+        match &self.proven {
+            Some((proven, remote_web)) => (proven.within(&packaged), *remote_web),
+            None => (player_core::ConnectedRendererProfile(packaged.0), false),
+        }
+    }
+
     pub fn ready_info(&self) -> Option<&RendererReady> {
         self.renderer.as_ref().and_then(|link| link.ready.as_ref())
     }
@@ -967,7 +988,26 @@ impl PresentationEngine {
                 }
                 _ => {}
             }
-            return before != link.remote_web_restarting;
+            let changed = before != link.remote_web_restarting;
+            if let Some(code) = health.reason_code.as_ref().map(ShortToken::as_str) {
+                let failure_code = match code {
+                    "web_process_terminated" => Some("renderer_process_unknown"),
+                    "renderer_process_crashed"
+                    | "renderer_process_oom"
+                    | "renderer_process_terminated"
+                    | "renderer_process_unknown" => Some(code),
+                    _ => None,
+                };
+                if let Some(failure_code) = failure_code {
+                    let event = crate::activity::Event::new("renderer.process_failed", "reliability").with(|event| {
+                        event.severity = Some("error".into());
+                        event.result = Some("failed".into());
+                        event.failure_code = Some(failure_code.into());
+                    });
+                    self.signal(crate::activity::Signal::Event(Box::new(event)));
+                }
+            }
+            return changed;
         }
         false
     }

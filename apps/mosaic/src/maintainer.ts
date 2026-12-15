@@ -27,6 +27,7 @@ import { dayNumber, settingsFrom } from "./jobs";
 import { metricsById } from "./registry";
 import { dayString } from "./statistics";
 import { PAGE_HTML, PAGE_CSS, PAGE_JS } from "./maintainer-page";
+import { releaseHealth } from "./release-health";
 
 const MAX_RANGE_DAYS = 31;
 let remoteKeys: { team: string; keys: JWTVerifyGetKey } | null = null;
@@ -307,6 +308,7 @@ async function summary(url: URL, env: Env): Promise<Response> {
     env.DB.prepare("SELECT day, generated_at FROM published WHERE id = 1"),
   ]);
   const reliability = emptyAggregate();
+  const dailyPlayback: { day: string; aggregate: Aggregate }[] = [];
   const trend: unknown[] = [];
   const families = new Set<string>();
   const versions = new Set<string>();
@@ -322,6 +324,22 @@ async function summary(url: URL, env: Env): Promise<Response> {
     const playback = aggregate.metrics["reliability.playback"];
     if (playback?.kind === "rows") {
       for (const item of Object.values(playback.rows)) {
+        if (item.dimensions[0]) families.add(item.dimensions[0]);
+        if (item.dimensions[1]) versions.add(item.dimensions[1]);
+      }
+    }
+    // A selected release still needs its preceding release as comparison.
+    if (playback)
+      dailyPlayback.push({
+        day: dayString(row.day),
+        aggregate: {
+          ...aggregate,
+          metrics: { "reliability.playback": structuredClone(playback) },
+        },
+      });
+    const diagnostics = aggregate.metrics["reliability.failureDiagnostics"];
+    if (diagnostics?.kind === "rows") {
+      for (const item of Object.values(diagnostics.rows)) {
         if (item.dimensions[0]) families.add(item.dimensions[0]);
         if (item.dimensions[1]) versions.add(item.dimensions[1]);
       }
@@ -343,6 +361,14 @@ async function summary(url: URL, env: Env): Promise<Response> {
       },
       minContributors: settingsFrom(env).minContributors,
       reliability,
+      releaseHealth: releaseHealth(
+        dailyPlayback,
+        dayString(from),
+        dayString(to),
+        family,
+        version,
+        settingsFrom(env).minContributors,
+      ),
       snapshot: latestSnapshot
         ? {
             day: dayString(latestSnapshot.day),

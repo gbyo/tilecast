@@ -40,7 +40,7 @@ Sources for the comparison: [Xibo's feature list](https://account.xibosignage.co
 | Advertising      | Advertising campaigns and play-target features; verify edition/Player | Schedule content and export proof of play; don't assume equivalent ad sales or audience-measurement tools                                           |
 | Automation       | [CMS API](https://account.xibosignage.com/manual/api/)                | [REST API, CLI and MCP](../../integrations/) for your installation; scoped access tokens                                                            |
 
-Xibo has a mature CMS and data-driven signage workflows. Tilecast isn't automatically a drop-in replacement for a Xibo DataSet, Widget or advertising campaign. Compare reporting semantics and the exact Player capability in either project; the CMS feature list does not guarantee every Player implements every function.
+Before moving from Xibo, test one DataSet, Widget, or advertising campaign you rely on. Check what each system reports and which features your Player supports.
 
 ## Compare the editions
 

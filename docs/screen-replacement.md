@@ -1,6 +1,6 @@
 # Screen Replacement
 
-Screen Replacement changes the physical player behind a logical Tilecast screen. It is intentionally separate from **credential repair**:
+Screen Replacement changes the physical player behind a logical Tilecast screen. Screen Replacement and **credential repair** have different functions:
 
 - Credential repair recognizes the same player installation UUID and rotates a credential for that existing player.
 - Screen Replacement pairs a new player installation to an existing screen ID and retires the previous hardware only after the new player enrolls.

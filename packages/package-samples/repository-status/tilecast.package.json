@@ -1,0 +1,135 @@
+{
+  "apiVersion": 6,
+  "packageId": "example.repository-status",
+  "packageVersion": "2.0.0",
+  "name": "Repository Status",
+  "description": "Build, latest release, and open issues of selected GitHub repositories, as a feed for any table Widget.",
+  "publisher": {
+    "id": "example",
+    "name": "Example"
+  },
+  "repository": "https://github.com/gbyo/tilecast",
+  "license": "Apache-2.0",
+  "tilecast": {
+    "version": ">=1.0.0 <2.0.0"
+  },
+  "distribution": {
+    "oci": "ghcr.io/example/tilecast-repository-status"
+  },
+  "contributions": [],
+  "runtime": {
+    "module": "./runtime/repository_status.wasm"
+  },
+  "settings": {
+    "organization": [
+      {
+        "key": "github",
+        "label": "GitHub connection",
+        "description": "The connection to the GitHub REST API.",
+        "control": "connection",
+        "required": true,
+        "connections": ["github"]
+      },
+      {
+        "key": "token",
+        "label": "Access token",
+        "description": "A fine-grained personal access token with read-only Metadata, Actions, and Contents permissions. Public repositories work without one, at a lower rate limit.",
+        "control": "secret",
+        "maxLength": 512
+      },
+      {
+        "key": "repositories",
+        "label": "Repositories",
+        "description": "Up to six repositories as owner/name.",
+        "control": "string_list",
+        "maximumItems": 6,
+        "maxLength": 100,
+        "required": true
+      }
+    ]
+  },
+  "feeds": [
+    {
+      "id": "repositories",
+      "version": 1,
+      "title": "Repository status",
+      "description": "One record for each selected GitHub repository.",
+      "expectedRefreshSeconds": 300,
+      "fields": [
+        {
+          "key": "repository",
+          "label": "Repository",
+          "control": "text",
+          "required": true,
+          "minLength": 1,
+          "maxLength": 100
+        },
+        {
+          "key": "build",
+          "label": "Build",
+          "control": "text",
+          "maxLength": 40
+        },
+        {
+          "key": "release",
+          "label": "Latest release",
+          "control": "text",
+          "maxLength": 80
+        },
+        {
+          "key": "issues",
+          "label": "Open issues",
+          "control": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "background": {
+      "jobs": [
+        {
+          "id": "refresh",
+          "intervalMinutes": 5
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "settings.read",
+        "version": 1
+      },
+      {
+        "id": "http.fetch",
+        "version": 1
+      },
+      {
+        "id": "storage.kv",
+        "version": 1
+      },
+      {
+        "id": "feeds.publish",
+        "version": 1
+      }
+    ],
+    "connections": [
+      {
+        "id": "github",
+        "title": "GitHub REST API",
+        "description": "Reads repository, workflow run, and release metadata.",
+        "hosts": ["api.github.com"],
+        "methods": ["GET"],
+        "maxResponseBytes": 262144,
+        "timeoutSeconds": 10
+      }
+    ]
+  },
+  "migrations": {
+    "managedPresentation": {
+      "dataSource": "example.repository-status.repositories",
+      "feed": "repositories",
+      "fromVersions": "<2.0.0"
+    }
+  }
+}

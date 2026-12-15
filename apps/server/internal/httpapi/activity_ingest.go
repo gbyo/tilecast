@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
+	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 )
 
 var activityEventTypePattern = regexp.MustCompile(`^[a-z][a-z0-9_.-]{2,95}$`)
@@ -203,6 +204,15 @@ func normalizePlayerActivity(event *playerActivityEventInput, now time.Time) err
 		return errors.New("priority must be between 0 and 9")
 	}
 	event.Metadata = sanitizeActivityMap(event.Metadata, true)
+	family, _ := event.Metadata["observedPlayerFamily"].(string)
+	version, _ := event.Metadata["observedPlayerVersion"].(string)
+	if family, version, ok := mosaic.PlaybackRelease(family, version); ok {
+		event.Metadata["observedPlayerFamily"] = family
+		event.Metadata["observedPlayerVersion"] = version
+	} else {
+		delete(event.Metadata, "observedPlayerFamily")
+		delete(event.Metadata, "observedPlayerVersion")
+	}
 	return nil
 }
 

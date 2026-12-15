@@ -49,13 +49,19 @@
     "remove": "移除筛选条件 {{label}}：{{value}}",
     "title": "筛选条件"
   },
-  "planned": {
-    "eyebrow": "里程碑 {{milestone}}",
-    "title": "{{feature}}尚未启用。",
-    "body": "此安装目前包含里程碑 1 的基础功能。{{feature}}将在里程碑 {{milestone}} 中实现并测试。",
-    "backLink": "返回安装状态"
-  },
   "demo": {
+    "stop": "停止演示",
+    "interactive": "交互式演示",
+    "local": "屏幕和活动均为模拟。更改仅保存在此浏览器中。",
+    "temporary": "屏幕为模拟。重新加载后更改将丢失。",
+    "install": "安装 Tilecast",
+    "reset": "重置演示",
+    "confirmReset": "删除本地上传的文件并恢复示例数据？",
+    "add": "添加模拟屏幕",
+    "simulated": "模拟屏幕",
+    "retry": "请重新加载演示并重试。",
+    "limits": "PNG、JPEG、WebP、MP4 或 WebM · 单个文件 32 MiB · 总计 96 MiB · 不转码",
+    "unavailable": "请允许使用服务工作线程，并通过 HTTPS 或 localhost 重新加载演示。",
     "title": "演示模式",
     "description": "此安装包含示例数据，可能会自动重置。",
     "badge": "演示"
@@ -95,7 +101,7 @@
     },
     "pairLinux": {
       "title": "选择合适的 Linux 播放器",
-      "body": "旧版 AppImage 播放器正在退出支持。如果正在配对旧版播放器，请考虑为兼容的专用屏幕使用 Tilecast Edge。桌面会话或不支持的功能仍可使用旧版。"
+      "body": "旧版 Linux 播放器已停止维护。请在兼容的专用显示设备上使用 Tilecast Edge。迁移现有播放器前，请检查硬件和功能支持。"
     },
     "pairBrowser": {
       "title": "浏览器播放器的限制",
@@ -152,7 +158,7 @@
     },
     "browserContent": {
       "title": "浏览器播放器内容限制",
-      "body": "浏览器播放器不支持网站或 YouTube。分配前请检查已发布的演示。"
+      "body": "浏览器播放器可在 Chrome 和 Microsoft Edge 中播放网站和 YouTube，但会拒绝自定义用户代理或滚动位置。分配前请在浏览器中测试已发布的演示。"
     }
   }
 }

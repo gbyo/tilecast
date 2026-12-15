@@ -61,6 +61,10 @@ td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .metric span { font: var(--tc-text-metric-label); color: var(--tc-text-secondary); }
 .state-ok { color: var(--tc-status-success); }
 .state-bad { color: var(--tc-status-danger); }
+.comparison-status { white-space: normal; min-width: 170px; }
+.comparison-status strong { display: block; }
+details { margin-top: 16px; }
+summary { cursor: pointer; font: var(--tc-text-panel-title); }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .bar { height: 8px; border-radius: 4px; background: var(--tc-action-primary); min-width: 1px; }
 .bar-cell { width: 40%; }
@@ -85,6 +89,7 @@ const el = (tag, attrs = {}, ...children) => {
   return node;
 };
 const number = (value, digits = 0) => (value === null || value === undefined || Number.isNaN(value) ? "—" : Number(value).toLocaleString(undefined, { maximumFractionDigits: digits }));
+const versionLabel = (value) => value === "other" ? "Unknown version" : value;
 const percent = (value) => (value === null || value === undefined || !Number.isFinite(value) ? "—" : (value * 100).toFixed(2) + "%");
 
 function table(headers, rows, numeric = []) {
@@ -129,7 +134,7 @@ async function api(path, init) {
 function renderControls(config, quota) {
   const interval = el("input", { type: "number", min: "24", max: "720", step: "24", value: String(config.intervalHours), name: "intervalHours" });
   const cap = el("input", { type: "number", min: "0", max: "1000000", value: String(config.maxDailyReports), name: "maxDailyReports" });
-  const save = el("button", { type: "button", class: "secondary" }, "Save cadence and capacity");
+  const save = el("button", { type: "button", class: "secondary" }, "Save settings");
   const toggle = el("button", { type: "button", class: config.ingestionEnabled ? "danger" : "" }, config.ingestionEnabled ? "Pause ingestion" : "Resume ingestion");
   const post = async (body) => {
     $("status").textContent = "Saving…";
@@ -152,7 +157,7 @@ function renderControls(config, quota) {
       : quotaTable(quota);
   return section(
     "Collector",
-    "Ingestion state, the reporting interval sent to Servers, and the daily accepted-report cap.",
+    "",
     el("p", {}, "Ingestion is ", el("strong", { class: config.ingestionEnabled ? "state-ok" : "state-bad" }, config.ingestionEnabled ? "on" : "paused"), "."),
     el("div", { class: "controls" }, el("label", {}, "Reporting interval (hours)", interval), el("label", {}, "Daily report cap", cap), save, toggle),
     el("h3", {}, "Cloudflare quota (last 7 days)"),
@@ -175,18 +180,40 @@ function quotaTable(quota) {
   );
 }
 
+function renderReleaseHealth(data) {
+  const health = data.releaseHealth;
+  const labels = { no_baseline: "No baseline", insufficient_data: "Insufficient data", potential_regression: "Potential regression", no_flagged_change: "No flagged change" };
+  const compare = health.comparisons.map((c) => [c.family, c.version, c.baseline || "—",
+    number(c.current.observedHours, 1), number(c.previous?.observedHours, 1),
+    percent(c.current.healthyShare), percent(c.previous?.healthyShare),
+    number(c.current.crashesPer1000Hours, 2), number(c.previous?.crashesPer1000Hours, 2),
+    el("div", { class: "comparison-status" }, el("strong", { class: c.status === "potential_regression" ? "state-bad" : "" }, labels[c.status]), c.reasons.join("; "))]);
+  const trend = health.trend.map((p) => [p.day, p.family, p.version, number(p.installations), number(p.observedHours, 1), percent(p.healthyShare), number(p.crashes), number(p.crashesPer1000Hours, 2)]);
+  return section("Release health", "Compare playback health and crash rates with the previous release in the same channel. Extend the date range if there is too little data.",
+    table(["Family", "Release", "Baseline", "Hours", "Baseline hours", "Healthy", "Baseline healthy", "Crashes / 1000 h", "Baseline crashes / 1000 h", "Status"], compare, [3, 4, 5, 6, 7, 8]),
+    el("details", {}, el("summary", {}, "How release comparisons work"),
+      el("p", { class: "supporting" }, "Reports aggregated " + health.from + " to " + health.to + " (UTC). Mosaic compares the latest (or selected) release with reported playback against its preceding release in the same Player family and channel."),
+      el("p", { class: "supporting" }, "Both releases need at least " + health.minHours + " playback hours across " + health.minPlaybackBuckets + " aggregation days with playback, and at least " + health.minContributors + " contributors on one of those days. Contributor totals can include reports with events only. Investigate warnings using other evidence before concluding that a release has regressed.")),
+    el("details", {}, el("summary", {}, "Daily release trends"), el("p", { class: "supporting" }, "Reports are grouped by their last UTC day, or by arrival date if late, so totals can include earlier playback. Crash-only days have no crash rate. Missing days have no data; adding daily contributors can count the same installation more than once."), table(["Aggregation date", "Family", "Release", "Contributors", "Observed hours", "Healthy", "Crashes", "Crashes / 1000 h"], trend, [3, 4, 5, 6, 7])));
+}
+
 function renderReliability(data) {
   const rel = data.reliability;
   const playback = rowsOf(rel, "reliability.playback").map((row) => {
     const m = row.measures;
-    const hours = (m.observed || 0) / 3600;
-    return [row.dimensions[0], row.dimensions[1], number(row.installations), number(hours, 1), percent(m.observed ? m.healthy / m.observed : null), percent(m.observed ? m.stalled / m.observed : null), percent(m.observed ? m.black / m.observed : null), number(hours ? ((m.rendererCrashes || 0) * 1000) / hours : null, 2), number(hours ? (m.jankFrames || 0) / hours : null, 1), number(hours ? (((m.events || {})["renderer.failure"] || 0) * 1000) / hours : null, 2)];
+    const hours = m.observed == null ? null : m.observed / 3600;
+    return [row.dimensions[0], versionLabel(row.dimensions[1]), number(row.installations), number(hours, 1), percent(m.observed ? m.healthy / m.observed : null), percent(m.observed ? m.stalled / m.observed : null), percent(m.observed ? m.black / m.observed : null), number(hours ? ((m.rendererCrashes || 0) * 1000) / hours : null, 2), number(hours ? (m.jankFrames || 0) / hours : null, 1), number(m.events?.["renderer.failure"])];
+  });
+  const diagnostics = rowsOf(rel, "reliability.failureDiagnostics").map((row) => {
+    const m = row.measures;
+    const fmt = (counts) => Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, v]) => k + " " + number(v)).join(", ") || "—";
+    return [row.dimensions[0], versionLabel(row.dimensions[1]), number(row.installations), fmt(m.events), fmt(m.failureCodes), fmt(m.stallReasons)];
   });
   const updates = rowsOf(rel, "reliability.updates").map((row) => {
     const o = row.measures.outcomes || {};
     const f = row.measures.failedAt || {};
     const attempts = (o.succeeded || 0) + (o.failed || 0);
-    return [row.dimensions[0], row.dimensions[1], row.dimensions[2], number(row.installations), number(o.succeeded || 0), number(o.failed || 0), percent(attempts ? (o.succeeded || 0) / attempts : null), Object.entries(f).map(([stage, count]) => stage + " " + count).join(", ") || "—"];
+    return [row.dimensions[0], versionLabel(row.dimensions[1]), row.dimensions[2], number(row.installations), number(o.succeeded || 0), number(o.failed || 0), percent(attempts ? (o.succeeded || 0) / attempts : null), Object.entries(f).map(([stage, count]) => stage + " " + count).join(", ") || "—"];
   });
   const devices = rowsOf(rel, "reliability.devices").map((row) => {
     const m = row.measures;
@@ -195,14 +222,23 @@ function renderReliability(data) {
   });
   const coverage = Object.entries(rel.metrics).map(([id, metric]) => [id, number(metric.kind === "rows" ? Object.values(metric.rows).reduce((a, r) => a + r.installations, 0) : metric.installations ?? Object.values(metric.values || {}).reduce((a, b) => a + b, 0))]);
   return [
+    renderReleaseHealth(data),
     section(
-      "Release regressions",
-      "Playback by Player family and version. Rates use observed seconds of the same rows as the denominator. Counts are installation-days across the range.",
-      table(["Family", "Version", "Installation-days", "Observed hours", "Healthy", "Stalled", "Black", "Renderer crashes / 1000 h", "Jank frames / h", "Renderer failures / 1000 h"], playback, [2, 3, 4, 5, 6, 7, 8, 9]),
+      "Playback by release",
+      "Playback time, stalls, black screens and crashes by Player version.",
+      table(["Family", "Version", "Installation-days", "Observed hours", "Healthy", "Stalled", "Black", "Renderer crashes / 1000 h", "Jank frames / h", "Renderer failure events"], playback, [2, 3, 4, 5, 6, 7, 8, 9]),
+      el("details", {}, el("summary", {}, "About these counts"),
+        el("p", { class: "supporting" }, "Unknown version includes older reports without a recognized release and grouped releases. Rates use observed time. Each installation can contribute once per aggregation day to a row.")),
     ),
-    section("Update outcomes", "Terminal update states by source family, target version and channel. Stage is the last durable step a failed update reached.", table(["Family", "Target", "Channel", "Installation-days", "Succeeded", "Failed", "Success rate", "Failed at"], updates, [3, 4, 5, 6])),
-    section("Hardware and renderer", "Device state from each screen's latest diagnostics, by Player family.", table(["Family", "Installation-days", "Screens", "Safe mode", "Unexpected reboots", "Decode path", "Network link", "Refresh rate", "Last shutdown"], devices, [1, 2, 3, 4])),
-    section("Observation coverage", "How many windows contributed to each reliability metric. Missing metrics were not observed, which is different from zero. Partial windows: " + number(rel.partialWindows) + " of " + number(rel.installations) + ".", table(["Metric", "Contributing windows"], coverage, [1])),
+    section("Failure diagnostics", "Playback failures and recoveries by Player type and version.", table(["Family", "Version", "Installation-days", "Failure events", "Failure codes", "Stall reasons"], diagnostics, [2]),
+      el("details", {}, el("summary", {}, "About these counts"),
+        el("p", { class: "supporting" }, "Repeated failures count separately. Policy 2 reports contain Player types only; policy 3 reports can include versions. Events without a version and grouped releases appear under Unknown version."))),
+    section("Update outcomes", "", table(["Family", "Target", "Channel", "Installation-days", "Succeeded", "Failed", "Success rate", "Failed at"], updates, [3, 4, 5, 6]),
+      el("p", { class: "supporting" }, "Failed at shows the last recorded update stage.")),
+    section("Hardware and renderer", "Latest diagnostics from each screen.", table(["Family", "Installation-days", "Screens", "Safe mode", "Unexpected reboots", "Decode path", "Network link", "Refresh rate", "Last shutdown"], devices, [1, 2, 3, 4])),
+    section("Observation coverage", "Partial reports: " + number(rel.partialWindows) + " of " + number(rel.installations) + ".", table(["Metric", "Contributions"], coverage, [1]),
+      el("details", {}, el("summary", {}, "About these counts"),
+        el("p", { class: "supporting" }, "A report can contribute to several rows for different Player types or versions. A missing metric means no data."))),
   ];
 }
 
@@ -219,9 +255,12 @@ function renderSnapshot(data) {
     section("Installations on " + data.snapshot.day, "Latest snapshot of installations active in the reporting window. Unsuppressed: do not copy into public material.", metrics,
       countsTable(s, "installation.server.version", "Server version"),
       countsTable(s, "installation.players.families", "Player families"),
+      el("div", {}, el("h3", {}, "Player versions"),
+        table(["Family", "Version", "Screens", "Installations"],
+          rowsOf(s, "installation.players.versions").map((row) => [row.dimensions[0], versionLabel(row.dimensions[1]), number(row.measures.screens), number(row.installations)]), [2, 3])),
       countsTable(s, "installation.server.os", "Server OS"),
       countsTable(s, "installation.server.architecture", "Server architecture")),
-    section("Feature adoption", "Adoption is the share of installations sharing feature usage that use each value.",
+    section("Feature adoption", "Percentage of installations sharing feature usage that use each feature.",
       countsTable(s, "features.widgets", "Widgets"),
       countsTable(s, "features.dataSources", "Data sources"),
       countsTable(s, "features.plugins.bundled", "Bundled plugins"),
@@ -234,8 +273,8 @@ function renderUsage(data) {
   return section("Ingestion", "Accepted reports per UTC day. Rejected requests are not written to the database; see Worker analytics for them. Published statistics: " + (data.published ? data.published.day + " (generated " + data.published.generatedAt + ")" : "none yet") + ".", table(["Day", "Accepted", "New installations", "Deletions"], rows, [1, 2, 3]));
 }
 
-function fillSelect(select, values, current) {
-  select.replaceChildren(el("option", { value: "" }, "All"), ...values.map((value) => el("option", { value }, value)));
+function fillSelect(select, values, current, label = (value) => value) {
+  select.replaceChildren(el("option", { value: "" }, "All"), ...values.map((value) => el("option", { value }, label(value))));
   select.value = current;
 }
 
@@ -249,7 +288,7 @@ async function load() {
     form.from.value = data.range.from;
     form.to.value = data.range.to;
     fillSelect(form.family, data.options.families, data.filters.family);
-    fillSelect(form.version, data.options.versions, data.filters.version);
+    fillSelect(form.version, data.options.versions, data.filters.version, versionLabel);
     $("content").replaceChildren(renderControls(data.config, quota), renderUsage(data), ...renderReliability(data), ...renderSnapshot(data));
     $("status").textContent = "Showing " + data.range.from + " to " + data.range.to + ". Minimum public contributors: " + data.minContributors + ".";
   } catch (error) {

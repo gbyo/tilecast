@@ -115,6 +115,42 @@ describe("role capability selection", () => {
     ]);
   });
 
+  it("groups plugin capabilities by plugin after the core areas", () => {
+    const groups = groupCatalog([
+      ...catalog,
+      definition("plugin.queue.call", "plugin", {
+        plugin: "queue",
+        pluginName: "Now Serving",
+        requires: ["plugins.use"],
+      }),
+      definition("plugin.queue.reset", "plugin", {
+        plugin: "queue",
+        pluginName: "Now Serving",
+        requires: ["plugins.use", "plugin.queue.call"],
+      }),
+      definition("plugin.old.run", "plugin", {
+        plugin: "old",
+        active: false,
+        grantable: false,
+      }),
+    ]);
+    expect(groups.map((entry) => entry.id)).toEqual([
+      "media",
+      "playlists",
+      "administration",
+      "plugin:queue",
+      "plugin:old",
+    ]);
+    expect(groups[3]!.plugin).toEqual({ id: "queue", name: "Now Serving" });
+    expect(groups[3]!.items.map((item) => item.key)).toEqual([
+      "plugin.queue.call",
+      "plugin.queue.reset",
+    ]);
+    // A plugin the release no longer hosts is named by its identifier.
+    expect(groups[4]!.plugin).toEqual({ id: "old", name: "old" });
+    expect(capabilityGroupOf("plugin.queue.call")).toBe("plugin");
+  });
+
   it("maps a capability key to its area for summaries", () => {
     expect(capabilityGroupOf("media.tags.assign")).toBe("media");
     expect(capabilityGroupOf("datasource.edit")).toBe("dataSources");

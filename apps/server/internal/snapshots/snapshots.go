@@ -1,9 +1,5 @@
 // Package snapshots keeps a bounded history of what screens actually showed.
 //
-// Live preview answers "what is on that screen now" and forgets. This answers
-// "what was on it at 10:14", which is the question asked after somebody reports
-// a wrong board, or over a break when nobody is in the building.
-//
 // Snapshots are captured from the Player render surface.
 package snapshots
 

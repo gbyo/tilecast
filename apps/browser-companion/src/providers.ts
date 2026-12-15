@@ -2,25 +2,35 @@ import type {
   CompanionCapabilities,
   CompanionResult,
 } from "@tilecast/companion-protocol";
+import { captureProvider, type CaptureRecords } from "./capture";
+
+/** The connection a describe or invoke answers. */
+export interface ProviderContext {
+  connectionId: string;
+  tabId: number;
+  origin: string;
+}
 
 /**
  * One Companion-side capability source. Providers describe versioned
- * Player capabilities and invoke typed operations. The table is empty
- * in this foundation: the first real Companion capability ships with
- * an actual product need, and tests register fakes to prove the
- * bridge. Providers never see raw extension APIs; the worker calls
- * them with plain data and bounds their answers.
+ * Player capabilities and invoke typed operations for one connection.
+ * Providers never see raw extension APIs; the worker calls them with
+ * plain data and bounds their answers.
  */
 export interface CompanionProvider {
   readonly id: string;
-  describe(): CompanionCapabilities;
+  describe(context: ProviderContext): CompanionCapabilities;
   invoke(
     operation: string,
     input: Record<string, unknown>,
+    context: ProviderContext,
   ): Promise<CompanionResult>;
 }
 
-/** The shipped provider table. Empty on purpose; see above. */
-export function shippedProviders(): CompanionProvider[] {
-  return [];
+/** The shipped provider table: tab capture for the connected Player tab. */
+export function shippedProviders(
+  capture: CaptureRecords,
+  saveCapture: (records: CaptureRecords) => Promise<void>,
+): CompanionProvider[] {
+  return [captureProvider(capture, saveCapture)];
 }

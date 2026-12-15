@@ -4,7 +4,7 @@
  * actions. The header's last breadcrumb shows the draft name.
  */
 import { ArrowLeft, ListChecks } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { ActionMenuButton } from "../components/studio/ActionMenu";
@@ -25,7 +25,7 @@ import {
 } from "../components/ui/tooltip";
 import { useNarrowHeader } from "../components/content/widget-editor/header/useNarrowHeader";
 import { shortcutLabel } from "../hooks/use-save-shortcut";
-import { ScheduleDeleteDialog } from "./ScheduleDeleteDialog";
+import { useScheduleDelete } from "./useScheduleDelete";
 import type { ScheduleEditorSession } from "./useScheduleEditorSession";
 import { attentionCount } from "./useSchedulePreflight";
 
@@ -51,7 +51,7 @@ export function ScheduleEditorHeader({
   // narrow for the full controls (a tablet with the sidebar open).
   const narrowHeader = useNarrowHeader();
   const compact = phone || narrowHeader;
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const scheduleDelete = useScheduleDelete(session, csrf);
   const attention = attentionCount(session.preflight);
 
   useEditorHeaderTitle(session.displayName);
@@ -82,7 +82,7 @@ export function ScheduleEditorHeader({
                 label: t("editor.header.delete"),
                 icon: "delete",
                 role: "destructive" as const,
-                onSelect: () => setDeleteOpen(true),
+                onSelect: () => void scheduleDelete.requestDelete(),
               },
             ]
           : [],
@@ -137,12 +137,7 @@ export function ScheduleEditorHeader({
           </div>
         }
       />
-      <ScheduleDeleteDialog
-        session={session}
-        csrf={csrf}
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-      />
+      {scheduleDelete.dialog}
     </>
   );
 }

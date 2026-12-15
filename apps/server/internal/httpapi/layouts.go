@@ -317,6 +317,8 @@ func (s *server) writeLayoutError(w http.ResponseWriter, r *http.Request, err er
 		// The message names the Playlist and the offending items. It used to
 		// miss the substring match below and surface as a bare server error.
 		writeError(w, http.StatusUnprocessableEntity, "layout_playlist_zone_unsupported", zone.Error())
+	case errors.Is(err, approvals.ErrNotApproved):
+		writeError(w, http.StatusConflict, "content_not_approved", err.Error())
 	case errors.Is(err, layouts.ErrNotFound):
 		writeError(w, http.StatusNotFound, "layout_not_found", "The requested Layout was not found.")
 	case errors.Is(err, layouts.ErrConflict):

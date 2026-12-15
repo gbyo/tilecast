@@ -90,8 +90,19 @@ func (s *Service) AccessFor(ctx context.Context, user uuid.UUID, owner bool) (Ac
 	return accessFor(ctx, s.db, user)
 }
 
-type queryRower interface {
+// RowQuerier is the single-row read side of a pool or transaction.
+type RowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+type queryRower = RowQuerier
+
+// AccessForIn is AccessFor reading through db, such as an open transaction.
+func AccessForIn(ctx context.Context, db RowQuerier, user uuid.UUID, owner bool) (Access, error) {
+	if owner {
+		return FullAccess(user), nil
+	}
+	return accessFor(ctx, db, user)
 }
 
 func accessFor(ctx context.Context, db queryRower, user uuid.UUID) (Access, error) {
@@ -217,8 +228,9 @@ func tagsAssignable(ctx context.Context, db queryRower, access Access, ids []uui
 
 // AssetRef is the authorization-relevant shape of one library asset.
 type AssetRef struct {
-	ID   uuid.UUID
-	Type string
+	ID             uuid.UUID
+	Type           string
+	PackageManaged bool
 }
 
 // AuthorizeAssets resolves every id to its type, all or nothing. It returns
@@ -249,7 +261,7 @@ func authorizeAssets(ctx context.Context, db queryer, access Access, ids []uuid.
 		where = append(where, "a.archived_at IS NULL", "(a.expires_at IS NULL OR a.expires_at>now())")
 	}
 	where = append(where, access.assetScopeClause("a", &args))
-	query := "SELECT a.id,a.type FROM assets a WHERE "
+	query := "SELECT a.id,a.type,EXISTS(SELECT 1 FROM external_package_managed_presentations m WHERE m.widget_id=a.id) FROM assets a WHERE "
 	for i, clause := range where {
 		if i > 0 {
 			query += " AND "
@@ -264,7 +276,7 @@ func authorizeAssets(ctx context.Context, db queryer, access Access, ids []uuid.
 	refs := []AssetRef{}
 	for rows.Next() {
 		var ref AssetRef
-		if err := rows.Scan(&ref.ID, &ref.Type); err != nil {
+		if err := rows.Scan(&ref.ID, &ref.Type, &ref.PackageManaged); err != nil {
 			return nil, err
 		}
 		refs = append(refs, ref)
@@ -367,6 +379,61 @@ func (s *Service) ContentAccessPolicyFor(ctx context.Context, user uuid.UUID) (C
 	return policy, rows.Err()
 }
 
+// AccessWithin reports whether user's stored policy grants nothing that
+// actorAccess could not grant: the whole library or every tag only when the
+// actor holds it, and otherwise only folders inside the actor's access and
+// tags the actor may apply. A missing policy grants nothing.
+func (s *Service) AccessWithin(ctx context.Context, actorAccess Access, user uuid.UUID) (bool, error) {
+	return AccessWithinIn(ctx, s.db, actorAccess, user)
+}
+
+// AccessWithinIn is AccessWithin reading through db, such as an open
+// transaction.
+func AccessWithinIn(ctx context.Context, db RowQuerier, actorAccess Access, user uuid.UUID) (bool, error) {
+	if actorAccess.LibraryAll && actorAccess.TagsAll {
+		return true, nil
+	}
+	var library, tags string
+	err := db.QueryRow(ctx, `SELECT library_mode,tag_mode FROM user_content_access WHERE user_id=$1`, user).Scan(&library, &tags)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read content access: %w", err)
+	}
+	if !actorAccess.LibraryAll {
+		if library == AccessAll {
+			return false, nil
+		}
+		var outside bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS(
+			SELECT 1 FROM user_content_folder_grants g
+			WHERE g.user_id=$1 AND g.folder_id NOT IN (`+AccessibleFoldersSQL("$2")+`))`,
+			user, actorAccess.UserID).Scan(&outside); err != nil {
+			return false, fmt.Errorf("compare content folder grants: %w", err)
+		}
+		if outside {
+			return false, nil
+		}
+	}
+	if !actorAccess.TagsAll {
+		if tags == AccessAll {
+			return false, nil
+		}
+		var outside bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS(
+			SELECT 1 FROM user_content_tag_grants g
+			WHERE g.user_id=$1 AND g.tag_id NOT IN (SELECT tag_id FROM user_content_tag_grants WHERE user_id=$2))`,
+			user, actorAccess.UserID).Scan(&outside); err != nil {
+			return false, fmt.Errorf("compare content tag grants: %w", err)
+		}
+		if outside {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 // AccessDelegationError explains why an actor may not grant a policy.
 type AccessDelegationError struct{ Reason string }
 
@@ -388,14 +455,14 @@ func (s *Service) ReplaceContentAccess(ctx context.Context, actor uuid.UUID, act
 	return tx.Commit(ctx)
 }
 
-// ReplaceContentAccessTx is ReplaceContentAccess inside an open transaction,
-// so account creation can write the policy atomically with the account.
-func ReplaceContentAccessTx(ctx context.Context, tx pgx.Tx, actor uuid.UUID, actorAccess Access, user uuid.UUID, input ContentAccessInput) error {
+// contentAccessDelegable validates input and checks that actorAccess could grant
+// it. It returns the folders and tags the policy grants.
+func contentAccessDelegable(ctx context.Context, tx queryRower, actorAccess Access, input ContentAccessInput) ([]uuid.UUID, []uuid.UUID, error) {
 	if input.LibraryMode != AccessAll && input.LibraryMode != AccessRestricted {
-		return &ConfigurationError{Err: errors.New("libraryMode must be all or restricted")}
+		return nil, nil, &ConfigurationError{Err: errors.New("libraryMode must be all or restricted")}
 	}
 	if input.TagMode != AccessAll && input.TagMode != AccessRestricted {
-		return &ConfigurationError{Err: errors.New("tagMode must be all or restricted")}
+		return nil, nil, &ConfigurationError{Err: errors.New("tagMode must be all or restricted")}
 	}
 	folders, tags := uniqueIDs(input.FolderIDs), uniqueIDs(input.TagIDs)
 	if input.LibraryMode == AccessAll {
@@ -405,28 +472,56 @@ func ReplaceContentAccessTx(ctx context.Context, tx pgx.Tx, actor uuid.UUID, act
 		tags = nil
 	}
 	if len(folders) > 200 || len(tags) > 200 {
-		return &ConfigurationError{Err: errors.New("a policy may grant at most 200 folders and 200 tags")}
+		return nil, nil, &ConfigurationError{Err: errors.New("a policy may grant at most 200 folders and 200 tags")}
 	}
 	if input.LibraryMode == AccessAll && !actorAccess.LibraryAll {
-		return &AccessDelegationError{Reason: "you cannot grant the whole library because your own access is restricted"}
+		return nil, nil, &AccessDelegationError{Reason: "you cannot grant the whole library because your own access is restricted"}
 	}
 	if input.TagMode == AccessAll && !actorAccess.TagsAll {
-		return &AccessDelegationError{Reason: "you cannot grant every tag because your own tags are restricted"}
+		return nil, nil, &AccessDelegationError{Reason: "you cannot grant every tag because your own tags are restricted"}
 	}
 	for _, folder := range folders {
 		id := folder
 		if err := folderWritable(ctx, tx, actorAccess, &id); err != nil {
 			if errors.Is(err, ErrOutOfScope) {
-				return &AccessDelegationError{Reason: "one of the selected folders does not exist or is outside your own access"}
+				return nil, nil, &AccessDelegationError{Reason: "one of the selected folders does not exist or is outside your own access"}
 			}
-			return err
+			return nil, nil, err
 		}
 	}
 	if err := tagsAssignable(ctx, tx, actorAccess, tags); err != nil {
 		if errors.Is(err, ErrTagNotAssignable) {
-			return &AccessDelegationError{Reason: "one of the selected tags does not exist or is outside your own tags"}
+			return nil, nil, &AccessDelegationError{Reason: "one of the selected tags does not exist or is outside your own tags"}
 		}
+		return nil, nil, err
+	}
+	return folders, tags, nil
+}
+
+// ContentAccessDelegable reports, as ReplaceContentAccess would, whether
+// actorAccess could grant input. It writes nothing.
+func (s *Service) ContentAccessDelegable(ctx context.Context, actorAccess Access, input ContentAccessInput) error {
+	return ContentAccessDelegableIn(ctx, s.db, actorAccess, input)
+}
+
+// ContentAccessDelegableIn is ContentAccessDelegable reading through db, such
+// as an open transaction.
+func ContentAccessDelegableIn(ctx context.Context, db RowQuerier, actorAccess Access, input ContentAccessInput) error {
+	_, _, err := contentAccessDelegable(ctx, db, actorAccess, input)
+	return err
+}
+
+// ReplaceContentAccessTx is ReplaceContentAccess inside an open transaction,
+// so account creation can write the policy atomically with the account.
+func ReplaceContentAccessTx(ctx context.Context, tx pgx.Tx, actor uuid.UUID, actorAccess Access, user uuid.UUID, input ContentAccessInput) error {
+	folders, tags, err := contentAccessDelegable(ctx, tx, actorAccess, input)
+	if err != nil {
 		return err
+	}
+	// A password set or sign-in reset holds the account row while it checks
+	// the account's access, so the change waits for it, and it sees the change.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE id=$1 FOR SHARE`, user); err != nil {
+		return fmt.Errorf("lock content access account: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO user_content_access(user_id,library_mode,tag_mode,updated_by,updated_at)

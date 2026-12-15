@@ -96,7 +96,7 @@ No kernel module emulates a DDC/CI display, so CI cannot compare Tilecast with d
 
 The root helper `tilecast-networkd` (`apps/server/internal/httpapi/install/tilecast-networkd`) owns every NetworkManager operation, the profile namespace `tilecast-presentation-<uuid>`, credential storage, the radio-state rule and the default-route check. Edge uses it without changes and adds no privileged code.
 
-The Edge client is a port of the typed client layer only (`apps/player-linux/src/core/presentation-network.ts` and the reconciliation in `src/main/presentation-network.ts`). The Electron code is TypeScript and the Edge code is Rust, so the two cannot share a module. The helper's own test suite (`apps/player-linux/helper/test_tilecast_networkd.py`) and the Edge integration test run against the same helper script.
+The Edge client is a port of the typed client layer only (`apps/player-linux/src/core/presentation-network.ts` and the reconciliation in `src/main/presentation-network.ts`). The Electron code is TypeScript and the Edge code is Rust, so the two cannot share a module. The helper's own test suite (`apps/server/tests/test_tilecast_networkd.py`) and the Edge integration test run against the same helper script.
 
 ## 6. Display sleep
 

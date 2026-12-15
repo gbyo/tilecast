@@ -208,6 +208,19 @@ func validatePrimitive(p Primitive) error {
 func validColor(value string) bool { return colorPattern.MatchString(value) }
 func finite(value float64) bool    { return !math.IsNaN(value) && !math.IsInf(value, 0) }
 
+// PlaybackDocument excludes hidden placements from Player projection and
+// playback dependency checks without changing the stored revision.
+func PlaybackDocument(document Document) Document {
+	placements := make([]Placement, 0, len(document.Placements))
+	for _, placement := range document.Placements {
+		if placement.Visible {
+			placements = append(placements, placement)
+		}
+	}
+	document.Placements = placements
+	return document
+}
+
 func Dependencies(document Document) []Dependency {
 	seen := map[string]bool{}
 	result := []Dependency{}

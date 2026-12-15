@@ -3,13 +3,13 @@ title: "Can you use a Chromebook for digital signage?"
 description: "Evaluate experimental browser-based signage on ChromeOS and compare it with supported native Player devices."
 ---
 
-A Chromebook can display websites, but Tilecast does not currently publish a native ChromeOS Player. Tilecast's experimental Browser Player is a potential evaluation path, not a production-qualified ChromeOS kiosk solution.
+Tilecast does not publish a native ChromeOS Player. You can evaluate the experimental Browser Player on a Chromebook; ChromeOS kiosks are not production-qualified.
 
 ## Check the browser route
 
-Browser Player uses a private launch link from a Tilecast Server accessed through HTTPS. The current feature has been tested with Chromium, not every Chrome or Edge version or Chromebook model. Follow [Use Browser Player](../../players/install-browser/) on a test device.
+Browser Player uses a private launch link from a Tilecast Server accessed through HTTPS. Follow [Use Browser Player](../../players/install-browser/) on a test device. Testing covers Chromium; verify your browser version and Chromebook model.
 
-A managed Chromebook may restrict application installation, startup URLs or fullscreen operation. Ask its administrator what the device is allowed to do. A normal browser tab does not guarantee automatic recovery after sign-out or a power cut.
+A managed Chromebook may restrict application installation, startup URLs or fullscreen operation. Ask its administrator what the device is allowed to do. Test whether Browser Player starts again after sign-out or a power cut.
 
 ## Test the restrictions
 

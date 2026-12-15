@@ -1,8 +1,8 @@
 import { defineConfig } from "@playwright/test";
 import functional from "../playwright.config";
 
-// Records the homepage product tour from a real Demo Mode Server seeded with
-// the ninety-six showcase. Each chapter is recorded once per Studio theme.
+// Records the homepage product tour from a real Demo Mode Server, which each
+// chapter seeds. Each chapter is recorded once per Studio theme.
 // See README.md; `make record-product-tour` runs the whole pipeline.
 export default defineConfig({
   ...functional,

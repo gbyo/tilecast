@@ -86,3 +86,17 @@ export function cellText(
   if (field.image) return value === "" ? "" : "✓";
   return value.length > 60 ? `${value.slice(0, 59)}…` : value;
 }
+
+const feedStates = [
+  "pending",
+  "healthy",
+  "empty",
+  "stale",
+  "expired",
+  "failed",
+] as const;
+
+/** The state Studio names. A state from a newer Server reads as healthy. */
+export function feedState(state: string): (typeof feedStates)[number] {
+  return feedStates.find((known) => known === state) ?? "healthy";
+}

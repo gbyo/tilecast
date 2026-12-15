@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ids, resetDemo } from "../support/demo";
 import { inspectFuturePlayback } from "../support/playback-plan";
 import { settle } from "../support/settle";
-import { snapshot, snapshotRegion } from "./support";
+import { loadLazyImages, snapshot, snapshotRegion } from "./support";
 import { openWidgetEditor } from "../support/widget-editor";
 
 const hallwaySplit = "de300006-0000-4000-8000-000000000001";
@@ -232,4 +232,23 @@ test("mobile schedule editor stays inside the viewport and opens its outcome in 
   await expect(drawer.getByText(/wins on/)).toBeVisible();
   await expect(drawer.getByText("Checking…")).toBeHidden();
   await snapshot(page, "schedule-editor-mobile");
+});
+
+test("mobile Widget Explorer keeps the search, filter and pictures inside the viewport", async ({
+  page,
+}) => {
+  await page.goto("/widgets/new");
+  await expect(
+    page.getByRole("link", { name: "Clock", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("searchbox", { name: "Search Widgets" }),
+  ).toBeVisible();
+  // The category rail gives way to a select beside the search field.
+  await expect(
+    page.getByRole("combobox", { name: "Widget categories" }),
+  ).toBeVisible();
+  await expectNoPageOverflow(page);
+  await loadLazyImages(page);
+  await snapshot(page, "widget-explorer-mobile");
 });

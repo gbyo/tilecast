@@ -37,7 +37,7 @@ export async function hideDemoChrome(page: Page) {
 // the way Studio and the browser do: the focus ring of a text field, and the
 // highlighted segment of a time field while it is typed into.
 const replayState = `
-input[data-tour-focus]:not([type=checkbox]):not([type=radio]), textarea[data-tour-focus] {
+input[data-tour-focus]:not([type=checkbox]):not([type=radio]):not([data-slot=command-input]), textarea[data-tour-focus] {
   border-color: var(--ring) !important;
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent) !important;
 }
@@ -53,7 +53,7 @@ input[data-tour-segment=meridiem]::-webkit-datetime-edit-ampm-field {
 // The recorder runs from document start on every page, so it observes the
 // fonts Studio registers through the FontFace API (library fonts in Layouts)
 // while the page loads. startRecording then cuts the recording at a fresh
-// full snapshot: only the chapter is replayed, with those fonts.
+// full snapshot: only the chapter is replayed, with those fonts as CSS.
 // The UMD bundle registers its global on `this`, which is the window here.
 const recorderInit = `(function () {\n${recorderSource}\n}).call(window);
 (() => {
@@ -64,8 +64,36 @@ const recorderInit = `(function () {\n${recorderSource}\n}).call(window);
     collectFonts: true,
     slimDOMOptions: "all",
     maskInputOptions: { password: true },
-    sampling: { mousemove: 16, scroll: 16, input: "last", media: 800 },
+    sampling: { mousemove: 16, scroll: 16, media: 800 },
   });
+  // rrweb follows the pointer with mousemove. When Studio cancels a
+  // pointerdown, as the Layout canvas does to drag and resize, the browser
+  // sends no mousemove until the button is released, and the replayed cursor
+  // would stand still while the layer moves. Those pointer moves are recorded
+  // as rrweb mouse samples here.
+  let mouseMoves = false;
+  let last = 0;
+  document.addEventListener("pointerdown", () => (mouseMoves = false), true);
+  document.addEventListener("mousemove", () => (mouseMoves = true), true);
+  document.addEventListener("pointermove", (event) => {
+    if (mouseMoves || !event.buttons || event.pointerType !== "mouse") return;
+    const now = Date.now();
+    if (now - last < 16) return;
+    last = now;
+    window.__tourEvents.push({
+      type: 3,
+      timestamp: now,
+      data: {
+        source: 1,
+        positions: [{
+          x: event.clientX,
+          y: event.clientY,
+          id: window.rrwebRecord.record.mirror.getId(event.target),
+          timeOffset: 0,
+        }],
+      },
+    });
+  }, true);
 })();`;
 
 export async function installRecorder(page: Page) {
@@ -84,6 +112,33 @@ export async function startRecording(page: Page) {
     sheet.setAttribute("data-tour-replay-state", "");
     sheet.textContent = css;
     document.head.append(sheet);
+    // rrweb replays a registered font by adding a FontFace of the host page to
+    // the replay frame. Chromium can load it without laying the text out again,
+    // so the replay keeps the fallback font. An @font-face rule in the snapshot
+    // belongs to the frame and has no such race.
+    const fonts = document.createElement("style");
+    fonts.setAttribute("data-tour-fonts", "");
+    fonts.textContent = (
+      window.__tourEvents as {
+        type: number;
+        data: {
+          source?: number;
+          family?: string;
+          fontSource?: string;
+          descriptors?: { weight?: string; style?: string };
+        };
+      }[]
+    )
+      .filter((event) => event.type === 3 && event.data.source === 10)
+      .map(({ data }) => {
+        const source = data.fontSource?.replace(
+          /url\((["']?)\//g,
+          `url($1${location.origin}/`,
+        );
+        return `@font-face { font-family: "${data.family}"; src: ${source}; font-weight: ${data.descriptors?.weight ?? "400"}; font-style: ${data.descriptors?.style ?? "normal"}; font-display: block; }`;
+      })
+      .join("\n");
+    document.head.append(fonts);
     // Focus is not part of the DOM, so it is mirrored into one.
     const field = (target: EventTarget | null) =>
       target instanceof HTMLInputElement ||
@@ -149,6 +204,11 @@ type RecordedEvent = {
 
 export async function stopRecording(page: Page): Promise<unknown[]> {
   const { events, mark } = await page.evaluate(() => {
+    // A replay ends at its last event, so a closing pause needs one of its own.
+    const record = window.rrwebRecord.record as unknown as {
+      addCustomEvent: (tag: string, payload: unknown) => void;
+    };
+    record.addCustomEvent("tour-end", null);
     window.__tourStop?.();
     return {
       events: window.__tourEvents as RecordedEvent[],
@@ -156,30 +216,119 @@ export async function stopRecording(page: Page): Promise<unknown[]> {
     };
   });
   const chapter = events.slice(mark);
-  const start = chapter[0].timestamp;
-  // Font registrations from page load move to the chapter start.
-  // Their relative sources become absolute so packaging localizes them.
-  const origin = new URL(page.url()).origin;
-  const fonts = events
-    .slice(0, mark)
-    .filter((event) => event.type === 3 && event.data.source === 10)
-    .map((event) => {
-      const data = event.data as { fontSource?: string };
-      const fontSource = data.fontSource?.replace(
-        /url\((["']?)\//g,
-        `url($1${origin}/`,
-      );
-      return {
-        ...event,
-        timestamp: start,
-        data: { ...event.data, fontSource },
-      };
-    });
   if (chapter[0]?.type !== 4 || chapter[1]?.type !== 2)
     throw new Error("The chapter does not start with a full snapshot.");
-  return smoothScrolls(
-    paceEntrances([chapter[0], chapter[1], ...fonts, ...chapter.slice(2)]),
-  );
+  return smoothPointer(smoothScrolls(paceEntrances(chapter)));
+}
+
+type Sample = { x: number; y: number; id: number; at: number };
+
+/**
+ * Prepares the pointer for a replay that draws the cursor exactly at each
+ * sample, with no transition, so the cursor stays on a layer it drags.
+ *
+ * While a button is held, the recording browser draws the dragged layer
+ * about every other pointer sample. The sample each redraw shows is moved to
+ * the time of that redraw and the samples in between are dropped, so cursor
+ * and layer change in the same replay frame. Elsewhere, two samples of one
+ * motion that are more than a frame apart get samples a frame apart between
+ * them, so the cursor moves on every display frame.
+ */
+export function smoothPointer<T extends RecordedEvent>(events: T[]): T[] {
+  type Data = {
+    source?: number;
+    type?: number;
+    positions?: { x: number; y: number; id: number; timeOffset: number }[];
+  };
+  const data = (event: RecordedEvent) => event.data as Data;
+  const isPointer = (event: RecordedEvent) =>
+    event.type === 3 && data(event).source === 1;
+  const samples: Sample[] = events
+    .filter(isPointer)
+    .flatMap((event) =>
+      (data(event).positions ?? []).map(({ x, y, id, timeOffset }) => ({
+        x,
+        y,
+        id,
+        at: event.timestamp + timeOffset,
+      })),
+    )
+    .sort((a, b) => a.at - b.at);
+  const rest = events.filter((event) => !isPointer(event));
+  // rrweb records MouseDown (1) and MouseUp (0) from pointer events, so a
+  // press is known even where Studio cancels the compatibility mouse events.
+  const presses: [number, number][] = [];
+  let down: number | null = null;
+  for (const event of rest) {
+    if (event.type !== 3 || data(event).source !== 2) continue;
+    if (data(event).type === 1) down = event.timestamp;
+    if (data(event).type === 0 && down !== null) {
+      presses.push([down, event.timestamp]);
+      down = null;
+    }
+  }
+  const pressed = (at: number) => presses.some(([a, b]) => at > a && at < b);
+  const redraws = rest
+    .filter((event) => event.type === 3 && data(event).source === 0)
+    .map((event) => event.timestamp)
+    .sort((a, b) => a - b);
+  const nextRedraw = (at: number) => redraws.find((time) => time >= at);
+
+  const timed: Sample[] = [];
+  samples.forEach((sample, index) => {
+    if (!pressed(sample.at)) return timed.push(sample);
+    const redraw = nextRedraw(sample.at);
+    if (redraw === undefined || redraw - sample.at > 24)
+      return timed.push(sample);
+    const next = samples[index + 1];
+    if (next && next.at <= redraw) return;
+    timed.push({ ...sample, at: redraw });
+  });
+
+  const result: Sample[] = [];
+  timed.forEach((sample, index) => {
+    const previous = timed[index - 1];
+    const gap = previous ? sample.at - previous.at : 0;
+    if (
+      previous &&
+      gap > 20 &&
+      gap <= 60 &&
+      !(pressed(previous.at) && pressed(sample.at))
+    ) {
+      const steps = Math.round(gap / 16);
+      for (let step = 1; step < steps; step++) {
+        const f = step / steps;
+        result.push({
+          x: Math.round(previous.x + (sample.x - previous.x) * f),
+          y: Math.round(previous.y + (sample.y - previous.y) * f),
+          id: sample.id,
+          at: previous.at + gap * f,
+        });
+      }
+    }
+    result.push(sample);
+  });
+
+  // rrweb's other events keep the order they were recorded in; each pointer
+  // sample goes after the events up to its time, and the replay orders by time.
+  // A batch can hold samples from just before the chapter's full snapshot,
+  // which open the chapter at the snapshot's time.
+  const merged = [...rest];
+  const opening = merged[1]?.timestamp ?? 0;
+  for (const sample of result) {
+    sample.at = Math.max(sample.at, opening);
+    let index = merged.length;
+    while (index > 2 && merged[index - 1].timestamp > sample.at) index--;
+    merged.splice(index, 0, {
+      type: 3,
+      timestamp: sample.at,
+      data: {
+        source: 1,
+        positions: [{ x: sample.x, y: sample.y, id: sample.id, timeOffset: 0 }],
+      },
+    } as unknown as T);
+  }
+  return merged;
 }
 
 type ScrollEvent = RecordedEvent & {

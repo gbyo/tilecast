@@ -100,16 +100,13 @@ export function playerDeclaration(
 export function discoverPlayerPlugins(
   manifests: ManifestModules,
   modules: RuntimeModules,
-  v1Types: readonly string[] = [],
 ): PlayerDiscovery {
   const problems: string[] = [];
   const byDir = new Map<string, PluginManifestInput>();
   for (const [path, manifest] of Object.entries(manifests)) {
     byDir.set(directoryOf(path), manifest);
   }
-  const owners = new Map<string, string>(
-    v1Types.map((type) => [type, "a Plugin API 1 plugin"]),
-  );
+  const owners = new Map<string, string>();
   const plugins: DiscoveredPlayerPlugin[] = [];
   const withModule = new Set<string>();
   for (const [path, module] of Object.entries(modules)) {

@@ -516,6 +516,37 @@ func (s *server) duplicateWidget(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]any{"data": asset})
 }
 
+// editableCopyOfWidget makes an ordinary Widget from the legacy managed Widget
+// of a package whose feed took over its data. Reading the legacy Widget is
+// enough: the copy is new content, and the legacy Widget does not change.
+func (s *server) editableCopyOfWidget(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlUUID(w, r, "id")
+	if !ok {
+		return
+	}
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	if _, ok := s.authorizeAsset(w, r, id, assetRead, false); !ok {
+		return
+	}
+	if !s.requireWholeLibrary(w, r) {
+		return
+	}
+	asset, err := s.media.EditableCopyOfManagedWidget(r.Context(), id, principal.User.ID)
+	if errors.Is(err, media.ErrManagedNotAdopted) {
+		writeError(w, http.StatusConflict, "managed_not_adopted", "Its package still writes this Widget's data. Update the package so that a feed publishes the data, then make an editable copy.")
+		return
+	}
+	if err != nil {
+		s.writeMediaError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"data": asset})
+}
+
 // --- Data Sources ---
 
 func (s *server) decodeDataSourceJSON(w http.ResponseWriter, r *http.Request, target any) error {

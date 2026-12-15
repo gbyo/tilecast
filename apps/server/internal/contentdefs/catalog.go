@@ -247,9 +247,8 @@ type WidgetDefinition struct {
 	Description string          `json:"description"`
 	Category    string          `json:"category"`
 	Icon        string          `json:"icon"`
-	// Thumbnail names the Studio catalog preview drawn for this Widget. Studio falls back
-	// to a generic preview when the name is empty or unknown, so a definition never has to
-	// ship one and an unknown name never breaks the gallery.
+	// Thumbnail is accepted because published packages declare it. Studio
+	// does not read it.
 	Thumbnail                 string              `json:"thumbnail,omitempty"`
 	Kind                      string              `json:"kind,omitempty"`
 	Featured                  bool                `json:"featured,omitempty"`
@@ -278,6 +277,16 @@ type WidgetDefinition struct {
 	// declared by a Widget module below widgets/.
 	Component     *ComponentSpec `json:"component,omitempty"`
 	Compatibility *Compatibility `json:"compatibility,omitempty"`
+	// GalleryPreview is the gallery image of a package Widget. The Server
+	// sets it from the installed package; a manifest cannot declare it.
+	GalleryPreview *GalleryPreview `json:"galleryPreview,omitempty"`
+}
+
+// GalleryPreview is a Widget gallery image that Studio loads from this Server.
+type GalleryPreview struct {
+	URL    string `json:"url"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
 }
 
 // Authoring is the closed set of Studio authoring capabilities a Widget

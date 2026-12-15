@@ -13,16 +13,48 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/pluginsecrets"
 )
 
+// validateSecretsArgs handles help and rejects invalid arguments before any
+// configuration, key file or database access.
+func validateSecretsArgs(args []string) (bool, error) {
+	for _, arg := range args {
+		if arg == "--help" || arg == "-h" {
+			return true, nil
+		}
+	}
+	if len(args) == 0 {
+		return false, fmt.Errorf("missing secrets subcommand")
+	}
+	switch args[0] {
+	case "status", "rotate-kek", "prune-keks":
+		if len(args) == 1 {
+			return false, nil
+		}
+	case "rotate-dek":
+		if len(args) == 1 || (len(args) == 2 && args[1] == "--migrate-now") {
+			return false, nil
+		}
+	case "export-kek", "import-kek":
+		if len(args) == 2 && args[1] != "" && !strings.HasPrefix(args[1], "-") {
+			return false, nil
+		}
+	}
+	return false, fmt.Errorf("invalid secrets command or arguments: %q", args[0])
+}
+
 // cliSecrets runs the plugin secret key commands. They read the same
 // TILECAST_* variables as the server and never print key material.
 func cliSecrets(ctx context.Context, logger *slog.Logger, args []string) {
-	cfg := loadCLIConfig()
-	if args[0] == "export-kek" || args[0] == "import-kek" {
-		if len(args) != 2 {
-			fmt.Fprintf(os.Stderr, "usage: tilecast-server secrets %s <file>\n", args[0])
-			os.Exit(2)
-		}
+	help, err := validateSecretsArgs(args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		printUsage()
+		os.Exit(2)
 	}
+	if help {
+		printUsage()
+		return
+	}
+	cfg := loadCLIConfig()
 	if args[0] == "import-kek" {
 		added, err := pluginsecrets.ImportKEKs(cfg.SecretsKeyFile, args[1])
 		if err != nil {

@@ -181,7 +181,7 @@ test.describe("desktop", () => {
     const width = page.getByLabel("Canvas width");
     await width.fill("5000");
     await page.getByRole("tab", { name: "Screens" }).click();
-    const prompt = page.getByRole("dialog", {
+    const prompt = page.getByRole("alertdialog", {
       name: "Discard unsaved wall changes?",
     });
     await expect(prompt).toBeVisible();
@@ -214,7 +214,9 @@ test.describe("desktop", () => {
     ).toBeVisible();
     await page.getByRole("tab", { name: "Overview" }).click();
     await expect(
-      page.getByRole("dialog", { name: "Discard unsaved group settings?" }),
+      page.getByRole("alertdialog", {
+        name: "Discard unsaved group settings?",
+      }),
     ).toBeVisible();
   });
 

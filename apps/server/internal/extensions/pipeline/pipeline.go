@@ -176,6 +176,18 @@ type UpdateCheck struct {
 	// artifact cannot be read for review; apply re-reads it and fails
 	// there with the real error.
 	Contributions []packages.NestedContribution
+	// Adoption is what the update hands from the package's legacy managed
+	// presentation to a feed, when the available version declares that
+	// migration and no feed has taken it over yet. Applying it needs the
+	// operator's confirmation.
+	Adoption *installer.AdoptionPlan
+}
+
+// UpdateConfirmation carries what the operator confirmed in the update
+// review beyond the digest.
+type UpdateConfirmation struct {
+	// AdoptLegacy confirms the adoption the update check described.
+	AdoptLegacy bool
 }
 
 // UpdateResult is an applied update. Updated is false for an idempotent
@@ -210,8 +222,10 @@ type Service struct {
 	tilecastVersion string
 	allowUnsigned   bool
 	logger          *slog.Logger
-	retryMu         sync.Mutex
-	retry           catalogRetry
+	// pulls holds one semaphore (chan struct{}) for each digest.
+	pulls   sync.Map
+	retryMu sync.Mutex
+	retry   catalogRetry
 	// retryInitialDelay overrides the first catalog retry delay in tests.
 	retryInitialDelay time.Duration
 	// Failure-injection seams for post-commit reconciliation. A nil
@@ -398,7 +412,7 @@ func (s *Service) ResolveCustom(ctx context.Context, repoURL string) (Resolution
 		RepositoryURL: repo.URL(),
 		Signer:        signer,
 		Trust:         trustState,
-		Compatible:    packagemanifest.SatisfiesTilecastRange(manifest.Tilecast.Version, s.tilecastVersion),
+		Compatible:    packages.AllowsTilecastRange(manifest.Tilecast.Version, s.tilecastVersion),
 	}, nil
 }
 
@@ -584,6 +598,8 @@ func (s *Service) materialize(ctx context.Context, resolution Resolution) (packa
 		(!resolution.listingIdentityOnly && (verified.Manifest.APIVersion != resolution.Manifest.APIVersion ||
 			!reflect.DeepEqual(verified.Manifest.Runtime, resolution.Manifest.Runtime) ||
 			!reflect.DeepEqual(verified.Manifest.Capabilities, resolution.Manifest.Capabilities) ||
+			!reflect.DeepEqual(verified.Manifest.Settings, resolution.Manifest.Settings) ||
+			!reflect.DeepEqual(verified.Manifest.Feeds, resolution.Manifest.Feeds) ||
 			!reflect.DeepEqual(verified.Manifest.Contributions, resolution.Manifest.Contributions))) {
 		return packagemanifest.Manifest{}, nil, ErrCrossCheck
 	}
@@ -665,7 +681,9 @@ func (s *Service) resync(ctx context.Context) error {
 // ensureContent returns the verified layout and extracted content
 // directories for a digest, pulling and extracting when this server has
 // not retained them yet. Retained directories are content-addressed and
-// never rewritten: a complete marker names the digest they hold.
+// never rewritten: a complete marker names the digest they hold. One
+// caller at a time pulls a digest, so a second caller never removes a
+// directory that the first one is reading.
 func (s *Service) ensureContent(ctx context.Context, ref, digest string) (string, string, error) {
 	if s.registry == nil {
 		return "", "", fmt.Errorf("package artifacts are not configured: %w", ErrUpstream)
@@ -675,6 +693,17 @@ func (s *Service) ensureContent(ctx context.Context, ref, digest string) (string
 	}
 	encoded := strings.ReplaceAll(digest, ":", "-")
 	retained := filepath.Join(s.packagesRoot, encoded)
+	if complete(retained, digest) {
+		return filepath.Join(retained, "layout"), filepath.Join(retained, "content"), nil
+	}
+	slot, _ := s.pulls.LoadOrStore(digest, make(chan struct{}, 1))
+	pulling := slot.(chan struct{})
+	select {
+	case pulling <- struct{}{}:
+		defer func() { <-pulling }()
+	case <-ctx.Done():
+		return "", "", ctx.Err()
+	}
 	if complete(retained, digest) {
 		return filepath.Join(retained, "layout"), filepath.Join(retained, "content"), nil
 	}
@@ -740,7 +769,7 @@ func (s *Service) resolveMarketplace(ctx context.Context, packageID string) (Res
 		return Resolution{}, nil, err
 	}
 	resolution.Manifest = ociManifest
-	resolution.Compatible = packagemanifest.SatisfiesTilecastRange(ociManifest.Tilecast.Version, s.tilecastVersion)
+	resolution.Compatible = packages.AllowsTilecastRange(ociManifest.Tilecast.Version, s.tilecastVersion)
 	return resolution, contributions, nil
 }
 
@@ -825,6 +854,11 @@ func (s *Service) UpdateCheck(ctx context.Context, packageID string) (UpdateChec
 		if _, nested, err := s.materialize(ctx, resolution); err == nil {
 			check.Contributions = nested
 		}
+		adoption, err := s.installer.PreviewAdoption(ctx, resolution.Manifest)
+		if err != nil {
+			return UpdateCheck{}, err
+		}
+		check.Adoption = adoption
 	}
 	return check, nil
 }
@@ -835,6 +869,12 @@ func (s *Service) UpdateCheck(ctx context.Context, packageID string) (UpdateChec
 // already matches the installation answers the current package without
 // activating.
 func (s *Service) ApplyUpdate(ctx context.Context, packageID, digest string, userID uuid.UUID) (UpdateResult, error) {
+	return s.ApplyConfirmedUpdate(ctx, packageID, digest, userID, UpdateConfirmation{})
+}
+
+// ApplyConfirmedUpdate is ApplyUpdate with the operator's confirmations from
+// the update review.
+func (s *Service) ApplyConfirmedUpdate(ctx context.Context, packageID, digest string, userID uuid.UUID, confirmation UpdateConfirmation) (UpdateResult, error) {
 	check, err := s.UpdateCheck(ctx, packageID)
 	if err != nil {
 		return UpdateResult{}, err
@@ -859,6 +899,7 @@ func (s *Service) ApplyUpdate(ctx context.Context, packageID, digest string, use
 	// that ran during materialization makes the activation stale, so it
 	// must not reinstall the package or overwrite the newer activation.
 	activation.Replaces = check.Installed.Digest
+	activation.AdoptLegacy = confirmation.AdoptLegacy
 	installed, err := s.installer.Activate(ctx, activation)
 	if err != nil {
 		if errors.Is(err, installer.ErrStale) {
@@ -958,7 +999,7 @@ func (s *Service) resolveListing(ctx context.Context, listing catalog.Listing) (
 		RepositoryURL: repo.URL(),
 		Signer:        signer,
 		Trust:         trustState,
-		Compatible:    packagemanifest.SatisfiesTilecastRange(listing.TilecastRange, s.tilecastVersion),
+		Compatible:    packages.AllowsTilecastRange(listing.TilecastRange, s.tilecastVersion),
 	}, nil
 }
 

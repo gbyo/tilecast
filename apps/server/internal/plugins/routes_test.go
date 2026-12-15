@@ -22,7 +22,7 @@ func (p routedPlugin) Routes(router plugin.Router) {
 }
 
 func newRoutedPlugin(id, base string, routes ...string) routedPlugin {
-	manifest := fmt.Sprintf(`{"apiVersion":1,"id":%q,"definitionVersion":1,"name":%q,
+	manifest := fmt.Sprintf(`{"apiVersion":2,"id":%q,"definitionVersion":1,"name":%q,
 		"description":"Routes only.","category":"Workflow","icon":"puzzle","maintainers":["@gbyo"],
 		"instanceNoun":{"singular":"item","plural":"items"},"server":{"entrypoint":"./plugin.go"},
 		"api":{"basePaths":[%q],"openapi":"./api/openapi.yaml"}}`, id, id, base)

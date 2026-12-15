@@ -19,9 +19,9 @@ Publish the Playlist and assign it to the intended screen or group. Use a [Sched
 
 ## Handle updates
 
-When the source slides change, export the affected content again and update the published presentation. Preview it and confirm the actual Player receives the change. Tilecast does not automatically synchronize an arbitrary PowerPoint or Google Slides file in this workflow.
+Export the affected content again when the source slides change. Update and preview the published presentation, then confirm the Player receives it. PowerPoint and Google Slides files do not synchronize automatically in this workflow.
 
-A deliberately public slideshow website can instead be saved as [Website content](../../website-content/), but test its browser compatibility, automatic progression and network requirements. It is not equivalent to downloaded media during an outage.
+You can add a public slideshow website as [Website content](../../website-content/). Test browser compatibility, automatic progression and network requirements. Use downloaded media if playback must continue during an outage.
 
 For an unattended display, test both a reboot and a temporary server disconnection. Keep downloaded media prepared before the display is needed.
 

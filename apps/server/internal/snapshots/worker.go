@@ -46,7 +46,7 @@ func (w *Worker) run(ctx context.Context) {
 	defer close(w.done)
 	// The tick is much shorter than the capture interval because the interval
 	// is enforced per screen by the query, not by the tick. A five-minute tick
-	// keeps a fifteen-minute interval roughly honest without a timer per screen.
+	// approximates a fifteen-minute interval without a timer per screen.
 	ticker := time.NewTicker(5 * time.Minute)
 	defer ticker.Stop()
 	for {

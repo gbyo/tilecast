@@ -145,8 +145,28 @@ An account must not give another account more authority than it holds.
 - Only the Owner may assign the built-in Owner and Administrator roles.
 - An account may assign a role only when the role is within what the account
   may grant. The refusal code is `role_delegation`.
+- An account may edit, deactivate, or delete another account, or reset its
+  sign-in methods, only when that account's screen access and content access
+  are within what the account may grant. Otherwise the Server answers
+  `403 screen_scope_delegation` or `403 content_access_delegation`. Setting a
+  password or resetting sign-in methods lets the manager sign in as the
+  account, so an account with wider access must first be narrowed with the
+  screen-scopes or content-access endpoint. A grant whose location or Display
+  Group was deleted reaches nothing and does not count. The Server checks
+  again while it holds the account, so an access change made at the same time
+  either waits for the password change or reset, or refuses it.
+- The Server records which account last set another account's password. An
+  access change for that account must only narrow it, or give it nothing the
+  account that set the password could grant. Otherwise the Server answers
+  `409 credentials_reset_required`, and someone with the wider access first
+  sets a new password. Recovering the host password clears the record.
 - No account may change its own role (`cannot_change_own_role`), its own
-  content access, or its own screen access (`cannot_scope_self`).
+  content access, or its own screen access (`cannot_scope_self`). This rule
+  applies to Owners. To step down, an Owner asks another Owner to change the
+  role.
+- No account may use the administrative reset on its own sign-in factors
+  (`cannot_reset_own_security`). An account removes its own factors from its
+  security settings, with its password.
 - The last active Owner cannot be removed, deactivated, or demoted
   (`last_owner_required`).
 
@@ -288,6 +308,43 @@ write transaction, for the stored target and for the new target. The decision
 needs `screen.assign` and follows the stored-target rule of
 [Screen access](screen-scopes.md).
 
+### Plugin capabilities
+
+A Plugin Manifest API 3 plugin can declare plugin capabilities in
+`access.capabilities`. The key of a plugin capability is
+`plugin.<plugin id>.<name>`. See
+[ADR: Plugin capabilities and plugin sessions](adr/plugin-access-and-sessions.md).
+
+- The Server stores each definition in `plugin_capability_definitions`. A key
+  is active while a plugin that declares it is installed.
+- An inactive key grants nothing. Its role rows stay. When the plugin is
+  installed again, each role gets the key back. The install review shows the
+  roles that hold a key of the plugin.
+- Owner and Administrator hold every active plugin capability. Editor,
+  Contributor, and Viewer hold none. A manifest cannot give a capability to a
+  built-in role.
+- Every plugin capability requires `plugins.use`. A declaration can also
+  require other capabilities of the same plugin and core capabilities that a
+  custom role can hold.
+- A plugin capability is never Owner-reserved, and the delegation rule does
+  not change: a non-Owner grants only the capabilities that it holds.
+- Saving a role keeps the rows of inactive keys. Only the rows of core keys
+  and active plugin keys change.
+- An active key that a role holds without one of its prerequisites grants
+  nothing. This occurs when a prerequisite was removed while the plugin was not
+  installed, or when a plugin update adds a prerequisite. The role reports the
+  key in `pendingCapabilities`. The role editor shows it as selected, without
+  its prerequisites, and with a note. The person adds the prerequisites or
+  clears the key. Until then, the Server refuses the save, so a save never
+  activates the key by itself. A duplicate of the role leaves the key out.
+- A plugin route declares `plugin.AccessCapability("<name>")` with a
+  capability of the same plugin, or with a core capability key. The host
+  requires `plugins.use` and that capability. An unsafe request also needs the
+  CSRF token and the `write` grant scope.
+
+The meaning of a key does not change. A plugin that needs another meaning
+declares another name.
+
 The Forms plugin keeps its own per-form grant lattice. Core capabilities decide
 whether an account reaches the Forms area. Forms then enforces its form-level
 grants. The capabilities are not merged.
@@ -306,6 +363,14 @@ installation Settings.
 Studio code must test a capability with `useCapabilities().can(...)`. Do not
 compare a role name for authorization. The Owner identity checks are the only
 exception.
+
+The role editor shows plugin capabilities in one group for each plugin. An
+inactive key that a role holds shows as checked and locked, with the text
+"Inactive: the plugin is not installed." A plugin page calls
+`useStudioSession().can("plugin.<id>.<name>")`. A standalone plugin page can
+declare `capability`. Then the host shows the page only to an account that
+holds the capability. A staff page, such as a counter keypad, uses this with
+`topLevel: true`.
 
 ## Compatibility and migration
 
@@ -333,11 +398,18 @@ The migration `Down` section moves accounts on a custom role to Viewer.
 
 ## Known limitations
 
-- Historical Activity reporting is not scoped by content access or screen
-  access. See [Screen access](screen-scopes.md).
+- Activity reporting is not scoped by content access. Screen access narrows
+  it, except for the audit log. See [Screen access](screen-scopes.md#activity).
 - Content access scopes Media and Widgets in the asset library. It does not
   scope Data Sources, playlists, or Layouts. A role without the related
   capability has no access to those areas.
+- Content access does not scope the managed playlist of an extension
+  package itself. The managed presentation list needs `playlist.read`,
+  and screen assignment applies screen access. Reusing the backing Widget
+  in an editable playlist requires its normal asset access and Widget read
+  capability. Approval of the playlist under Content Review needs
+  `content.review`, the same as for library content. See
+  [Managed playlist assignment](packages.md#managed-playlist-assignment).
 - Collections are library-wide. Only an account with the whole library can
   create or change them.
 - Branding uploads in **Settings** need the whole library, because they land at

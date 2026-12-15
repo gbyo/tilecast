@@ -226,28 +226,38 @@ function TouchActionGroups({ groups }: { groups: StudioActionGroup[] }) {
 }
 
 /**
- * A three-dot button with a Studio action menu. Renders nothing without
- * actions.
+ * A button with a Studio action menu: a three-dot icon by default, or a
+ * labeled button when `children` is given. Renders nothing without actions.
  */
 export function ActionMenuButton({
   label,
   actions,
   align = "end",
   variant = "outline",
-  size = "icon",
+  size,
+  disabled,
   triggerClassName,
   triggerIcon,
+  children,
 }: {
-  /** Accessibility label, for example "Actions for Lobby Screen". */
+  /**
+   * Names the menu and the touch drawer, for example "Actions for Lobby
+   * Screen". It is also the trigger's accessible name when the trigger has
+   * no visible text.
+   */
   label: string;
   actions: StudioActionGroup[];
   align?: "start" | "center" | "end";
-  variant?: "outline" | "ghost";
-  size?: "icon" | "icon-sm";
+  variant?: "default" | "outline" | "ghost";
+  /** `icon` by default; `default` by default when `children` is given. */
+  size?: "icon" | "icon-sm" | "default" | "sm";
+  disabled?: boolean;
   /** Extra classes for the trigger button, for example positioning. */
   triggerClassName?: string;
-  /** The trigger glyph. A horizontal ellipsis by default. */
+  /** The icon-only trigger glyph. A horizontal ellipsis by default. */
   triggerIcon?: ReactNode;
+  /** Visible trigger content. The visible text is the accessible name. */
+  children?: ReactNode;
 }) {
   const visible = actionsForSurface(actions, "dropdown");
   const coarse = useAnyCoarsePointer();
@@ -259,15 +269,25 @@ export function ActionMenuButton({
 
   if (visible.length === 0) return null;
 
+  const labeled = children !== undefined;
   const trigger = (
-    <Button variant={variant} size={size} className={triggerClassName} />
+    <Button
+      variant={variant}
+      size={size ?? (labeled ? "default" : "icon")}
+      disabled={disabled}
+      className={triggerClassName}
+    />
   );
+  const triggerLabel = labeled ? undefined : label;
+  const triggerContent = labeled
+    ? children
+    : (triggerIcon ?? <MoreHorizontal aria-hidden="true" />);
 
   if (showDrawer) {
     return (
       <Drawer showSwipeHandle>
-        <DrawerTrigger render={trigger} aria-label={label}>
-          {triggerIcon ?? <MoreHorizontal aria-hidden="true" />}
+        <DrawerTrigger render={trigger} aria-label={triggerLabel}>
+          {triggerContent}
         </DrawerTrigger>
         <DrawerContent aria-label={label}>
           <DrawerHeader>
@@ -281,8 +301,8 @@ export function ActionMenuButton({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={trigger} aria-label={label}>
-        {triggerIcon ?? <MoreHorizontal aria-hidden="true" />}
+      <DropdownMenuTrigger render={trigger} aria-label={triggerLabel}>
+        {triggerContent}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}

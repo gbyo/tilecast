@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 )
@@ -176,4 +177,8 @@ func TestReviewFollowsCapabilitiesNotRoleNames(t *testing.T) {
 	if !reviewRequiredFor(PolicyContributors, publisher, TypeLayout) {
 		t.Error("publish rights for playlists must not cover Layouts")
 	}
+}
+
+func (s stubSettings) OrganizationInTx(ctx context.Context, _ pgx.Tx) (settings.Document, error) {
+	return s.Organization(ctx)
 }

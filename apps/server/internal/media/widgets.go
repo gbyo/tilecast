@@ -278,6 +278,9 @@ func (s *Service) CreateWidgetForUser(ctx context.Context, user uuid.UUID, unres
 	if err = s.lockWidgetSource(ctx, tx, input.Provider); err != nil {
 		return Asset{}, err
 	}
+	if err = s.lockWidgetDataSourcesInTx(ctx, tx, input.Provider, encoded); err != nil {
+		return Asset{}, err
+	}
 	id := ids.New(ctx)
 	if err = insertWidgetAsset(ctx, tx, id, organizationID, user, input.Name, input.Description, input.FolderID, unrestricted); err != nil {
 		return Asset{}, err
@@ -321,7 +324,7 @@ func insertWidgetAsset(ctx context.Context, tx pgx.Tx, id, organizationID, user 
 // shows. Only a configuration, config version, or preset change discards it, and the editor uploads
 // a replacement immediately after saving. Postgres evaluates every assignment against the row's
 // existing values, so this condition compares what is stored with what is arriving; jsonb equality
-// rather than raw bytes keeps the comparison honest about key order.
+// ignores key order.
 const widgetPreviewStillDepicts = `configuration=$2::jsonb AND config_version=$3 AND preset_id IS NOT DISTINCT FROM $4`
 
 var updateWidgetStatement = fmt.Sprintf(`UPDATE widgets SET configuration=$2::jsonb,config_version=$3,preset_id=$4,updated_at=now(),
@@ -379,6 +382,9 @@ func (s *Service) UpdateWidget(ctx context.Context, id, user uuid.UUID, input Wi
 		return Asset{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err = s.lockWidgetDataSourcesInTx(ctx, tx, input.Provider, encoded); err != nil {
+		return Asset{}, err
+	}
 	tag, err := tx.Exec(ctx, `UPDATE assets SET name=$2,description=$3,updated_at=now() WHERE id=$1 AND type='widget' AND deleted_at IS NULL`, id, input.Name, strings.TrimSpace(input.Description))
 	if err != nil || tag.RowsAffected() == 0 {
 		return Asset{}, ErrNotFound
@@ -490,6 +496,38 @@ func (s *Service) widgetConfigVersion(provider string) int {
 }
 
 func (s *Service) DuplicateWidget(ctx context.Context, id, user uuid.UUID) (Asset, error) {
+	return s.copyWidget(ctx, id, user)
+}
+
+// ErrManagedNotAdopted refuses an editable copy of a legacy managed Widget
+// whose data its package still writes through managed-presentations.manage@1.
+var ErrManagedNotAdopted = errors.New("update the package so that a feed publishes this data, then make an editable copy")
+
+// EditableCopyOfManagedWidget makes an ordinary Widget from the legacy
+// managed Widget of a package whose feed took over the data
+// (docs/packages.md#legacy-managed-presentations). The copy has the same
+// definition and configuration and binds the same Data Source; the legacy
+// Widget and Playlist stay read-only and keep their approvals and
+// assignments. The operator replaces references to them through ordinary
+// editing and review.
+func (s *Service) EditableCopyOfManagedWidget(ctx context.Context, id, user uuid.UUID) (Asset, error) {
+	var adopted bool
+	err := s.db.QueryRow(ctx, `SELECT adopted_at IS NOT NULL FROM external_package_managed_presentations WHERE widget_id=$1`, id).Scan(&adopted)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Asset{}, ErrNotFound
+	}
+	if err != nil {
+		return Asset{}, err
+	}
+	if !adopted {
+		return Asset{}, ErrManagedNotAdopted
+	}
+	return s.copyWidget(ctx, id, user)
+}
+
+// copyWidget creates an ordinary Widget with the definition, configuration,
+// and preview of another.
+func (s *Service) copyWidget(ctx context.Context, id, user uuid.UUID) (Asset, error) {
 	asset, err := s.GetAsset(ctx, id)
 	if err != nil || asset.Widget == nil {
 		return Asset{}, ErrNotFound

@@ -11,12 +11,17 @@ case "$suite" in
 esac
 playwright_version="$(cd "$repo_dir" && node -p 'require("@playwright/test/package.json").version')"
 mkdir -p "$repo_dir/e2e/visual/__screenshots__/linux" "$repo_dir/widgets/visual/__screenshots__/linux" "$repo_dir/e2e/visual/test-results/linux-run"
+# Gallery images live beside each Widget module, so the container hands them
+# back through one directory instead of a mount for each module.
+rm -rf "$repo_dir/e2e/visual/test-results/gallery"
+mkdir -p "$repo_dir/e2e/visual/test-results/gallery"
 docker run --rm --ipc=host \
   -e TILECAST_E2E_BASE_URL="${TILECAST_E2E_BASE_URL:-http://host.docker.internal:${TILECAST_DEMO_PORT:-18080}}" \
   -v "$repo_dir:/src:ro" \
   -v "$repo_dir/e2e/visual/__screenshots__/linux:/studio-baselines" \
   -v "$repo_dir/widgets/visual/__screenshots__/linux:/widget-baselines" \
   -v "$repo_dir/e2e/visual/test-results/linux-run:/artifacts" \
+  -v "$repo_dir/e2e/visual/test-results/gallery:/gallery" \
   "mcr.microsoft.com/playwright:v${playwright_version}-noble" \
   bash -eu -o pipefail -c '
     mkdir /work
@@ -54,7 +59,11 @@ docker run --rm --ipc=host \
     for argument in "$@"; do
       if [[ "$argument" == --update-snapshots* ]]; then
         cp -a "$output/__screenshots__/linux/." "$baseline/"
+        if [ "$suite" = widgets ]; then
+          find widgets/*/gallery plugins/*/widgets/*/gallery -name "*.webp" -exec cp --parents {} /gallery/ \;
+        fi
         break
       fi
     done
   ' bash "$suite" "$@"
+cp -R "$repo_dir/e2e/visual/test-results/gallery/." "$repo_dir/"

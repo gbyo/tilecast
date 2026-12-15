@@ -1,0 +1,17 @@
+{
+  "name": "Gallery",
+  "description": "A welcome message for a school lobby.",
+  "frame": {
+    "width": 480,
+    "height": 270
+  },
+  "configuration": {
+    "heading": "",
+    "body": "Back to school night. Tonight at 6:30, pizza at 6.",
+    "style": "headline",
+    "align": "left",
+    "backgroundColor": "#F25C3B",
+    "foregroundColor": "#FFF6EE"
+  },
+  "expect": "ready"
+}

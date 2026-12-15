@@ -1,7 +1,7 @@
 /**
  * Shared Widget data helpers for Widgets V2 data-display components.
  *
- * The chart, metrics, progress, spotlight, and timeline runtimes parse the
+ * Many Widget runtimes parse the
  * same author shapes (field references, optional numbers/booleans) and read
  * the same prepared documents (named datasets, field maps, single-object
  * values). They import these helpers from @tilecast/widget-kit instead of

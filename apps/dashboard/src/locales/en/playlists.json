@@ -194,7 +194,10 @@
     },
     "loadingLabel": "Loading playlist",
     "noPublishedLayoutsTitle": "No published Layouts",
-    "leaveTitle": "Discard unsaved playlist changes?"
+    "leaveTitle": "Discard unsaved playlist changes?",
+    "addManagedTitle": "Add managed presentation",
+    "addManagedDescription": "Use a live package-managed presentation with this playlist’s own duration and transitions.",
+    "managedUnavailable": "This managed presentation is not ready to add."
   },
   "header": {
     "back": "Playlists",
@@ -207,7 +210,6 @@
     "publish": "Publish",
     "submitReview": "Submit for review",
     "moreActions": "More playlist actions",
-    "actionsMenu": "Playlist actions",
     "history": "History",
     "details": "Playlist details",
     "duplicate": "Duplicate playlist",
@@ -416,6 +418,7 @@
     "imagesLabel": "Images",
     "imageDurationDescription": "Updates every fixed-duration image item.",
     "imageDurationMixed": "Mixed",
-    "imageDurationAuto": "Auto"
+    "imageDurationAuto": "Auto",
+    "managedPresentation": "Managed presentation"
   }
 }

@@ -1,0 +1,126 @@
+/*
+ * The plugin and Widget directories.
+ *
+ * These pages render Studio's catalog components, which are styled with
+ * Tailwind utilities. Only src/layouts/CatalogLayout.astro imports this file,
+ * so no other page on the site loads Tailwind. Tailwind's own reset is not
+ * imported: it would restyle Starlight's header, search, and footer. The reset
+ * the components need is applied below `.tc-catalog` and in the popups they
+ * open, which Base UI adds to the end of the page.
+ */
+@layer starlight, theme, tc-catalog, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@tilecast/ui/theme.css";
+@import "@tilecast/catalog/catalog.css";
+
+@source "./**/*.tsx";
+@source "../components/CatalogHeading.astro";
+
+/* Studio's theme in the website's colors. See THEME.md. */
+:root:root {
+  --background: var(--tc-site-canvas);
+  --foreground: var(--tc-site-ink);
+  --card: var(--tc-site-surface);
+  --card-foreground: var(--tc-site-ink);
+  --popover: var(--tc-site-surface);
+  --popover-foreground: var(--tc-site-ink);
+  --primary: var(--tc-site-action);
+  --primary-foreground: #fff;
+  --secondary: var(--tc-site-subtle);
+  --secondary-foreground: var(--tc-site-ink);
+  --muted: var(--tc-site-subtle);
+  --muted-foreground: var(--tc-site-muted);
+  --accent: var(--tc-site-subtle);
+  --accent-foreground: var(--tc-site-ink);
+  --border: var(--tc-site-border);
+  --input: var(--tc-site-border);
+  --ring: var(--tc-site-accent);
+
+  --sl-content-width: 72rem;
+}
+
+@layer tc-catalog {
+  .tc-catalog,
+  [data-base-ui-portal] {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--foreground);
+  }
+
+  :where(.tc-catalog, [data-base-ui-portal])
+    :where(*, ::before, ::after, ::file-selector-button) {
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--border);
+  }
+
+  :where(.tc-catalog, [data-base-ui-portal]) {
+    & :where(h1, h2, h3, h4) {
+      font-size: inherit;
+      font-weight: inherit;
+      line-height: inherit;
+      color: inherit;
+    }
+
+    & :where(a) {
+      color: inherit;
+      text-decoration: inherit;
+    }
+
+    & :where(ol, ul) {
+      list-style: none;
+    }
+
+    & :where(img, svg) {
+      display: block;
+      vertical-align: middle;
+    }
+
+    & :where(img) {
+      max-width: 100%;
+      height: auto;
+    }
+
+    & :where(button, input) {
+      font: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      border-radius: 0;
+      background-color: transparent;
+      appearance: none;
+    }
+
+    & :where(button) {
+      cursor: pointer;
+    }
+
+    & ::placeholder {
+      opacity: 1;
+      color: color-mix(in oklab, currentcolor 50%, transparent);
+    }
+  }
+}
+
+/* The components draw their own focus ring. The site's outline is outside
+   every layer, so this must be too. */
+:is(.tc-catalog, [data-base-ui-portal]) .outline-none:focus-visible {
+  outline: none;
+}
+
+/* The site header is fixed. Keep what sticks clear of it. */
+.tc-catalog :is(.sticky.top-6, .xl\:sticky.xl\:top-6) {
+  top: calc(var(--sl-nav-height) + 1.5rem);
+}
+
+/* The page's own heading is in the content, so Starlight's title row is
+   empty. */
+.content-panel:has(> .sl-container > .tc-catalog-title) {
+  display: none;
+}
+
+.content-panel:has(.tc-catalog) {
+  border-top: 0;
+}

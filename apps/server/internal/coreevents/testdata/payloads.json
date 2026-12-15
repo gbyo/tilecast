@@ -75,5 +75,12 @@
     "screenCount int",
     "suspendedBy *uuid.UUID",
     "takeoverId uuid.UUID"
+  ],
+  "instance.changed@1": [
+    "at time.Time",
+    "change string",
+    "instanceId uuid.UUID",
+    "kind string",
+    "revision int64"
   ]
 }

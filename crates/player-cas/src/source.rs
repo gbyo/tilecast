@@ -7,8 +7,7 @@
 //! change for it.
 //!
 //! Sources never decide integrity: the store verifies every byte before
-//! promotion. A source's only obligations are to report honestly where its
-//! stream starts and to classify failures.
+//! promotion. Sources report the actual stream offset and classify failures.
 
 use async_trait::async_trait;
 use bytes::Bytes;

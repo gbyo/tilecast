@@ -7,6 +7,7 @@
   "description": "Show whether a room is free, the current meeting, and the next one.",
   "category": "Information",
   "icon": "calendar-clock",
+  "keywords": ["meeting", "room", "calendar", "booking", "door"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [
@@ -17,7 +18,11 @@
         "control": "data_source",
         "acceptedDataSourceKinds": ["records"],
         "default": "",
-        "ui": { "section": "data", "order": 1 }
+        "ui": {
+          "needs": ["startField", "endField"],
+          "section": "data",
+          "order": 1
+        }
       },
       {
         "key": "titleField",

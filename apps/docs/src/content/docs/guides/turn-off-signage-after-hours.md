@@ -7,7 +7,7 @@ A display that is not needed overnight may save energy if the panel can sleep or
 
 ## Decide what should stop
 
-Use [Active hours and power](../../players/active-hours-power/) to configure when ordinary signage should run. Check the platform-specific behavior outside those hours. Temporary presentations may still take precedence, so active hours are not a guarantee that every screen stays blank.
+Use [Active hours and power](../../players/active-hours-power/) to configure when ordinary signage should run. Check the platform-specific behavior outside those hours. Temporary presentations can still appear outside active hours.
 
 If you need the display itself to turn off, check [Display Control](../../screens/display-control/). Supported Linux Players can use reported HDMI-CEC or DDC/CI capabilities, depending on the display and hardware. Android and Windows Players do not provide the same Display Control feature.
 

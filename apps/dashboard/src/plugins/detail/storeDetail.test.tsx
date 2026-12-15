@@ -66,9 +66,18 @@ let entries: Record<string, PluginStoreEntry> = {};
 let packages: Record<string, InstalledPackage> = {};
 let reviews: Record<string, GitHubInstallReview> = {};
 let check: PackageUpdateCheck | undefined;
+let contentWidgets: unknown[] = [];
+let feeds: unknown[] = [];
 let removeError: unknown;
 let rollbackError: unknown;
 let calls: Call[] = [];
+let managedPlaylists: Array<{
+  playlistId: string;
+  name: string;
+  packageId: string;
+  packageName: string;
+  packageVersion: string;
+}> = [];
 /** Holds every review resolution until released, to settle it after a navigation. */
 let resolveGate: Promise<void> | undefined;
 let viewport: { compact: boolean; wide: boolean } = {
@@ -113,9 +122,12 @@ beforeEach(async () => {
   packages = {};
   reviews = {};
   check = undefined;
+  contentWidgets = [];
+  feeds = [];
   removeError = undefined;
   rollbackError = undefined;
   calls = [];
+  managedPlaylists = [];
   resolveGate = undefined;
   viewport = { compact: false, wide: false };
   stubViewport({});
@@ -137,6 +149,21 @@ beforeEach(async () => {
           json(404, { error: { code: "plugin_not_found", message: "Gone." } }),
         );
 
+      if (path === "/package-playlists" && method === "GET") {
+        return Promise.resolve(
+          json(200, { data: { items: managedPlaylists } }),
+        );
+      }
+      if (path === "/content-definitions" && contentWidgets.length > 0) {
+        return Promise.resolve(
+          json(200, { data: { widgets: contentWidgets, dataSources: [] } }),
+        );
+      }
+      if (path.startsWith("/plugins/") && path.endsWith("/feeds")) {
+        return Promise.resolve(
+          json(200, { data: { items: feeds, total: feeds.length } }),
+        );
+      }
       if (path.startsWith("/plugin-store/") && method === "GET") {
         const entry = entries[id];
         return entry ? Promise.resolve(json(200, { data: entry })) : missing();
@@ -335,6 +362,9 @@ describe("Included detail page", () => {
     expect(within(badges).getByText("Automation")).toBeVisible();
     expect(screen.getByText("Included with Tilecast")).toBeVisible();
     expect(screen.getByText(/No external package is downloaded/)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "View on tilecast.org" }),
+    ).toHaveAttribute("href", "https://tilecast.org/plugins/emergency_alerts/");
     // Nothing a registry or signer would explain.
     expect(screen.queryByText("Digest")).toBeNull();
     expect(screen.queryByText("Signer")).toBeNull();
@@ -596,6 +626,7 @@ describe("Marketplace detail page", () => {
       ["Repository", "https://github.com/acme/tilecast-weather"],
       ["Documentation", "https://example.com/acme/weather/docs"],
       ["Report an issue", "https://github.com/acme/tilecast-weather/issues"],
+      ["View on tilecast.org", "https://tilecast.org/plugins/acme.weather/"],
     ] as const) {
       expect(within(about).getByRole("link", { name })).toHaveAttribute(
         "href",
@@ -604,15 +635,54 @@ describe("Marketplace detail page", () => {
     }
   });
 
-  it("states that contributions and permissions come with the install review", async () => {
+  const resolutions = () =>
+    calls.filter((call) => call.path.endsWith("/resolve"));
+
+  it("lists what the package adds and requests before it is installed", async () => {
+    reviews["acme.weather"] = installReview({
+      packageId: "acme.weather",
+      contributions: [{ type: "widget", path: "./widgets/forecast" }],
+      capabilities: richCapabilities,
+    });
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Network access")).toBeVisible();
+    expect(screen.getByText("Local storage")).toBeVisible();
+    const adds = screen.getByRole("region", { name: "What this plugin adds" });
+    expect(within(adds).getByText("Forecast")).toBeVisible();
+    expect(resolutions()).toEqual([
+      { method: "POST", path: "/plugin-store/acme.weather/resolve" },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("refers to the install review when the package cannot be read", async () => {
+    reviews = {};
     renderDetail("acme.weather");
     expect(
-      await screen.findByRole("heading", { name: "What this plugin adds" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/What it adds is listed in the install review/),
+      await screen.findByText(/What it adds is listed in the install review/),
     ).toBeVisible();
     expect(screen.getByText(/Requested permissions are listed/)).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not read the package for someone who cannot install it", async () => {
+    auth.role = "editor";
+    renderDetail("acme.weather");
+    expect(
+      await screen.findByText(/Requested permissions are listed/),
+    ).toBeVisible();
+    expect(resolutions()).toEqual([]);
+  });
+
+  it("does not read the Marketplace package once it is installed", async () => {
+    entries["acme.weather"] = marketplaceEntry({ installed: true });
+    packages["acme.weather"] = installedPackage({
+      packageId: "acme.weather",
+      capabilities: richCapabilities,
+    });
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Network access")).toBeVisible();
+    expect(resolutions()).toEqual([]);
   });
 
   it("uses the Marketplace artwork and falls back to the generic icon", async () => {
@@ -826,6 +896,10 @@ describe("Custom detail page", () => {
     expect(
       screen.queryByText("Listed in the official Tilecast Marketplace."),
     ).toBeNull();
+    // A custom repository is private to this installation.
+    expect(
+      screen.queryByRole("link", { name: "View on tilecast.org" }),
+    ).toBeNull();
     // Custom packages never carry screenshots.
     expect(screen.queryByRole("region", { name: "Screenshots" })).toBeNull();
   });
@@ -900,6 +974,81 @@ describe("Installed package", () => {
     ).toBeVisible();
     // Exact paths and ids wait behind Technical details.
     expect(screen.queryByText(/\.\/widgets\/scoreboard/)).toBeNull();
+  });
+
+  describe("content for screens", () => {
+    const owner = (packageId: string) => ({
+      kind: "package",
+      packageId,
+      packageVersion: "1.2.0",
+      digest: "sha256:1",
+    });
+    beforeEach(() => {
+      contentWidgets = [
+        ["acme.weather.scoreboard", "Scoreboard", "acme.weather"],
+        ["rival.board", "Rival board", "rival"],
+      ].map(([id, name, packageId]) => ({
+        id,
+        name,
+        description: `${name} on screens.`,
+        category: "data",
+        icon: "gauge",
+        component: { tag: "tc-board" },
+        availability: { enabled: true },
+        configurationSchema: { fields: [] },
+        source: owner(packageId!),
+      }));
+      packages["acme.weather"] = {
+        ...packages["acme.weather"]!,
+        feeds: [{ id: "scores" }] as never,
+      };
+      feeds = [
+        {
+          id: "feed-1",
+          feed: "scores",
+          feedVersion: 1,
+          title: "Scores",
+          provider: "acme.weather.scores",
+          name: "Sports scores",
+          revision: 0,
+          records: 0,
+          stale: false,
+          state: "pending",
+          imageIssues: 0,
+          overrides: 0,
+          widgetsUsing: 0,
+          layoutsUsing: 0,
+        },
+      ];
+    });
+
+    it.each(["owner", "editor"])(
+      "offers its Widgets and published data to an %s",
+      async (role) => {
+        auth.role = role;
+        renderDetail("acme.weather");
+        expect(
+          await screen.findByRole("link", {
+            name: "Create a Scoreboard Widget",
+          }),
+        ).toHaveAttribute("href", "/widgets/new/acme.weather.scoreboard");
+        expect(screen.queryByText("Rival board")).toBeNull();
+        const data = await screen.findByRole("region", {
+          name: "Published data",
+        });
+        expect(
+          within(data).getByRole("link", { name: /Sports scores/ }),
+        ).toHaveAttribute("href", "/plugins/store/acme.weather/feeds/feed-1");
+        expect(data).toHaveTextContent("Not published yet");
+      },
+    );
+
+    it("shows a viewer the Widgets without the action", async () => {
+      auth.role = "viewer";
+      renderDetail("acme.weather");
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.queryByRole("link", { name: /^Create/ })).toBeNull();
+    });
   });
 
   it("translates capabilities into plain language", async () => {
@@ -981,6 +1130,38 @@ describe("Installed package", () => {
       "src",
       "/api/v1/packages/acme.weather/studio/frame",
     );
+  });
+
+  it("shows an installed managed presentation to a Viewer without package management", async () => {
+    auth.role = "viewer";
+    packages["acme.weather"] = installedPackage({
+      packageId: "acme.weather",
+      capabilities: {
+        services: [
+          {
+            id: "managed-presentations.manage",
+            version: 1,
+            name: "Managed presentations",
+            description: "Manage package presentations.",
+            category: "manage",
+            operations: [],
+          },
+        ],
+      },
+    });
+    managedPlaylists = [
+      {
+        playlistId: "managed-1",
+        name: "Lobby Weather",
+        packageId: "acme.weather",
+        packageName: "Weather",
+        packageVersion: "1.0.0",
+      },
+    ];
+    renderDetail("acme.weather");
+    expect(await screen.findByText("Lobby Weather")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Preview" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   });
 
   it("hides the Studio UI card from someone who cannot manage packages", async () => {
@@ -1534,7 +1715,6 @@ describe("Danger zone", () => {
     const trigger = await screen.findByRole("button", {
       name: "Remove package",
     });
-    expect(trigger).toHaveAttribute("data-slot", "alert-dialog-trigger");
     await user.click(trigger);
     const dialog = await screen.findByRole("alertdialog");
     const action = within(dialog).getByRole("button", {

@@ -4,7 +4,7 @@ import {
   widgetCategories,
   widgetCategoryLabel,
   widgetCategoryOf,
-} from "../../../content/widgetCategories";
+} from "@tilecast/catalog/widget-model";
 import { formatDateTime } from "../../../lib/dateTime";
 
 type ContentT = TFunction<["content", "common"], undefined>;

@@ -35,7 +35,7 @@ const rest = listings.filter((listing) => !listing.featured);
           {featured.map((listing) => (
             <article>
               <div class="heading">
-                <h4>{listing.name}</h4>
+                <h4><a href={`/plugins/${listing.packageId}/`}>{listing.name}</a></h4>
                 <code>{listing.version}</code>
                 <span class="badge">Featured</span>
               </div>
@@ -74,7 +74,7 @@ const rest = listings.filter((listing) => !listing.featured);
       {rest.map((listing) => (
         <article>
           <div class="heading">
-            <h4>{listing.name}</h4>
+            <h4><a href={`/plugins/${listing.packageId}/`}>{listing.name}</a></h4>
             <code>{listing.version}</code>
           </div>
           <p>{listing.description}</p>

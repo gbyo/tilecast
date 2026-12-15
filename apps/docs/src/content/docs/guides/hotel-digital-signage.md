@@ -3,7 +3,7 @@ title: "Digital signage for hotels and hospitality"
 description: "Plan hotel lobby and conference displays for guest information, event schedules, directions and local notices."
 ---
 
-Hotel guests often read a screen while carrying luggage or looking for a meeting room. Keep directions and essential service information visible rather than placing them in a long rotation.
+Hotel guests often read a screen while carrying luggage or looking for a meeting room. Keep directions and essential service information visible throughout the rotation.
 
 ## Assign a purpose to each display
 

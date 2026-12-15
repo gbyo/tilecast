@@ -102,9 +102,17 @@ func (s *server) playerPackageWidgetFrame(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusNotFound, "package_widget_unavailable", "The requested Widget bundle is unavailable.")
 		return
 	}
+	serveVerifiedPlayerFrame(w, r, frame, playerFramePolicy)
+}
+
+// Players verify the exact frame bytes against the manifest. Proxies
+// must not inject scripts, rewrite HTML or otherwise transform them.
+func serveVerifiedPlayerFrame(w http.ResponseWriter, r *http.Request, frame sandbox.AssembledFrame, policy string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", playerFramePolicy)
+	w.Header().Set("Content-Security-Policy", policy)
 	w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "private, no-cache, no-transform")
 	w.Header().Set("Accept-Ranges", "bytes")
 	w.Header().Set("ETag", media.ETag(frame.SHA256Hex))
 	http.ServeContent(w, r, "", time.Time{}, strings.NewReader(frame.Document))

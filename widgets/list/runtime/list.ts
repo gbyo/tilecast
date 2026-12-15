@@ -29,6 +29,8 @@ import {
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
+  fieldRef,
+  optionalBoolean,
 } from "@tilecast/widget-kit";
 
 export const LIST_DENSITIES = ["comfortable", "compact"] as const;
@@ -58,19 +60,6 @@ export interface ListData {
   readonly rows: readonly ListRow[];
   readonly fields: Readonly<Record<string, WidgetField>>;
   readonly total: number;
-}
-
-const MAX_FIELD_LENGTH = 120;
-
-function fieldRef(value: unknown): string | null {
-  if (value === undefined || value === null) return "";
-  if (typeof value !== "string" || value.length > MAX_FIELD_LENGTH) return null;
-  return value;
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 export function parseListConfig(value: unknown): ConfigResult<ListConfig> {

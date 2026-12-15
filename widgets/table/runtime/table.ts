@@ -28,6 +28,7 @@ import {
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
+  optionalBoolean,
 } from "@tilecast/widget-kit";
 
 export const TABLE_DENSITIES = ["comfortable", "compact"] as const;
@@ -95,11 +96,6 @@ function parseColumn(value: unknown): TableColumn | null {
     return null;
   }
   return { field, label: label ?? "", align: align ?? "auto" };
-}
-
-function optionalBoolean(value: unknown, fallback: boolean): boolean | null {
-  if (value === undefined) return fallback;
-  return typeof value === "boolean" ? value : null;
 }
 
 export function parseTableConfig(value: unknown): ConfigResult<TableConfig> {

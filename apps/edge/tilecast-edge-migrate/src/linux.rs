@@ -35,7 +35,7 @@ use edge_release::install::{prepare_desktop_profile, verify_desktop_probe};
 use rustix::fs::{Mode, OFlags, ResolveFlags};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 use crate::host::*;
 use crate::release::{Layout, verify_installed};
@@ -346,14 +346,12 @@ impl LinuxHost {
 
     async fn property<T>(&self, path: &OwnedObjectPath, interface: &str, name: &str) -> Result<T, HostError>
     where
-        T: TryFrom<zbus::zvariant::OwnedValue>,
-        T::Error: Into<zbus::Error>,
+        T: serde::de::DeserializeOwned + zbus::Type,
     {
         let proxy: zbus::Proxy<'_> = zbus::proxy::Builder::new(&self.system)
             .destination("org.freedesktop.systemd1")
-            .and_then(|b| b.path(path.clone()))
-            .and_then(|b| b.interface(interface.to_owned()))
-            .map_err(|e| failed("unit proxy", e))?
+            .path(path.clone())
+            .interface(interface.to_owned())
             .cache_properties(zbus::proxy::CacheProperties::No)
             .build()
             .await

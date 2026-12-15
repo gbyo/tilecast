@@ -194,7 +194,10 @@
     },
     "loadingLabel": "प्लेलिस्ट लोड हो रही है",
     "noPublishedLayoutsTitle": "कोई प्रकाशित लेआउट नहीं",
-    "leaveTitle": "सहेजे न गए प्लेलिस्ट परिवर्तन त्यागें?"
+    "leaveTitle": "सहेजे न गए प्लेलिस्ट परिवर्तन त्यागें?",
+    "addManagedTitle": "प्रबंधित प्रस्तुति जोड़ें",
+    "addManagedDescription": "इस प्लेलिस्ट की अवधि और ट्रांज़िशन के साथ पैकेज द्वारा प्रबंधित लाइव प्रस्तुति का उपयोग करें।",
+    "managedUnavailable": "यह प्रबंधित प्रस्तुति अभी जोड़ने के लिए तैयार नहीं है।"
   },
   "header": {
     "back": "प्लेलिस्ट",
@@ -207,7 +210,6 @@
     "publish": "प्रकाशित करें",
     "submitReview": "समीक्षा हेतु सबमिट करें",
     "moreActions": "अधिक प्लेलिस्ट क्रियाएँ",
-    "actionsMenu": "प्लेलिस्ट क्रियाएँ",
     "history": "इतिहास",
     "details": "प्लेलिस्ट विवरण",
     "duplicate": "डुप्लिकेट प्लेलिस्ट",
@@ -416,6 +418,7 @@
     "imagesLabel": "छवियाँ",
     "imageDurationDescription": "प्रत्येक निश्चित अवधि की छवि आइटम को अद्यतन करता है।",
     "imageDurationMixed": "मिश्रित",
-    "imageDurationAuto": "ऑटो"
+    "imageDurationAuto": "ऑटो",
+    "managedPresentation": "प्रबंधित प्रस्तुति"
   }
 }

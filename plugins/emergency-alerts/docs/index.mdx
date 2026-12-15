@@ -15,6 +15,19 @@ An Owner or Administrator can open **Operations** > **Plugins**, select **Add pl
 
 import { Steps } from "@astrojs/starlight/components";
 
+## Connect to the National Weather Service
+
+Monitoring reaches `api.weather.gov` through a connection. Add it once:
+
+<Steps>
+
+1. In **Emergency Alerts**, select **Add the connection** under **Connect to the National Weather Service**.
+2. Keep the **Kind** **National Weather Service**, enter a **Name**, and select **Create connection**. The NWS needs no origin or credentials.
+
+</Steps>
+
+An installation upgraded from an earlier Tilecast version already has this connection.
+
 ## Choose which alerts Tilecast checks
 
 <Steps>
@@ -26,24 +39,30 @@ import { Steps } from "@astrojs/starlight/components";
 
 </Steps>
 
-Tilecast reads the locations from the NWS. If the location list cannot load, check that the server can reach `api.weather.gov` and retry. Use **Check now** to request an immediate poll. **Last success**, **Last attempt**, **Matched rules**, and **Health** show the latest monitor result.
+Tilecast reads the locations from the NWS. If the location list cannot load, check that the server can reach `api.weather.gov` and retry. Use **Check now** to request an immediate poll. **Last success**, **Last attempt**, **Matched rules**, and **Health** show the latest monitor result. If someone else saved the monitor while you were editing, Tilecast reloads the latest values instead of overwriting them.
 
 ## Add a response rule
 
 <Steps>
 
-1. Under **Weather event rules**, select **Add rule** and enter a **Rule name**.
-2. Enter one or more **NWS event names**, separated by commas, or leave the field empty to match every event that meets the severity and urgency thresholds. Names are matched without regard to capitalization; use the event wording shown by the NWS.
+1. Under **Weather event rules**, select **Add rule** and enter a name.
+2. Enter one or more **NWS event names**, or leave the field empty to match every event that meets the severity and urgency thresholds. Names are matched without regard to capitalization; use the event wording shown by the NWS.
 3. Set **Minimum severity** and **Minimum urgency**. An alert must meet both thresholds.
-4. Choose an **Emergency display**:
-   - **Tilecast live NWS alert — fullscreen** shows the event, headline, severity, affected area, instructions, sender, and expiration.
-   - **Tilecast live NWS alert — ticker bar** leaves playback running and shows the alert in a bar. Choose whether it pushes content up or overlays the bottom edge, plus its height and speed.
-   - **Use a custom playlist — fullscreen** starts a selected, non-empty playlist. Create or edit one in [Tilecast Studio](../../studio/).
-5. Set the **Maximum duration**, then choose at least one **Target screens** or **Target groups**. Enable the rule and select **Add rule**.
+4. Choose a **Response**:
+   - **Fullscreen takeover** with **Takeover content** set to Tilecast's live alert shows the event, headline, severity, affected area, instructions, sender, and expiration.
+   - **Fullscreen takeover** with a **Custom emergency playlist** starts a selected, non-empty playlist. Create or edit one in [Tilecast Studio](../../studio/).
+   - **Ticker bar** leaves playback running and shows the alert in a bar. Choose whether it pushes content up or overlays the bottom edge, plus its height and speed.
+5. Set the **Maximum duration (minutes)**, then choose target screens or target groups. A rule targets one or the other; make a second rule to cover both. Enable the rule and save it.
 
 </Steps>
 
-Only enabled rules and enabled monitoring act on alerts. A fullscreen alert is an Emergency Takeover, so a routine Takeover that someone starts in Studio waits behind it instead of hiding the warning. Tilecast ends the response when the alert is no longer active or the maximum duration is reached. Fullscreen playback then returns to the schedule or fallback that applies at that time; a ticker is removed while normal playback continues.
+Only enabled rules and enabled monitoring act on alerts. A fullscreen alert is an Emergency Takeover, so a routine Takeover that someone starts in Studio waits behind it instead of hiding the warning. Tilecast ends the response when the alert is no longer active or the maximum duration is reached. Fullscreen playback then returns to the schedule or fallback that applies at that time; a ticker is removed while normal playback continues. If monitoring is turned off while an alert is showing, the alert stays until it expires.
+
+When two rules show a ticker on the same screen, the more severe alert is shown.
+
+:::note[Upgrading from an earlier version]
+Existing rules and the monitor carry over with their IDs. A rule that targeted both screens and groups becomes two rules: the original keeps the screens, and a new rule whose name ends in "(groups)" keeps the groups. A screen that is in both can show the same alert twice; both end together. Scripts that called `PUT /api/v1/alerts/nws/monitor` must now write `/api/v1/alerts/nws/settings/organization`, and rule updates must send `expectedRevision`. See [Plugin Manifest API 3](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api-v3.md#emergency-alerts-on-plugin-manifest-api-3).
+:::
 
 ## Check a rule's result
 

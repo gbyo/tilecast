@@ -7,7 +7,6 @@
   "description": "Show one uploaded image with an optional caption.",
   "category": "Essentials",
   "icon": "image",
-  "thumbnail": "image-notice",
   "runtime": "native",
   "configurationSchema": {
     "fields": [

@@ -6,13 +6,68 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/sandbox"
+	"github.com/tilecast/tilecast/apps/server/internal/media"
 )
+
+func TestVerifiedPlayerFrameDelivery(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		assemble func(string) (sandbox.AssembledFrame, error)
+		policy   string
+	}{
+		{"widget", sandbox.AssembleFrame, playerFramePolicy},
+		{"plugin", sandbox.AssemblePluginFrame, sandbox.PluginFramePolicy},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			frame, err := tc.assemble("globalThis.fixture = true;")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, method := range []string{http.MethodGet, http.MethodHead} {
+				response := httptest.NewRecorder()
+				serveVerifiedPlayerFrame(response, httptest.NewRequest(method, "/frame", nil), frame, tc.policy)
+				if response.Code != http.StatusOK {
+					t.Fatalf("%s status = %d", method, response.Code)
+				}
+				for name, want := range map[string]string{
+					"Cache-Control":           "private, no-cache, no-transform",
+					"Content-Type":            "text/html; charset=utf-8",
+					"Content-Security-Policy": tc.policy,
+					"X-Frame-Options":         "SAMEORIGIN",
+					"X-Content-Type-Options":  "nosniff",
+					"ETag":                    media.ETag(frame.SHA256Hex),
+					"Content-Length":          strconv.FormatInt(frame.Size, 10),
+				} {
+					if got := response.Header().Get(name); got != want {
+						t.Errorf("%s %s = %q, want %q", method, name, got, want)
+					}
+				}
+				if method == http.MethodGet && response.Body.String() != frame.Document {
+					t.Fatal("GET bytes differ from assembled frame")
+				}
+				if method == http.MethodHead && response.Body.Len() != 0 {
+					t.Fatal("HEAD sent a response body")
+				}
+			}
+			request := httptest.NewRequest(http.MethodGet, "/frame", nil)
+			request.Header.Set("Range", "bytes=0-15")
+			request.Header.Set("If-Range", media.ETag(frame.SHA256Hex))
+			response := httptest.NewRecorder()
+			serveVerifiedPlayerFrame(response, request, frame, tc.policy)
+			if response.Code != http.StatusPartialContent || response.Body.String() != frame.Document[:16] ||
+				response.Header().Get("Cache-Control") != "private, no-cache, no-transform" {
+				t.Fatalf("range response = %d, %q", response.Code, response.Body.String())
+			}
+		})
+	}
+}
 
 func TestValidNestedWidgetID(t *testing.T) {
 	valid := []string{"scoreboard", "a", "s2", "my_widget", "my-widget", strings.Repeat("a", 80)}

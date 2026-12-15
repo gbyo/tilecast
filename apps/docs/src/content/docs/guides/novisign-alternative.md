@@ -56,4 +56,4 @@ Export the original images and videos and reproduce one representative presentat
 - [Compare Player hardware](../choose-a-signage-player/).
 - [Plan a reversible migration](../migrate-to-self-hosted-signage/).
 
-Official product documentation reviewed December 1, 2026. This is not a hands-on review.
+Based on official product documentation reviewed December 1, 2026.

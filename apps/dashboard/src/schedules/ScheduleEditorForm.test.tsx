@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Playlist, Schedule } from "../api/types";
@@ -396,6 +396,51 @@ describe("Timing", () => {
     expect(saveInput(api)).toMatchObject({
       timezone: "America/Los_Angeles",
       oneTimeStart: "2026-11-01T02:00:00.000Z", // 7 PM PDT
+    });
+  });
+
+  it("keeps an edited start in the second run of an hour the clocks repeat", async () => {
+    // Berlin repeats 02:00 to 03:00 on 25 October 2026; 01:15Z is the
+    // second 02:15, in CET.
+    const { api, user } = await open({
+      type: "one_time",
+      timezone: "Europe/Berlin",
+      oneTimeStart: "2026-10-25T01:15:00Z",
+      oneTimeEnd: "2026-10-25T02:15:00Z",
+      dailyStart: undefined,
+      dailyEnd: undefined,
+      daysOfWeek: undefined as never,
+    });
+    const start = screen.getByLabelText("Start time");
+    expect(start).toHaveValue("02:15");
+    fireEvent.change(start, { target: { value: "02:30" } });
+    await save(api, user);
+    // The second 02:30, not the first one 45 minutes before the old start.
+    expect(saveInput(api)).toMatchObject({
+      oneTimeStart: "2026-10-25T01:30:00.000Z",
+    });
+  });
+
+  it("puts a shortened end after a start in the second run of a repeated hour", async () => {
+    // 02:15 to 03:15 CET on Berlin's 25 October 2026, the default window at
+    // the second 02:05.
+    const { api, user } = await open({
+      type: "one_time",
+      timezone: "Europe/Berlin",
+      oneTimeStart: "2026-10-25T01:15:00Z",
+      oneTimeEnd: "2026-10-25T02:15:00Z",
+      dailyStart: undefined,
+      dailyEnd: undefined,
+      daysOfWeek: undefined as never,
+    });
+    fireEvent.change(screen.getByLabelText("End time"), {
+      target: { value: "02:45" },
+    });
+    await save(api, user);
+    // The second 02:45, 30 minutes after the start, not the first one before it.
+    expect(saveInput(api)).toMatchObject({
+      oneTimeStart: "2026-10-25T01:15:00Z",
+      oneTimeEnd: "2026-10-25T01:45:00.000Z",
     });
   });
 

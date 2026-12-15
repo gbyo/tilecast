@@ -43,8 +43,7 @@ participation without central code learning the plugin identifier.
 
 - Core code must not name a plugin identifier. This applies to command
   registration, MCP registration, Studio, and Server special cases.
-- CLI and MCP fields must not enter the frozen Plugin API v1
-  `tilecast.plugin.json`.
+- CLI and MCP fields must not enter `tilecast.plugin.json`.
 - OpenAPI must not become a CLI or MCP language. It describes HTTP transport
   only.
 - `pluginctl` composes OpenAPI without interpreting command semantics. Keep
@@ -214,7 +213,7 @@ Constraints:
 - The file maps existing OpenAPI operations to automation presentation. It
   redefines no HTTP path, request schema, response schema, authorization,
   validation rule, or business logic.
-- It carries its own version. It is not part of Plugin API v1.
+- It carries its own version. It is not part of the plugin manifest.
 - Its schema and validation live with `packages/plugin-sdk` and `pluginctl`,
   in a new automation module. `openapi.ts` keeps composing only.
 - Operations that must stay out of automation use explicit exclusions with a
@@ -288,11 +287,9 @@ authorizes.
 The CLI performs a version and capability handshake on first use against a
 server. It reports clear errors for a server that is too old, a CLI that is
 too old, an unsupported operation, an unavailable plugin, and a feature the
-target Player does not support. The project documents a compatibility
-window and fails clearly outside it. It does not promise indefinite
-forward and backward compatibility. A new Tilecast release with a new
-bundled plugin must require no manual central CLI or MCP registration in
-that same release.
+target Player does not support. The CLI and Server must fall within the
+documented compatibility window. A new bundled plugin must work without
+manual CLI or MCP registration in the release that ships it.
 
 ## Break-glass boundary
 

@@ -12,11 +12,14 @@ A **Cloudflare Tunnel** is a small program that runs next to Tilecast Server. It
 Tilecast doesn't require Cloudflare. Any reverse proxy that serves HTTPS and forwards WebSocket connections works too. Tilecast includes an optional Compose profile for Cloudflare Tunnel because it's a practical way to get HTTPS for a server behind a home or office router. The [reverse-proxy Compose example](https://github.com/gbyo/tilecast/blob/main/deploy/examples/compose.reverse-proxy.yml) is the alternative.
 
 :::note[Tilecast Managed]
-Tilecast Managed is in development. On a Managed installation, Studio guides
-this setup under **Settings** > **System** > **Network**: you create the
-tunnel and its route in Cloudflare, paste the tunnel token, and Studio
-checks the route before it keeps the change. The token stays in a protected
-file on the host. See [Network setup on Tilecast Managed](../../administration/system/#network-setup-on-tilecast-managed).
+Tilecast Managed is in development. On a Managed installation, Studio can
+create the tunnel, its route, and the DNS record with a temporary
+Cloudflare API token, under **Settings** > **System** > **Network**. You
+can also create the tunnel yourself and paste its connector token. Studio
+checks the route before it keeps the change. See
+[Automatic Cloudflare setup](../../administration/system/#automatic-cloudflare-setup).
+The steps below are for a Container installation, where you manage the
+tunnel.
 :::
 
 ## Before you start
@@ -55,6 +58,14 @@ CLOUDFLARE_TUNNEL_TOKEN=paste-the-tunnel-token-here
 ```
 
 `TILECAST_PUBLIC_URL` must match the hostname you published, including `https://`. `TILECAST_COOKIE_SECURE=true` tells the browser to send the sign-in cookie only over HTTPS.
+
+Every visitor reaches Tilecast through the tunnel container. Set the bundled connector's service name so Tilecast trusts only its current address, even after Docker recreates it. Without trusted proxy handling, all visitors share one sign-in limit.
+
+```dotenv title=".env"
+TILECAST_TRUSTED_PROXY_SERVICE=cloudflared
+```
+
+Leave `TILECAST_TRUSTED_PROXIES` empty unless you have additional, explicitly trusted reverse proxies. Never trust the whole shared Compose subnet. If you migrate to Tilecast Managed, its adoption plan automatically replaces this setting with trust for the Managed tunnel connector.
 
 ## Start Tilecast with the tunnel
 
@@ -103,6 +114,15 @@ Don't protect the hostname that Players use with a Cloudflare Access policy that
 Tilecast does its own sign-in for Studio, with optional two-step verification. See [Sign-in security](../../administration/sign-in-security/).
 
 Cloudflare's other bot and security features can also affect Players. Cloudflare warns that [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/) can challenge API and mobile app traffic. If a Player can't connect and Cloudflare's security events show challenges for it, exclude this hostname from that rule.
+
+## Preserve Widget and Plugin frame downloads
+
+Players check the exact size and SHA-256 of downloaded frames.
+Tilecast asks reverse proxies not to transform these responses.
+If Studio reports `widget_frame_digest_invalid`, check whether Cloudflare is
+injecting scripts or rewriting HTML.
+
+In Cloudflare, create a [configuration rule](https://developers.cloudflare.com/rules/configuration-rules/) matching your Tilecast hostname and paths that start with `/api/v1/player/packages/` and end with `/frame`. Turn off Rocket Loader, Web Analytics (RUM), and HTML rewriting features for those paths. Leave the settings for your other pages unchanged. The Player retries the download automatically.
 
 ## Know the limits
 

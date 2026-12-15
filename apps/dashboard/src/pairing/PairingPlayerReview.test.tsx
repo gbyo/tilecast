@@ -64,7 +64,7 @@ describe("PairingPlayerReview", () => {
     );
     expect(screen.getByText("Choose the right Linux Player")).toBeVisible();
     expect(
-      screen.getByText(/legacy AppImage Player is being retired/),
+      screen.getByText(/Legacy Linux is retired\. Use Tilecast Edge/),
     ).toBeVisible();
     rerender(
       <PairingPlayerReview

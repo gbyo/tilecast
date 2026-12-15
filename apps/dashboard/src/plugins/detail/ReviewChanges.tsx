@@ -3,14 +3,14 @@ import { CircleCheck } from "lucide-react";
 import type { GitHubInstallReview, InstalledPackage } from "../../api/types";
 import { ItemGroup } from "../../components/ui/item";
 import { diffContributions } from "../pluginCatalog";
-import { CapabilityItem, ContributionItem } from "./CapabilityItems";
+import { CapabilityItem, ContributionItem } from "@tilecast/catalog/plugins";
 import {
   capabilityRowKey,
   capabilityRows,
   contributionRows,
-  diffCapabilities,
   type CapabilityRow,
-} from "./detailView";
+} from "@tilecast/catalog/plugin-model";
+import { diffCapabilities } from "./detailView";
 import { ReviewSection } from "./ReviewSection";
 
 type Review = {

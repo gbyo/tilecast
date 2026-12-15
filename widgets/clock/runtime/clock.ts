@@ -36,6 +36,7 @@ import {
   timeParts,
   zoneAbbreviation,
   zoneCity,
+  optionalBoolean,
   type HourCycle,
 } from "@tilecast/widget-kit";
 
@@ -81,11 +82,6 @@ export interface ClockConfig {
 
 const FORMATS = ["locale", "12", "24"] as const;
 
-function optionalBoolean(value: unknown): boolean | null {
-  if (value === undefined) return false;
-  return typeof value === "boolean" ? value : null;
-}
-
 function parseZones(value: unknown): WorldZone[] | null {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || value.length > MAX_WORLD_ZONES) return null;
@@ -126,8 +122,8 @@ export function parseClockConfig(value: unknown): ConfigResult<ClockConfig> {
   if (!CLOCK_STYLES.includes(style as never)) {
     return { ok: false, problem: "style is not a Clock style" };
   }
-  const showSeconds = optionalBoolean(raw["showSeconds"]);
-  const showDate = optionalBoolean(raw["showDate"]);
+  const showSeconds = optionalBoolean(raw["showSeconds"], false);
+  const showDate = optionalBoolean(raw["showDate"], false);
   if (showSeconds === null || showDate === null) {
     return { ok: false, problem: "showSeconds and showDate must be booleans" };
   }

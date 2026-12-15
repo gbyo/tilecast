@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import type { Asset, WidgetDefinition } from "../../../api/types";
+import { useWidgetUse } from "../../../content/widget-use/useWidgetUse";
 import { useCompactLayout } from "../../../hooks/use-compact-layout";
 import { useFormatLocale } from "../../../i18n";
 import type { StudioActionGroup } from "../../studio/ActionMenu";
@@ -51,6 +52,7 @@ export function WidgetLibrary({
   const locale = useFormatLocale();
   const navigate = useNavigate();
   const compact = useCompactLayout();
+  const widgetUse = useWidgetUse();
   const rows = useMemo(
     () => widgetRows(items, definitions, t, locale),
     [items, definitions, t, locale],
@@ -81,6 +83,7 @@ export function WidgetLibrary({
           : []),
       ],
     },
+    { actions: widgetUse.actionsFor(asset) },
     {
       actions: onDelete
         ? [
@@ -98,13 +101,19 @@ export function WidgetLibrary({
   ];
 
   if (view === "list")
-    return compact ? (
-      <WidgetItems rows={rows} actionsFor={actionsFor} />
-    ) : (
-      <WidgetTable rows={rows} actionsFor={actionsFor} />
+    return (
+      <>
+        {compact ? (
+          <WidgetItems rows={rows} actionsFor={actionsFor} />
+        ) : (
+          <WidgetTable rows={rows} actionsFor={actionsFor} />
+        )}
+        {widgetUse.dialog}
+      </>
     );
   return (
     <div className="@container">
+      {widgetUse.dialog}
       <div className={gridClassName}>
         {rows.map((row) => (
           <WidgetCard key={row.asset.id} row={row} actions={actionsFor(row)} />

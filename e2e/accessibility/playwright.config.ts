@@ -5,9 +5,11 @@ import { serverPort, studioOrigin, studioPort } from "./environment.mjs";
 // Server with a fresh database serves the API; the built Studio runs in
 // Vite preview in front of it. Only the Supervisor's answers are stubbed
 // (see managed.ts). Build Studio first with `npm run build`.
+const container = process.env.TILECAST_A11Y_CONTAINER === "1";
+
 export default defineConfig({
   testDir: ".",
-  testMatch: "*.spec.ts",
+  testMatch: container ? "container.spec.ts" : "managed.spec.ts",
   // The tests share one installation: the first ones set it up.
   fullyParallel: false,
   workers: 1,
@@ -21,8 +23,9 @@ export default defineConfig({
     : "list",
   use: {
     baseURL: studioOrigin,
-    trace: "retain-on-failure",
-    screenshot: "only-on-failure",
+    // First-run tests handle codes, Owner passwords and enrollment tokens.
+    trace: "off",
+    screenshot: "off",
     reducedMotion: "reduce",
     timezoneId: "America/Chicago",
     locale: "en-US",

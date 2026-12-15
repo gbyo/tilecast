@@ -1,4 +1,4 @@
-import type { PluginsT } from "../pluginCatalog";
+import type { PluginsT } from "@tilecast/catalog/plugin-model";
 
 export type TechnicalRow = {
   key: string;

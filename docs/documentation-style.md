@@ -23,6 +23,7 @@ has a different reader and a different style. Pages below
 - Use `must` for a requirement, `may` for permission, and `can` for ability.
 - Use one term for one function. Do not change a term to create variety.
 - Use short sentences and common words. Remove idioms, metaphors, filler, and marketing language from technical instructions.
+- State the behavior or requirement directly. Remove commentary about why a statement is not a claim, promise, or guarantee when the actual scope already makes that clear. Preserve material limits, evidence, and security requirements.
 - Use a list when a sentence contains more than one independent action.
 - State limits, failure behavior, and recovery action next to the related step.
 - Do not use `and/or`, `etc.`, or an unexplained pronoun.

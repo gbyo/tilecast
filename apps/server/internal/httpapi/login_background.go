@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"errors"
 	"net/http"
@@ -14,7 +15,11 @@ import (
 )
 
 // defaultLoginBackground is built-in artwork, so the sign-in page needs no
-// external host when no background is configured.
+// external host when no background is configured. It is the full-frame
+// composite of the Blender scene in assets/login-background.py. Studio's
+// sign-in page does not use it: it draws the same backdrop as a CSS gradient
+// with the glass panels as a separate transparent layer. The composite
+// stays the image API clients receive from GET /api/v1/auth/background.
 //
 //go:embed assets/login-background.webp
 var defaultLoginBackground []byte
@@ -25,13 +30,32 @@ func serveDefaultLoginBackground(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "login-background.webp", time.Time{}, bytes.NewReader(defaultLoginBackground))
 }
 
+// loginBackgroundKind reports whether an administrator chose a sign-in
+// background ("custom") or the built-in artwork applies ("default").
+func (s *server) loginBackgroundKind(ctx context.Context) (string, error) {
+	var custom bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM organization_login_branding WHERE background_asset_id IS NOT NULL)`).Scan(&custom)
+	if err != nil {
+		return "", err
+	}
+	if custom {
+		return "custom", nil
+	}
+	return "default", nil
+}
+
 func (s *server) loginBackgroundRoutes(next http.Handler) http.Handler {
 	router := chi.NewRouter()
 	router.Get("/api/v1/auth/background", s.loginBackgroundImage)
 	router.Head("/api/v1/auth/background", s.loginBackgroundImage)
-	router.With(s.requireSession).Get("/api/v1/settings/login-background", s.getLoginBackground)
-	router.With(s.requireSession, s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Put("/api/v1/settings/login-background", s.putLoginBackground)
-	router.With(s.requireSession, s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Delete("/api/v1/settings/login-background", s.deleteLoginBackground)
+	// The settings routes sit in front of the main router, so they apply the
+	// dashboard group's enrollment and audit gates here.
+	router.Group(func(dashboard chi.Router) {
+		dashboard.Use(s.requireSession, s.requireEnrollment, s.withAuditContext)
+		dashboard.Get("/api/v1/settings/login-background", s.getLoginBackground)
+		dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Put("/api/v1/settings/login-background", s.putLoginBackground)
+		dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF).Delete("/api/v1/settings/login-background", s.deleteLoginBackground)
+	})
 	router.NotFound(next.ServeHTTP)
 	router.MethodNotAllowed(next.ServeHTTP)
 	return router

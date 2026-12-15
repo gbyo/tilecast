@@ -1,6 +1,7 @@
 // Writes apps/docs/public/product-tour/manifest.json from the recordings,
 // removes assets no recording references, and checks that every recording is
 // self-contained. Run after record.spec.ts; `make record-product-tour` does.
+// Name the chapters you recorded to keep the provenance of the others.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -8,23 +9,48 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const output = resolve(here, "../../apps/docs/public/product-tour");
-const chapters = ["overview", "create", "schedule", "manage"];
+// Each chapter and the demo scenario it records.
+const chapters = {
+  overview: "ninety-six",
+  create: "northward",
+  schedule: "ninety-six",
+  manage: "ninety-six",
+};
 const themes = ["light", "dark"];
+
+const recorded = process.argv.slice(2);
+for (const id of recorded)
+  if (!(id in chapters)) throw new Error(`There is no ${id} chapter.`);
+const previous = JSON.parse(
+  readFileSync(join(output, "manifest.json"), "utf8"),
+);
 
 const referenced = new Set();
 const manifest = {
-  schemaVersion: 1,
-  // What the recordings show, so a reader knows when they are out of date.
-  capturedAt: new Date().toISOString(),
-  scenario: "ninety-six",
-  studioCommit: execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-    encoding: "utf8",
-  }).trim(),
+  schemaVersion: 2,
   viewport: { width: 1440, height: 900 },
   chapters: [],
 };
-for (const id of chapters) {
-  const chapter = { id, recordings: {}, durations: {} };
+for (const [id, scenario] of Object.entries(chapters)) {
+  // What the recording shows, so a reader knows when it is out of date.
+  const provenance =
+    recorded.length && !recorded.includes(id)
+      ? previous.chapters.find((chapter) => chapter.id === id)
+      : {
+          scenario,
+          capturedAt: new Date().toISOString(),
+          studioCommit: execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+            encoding: "utf8",
+          }).trim(),
+        };
+  const chapter = {
+    id,
+    scenario: provenance.scenario,
+    capturedAt: provenance.capturedAt,
+    studioCommit: provenance.studioCommit,
+    recordings: {},
+    durations: {},
+  };
   for (const theme of themes) {
     const file = `${id}.${theme}.json`;
     const text = readFileSync(join(output, file), "utf8");

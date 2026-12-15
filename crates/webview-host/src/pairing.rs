@@ -63,6 +63,7 @@ fn pairing_message(error: &PairingError) -> &'static str {
     match error {
         PairingError::LocalStateUnavailable => "This screen's local state is unavailable.",
         PairingError::AlreadyPaired => "This screen is already paired.",
+        PairingError::Cancelled => "Setup was cancelled.",
         PairingError::PairingDisabled => "Pairing is turned off on this Tilecast server.",
         PairingError::SessionNotStored => "The pairing session could not be stored.",
         PairingError::Server(error) => user_message(error),
@@ -138,6 +139,10 @@ pub fn resume_phone_setup(context: &DaemonContext) {
     if let Ok(core) = coordinator(context) {
         core.resume_phone_setup();
     }
+}
+
+pub fn respond_phone_setup(context: &DaemonContext, code: &str, accept: bool) -> bool {
+    coordinator(context).is_ok_and(|core| core.respond_phone_setup(code, accept))
 }
 
 /// Abandons a session in progress and returns to the unpaired state.

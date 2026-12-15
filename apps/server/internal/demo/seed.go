@@ -97,8 +97,7 @@ func Seed(ctx context.Context, svc Services, name string) ([]Player, error) {
 		return nil, err
 	}
 	// Demo seeding is background work, not a browser request: it names the
-	// system surface explicitly so shared-path audit writes attribute
-	// honestly instead of inheriting a default.
+	// system surface explicitly for shared-path audit writes.
 	ctx = audit.WithSurface(ctx, audit.SurfaceSystem)
 	b := &builder{ctx: ctx, svc: svc, owner: IDs.Owner}
 	if err = scenario.seed(b); err != nil {

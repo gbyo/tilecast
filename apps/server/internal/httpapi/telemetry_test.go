@@ -76,8 +76,15 @@ func TestEveryThresholdHasARealHysteresisGap(t *testing.T) {
 
 func postTelemetry(t *testing.T, env activityTestEnvironment, input telemetrySampleInput) *httptest.ResponseRecorder {
 	t.Helper()
+	return postTelemetryWithRelease(t, env, input, "", "")
+}
+
+func postTelemetryWithRelease(t *testing.T, env activityTestEnvironment, input telemetrySampleInput, family, version string) *httptest.ResponseRecorder {
+	t.Helper()
 	body, _ := json.Marshal(input)
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/player/telemetry", bytes.NewReader(body))
+	request.Header.Set("Tilecast-Player-Family", family)
+	request.Header.Set("Tilecast-Player-Version", version)
 	request = request.WithContext(context.WithValue(request.Context(), deviceContextKey,
 		devices.DevicePrincipal{ScreenID: env.screenID, Enabled: true}))
 	response := httptest.NewRecorder()
@@ -480,4 +487,71 @@ func TestThermalDistributionRejectsUnknownStates(t *testing.T) {
 	if len(clean) != 2 || clean["nominal"] != 120 || clean["critical"] != 60 {
 		t.Fatalf("thermal distribution = %+v, want only the known in-range states", clean)
 	}
+}
+
+func TestTelemetryPlaybackReleaseAttribution(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		ctx := context.Background()
+		bucket := time.Now().UTC().Add(-10 * time.Minute).Truncate(telemetryBucket)
+		sample := telemetrySampleInput{ObservedAt: bucket, Interval: telemetryIntervalInput{
+			Seconds: 60, HealthyPlaybackSeconds: 54, StalledPlaybackSeconds: 6, RendererCrashCount: 1,
+		}}
+		// The new release may deliver before a queued old release; both
+		// share a bucket and never borrow the screen's current heartbeat.
+		for _, release := range []string{"1.6.0", "1.5.0", "1.6.0", "", "private-build", "v1.5.0"} {
+			if response := postTelemetryWithRelease(t, env, sample, "edge", release); response.Code != http.StatusAccepted {
+				t.Fatalf("telemetry: %d: %s", response.Code, response.Body.String())
+			}
+		}
+		var samples, healthy, crashes int64
+		if err := env.pool.QueryRow(ctx, `SELECT samples,healthy_playback_seconds,renderer_crash_count
+			FROM screen_telemetry_rollups WHERE screen_id=$1 AND bucket_start=$2`, env.screenID, bucket).Scan(&samples, &healthy, &crashes); err != nil {
+			t.Fatal(err)
+		}
+		if samples != 6 || healthy != 324 || crashes != 6 {
+			t.Fatalf("Studio rollup changed: samples=%d healthy=%d crashes=%d", samples, healthy, crashes)
+		}
+		rows, err := env.pool.Query(ctx, `SELECT player_version,samples,healthy_playback_seconds,renderer_crash_count
+			FROM screen_telemetry_playback_releases WHERE screen_id=$1 AND bucket_start=$2 ORDER BY player_version`, env.screenID, bucket)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var versions []string
+		for rows.Next() {
+			var version string
+			if err := rows.Scan(&version, &samples, &healthy, &crashes); err != nil {
+				rows.Close()
+				t.Fatal(err)
+			}
+			versions = append(versions, version)
+			if samples != 2 || healthy != 108 || crashes != 2 {
+				rows.Close()
+				t.Fatalf("incorrect attribution for %s: %d %d %d", version, samples, healthy, crashes)
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		if len(versions) != 2 || versions[0] != "1.5.0" || versions[1] != "1.6.0" {
+			t.Fatalf("versions = %v", versions)
+		}
+		for _, release := range []string{"1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.5.0"} {
+			if response := postTelemetryWithRelease(t, env, sample, "edge", release); response.Code != http.StatusAccepted {
+				t.Fatalf("telemetry: %d: %s", response.Code, response.Body.String())
+			}
+		}
+		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM screen_telemetry_playback_releases WHERE screen_id=$1 AND bucket_start=$2`, env.screenID, bucket).Scan(&samples); err != nil || samples != 8 {
+			t.Fatalf("release cardinality bound: %d, %v", samples, err)
+		}
+		if err := env.pool.QueryRow(ctx, `SELECT samples FROM screen_telemetry_playback_releases WHERE screen_id=$1 AND bucket_start=$2 AND player_version='1.5.0'`, env.screenID, bucket).Scan(&samples); err != nil || samples != 3 {
+			t.Fatalf("existing release stopped aggregating at the cap: %d, %v", samples, err)
+		}
+		if _, err := env.pool.Exec(ctx, `DELETE FROM screen_telemetry_rollups WHERE screen_id=$1 AND bucket_start=$2`, env.screenID, bucket); err != nil {
+			t.Fatal(err)
+		}
+		if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM screen_telemetry_playback_releases WHERE screen_id=$1`, env.screenID).Scan(&samples); err != nil || samples != 0 {
+			t.Fatalf("release rollups did not follow retention: %d, %v", samples, err)
+		}
+	})
 }

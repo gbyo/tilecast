@@ -20,8 +20,13 @@ for (const theme of ["light", "dark"] as const) {
       "/setup/",
       "/guides/",
       "/news/",
+      "/news/archive/",
       "/news/signage-without-strings/",
       "/download/",
+      "/plugins/",
+      "/plugins/emergency_alerts/",
+      "/widgets/",
+      "/widgets/clock/",
     ]) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
@@ -48,8 +53,52 @@ for (const theme of ["light", "dark"] as const) {
       /news-featured/,
     );
     await expect(page.locator(".news-list .news-featured")).toHaveCount(1);
+    await expect(page.locator(".news-lead-list > li")).toHaveCount(1);
+    await expect(page.locator(".news-index .news-section-nav")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Latest stories", exact: true }),
+    ).toBeVisible();
+    const columns = await page
+      .locator(".news-index .news-grid")
+      .first()
+      .evaluate(
+        (grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+      );
+    const viewport = page.viewportSize()!.width;
+    expect(columns).toBe(viewport >= 1024 ? 3 : viewport >= 672 ? 2 : 1);
     await expect(page.locator("nav.sidebar")).toHaveCount(0);
     await expect(page.locator(".product-footer")).toBeVisible();
+    await page.getByRole("link", { name: "Browse all news" }).click();
+    await expect(
+      page.getByRole("heading", { name: "News archive", exact: true }),
+    ).toBeVisible();
+    const categories = page.getByRole("navigation", {
+      name: "News categories",
+    });
+    await categories
+      .getByRole("link", { name: "Releases", exact: true })
+      .click();
+    await expect(page).toHaveURL(/category=release/);
+    await expect(
+      page
+        .locator('.news-archive-entry[data-category="release"]:visible')
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page.locator(
+        '.news-archive-entry:not([data-category="release"]):visible',
+      ),
+    ).toHaveCount(0);
+    await categories.getByRole("link", { name: "All", exact: true }).click();
+    await expect(
+      page
+        .locator('.news-archive-entry:not([data-category="release"]):visible')
+        .first(),
+    ).toBeVisible();
+    await page
+      .getByRole("searchbox", { name: "Search news" })
+      .fill("signage without strings");
+    await expect(page.locator(".news-archive-entry:visible")).toHaveCount(1);
     await page
       .locator('.news-list a[href="/news/signage-without-strings/"]')
       .click();
@@ -61,7 +110,7 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator(".news-article .news-standfirst")).toBeVisible();
-    await expect(page.locator(".news-article time")).toHaveAttribute(
+    await expect(page.locator(".news-article-intro time")).toHaveAttribute(
       "datetime",
       "2026-11-29T00:00:00.000Z",
     );
@@ -116,7 +165,7 @@ for (const theme of ["light", "dark"] as const) {
         aside: gap(".news-story > .starlight-aside"),
       };
     });
-    expect(gaps.title).toBeGreaterThanOrEqual(36);
+    expect(gaps.title).toBeCloseTo(12, 0);
     expect(gaps.metadata).toBeGreaterThanOrEqual(24);
     expect(gaps.contents).toBeGreaterThanOrEqual(48);
     expect(gaps.story).toBeGreaterThanOrEqual(48);
@@ -235,6 +284,73 @@ test("advisor does not load analytics or send answers in query strings", async (
   await page.reload();
   await expect(page.locator("[data-question]:visible")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
+});
+
+test("advisor offers both installation methods and changes the guide when the answer changes", async ({
+  page,
+}) => {
+  await page.goto(
+    "/setup/#players=same&studio=no&network=flat&host=yes&platform=android",
+  );
+  const advisor = page.locator("[data-advisor]");
+  const question = advisor.locator("[data-question=serverMethod]");
+  await expect(question).toBeVisible();
+  const early =
+    (await advisor.getAttribute("data-managed-early-access")) === "true";
+  const enabled = (await advisor.getAttribute("data-managed")) === "true";
+  await question.getByLabel(/Tilecast Container/).check();
+  await advisor.locator("[data-continue]").click();
+  // The saved Player answer remains in memory, but the wizard revisits that step.
+  await expect(advisor.locator("[data-question=platform]")).toBeVisible();
+  await advisor.locator("[data-continue]").click();
+  const result = advisor.locator("[data-result]");
+  await expect(
+    result.getByRole("link", {
+      name: "Start here · Install Tilecast Container",
+    }),
+  ).toHaveAttribute("href", "/installation/");
+  await expect(
+    result.getByRole("link", {
+      name: "Install Tilecast Container",
+      exact: true,
+    }),
+  ).toHaveAttribute("href", "/installation/");
+  await result
+    .getByText("Review or change your answers", { exact: true })
+    .click();
+  await result
+    .getByRole("button", {
+      name: "Change answer: How do you want to run Tilecast Server?",
+    })
+    .click();
+  await expect(question).toBeVisible();
+  await question.getByLabel(/Tilecast Managed/).check();
+  await advisor.locator("[data-continue]").click();
+  await advisor.locator("[data-continue]").click();
+  if (early || enabled) {
+    await expect(
+      result.getByRole("link", {
+        name: "Install Tilecast Managed",
+        exact: true,
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/administration/managed/#install-tilecast-managed",
+    );
+    await expect(
+      result.getByRole("link", { name: "Set up Tilecast on a local network" }),
+    ).toHaveAttribute(
+      "href",
+      "/administration/system/#network-setup-on-tilecast-managed",
+    );
+  } else {
+    await expect(
+      result.getByRole("link", {
+        name: "Install Tilecast Container",
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
 });
 
 // The product tour's behavior is covered in product-tour.spec.ts.

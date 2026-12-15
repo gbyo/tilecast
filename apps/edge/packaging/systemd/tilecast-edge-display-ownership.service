@@ -1,0 +1,37 @@
+# Reconcile the display manager mask of an accepted direct-display migration.
+# The migration record and local profile authorize the repair. No server input.
+[Unit]
+Description=Tilecast Edge display ownership repair
+Documentation=https://github.com/gbyo/tilecast/blob/main/docs/tilecast-edge-migration-threat-review.md
+ConditionPathExists=/var/lib/tilecast-edge-migrate/state.json
+After=dbus.service tilecast-edge-update-guard.service tilecast-edge-migrate-recover.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tilecast-edge/current/bin/tilecast-edge-migrate repair-display-ownership
+TimeoutStartSec=120s
+RuntimeDirectory=tilecast-edge-migrate
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=-/var/lib/tilecast-edge
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+MemoryDenyWriteExecute=yes
+IPAddressDeny=any

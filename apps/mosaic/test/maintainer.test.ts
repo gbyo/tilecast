@@ -146,4 +146,58 @@ describe("maintainer interface", () => {
         .intervalHours,
     ).toBe(72);
   });
+
+  it("keeps the preceding release when a version filter is selected", async () => {
+    const rows = Object.fromEntries(
+      ["1.5.0", "1.6.0"].map((version) => [
+        version,
+        {
+          dimensions: ["edge", version],
+          installations: 10,
+          measures: {
+            observed: 360000,
+            healthy: 360000,
+            rendererCrashes: version === "1.6.0" ? 3 : 0,
+          },
+        },
+      ]),
+    );
+    const aggregate = {
+      installations: 10,
+      categories: { reliability: 10 },
+      partialWindows: 0,
+      metrics: { "reliability.playback": { kind: "rows", rows } },
+    };
+    for (const day of ["2026-12-01", "2026-12-02", "2026-12-03"]) {
+      await env.DB.prepare(
+        "INSERT OR REPLACE INTO daily(day,kind,data) VALUES(?, 'reliability', ?)",
+      )
+        .bind(
+          Date.parse(day + "T00:00:00Z") / 86400000,
+          JSON.stringify(aggregate),
+        )
+        .run();
+    }
+    const response = await get(
+      "/maintainer/api/summary?from=2026-12-01&to=2026-12-03&family=edge&version=1.6.0",
+      await token(),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      data: {
+        releaseHealth: { comparisons: unknown[] };
+        reliability: {
+          metrics: Record<string, { rows: Record<string, unknown> }>;
+        };
+      };
+    };
+    expect(body.data.releaseHealth.comparisons).toMatchObject([
+      { version: "1.6.0", baseline: "1.5.0", status: "potential_regression" },
+    ]);
+    expect(
+      Object.values(
+        body.data.reliability.metrics["reliability.playback"]!.rows,
+      ),
+    ).toMatchObject([{ dimensions: ["edge", "1.6.0"] }]);
+  });
 });

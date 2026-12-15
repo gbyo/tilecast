@@ -10,8 +10,8 @@ import { pluginDocPages } from "../plugin-docs.mjs";
 export const docsRoot = fileURLToPath(new URL("../", import.meta.url));
 export const contentRoot = join(docsRoot, "src/content/docs");
 
-/** A throwaway origin: only paths matter, and it never reaches a network. */
-const origin = "https://docs.invalid";
+/** The canonical origin is also used to recognize absolute internal links. */
+const origin = "https://tilecast.org";
 
 /** Routes the OpenAPI plugin generates. They have no source file. */
 export const generatedRoutePrefixes = ["/reference/api/endpoints/"];
@@ -110,13 +110,13 @@ export function linksInSource(text) {
  */
 export function resolveInternal(value, fromRoute) {
   if (value === "" || value.startsWith("#")) return undefined;
-  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value)) return undefined;
   let url;
   try {
     url = new URL(value, origin + fromRoute);
   } catch {
     return undefined;
   }
+  if (url.origin !== origin) return undefined;
   const path = decodeURIComponent(url.pathname);
   // A file such as /llms.txt or an image is not a page route.
   if (/\.[a-z0-9]+$/i.test(path.split("/").pop() ?? "")) return undefined;

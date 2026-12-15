@@ -6,8 +6,8 @@ import {
   studioSetupUrl,
 } from "../public/address.js";
 
-const KEY = `B${"x".repeat(86)}`;
-const ID = "a".repeat(22);
+const KEY = "A".repeat(1622);
+const ID = "A".repeat(22);
 
 describe("server address policy", () => {
   it.each(corpus.cases)("$name", (testCase) => {
@@ -19,24 +19,24 @@ describe("server address policy", () => {
 
 describe("setup fragment", () => {
   it("returns the canonical fragment", () => {
-    expect(setupFragment(`#k=${KEY}&r=${ID}&v=1&extra=1`)).toBe(
-      `v=1&r=${ID}&k=${KEY}`,
+    expect(setupFragment(`#k=${KEY}&r=${ID}&v=2&extra=1`)).toBe(
+      `v=2&r=${ID}&k=${KEY}`,
     );
   });
 
   it.each([
     ["no fragment", ""],
-    ["another version", `#v=2&r=${ID}&k=${KEY}`],
-    ["a short code", `#v=1&r=${ID.slice(1)}&k=${KEY}`],
-    ["a compressed key", `#v=1&r=${ID}&k=A${"x".repeat(43)}`],
-    ["a missing key", `#v=1&r=${ID}`],
+    ["another version", `#v=1&r=${ID}&k=${KEY}`],
+    ["a short code", `#v=2&r=${ID.slice(1)}&k=${KEY}`],
+    ["a short key", `#v=2&r=${ID}&k=A${"x".repeat(43)}`],
+    ["a missing key", `#v=2&r=${ID}`],
   ])("rejects %s", (_, hash) => {
     expect(setupFragment(hash)).toBeNull();
   });
 
   it("builds the Studio setup URL", () => {
-    expect(studioSetupUrl("https://signage.example.org", `v=1&r=${ID}`)).toBe(
-      `https://signage.example.org/screens/setup#v=1&r=${ID}`,
+    expect(studioSetupUrl("https://signage.example.org", `v=2&r=${ID}`)).toBe(
+      `https://signage.example.org/screens/setup#v=2&r=${ID}`,
     );
   });
 });

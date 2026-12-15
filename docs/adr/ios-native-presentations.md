@@ -21,3 +21,15 @@ The iOS app must show some Studio surfaces in a native SwiftUI sheet, with nativ
 - A new presentation is a Studio route and needs no Swift change.
 - The app keeps a second web content process while the page is cached.
 - Milestone 4 has no stacked native presentations. A dialog in a presentation shows in the presentation page.
+
+## Amendment: result-bearing presentations
+
+Status: accepted.
+
+A picker on the main page must return a choice, and the presentation page does not share React state with the main page. The bridge now carries bounded, typed results:
+
+- A presentation may receive `input` and return one `value` through `presentation/complete`, behind the `presentationWorkflows` capability.
+- Input and results carry identifiers and options only. They never carry a credential or a secret.
+- Studio validates the value on both pages against the schema for its result type. The main page loads the identified resource from the Server before it applies it.
+- The app relays the value only to the main document that opened the presentation. It does not read or interpret the value.
+- The app still shows one sheet at a time. A second open while a sheet shows or leaves is `busy`, and Studio shows nothing behind the sheet.

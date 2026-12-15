@@ -98,6 +98,7 @@
       "documentation": "Documentatie",
       "issues": "Probleemtracker",
       "officialCatalog": "Vermeld op de officiële Tilecast-marktplaats.",
+      "publicListing": "Bekijken op tilecast.org",
       "featuredLabel": "Spotlight",
       "featured": "Uitgelichte vermelding",
       "categoriesLabel": "Categorieën",
@@ -189,7 +190,9 @@
     "installDescription": "Installeer {{name}} om het te gaan gebruiken. {{description}}",
     "lockedDescription": "{{description}} Een eigenaar of beheerder kan het installeren.",
     "installAction": "Installeer {{name}}",
-    "backToPlugins": "Terug naar Plug-ins"
+    "backToPlugins": "Terug naar Plug-ins",
+    "notAllowedTitle": "Je kunt deze pagina niet openen",
+    "notAllowedDescription": "Je rol bevat niet de bevoegdheid die deze pagina nodig heeft. Vraag een Eigenaar of Beheerder om die aan je rol toe te voegen."
   },
   "shared": {
     "scope": {
@@ -423,7 +426,22 @@
           "directory": "Directory",
           "manage": "Beheer",
           "audit": "Controle"
+        },
+        "runsIn": "Wordt uitgevoerd in: {{places}}",
+        "studioOnly": "Alleen wanneer een aangemelde persoon dit in Studio gebruikt, met de toegang van die persoon.",
+        "unattendedRead": "Kan dit lezen wanneer de plug-in automatisch wordt uitgevoerd. Die toegang geldt voor de hele installatie en wordt hier goedgekeurd; ze komt niet van een aangemelde persoon.",
+        "unattended": "Kan dit gebruiken wanneer de plug-in automatisch wordt uitgevoerd, zonder aangemelde persoon.",
+        "contexts": {
+          "studio": "Studio",
+          "background": "Achtergrond banen",
+          "system": "Systeemcallbacks"
         }
+      },
+      "connection": {
+        "title": "Verbinding",
+        "body": "Verstuurt alleen {{methods}}-verzoeken naar:",
+        "limits": "Antwoorden tot {{size}}, time-out van {{seconds}} s",
+        "credentials": "Tilecast voegt de inloggegevens toe die je in de instellingen van dit pakket invoert. Het pakket leest ze nooit."
       }
     },
     "requirements": {
@@ -508,6 +526,39 @@
       "rollbackBody": "Ga terug naar de versie die actief was vóór de laatste update.",
       "confirmTitle": "De vorige versie herstellen?",
       "confirmBody": "{{name}} gaat terug naar de versie die actief was vóór de laatste update. Als de inhoud nog steeds iets gebruikt dat door de nieuwere versie is toegevoegd, wacht het herstel totdat u die inhoud verwijdert."
+    },
+    "configuration": {
+      "title": "Configuratie",
+      "settings": "Instellingen",
+      "settingsBody": "Waarden en toegangstokens die het pakket leest. Tilecast bewaart ze; tokens blijven alleen-schrijven.",
+      "openSettings": "Instellingen openen",
+      "connections": "Verbindingen",
+      "connectionsBody": "De diensten die het pakket mag bereiken. Tilecast voegt de inloggegevens aan elk verzoek toe.",
+      "openConnections": "Verbindingen beheren",
+      "back": "Terug naar {{name}}",
+      "unavailable": "Dit pakket declareert deze configuratie niet."
+    },
+    "content": {
+      "widgets": "Widgets",
+      "widgetsBody": "Maak er zoveel als u nodig hebt. Elke widget heeft eigen instellingen en past in afspeellijsten en lay-outs zoals elke andere widget.",
+      "create": "Widget maken",
+      "createNamed": "Een widget {{name}} maken",
+      "feeds": "Gepubliceerde gegevens",
+      "feedsBody": "De plug-in houdt deze gegevens actueel. Elke passende widget kan ze tonen.",
+      "setup": "De plug-in heeft nog niets gepubliceerd. Controleer de instellingen en verbindingen."
+    },
+    "adoption": {
+      "title": "Inhoud die deze update verplaatst",
+      "body": "Deze versie publiceert de gegevens van de presentatie als de feed ‘{{feed}}’. De playlist en de widget houden hun schermen, planningen en goedkeuringen.",
+      "playlist_one": "Playlist · op {{count}} plek gebruikt",
+      "playlist_other": "Playlist · op {{count}} plekken gebruikt",
+      "widget": "Widget · blijft zoals hij is en wordt blijvend alleen-lezen",
+      "dataSource": "Gegevensbron · wordt de feed ‘{{feed}}’ en houdt zijn ID",
+      "blockedTitle": "Werk eerst deze spelers bij",
+      "blocked_one": "{{screens}} kan de gegevens niet verwijderen wanneer ze verlopen. Werk de speler bij of wijzig wat het scherm toont en controleer daarna opnieuw op updates.",
+      "blocked_other": "{{screens}} kunnen de gegevens niet verwijderen wanneer ze verlopen. Werk hun spelers bij of wijzig wat ze tonen en controleer daarna opnieuw op updates.",
+      "afterwards": "Na de update kunt u niet terug naar een versie die de beheerde presentatie gebruikt. Maak later een bewerkbare kopie van de widget om de presentatie te wijzigen.",
+      "confirm": "Gegevens verplaatsen naar ‘{{feed}}’"
     }
   },
   "hosted": {
@@ -735,8 +786,6 @@
       "loadError": "The feeds could not be loaded.",
       "emptyTitle": "Nothing published yet",
       "emptyDescription": "The plugin publishes its feeds once it is set up and connected.",
-      "stale": "Late",
-      "current": "Up-to-date",
       "open": "Records",
       "neverPublished": "Not published yet",
       "publishedAt": "Published {{date}}",
@@ -793,7 +842,13 @@
         "organization": "Publishes one Data Source ({{provider}}).",
         "images": "Downloads pictures from the provider and keeps them privately for this plugin.",
         "personal_one": "{{field}} is personal data, deleted {{count}} days after it last changes",
-        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes"
+        "personal_other": "{{field}} is personal data, deleted {{count}} days after it last changes",
+        "fields": "Velden: {{fields}}",
+        "staff": "Iedereen die inhoud kan bewerken, kan deze waarden op een scherm tonen.",
+        "added": "Nieuw",
+        "changed": "Gewijzigd",
+        "removed": "Verwijderd",
+        "inUse": "Tilecast weigert de update zolang een widget of lay-out gegevens gebruikt die verdwijnen."
       },
       "pagination": "Pagina’s met feedrecords",
       "pageStatus": "{{from}}–{{to}} van {{total}}",
@@ -804,7 +859,25 @@
         "integer": "Voer een geheel getal in.",
         "number": "Voer een getal in.",
         "boolean": "Kies ja of nee."
-      }
+      },
+      "state": {
+        "pending": "Wacht op gegevens",
+        "healthy": "Up-to-date",
+        "empty": "Geen records",
+        "stale": "Te laat",
+        "expired": "Verlopen",
+        "failed": "Bijwerken mislukt"
+      },
+      "stateHelp": {
+        "pending": "De plugin heeft nog geen gegevens gepubliceerd. Widgets die deze feed gebruiken tonen tot dan geen records.",
+        "expired": "De plugin heeft niet op tijd nieuwe gegevens gepubliceerd. Schermen tonen de oude waarden niet meer.",
+        "failed": "Tilecast heeft de laatste publicatie van de plugin geweigerd. Schermen houden de records hieronder tot ze verlopen."
+      },
+      "expiresAt": "Geldig tot {{date}}",
+      "layoutsUsing_one": "Gebruikt door {{count}} lay-out",
+      "layoutsUsing_other": "Gebruikt door {{count}} lay-outs",
+      "packageDescription": "Gegevens die deze plugin publiceert. Elke feed is een gegevensbron die widgets kunnen tonen. De plugin houdt de records up-to-date.",
+      "packageRecordsDescription": "De records zoals schermen ze tonen. Alleen de plugin wijzigt ze."
     },
     "status": {
       "title": "Status",
@@ -865,7 +938,8 @@
         "incidentOpened": "An incident opens",
         "incidentRecovered": "An incident closes",
         "scheduleChanged": "A schedule changes",
-        "feedStale": "One of this plugin's feeds stops updating"
+        "feedStale": "One of this plugin's feeds stops updating",
+        "instanceChanged": "Een van de instanties van deze plug-in wordt gemaakt, gewijzigd of verwijderd"
       },
       "status": {
         "subscriptions": {
@@ -879,7 +953,8 @@
           "publisher_not_installed": "{{publisher}} is not installed. Install it to receive this event.",
           "event_not_declared": "{{publisher}} does not publish this event version.",
           "no_own_feeds": "This event reports only this plugin's own feeds, and the plugin has none.",
-          "other": "Tilecast does not deliver this event now."
+          "other": "Tilecast does not deliver this event now.",
+          "no_own_instances": "Deze gebeurtenis meldt alleen de eigen instanties van de plug-in, en de plug-in declareert geen instantiesoorten."
         },
         "published": {
           "title": "Events this plugin publishes",
@@ -1039,6 +1114,18 @@
         "channel": "Notification channel: delivers the notifications Tilecast already sends, under your notification settings.",
         "check": "Content Health check: reads one item at a time when it changes ({{kinds}}) and reports problems as incidents."
       }
+    },
+    "kindSelectorLabel": "Type",
+    "playlistField": {
+      "loading": "Laden…",
+      "missing": "Afspeellijst niet gevonden",
+      "none": "Geen afspeellijst",
+      "change": "Wijzigen",
+      "choose": "Afspeellijst kiezen",
+      "clear": "Wissen",
+      "missingHint": "De gekozen afspeellijst is verwijderd. Kies een andere afspeellijst.",
+      "pickerTitle": "{{label}} kiezen",
+      "confirm": "Afspeellijst gebruiken"
     }
   },
   "secrets": {
@@ -1058,5 +1145,13 @@
     "confirm": "I exported and stored the keys",
     "unreadableTitle": "Some plugin secrets need a new value",
     "unreadableBody": "{{count}} stored secret(s) cannot be read on this server, for example after a restore without the original keys. Enter them again where they are set."
+  },
+  "accessCapabilities": {
+    "review": {
+      "title": "Rolbevoegdheden",
+      "description": "Eigenaar en Beheerder hebben elk van deze zolang de plug-in is geïnstalleerd. Je kunt ze op de pagina Rollen aan aangepaste rollen toekennen.",
+      "holders": "Als je deze plug-in opnieuw installeert, krijgen deze rollen hun bevoegdheden terug:",
+      "holder": "{{role}}: {{capabilities}}"
+    }
   }
 }

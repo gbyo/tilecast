@@ -8,9 +8,11 @@
         { "type": "number", "const": 1 },
         { "type": "number", "const": 2 },
         { "type": "number", "const": 3 },
-        { "type": "number", "const": 4 }
+        { "type": "number", "const": 4 },
+        { "type": "number", "const": 5 },
+        { "type": "number", "const": 6 }
       ],
-      "description": "Package manifest version. Versions 2 and 3 declare runtime and capabilities; only 3 declares service grants."
+      "description": "Package manifest version. Version 2 and later declare runtime and capabilities; version 3 adds service grants, version 4 a realtime job, version 5 settings and connections, and version 6 feeds."
     },
     "packageId": {
       "type": "string",
@@ -96,7 +98,6 @@
       "description": "Where the installer fetches package bytes."
     },
     "contributions": {
-      "minItems": 1,
       "maxItems": 64,
       "type": "array",
       "items": {
@@ -116,7 +117,7 @@
         "required": ["type", "path"],
         "additionalProperties": false
       },
-      "description": "Extension contributions bundled in this package."
+      "description": "Extension contributions bundled in this package: 1 to 64, or none in a version 6 package that declares feeds."
     },
     "documentation": {
       "description": "Documentation page for the package.",
@@ -144,7 +145,7 @@
       "additionalProperties": false
     },
     "capabilities": {
-      "description": "Bounded capabilities the package requests (versions 2 to 4; services require version 3 or 4; realtime requires version 4).",
+      "description": "Bounded capabilities the package requests (version 2 and later; services require version 3, realtime version 4, and connections version 5).",
       "type": "object",
       "properties": {
         "network": {
@@ -246,7 +247,7 @@
           "description": "Sandboxed Studio UI entry."
         },
         "services": {
-          "description": "Requested versioned Tilecast service grants (versions 3 and 4).",
+          "description": "Requested versioned Tilecast service grants (version 3 and later).",
           "minItems": 1,
           "maxItems": 16,
           "type": "array",
@@ -270,9 +271,166 @@
             "additionalProperties": false,
             "description": "One requested Tilecast service grant."
           }
+        },
+        "connections": {
+          "description": "Host-owned outbound connections (version 5).",
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                "description": "Stable connection identity within the package."
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "What the connection reaches, for operators."
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "hosts": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$",
+                  "description": "Approved outbound HTTPS origin."
+                },
+                "description": "HTTPS hosts on the default port that the connection reaches."
+              },
+              "methods": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": { "type": "string", "enum": ["GET", "HEAD"] },
+                "description": "HTTP methods the connection sends."
+              },
+              "maxResponseBytes": {
+                "description": "Response body bound. The default is 1 MiB.",
+                "type": "integer",
+                "minimum": 1024,
+                "maximum": 1048576
+              },
+              "timeoutSeconds": {
+                "description": "Time bound of one request. The default is 10 seconds.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            },
+            "required": ["id", "title", "hosts", "methods"],
+            "additionalProperties": false,
+            "description": "One host-owned outbound connection. The host sends each request and adds secret headers; the guest never reads a secret."
+          }
         }
       },
       "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "minItems": 1,
+          "maxItems": 64,
+          "type": "array",
+          "items": { "$ref": "#/$defs/__schema0" },
+          "description": "Organization settings fields in the package profile of the configuration schema."
+        }
+      },
+      "required": ["organization"],
+      "additionalProperties": false,
+      "description": "Host-owned organization settings (version 5)."
+    },
+    "feeds": {
+      "description": "Datasets the package publishes with feeds.publish@1 (version 6).",
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "description": "Stable feed identity within the package."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "The feed version. A change to the fields is a new version."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The Data Source name that operators see."
+          },
+          "description": { "type": "string", "minLength": 1, "maxLength": 280 },
+          "expectedRefreshSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 604800,
+            "description": "How often the package publishes. Content Health reports a dataset with no publication for twice this time."
+          },
+          "fields": {
+            "minItems": 1,
+            "maxItems": 16,
+            "type": "array",
+            "items": { "$ref": "#/$defs/__schema2" },
+            "description": "The typed scalar fields of one record."
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "expectedRefreshSeconds",
+          "fields"
+        ],
+        "additionalProperties": false,
+        "description": "One dataset the package publishes. It is one Data Source of the organization with the provider <package id>.<feed id>."
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "properties": {
+        "managedPresentation": {
+          "type": "object",
+          "properties": {
+            "dataSource": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "The Data Source provider of the legacy managed Data Source, an identity of this package."
+            },
+            "feed": {
+              "type": "string",
+              "description": "The declared feed that takes the data."
+            },
+            "fromVersions": {
+              "description": "The installed package versions the migration applies to. Omit for every earlier version.",
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(?:>=|<=|>|<|=)?\\d{1,5}(?:\\.\\d{1,5}){0,2}(?: (?:>=|<=|>|<|=)?\\d{1,5}(?:\\.\\d{1,5}){0,2})*$"
+            }
+          },
+          "required": ["dataSource", "feed"],
+          "additionalProperties": false,
+          "description": "Hand the data of the legacy managed presentation to a feed. The legacy Widget and Playlist keep their IDs and stay read-only."
+        }
+      },
+      "required": ["managedPresentation"],
+      "additionalProperties": false,
+      "description": "Content this version takes over from an earlier version (version 6)."
     }
   },
   "required": [
@@ -289,5 +447,229 @@
     "contributions"
   ],
   "additionalProperties": false,
-  "description": "Tilecast package manifest (tilecast.package.json)."
+  "description": "Tilecast package manifest (tilecast.package.json).",
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "labelKey": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionKey": { "type": "string" },
+        "control": {
+          "type": "string",
+          "enum": [
+            "text",
+            "multiline_text",
+            "number",
+            "integer",
+            "boolean",
+            "select",
+            "color",
+            "date",
+            "datetime",
+            "local_datetime",
+            "time",
+            "timezone",
+            "currency_code",
+            "url",
+            "string_list",
+            "weekdays",
+            "secret",
+            "connection"
+          ]
+        },
+        "required": { "type": "boolean" },
+        "default": { "$ref": "#/$defs/__schema1" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" },
+              "labelKey": { "type": "string" }
+            },
+            "required": ["value", "label"],
+            "additionalProperties": false
+          }
+        },
+        "acceptedDataSourceKinds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "requiredFields": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "type": "string" }
+        },
+        "dataSourceFieldTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "dataSourceKey": { "type": "string" },
+        "mediaTypes": { "type": "array", "items": { "type": "string" } },
+        "maximumItems": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "itemFields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/__schema0" }
+        },
+        "ui": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "$ref": "#/$defs/__schema1" }
+        },
+        "personal": {
+          "type": "object",
+          "properties": {
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          },
+          "required": ["retentionDays"],
+          "additionalProperties": false
+        },
+        "connections": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["key", "label", "control"],
+      "additionalProperties": false
+    },
+    "__schema1": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        { "type": "array", "items": { "$ref": "#/$defs/__schema1" } },
+        {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "$ref": "#/$defs/__schema1" }
+        }
+      ]
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "labelKey": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionKey": { "type": "string" },
+        "control": {
+          "type": "string",
+          "enum": [
+            "text",
+            "multiline_text",
+            "number",
+            "integer",
+            "boolean",
+            "select",
+            "color",
+            "date",
+            "datetime",
+            "local_datetime",
+            "time",
+            "timezone",
+            "currency_code",
+            "url",
+            "string_list",
+            "weekdays",
+            "secret",
+            "connection"
+          ]
+        },
+        "required": { "type": "boolean" },
+        "default": { "$ref": "#/$defs/__schema1" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" },
+              "labelKey": { "type": "string" }
+            },
+            "required": ["value", "label"],
+            "additionalProperties": false
+          }
+        },
+        "acceptedDataSourceKinds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "requiredFields": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "type": "string" }
+        },
+        "dataSourceFieldTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "dataSourceKey": { "type": "string" },
+        "mediaTypes": { "type": "array", "items": { "type": "string" } },
+        "maximumItems": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "itemFields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/__schema2" }
+        },
+        "ui": {
+          "type": "object",
+          "propertyNames": { "type": "string" },
+          "additionalProperties": { "$ref": "#/$defs/__schema1" }
+        },
+        "personal": {
+          "type": "object",
+          "properties": {
+            "retentionDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          },
+          "required": ["retentionDays"],
+          "additionalProperties": false
+        },
+        "connections": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["key", "label", "control"],
+      "additionalProperties": false
+    }
+  }
 }

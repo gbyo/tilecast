@@ -149,6 +149,10 @@
             "deepLinks": {
               "description": "Studio handles navigation/open-path that a host sends for a deep link, and refuses the reserved authentication paths.",
               "type": "boolean"
+            },
+            "presentationWorkflows": {
+              "description": "Studio reads the outcome and result of presentation/ended in the main page, and its presentation routes read input and send presentation/complete. A host sends input and result only to a Studio that reported this.",
+              "type": "boolean"
             }
           }
         }
@@ -231,6 +235,10 @@
             },
             "deepLinks": {
               "description": "The host can deliver a validated Studio path with navigation/open-path when the app opens from a deep link. Main page only. Sent only to a Studio that reported deepLinks.",
+              "type": "boolean"
+            },
+            "presentationWorkflows": {
+              "description": "The host relays a bounded presentation input and result, sends presentation/ended with an outcome, renders primary header actions and the cancel navigation, and replies unavailable with reason busy while another presentation shows. Both contexts.",
               "type": "boolean"
             }
           }
@@ -336,7 +344,14 @@
         },
         "icon": { "$ref": "#/$defs/iconToken" },
         "disabled": { "type": "boolean" },
-        "busy": { "type": "boolean" }
+        "busy": { "type": "boolean" },
+        "role": {
+          "description": "primary is the confirming action of the step, such as Save, Add, or Done. A host shows it as a text button in the confirmation position. Absent means a secondary icon action. A host shows any other value as secondary.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
       }
     },
     "presentationMenuItem": {
@@ -358,7 +373,7 @@
         "title": { "$ref": "#/$defs/title" },
         "subtitle": { "$ref": "#/$defs/title" },
         "navigation": {
-          "description": "The leading control. close dismisses the presentation. back reports the action id back. A host shows any other value as close.",
+          "description": "The leading control. close dismisses the presentation. back reports the action id back. cancel dismisses a dismissible presentation, and otherwise reports the action id cancel so that Studio can confirm discarding changes. A host shows any other value as close.",
           "type": "string",
           "minLength": 1,
           "maxLength": 32,
@@ -385,7 +400,7 @@
       }
     },
     "presentationOpenPayload": {
-      "description": "The main Studio page asks the host to present a route. title and subtitle are already localized. dismissible defaults to true.",
+      "description": "The main Studio page asks the host to present a route. title and subtitle are already localized. dismissible defaults to true. input and result need the presentationWorkflows capability on both sides.",
       "type": "object",
       "required": ["presentationId", "path", "title"],
       "properties": {
@@ -394,7 +409,12 @@
         "title": { "$ref": "#/$defs/title" },
         "subtitle": { "$ref": "#/$defs/title" },
         "size": { "$ref": "#/$defs/presentationSize" },
-        "dismissible": { "type": "boolean" }
+        "dismissible": { "type": "boolean" },
+        "input": { "$ref": "#/$defs/presentationInput" },
+        "result": {
+          "description": "The caller awaits a result of this type. The host accepts one presentation/complete for it.",
+          "$ref": "#/$defs/resultType"
+        }
       }
     },
     "presentationUpdatePayload": {
@@ -477,7 +497,9 @@
       "required": ["presentationId", "path"],
       "properties": {
         "presentationId": { "$ref": "#/$defs/presentationId" },
-        "path": { "$ref": "#/$defs/presentationPath" }
+        "path": { "$ref": "#/$defs/presentationPath" },
+        "input": { "$ref": "#/$defs/presentationInput" },
+        "result": { "$ref": "#/$defs/resultType" }
       }
     },
     "presentationActionPayload": {
@@ -522,7 +544,8 @@
                 "system/file-export",
                 "system/scan-qr",
                 "system/map-present",
-                "system/map-dismiss"
+                "system/map-dismiss",
+                "presentation/complete"
               ]
             }
           }
@@ -767,6 +790,17 @@
               "payload": { "$ref": "#/$defs/systemMapIdPayload" }
             }
           }
+        },
+        {
+          "description": "Presentation page only. Returns the result of the active presentation and ends it. Needs presentationWorkflows on both sides.",
+          "if": {
+            "properties": { "type": { "const": "presentation/complete" } }
+          },
+          "then": {
+            "properties": {
+              "payload": { "$ref": "#/$defs/presentationCompletePayload" }
+            }
+          }
         }
       ]
     },
@@ -838,11 +872,11 @@
           }
         },
         {
-          "description": "Main page only. A presentation ended, however it was dismissed. Studio refetches what a presentation may have changed. Sent only when the main page negotiated nativePresentations.",
+          "description": "Main page only. A presentation ended, however it was dismissed. Studio refetches what a presentation may have changed, and settles a caller that awaits its result. Sent only when the main page negotiated nativePresentations.",
           "if": { "properties": { "type": { "const": "presentation/ended" } } },
           "then": {
             "properties": {
-              "payload": { "$ref": "#/$defs/presentationIdPayload" }
+              "payload": { "$ref": "#/$defs/presentationEndedPayload" }
             }
           }
         },
@@ -953,6 +987,13 @@
             "supportedVersions": {
               "type": "array",
               "items": { "type": "integer", "minimum": 1 }
+            },
+            "reason": {
+              "description": "Optional detail for unavailable. busy means another presentation shows, so the caller must not show its own dialog behind it.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z0-9-]*$"
             }
           }
         }
@@ -1086,6 +1127,48 @@
           }
         }
       ]
+    },
+    "resultType": {
+      "description": "Names the result schema a presentation returns. Studio owns the vocabulary; a host compares it and never interprets it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9.-]*$"
+    },
+    "presentationInput": {
+      "description": "Bounded input for a presentation route. The host relays it unchanged in presentation/show and never interprets it. At most 16384 bytes as JSON. It must not hold a credential or a secret.",
+      "type": "object"
+    },
+    "presentationResultValue": {
+      "description": "The value a presentation returns. The host relays it unchanged to the main page that opened the presentation and never interprets it. At most 32768 bytes as JSON. Studio validates it against the schema resultType names, on both pages.",
+      "type": "object"
+    },
+    "presentationCompletePayload": {
+      "description": "The presentation page returns a result and ends the presentation. The host accepts it once, only for the active presentation that was opened with result.",
+      "type": "object",
+      "required": ["presentationId", "value"],
+      "properties": {
+        "presentationId": { "$ref": "#/$defs/presentationId" },
+        "value": { "$ref": "#/$defs/presentationResultValue" }
+      }
+    },
+    "presentationEndedPayload": {
+      "description": "outcome is completed after presentation/complete, failed when the presentation could not show its content, and cancelled otherwise. A completed presentation that was opened with result carries resultType and value. A host that predates presentationWorkflows sends only presentationId, which Studio reads as cancelled.",
+      "type": "object",
+      "required": ["presentationId"],
+      "properties": {
+        "presentationId": { "$ref": "#/$defs/presentationId" },
+        "outcome": {
+          "description": "completed, cancelled, or failed. Studio reads any other value as cancelled.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "resultType": { "$ref": "#/$defs/resultType" },
+        "value": { "$ref": "#/$defs/presentationResultValue" }
+      },
+      "dependentRequired": { "value": ["resultType"] }
     }
   }
 }

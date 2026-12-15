@@ -13,6 +13,7 @@ const coreKeys = {
   "incident.recovered@1": "incidentRecovered",
   "schedule.changed@1": "scheduleChanged",
   "feed.stale@1": "feedStale",
+  "instance.changed@1": "instanceChanged",
 } as const satisfies Record<CoreEvent, string>;
 
 export function isCoreEvent(event: string): event is CoreEvent {
@@ -25,6 +26,7 @@ export const knownInactiveReasons = [
   "publisher_not_installed",
   "event_not_declared",
   "no_own_feeds",
+  "no_own_instances",
 ] as const;
 
 /**

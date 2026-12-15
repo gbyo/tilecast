@@ -1,7 +1,6 @@
 # Mosaic capacity model
 
-This document gives the Cloudflare cost of the Mosaic collector. The
-measured values come from the synthetic workload in
+The Cloudflare cost estimates use the synthetic workload in
 `apps/mosaic/test/workload.test.ts`. The test runs 5,000 deterministic
 installations through the real request handler and the real daily job, in
 Miniflare with local D1. The test reads D1's own `rows_read` and

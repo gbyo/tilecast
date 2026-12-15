@@ -4,9 +4,10 @@
   "id": "news",
   "version": 1,
   "name": "News",
-  "description": "Present normalized feed and news records in a TV-ready typography-first layout. News ships without article images until managed remote feed images are safe and cached by Tilecast.",
+  "description": "Show headlines from a news feed, with summaries and sources.",
   "category": "Information",
   "icon": "newspaper",
+  "keywords": ["rss", "feed", "headlines", "stories"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [
@@ -17,7 +18,7 @@
         "control": "data_source",
         "acceptedDataSourceKinds": ["records"],
         "default": "",
-        "ui": { "section": "data", "order": 1 }
+        "ui": { "needs": ["headline"], "section": "data", "order": 1 }
       },
       {
         "key": "heading",

@@ -1,0 +1,183 @@
+{
+  "name": "Gallery",
+  "description": "Museum visitors by weekday.",
+  "frame": {
+    "width": 480,
+    "height": 270
+  },
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "dataset": "",
+    "series": [
+      {
+        "field": "members",
+        "label": "Members",
+        "color": "#2F5BEA"
+      },
+      {
+        "field": "day",
+        "label": "Day tickets",
+        "color": "#F2994A"
+      }
+    ],
+    "categoryField": "weekday",
+    "timeField": "",
+    "style": "bar",
+    "showLegend": true,
+    "showAxes": true,
+    "minimum": 0,
+    "emptyText": "",
+    "backgroundColor": "#F6F7FF",
+    "foregroundColor": "#1A2238"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "weekday",
+              "label": "Weekday",
+              "type": "text"
+            },
+            {
+              "key": "members",
+              "label": "Members",
+              "type": "integer"
+            },
+            {
+              "key": "day",
+              "label": "Day tickets",
+              "type": "integer"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "weekday": {
+                  "kind": "text",
+                  "text": "Mon"
+                },
+                "members": {
+                  "kind": "number",
+                  "integer": 120
+                },
+                "day": {
+                  "kind": "number",
+                  "integer": 210
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "weekday": {
+                  "kind": "text",
+                  "text": "Tue"
+                },
+                "members": {
+                  "kind": "number",
+                  "integer": 160
+                },
+                "day": {
+                  "kind": "number",
+                  "integer": 240
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "weekday": {
+                  "kind": "text",
+                  "text": "Wed"
+                },
+                "members": {
+                  "kind": "number",
+                  "integer": 190
+                },
+                "day": {
+                  "kind": "number",
+                  "integer": 320
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "weekday": {
+                  "kind": "text",
+                  "text": "Thu"
+                },
+                "members": {
+                  "kind": "number",
+                  "integer": 240
+                },
+                "day": {
+                  "kind": "number",
+                  "integer": 360
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "weekday": {
+                  "kind": "text",
+                  "text": "Fri"
+                },
+                "members": {
+                  "kind": "number",
+                  "integer": 280
+                },
+                "day": {
+                  "kind": "number",
+                  "integer": 470
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "weekday": {
+                  "kind": "text",
+                  "text": "Sat"
+                },
+                "members": {
+                  "kind": "number",
+                  "integer": 390
+                },
+                "day": {
+                  "kind": "number",
+                  "integer": 640
+                }
+              }
+            },
+            {
+              "id": "r7",
+              "values": {
+                "weekday": {
+                  "kind": "text",
+                  "text": "Sun"
+                },
+                "members": {
+                  "kind": "number",
+                  "integer": 350
+                },
+                "day": {
+                  "kind": "number",
+                  "integer": 580
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

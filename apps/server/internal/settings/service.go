@@ -114,6 +114,13 @@ func (s *Service) Organization(ctx context.Context) (Document, error) {
 	return s.organization(ctx, true)
 }
 
+// OrganizationInTx reads the effective policy on the caller's connection.
+func (s *Service) OrganizationInTx(ctx context.Context, tx pgx.Tx) (Document, error) {
+	bound := *s
+	bound.db = tx
+	return bound.Organization(ctx)
+}
+
 // OrganizationOverrides returns the stored, writable settings, not the
 // default-merged read view. Exports must not turn inherited defaults into
 // explicit writes (in particular, defaults above deployment hard limits).

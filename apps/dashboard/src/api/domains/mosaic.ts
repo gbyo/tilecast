@@ -43,11 +43,7 @@ export function previewMosaic(
 }
 
 export function saveMosaicPreferences(
-  input: {
-    revision: number;
-    decision: MosaicDecision;
-    categories: MosaicCategories;
-  },
+  input: components["schemas"]["MosaicPreferencesRequest"],
   csrfToken: string,
 ): Promise<MosaicStatus> {
   return apiPut("/api/v1/system/mosaic/preferences", {

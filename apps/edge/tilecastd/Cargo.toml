@@ -44,6 +44,7 @@ uuid = { workspace = true, features = ["v4"] }
 zbus.workspace = true
 
 [dev-dependencies]
+hpke.workspace = true
 edge-release = { workspace = true, features = ["test-util"] }
 edge-protocol = { workspace = true, features = ["test-util"] }
 rusqlite.workspace = true

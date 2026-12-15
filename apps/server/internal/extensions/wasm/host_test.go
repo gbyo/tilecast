@@ -5,7 +5,9 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"net"
+	"net/http"
+	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +15,8 @@ import (
 
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
+	"github.com/tilecast/tilecast/apps/server/internal/outbound"
+	"github.com/tilecast/tilecast/apps/server/internal/outbound/outboundtest"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
@@ -350,39 +354,70 @@ func TestInvokeRejects(t *testing.T) {
 	}
 }
 
-func TestIsPublicIP(t *testing.T) {
-	public := []string{"8.8.8.8", "1.1.1.1", "93.184.216.34"}
-	for _, raw := range public {
-		if !isPublicIP(net.ParseIP(raw)) {
-			t.Fatalf("%s is not public", raw)
-		}
-	}
-	private := []string{"127.0.0.1", "10.0.0.1", "172.16.0.1", "192.168.1.1", "169.254.1.1", "::1", "0.0.0.0", "224.0.0.1", "100.64.0.1"}
-	for _, raw := range private {
-		if isPublicIP(net.ParseIP(raw)) {
-			t.Fatalf("%s is public", raw)
-		}
-	}
-}
-
-func TestRestrictedFetch(t *testing.T) {
-	ctx := context.Background()
+func TestPackageFetchRefusesBeforeResolving(t *testing.T) {
+	network := outboundtest.NewNetwork(t, "api.example.com")
+	fetch := packageFetch(outbound.New(outbound.Options{Resolver: network.Resolver, Dialer: network.Dialer, RootCAs: network.Roots}))
 	for _, rawURL := range []string{
 		"http://api.example.com/x",
 		"https://evil.example.com/x",
 		"https://api.example.com:8443/x",
+		"https://user@api.example.com/x",
 		"https://127.0.0.1/x",
 		"::not-a-url::",
 	} {
-		if _, err := restrictedFetch(ctx, rawURL, []string{"api.example.com"}); !errors.Is(err, errNotAllowlisted) {
+		if _, err := fetch(context.Background(), rawURL, []string{"api.example.com"}); !errors.Is(err, errNotAllowlisted) {
 			t.Fatalf("%s: error = %v, want not-allowlisted", rawURL, err)
 		}
 	}
-	// The guard engages on the real dial path: a loopback literal never
-	// exchanges a byte even when nominally approved.
-	_, err := restrictedFetch(ctx, "https://127.0.0.1/x", []string{"127.0.0.1"})
-	if err == nil || errors.Is(err, errNotAllowlisted) {
-		t.Fatalf("loopback fetch: error = %v, want the address guard", err)
+	if count := network.Resolver.Count("api.example.com") + network.Resolver.Count("evil.example.com"); count != 0 {
+		t.Fatalf("a refused URL resolved a name %d times", count)
+	}
+}
+
+// The package import shares the outbound engine of http.fetch@1: its
+// address policy, its pinned dial, and its redirect rule.
+func TestPackageFetchUsesTheOutboundEngine(t *testing.T) {
+	network := outboundtest.NewNetwork(t, "api.example.com", "nas.example.com", "mixed.example.com", "loop.example.com")
+	public, private := netip.MustParseAddr("93.184.216.34"), netip.MustParseAddr("10.0.0.7")
+	network.Resolver.Answer("api.example.com", public)
+	network.Resolver.Answer("nas.example.com", private)
+	network.Resolver.Answer("mixed.example.com", public, private)
+	network.Resolver.Answer("loop.example.com", netip.MustParseAddr("127.0.0.1"))
+	network.HTTPS(public, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/ok":
+			_, _ = w.Write([]byte("hello"))
+		case "/redirect":
+			http.Redirect(w, r, "/ok", http.StatusFound)
+		case "/missing":
+			http.NotFound(w, r)
+		case "/big":
+			_, _ = w.Write(make([]byte, maxFetchBody+1))
+		}
+	}))
+	network.HTTPS(private, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Error("the private address was dialed")
+	}))
+	fetch := packageFetch(outbound.New(outbound.Options{Resolver: network.Resolver, Dialer: network.Dialer, RootCAs: network.Roots}))
+	allow := []string{"api.example.com", "nas.example.com", "mixed.example.com", "loop.example.com"}
+	ctx := context.Background()
+	body, err := fetch(ctx, "https://API.example.com:443/ok", allow)
+	if err != nil || string(body) != "hello" {
+		t.Fatalf("approved fetch = %q %v", body, err)
+	}
+	for path, code := range map[string]string{
+		"https://nas.example.com/ok":       outbound.CodePrivateNetworkRefused,
+		"https://mixed.example.com/ok":     outbound.CodePrivateNetworkRefused,
+		"https://loop.example.com/ok":      outbound.CodeDNSAddressRefused,
+		"https://api.example.com/redirect": outbound.CodeRedirectRefused,
+		"https://api.example.com/big":      outbound.CodeResponseTooLarge,
+	} {
+		if _, err := fetch(ctx, path, allow); outbound.FailureCode(err) != code {
+			t.Fatalf("%s: error = %v, want %s", path, err, code)
+		}
+	}
+	if _, err := fetch(ctx, "https://api.example.com/missing", allow); err == nil || !strings.Contains(err.Error(), "status 404") {
+		t.Fatalf("404 = %v", err)
 	}
 }
 

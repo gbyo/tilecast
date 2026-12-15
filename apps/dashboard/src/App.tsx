@@ -69,12 +69,16 @@ import { SecurityPage } from "./pages/SecurityPage";
 import { LayoutsPage } from "./pages/LayoutsPage";
 import { LayoutEditorPage } from "./pages/LayoutEditorPage";
 import { LayoutPreviewPage } from "./pages/LayoutPreviewPage";
+import { PlaylistPickerPresentation } from "./components/content-picker/PlaylistPickerPresentation";
+import { ContentPickerPresentation } from "./components/content-picker/ContentPicker";
+import { DataSourcePickerPresentation } from "./content/DataSourcePicker";
 import { WidgetsPage } from "./pages/WidgetsPage";
 import { WidgetEditorPage } from "./pages/WidgetEditorPage";
 import { DataSourceEditorPage, DataSourcesPage } from "./pages/DataSourcesPage";
 import { ActivityPage } from "./pages/ActivityPage";
 import { PluginsPage } from "./pages/PluginsPage";
 import { PluginStoreDetailPage } from "./pages/PluginStoreDetailPage";
+import { PackageHostedPage } from "./plugins/packageHost";
 import { PluginStorePage } from "./pages/PluginStorePage";
 import { PluginsLayout } from "./plugins/PluginsLayout";
 import {
@@ -134,6 +138,9 @@ const presentationRoutes: RouteObject[] = [
   { path: "playlist-preview/:id", element: <PlaylistPreviewPage /> },
   { path: "asset/:id", element: <MediaAssetPresentation /> },
   { path: "playlist-create", element: <PlaylistCreatePresentation /> },
+  { path: "playlist-picker", element: <PlaylistPickerPresentation /> },
+  { path: "content-picker", element: <ContentPickerPresentation /> },
+  { path: "data-source-picker", element: <DataSourcePickerPresentation /> },
   { path: "playlist-history/:id", element: <PlaylistHistoryPresentation /> },
   { path: "playlist-item/:id/:itemId", element: <PlaylistItemPresentation /> },
   {
@@ -186,7 +193,7 @@ const presentationRoutes: RouteObject[] = [
   },
 ];
 
-export const studioRoutes: RouteObject[] = [
+const applicationRoutes: RouteObject[] = [
   {
     path: PRESENTATION_ROOT,
     element: <NativePresentationHost routes={presentationRoutes} />,
@@ -269,6 +276,14 @@ export const studioRoutes: RouteObject[] = [
                 element: <ScreensPairRoute guided />,
                 handle: {
                   breadcrumb: "Add screen",
+                  capabilities: ["screen.pair"],
+                },
+              },
+              {
+                path: "setup",
+                element: <ScreensPairRoute phoneSetup />,
+                handle: {
+                  breadcrumb: "Pair screen",
                   capabilities: ["screen.pair"],
                 },
               },
@@ -682,6 +697,39 @@ export const studioRoutes: RouteObject[] = [
               },
             ],
           },
+          // An installed package's host-owned settings and connections
+          // (manifest version 5), outside the tabbed layout like a plugin's
+          // own pages.
+          {
+            path: "store/:id/settings",
+            element: <PackageHostedPage page="settings" />,
+            handle: { breadcrumb: "Settings" },
+          },
+          {
+            path: "store/:id/connections",
+            element: <PackageHostedPage page="connections" />,
+            handle: { breadcrumb: "Connections" },
+          },
+          {
+            path: "store/:id/connections/new",
+            element: <PackageHostedPage page="connection" />,
+            handle: { breadcrumb: "New connection" },
+          },
+          {
+            path: "store/:id/connections/:connectionId",
+            element: <PackageHostedPage page="connection" />,
+            handle: { breadcrumb: "Connection" },
+          },
+          {
+            path: "store/:id/feeds",
+            element: <PackageHostedPage page="feeds" />,
+            handle: { breadcrumb: "Feeds" },
+          },
+          {
+            path: "store/:id/feeds/:datasetId",
+            element: <PackageHostedPage page="feed" />,
+            handle: { breadcrumb: "Records" },
+          },
           // Dependency Graph is a system tool, not a plugin. The old address
           // keeps working for bookmarks for at least one release.
           {
@@ -837,6 +885,49 @@ export const studioRoutes: RouteObject[] = [
   ...pluginStandaloneRouteObjects({ topLevel: true }),
   { path: "*", element: <Navigate to="/" replace /> },
 ];
+
+// Only these Studio workflows can open on the public site, including via pasted hashes.
+export const studioRoutes: RouteObject[] = __PUBLIC_DEMO__
+  ? [
+      ...applicationRoutes.filter((route) =>
+        route.path?.endsWith("/:id/preview"),
+      ),
+      {
+        path: "/",
+        element: <DashboardShell />,
+        children: [
+          { index: true, element: <Navigate to="/playlists" replace /> },
+          ...applicationRoutes
+            .find((route) => route.path === "/")!
+            .children!.filter((route) =>
+              [
+                "screens",
+                "groups",
+                "assets",
+                "playlists",
+                "layouts",
+                "schedules",
+                "widgets",
+                "data-sources",
+              ].includes(route.path ?? ""),
+            )
+            .map((route): RouteObject =>
+              route.path === "screens"
+                ? {
+                    path: "screens",
+                    handle: route.handle,
+                    children: [
+                      { index: true, element: <ScreensPage /> },
+                      { path: ":id", element: <ScreenDetailWithPreviewPage /> },
+                    ],
+                  }
+                : route,
+            ),
+        ],
+      },
+      { path: "*", element: <Navigate to="/playlists" replace /> },
+    ]
+  : applicationRoutes;
 
 // A plugin must never shadow a core Studio route. The check runs on the
 // composed tree, so it covers standalone and management routes wherever

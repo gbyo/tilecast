@@ -1217,7 +1217,7 @@
     "verify": "Verifieer",
     "download": "Downloaden",
     "restore": "Herstellen",
-    "deleteArchive": "{{fileName}} verwijderen",
+    "actionsFor": "Acties voor {{fileName}}",
     "recent": "Recente back-upactiviteit",
     "jobInProgress": "{{kind}} wordt uitgevoerd",
     "restoreTitle": "{{fileName}} herstellen?",
@@ -1323,6 +1323,15 @@
     }
   },
   "updates": {
+    "sourceMode": {
+      "default": "Standaard (aanbevolen)",
+      "defaultDescription": "Haal openbare releases op zonder GitHub-account.",
+      "authenticated": "Geverifieerd",
+      "authenticatedDescription": "Verbind via Tilecast Updates voor hogere API-limieten.",
+      "advanced": "Geavanceerd",
+      "advancedDescription": "Gebruik een eigen OAuth-app of een door de server beheerd token.",
+      "existingClient": "Laat dit leeg om de eerder geconfigureerde client te gebruiken."
+    },
     "overview": {
       "selectedTitle": "Geselecteerde updates controleren",
       "reviewScreen": "Schermupdate controleren",
@@ -1817,6 +1826,7 @@
     "overrides_other": "{{count}} overschrijft",
     "resetAll": "Reset alle overschrijvingen",
     "resetTitle": "Elke overschrijving van de spelerinstellingen resetten?",
+    "resetErrorTitle": "De overschrijvingen zijn niet opnieuw ingesteld.",
     "resetDescription": "Hiermee wordt elke overschrijving van de spelersinstelling voor dit doel gewist. Dit kan niet ongedaan worden gemaakt.",
     "keepOverrides": "Overschrijvingen behouden",
     "resetting": "Resetten…",
@@ -2169,13 +2179,15 @@
     "categories": {
       "legend": "Te delen informatie",
       "requiresInstallation": "Vereist installatiestatistieken.",
+      "reliabilityDisabledTitle": "Crashrapportage is uitgeschakeld",
+      "reliabilityDisabledBody": "Zonder crashrapporten kunnen problemen in Tilecast moeilijker op te lossen zijn. Lokale diagnose blijft werken.",
       "installation": {
         "title": "Installatiestatistieken",
         "description": "Softwareversies, aantallen schermen en platforms."
       },
       "reliability": {
         "title": "Betrouwbaarheid en prestaties",
-        "description": "Afspeelstabiliteit, hardwarecompatibiliteit en resultaten van updates."
+        "description": "Afspeelstabiliteit, hardwarecompatibiliteit, resultaten van updates en gecategoriseerde crash- en foutstatistieken."
       },
       "features": {
         "title": "Gebruik van functies",
@@ -2187,7 +2199,7 @@
       "nothing": "Er zijn geen categorieën geselecteerd, dus er wordt niets verstuurd.",
       "error": "Het voorbeeld kon niet worden gemaakt. {{error}}",
       "loading": "Voorbeeld maken…",
-      "summary": "{{size}}, verstuurd naar {{destination}}. Dit is het exacte rapport, gemaakt door dezelfde code die het verstuurt.",
+      "summary": "{{size}}, verzonden naar {{destination}}.",
       "label": "Voorbeeld van het Mosaic-rapport"
     },
     "dialog": {
@@ -2222,6 +2234,7 @@
     },
     "review": {
       "title": "Mosaic is gewijzigd",
+      "releaseAttribution": "Betrouwbaarheidsrapporten kunnen aantallen afspeelfouten en herstelacties per Player-versie bevatten. Ruwe fouten en afzonderlijke gebeurtenissen worden niet gedeeld.",
       "body": "Nieuwere rapporten kunnen informatie bevatten die u nog niet hebt bekeken. Die wordt pas verstuurd nadat u ze hebt bekeken.",
       "action": "Wijzigingen bekijken"
     },

@@ -7,11 +7,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/catalog"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/installer"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/packages"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/pipeline"
-	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 	externalplugin "github.com/tilecast/tilecast/packages/package-sdk/go/plugin"
 )
@@ -47,23 +47,28 @@ type customSourceResponse struct {
 }
 
 type installedPackageResponse struct {
-	PackageID         string                 `json:"packageId"`
-	Version           string                 `json:"version"`
-	Manifest          packageManifestSummary `json:"manifest"`
-	Digest            string                 `json:"digest"`
-	SourceKind        string                 `json:"sourceKind"`
-	SourceReference   string                 `json:"sourceReference"`
-	RegistryReference string                 `json:"registryReference"`
-	SignerIdentity    string                 `json:"signerIdentity,omitempty"`
-	Trust             string                 `json:"trust"`
-	InstalledAt       time.Time              `json:"installedAt"`
-	InstalledBy       *uuid.UUID             `json:"installedBy"`
-	ActivatedAt       time.Time              `json:"activatedAt"`
-	HasRollback       bool                   `json:"hasRollback"`
-	Contributions     []packageContribution  `json:"contributions"`
-	Runtime           *reviewRuntime         `json:"runtime,omitempty"`
-	Capabilities      *reviewCapabilities    `json:"capabilities,omitempty"`
-	Source            *customSourceResponse  `json:"source,omitempty"`
+	PackageID         string                     `json:"packageId"`
+	Version           string                     `json:"version"`
+	Manifest          packageManifestSummary     `json:"manifest"`
+	Digest            string                     `json:"digest"`
+	SourceKind        string                     `json:"sourceKind"`
+	SourceReference   string                     `json:"sourceReference"`
+	RegistryReference string                     `json:"registryReference"`
+	SignerIdentity    string                     `json:"signerIdentity,omitempty"`
+	Trust             string                     `json:"trust"`
+	InstalledAt       time.Time                  `json:"installedAt"`
+	InstalledBy       *uuid.UUID                 `json:"installedBy"`
+	ActivatedAt       time.Time                  `json:"activatedAt"`
+	HasRollback       bool                       `json:"hasRollback"`
+	Contributions     []packageContribution      `json:"contributions"`
+	Runtime           *reviewRuntime             `json:"runtime,omitempty"`
+	Capabilities      *pipeline.CapabilityReview `json:"capabilities,omitempty"`
+	// Settings are the organization settings fields of a version 5
+	// package, for review and for the generated settings form.
+	Settings *packagemanifest.Settings `json:"settings,omitempty"`
+	// Feeds are the Data Sources a version 6 package publishes.
+	Feeds  []reviewFeed          `json:"feeds,omitempty"`
+	Source *customSourceResponse `json:"source,omitempty"`
 }
 
 func summarizeManifest(manifest packagemanifest.Manifest) packageManifestSummary {
@@ -86,7 +91,7 @@ func (s *server) renderInstalledPackage(r *http.Request, item installer.Installe
 	if err != nil {
 		return installedPackageResponse{}, err
 	}
-	capabilities, err := summarizeCapabilities(manifest)
+	capabilities, err := pipeline.ReviewCapabilities(manifest)
 	if err != nil {
 		return installedPackageResponse{}, err
 	}
@@ -106,6 +111,8 @@ func (s *server) renderInstalledPackage(r *http.Request, item installer.Installe
 		HasRollback:       item.HasPrevious,
 		Contributions:     []packageContribution{},
 		Capabilities:      capabilities,
+		Settings:          manifest.Settings,
+		Feeds:             summarizeFeeds(manifest),
 	}
 	if manifest.Runtime != nil {
 		rendered.Runtime = &reviewRuntime{Module: manifest.Runtime.Module}
@@ -178,135 +185,58 @@ type reviewRuntime struct {
 	Module string `json:"module"`
 }
 
-// reviewServiceOperation is one registry operation Studio may name inside a
-// service grant. It is display metadata only; invocation checks the
-// registry token itself.
-type reviewServiceOperation struct {
-	Name        string `json:"name"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Mutating    bool   `json:"mutating"`
-}
-
-// reviewServiceGrant is one requested Tilecast service with resolved
-// registry metadata. Studio renders this detail instead of decoding the
-// raw capability token.
-type reviewServiceGrant struct {
-	ID          string                   `json:"id"`
-	Version     int                      `json:"version"`
-	Name        string                   `json:"name"`
-	Description string                   `json:"description"`
-	Category    string                   `json:"category"`
-	Operations  []reviewServiceOperation `json:"operations"`
-}
-
-// reviewCapabilities mirrors the manifest's bounded capability requests
-// for installation review: every grant the package asks for, shown
-// before anything is installed. The update check reuses the review, so
-// capability changes surface on updates the same way.
-type reviewCapabilities struct {
-	Network *struct {
-		Hosts []string `json:"hosts"`
-	} `json:"network,omitempty"`
-	Background *struct {
-		Jobs []struct {
-			ID              string `json:"id"`
-			IntervalMinutes int    `json:"intervalMinutes"`
-		} `json:"jobs"`
-	} `json:"background,omitempty"`
-	Realtime *packagemanifest.RealtimeCapability `json:"realtime,omitempty"`
-	Storage  bool                                `json:"storage,omitempty"`
-	StudioUI *struct {
-		Entry string `json:"entry"`
-	} `json:"studioUI,omitempty"`
-	Services []reviewServiceGrant `json:"services,omitempty"`
-}
-
-func summarizeCapabilities(manifest packagemanifest.Manifest) (*reviewCapabilities, error) {
-	caps := manifest.Capabilities
-	if caps == nil {
-		return nil, nil
-	}
-	review := &reviewCapabilities{}
-	if caps.Network != nil {
-		review.Network = &struct {
-			Hosts []string `json:"hosts"`
-		}{Hosts: append([]string{}, caps.Network.Hosts...)}
-	}
-	if caps.Background != nil {
-		background := &struct {
-			Jobs []struct {
-				ID              string `json:"id"`
-				IntervalMinutes int    `json:"intervalMinutes"`
-			} `json:"jobs"`
-		}{}
-		for _, job := range caps.Background.Jobs {
-			background.Jobs = append(background.Jobs, struct {
-				ID              string `json:"id"`
-				IntervalMinutes int    `json:"intervalMinutes"`
-			}{ID: job.ID, IntervalMinutes: job.IntervalMinutes})
-		}
-		review.Background = background
-	}
-	if caps.Storage != nil && *caps.Storage {
-		review.Storage = true
-	}
-	if caps.Realtime != nil {
-		review.Realtime = &packagemanifest.RealtimeCapability{Jobs: append([]packagemanifest.RealtimeJob{}, caps.Realtime.Jobs...)}
-	}
-	if caps.StudioUI != nil {
-		review.StudioUI = &struct {
-			Entry string `json:"entry"`
-		}{Entry: caps.StudioUI.Entry}
-	}
-	if len(caps.Services) > 0 {
-		details, err := services.Details(caps.Services)
-		if err != nil {
-			return nil, err
-		}
-		for _, detail := range details {
-			grant := reviewServiceGrant{
-				ID:          detail.ID,
-				Version:     detail.Version,
-				Name:        detail.Name,
-				Description: detail.Description,
-				Category:    detail.Category,
-				Operations:  make([]reviewServiceOperation, 0, len(detail.Operations)),
-			}
-			for _, operation := range detail.Operations {
-				grant.Operations = append(grant.Operations, reviewServiceOperation{
-					Name:        operation.Name,
-					Title:       operation.Title,
-					Description: operation.Description,
-					Mutating:    operation.Mutating,
-				})
-			}
-			review.Services = append(review.Services, grant)
-		}
-	}
-	return review, nil
-}
-
 type resolveReview struct {
-	PackageID        string                 `json:"packageId"`
-	Version          string                 `json:"version"`
-	Manifest         packageManifestSummary `json:"manifest"`
-	Compatible       bool                   `json:"compatible"`
-	Contributions    []reviewContribution   `json:"contributions"`
-	Runtime          *reviewRuntime         `json:"runtime,omitempty"`
-	Capabilities     *reviewCapabilities    `json:"capabilities,omitempty"`
-	Digest           string                 `json:"digest"`
-	Registry         string                 `json:"registry"`
-	ReleaseTag       string                 `json:"releaseTag"`
-	ReleaseName      string                 `json:"releaseName,omitempty"`
-	PublishedAt      *time.Time             `json:"publishedAt,omitempty"`
-	Owner            string                 `json:"owner"`
-	Repo             string                 `json:"repo"`
-	RepositoryURL    string                 `json:"repositoryUrl"`
-	Signer           string                 `json:"signer,omitempty"`
-	Trust            string                 `json:"trust"`
-	Installed        bool                   `json:"installed"`
-	InstalledVersion string                 `json:"installedVersion,omitempty"`
+	PackageID        string                     `json:"packageId"`
+	Version          string                     `json:"version"`
+	Manifest         packageManifestSummary     `json:"manifest"`
+	Compatible       bool                       `json:"compatible"`
+	Contributions    []reviewContribution       `json:"contributions"`
+	Runtime          *reviewRuntime             `json:"runtime,omitempty"`
+	Capabilities     *pipeline.CapabilityReview `json:"capabilities,omitempty"`
+	Settings         *packagemanifest.Settings  `json:"settings,omitempty"`
+	Feeds            []reviewFeed               `json:"feeds,omitempty"`
+	Digest           string                     `json:"digest"`
+	Registry         string                     `json:"registry"`
+	ReleaseTag       string                     `json:"releaseTag"`
+	ReleaseName      string                     `json:"releaseName,omitempty"`
+	PublishedAt      *time.Time                 `json:"publishedAt,omitempty"`
+	Owner            string                     `json:"owner"`
+	Repo             string                     `json:"repo"`
+	RepositoryURL    string                     `json:"repositoryUrl"`
+	Signer           string                     `json:"signer,omitempty"`
+	Trust            string                     `json:"trust"`
+	Installed        bool                       `json:"installed"`
+	InstalledVersion string                     `json:"installedVersion,omitempty"`
+}
+
+// reviewFeed is one Data Source that a version 6 package publishes.
+type reviewFeed struct {
+	ID                     string            `json:"id"`
+	Title                  string            `json:"title"`
+	Description            string            `json:"description,omitempty"`
+	Provider               string            `json:"provider"`
+	ExpectedRefreshSeconds int               `json:"expectedRefreshSeconds"`
+	Fields                 []reviewFeedField `json:"fields"`
+}
+
+type reviewFeedField struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	Type  string `json:"type"`
+}
+
+func summarizeFeeds(manifest packagemanifest.Manifest) []reviewFeed {
+	var out []reviewFeed
+	for _, feed := range manifest.Feeds {
+		definition := contentdefs.PackageFeedDefinition(manifest, feed, contentdefs.ExtensionSource{})
+		review := reviewFeed{ID: feed.ID, Title: feed.Title, Description: feed.Description,
+			Provider: definition.ID, ExpectedRefreshSeconds: int(feed.ExpectedRefreshSeconds), Fields: []reviewFeedField{}}
+		for _, field := range definition.OutputSchema.Fields {
+			review.Fields = append(review.Fields, reviewFeedField{Key: field.Key, Label: field.Label, Type: field.Type})
+		}
+		out = append(out, review)
+	}
+	return out
 }
 
 // renderReview builds the install review. nested are the contribution
@@ -347,11 +277,13 @@ func renderReview(resolution pipeline.Resolution, installed installer.InstalledP
 	if resolution.Manifest.Runtime != nil {
 		review.Runtime = &reviewRuntime{Module: resolution.Manifest.Runtime.Module}
 	}
-	capabilities, err := summarizeCapabilities(resolution.Manifest)
+	capabilities, err := pipeline.ReviewCapabilities(resolution.Manifest)
 	if err != nil {
 		return resolveReview{}, err
 	}
 	review.Capabilities = capabilities
+	review.Settings = resolution.Manifest.Settings
+	review.Feeds = summarizeFeeds(resolution.Manifest)
 	if isInstalled {
 		review.InstalledVersion = installed.Version
 	}
@@ -484,6 +416,9 @@ type updateCheckResponse struct {
 	UpToDate    bool                     `json:"upToDate"`
 	LastChecked time.Time                `json:"lastChecked"`
 	Latest      *resolveReview           `json:"latest,omitempty"`
+	// Adoption is what the update moves from the legacy managed
+	// presentation to a feed. Applying it needs adoptLegacy.
+	Adoption *installer.AdoptionPlan `json:"adoption,omitempty"`
 }
 
 // checkPackageUpdate resolves the latest artifact for an installed
@@ -513,6 +448,7 @@ func (s *server) checkPackageUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response.Latest = &latest
+		response.Adoption = check.Adoption
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": response})
 }
@@ -523,6 +459,8 @@ func (s *server) checkPackageUpdate(w http.ResponseWriter, r *http.Request) {
 func (s *server) applyPackageUpdate(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Digest string `json:"digest"`
+		// AdoptLegacy confirms the adoption the update check described.
+		AdoptLegacy bool `json:"adoptLegacy"`
 	}
 	if err := decodeJSON(w, r, &input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
@@ -537,7 +475,8 @@ func (s *server) applyPackageUpdate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
-	result, err := s.packages.ApplyUpdate(r.Context(), chi.URLParam(r, "packageId"), input.Digest, principal.User.ID)
+	result, err := s.packages.ApplyConfirmedUpdate(r.Context(), chi.URLParam(r, "packageId"), input.Digest, principal.User.ID,
+		pipeline.UpdateConfirmation{AdoptLegacy: input.AdoptLegacy})
 	if err != nil {
 		s.writePackageError(w, r, err)
 		return
@@ -591,7 +530,24 @@ func (s *server) removePackage(w http.ResponseWriter, r *http.Request) {
 // API errors. Anything unmapped is a server bug and answers 500.
 func (s *server) writePackageError(w http.ResponseWriter, r *http.Request, err error) {
 	var inUse *installer.InUseError
+	var adoptionRequired *installer.AdoptionRequiredError
+	var adoptionRefused *installer.AdoptionError
 	switch {
+	case errors.As(err, &adoptionRequired):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
+			"code":    "adoption_confirmation_required",
+			"message": adoptionRequired.Error(),
+			"details": map[string]any{"packageId": adoptionRequired.PackageID, "resources": []any{}, "adoption": adoptionRequired.Plan},
+		}})
+	case errors.As(err, &adoptionRefused):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
+			"code":    "adoption_refused",
+			"message": adoptionRefused.Error(),
+			"details": map[string]any{"packageId": adoptionRefused.PackageID, "resources": []any{}, "reason": adoptionRefused.Reason},
+		}})
+	case errors.Is(err, installer.ErrLegacyAfterAdoption):
+		writeError(w, http.StatusConflict, "legacy_version_incompatible",
+			"A feed of this package took over its managed presentation. The earlier version still uses managed-presentations.manage and cannot run again. Install a version that publishes the feed.")
 	case errors.As(err, &inUse):
 		writeJSON(w, http.StatusConflict, map[string]any{"error": map[string]any{
 			"code":    "package_in_use",
