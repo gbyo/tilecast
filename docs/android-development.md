@@ -18,6 +18,10 @@ state. On Android 10 and later, window PixelCopy waits for a new committed
 frame. Older releases draw the current view tree and copy visible video surfaces
 where the platform supports it.
 
+Watch Live H.264 uses MediaCodec with an input surface. Kotlin probes the
+encoders and runs the encoder thread. Core selects the profiles and validates
+every access unit. See the Android encoder section of `live-streaming.md`.
+
 Kotlin calls `PlayerCoreHost.startDrivers` to open the host and start the
 Core drivers. Core keeps the pairing session and enrollment. The Keystore
 keeps the device credential. The file `player-core/pairing.json` keeps the
