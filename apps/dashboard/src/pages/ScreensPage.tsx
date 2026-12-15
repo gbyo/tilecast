@@ -74,7 +74,10 @@ import { PairScreenDialog } from "../pairing/PairScreenDialog";
 import { BrowserRecoveryPanel } from "../screens/browser/BrowserPlayerControls";
 import { BrowserCommandPanel } from "../screens/browser/BrowserCommandPanel";
 import { BrowserPlayerDiagnostics } from "../screens/browser/BrowserPlayerDiagnostics";
-import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
+import {
+  screenRunsBrowserPlayer,
+  screenSupportsCommand,
+} from "../screens/commandApplicability";
 import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
@@ -4511,18 +4514,22 @@ export function ScreenDetailPage() {
                                     "detail.cmdSelfTest",
                                   ],
                                 ] as const
-                              ).map(([type, labelKey]) => (
-                                <Button
-                                  variant="outline"
-                                  key={type}
-                                  disabled={command.isPending}
-                                  onClick={() =>
-                                    command.mutate({ type, payload: {} })
-                                  }
-                                >
-                                  {t(labelKey)}
-                                </Button>
-                              ))}
+                              )
+                                .filter(([type]) =>
+                                  screenSupportsCommand(screen, type),
+                                )
+                                .map(([type, labelKey]) => (
+                                  <Button
+                                    variant="outline"
+                                    key={type}
+                                    disabled={command.isPending}
+                                    onClick={() =>
+                                      command.mutate({ type, payload: {} })
+                                    }
+                                  >
+                                    {t(labelKey)}
+                                  </Button>
+                                ))}
                             </div>
                           </div>
                         </div>
@@ -4539,6 +4546,7 @@ export function ScreenDetailPage() {
                 canManageScreens(auth.status) && (
                   <div className="space-y-4">
                     <BrowserCommandPanel
+                      screen={screen}
                       pending={command.isPending}
                       onCommand={(type, payload) =>
                         command.mutate({ type, payload })

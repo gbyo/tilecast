@@ -249,7 +249,7 @@ viewer.
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tilecast Edge         | H.264 when its encoder probe finds a working encoder (up to `h264-720p30` for a hardware encoder, `h264-540p15` for software); otherwise `mjpeg-540p10`. |
 | Windows native Player | H.264 when its Media Foundation probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                 |
-| Android Player        | `mjpeg-360p8`. H.264 through MediaCodec is a separate change.                                                                                            |
+| Android Player        | H.264 when its MediaCodec probe passes (up to `h264-720p15` for hardware and `h264-540p15` for software); otherwise `mjpeg-360p8`.                       |
 | Linux Legacy          | `mjpeg-360p8`, unchanged. Linux Legacy (Electron) does not get H.264.                                                                                    |
 
 ### Edge encoder
@@ -336,6 +336,39 @@ Preview and MJPEG use the one-shot capture path.
 
 Physical qualification of the hardware and software encoder profiles
 is pending. See [Windows qualification](tilecast-windows-qualification.md).
+
+### Android encoder
+
+Core plans the probe: `h264-720p15` for a hardware encoder only, and
+`h264-540p15` and `h264-540p10` for any encoder. Android does not advertise
+`h264-720p30`, because each frame is read back from the GPU. Kotlin runs the
+probe once for each process after the Core host opens. It tries at most three
+MediaCodec H.264 encoders for each profile, hardware encoders first. Each
+encoder must support the size and rate. It then encodes real frames at the
+profile size, rate, and bitrate through an input surface. Kotlin sends the first
+keyframe and the codec parameter sets to Core. Core accepts the profile only
+when that keyframe has SPS, PPS, and IDR, and the SPS shows Constrained
+Baseline at level 3.1 or lower. Kotlin requests the Constrained Baseline profile
+where the encoder lists it (Android 8.1 and later), and Baseline on earlier
+releases. Until the probe reports, the Player offers MJPEG only.
+
+For an active H.264 lease, Core sends `live_encoder` controls (`start`,
+`keyframe`, `stop`) through the renderer request. These carry an encoder ID,
+the codec name, the size bounds, the frame rate, and the bitrate. One encoder
+thread captures the Player window through the screenshot capture path at the
+profile rate. It draws the frame into the MediaCodec input surface. A capture
+that fails or is late counts as a missed frame. The thread does not queue
+frames. A protected screen stops the thread before capture. Core uses
+`fit_encoder_dimensions` to set the output size.
+
+Every access unit goes to Core through JNI. Core refuses a unit for an
+encoder that it does not hold. Core adds the out-of-band SPS and PPS to each
+keyframe. Core then checks the unit against the codec contract before the unit
+goes into the sink. A unit that does not agree with the contract fails the
+encoder, and Core degrades the session.
+
+Emulator and physical-device qualification of the Android encoder profiles is
+pending.
 
 ## Diagnostics on a Player
 

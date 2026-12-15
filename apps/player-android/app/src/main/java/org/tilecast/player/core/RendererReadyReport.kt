@@ -17,10 +17,10 @@ import org.tilecast.player.runtime.WidgetComponentCapabilities
  * Every list comes from a generated definition. Features, schemas, and the
  * host-provided capabilities come from `apps/player-android/renderer-profile.json`;
  * the declarative table from the shared presentation capability contract; the
- * Widget components from the Widget manifests. The native crate prepares
- * manifests against the packaged profile built from the same sources, so the
- * two can differ only by what a WebView could not prove: never by a list that
- * someone updated on one side.
+ * Widget components and component schemas from the Widget contract. The
+ * native crate prepares manifests against the packaged profile built from the
+ * same sources, so the two can differ only by what a WebView could not prove:
+ * never by a list that someone updated on one side.
  */
 object RendererReadyReport {
     fun build(generation: Long, support: RuntimeSupport): String {
@@ -72,8 +72,10 @@ object RendererReadyReport {
                 put(name, version)
             }
             // The frame execution ABI is one capability for every downloaded
-            // Widget, not a discovered component: this release confines
-            // served frames, so it offers it.
-            put(RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY, RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION)
+            // Widget, not a discovered component. It has its own
+            // qualification gate: component schemas never imply it.
+            if (RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED) {
+                put(RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY, RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION)
+            }
         }
 }

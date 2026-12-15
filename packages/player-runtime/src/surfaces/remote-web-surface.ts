@@ -9,7 +9,10 @@
  *     clipping, z-order, transitions, transforms and preview capture work
  *     exactly as for other media;
  *   - `host-layer`: the host shows its own view at the viewport this surface
- *     reports. The runtime keeps a transparent placeholder in its layout.
+ *     reports. The runtime keeps a transparent placeholder in its layout;
+ *   - `frame-uri`: the runtime opens the host's single-use isolation
+ *     document in an <iframe> of its own, so the page is clipped, transformed
+ *     and faded like other media. The runtime never scripts that document.
  *
  * Policy stays here, on the runtime clock: the load timeout, interval
  * reloads, fallback, completion and evidence. The host only reports what its
@@ -17,6 +20,7 @@
  */
 import type {
   RemoteWebEventV1,
+  RemoteWebRenderTargetV1,
   RemoteWebViewportV1,
   RuntimeRemoteWebSpecV1,
 } from "../host/contract";
@@ -50,9 +54,12 @@ export class HostRemoteWebSurface implements MediaSurface {
   private readonly key: string;
   private surfaceId: string | null = null;
   private video: HTMLVideoElement | null = null;
+  private frame: HTMLIFrameElement | null = null;
   private targetUri: string | null = null;
   private sourceReady = false;
   private hostLayer = false;
+  /** The page draws in a frame of this element (`frame-uri`). */
+  private inDocument = false;
   private frameCallback: number | null = null;
   private resize: ResizeObserver | null = null;
   private lastViewport = "";
@@ -141,11 +148,16 @@ export class HostRemoteWebSurface implements MediaSurface {
     this.loadTimer.cancelAll();
     this.resize?.disconnect();
     this.releaseVideo();
+    this.releaseFrame();
     if (this.surfaceId !== null) {
       const presentation = this.spec.presentation;
+      // A frame target's page lives in this element, which is going away:
+      // there is nothing left to keep warm.
       this.port.release(
         this.surfaceId,
-        presentation.lifecycle === "keep_warm" && !this.failed
+        presentation.lifecycle === "keep_warm" &&
+          !this.failed &&
+          !this.inDocument
           ? { key: this.key, warmMs: presentation.warmSeconds * 1_000 }
           : null,
       );
@@ -226,13 +238,16 @@ export class HostRemoteWebSurface implements MediaSurface {
     this.maybeReady();
   }
 
-  private setTarget(
-    target: { kind: "media-uri"; uri: string } | { kind: "host-layer" },
-  ): void {
+  private setTarget(target: RemoteWebRenderTargetV1): void {
     if (target.kind === "host-layer") {
       this.hostLayer = true;
       this.streamReady = this.sourceReady;
       this.attach(null);
+    } else if (target.kind === "frame-uri") {
+      this.inDocument = true;
+      this.streamReady = this.sourceReady;
+      if (this.streamReady) this.hasVisibleContent = true;
+      this.attachFrame(target.uri);
     } else {
       this.targetUri = target.uri;
       this.attach(this.sourceReady ? target.uri : null);
@@ -262,6 +277,36 @@ export class HostRemoteWebSurface implements MediaSurface {
       this.resize = new ResizeObserver(() => this.sendViewport());
       this.resize.observe(this.element);
     }
+  }
+
+  /**
+   * Opens the host's isolation document. No sandbox attribute: the host
+   * serves the document with its own policy, and an attributed navigation
+   * would bypass the host's service worker. The runtime never reads it.
+   */
+  private attachFrame(uri: string): void {
+    const frame = document.createElement("iframe");
+    frame.src = uri;
+    frame.title = "";
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    frame.style.width = "100%";
+    frame.style.height = "100%";
+    frame.style.border = "0";
+    frame.style.display = "block";
+    frame.style.background = "transparent";
+    this.element.replaceChildren(frame);
+    this.frame = frame;
+    if (!this.resize) {
+      this.resize = new ResizeObserver(() => this.sendViewport());
+      this.resize.observe(this.element);
+    }
+  }
+
+  private releaseFrame(): void {
+    if (!this.frame) return;
+    this.frame.remove();
+    this.frame = null;
   }
 
   private sendViewport(): void {
@@ -337,8 +382,9 @@ export class HostRemoteWebSurface implements MediaSurface {
         this.sourceReady = true;
         if (this.targetUri !== null && this.video === null) {
           this.attach(this.targetUri);
-        } else if (this.hostLayer) {
-          // The host shows the page at our viewport; that is our content.
+        } else if (this.hostLayer || this.inDocument) {
+          // The host shows the page at our viewport, or in our frame; that
+          // is our content.
           this.hasVisibleContent = true;
           this.streamReady = true;
           this.maybeReady();
@@ -350,6 +396,11 @@ export class HostRemoteWebSurface implements MediaSurface {
         }
         return;
       case "navigation-blocked":
+        // A blocked navigation replaces the page in our own frame with the
+        // engine's error document: there is no earlier page left to keep.
+        if (this.inDocument) this.hasVisibleContent = false;
+        this.fail(event.code ?? event.kind);
+        return;
       case "failed":
       case "process-terminated":
         this.fail(event.code ?? event.kind);
@@ -395,6 +446,7 @@ export class HostRemoteWebSurface implements MediaSurface {
     }
     if (this.surfaceId !== null) this.port.setMuted(this.surfaceId, true);
     this.releaseVideo();
+    this.releaseFrame();
     if (behavior === "fallback_image" && presentation.fallbackSrc) {
       const image = showFallbackImage(this.element, presentation.fallbackSrc);
       this.env.sink.websiteFailed(reason, true);

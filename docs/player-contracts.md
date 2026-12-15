@@ -22,6 +22,8 @@ The contract owners are:
 
 The registry has two profiles. The **baseline** is the capability floor implemented by legacy supported Players. The **shared-runtime** profile adds capabilities implemented by the shared Player Runtime, currently `environment.time`. A host must advertise only the profile it actually runs; generation does not grant support by itself.
 
+The same command writes the [native Player support matrix](player-support-matrix.md) from `packages/player-contracts/fixtures/packaged-renderer-profiles.json`. The Android, Edge, and Windows and macOS host tests compare their packaged renderer profile with that snapshot, so a change to a packaged profile also changes the matrix.
+
 The Server URL fixture defines the common URL policy: canonical HTTPS by default, explicit ports, LAN-scoped HTTP for private IPv4/link-local/localhost/`.local`, and rejection of public HTTP, credentials, paths, queries, fragments, and unsupported schemes. Platform-specific edge cases remain platform-owned until added to this versioned contract.
 
 ## Boundaries

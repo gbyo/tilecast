@@ -2611,7 +2611,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser. */
+    /** @description Read the current selection and optional upcoming Server decisions for this session's own Screen. */
     get: operations["getBrowserPlayerSelection"];
     put?: never;
     post?: never;
@@ -3681,7 +3681,7 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** @description Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404. */
+    /** @description Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404. */
     get: operations["previewPackageWidgetFrame"];
     put?: never;
     post?: never;
@@ -12979,6 +12979,8 @@ export interface components {
       historical?: components["schemas"]["PlaybackPlanHistorical"];
     };
     PlaybackPlanCurrent: {
+      /** @description Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version. */
+      upcoming?: components["schemas"]["PlaybackAgendaSegment"][];
       selected?: components["schemas"]["PlaybackPlanSelection"];
       candidates: components["schemas"]["PlaybackPlanCandidate"][];
       /**
@@ -12990,6 +12992,11 @@ export interface components {
       capabilities: components["schemas"]["PlaybackPlanCapabilities"];
     };
     PlaybackPlanSelection: {
+      /**
+       * Format: date-time
+       * @description Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
+       */
+      playbackAnchor?: string;
       /** @enum {string} */
       source: "takeover" | "quick_present" | "schedule" | "assignment";
       /** @enum {string} */

@@ -155,7 +155,8 @@ export class RemoteWebPort {
    * While held, host-layer surfaces stay hidden even when shown: they draw
    * above the runtime document, so nothing in it (the startup layer) could
    * cover them. Releasing shows the ones that were shown meanwhile.
-   * `media-uri` surfaces draw inside the document and are never held.
+   * `media-uri` and `frame-uri` surfaces draw inside the document and are
+   * never held.
    */
   holdHostLayers(held: boolean): void {
     if (this.held === held) return;
@@ -169,7 +170,9 @@ export class RemoteWebPort {
   }
 
   private hides(state: HostSurfaceState): boolean {
-    return this.held && state.target?.kind !== "media-uri";
+    // An unknown target may still be a host layer.
+    const kind = state.target?.kind;
+    return this.held && kind !== "media-uri" && kind !== "frame-uri";
   }
 
   setMuted(surfaceId: string, muted: boolean): void {

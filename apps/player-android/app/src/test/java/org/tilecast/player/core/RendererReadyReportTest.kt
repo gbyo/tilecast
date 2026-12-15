@@ -5,12 +5,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.tilecast.player.network.PlayerPresentationSupport
@@ -78,10 +80,14 @@ class RendererReadyReportTest {
 
         val support = sent["support"]!!.jsonObject
         val schemas = contract["presentationSchemas"]!!.jsonObject
+        // Component schemas are the Widget contract's, never the profile's.
+        assertNull(schemas["componentRuntime"])
         assertEquals(
-            (schemas["baseline"]!!.jsonArray + schemas["componentRuntime"]!!.jsonArray).map { it.jsonPrimitive.int },
+            schemas["baseline"]!!.jsonArray.map { it.jsonPrimitive.int } +
+                WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS,
             support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int },
         )
+        assertEquals(listOf(1, 2, 3), support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
 
         val webRemote = contract["webRemote"]!!.jsonObject
         val declarative = PresentationCapabilities.SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES +
@@ -90,8 +96,13 @@ class RendererReadyReportTest {
         assertEquals(declarative, table(support["declarativeCapabilities"]!!.jsonObject))
 
         val external = contract["externalWidgetRuntime"]!!.jsonObject
+        val qualified = external["qualified"]!!.jsonPrimitive.boolean
         val widgets = WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES +
-            (external["name"]!!.jsonPrimitive.content to external["version"]!!.jsonPrimitive.int)
+            if (qualified) {
+                mapOf(external["name"]!!.jsonPrimitive.content to external["version"]!!.jsonPrimitive.int)
+            } else {
+                emptyMap()
+            }
         assertEquals(widgets, table(support["widgetComponents"]!!.jsonObject))
     }
 
@@ -130,8 +141,18 @@ class RendererReadyReportTest {
         val constants = Json.parseToJsonElement(frames.readText()).jsonObject["constants"]!!.jsonObject
         assertEquals(constants["capability"]!!.jsonPrimitive.content, RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY)
         assertEquals(constants["capabilityVersion"]!!.jsonPrimitive.int, RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION)
-        assertTrue(
-            WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMA_VERSION in RendererProfile.COMPONENT_PRESENTATION_SCHEMAS,
+        assertEquals(
+            WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMA_VERSION,
+            WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS.last(),
+        )
+    }
+
+    @Test fun schemaThreeNeverOffersExternalExecutionOnItsOwn() {
+        val support = report(full)["support"]!!.jsonObject
+        assertTrue(3 in support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
+        assertEquals(
+            RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED,
+            RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY in support["widgetComponents"]!!.jsonObject,
         )
     }
 

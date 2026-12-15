@@ -337,14 +337,16 @@
       "no_widget_presentation_requirements": "Cette sélection n'a aucune exigence de présentation Widget.",
       "manifest_v13_capabilities_not_reported": "Ce contenu nécessite la prise en charge du manifeste v13, mais le Player n'a pas signalé de fonctionnalités.",
       "data_expiry_unsupported": "Ce contenu utilise des données qui expirent. Mettez à jour le Player vers une version capable de supprimer les données expirées hors ligne.",
-      "widget_requirements_unsupported": "Au moins une exigence Widget ne peut pas utiliser le profil signalé par ce Player."
+      "widget_requirements_unsupported": "Au moins une exigence Widget ne peut pas utiliser le profil signalé par ce Player.",
+      "layout_playlist_widgets_unsupported": "Ce contenu affiche des Widgets dans une zone de playlist d'un Layout. Mettez à jour le Player vers une version qui prend en charge les Widgets dans les zones de playlist."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "Le Player n'a pas signalé ses capacités de présentation.",
       "component_capabilities_not_reported": "Ce Widget composé uniquement de composants nécessite un profil Player signalé.",
       "no_presentation_requirements": "Ce Widget n'a aucune exigence de présentation.",
       "presentation_requirements_unsupported": "Les exigences du moteur de rendu sélectionné ne sont pas prises en charge par le profil signalé.",
-      "reported_requirements_supported": "Le profil signalé prend en charge le moteur de rendu sélectionné par Widget."
+      "reported_requirements_supported": "Le profil signalé prend en charge le moteur de rendu sélectionné par Widget.",
+      "layout_playlist_widgets_unsupported": "Ce Widget se trouve dans une zone de playlist d'un Layout, et ce Player ne peut pas y afficher de Widgets."
     }
   },
   "playback": {

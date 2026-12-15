@@ -159,7 +159,7 @@
     },
     "browserContent": {
       "title": "Browser Player content limitations",
-      "body": "Browser Player does not support Websites or YouTube. Review the published presentation before assigning it."
+      "body": "Browser Player plays Websites and YouTube in Chrome and Microsoft Edge, but refuses a custom user agent or scroll position. Test the published presentation in the browser before assigning it."
     }
   }
 }

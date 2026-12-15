@@ -133,6 +133,8 @@ function run(
     animationScale,
     reducedMotion,
     externalFrameSandbox: capabilities.externalFrameSandbox ?? "attribute",
+    externalFrameMedia:
+      capabilities.externalFrameMedia === "blob" ? "blob" : "uri",
   });
   const pluginMedia = new AuthorizedMedia();
   const surfaces = new RuntimeSurfaceHost({
@@ -140,6 +142,7 @@ function run(
     animationScale,
     reducedMotion,
     externalPluginFrames: capabilities.externalPluginFrames === true,
+    externalFrameSandbox: capabilities.externalFrameSandbox ?? "attribute",
     mediaUrl: (assetId, variantId) =>
       host.media
         ? host.media.resolve(assetId, variantId)

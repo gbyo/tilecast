@@ -656,18 +656,22 @@ The macOS platform contract and its remaining work are in
 
 The baseline remains in the existing Edge tests:
 
-| Guarantee                                                            | Evidence                                                                                   |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Edge IPC representation                                              | `edge-protocol/tests/fixtures.rs` and C IPC fixtures                                       |
-| Shipped migration bytes and durability                               | `crates/player-state/tests/state.rs` and `migration_baseline.rs`                           |
-| CAS corruption, pins, resume, crash reconciliation                   | `crates/player-cas` tests                                                                  |
-| Pairing and identity before credentials                              | `tilecastd/tests/pairing.rs` and `edge-server` tests                                       |
-| Offline playback, superseded preparation, renderer recovery, capture | `tilecastd/tests/playback.rs`, `daemon.rs`, `media_channel.rs`                             |
-| Command redelivery and restart                                       | `player-core/tests/commands.rs`, `tilecastd/tests/commands.rs`, and `playback.rs`          |
-| Native schedule selection                                            | `player-core/tests/schedule_contract.rs` and shared schedule fixtures                      |
-| Activity outage and restart parity                                   | Core and Edge `tests/activity_parity.rs` and Activity parity fixtures                      |
-| Update and migration power-loss behavior                             | `tilecast-edge-update`, `tilecast-edge-migrate`, `tilecastd/tests/updates.rs`, systemd E2E |
+| Guarantee                                                            | Evidence                                                                                        |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Edge IPC representation                                              | `edge-protocol/tests/fixtures.rs` and C IPC fixtures                                            |
+| Shipped migration bytes and durability                               | `crates/player-state/tests/state.rs` and `migration_baseline.rs`                                |
+| CAS corruption, pins, resume, crash reconciliation                   | `crates/player-cas` tests                                                                       |
+| Pairing and identity before credentials                              | `tilecastd/tests/pairing.rs` and `edge-server` tests                                            |
+| Offline playback, superseded preparation, renderer recovery, capture | `tilecastd/tests/playback.rs`, `daemon.rs`, `media_channel.rs`                                  |
+| Command redelivery and restart                                       | `player-core/tests/commands.rs`, `tilecastd/tests/commands.rs`, and `playback.rs`               |
+| Native schedule selection                                            | `player-core/tests/schedule_contract.rs` and shared schedule fixtures                           |
+| Native manifest compatibility                                        | `player-core/tests/manifest_compatibility.rs` and the host conformance corpus                   |
+| Native activation requirements and advertised support                | `player-core` unit tests for `presentation_requirements` and `ConnectedRendererProfile::within` |
+| Activity outage and restart parity                                   | Core and Edge `tests/activity_parity.rs` and Activity parity fixtures                           |
+| Update and migration power-loss behavior                             | `tilecast-edge-update`, `tilecast-edge-migrate`, `tilecastd/tests/updates.rs`, systemd E2E      |
 
 The existing implementation ledger is [`tilecast-edge-next.md`](tilecast-edge-next.md).
+The [native projection ownership map](records/native-projection-ownership.md)
+lists the host copies of projection rules and their owners.
 These tests must keep exercising the implementation after it moves.
 Architecture documentation does not establish physical hardware qualification.

@@ -337,14 +337,16 @@
       "no_widget_presentation_requirements": "इस चयन में कोई Widget प्रस्तुति आवश्यकताएँ नहीं हैं।",
       "manifest_v13_capabilities_not_reported": "इस सामग्री को मैनिफ़ेस्ट v13 समर्थन की आवश्यकता है, लेकिन Player ने क्षमताओं की सूचना नहीं दी है।",
       "data_expiry_unsupported": "यह सामग्री समाप्त होने वाले डेटा का उपयोग करती है। Player को ऐसे संस्करण में अपडेट करें जो ऑफ़लाइन रहते हुए समाप्त डेटा हटा सके।",
-      "widget_requirements_unsupported": "कम से कम एक Widget आवश्यकता इस Player की रिपोर्ट की गई प्रोफ़ाइल का उपयोग नहीं कर सकती है।"
+      "widget_requirements_unsupported": "कम से कम एक Widget आवश्यकता इस Player की रिपोर्ट की गई प्रोफ़ाइल का उपयोग नहीं कर सकती है।",
+      "layout_playlist_widgets_unsupported": "यह सामग्री Layout के प्लेलिस्ट क्षेत्र में Widget दिखाती है। Player को ऐसे संस्करण में अपडेट करें जो प्लेलिस्ट क्षेत्रों में Widget का समर्थन करता हो।"
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "Player ने अपनी प्रस्तुति क्षमताओं की सूचना नहीं दी है।",
       "component_capabilities_not_reported": "इस घटक-केवल Widget को एक रिपोर्ट की गई Player प्रोफ़ाइल की आवश्यकता है।",
       "no_presentation_requirements": "इस Widget में प्रस्तुतिकरण की कोई आवश्यकता नहीं है।",
       "presentation_requirements_unsupported": "चयनित रेंडरर की आवश्यकताएँ रिपोर्ट की गई प्रोफ़ाइल द्वारा समर्थित नहीं हैं।",
-      "reported_requirements_supported": "रिपोर्ट की गई प्रोफ़ाइल इस Widget के चयनित रेंडरर का समर्थन करती है।"
+      "reported_requirements_supported": "रिपोर्ट की गई प्रोफ़ाइल इस Widget के चयनित रेंडरर का समर्थन करती है।",
+      "layout_playlist_widgets_unsupported": "यह Widget Layout के प्लेलिस्ट क्षेत्र में है, और यह Player वहाँ Widget नहीं दिखा सकता।"
     }
   },
   "playback": {

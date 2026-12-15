@@ -24,14 +24,15 @@ type OverrideReader interface {
 }
 
 type Selection struct {
-	Source       string     `json:"source"`
-	ContentType  string     `json:"contentType"`
-	ContentID    uuid.UUID  `json:"contentId"`
-	Name         string     `json:"name,omitempty"`
-	ScheduleName string     `json:"scheduleName,omitempty"`
-	SelectionID  *uuid.UUID `json:"selectionId,omitempty"`
-	Revision     *int64     `json:"revision,omitempty"`
-	Reason       string     `json:"reason"`
+	PlaybackAnchor *time.Time `json:"playbackAnchor,omitempty"`
+	Source         string     `json:"source"`
+	ContentType    string     `json:"contentType"`
+	ContentID      uuid.UUID  `json:"contentId"`
+	Name           string     `json:"name,omitempty"`
+	ScheduleName   string     `json:"scheduleName,omitempty"`
+	SelectionID    *uuid.UUID `json:"selectionId,omitempty"`
+	Revision       *int64     `json:"revision,omitempty"`
+	Reason         string     `json:"reason"`
 }
 type SelectionCandidate struct {
 	Source         string                     `json:"source"`
@@ -49,6 +50,7 @@ type CurrentPlan struct {
 	Candidates []SelectionCandidate `json:"candidates"`
 	// This is a reevaluation boundary, not a promise that the winner changes.
 	NextEvaluationAt    *time.Time             `json:"nextEvaluationAt,omitempty"`
+	Upcoming            []AgendaSegment        `json:"upcoming,omitempty"`
 	ScheduleExplanation scheduling.Explanation `json:"scheduleExplanation"`
 	Synchronization     *Synchronization       `json:"synchronization,omitempty"`
 	Capabilities        *CapabilityAssessment  `json:"capabilities,omitempty"`
@@ -132,12 +134,14 @@ func (s *Current) selectAt(ctx context.Context, screen uuid.UUID, at time.Time, 
 		boundary(&takeover.ExpiresAt)
 	}
 	if takeover != nil {
-		plan.Selected = &Selection{Source: "takeover", ContentType: "playlist", ContentID: takeover.PlaylistID, SelectionID: &takeover.ID, Reason: "active_takeover"}
+		plan.Selected = &Selection{Source: "takeover", ContentType: "playlist", ContentID: takeover.PlaylistID, SelectionID: &takeover.ID, Reason: "active_takeover", PlaybackAnchor: &takeover.ActivatedAt}
 	} else if quick != nil {
-		plan.Selected = &Selection{Source: "quick_present", ContentType: quick.ContentType, ContentID: quick.ContentID, SelectionID: &quick.ID, Reason: "active_quick_present"}
+		plan.Selected = &Selection{Source: "quick_present", ContentType: quick.ContentType, ContentID: quick.ContentID, SelectionID: &quick.ID, Reason: "active_quick_present", PlaybackAnchor: &quick.StartedAt}
 	} else if trace.Resolution.Winner != nil {
 		winner := trace.Resolution.Winner.Schedule
 		selection := Selection{Source: "schedule", ContentType: "playlist", ContentID: winner.PlaylistID, SelectionID: &winner.ID, ScheduleName: inputs.names[winner.ID], Reason: string(scheduling.ReasonSelected)}
+		// A schedule that resumes after an override keeps its original phase.
+		selection.PlaybackAnchor = &trace.Resolution.Winner.Start
 		if winner.LayoutID != nil {
 			selection.ContentType = "layout"
 			selection.ContentID = *winner.LayoutID

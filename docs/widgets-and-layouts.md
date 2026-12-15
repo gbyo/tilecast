@@ -175,7 +175,7 @@ Tilecast does not fetch thumbnails or scrape Canva pages.
 Canva keeps the existing online-only placeholder, 30-second load timeout, periodic reload, and 60-second warm lifecycle.
 Shared Runtime, Android, Edge, and Windows profiles report `web.remote@2` for existing periodic reload support.
 Older version-1 Players require an update.
-Browser Player has no remote website surface and cannot play Canva.
+Browser Player plays Canva as a Website surface with the Browser limits in `website-content.md`. Canva on Browser Player is not qualified.
 Legacy Linux Electron reports version 2.
 Native hosts load remote content in isolated views; Studio uses an iframe.
 Provider restrictions can produce different results on each surface.

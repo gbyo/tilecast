@@ -1,4 +1,5 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+import { browsers } from "../browsers";
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
@@ -8,5 +9,5 @@ export default defineConfig({
   expect: { timeout: 20000 },
   outputDir: "test-results",
   reporter: "list",
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: browsers,
 });

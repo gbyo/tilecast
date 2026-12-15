@@ -1,0 +1,119 @@
+name: Legacy removal native qualification
+
+# Temporary qualification of the retirement change. Remove before merge.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  lockfile:
+    name: Verify npm lockfile and format
+    if: github.head_ref == 'refactor/retire-electron-final'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify canonical npm lockfile
+        run: |
+          # npm 10 drops libc metadata present in npm 11 lockfiles. Preserve
+          # platform constraints and compare with npm 11 instead.
+          npx --yes npm@11 install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff --stat -- package-lock.json
+          git diff -- package-lock.json
+          git diff --exit-code -- package-lock.json
+      - run: npm ci
+      - name: Diagnose formatting on changed files
+        if: always()
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only --diff-filter=ACM -z "$BASE_SHA"...HEAD |
+            xargs -0 -r npx prettier --write --ignore-unknown --
+          git diff --stat
+          git diff
+          git diff --exit-code
+  android:
+    if: github.head_ref == 'refactor/retire-electron-final'
+    uses: ./.github/workflows/ci-android.yml
+    with:
+      validate: false
+      conformance: true
+      host_boot: false
+
+  windows:
+    if: github.head_ref == 'refactor/retire-electron-final'
+    name: WebView2 conformance
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: rustup show active-toolchain
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: player-windows-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: npm ci
+      - run: npm run build --workspace @tilecast/player-runtime
+      - name: Install Chromium
+        run: npx playwright install chromium
+      - name: Install FFmpeg for fixture generation
+        shell: pwsh
+        run: |
+          choco install ffmpeg --yes --no-progress
+          $ffmpeg = Get-Command ffmpeg -ErrorAction Stop
+          & $ffmpeg.Source -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: cargo build --locked -p tilecast-windows --bin tilecast-runtime-conformance
+      - name: Record the WebView2 engine version
+        run: |
+          node -e "console.log('webview2 conformance on ' + process.platform + '-' + process.arch)"
+          ls /c/'Program Files (x86)'/'Microsoft'/'EdgeWebView'/'Application' 2>/dev/null || true
+      - name: Chromium reference engine
+        run: |
+          mkdir -p "$RUNNER_TEMP/conformance"
+          node packages/player-runtime/conformance/run.mjs --engine chromium \
+            --out "$RUNNER_TEMP/conformance"
+          node -e 'if (!require(process.argv[1]).video) process.exit(1)' "$RUNNER_TEMP/conformance/chromium/media/media.json"
+      - name: WebView2 engine
+        run: |
+          node packages/player-runtime/conformance/run.mjs --engine webview2 \
+            --out "$RUNNER_TEMP/conformance" \
+            --media-dir "$RUNNER_TEMP/conformance/chromium/media" \
+            --windows-runner "$PWD/target/debug/tilecast-runtime-conformance.exe"
+      - name: Compare the engines
+        run: |
+          node packages/player-runtime/conformance/compare.mjs \
+            --a "$RUNNER_TEMP/conformance/chromium" --b "$RUNNER_TEMP/conformance/webview2" \
+            --report "$RUNNER_TEMP/conformance/report"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-webview2-conformance
+          path: |
+            ${{ runner.temp }}/conformance/report/**
+            ${{ runner.temp }}/conformance/*/summary.json
+            ${{ runner.temp }}/conformance/*/*/result.json
+          if-no-files-found: ignore

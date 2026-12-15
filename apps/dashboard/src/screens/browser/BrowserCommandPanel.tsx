@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { PlayerCommandType } from "../../api/types";
+import type { PlayerCommandType, Screen } from "../../api/types";
+import { screenSupportsCommand } from "../commandApplicability";
 import { Button } from "../../components/ui/button";
 import { BROWSER_COMMANDS } from "./browserCapabilities.gen";
 
@@ -9,9 +10,11 @@ import { BROWSER_COMMANDS } from "./browserCapabilities.gen";
  * changes, this panel changes with it.
  */
 export function BrowserCommandPanel({
+  screen,
   pending,
   onCommand,
 }: {
+  screen: Pick<Screen, "platform" | "playerFamily" | "syncGroupId">;
   pending: boolean;
   onCommand: (
     type: PlayerCommandType,
@@ -19,6 +22,9 @@ export function BrowserCommandPanel({
   ) => void;
 }) {
   const { t } = useTranslation("screens");
+  const commands = BROWSER_COMMANDS.filter(({ type }) =>
+    screenSupportsCommand(screen, type),
+  );
   return (
     <section className="space-y-3" aria-labelledby="browser-commands-heading">
       <div className="space-y-1">
@@ -30,7 +36,7 @@ export function BrowserCommandPanel({
         </p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {BROWSER_COMMANDS.map((command) => (
+        {commands.map((command) => (
           <li
             key={command.type}
             className="flex flex-col items-start gap-2 rounded-xl border border-border p-4"

@@ -141,14 +141,20 @@ func capabilityEvidence(screenID uuid.UUID, requirements []presentationWidgetReq
 }
 
 func widgetCapabilityEvidence(requirement presentationWidgetRequirement, player playerPresentationCapabilities) WidgetCapabilityEvidence {
-	evidence := WidgetCapabilityEvidence{AssetID: requirement.AssetID, Name: requirement.Name, Component: requirementEvidence(requirement.Component, player), Compatibility: requirementEvidence(requirement.Presentation, player)}
 	target, renderer := widgetCompatibilityTarget(requirement, player)
+	// The component evidence describes the component contract that would be
+	// sent: an external Widget's frame when this Player runs it.
+	component := requirement.Component
+	if renderer == "component" && target == requirement.Frame && target != nil {
+		component = target
+	}
+	evidence := WidgetCapabilityEvidence{AssetID: requirement.AssetID, Name: requirement.Name, Component: requirementEvidence(component, player), Compatibility: requirementEvidence(requirement.Presentation, player)}
 	if !player.Reported {
 		evidence.Status = "unknown"
 		evidence.Reason = "player_capabilities_not_reported"
 		// Existing assignment validation permits the legacy path only when a
 		// compatibility presentation exists and no v13 dependency blocks it.
-		if requirement.Presentation == nil && requirement.Component != nil {
+		if requirement.Presentation == nil && componentRequirement(requirement) != nil {
 			evidence.Status = "blocked"
 			evidence.Reason = "component_capabilities_not_reported"
 		}

@@ -337,14 +337,16 @@
       "no_widget_presentation_requirements": "Deze selectie heeft geen Widget-presentatievereisten.",
       "manifest_v13_capabilities_not_reported": "Deze inhoud vereist manifest v13-ondersteuning, maar de Player heeft geen mogelijkheden gerapporteerd.",
       "data_expiry_unsupported": "Deze inhoud gebruikt gegevens die verlopen. Werk de Player bij naar een versie die verlopen gegevens offline kan verwijderen.",
-      "widget_requirements_unsupported": "Ten minste één Widget-vereiste kan het gerapporteerde profiel van deze Player niet gebruiken."
+      "widget_requirements_unsupported": "Ten minste één Widget-vereiste kan het gerapporteerde profiel van deze Player niet gebruiken.",
+      "layout_playlist_widgets_unsupported": "Deze inhoud toont Widgets in een afspeellijstzone van een Layout. Werk de Player bij naar een versie die Widgets in afspeellijstzones ondersteunt."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "De Player heeft zijn presentatiemogelijkheden niet gerapporteerd.",
       "component_capabilities_not_reported": "Deze Widget met alleen componenten heeft een gerapporteerd Player-profiel nodig.",
       "no_presentation_requirements": "Deze Widget kent geen presentatievereisten.",
       "presentation_requirements_unsupported": "De vereisten van de geselecteerde renderer worden niet ondersteund door het gerapporteerde profiel.",
-      "reported_requirements_supported": "Het gerapporteerde profiel ondersteunt de geselecteerde renderer van deze Widget."
+      "reported_requirements_supported": "Het gerapporteerde profiel ondersteunt de geselecteerde renderer van deze Widget.",
+      "layout_playlist_widgets_unsupported": "Deze Widget staat in een afspeellijstzone van een Layout, en deze Player kan daar geen Widgets tonen."
     }
   },
   "playback": {

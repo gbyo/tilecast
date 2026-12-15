@@ -976,5 +976,11 @@
     "file": "00166_upload_finalization_cancel.sql",
     "owner": "core",
     "sha256": "645b16ea7004c9d800f65419ab004670996c1757f6c822750267fe6daccaacff"
+  },
+  {
+    "version": 167,
+    "file": "00167_presentation_report_marker.sql",
+    "owner": "core",
+    "sha256": "6c3e02d645fcfd2011ceaf7086e4581cbf007bc1333f68e14fd3bc603bc210bf"
   }
 ]

@@ -13370,6 +13370,9 @@ type PlaybackPlanCurrent struct {
 
 	// Synchronization Latest reported manifest synchronization; not content readiness or proof of playback.
 	Synchronization PlaybackPlanSynchronization `json:"synchronization"`
+
+	// Upcoming Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 30 minutes after evaluation, for the same manifest version.
+	Upcoming *[]PlaybackAgendaSegment `json:"upcoming,omitempty"`
 }
 
 // PlaybackPlanError defines model for PlaybackPlanError.
@@ -13432,8 +13435,11 @@ type PlaybackPlanSelection struct {
 	ContentType PlaybackPlanSelectionContentType `json:"contentType"`
 
 	// Name Current selected content name; absent for a missing resource.
-	Name   *string                     `json:"name,omitempty"`
-	Reason PlaybackPlanSelectionReason `json:"reason"`
+	Name *string `json:"name,omitempty"`
+
+	// PlaybackAnchor Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
+	PlaybackAnchor *time.Time                  `json:"playbackAnchor,omitempty"`
+	Reason         PlaybackPlanSelectionReason `json:"reason"`
 
 	// Revision Current playlist or published Layout revision; absent for assets, missing resources, and unpublished Layouts.
 	Revision *int64 `json:"revision,omitempty"`
@@ -22897,7 +22903,7 @@ type ClientInterface interface {
 
 	// PreviewPackageWidgetFrame performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 	//
-	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 	PreviewPackageWidgetFrame(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PackageWidgetGalleryImage performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview (the `PackageWidgetGalleryImage` operationId) request.
@@ -23068,7 +23074,7 @@ type ClientInterface interface {
 
 	// GetBrowserPlayerSelection performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 	//
-	// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+	// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 	GetBrowserPlayerSelection(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetBrowserPlayerSession performs a GET /api/v1/player/browser/session (the `GetBrowserPlayerSession` operationId) request.
@@ -30239,7 +30245,7 @@ func (c *Client) CheckPackageUpdate(ctx context.Context, packageId PackageID, pa
 
 // PreviewPackageWidgetFrame performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 //
-// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 func (c *Client) PreviewPackageWidgetFrame(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewPackageWidgetFrameRequest(c.Server, packageId, widgetId)
 	if err != nil {
@@ -30680,7 +30686,7 @@ func (c *Client) RenewBrowserPlayerSession(ctx context.Context, body RenewBrowse
 
 // GetBrowserPlayerSelection performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 //
-// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 func (c *Client) GetBrowserPlayerSelection(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetBrowserPlayerSelectionRequest(c.Server)
 	if err != nil {
@@ -65424,7 +65430,7 @@ type ClientWithResponsesInterface interface {
 
 	// PreviewPackageWidgetFrameWithResponse performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 	//
-	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PreviewPackageWidgetFrameWithResponse(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*PreviewPackageWidgetFrameResponse, error)
@@ -65629,7 +65635,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetBrowserPlayerSelectionWithResponse performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 	//
-	// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+	// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetBrowserPlayerSelectionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBrowserPlayerSelectionResponse, error)
@@ -96351,7 +96357,7 @@ func (c *ClientWithResponses) CheckPackageUpdateWithResponse(ctx context.Context
 
 // PreviewPackageWidgetFrameWithResponse performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 //
-// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PreviewPackageWidgetFrameWithResponse(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*PreviewPackageWidgetFrameResponse, error) {
@@ -96718,7 +96724,7 @@ func (c *ClientWithResponses) RenewBrowserPlayerSessionWithResponse(ctx context.
 
 // GetBrowserPlayerSelectionWithResponse performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 //
-// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetBrowserPlayerSelectionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBrowserPlayerSelectionResponse, error) {

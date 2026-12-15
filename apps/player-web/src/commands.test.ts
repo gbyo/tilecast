@@ -65,7 +65,7 @@ function controls(): CommandControls & { calls: string[] } {
     syncNow: async () => void calls.push("sync"),
     reloadPlayback: async () => (calls.push("reload"), true),
     retryItem: () => (calls.push("retry"), true),
-    skipItem: () => (calls.push("skip"), true),
+    skipItem: () => (calls.push("skip"), "skipped"),
     identify: (seconds) => (calls.push(`identify:${seconds}`), true),
   };
 }
@@ -270,7 +270,7 @@ describe("Browser Player commands", () => {
   });
 
   it("reports a command that cannot run now as a failure", async () => {
-    const handlers = { ...controls(), skipItem: () => false };
+    const handlers = { ...controls(), skipItem: () => "not_ready" as const };
     const h = await setup(
       () => [command("skip_current_item", "k1")],
       {},

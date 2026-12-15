@@ -27,10 +27,6 @@ studio:
   - changed-files:
       - any-glob-to-any-file: "apps/ios/**"
 
-"linux player":
-  - changed-files:
-      - any-glob-to-any-file: "apps/player-linux/**"
-
 docker:
   - changed-files:
       - any-glob-to-any-file: "deploy/docker/**"
