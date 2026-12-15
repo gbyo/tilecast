@@ -26,16 +26,8 @@ All platforms have the same 3 schema versions.
 
 ## Declarative capabilities
 
-All platforms have the same 37 capabilities. These capabilities are different:
-
-| Name                      | Android | Edge | Windows and macOS |
-| ------------------------- | ------- | ---- | ----------------- |
-| `plugin.external-runtime` | No      | v1   | No                |
+All platforms have the same 38 capabilities.
 
 ## Widget components
 
-All platforms have the same 23 components. These components are different:
-
-| Name                      | Android | Edge | Windows and macOS |
-| ------------------------- | ------- | ---- | ----------------- |
-| `widget.external-runtime` | No      | v2   | v2                |
+All platforms have the same 24 components.
