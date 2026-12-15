@@ -35,6 +35,7 @@ import org.tilecast.player.live.LiveH264DeviceTest
     WatchLiveReplaceDeviceTest::class,
     LiveH264DeviceTest::class,
     WidgetFrameDeviceTest::class,
+    PluginFrameDeviceTest::class,
     SecureHostPathTest::class,
     MediaRangeWebViewTest::class,
 )
