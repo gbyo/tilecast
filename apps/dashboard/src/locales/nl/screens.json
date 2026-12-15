@@ -50,7 +50,6 @@
   "browser": {
     "add": "Browser Player toevoegen",
     "createBody": "Verbind een browserscherm met deze Tilecast-server.",
-    "experimentalNote": "Browser Player is experimenteel. Het is getest met Chromium, nog niet met Chrome en Edge. Bewaar productiedisplays op een native Player.",
     "readyTitle": "Browser Player klaar om verbinding te maken",
     "readyBody": "Open deze link op het display:",
     "open": "Open speler",
@@ -1725,7 +1724,6 @@
         "description": "Maak een privéstartlink. Geen spelerinstallatie."
       }
     },
-    "experimental": "Experimenteel",
     "install": {
       "edge": {
         "title": "Tilecast Edge instellen",

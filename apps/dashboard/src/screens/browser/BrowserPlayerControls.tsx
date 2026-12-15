@@ -177,9 +177,6 @@ export function BrowserPlayerSetup({
     >
       <p className="text-sm text-muted-foreground">{t("browser.createBody")}</p>
       <PairingDetailsForm form={form} locations={locations.data?.items ?? []} />
-      <Alert>
-        <AlertDescription>{t("browser.experimentalNote")}</AlertDescription>
-      </Alert>
       <PlayerCompatibilityHelp profile="browser" />
       {location.protocol !== "https:" && (
         <Alert>

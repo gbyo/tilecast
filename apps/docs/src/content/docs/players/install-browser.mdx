@@ -5,13 +5,9 @@ description: Show signage in Chrome or Edge from a launch link, install it as an
 
 import { Steps } from "@astrojs/starlight/components";
 
-:::caution[Experimental]
-Browser Player is experimental. It has been tested with Chromium, not yet with specific versions of Chrome and Edge. Keep production displays on a native Player until a Tilecast release lists Browser Player as supported.
-:::
-
 Browser Player runs Tilecast Player inside a browser tab. You open a private launch link on the display, and the browser shows the Screen's content. Nothing is installed beyond the browser, and the browser can install the page as its own app.
 
-A Browser Player plays images, videos, playlists, Layouts, Widgets, takeovers, and the schedules Tilecast Server chooses. If the connection drops, it can follow up to 30 minutes of schedule changes that the server sent before the outage. The browser needs enough space to download and verify that content in advance. If it has no prepared change, it keeps playing the last verified content.
+A Browser Player plays images, videos, playlists, Layouts, built-in and Marketplace Widgets, external Plugin surfaces, takeovers, and the schedules Tilecast Server chooses. Marketplace frames require a controlling service worker, which Browser Player sets up automatically. If the connection drops, it can follow up to 30 minutes of schedule changes that the server sent before the outage. The browser needs enough space to download and verify that content in advance. If it has no prepared change, it keeps playing the last verified content.
 
 ## Before you start
 

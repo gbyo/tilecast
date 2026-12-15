@@ -624,9 +624,9 @@ once, the same as a session that the host requests.
 
 Independent Players share fixtures at the rule's natural
 owner. `packages/player-contracts` contains only ownerless cross-player fixtures.
-The experimental Browser Player in `apps/player-web` uses Player Runtime and
+The Browser Player in `apps/player-web` uses Player Runtime and
 shared presentation contracts without native appliance Core; see
-[Browser Player](browser-player.md) for its separately qualified host model.
+[Browser Player](browser-player.md) for its separate host model.
 Other browser-based platforms may reuse that family after qualification.
 This project does not currently build a Tizen or webOS Player.
 The Windows Player (`apps/player-windows`) is the second native host: it

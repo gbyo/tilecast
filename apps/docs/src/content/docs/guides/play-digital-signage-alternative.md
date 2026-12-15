@@ -49,7 +49,7 @@ Offline playback is documented in the Play pricing feature table. Tilecast suppo
 
 ## Test your existing devices
 
-Check Play Digital Signage's supported platform list against the equipment you own. Tilecast's native support covers Android, Windows and qualified Linux configurations; its Browser Player is experimental.
+Check Play Digital Signage's supported platform list against the equipment you own. Tilecast's native support covers Android, Windows and qualified Linux configurations; Browser Player runs in Chrome or Microsoft Edge.
 
 Export original images and video and reproduce one typical presentation. There is no documented importer for Play Digital Signage designs or schedules. Test the resulting screen, permissions and timed changes before making a cutover.
 

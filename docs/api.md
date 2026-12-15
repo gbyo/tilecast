@@ -41,7 +41,7 @@ capability assessment. These reports do not prove actual playback. See
 
 ## Browser Player authentication
 
-Browser Player is implemented as an experimental host, not generally qualified for production deployment. See [Browser Player](browser-player.md) for the implemented behavior and remaining qualification gates.
+Browser Player is available by default. See [Browser Player](browser-player.md) for its host contract, features and remaining validation coverage.
 The `/api/v1/player/browser/` endpoints provide recovery, enrollment,
 single-use key challenges, session renewal, session metadata, and current Server selection.
 They require same-origin HTTPS requests.

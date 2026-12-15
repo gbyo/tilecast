@@ -50,7 +50,6 @@
   "browser": {
     "add": "添加浏览器 Player",
     "createBody": "将浏览器显示连接到此 Tilecast 服务器。",
-    "experimentalNote": "浏览器 Player 是实验性的。它已经使用 Chromium 进行了测试，尚未使用 Chrome 和 Edge 进行测试。将生产显示保留在本机 Player 上。",
     "readyTitle": "浏览器 Player 准备连接",
     "readyBody": "在显示屏上打开此链接：",
     "open": "开放玩家",
@@ -1688,7 +1687,6 @@
         "description": "创建私密启动链接，无需安装播放器。"
       }
     },
-    "experimental": "实验性",
     "install": {
       "edge": {
         "title": "设置 Tilecast Edge",
