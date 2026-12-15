@@ -317,6 +317,41 @@ test("pull requests run only the deterministic checks", () => {
   );
 });
 
+test("nightly validation covers every current Player family without duplicating platform workflows", () => {
+  const extended = workflow("extended-validation.yml");
+  const edge = workflow("ci-edge.yml");
+  const windows = workflow("ci-windows.yml");
+  for (const lane of [extended, edge, windows]) {
+    assert.ok(Object.hasOwn(lane.on, "workflow_dispatch"));
+    assert.ok(
+      lane.on.schedule.some(({ cron }) => /^\\d+ \\d+ \\* \\* \\*$/.test(cron)),
+      "expected a daily schedule",
+    );
+  }
+  assert.equal(
+    extended.jobs.browser_player.uses,
+    "./.github/workflows/validate-player-web.yml",
+  );
+  assert.equal(extended.jobs.android_emulator.with.conformance, true);
+  assert.equal(extended.jobs.android_emulator.with.host_boot, true);
+  assert.equal(extended.jobs.studio_visual.with.visual, true);
+  assert.equal(extended.jobs.ios_ci.uses, "./.github/workflows/ci-ios.yml");
+  assert.equal(extended.jobs.edge, undefined);
+  assert.equal(extended.jobs.windows, undefined);
+
+  const suite = readFileSync(
+    "apps/player-android/app/src/androidTest/java/org/tilecast/player/core/CoreHostQualification.kt",
+    "utf8",
+  );
+  for (const name of [
+    "LiveH264DeviceTest",
+    "SecureHostPathTest",
+    "MediaRangeWebViewTest",
+  ]) {
+    assert.ok(suite.includes(`${name}::class`), `missing ${name}`);
+  }
+});
+
 test("CodeQL workflows do not start for unrelated pull requests", () => {
   for (const file of [
     "codeql-dashboard.yml",
