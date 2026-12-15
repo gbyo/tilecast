@@ -34,7 +34,7 @@ await copyFile(show + "source/CREDITS.md", root + "samples/credits.txt");
 const script = root + "mockServiceWorker.js";
 const worker = await readFile(script, "utf8");
 const version = createRequire(import.meta.url)("msw/package.json").version;
-assert.equal(version, "3.0.8");
+assert.equal(version, "3.0.10");
 assert(worker.includes("PACKAGE_VERSION = '" + version + "'"));
 // Even MSW's no-client fallback may only ask Pages for this build's static files.
 const files = ["/demo/", "/demo/index.html"];
@@ -47,11 +47,21 @@ await writeFile(
 self.addEventListener("message", event => {
   if(event.data?.type === "DEMO_BUILD") event.ports[0].postMessage(staticPaths.has(event.data.path) && PACKAGE_VERSION === "${version}")
 })
+const isStaticRequest = request => {
+  const url = new URL(request.url)
+  return request.method === "GET" && url.origin === self.location.origin && !url.search && staticPaths.has(url.pathname)
+}
+// MSW 3.0.10 bypasses some clientless document navigations before calling fetch.
+self.addEventListener("fetch", event => {
+  if (event.request.mode === "navigate" && !isStaticRequest(event.request)) {
+    event.stopImmediatePropagation()
+    event.respondWith(Response.error())
+  }
+})
 const staticFetch = self.fetch.bind(self)
 self.fetch = (input, init) => {
   const request = new Request(input, init)
-  const url = new URL(request.url)
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.search || !staticPaths.has(url.pathname)) return Promise.resolve(Response.error())
+  if (!isStaticRequest(request)) return Promise.resolve(Response.error())
   return staticFetch(request, { credentials: "omit", redirect: "error" })
 }
 ` + worker,

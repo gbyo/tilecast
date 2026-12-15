@@ -81,6 +81,31 @@ jobs:
         run: npx playwright test -c apps/player-web/e2e/playwright.config.ts
         env:
           TEST_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable
+      - name: Shared external extension security corpus
+        run: node --test packages/player-contracts/fixtures/extension-security/frames.test.mjs
+      # Branded stable browsers, so Chrome and Edge have evidence of their own.
+      - name: Install Google Chrome and Microsoft Edge
+        run: npx playwright install --with-deps chrome msedge
+      - name: Verify video continuity on Google Chrome and Microsoft Edge
+        run: npx playwright test -c apps/player-web/e2e/playwright.config.ts --project=chrome --project=msedge --grep @continuity
+        env:
+          TC_BROWSER_CHANNELS: chrome,msedge
+          TEST_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable
+      # Production service worker, sandbox executor, surface host and shell
+      # policy in Chromium, Chrome and Edge; writes the corpus evidence for each.
+      - name: Browser Player sandbox frames and extension security
+        run: npx playwright test -c apps/player-web/e2e/frames/playwright.config.ts
+        env:
+          TC_BROWSER_CHANNELS: chrome,msedge
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-extension-security-evidence
+          path: |
+            apps/player-web/e2e/frames/test-results/extension-security-*.json
+            apps/player-web/e2e/frames/test-results/extension-security-*.png
+          if-no-files-found: ignore
+          retention-days: 90
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:

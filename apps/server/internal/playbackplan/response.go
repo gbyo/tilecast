@@ -33,6 +33,7 @@ type Response struct {
 }
 
 type CurrentEvidence struct {
+	Upcoming         []AgendaSegment       `json:"upcoming,omitempty"`
 	Selected         *Selection            `json:"selected,omitempty"`
 	Candidates       []CandidateEvidence   `json:"candidates"`
 	NextEvaluationAt *time.Time            `json:"nextEvaluationAt,omitempty"`
@@ -53,7 +54,7 @@ func (inspection Inspection) Response() Response {
 	response := Response{ScreenID: inspection.ScreenID, At: inspection.At, EvaluatedAt: inspection.EvaluatedAt, Basis: inspection.Basis}
 	if inspection.Current != nil {
 		plan := inspection.Current
-		current := &CurrentEvidence{Selected: plan.Selected, Candidates: []CandidateEvidence{}, NextEvaluationAt: plan.NextEvaluationAt, Synchronization: plan.Synchronization, Capabilities: plan.Capabilities}
+		current := &CurrentEvidence{Upcoming: plan.Upcoming, Selected: plan.Selected, Candidates: []CandidateEvidence{}, NextEvaluationAt: plan.NextEvaluationAt, Synchronization: plan.Synchronization, Capabilities: plan.Capabilities}
 		schedules := make(map[uuid.UUID]scheduling.Candidate, len(plan.ScheduleExplanation.Candidates))
 		for _, candidate := range plan.ScheduleExplanation.Candidates {
 			schedules[candidate.ScheduleID] = candidate

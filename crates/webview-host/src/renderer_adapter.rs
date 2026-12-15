@@ -5,7 +5,7 @@
 
 use player_core::{
     Expectation, RendererActivation, RendererCaptureRequest, RendererMetadata, RendererPort, RendererPortError,
-    RendererRequirement, RuntimePayload, SemanticRendererCommand, VerifiedContentRef, VerifiedFrameRef,
+    RuntimePayload, SemanticRendererCommand, VerifiedContentRef, VerifiedFrameRef,
 };
 use player_types::bounded::{SafeText, ShortToken};
 use serde_json::Value;
@@ -25,7 +25,6 @@ pub mod profile {
         "layout-v1",
         "synchronized-playback-v1",
         "span-viewport-v1",
-        "plugin.brand_bug",
         "plugin.countdown_bar",
         "plugin.alert_ticker",
         "remote-web-v1",
@@ -162,68 +161,10 @@ pub(crate) fn metadata(
     projection: Option<&Value>,
     safe_mode: bool,
 ) -> Result<RendererMetadata, &'static str> {
-    let mut requirements: Vec<RendererRequirement> = Vec::new();
-    if document.get("viewport").is_some()
-        || document
-            .get("items")
-            .and_then(Value::as_array)
-            .is_some_and(|items| items.iter().any(|item| item.get("viewport").is_some()))
-    {
-        requirements.push(RendererRequirement::Feature(
-            ShortToken::new("span-viewport-v1").map_err(|_| "presentation_requirements_invalid")?,
-        ));
-    }
-    // Host projection metadata, not interpretation inside Core. The
-    // contract's separate declarative and component namespaces stay separate.
-    if let Some(projection) = projection {
-        let widgets = projection
-            .get("manifest")
-            .and_then(|manifest| manifest.get("widgets"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|widget| widget.get("presentation").filter(|value| !value.is_null()));
-        let layouts = projection
-            .get("manifest")
-            .and_then(|manifest| manifest.get("layouts"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|layout| layout.get("document"));
-        for presentation in widgets.chain(layouts) {
-            let version = presentation
-                .get("schemaVersion")
-                .and_then(Value::as_u64)
-                .and_then(|version| u32::try_from(version).ok())
-                .filter(|version| *version > 0)
-                .ok_or("presentation_requirements_invalid")?;
-            let schema = RendererRequirement::PresentationSchema(version);
-            if !requirements.contains(&schema) {
-                requirements.push(schema);
-            }
-            if let Some(required) = presentation.get("requiredCapabilities") {
-                for (name, version) in required.as_object().ok_or("presentation_requirements_invalid")? {
-                    let name = ShortToken::new(name).map_err(|_| "presentation_requirements_invalid")?;
-                    let version = version
-                        .as_u64()
-                        .and_then(|version| u32::try_from(version).ok())
-                        .filter(|version| *version > 0)
-                        .ok_or("presentation_requirements_invalid")?;
-                    let requirement = if name.as_str().starts_with("widget.") {
-                        RendererRequirement::WidgetComponent { name, version }
-                    } else {
-                        RendererRequirement::Declarative { name, version }
-                    };
-                    if !requirements.contains(&requirement) {
-                        requirements.push(requirement);
-                    }
-                    if requirements.len() > player_core::MAX_RENDERER_REQUIREMENTS {
-                        return Err("presentation_requirements_invalid");
-                    }
-                }
-            }
-        }
-    }
+    // The same requirement rules as every native host.
+    let requirements =
+        player_core::presentation_requirements(document, projection.and_then(|projection| projection.get("manifest")))
+            .map_err(|_| "presentation_requirements_invalid")?;
     let state = document.get("state").and_then(Value::as_str).unwrap_or("");
     let expectations = match document.get("items").and_then(Value::as_array) {
         Some(items) if state == "playing" => items
@@ -576,6 +517,47 @@ pub fn content_refs(content: &[VerifiedContentRef]) -> Vec<VerifiedContentRef> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The generated platform support matrix reads this snapshot. Set
+    /// TILECAST_UPDATE_PLAYER_SUPPORT=1 to record a deliberate change, then
+    /// run `npm run player-contracts:generate`.
+    #[test]
+    fn packaged_profile_matches_the_support_matrix_snapshot() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../packages/player-contracts/fixtures/packaged-renderer-profiles.json");
+        let mut snapshot: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("support snapshot")).expect("snapshot JSON");
+        let described = packaged_profile().describe();
+        if std::env::var_os("TILECAST_UPDATE_PLAYER_SUPPORT").is_some() {
+            snapshot.insert("windows".to_owned(), described);
+            let text = serde_json::to_string_pretty(&snapshot).expect("snapshot JSON");
+            std::fs::write(&path, text + "\n").expect("write support snapshot");
+            return;
+        }
+        assert_eq!(
+            snapshot.get("windows"),
+            Some(&described),
+            "the packaged profile changed: rerun with TILECAST_UPDATE_PLAYER_SUPPORT=1"
+        );
+    }
+
+    #[test]
+    fn presentation_schemas_follow_the_bundled_runtime() {
+        // Baseline schema 1, then every component schema the bundled
+        // runtime applies: a schema the Widget contract adds fails here
+        // until this host advertises it.
+        assert_eq!(profile::PRESENTATION_SCHEMAS[0], 1);
+        assert_eq!(&profile::PRESENTATION_SCHEMAS[1..], crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS);
+    }
+
+    #[test]
+    fn presentation_schemas_follow_the_bundled_runtime() {
+        // Baseline schema 1, then every component schema the bundled
+        // runtime applies: a schema the Widget contract adds fails here
+        // until this host advertises it.
+        assert_eq!(profile::PRESENTATION_SCHEMAS[0], 1);
+        assert_eq!(&profile::PRESENTATION_SCHEMAS[1..], crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS);
+    }
 
     #[test]
     fn packaged_profile_advertises_remote_web() {

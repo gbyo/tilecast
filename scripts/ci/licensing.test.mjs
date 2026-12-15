@@ -75,7 +75,6 @@ test("core stays AGPL while public HTTP descriptions declare Apache-2.0", () => 
   for (const path of [
     "package.json",
     "apps/dashboard/package.json",
-    "apps/player-linux/package.json",
     "apps/player-web/package.json",
     "packages/player-runtime/package.json",
     "packages/presentation-model/package.json",

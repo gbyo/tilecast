@@ -6,6 +6,23 @@ import {
 } from "./commandApplicability";
 
 describe("command applicability", () => {
+  it("only offers local skips outside a shared timeline", () => {
+    for (const platform of [
+      "android",
+      "fire-tv",
+      "linux",
+      "windows",
+      "browser",
+    ]) {
+      const grouped = { platform, syncGroupId: "wall" };
+      expect(screenSupportsCommand(grouped, "skip_current_item")).toBe(false);
+      expect(screenSupportsCommand(grouped, "retry_current_item")).toBe(true);
+      expect(screenSupportsCommand({ platform }, "skip_current_item")).toBe(
+        true,
+      );
+    }
+  });
+
   it("offers a Browser Screen only the commands its matrix lists", () => {
     const browser = { platform: "browser" };
     for (const command of BROWSER_COMMANDS)

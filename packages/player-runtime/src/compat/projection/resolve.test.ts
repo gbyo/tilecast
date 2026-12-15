@@ -108,6 +108,89 @@ const grant = (plan: ReturnType<typeof planPresentation>) =>
 const required = (plan: ReturnType<typeof planPresentation>) =>
   plan.requirements.map((requirement) => requirement.assetId);
 
+describe("Display Group projection", () => {
+  const group = { id: id(77), playbackEpoch: "2026-10-01T06:00:00Z" };
+  const anchor = "2026-10-01T11:30:00Z";
+  function project(input: ResolveInput) {
+    const plan = planPresentation(input);
+    return realizePresentation(plan, grant(plan), [], {
+      activationId: "group",
+      generation: 3,
+    }).presentation;
+  }
+
+  it("uses the group epoch and computes slots after availability filtering and video clipping", () => {
+    const source = manifest({
+      syncGroup: group,
+      assets: [asset(1), asset(2, "video/mp4", { durationSeconds: 14.75 })],
+    });
+    source.playlists[0]!.items = [
+      item(1, { expiresAt: "2026-10-01T11:59:59Z" }),
+      item(2, { assetType: "video", videoStartOffsetMs: 2000 }),
+      item(1, { id: id(300), durationMs: 3456 }),
+      item(2, {
+        id: id(301),
+        assetType: "video",
+        videoStartOffsetMs: 700,
+        videoEndOffsetMs: 6000,
+      }),
+      item(2, { id: id(302), assetType: "video", durationMs: 9000 }),
+    ];
+    const message = project(
+      base({
+        manifest: source,
+        selection: {
+          source: "assignment",
+          contentType: "playlist",
+          contentId: PLAYLIST,
+        },
+        clockOffsetMs: -1200,
+      }),
+    );
+    expect(message.presentation).toMatchObject({
+      state: "playing",
+      synchronized: true,
+    });
+    expect(message.timing).toEqual({
+      groupId: group.id,
+      anchorMs: Date.parse(group.playbackEpoch),
+      durationsMs: [12750, 3456, 5300, 9000],
+      clockOffsetMs: -1200,
+    });
+  });
+
+  it.each(["schedule", "takeover", "quick_present"])(
+    "uses the winning %s start even on late activation",
+    (source) => {
+      const message = project(
+        base({
+          manifest: manifest({ syncGroup: group }),
+          selection: {
+            source,
+            contentType: "playlist",
+            contentId: PLAYLIST,
+            playbackAnchor: anchor,
+          },
+        }),
+      );
+      expect(message.timing?.anchorMs).toBe(Date.parse(anchor));
+    },
+  );
+
+  it("rejects invalid group timing without falling through to independent playback", () => {
+    for (const syncGroup of [
+      group,
+      { ...group, playbackEpoch: "bad" },
+      { ...group, id: "" },
+    ]) {
+      const message = project(base({ manifest: manifest({ syncGroup }) }));
+      expect(message.presentation.state).toBe("unavailable");
+      expect(message.timing).toBeUndefined();
+    }
+    expect(project(base()).timing).toBeUndefined();
+  });
+});
+
 describe("exact resource closure", () => {
   it("requires only the selected playlist and the branding logo", () => {
     const plan = planPresentation(base());
@@ -243,6 +326,80 @@ describe("exact resource closure", () => {
     expect(plan.kind === "playing" && plan.input.manifest.plugins).toHaveLength(
       1,
     );
+  });
+
+  it("plans the frames of valid external Plugin entries apart from the presentation", () => {
+    const external = (
+      nested: string,
+      digest: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      id: `acme.presence.${nested}`,
+      type: "external_plugin",
+      version: 1,
+      definitionVersion: 1,
+      package: {
+        packageId: "acme.presence",
+        packageDigest: `sha256:${"a".repeat(64)}`,
+        contributionId: `acme.presence.${nested}`,
+        frame: {
+          sha256: digest.repeat(64),
+          fileSize: 2000,
+          downloadPath: `/api/v1/player/packages/acme.presence/plugins/${nested}/frame`,
+        },
+      },
+      runtime: { tier: "live", surfaces: ["strip.bottom"] },
+      state: { count: 1 },
+      validUntil: "2026-10-01T12:01:00Z",
+      ...extra,
+    });
+    const plan = planPresentation(
+      base({
+        manifest: manifest({
+          plugins: [
+            external("badge", "b"),
+            // Same package and frame: one requirement.
+            external("badge", "b", { id: "acme.presence.badge" }),
+            external("ticker", "c"),
+            // Expired at the plan instant: the Runtime would refuse it.
+            external("late", "d", { validUntil: "2026-10-01T11:59:00Z" }),
+            // A frame path outside its own contribution is not prepared.
+            {
+              ...external("other", "e"),
+              package: {
+                ...external("other", "e").package,
+                frame: {
+                  sha256: "e".repeat(64),
+                  fileSize: 2000,
+                  downloadPath:
+                    "/api/v1/player/packages/acme.presence/plugins/badge/frame",
+                },
+              },
+            },
+          ],
+        }),
+      }),
+    );
+    expect(plan.pluginFrameRequirements).toEqual([
+      {
+        packageId: "acme.presence",
+        packageDigest: `sha256:${"a".repeat(64)}`,
+        frameDigest: "b".repeat(64),
+        size: 2000,
+        downloadPath:
+          "/api/v1/player/packages/acme.presence/plugins/badge/frame",
+      },
+      {
+        packageId: "acme.presence",
+        packageDigest: `sha256:${"a".repeat(64)}`,
+        frameDigest: "c".repeat(64),
+        size: 2000,
+        downloadPath:
+          "/api/v1/player/packages/acme.presence/plugins/ticker/frame",
+      },
+    ]);
+    // Plugin frames never become presentation frames.
+    expect(plan.frameRequirements).toEqual([]);
   });
 
   it("requires the font files of a plugin_state entry's library families", () => {

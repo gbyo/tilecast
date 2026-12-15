@@ -67,6 +67,7 @@ COPY packages/player-runtime packages/player-runtime
 COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifest-schema/data-document-value-fixtures.json
 COPY packages/api-schema/generated packages/api-schema/generated
 COPY packages/plugin-sdk packages/plugin-sdk
+COPY packages/package-sdk packages/package-sdk
 COPY packages/config-schema packages/config-schema
 COPY packages/widget-kit packages/widget-kit
 COPY packages/widget-sdk packages/widget-sdk

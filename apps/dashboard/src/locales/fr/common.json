@@ -160,7 +160,7 @@
     },
     "browserContent": {
       "title": "Limites de contenu du lecteur web",
-      "body": "Le lecteur web ne prend pas en charge les sites web ni YouTube. Vérifiez la présentation publiée avant de l'affecter."
+      "body": "Le lecteur web lit les sites web et YouTube dans Chrome et Microsoft Edge, mais refuse un agent utilisateur personnalisé ou une position de défilement. Testez la présentation publiée dans le navigateur avant de l'affecter."
     }
   }
 }

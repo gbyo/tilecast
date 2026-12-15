@@ -138,7 +138,7 @@ jobs:
           fi
       - name: Test Reporter
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: Dashboard tests (shard ${{ matrix.shard }}/2)
           path: apps/dashboard/test-results/vitest-${{ matrix.shard }}.xml

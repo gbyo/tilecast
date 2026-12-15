@@ -41,7 +41,6 @@ export const graph = {
   // Browser Player bundles the production Runtime, so a Runtime change
   // rebuilds it and reruns its end-to-end lifecycle.
   runtime: [
-    "linux",
     "edge_runtime",
     "edge_wpe",
     "edge_conformance",
@@ -55,8 +54,6 @@ export const graph = {
   // Mosaic's collector is a separate Cloudflare Worker. The Server embeds a
   // copy of its metric registry, so the contract selects both lanes below.
   mosaic: [],
-  // Legacy host edits use the dedicated Linux workflow, not Edge CI.
-  linux: [],
   protocol: ["server", "android", "runtime", "edge_rust", "edge_server"],
   activity: ["protocol", "edge_activity"],
   android: [],
@@ -123,17 +120,20 @@ const rules = [
     /^(apps\/player-web\/capabilities\.json|scripts\/generate-browser-capabilities\.mjs)$/,
     ["browser_player", "server", "dashboard", "docs", "ci"],
   ],
+  // Each native host test compares its packaged renderer profile with the
+  // support snapshot, and `player-contracts:check` renders the matrix from it.
+  [
+    /^(packages\/player-contracts\/fixtures\/packaged-renderer-profiles\.json|scripts\/generate-player-support-matrix\.mjs)$/,
+    ["player_core", "edge_rust", "windows", "android", "docs", "ci"],
+  ],
   // Pure Player policy shared by the TypeScript Players. The Activity package
   // also shares the Activity contract verified by the real-server Edge test. The
   // active-hours cases are pinned against Player Core as well.
-  [
-    /^packages\/player-activity\//,
-    ["linux", "browser_player", "edge_activity"],
-  ],
-  [/^packages\/player-active-hours\//, ["linux", "browser_player"]],
+  [/^packages\/player-activity\//, ["browser_player", "edge_activity"]],
+  [/^packages\/player-active-hours\//, ["browser_player"]],
   [
     /^packages\/settings-schema\/active-hours-fixtures\.json$/,
-    ["player_core", "linux", "browser_player"],
+    ["player_core", "browser_player"],
   ],
   // The release version ordering is one rule written in Go (the server), Rust
   // (Edge, and the WebView host the Windows and macOS Players share) and
@@ -224,6 +224,26 @@ const rules = [
     /^packages\/player-contracts\/fixtures\/widget-package\//,
     ["widgets", "protocol", "player_core"],
   ],
+  // The shared external extension security corpus runs on every host
+  // adapter. The sandbox frame templates and the executor are what those
+  // adapters deliver, so they select the same lanes.
+  [
+    /^(packages\/player-contracts\/fixtures\/extension-security\/|apps\/server\/internal\/extensions\/sandbox\/|packages\/widget-sdk\/src\/(sandboxed-executor|sandbox-bridge)\.ts$)/,
+    ["browser_player", "widgets", "protocol", "player_core", "windows"],
+  ],
+  // The native security adapters inject the shared security host into the
+  // production Runtime. WebView2 runs it in the Windows lane.
+  [
+    /^packages\/player-runtime\/(conformance\/security|vite\.security\.config\.ts$)/,
+    ["windows"],
+  ],
+  // The Studio preview adapter of the same corpus runs in the Browser Player
+  // lane under the Server preview frame policy, the Studio policy, and
+  // Studio's preview media reader.
+  [
+    /^(apps\/server\/internal\/httpapi\/(preview_frame|middleware)\.go|apps\/dashboard\/src\/content\/(previewMedia|WidgetPreviewHost)\.tsx?)$/,
+    ["browser_player"],
+  ],
   // The versioned Player Capability registry is replayed by the server
   // drift test, imported by the Browser Player providers, and mirrored
   // in player-types.
@@ -245,10 +265,6 @@ const rules = [
   [
     /^scripts\/(build-player-release|extract-apksigner-sha256)\.sh$/,
     ["android"],
-  ],
-  [
-    /^(apps\/player-linux\/|scripts\/(build-linux-player-release\.sh|verify-linux-player-release\.mjs)$)/,
-    ["linux"],
   ],
   // The Runtime's plugin-capability test pins the shared ABI constant and the
   // WPE bridge flag. It also scans the Windows and Android host sources; those
@@ -441,46 +457,6 @@ const rules = [
   ],
 ];
 
-const linuxReleaseContractRules = [
-  // Changes to the CI contract itself must exercise the full package path.
-  /^\.github\/workflows\//,
-  /^scripts\/ci\//,
-  /^(?:package\.json|package-lock\.json|Makefile)$/,
-  /^scripts\/(?:build-linux-player-release\.sh|verify-linux-player-release\.mjs)$/,
-  /^apps\/player-linux\/src\/core\/(?:autostart|identifiers|self-update)\.ts$/,
-  /^packages\/player-runtime\//,
-];
-
-export function linuxReleaseContractRequired(paths, { full = false } = {}) {
-  if (full) return true;
-
-  return paths.some((path) => {
-    if (/^apps\/player-linux\/README\.md$/.test(path)) return false;
-    if (
-      /^apps\/player-linux\/(?:conformance|helper)\//.test(path) ||
-      /^packages\/player-runtime\/(?:README\.md|conformance\/)/.test(path) ||
-      /^packages\/player-runtime\/.*\.test\.(?:[cm]?ts|tsx)$/.test(path)
-    )
-      return false;
-    if (linuxReleaseContractRules.some((pattern) => pattern.test(path)))
-      return true;
-
-    if (/^apps\/player-linux\//.test(path)) {
-      // Normal TypeScript implementation and test changes use the fast build.
-      // Update and installation code is kept on the packaged release contract.
-      if (/^apps\/player-linux\/src\//.test(path)) {
-        if (/\.test\.(?:[cm]?ts|tsx)$/.test(path)) return false;
-        if (/\.(?:[cm]?ts|tsx)$/.test(path)) return false;
-      }
-      // Package configuration and non-source files include Electron Builder
-      // inputs and any present or future static assets.
-      return true;
-    }
-
-    return false;
-  });
-}
-
 // The production Server embeds Browser Player. Track its actual build
 // inputs separately from the browser test lane (which includes Companion
 // extension tests and Runtime conformance fixtures).
@@ -489,7 +465,9 @@ function browserImageInput(path) {
     /\.(?:test|spec)\.[^/]+$|\/(?:__tests__|test-support|tests?|e2e|conformance)\//.test(
       path,
     ) ||
-    /\/(?:vitest\.config|vite\.conformance\.config)\.[^/]+$/.test(path)
+    /\/(?:vitest\.config|vite\.(?:conformance|security)\.config)\.[^/]+$/.test(
+      path,
+    )
   )
     return false;
   return /^(apps\/player-web|packages\/(player-runtime|player-activity|player-active-hours|companion-protocol))\//.test(
@@ -580,8 +558,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       process.env.GITHUB_OUTPUT,
       Object.entries(result)
         .map(([key, value]) => `${key}=${value}\n`)
-        .join("") +
-        `linux_release_contract=${linuxReleaseContractRequired(paths, { full: args.includes("--full") })}\n`,
+        .join(""),
     );
   }
   console.log(JSON.stringify(result, null, 2));

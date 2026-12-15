@@ -28,7 +28,7 @@ use std::time::{Duration, Instant};
 
 use player_core::{
     CaptureError, EncodedChunkSink, EncodedVideoChunk, EncoderConfig, EncoderSample, LiveEncoder,
-    WatchLiveCapabilities, WatchLiveProfile, fit_encoder_dimensions,
+    WatchLiveCapabilities, WatchLiveProfile, ensure_parameter_sets, fit_encoder_dimensions, is_baseline_keyframe,
 };
 
 /// One captured frame: tight BGRA rows, top to bottom.
@@ -108,66 +108,6 @@ pub fn bgra_to_nv12(frame: &Bgra, width: u32, height: u32) -> Option<Vec<u8>> {
         }
     }
     Some(out)
-}
-
-fn nal_types(data: &[u8]) -> Vec<u8> {
-    let mut types = Vec::new();
-    let mut index = 0;
-    while index + 3 < data.len() {
-        if data[index] == 0 && data[index + 1] == 0 && data[index + 2] == 1 {
-            types.push(data[index + 3] & 0x1f);
-            index += 3;
-        } else {
-            index += 1;
-        }
-    }
-    types
-}
-
-/// Converts a length-prefixed (AVCC, 4-byte) parameter-set blob to Annex B;
-/// an Annex B blob is returned unchanged.
-fn annex_b(header: &[u8]) -> Vec<u8> {
-    if header.starts_with(&[0, 0, 1]) || header.starts_with(&[0, 0, 0, 1]) {
-        return header.to_vec();
-    }
-    let mut out = Vec::new();
-    let mut rest = header;
-    while rest.len() >= 4 {
-        let length = u32::from_be_bytes([rest[0], rest[1], rest[2], rest[3]]) as usize;
-        if length == 0 || rest.len() < 4 + length {
-            break;
-        }
-        out.extend_from_slice(&[0, 0, 0, 1]);
-        out.extend_from_slice(&rest[4..4 + length]);
-        rest = &rest[4 + length..];
-    }
-    out
-}
-
-/// Makes a keyframe restartable: SPS and PPS before its IDR. A keyframe that
-/// already carries both is unchanged.
-pub fn ensure_parameter_sets(unit: Vec<u8>, parameter_sets: Option<&[u8]>) -> Vec<u8> {
-    let types = nal_types(&unit);
-    if types.contains(&7) && types.contains(&8) {
-        return unit;
-    }
-    match parameter_sets.map(annex_b) {
-        Some(header) if !header.is_empty() => [header, unit].concat(),
-        _ => unit,
-    }
-}
-
-/// Whether an Annex B keyframe matches Studio's Constrained Baseline,
-/// level 3.1 codec contract.
-pub fn is_baseline_keyframe(unit: &[u8]) -> bool {
-    if !player_client::live_stream::is_valid_access_unit(unit, true) {
-        return false;
-    }
-    let Some(sps) = unit.windows(4).position(|w| w[..3] == [0, 0, 1] && w[3] & 0x1f == 7) else { return false };
-    let Some(&profile_idc) = unit.get(sps + 4) else { return false };
-    let constraint = unit.get(sps + 5).copied().unwrap_or(0);
-    let level = unit.get(sps + 6).copied().unwrap_or(u8::MAX);
-    profile_idc == 66 && constraint & 0x40 != 0 && level <= 31
 }
 
 /// What an encoder probe found.
@@ -517,23 +457,6 @@ mod tests {
         assert!(bgra_to_nv12(&solid(64, 32, [0, 0, 0]), 31, 16).is_none(), "4:2:0 needs even sizes");
         let truncated = Bgra { width: 4, height: 4, pixels: Arc::new(vec![0; 10]) };
         assert!(bgra_to_nv12(&truncated, 4, 4).is_none());
-    }
-
-    #[test]
-    fn keyframes_get_parameter_sets_from_avcc_or_annex_b_headers() {
-        let avcc = [&[0, 0, 0, 4][..], &[0x67, 0x42, 0xc0, 0x1f], &[0, 0, 0, 4], &[0x68, 0xce, 0x3c, 0x80]].concat();
-        let fixed = ensure_parameter_sets(IDR.to_vec(), Some(&avcc));
-        assert_eq!(fixed, [&SPS_PPS[..], &IDR[..]].concat());
-        assert!(is_baseline_keyframe(&fixed));
-        assert_eq!(ensure_parameter_sets(IDR.to_vec(), Some(&SPS_PPS)), fixed);
-        assert_eq!(ensure_parameter_sets(fixed.clone(), Some(&SPS_PPS)), fixed, "already restartable");
-        let high = [&[0, 0, 0, 1, 0x67, 100, 0, 0x1f][..], &SPS_PPS[8..], &IDR[..]].concat();
-        assert!(!is_baseline_keyframe(&high), "High profile is not Baseline");
-        let unconstrained = [&[0, 0, 0, 1, 0x67, 66, 0, 0x1f][..], &SPS_PPS[8..], &IDR[..]].concat();
-        assert!(!is_baseline_keyframe(&unconstrained), "constraint_set1 is required");
-        let level_4 = [&[0, 0, 0, 1, 0x67, 66, 0xc0, 40][..], &SPS_PPS[8..], &IDR[..]].concat();
-        assert!(!is_baseline_keyframe(&level_4), "level 3.1 is the maximum");
-        assert!(!is_baseline_keyframe(&IDR), "an IDR without parameter sets");
     }
 
     #[test]

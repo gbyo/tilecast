@@ -23,9 +23,7 @@
       "ubuntu-24.04-amd64",
       "ubuntu-24.04-arm64"
     ],
-    "approvedBy": [
-      "gbyo"
-    ],
+    "approvedBy": ["gbyo"],
     "approvedAt": "2026-12-11",
     "decision": "maintainer-approved",
     "qualificationRecord": "docs/tilecast-managed-phase7-qualification.md",
