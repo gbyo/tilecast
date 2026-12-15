@@ -205,8 +205,8 @@ other. The Server checks `plugin.external-runtime` only.
 | ---------- | ------------------------ | ----------------------------------- | ---------------------------------------------------------- |
 | Edge (WPE) | Implemented              | Yes                                 | Enabled. Software and WPE qualification passed. See below. |
 | Windows    | Implemented              | Yes                                 | Enabled. WebView2 security corpus passed. See below.       |
-| Android    | Implemented              | Yes                                 | Enabled. Emulator validation coverage tracked below.  |
-| Browser    | Implemented              | Yes, under a service worker         | Enabled. Chromium corpus run passed. See below.       |
+| Android    | Implemented              | Yes                                 | Enabled. Emulator validation coverage tracked below.       |
+| Browser    | Implemented              | Yes, under a service worker         | Enabled. Chromium corpus run passed. See below.            |
 
 A host that does not implement the complete contract fails closed. It does not
 set `externalPluginFrames` in its Runtime host capabilities, and its heartbeat
