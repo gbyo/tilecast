@@ -57,29 +57,9 @@ impl ManifestError {
     }
 }
 
-/// A precise reason a presentation cannot run on this renderer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Incompatibility {
-    SynchronizedPlayback,
-    SpanViewport,
-    Plugin(String),
-    WidgetCapability(String),
-    ContentType(String),
-    Requirement(String),
-}
-
-impl Incompatibility {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::SynchronizedPlayback => "presentation_incompatible_synchronized_playback",
-            Self::SpanViewport => "presentation_incompatible_span",
-            Self::Plugin(_) => "presentation_incompatible_plugin",
-            Self::WidgetCapability(_) => "presentation_incompatible_widget_capability",
-            Self::ContentType(_) => "presentation_incompatible_content_type",
-            Self::Requirement(_) => "presentation_incompatible_requirement",
-        }
-    }
-}
+/// A precise reason a presentation cannot run on this renderer (shared
+/// with every native host).
+pub use player_core::ManifestIncompatibility as Incompatibility;
 
 /// A synchronized group's timeline for one presentation (the reference
 /// player's `enrichSynchronizedPresentation`): every member places the
@@ -143,7 +123,6 @@ pub(crate) struct PresentationKey {
 const MAX_PROJECTION_BYTES: usize = 3 * 1024 * 1024;
 
 const LAYOUT_ITEM_PREFIX: &str = "layout-";
-const MAX_SPAN_EDGE: u64 = 65_536;
 
 fn availability_window(value: &Value) -> Result<(Option<i64>, Option<i64>), ManifestError> {
     let parse = |key: &str| -> Result<Option<i64>, ManifestError> {
@@ -168,12 +147,7 @@ fn available_at(value: &Value, now_ms: i64) -> Result<bool, ManifestError> {
     Ok(from.is_none_or(|from| now_ms >= from) && until.is_none_or(|until| now_ms < until))
 }
 
-fn playlists_of(document: &Value) -> impl Iterator<Item = &Value> {
-    ["playlist", "directFallbackPlaylist"]
-        .into_iter()
-        .filter_map(|key| document.get(key).filter(|value| !value.is_null()))
-        .chain(document.get("playlists").and_then(Value::as_array).into_iter().flatten())
-}
+use player_core::manifest_playlists as playlists_of;
 
 fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<i64>, ManifestError> {
     let mut next = None;
@@ -210,38 +184,7 @@ fn is_remote_url(url: &str) -> bool {
         && !authority.starts_with(':')
 }
 
-/// This screen's panel of a Span canvas, in the runtime's
-/// `RuntimeViewport` shape. Both objects must be present and the panel
-/// must lie inside the canvas; the server validates the same geometry.
-fn span_viewport(document: &Value) -> Result<Option<Value>, Incompatibility> {
-    let present = |key: &str| document.get(key).filter(|value| !value.is_null());
-    let (canvas, viewport) = match (present("canvas"), present("viewport")) {
-        (None, None) => return Ok(None),
-        (Some(canvas), Some(viewport)) => (canvas, viewport),
-        _ => return Err(Incompatibility::SpanViewport),
-    };
-    let field = |value: &Value, key: &str, max: u64| {
-        value.get(key).and_then(Value::as_u64).filter(|n| *n <= max).ok_or(Incompatibility::SpanViewport)
-    };
-    let (canvas_width, canvas_height) =
-        (field(canvas, "width", MAX_SPAN_EDGE)?, field(canvas, "height", MAX_SPAN_EDGE)?);
-    let (x, y) = (field(viewport, "x", MAX_SPAN_EDGE)?, field(viewport, "y", MAX_SPAN_EDGE)?);
-    let (width, height) = (field(viewport, "width", MAX_SPAN_EDGE)?, field(viewport, "height", MAX_SPAN_EDGE)?);
-    let rotation = field(viewport, "rotation", 270)?;
-    let order = field(viewport, "order", 1_024)?;
-    if width == 0 || height == 0 || x + width > canvas_width || y + height > canvas_height || rotation % 90 != 0 {
-        return Err(Incompatibility::SpanViewport);
-    }
-    let mut out = serde_json::json!({"x": x, "y": y, "width": width, "height": height, "rotation": rotation,
-        "order": order, "canvasWidth": canvas_width, "canvasHeight": canvas_height});
-    for key in ["bezelLeft", "bezelTop", "bezelRight", "bezelBottom"] {
-        if let Some(value) = viewport.get(key).filter(|value| !value.is_null()) {
-            out[key] =
-                serde_json::json!(value.as_u64().filter(|n| *n <= MAX_SPAN_EDGE).ok_or(Incompatibility::SpanViewport)?);
-        }
-    }
-    Ok(Some(out))
-}
+use player_core::span_viewport;
 
 fn fallback_duration_ms(asset_type: &str, default_image_ms: u64) -> Option<u64> {
     match asset_type {
@@ -872,6 +815,9 @@ fn plugins(
             continue;
         }
         let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("");
+        if player_core::is_retired_plugin(kind) {
+            continue;
+        }
         if !crate::manifest_host::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
             return Err(ManifestError::Incompatible(Incompatibility::Plugin(kind.chars().take(32).collect())));
         }

@@ -7,6 +7,7 @@ mod configuration;
 mod display;
 mod live_outbox;
 mod live_stream;
+mod manifest_compatibility;
 mod manifest_content;
 mod manifest_report;
 mod manifest_resources;
@@ -60,6 +61,10 @@ pub use display::{
 };
 pub use live_outbox::{LiveOutbox, MAX_QUEUED_BYTES, MAX_QUEUED_CHUNKS, Offer, OutboxItem};
 pub use live_stream::{Degradation, LiveFrame, LiveStreamApi, LiveStreamHost, drive_live_stream};
+pub use manifest_compatibility::{
+    CompatibilityProfiles, MAX_SPAN_EDGE, ManifestIncompatibility, is_retired_plugin, manifest_incompatibilities,
+    manifest_playlists, span_viewport, widget_capability_requirement,
+};
 pub use manifest_content::{
     MANIFEST_PIN_PREFIX, ManifestOriginSources, ManifestPreparationError, ManifestSourcePlan, PreparedContent,
     manifest_pin_holder, stream_claims,

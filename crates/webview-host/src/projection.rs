@@ -60,42 +60,9 @@ impl ProjectionError {
     }
 }
 
-/// A precise reason a presentation cannot run on this renderer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Incompatibility {
-    SynchronizedPlayback,
-    SpanViewport,
-    Plugin(String),
-    WidgetCapability(String),
-    ContentType(String),
-    Requirement(String),
-}
-
-impl Incompatibility {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::SynchronizedPlayback => "presentation_incompatible_synchronized_playback",
-            Self::SpanViewport => "presentation_incompatible_span",
-            Self::Plugin(_) => "presentation_incompatible_plugin",
-            Self::WidgetCapability(_) => "presentation_incompatible_widget_capability",
-            Self::ContentType(_) => "presentation_incompatible_content_type",
-            Self::Requirement(_) => "presentation_incompatible_requirement",
-        }
-    }
-}
-
-impl std::fmt::Display for Incompatibility {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::SynchronizedPlayback => f.write_str("synchronized group playback is not supported by this renderer"),
-            Self::SpanViewport => f.write_str("the Span canvas or panel geometry is malformed"),
-            Self::Plugin(kind) => write!(f, "the {kind} plugin is not supported by this renderer"),
-            Self::WidgetCapability(name) => write!(f, "a widget needs renderer capability {name}"),
-            Self::ContentType(kind) => write!(f, "content type {kind} is not supported by this renderer"),
-            Self::Requirement(name) => write!(f, "the presentation requires {name}"),
-        }
-    }
-}
+/// A precise reason a presentation cannot run on this renderer (shared
+/// with every native host; see `player_core::manifest_incompatibilities`).
+pub use player_core::ManifestIncompatibility as Incompatibility;
 
 /// A synchronized group's timeline for one presentation (the reference
 /// player's `enrichSynchronizedPresentation`): every member places the same
@@ -160,12 +127,7 @@ fn available_at(value: &Value, now_ms: i64) -> Result<bool, ProjectionError> {
     Ok(from.is_none_or(|from| now_ms >= from) && until.is_none_or(|until| now_ms < until))
 }
 
-fn playlists_of(document: &Value) -> impl Iterator<Item = &Value> {
-    ["playlist", "directFallbackPlaylist"]
-        .into_iter()
-        .filter_map(|key| document.get(key).filter(|value| !value.is_null()))
-        .chain(document.get("playlists").and_then(Value::as_array).into_iter().flatten())
-}
+use player_core::manifest_playlists as playlists_of;
 
 fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<i64>, ProjectionError> {
     let mut next = None;
@@ -191,134 +153,18 @@ fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<
     Ok(next)
 }
 
-/// This screen's panel of a Span canvas, in the runtime's `RuntimeViewport`
-/// shape (the Electron player's `spanViewport`), or `None` for a Mirror
-/// screen. Both objects must be present and the panel must lie inside the
-/// canvas; the server validates the same geometry.
-pub fn span_viewport(document: &Value) -> Result<Option<Value>, Incompatibility> {
-    const MAX_EDGE: u64 = 65_536;
-    let present = |key: &str| document.get(key).filter(|value| !value.is_null());
-    let (canvas, viewport) = match (present("canvas"), present("viewport")) {
-        (None, None) => return Ok(None),
-        (Some(canvas), Some(viewport)) => (canvas, viewport),
-        _ => return Err(Incompatibility::SpanViewport),
-    };
-    let field = |value: &Value, key: &str, max: u64| {
-        value.get(key).and_then(Value::as_u64).filter(|n| *n <= max).ok_or(Incompatibility::SpanViewport)
-    };
-    let (canvas_width, canvas_height) = (field(canvas, "width", MAX_EDGE)?, field(canvas, "height", MAX_EDGE)?);
-    let (x, y) = (field(viewport, "x", MAX_EDGE)?, field(viewport, "y", MAX_EDGE)?);
-    let (width, height) = (field(viewport, "width", MAX_EDGE)?, field(viewport, "height", MAX_EDGE)?);
-    let rotation = field(viewport, "rotation", 270)?;
-    let order = field(viewport, "order", 1_024)?;
-    if width == 0 || height == 0 || x + width > canvas_width || y + height > canvas_height || rotation % 90 != 0 {
-        return Err(Incompatibility::SpanViewport);
-    }
-    let mut out = serde_json::json!({"x": x, "y": y, "width": width, "height": height, "rotation": rotation,
-        "order": order, "canvasWidth": canvas_width, "canvasHeight": canvas_height});
-    for key in ["bezelLeft", "bezelTop", "bezelRight", "bezelBottom"] {
-        if let Some(value) = viewport.get(key).filter(|value| !value.is_null()) {
-            out[key] =
-                serde_json::json!(value.as_u64().filter(|n| *n <= MAX_EDGE).ok_or(Incompatibility::SpanViewport)?);
-        }
-    }
-    Ok(Some(out))
-}
+/// This screen's panel of a Span canvas, or `None` for a Mirror screen.
+pub use player_core::span_viewport;
 
 /// Everything in `document` this renderer cannot safely provide. An empty
-/// list means compatible.
+/// list means compatible. The host prepares against the installed release;
+/// the connected renderer's support is checked at activation.
 pub fn incompatibilities(document: &Value, assets: &[ManifestAsset]) -> Vec<Incompatibility> {
-    let packaged = crate::renderer_adapter::packaged_profile();
-    let mut out = Vec::new();
-    let mut push = |reason: Incompatibility| {
-        if !out.contains(&reason) {
-            out.push(reason);
-        }
-    };
-    for widget in document.get("widgets").and_then(Value::as_array).into_iter().flatten() {
-        if let Some(presentation) = widget.get("presentation").filter(|value| !value.is_null()) {
-            match presentation.get("kind").and_then(Value::as_str) {
-                Some("native") => {}
-                // The runtime mounts the component; its required
-                // `widget.<type>` capability is checked below.
-                Some("component") => {}
-                _ => push(Incompatibility::WidgetCapability("presentation kind".to_owned())),
-            }
-            if let Some(required) = presentation.get("requiredCapabilities").and_then(Value::as_object) {
-                for (name, version) in required {
-                    let requirement = version
-                        .as_u64()
-                        .and_then(|v| u32::try_from(v).ok())
-                        .filter(|v| *v > 0)
-                        .zip(player_types::bounded::ShortToken::new(name).ok())
-                        .map(|(version, name)| {
-                            if name.as_str().starts_with("widget.") {
-                                player_core::RendererRequirement::WidgetComponent { name, version }
-                            } else {
-                                player_core::RendererRequirement::Declarative { name, version }
-                            }
-                        });
-                    if requirement.as_ref().is_none_or(|required| packaged.check(required).is_err()) {
-                        push(Incompatibility::WidgetCapability(name.chars().take(64).collect()));
-                    }
-                }
-            }
-        }
-    }
-    let by_variant: BTreeMap<(uuid::Uuid, uuid::Uuid), &ManifestAsset> =
-        assets.iter().map(|asset| ((asset.asset_id, asset.variant_id), asset)).collect();
-    for playlist in playlists_of(document) {
-        for item in playlist.get("items").and_then(Value::as_array).into_iter().flatten() {
-            let kind = item.get("assetType").and_then(Value::as_str).unwrap_or("");
-            if item.get("layoutId").is_some_and(|id| !id.is_null()) || kind == "widget" {
-                continue;
-            }
-            match kind {
-                // Website items project against the remote web surface.
-                "website" => continue,
-                "image" | "video" => {}
-                other => push(Incompatibility::ContentType(other.chars().take(32).collect())),
-            }
-            let variant = item.get("variantId").and_then(Value::as_str).and_then(|v| v.parse().ok());
-            let asset = item.get("assetId").and_then(Value::as_str).and_then(|a| a.parse().ok());
-            let Some(asset) = asset.zip(variant).and_then(|key| by_variant.get(&key)) else { continue };
-            if !(asset.mime_type.starts_with("image/") || asset.mime_type.starts_with("video/")) {
-                push(Incompatibility::ContentType(asset.mime_type.chars().take(32).collect()));
-            }
-            // `stream` and `automatic` delivery need no incompatibility:
-            // every byte is verified before use, so such items are
-            // downloaded into the store like any other. One too large for
-            // the store fails preparation with the store's typed reason and
-            // the committed presentation stays.
-        }
-    }
-    if document.get("syncGroup").is_some_and(|group| {
-        !group.is_null()
-            && (group.get("id").and_then(Value::as_str).is_none_or(|id| id.is_empty() || id.len() > 64)
-                || group
-                    .get("playbackEpoch")
-                    .and_then(Value::as_str)
-                    .and_then(|epoch| epoch.parse::<jiff::Timestamp>().ok())
-                    .is_none())
-    }) {
-        push(Incompatibility::SynchronizedPlayback);
-    }
-    if span_viewport(document).is_err() {
-        push(Incompatibility::SpanViewport);
-    }
-    // A schedule's `displayAction` is not a presentation requirement: the
-    // display task applies it when a provider exists and reports the typed
-    // reason when none does, as the reference player does.
-    for plugin in document.get("plugins").and_then(Value::as_array).into_iter().flatten() {
-        if player_core::is_runtime_plugin_data(plugin) {
-            continue;
-        }
-        let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("unknown");
-        if !crate::renderer_adapter::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
-            push(Incompatibility::Plugin(kind.chars().take(32).collect()));
-        }
-    }
-    out
+    player_core::manifest_incompatibilities(
+        document,
+        assets,
+        player_core::CompatibilityProfiles::Packaged(&crate::renderer_adapter::packaged_profile()),
+    )
 }
 
 pub struct Projector<'a> {
@@ -611,6 +457,10 @@ impl<'a> Projector<'a> {
                 continue;
             }
             let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("");
+            if player_core::is_retired_plugin(kind) {
+                tracing::warn!(component = "manifest", event = "retired_plugin_ignored", kind);
+                continue;
+            }
             if !crate::renderer_adapter::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
                 return Err(ProjectionError::Incompatible(Incompatibility::Plugin(kind.chars().take(32).collect())));
             }
@@ -1011,5 +861,25 @@ mod tests {
         let mut built = serde_json::json!({"id": "item-1"});
         let mut content = BTreeMap::new();
         assert!(!projector.website_item(&mut built, "missing", &config, 1_000, &mut content).expect("answers"));
+    }
+
+    /// The shared native corpus: every native host accepts and rejects the
+    /// same documents with its installed release profile.
+    #[test]
+    fn shared_native_compatibility_corpus_holds_on_the_host_layer() {
+        let corpus: serde_json::Value =
+            serde_json::from_str(include_str!("../../player-core/tests/fixtures/manifest-compatibility.json"))
+                .expect("corpus");
+        let conformance = &corpus["hostConformance"];
+        for case in conformance["acceptedByEveryNativeHost"].as_array().expect("accepted") {
+            assert_eq!(incompatibilities(&case["document"], &[]), vec![], "{}", case["name"]);
+        }
+        for case in conformance["rejectedByEveryNativeHost"].as_array().expect("rejected") {
+            let codes: Vec<&str> =
+                incompatibilities(&case["document"], &[]).iter().map(Incompatibility::code).collect();
+            let expected: Vec<&str> =
+                case["expect"].as_array().expect("expect").iter().filter_map(|pair| pair[0].as_str()).collect();
+            assert_eq!(codes, expected, "{}", case["name"]);
+        }
     }
 }
