@@ -52,6 +52,18 @@
     "title": "Filtres"
   },
   "demo": {
+    "stop": "Arrêter la présentation",
+    "interactive": "Démo interactive",
+    "local": "Les écrans et l’activité sont simulés. Les changements restent dans ce navigateur.",
+    "temporary": "Écrans simulés. Le rechargement efface les changements.",
+    "install": "Installer Tilecast",
+    "reset": "Réinitialiser",
+    "confirmReset": "Supprimer les fichiers importés et restaurer les exemples ?",
+    "add": "Ajouter un écran simulé",
+    "simulated": "Écran simulé",
+    "retry": "Rechargez la démo et réessayez.",
+    "limits": "PNG, JPEG, WebP, MP4 ou WebM · 32 Mio par fichier · 96 Mio en tout · Sans transcodage",
+    "unavailable": "Autorisez les service workers et rechargez la démo via HTTPS ou localhost.",
     "title": "Mode démo",
     "description": "Cette installation contient des données d’exemple et peut être réinitialisée automatiquement.",
     "badge": "Démo"

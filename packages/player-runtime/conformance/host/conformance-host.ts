@@ -143,7 +143,17 @@ function substituteMedia(
  */
 const cspViolations: string[] = [];
 document.addEventListener("securitypolicyviolation", (event) => {
-  cspViolations.push(`${event.effectiveDirective} ${event.blockedURI}`);
+  // The sample and source name the offending markup, so a failure says
+  // which Widget broke the policy rather than only that one did.
+  const where = [
+    event.sample,
+    event.sourceFile && `${event.sourceFile}:${event.lineNumber}`,
+  ]
+    .filter(Boolean)
+    .join(" at ");
+  cspViolations.push(
+    `${event.effectiveDirective} ${event.blockedURI}${where ? ` (${where})` : ""}`,
+  );
 });
 
 const nextFrame = () =>

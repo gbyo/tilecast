@@ -7,7 +7,14 @@
  * and remote web content are never pixel-compared.
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { compileComponentConfig } from "@tilecast/widget-sdk/manifest";
+import { FIXTURE_NOW } from "@tilecast/widget-sdk/testing";
 import eventScrollerFixture from "../../../widgets/event-scroller/fixtures/default.json" with { type: "json" };
+import listFixture from "../../../widgets/list/fixtures/default.json" with { type: "json" };
+import emptyListFixture from "../../../widgets/list/fixtures/empty.json" with { type: "json" };
 
 const WALL = "2026-09-01T16:00:00.000Z";
 const VIEWPORT = { width: 1280, height: 720 };
@@ -206,6 +213,109 @@ const eventScrollerComponent = (
   media: {},
   regional: { locale: "en-US", timeZone: "America/New_York", hourCycle: "h12" },
 });
+
+/**
+ * A projected List from presentation schema 3: the declared empty policy
+ * travels with the component, and the documents decide whether it is empty.
+ */
+const listComponent = (empty, fixture = emptyListFixture) => ({
+  component: {
+    type: "tilecast.list",
+    version: 1,
+    config: fixture.configuration,
+    dataSources: [fixture.configuration.dataSourceId],
+    media: [],
+    empty,
+  },
+  documents: fixture.documents,
+  media: {},
+  regional: { locale: "en-US", timeZone: "UTC", hourCycle: "locale" },
+});
+
+const listItem = (id, empty, fixture) =>
+  item(id, {
+    kind: "widget",
+    durationMs: 10_000,
+    widget: listComponent(empty, fixture),
+  });
+
+/**
+ * Every bundled Widget, discovered from its manifest the way widgetctl
+ * discovers it, with its own `default` fixture. A new Widget joins the
+ * catalog fixture, and so every engine's conformance run, without a change
+ * here or in any host.
+ */
+function catalogWidgets() {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../..",
+  );
+  const directories = [
+    ...fs
+      .readdirSync(path.join(root, "widgets"))
+      .map((name) => path.join(root, "widgets", name)),
+    ...fs.readdirSync(path.join(root, "plugins")).flatMap((plugin) => {
+      const widgets = path.join(root, "plugins", plugin, "widgets");
+      return fs.existsSync(widgets)
+        ? fs.readdirSync(widgets).map((name) => path.join(widgets, name))
+        : [];
+    }),
+  ];
+  return directories
+    .filter((directory) =>
+      fs.existsSync(path.join(directory, "tilecast.widget.json")),
+    )
+    .map((directory) => {
+      const read = (file) =>
+        JSON.parse(fs.readFileSync(path.join(directory, file), "utf8"));
+      const { component } = read("tilecast.widget.json");
+      const fixture = read("fixtures/default.json");
+      if (fixture.expect !== "ready") {
+        throw new Error(`${directory}: the default fixture must render`);
+      }
+      return { component, fixture };
+    })
+    .sort((a, b) => (a.component.type < b.component.type ? -1 : 1));
+}
+
+/**
+ * One bundled Widget as the Runtime receives a schema 3 component: the
+ * fixture's authoring configuration compiled through the manifest's
+ * configTemplate, as the Server and widget-sdk's renderFixture compile it,
+ * in the fixture's own regional context.
+ */
+const catalogComponent = ({ component, fixture }) => {
+  const documents = fixture.documents ?? {};
+  const media = fixture.media ?? {};
+  const context = fixture.context ?? {};
+  return {
+    component: {
+      type: component.type,
+      version: component.version,
+      config: compileComponentConfig(
+        component.configTemplate,
+        fixture.configuration,
+      ),
+      dataSources: Object.keys(documents),
+      media: Object.keys(media).map((key) => {
+        const [assetId, variantId] = key.split("/");
+        return { assetId, variantId };
+      }),
+      empty: component.empty ?? "render",
+    },
+    documents,
+    media,
+    regional: {
+      locale: context.locale ?? "en-US",
+      timeZone: context.timeZone ?? "America/Chicago",
+      hourCycle: context.hourCycle ?? "locale",
+    },
+  };
+};
+
+/** The wall time a Widget fixture is written for, as renderFixture reads it. */
+const fixtureNow = ({ fixture }) =>
+  fixture.context?.now ? Date.parse(fixture.context.now) : FIXTURE_NOW;
 
 const scrollerBoundaryDocuments = {
   [eventScrollerFixture.configuration.dataSourceId]: {
@@ -1304,6 +1414,171 @@ export const fixtures = [
           },
         ],
       },
+    ],
+  },
+  {
+    name: "widget-catalog",
+    legacy: false,
+    description:
+      "Every bundled Widget renders its default fixture fullscreen as a schema 3 component under the unmodified runtime CSP.",
+    steps: catalogWidgets().flatMap((widget, index, widgets) => {
+      const id = `catalog-${widget.component.type.replaceAll(".", "-")}`;
+      // Each fixture's data is dated for its own "now": move the wall clock
+      // there, so the Widget judges freshness as its own tests do.
+      const wall =
+        index === 0 ? Date.parse(WALL) : fixtureNow(widgets[index - 1]);
+      const step = fixtureNow(widget) - wall;
+      return [
+        ...(step === 0 ? [] : [{ stepWall: step }]),
+        {
+          present: {
+            presentation: playing([
+              item(id, {
+                kind: "widget",
+                durationMs: null,
+                widget: catalogComponent(widget),
+              }),
+            ]),
+            activation: activation(index + 1),
+          },
+        },
+        { waitForEvidence: { kind: "widget-shown", itemId: id } },
+        { checkpoint: id, visual: true },
+        { assertWidgets: [{ type: widget.component.type }] },
+      ];
+    }),
+  },
+  {
+    name: "widget-empty-policy",
+    legacy: false,
+    description:
+      "Component presentation schema 3: an empty skip-eligible Widget gives its fullscreen slot to the next item and reports widget-empty; a render Widget stays; an all-empty playlist pauses one lap; a synchronized group and a Layout zone keep their timelines.",
+    steps: [
+      {
+        present: {
+          presentation: playing([
+            listItem("empty-skip", "skip-eligible"),
+            item("after-skip", { src: "media:landscape" }),
+          ]),
+          activation: activation(1),
+        },
+      },
+      { waitForEvidence: { kind: "widget-empty", itemId: "empty-skip" } },
+      // The skip is due at once on the manual clock.
+      { advance: 0 },
+      { waitForEvidence: { kind: "image-shown", itemId: "after-skip" } },
+      { checkpoint: "skipped", visual: true },
+      {
+        present: {
+          presentation: playing([
+            listItem("empty-render", "render"),
+            item("after-render", { src: "media:landscape" }),
+          ]),
+          activation: activation(2),
+        },
+      },
+      { waitForEvidence: { kind: "widget-shown", itemId: "empty-render" } },
+      { checkpoint: "rendered-empty", visual: true },
+      // The same Widget with data, as the next manifest carries it.
+      {
+        present: {
+          presentation: playing([
+            listItem("populated", "skip-eligible", listFixture),
+            item("after-populated", { src: "media:landscape" }),
+          ]),
+          activation: activation(3),
+        },
+      },
+      { waitForEvidence: { kind: "widget-shown", itemId: "populated" } },
+      { checkpoint: "populated", visual: true },
+      {
+        assertWidgets: [{ type: "tilecast.list", textIncludes: ["Projects"] }],
+      },
+      {
+        present: {
+          presentation: playing([
+            listItem("all-empty-a", "skip-eligible"),
+            listItem("all-empty-b", "skip-eligible"),
+          ]),
+          activation: activation(4),
+        },
+      },
+      { waitForEvidence: { kind: "widget-empty", itemId: "all-empty-a" } },
+      { advance: 0 },
+      { waitForEvidence: { kind: "widget-empty", itemId: "all-empty-b" } },
+      { checkpoint: "all-empty-lap" },
+      // The lap pauses for 30 s before it tries the playlist again.
+      { advance: 29_000 },
+      { checkpoint: "all-empty-paused" },
+      { advance: 1_000 },
+      { waitForEvidence: { kind: "widget-empty", itemId: "all-empty-a" } },
+      { checkpoint: "all-empty-retried" },
+      {
+        present: {
+          presentation: playing(
+            [
+              listItem("sync-empty", "skip-eligible"),
+              item("sync-next", { src: "media:landscape" }),
+            ],
+            { synchronized: true },
+          ),
+          activation: activation(5),
+          timing: {
+            groupId: "group-1",
+            // The steps above advanced the clock 30 s: the group starts now,
+            // on the empty Widget.
+            anchorMs: Date.parse(WALL) + 30_000,
+            durationsMs: [10_000, 10_000],
+            clockOffsetMs: 0,
+          },
+        },
+      },
+      // A grouped screen never skips: the shared timeline owns the slot.
+      { advance: 9_000 },
+      { checkpoint: "sync-holds" },
+      { advance: 1_010 },
+      { checkpoint: "sync-boundary", visual: true },
+      {
+        present: {
+          presentation: playing([
+            item("layout-empty", {
+              kind: "layout",
+              durationMs: null,
+              layout: {
+                canvasWidth: 1920,
+                canvasHeight: 1080,
+                background: "#0B1220",
+                zones: [
+                  {
+                    id: "zone-list",
+                    x: 80,
+                    y: 60,
+                    width: 1100,
+                    height: 960,
+                    layer: 1,
+                    opacity: 1,
+                    component: listComponent("skip-eligible"),
+                  },
+                  {
+                    id: "zone-clock",
+                    x: 1260,
+                    y: 60,
+                    width: 580,
+                    height: 960,
+                    layer: 1,
+                    opacity: 1,
+                    component: clockComponent({}),
+                  },
+                ],
+              },
+            }),
+          ]),
+          activation: activation(6),
+        },
+      },
+      { waitForEvidence: { kind: "layout-shown", itemId: "layout-empty" } },
+      { advance: 30_000 },
+      { checkpoint: "layout-zone-keeps-slot", visual: true },
     ],
   },
   {
