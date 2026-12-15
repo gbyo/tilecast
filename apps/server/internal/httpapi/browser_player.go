@@ -68,7 +68,9 @@ func (s *server) browserBoundary(next http.Handler) http.Handler {
 
 func browserPlayerRoute(path string) bool {
 	switch path {
-	case "/api/v1/player/heartbeat", "/api/v1/player/socket", "/api/v1/player/manifest", "/api/v1/player/config", "/api/v1/player/commands", "/api/v1/player/activity-events", "/api/v1/player/telemetry", "/api/v1/player/liveness":
+	case "/api/v1/player/heartbeat", "/api/v1/player/socket", "/api/v1/player/manifest", "/api/v1/player/config", "/api/v1/player/commands", "/api/v1/player/activity-events", "/api/v1/player/telemetry", "/api/v1/player/liveness",
+		// Previews: the page captures only its own tab, through the Browser Companion.
+		"/api/v1/player/preview-session", "/api/v1/player/preview":
 		return true
 	}
 	return strings.HasPrefix(path, "/api/v1/player/assets/") || strings.HasPrefix(path, "/api/v1/player/span-panels/") ||

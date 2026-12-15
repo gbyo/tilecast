@@ -26,7 +26,7 @@ var browserCapabilities = []BrowserCapability{
 	{ID: "commands.operator", Label: "Identify, retry, skip, sync and reload", Status: "supported", Note: "The Browser Player runs the commands listed under Commands."},
 	{ID: "install.pwa", Label: "Installed app", Status: "supported", Note: "Chrome and Microsoft Edge can install each Browser Player as its own app."},
 	{ID: "playback.synchronized", Label: "Synchronized playback", Status: "unsupported", Note: "The Browser Player does not produce shared timeline anchors."},
-	{ID: "capture.watch_live", Label: "Watch Live and screenshots", Status: "unsupported", Note: "A browser cannot capture its own display without a user prompt."},
+	{ID: "capture.watch_live", Label: "Watch Live and screenshots", Status: "conditional", Note: "Previews and snapshots need the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live is not supported yet."},
 	{ID: "website.privileged", Label: "Websites and YouTube", Status: "unsupported", Note: "Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened."},
 	{ID: "display.cec_ddc", Label: "Display control (CEC and DDC)", Status: "unsupported", Note: "A web page cannot control the display."},
 	{ID: "device.reboot", Label: "Device restart", Status: "unsupported", Note: "A web page cannot restart the device."},

@@ -89,8 +89,8 @@
     {
       "id": "capture.watch_live",
       "label": "Watch Live and screenshots",
-      "status": "unsupported",
-      "note": "A browser cannot capture its own display without a user prompt."
+      "status": "conditional",
+      "note": "Previews and snapshots need the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live is not supported yet."
     },
     {
       "id": "website.privileged",
