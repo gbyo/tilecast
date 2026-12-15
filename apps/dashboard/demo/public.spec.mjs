@@ -111,9 +111,18 @@ test("scope, navigation, privacy, and narrow layout", async ({ page }) => {
 test("clientless navigation cannot fetch an unlisted demo path", async ({
   context,
 }) => {
+  // The worker answers with its own 404. The traffic check in afterAll
+  // proves that the request never reached Pages.
   const tab = await context.newPage();
   try {
-    await expect(tab.goto("/demo/visitor-private")).rejects.toThrow();
+    const response = await tab.goto("/demo/visitor-private");
+    expect(response.status()).toBe(404);
+    expect(await response.headerValue("x-tilecast-demo")).toBe(
+      "blocked-navigation",
+    );
+    await expect(tab.locator("body")).toHaveText(
+      "Not part of the Tilecast demo.",
+    );
   } finally {
     await tab.close();
   }

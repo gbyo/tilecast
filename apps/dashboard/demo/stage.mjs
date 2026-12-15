@@ -52,10 +52,20 @@ const isStaticRequest = request => {
   return request.method === "GET" && url.origin === self.location.origin && !url.search && staticPaths.has(url.pathname)
 }
 // MSW 3.0.10 bypasses some clientless document navigations before calling fetch.
+// Answer them here with a synthetic page. Firefox treats a navigation that a
+// worker answers with Response.error() as a worker fault and fetches it from
+// the network instead, so a network error would reach Pages.
 self.addEventListener("fetch", event => {
   if (event.request.mode === "navigate" && !isStaticRequest(event.request)) {
     event.stopImmediatePropagation()
-    event.respondWith(Response.error())
+    event.respondWith(new Response("Not part of the Tilecast demo.", {
+      status: 404,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'",
+        "X-Tilecast-Demo": "blocked-navigation",
+      },
+    }))
   }
 })
 const staticFetch = self.fetch.bind(self)
