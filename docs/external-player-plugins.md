@@ -334,7 +334,11 @@ webview2` in the `ci-windows.yml` security job. It passed 114 cases on
   WebView2 158.0.4370.61.
 - Android: `security.mjs --engine android` in the Extended validation
   `extension-security` job, on an API 34 phone emulator and an API 34 Android
-  TV emulator.
+  TV emulator. `PluginFrameDeviceTest` in the Core host qualification job runs
+  a Plugin surface through production Player Core. It covers the credentialed
+  frame fetch, the grant, the claim, a silent canary, the credential kept out
+  of the page, and clearing. An external entry is valid for at most five
+  minutes, and the test keeps its entry inside that window.
 
 The corpus covers checks 2, 3, and 6 of the list below. The other checks are
 automated on Edge only.

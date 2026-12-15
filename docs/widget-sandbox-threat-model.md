@@ -146,6 +146,13 @@ Evidence by engine:
   emulator. Android reports `widget.external-runtime@2` where its WebView
   proves the component runtime. A physical TV device run remains a hardware
   qualification step.
+  The first emulator runs proved nothing: the device could not reach the
+  canary. The `rustls-platform-verifier` AAR's network security config refuses
+  cleartext, and it overrode the manifest's `usesCleartextTraffic`. Debug
+  builds, which every device test uses, now permit loopback cleartext in
+  addition to that config. The canary therefore tests the frame sandbox and
+  the bridge, not the platform's refusal of cleartext. Release builds keep
+  the library's config unchanged.
 
 Remaining limits:
 

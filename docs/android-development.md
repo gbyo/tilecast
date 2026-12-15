@@ -358,6 +358,16 @@ device or emulator, build the shared Runtime, and run:
 node packages/player-runtime/conformance/security.mjs --engine android --out /tmp/security
 ```
 
+Device tests reach host stubs and the canary at 127.0.0.1 through
+`adb reverse`. The merged manifest takes its `networkSecurityConfig` from the
+`rustls-platform-verifier` AAR. Its base config refuses cleartext and overrides
+`android:usesCleartextTraffic`. `app/src/debug/res/xml/network_security_config.xml`
+is a copy of that file with loopback added. Update it whenever the verifier
+version changes. Release builds use the library's file. There, cleartext from
+WebView and the platform HTTP stack reaches only the verifier's revocation
+hosts. Player Core's own Server connections are unaffected, because they do
+not use the platform stack.
+
 The run fails if the device cannot reach the canary through `adb reverse`, if
 a vector reaches the canary, or if a weakened control does not leak. Extended
 validation runs it on an API 34 phone emulator and an API 34 Android TV
