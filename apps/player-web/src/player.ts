@@ -731,6 +731,8 @@ export class BrowserPlayer {
     const binding = this.link?.bound.bindingId;
     const active = this.active;
     const epoch = this.presentationEpoch;
+    const shown = this.bridge.presentation;
+    const item = this.currentItemId;
     const current = () =>
       !this.abort.signal.aborted &&
       binding !== undefined &&
@@ -738,6 +740,10 @@ export class BrowserPlayer {
       active !== undefined &&
       this.active === active &&
       this.presentationEpoch === epoch &&
+      this.bridge.presentation === shown &&
+      shown.presentation.state === "playing" &&
+      item !== undefined &&
+      this.currentItemId === item &&
       meaningfulEvidence(this.state) &&
       this.canPlay() &&
       !document.hidden &&

@@ -3,7 +3,8 @@ import { validScreenshotPayload, type ScreenshotPayload } from "@tilecast/compan
 
 /**
  * Extension-internal transport only. The Player/content bridge cannot send
- * these messages. No stream IDs or JPEG bytes enter the page protocol.
+ * these messages. Stream IDs never enter the page protocol; only a bounded
+ * JPEG result may leave the extension.
  * Only the worker can arm a source after the user explicitly authorizes it.
  * The internal data plane returns only one validated JPEG per request.
  */

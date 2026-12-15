@@ -78,3 +78,33 @@ state before requesting a JPEG and again before uploading it. The extension
 never receives Player credentials. Screenshot readiness is a report-only
 `capture.screenshot@1` capability, not a package-invokable operation. No Watch
 Live, recording, or generic capture RPC ships.
+
+### Real-browser qualification (not a unit-test substitute)
+
+Build the production extension and use a fresh Chrome/Edge profile on a real
+HTTPS Tilecast Server. Load `dist/` unpacked through the browser's extension
+manager. Pair a Browser Player and assign a distinctive moving test pattern.
+
+1. Connect the origin, reload the Player, and verify it remains usable before
+   enabling screenshots. Studio must not offer Watch Live.
+2. Invoke the extension from the Player tab and enable screenshots. Confirm
+   Chrome's capture indicator and the versioned screenshot capability in Studio.
+3. Request a screenshot from Studio; verify the actual pattern, orientation,
+   dimensions, capture time, screen identity and optional snapshot history.
+4. Repeat with portrait output and changing content; verify separate fresh JPEGs
+   and no audio or live video uploads. Test protected, resting, unpaired and
+   empty presentations; none may yield protected pixels.
+5. Switch tabs, navigate/reload, replace the binding, revoke permissions, close
+   the tab, disable the extension, and restart the browser. Verify stale capture
+   grants cannot produce a new frame, readiness is withdrawn, and re-enablement
+   is local. Repeat with multiple Player tabs on the same origin and a different
+   origin. Never capture the second tab as a substitute for the first.
+6. Let the extension service worker suspend while the offscreen context remains
+   alive, then request another screenshot. Verify the grant and exact document
+   are rechecked on wake. Stop the offscreen context and verify fail-closed
+   behavior. Repeat in both Chrome and Edge; record versions and evidence.
+
+A browser automation test that merely opens `popup.html` as a tab does not grant
+Chrome's real extension-action authorization and is not a positive capture
+qualification. Do not publish the extension until the native popup and actual
+Server-to-Studio screenshot flow have passed these checks.

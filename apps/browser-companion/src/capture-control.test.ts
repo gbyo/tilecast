@@ -43,7 +43,10 @@ beforeEach(() => {
   }));
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("screenshot authorization controller", () => {
   it("rejects malformed local requests", () => {
@@ -106,6 +109,27 @@ describe("screenshot authorization controller", () => {
     expect(await controller.snapshot(7, "doc", "conn", url)).toEqual(image);
     relay.mockResolvedValueOnce({ ...image, width: 961 });
     expect(await controller.snapshot(7, "doc", "conn", url)).toBeNull();
+  });
+
+  it("never samples an inactive tab even if its capture source survives", async () => {
+    await controller.popup(start);
+    current.active = false;
+    expect(await controller.snapshot(7, "doc", "conn", url)).toBeNull();
+    expect(relay.mock.calls.some(([message]) =>
+      (message as { kind?: string }).kind === "snapshot",
+    )).toBe(false);
+    expect(stored).toEqual({});
+  });
+
+  it("times out a stalled offscreen request and releases the queue", async () => {
+    vi.useFakeTimers();
+    await controller.popup(start);
+    relay.mockImplementationOnce(() => new Promise(() => {}));
+    const pending = controller.snapshot(7, "doc", "conn", url);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await pending).toBeNull();
+    expect(stored).toEqual({});
+    expect(await controller.popup(status)).toEqual({ ready: false });
   });
 
   it("fails closed when the bound content document disappears", async () => {

@@ -18,7 +18,7 @@ export function runtimeHost(callbacks: {
   remoteWeb?: TilecastRuntimeHostV1["remoteWeb"];
 }) {
   const listeners = new Set<(message: HostMessageV1) => void>();
-  let presentation: HostMessageV1 = {
+  let presentation: Extract<HostMessageV1, { type: "presentation" }> = {
     type: "presentation",
     presentation: statusSurface("connecting", undefined),
   };
@@ -73,6 +73,11 @@ export function runtimeHost(callbacks: {
   };
   return {
     host,
+    // The actual most recent surface, including authentication and rest
+    // messages that did not originate from an activation.
+    get presentation() {
+      return presentation;
+    },
     send(message: HostMessageV1) {
       if (message.type === "presentation") presentation = message;
       if (message.type === "plugins") plugins = message;

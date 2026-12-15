@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runtimeHost } from "./host";
+import { statusSurface } from "@tilecast/player-runtime/projection";
 
 const callbacks = () => ({
   ready: () => {},
@@ -34,6 +35,18 @@ describe("runtime host frame capability", () => {
     expect(runtimeHost(callbacks()).host.capabilities.externalFrames).toBe(
       false,
     );
+  });
+
+  it("tracks the actual presentation sent to the Runtime", () => {
+    const bridge = runtimeHost(callbacks());
+    const initial = bridge.presentation;
+    const replacement = {
+      type: "presentation" as const,
+      presentation: statusSurface("connecting", undefined, { title: "New session" }),
+    };
+    bridge.send(replacement);
+    expect(bridge.presentation).toBe(replacement);
+    expect(bridge.presentation).not.toBe(initial);
   });
 
   it("reads the controller live on every access", () => {

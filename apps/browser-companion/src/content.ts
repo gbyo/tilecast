@@ -58,7 +58,7 @@ if (eligible()) {
       (message as { target?: unknown }).target === "tilecast-screenshot-content" &&
       (message as { connectionId?: unknown }).connectionId === connection
     ) {
-      respond({ ready: handshook && eligible() });
+      respond({ ready: handshook && eligible() && !document.hidden });
     }
   });
 

@@ -9,6 +9,7 @@ import type { CaptureBinding } from "./capture-session";
 export const CAPTURE_PERMISSIONS = ["tabCapture", "offscreen"];
 const STORE = "screenshotGrant";
 const OFFSCREEN = "offscreen.html";
+const OFFSCREEN_TIMEOUT_MS = 5_000;
 
 export interface CaptureConnection {
   tabId: number;
@@ -82,12 +83,24 @@ export class CaptureController {
   }
 
   private async send(kind: "start" | "status" | "stop" | "snapshot", grant: Grant, streamId?: string) {
-    return chrome.runtime.sendMessage({
-      target: "tilecast-screenshot-offscreen",
-      kind,
-      binding: grant.binding,
-      ...(streamId === undefined ? {} : { streamId }),
-    });
+    // A closed offscreen context or stalled getUserMedia must not pin
+    // the serial queue and prevent revocation from ever taking effect.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        chrome.runtime.sendMessage({
+          target: "tilecast-screenshot-offscreen",
+          kind,
+          binding: grant.binding,
+          ...(streamId === undefined ? {} : { streamId }),
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("capture_timeout")), OFFSCREEN_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private async close(): Promise<void> {
@@ -153,6 +166,9 @@ export class CaptureController {
   }
 
   async popup(request: PopupRequest): Promise<{ ready: boolean }> {
+    if (request.kind === "stop" && this.startingTab === request.tabId) {
+      this.epoch += 1;
+    }
     return this.serial(async () => {
       try {
         if (request.kind === "start") {
@@ -166,7 +182,7 @@ export class CaptureController {
           await this.close();
           return { ready: false };
         }
-        if (!(await this.current(grant, false)) || !isReady(await this.send("status", grant))) {
+        if (!(await this.current(grant, true)) || !isReady(await this.send("status", grant))) {
           await this.close();
           return { ready: false };
         }
@@ -221,7 +237,7 @@ export class CaptureController {
       if (
         !isReady(await this.send("start", grant, streamId)) ||
         epoch !== this.epoch ||
-        !(await this.current(grant, false)) ||
+        !(await this.current(grant, true)) ||
         epoch !== this.epoch
       ) {
         await this.close();
@@ -255,7 +271,7 @@ export class CaptureController {
           return false;
         }
         if (
-          !(await this.current(grant, false)) ||
+          !(await this.current(grant, true)) ||
           !isReady(await this.send("status", grant))
         ) {
           await this.close();
@@ -290,14 +306,14 @@ export class CaptureController {
         ) {
           return null;
         }
-        if (!(await this.current(grant, false)) || epoch !== this.epoch) {
+        if (!(await this.current(grant, true)) || epoch !== this.epoch) {
           await this.close();
           return null;
         }
         const result = await this.send("snapshot", grant);
         if (
           epoch !== this.epoch ||
-          !(await this.current(grant, false)) ||
+          !(await this.current(grant, true)) ||
           epoch !== this.epoch
         ) {
           await this.close();
