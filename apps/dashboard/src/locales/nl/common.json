@@ -159,7 +159,7 @@
     },
     "browserContent": {
       "title": "Inhoudsbeperkingen van de browserplayer",
-      "body": "De browserplayer ondersteunt geen websites of YouTube. Controleer de gepubliceerde presentatie vóór toewijzing."
+      "body": "De browserplayer speelt websites en YouTube af in Chrome en Microsoft Edge, maar weigert een aangepaste user-agent of scrollpositie. Test de gepubliceerde presentatie in de browser vóór toewijzing."
     }
   }
 }

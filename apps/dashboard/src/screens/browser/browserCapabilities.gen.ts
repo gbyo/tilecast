@@ -31,7 +31,7 @@ export const BROWSER_CAPABILITIES: readonly BrowserCapability[] = [
   { id: "install.pwa", status: "supported" },
   { id: "playback.synchronized", status: "conditional" },
   { id: "capture.watch_live", status: "unsupported" },
-  { id: "website.privileged", status: "unsupported" },
+  { id: "website.privileged", status: "conditional" },
   { id: "display.cec_ddc", status: "unsupported" },
   { id: "device.reboot", status: "unsupported" },
   { id: "updates.native", status: "not_applicable" },

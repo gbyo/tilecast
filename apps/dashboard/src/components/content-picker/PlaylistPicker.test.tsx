@@ -121,7 +121,7 @@ describe("PlaylistPicker", () => {
       screen.getByText("Browser Player content limitations"),
     ).toBeVisible();
     expect(
-      screen.getByText(/does not support Websites or YouTube/),
+      screen.getByText(/refuses a custom user agent or scroll position/),
     ).toBeVisible();
     expect(confirm).not.toHaveBeenCalled();
   });

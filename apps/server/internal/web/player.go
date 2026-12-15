@@ -57,9 +57,13 @@ const playerPolicyBase = "default-src 'none'; script-src 'self'; style-src 'self
 // address, each with an optional port: nothing that could end a CSP source.
 var playerFrameHost = regexp.MustCompile(`^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?$`)
 
-// playerFramePaths are the service worker's sandbox frame grant routes:
-// Widget frames and external Plugin surface frames.
-var playerFramePaths = []string{"/player/widget-frame/", "/player/plugin-frame/"}
+// playerFramePaths are the service worker's frame routes: the sandbox
+// frame grants for Widget frames and external Plugin surface frames, and
+// the single-use remote web containers that hold Websites and YouTube. A
+// container is served only to a token the Player page registered, with its
+// own policy naming the page's exact hosts; this server never serves the
+// path, so a frame that navigates there finds nothing.
+var playerFramePaths = []string{"/player/widget-frame/", "/player/plugin-frame/", "/player/remote-web/"}
 
 // playerPolicy builds the shell policy for one request. The shell frames
 // only the Runtime's sandbox frame grants, which the service worker serves
@@ -116,7 +120,7 @@ func PlayerHandler() http.Handler {
 		}
 		if r.URL.Path == "/player" || r.URL.Path == "/player/" || slot != "" {
 			name = "index.html"
-		} else if !strings.HasPrefix(r.URL.Path, "/player/") || strings.HasPrefix(name, "media/") || strings.HasPrefix(name, "widget-frame/") || strings.HasPrefix(name, "plugin-frame/") {
+		} else if !strings.HasPrefix(r.URL.Path, "/player/") || strings.HasPrefix(name, "media/") || strings.HasPrefix(name, "widget-frame/") || strings.HasPrefix(name, "plugin-frame/") || strings.HasPrefix(name, "remote-web/") {
 			http.NotFound(w, r)
 			return
 		}
