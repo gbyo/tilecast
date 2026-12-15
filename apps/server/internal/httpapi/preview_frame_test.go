@@ -84,6 +84,17 @@ func TestWritePreviewFrame(t *testing.T) {
 	if got := result.Header.Get("Content-Security-Policy"); got != previewFramePolicy {
 		t.Fatalf("Content-Security-Policy = %q", got)
 	}
+	// The frame receives granted media as bytes; no source may name a
+	// network scheme or host.
+	for _, directive := range strings.Split(previewFramePolicy, ";") {
+		for _, source := range strings.Fields(directive)[min(1, len(strings.Fields(directive))):] {
+			switch source {
+			case "data:", "blob:", "'none'", "'unsafe-inline'", "allow-scripts":
+			default:
+				t.Fatalf("preview frame policy allows %q in %q", source, directive)
+			}
+		}
+	}
 	if got := result.Header.Get("X-Frame-Options"); got != "SAMEORIGIN" {
 		t.Fatalf("X-Frame-Options = %q", got)
 	}

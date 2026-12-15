@@ -48,9 +48,10 @@ leak every vector in `controlMustLeak`.
 
 ## Host adapters
 
-| Host           | Adapter                                       | Delivery path under test                                  |
-| -------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Browser Player | `apps/player-web/e2e/frames/security.spec.ts` | Production service worker, sandbox executor, shell policy |
+| Host           | Adapter                                             | Delivery path under test                                        |
+| -------------- | --------------------------------------------------- | --------------------------------------------------------------- |
+| Browser Player | `apps/player-web/e2e/frames/security.spec.ts`       | Production service worker, sandbox executor, shell policy       |
+| Studio preview | `apps/player-web/e2e/frames/studio-preview.spec.ts` | Server preview frame policy, Studio policy, Studio media reader |
 
 Add a host here only together with an adapter that runs its production
 frame delivery, a reachable canary, and the weakened-policy control.

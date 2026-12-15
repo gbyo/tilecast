@@ -81,6 +81,7 @@ Content-Security-Policies intersect, so the header narrows the meta policy:
 | Windows                      | `data:` and `tcmedia:`                               | `tcwidget` scheme response header               |
 | Edge (WPE)                   | `data:` and `http://127.0.0.1:*/media/`              | `tcwidget` scheme response header               |
 | Server player frame endpoint | `data:` and `tcmedia:`                               | Response header (hosts re-serve with their own) |
+| Studio preview               | `data:` and `blob:`                                  | Server preview frame response header            |
 
 Every other fetch directive stays `'none'`, including `connect-src`,
 `worker-src`, `object-src`, `frame-src` (through `default-src`), `base-uri`,
@@ -108,6 +109,16 @@ Evidence by engine:
     itself (location or meta refresh) to any `https:` URL, because the shell
     allowed `frame-src https: 'self'`. The shell policy now allows only
     `<host>/player/widget-frame/` in `frame-src`.
+- **Chromium (Studio preview): proven by the shared corpus.**
+  `apps/player-web/e2e/frames/studio-preview.spec.ts` serves the shared
+  security Widget with the Server preview frame policy, inside a page under
+  the Studio policy, and mounts it with the production sandbox executor and
+  Studio's media reader (`apps/dashboard/src/content/previewMedia.ts`). The
+  granted image is readable only with a `SameSite=Strict` session cookie, as
+  on the Server. The canary is on a different origin, as an attacker's
+  would be. The same evidence rules apply as for the Browser Player.
+  The preview policy previously allowed `https:` and `http:` passive
+  sources, so a previewed package could send its preview data to any host.
 - **WPE (Edge): proven on WPE WebKit 2.54.** The headless widget scenario
   (`apps/edge/renderer-wpe/tests/e2e_headless.py`) runs the hostile Widget
   with the same passive vectors plus `sendBeacon`, aimed at a reachable
@@ -133,12 +144,11 @@ Evidence by engine:
 
 Remaining limits:
 
-- **Studio preview** serves the frame with the broader meta-equivalent
-  policy (`https:` and `http:` passive sources) because its media grants are
-  same-origin server URLs. A previewed malicious package could exfiltrate
-  the preview's data. Preview runs only for a signed-in administrator, but
-  do not preview untrusted packages with real data until preview pins its
-  media path.
+- **Studio preview navigation** is governed by the Studio policy
+  `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com`.
+  A previewed frame can navigate itself to a Studio path or a YouTube URL.
+  A Studio path gets no session cookie from the opaque frame. A YouTube URL
+  can carry a few bytes to YouTube, not to a party the package controls.
 - **DNS prefetch** and similar resolver hints are not governed by CSP. A
   Widget could leak a few bits through name lookups. Hosts do not block
   them.

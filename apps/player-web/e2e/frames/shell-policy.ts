@@ -18,3 +18,39 @@ export function playerShellPolicy(root: string): (host: string) => string {
     throw new Error(`playerPolicyBase must not carry frame-src: ${base}`);
   return (host) => `${base}; frame-src ${host}${frames}`;
 }
+
+/** A Go string constant, joined across `+` continuation lines. */
+function goConstant(file: string, name: string): string {
+  const source = readFileSync(file, "utf8");
+  const start = source.indexOf(`const ${name} =`);
+  if (start < 0) throw new Error(`${name} moved in ${file}`);
+  let value = "";
+  for (const line of source.slice(start).split("\n")) {
+    for (const match of line.matchAll(/"((?:[^"\\]|\\.)*)"/g))
+      value += match[1];
+    if (!line.trimEnd().endsWith("+")) break;
+  }
+  return value;
+}
+
+/**
+ * The production Studio document policy and the Server preview frame policy
+ * (apps/server/internal/httpapi), so the Studio preview adapter runs under
+ * exactly what the Server serves.
+ */
+export function studioPolicies(root: string): {
+  studio: string;
+  previewFrame: string;
+} {
+  const dir = join(root, "apps", "server", "internal", "httpapi");
+  return {
+    studio: goConstant(
+      join(dir, "middleware.go"),
+      "dashboardContentSecurityPolicy",
+    ),
+    previewFrame: goConstant(
+      join(dir, "preview_frame.go"),
+      "previewFramePolicy",
+    ),
+  };
+}
