@@ -53,9 +53,8 @@
       "website",
       "youtube"
     ],
-    "presentationSchemas": [1, 2],
+    "presentationSchemas": [1, 2, 3],
     "widgetComponents": {
-      "widget.external-runtime": 2,
       "widget.menuboard.menu": 1,
       "widget.roomsign.room-sign": 1,
       "widget.tilecast.agenda": 1,
