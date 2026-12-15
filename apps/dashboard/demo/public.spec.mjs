@@ -108,6 +108,17 @@ test("scope, navigation, privacy, and narrow layout", async ({ page }) => {
   ).toBeNull();
 });
 
+test("clientless navigation cannot fetch an unlisted demo path", async ({
+  context,
+}) => {
+  const tab = await context.newPage();
+  try {
+    await expect(tab.goto("/demo/visitor-private")).rejects.toThrow();
+  } finally {
+    await tab.close();
+  }
+});
+
 test("upload, publish, assign, interrupt, resume, reload and reset", async ({
   page,
   browser,

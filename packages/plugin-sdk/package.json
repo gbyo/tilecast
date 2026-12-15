@@ -31,7 +31,7 @@
     "zod": "^4.0.5"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "ajv": "^8.17.1",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
