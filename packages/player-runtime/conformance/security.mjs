@@ -325,4 +325,15 @@ console.log(
   `security: ${evidence.result} (${evidence.cases.length} cases) → ${evidenceFile}`,
 );
 for (const failure of evidence.failed) console.error(`  failed: ${failure}`);
+if (evidence.failed.length) {
+  // The evidence file is an artifact; a failing run also says on the log
+  // which phases the canary heard and what the device observed.
+  const heard = Object.fromEntries(
+    [...hits].map(([phase, list]) => [phase, list.length]),
+  );
+  console.error(`  canary hits by phase: ${JSON.stringify(heard)}`);
+  for (const note of observed.notes ?? []) {
+    console.error(`  note: ${String(note).slice(0, 300)}`);
+  }
+}
 process.exit(evidence.failed.length ? 1 : 0);

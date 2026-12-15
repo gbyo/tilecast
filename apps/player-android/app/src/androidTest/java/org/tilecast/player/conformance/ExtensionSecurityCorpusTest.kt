@@ -106,7 +106,9 @@ class ExtensionSecurityCorpusTest {
                         connection.disconnect()
                     }
                 }
-                notes.put("device canary request: ${reached.getOrNull() ?: reached.exceptionOrNull()?.javaClass?.simpleName}")
+                val outcome = reached.getOrNull()?.toString()
+                    ?: reached.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty().take(160)}" }
+                notes.put("device canary request: $outcome")
             }
             val grants = mintGrants(fixture, fixtureText, File(root, "cas"), File(context.filesDir, "conformance/grants"))
             val observationMs = security.optLong("observationMs", 3000)
