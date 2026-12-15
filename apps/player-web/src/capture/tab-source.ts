@@ -37,15 +37,11 @@ export const openTabStream: OpenStream = (streamId) =>
 
 export type CaptureSourceState = "off" | "starting" | "on";
 
-/** How a source knows when the frame it holds was captured. */
+/** When the browser says the frame this source holds was captured. */
 interface FrameTime {
+  /** The capture time the browser reported, on the `performance.now` clock. */
   at: number;
-  /** `at` is the capture time the browser reported, not arrival. */
-  captured: boolean;
 }
-
-/** The settle delay applied when only the arrival time is known. */
-export const ARRIVAL_MARGIN_MS = 1_000;
 
 type FrameCallbackVideo = HTMLVideoElement & {
   requestVideoFrameCallback?: (
@@ -72,6 +68,8 @@ export class TabCaptureSource {
   private video: HTMLVideoElement | undefined;
   private attempt = 0;
   private latest: FrameTime | undefined;
+  /** When the current stream was requested. None of its frames is older. */
+  private requestedAt = -Infinity;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -79,6 +77,7 @@ export class TabCaptureSource {
     private readonly open: OpenStream = openTabStream,
     private readonly createVideo: () => HTMLVideoElement = () =>
       document.createElement("video"),
+    private readonly now: () => number = () => performance.now(),
   ) {}
 
   get state(): CaptureSourceState {
@@ -96,17 +95,18 @@ export class TabCaptureSource {
   /**
    * Whether the frame this source holds was captured after `since`, the
    * moment a protected surface or the identify overlay left the screen.
-   * The browser's capture time is evidence; when only the arrival time is
-   * known, the frame must also be at least `ARRIVAL_MARGIN_MS` newer.
-   * Before the source has seen a frame it proves nothing.
+   * Two facts prove it: the browser reported a later capture time for the
+   * frame, or the whole stream was requested after `since`, since no frame
+   * predates the request that opened its stream. Arrival time proves
+   * nothing: a stalled capture pipeline can deliver an old frame late. A
+   * browser that reports no capture time therefore stops capturing after a
+   * protected surface until the user grants capture again.
    */
   freshSince(since: number): boolean {
     if (since === -Infinity) return true;
+    if (this.current === "on" && this.requestedAt > since) return true;
     const latest = this.latest;
-    if (!latest) return false;
-    return latest.captured
-      ? latest.at > since
-      : latest.at > since + ARRIVAL_MARGIN_MS;
+    return latest !== undefined && latest.at > since;
   }
 
   /**
@@ -160,6 +160,7 @@ export class TabCaptureSource {
       return;
     }
     let stream: MediaStream;
+    const requestedAt = this.now();
     try {
       stream = await this.open(streamId);
     } catch {
@@ -185,6 +186,7 @@ export class TabCaptureSource {
     video.srcObject = stream;
     this.stream = stream;
     this.video = video;
+    this.requestedAt = requestedAt;
     this.watchFrames(video);
     try {
       await video.play();
@@ -199,18 +201,19 @@ export class TabCaptureSource {
 
   /**
    * Records when each frame of the captured stream was taken. Chrome
-   * reports `captureTime` for tab capture; arrival time is the fallback.
+   * reports `captureTime` for tab capture. A frame without one leaves no
+   * capture time behind: an older reported time must not vouch for it.
    */
   private watchFrames(video: FrameCallbackVideo): void {
     if (typeof video.requestVideoFrameCallback !== "function") return;
     const next = () =>
-      video.requestVideoFrameCallback!((now, metadata) => {
+      video.requestVideoFrameCallback!((_now, metadata) => {
         if (this.video !== video) return;
         this.latest =
           typeof metadata.captureTime === "number" &&
           Number.isFinite(metadata.captureTime)
-            ? { at: metadata.captureTime, captured: true }
-            : { at: now, captured: false };
+            ? { at: metadata.captureTime }
+            : undefined;
         next();
       });
     next();
@@ -231,6 +234,7 @@ export class TabCaptureSource {
     this.stream = undefined;
     this.video = undefined;
     this.latest = undefined;
+    this.requestedAt = -Infinity;
     this.set("off");
   }
 

@@ -424,7 +424,9 @@ While a protected state shows, the Player captures nothing.
 A timer alone does not prove that the pixels are clean.
 The capture source records when each frame was taken, from the `captureTime` that `requestVideoFrameCallback` gives.
 After a protected state ends, the Player reads a frame only when it was taken after that end and the settle time of one second is over.
-When the browser gives only the arrival time of a frame, the frame must arrive one second after the end.
+A stream that was requested after that end also qualifies, because no frame is older than the request that opened its stream.
+The arrival time of a frame proves nothing, because a stalled capture pipeline can deliver an old frame late.
+A browser that reports no capture time therefore captures nothing after a protected state until the person turns capture on again.
 Before the source has a frame, it proves nothing and the Player waits.
 
 Each capture keeps the authority of the moment the Player read the pixels: the gate epoch and the stream generation.
