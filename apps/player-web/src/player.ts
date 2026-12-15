@@ -727,7 +727,7 @@ export class BrowserPlayer {
     const companion = this.companion;
     const armed = companion?.screenshotReady === true;
     if (!armed && !this.previewWasReady) return;
-    this.previewWasReady = armed;
+    if (armed) this.previewWasReady = true;
     const binding = this.link?.bound.bindingId;
     const active = this.active;
     const epoch = this.presentationEpoch;
@@ -751,6 +751,7 @@ export class BrowserPlayer {
         upload: (image) => this.api.uploadPreview(image, __HOST_VERSION__, this.abort.signal),
         failure: (code) => this.api.reportPreviewFailure(code, __HOST_VERSION__, this.abort.signal),
       });
+      if (!armed) this.previewWasReady = false;
     } catch {
       // Preview failures are not playback failures. Never interrupt signage.
     }

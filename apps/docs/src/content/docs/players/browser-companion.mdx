@@ -5,7 +5,7 @@ description: Give a Browser Player extra capabilities with the optional Tilecast
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. You can connect it now; it contributes no additional Player capabilities yet.
+The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. It enables still-image previews of an explicitly authorized Player tab. Browser Watch Live is not supported.
 
 The Companion is optional. A Browser Player works fully without it, and removing the Companion never breaks playback.
 
@@ -28,11 +28,13 @@ The Companion is optional. A Browser Player works fully without it, and removing
 
 The grant covers only your Tilecast address. The Companion never asks for access to every site, and it does nothing on pages outside your player.
 
-## Check the connection
+## Enable screenshots
 
-Open the Screen in Studio and check its diagnostics. Connected capabilities appear in the **Player capabilities** row. The row stays empty until the Companion contributes its first capability.
+After reloading the connected Player, open the Companion popup and select **Enable screenshots**. Approve the capture permission. Chrome keeps a video-only tab capture source open while enabled, but Tilecast sends individual JPEG screenshots only in response to an active preview request. No audio or live video is sent.
 
-If a future capability never appears, check that the extension is installed, the origin grant is still in place, and the player page was reloaded after connecting.
+Open the Screen in Studio. When its diagnostics report screenshot readiness, use the preview's **Refresh** action. Protected or inactive presentations are not captured. Screenshots may be kept in your Server's snapshot history according to your retention settings.
+
+Select **Disable screenshots** to stop capture. Leaving or reloading the Player page, closing the tab, revoking permission, or restarting the browser requires local enablement again. If readiness does not appear, confirm that the Player is connected and that the correct tab is open.
 
 ## Disconnect
 

@@ -25,6 +25,22 @@ func TestSanitizeReport(t *testing.T) {
 	}
 }
 
+func TestScreenshotCapabilityIsReportOnly(t *testing.T) {
+	clean, err := SanitizeReport(map[string]Reported{
+		CaptureScreenshot: {Version: 1, Provider: "browser_companion"},
+		DisplayPower:      {Version: 1, Provider: "browser_companion"},
+	})
+	if err != nil || len(clean) != 1 || clean[CaptureScreenshot].Provider != "browser_companion" {
+		t.Fatalf("unexpected screenshot report: %v, %v", clean, err)
+	}
+	if _, err := Resolve(CaptureScreenshot, nil); err == nil {
+		t.Fatal("report-only screenshot capability is invokable by packages")
+	}
+	if ProviderFor(CaptureScreenshot, displaycontrol.ProviderDDCCI) {
+		t.Fatal("display control provider claimed screenshot capture")
+	}
+}
+
 func TestSanitizeReportRefusesOversized(t *testing.T) {
 	report := make(map[string]Reported, MaxReportedCapabilities+1)
 	for i := 0; i <= MaxReportedCapabilities; i++ {

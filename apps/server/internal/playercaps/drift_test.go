@@ -68,12 +68,18 @@ func TestRegistryDrift(t *testing.T) {
 			t.Fatalf("%s is missing metadata", capability.ID)
 		}
 		for _, provider := range capability.Providers {
-			if !KnownProvider(provider) {
+			if !ProviderFor(capability.ID, provider) {
 				t.Fatalf("%s lists unknown provider %q", capability.ID, provider)
 			}
 		}
-		if len(capability.Providers) != len(providers) {
-			t.Fatalf("%s providers = %v, want the full vocabulary", capability.ID, capability.Providers)
+		for provider := range providers {
+			listed := false
+			for _, name := range capability.Providers {
+				listed = listed || name == provider
+			}
+			if listed != ProviderFor(capability.ID, provider) {
+				t.Fatalf("%s provider %s differs from registry", capability.ID, provider)
+			}
 		}
 	}
 	for id, versions := range capabilities {
@@ -83,8 +89,12 @@ func TestRegistryDrift(t *testing.T) {
 			}
 		}
 	}
-	if len(Operations()) != len(registry.Capabilities) {
-		t.Fatalf("operations = %d, registry carries %d capabilities", len(Operations()), len(registry.Capabilities))
+	operationCount := 0
+	for _, capability := range registry.Capabilities {
+		operationCount += len(capability.Operations)
+	}
+	if len(Operations()) != operationCount {
+		t.Fatalf("operations = %d, registry carries %d operations", len(Operations()), operationCount)
 	}
 	byOperation := map[string]Operation{}
 	for _, operation := range Operations() {

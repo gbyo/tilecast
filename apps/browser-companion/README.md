@@ -33,8 +33,8 @@ usable without a Companion.
   validated messages and holds no privilege of its own.
 - `src/popup.ts` + `popup.html`: the per-origin grant flow.
 - `src/providers.ts`: the provider table. Empty in this foundation:
-  the first real Companion capability ships with an actual product
-  need, and tests register fakes to prove the bridge.
+  package-invokable capabilities are intentionally absent; screenshot readiness
+  is reported separately and only the preview path requests its data.
 - `packages/companion-protocol`: the versioned, bounded, data-only
   page protocol both sides validate.
 
@@ -64,12 +64,17 @@ npm run test --workspace @tilecast/browser-companion
 
 Load `apps/browser-companion/dist/` as an unpacked extension.
 
-### Screenshot development
+### Screenshot capture
 
-The screenshot draft adds a locally authorized video-only tab source, an offscreen
-JPEG engine, and exact document binding. Optional `tabCapture` and `offscreen`
-permissions are reserved for the explicit screenshot opt-in. The public popup does
-not enable these permissions and the provider remains unadvertised until the
-same-origin preview delivery and protected-presentation checks are integrated.
-The source must close on navigation, tab closure/replacement or permission
-revocation. No audio, video recording, Watch Live, or generic capture RPC ships.
+The user connects a Player origin, reloads the Player, and explicitly enables
+screenshots in the extension popup. Chrome's optional `tabCapture` and
+`offscreen` permissions are used only for the authorized Player tab. The local
+video-only source stays open to allow subsequent snapshots; no audio or live
+video is sent. Navigation, tab closure/replacement, or permission revocation
+closes the source. Re-enable after a reload or browser restart.
+
+The Browser Host checks the existing Server preview lease and presentation
+state before requesting a JPEG and again before uploading it. The extension
+never receives Player credentials. Screenshot readiness is a report-only
+`capture.screenshot@1` capability, not a package-invokable operation. No Watch
+Live, recording, or generic capture RPC ships.

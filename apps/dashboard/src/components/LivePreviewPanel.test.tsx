@@ -13,15 +13,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LivePreviewPanel } from "./LivePreviewPanel";
 import type { PlayerHealth } from "../api/types";
 
-const { screenMock, metadataMock, renewMock } = vi.hoisted(() => ({
+const { screenMock, metadataMock, renewMock, reliabilityMock } = vi.hoisted(() => ({
   screenMock: vi.fn(),
   metadataMock: vi.fn(),
   renewMock: vi.fn(),
+  reliabilityMock: vi.fn(),
 }));
 
 vi.mock("../api/client", () => ({
   api: {
     screen: screenMock,
+    screenReliability: reliabilityMock,
     screenPreview: metadataMock,
     renewScreenPreview: renewMock,
     screenPreviewImageUrl: (screenId: string, version: string) =>
@@ -74,6 +76,7 @@ beforeEach(() => {
     status: "online",
     playerVersion: "0.17.0",
   });
+  reliabilityMock.mockResolvedValue({ playerCapabilities: {} });
   metadataMock.mockResolvedValue(preview);
   renewMock.mockResolvedValue({
     active: true,
@@ -88,6 +91,39 @@ afterEach(() => {
 });
 
 describe("LivePreviewPanel", () => {
+  it("offers only screenshots on an authorized Browser Player", async () => {
+    screenMock.mockResolvedValue({
+      id: "screen-1",
+      name: "Lobby",
+      status: "online",
+      playerFamily: "browser",
+      platform: "browser",
+    });
+    reliabilityMock.mockResolvedValue({
+      playerCapabilities: {
+        "capture.screenshot": { version: 1, provider: "browser_companion" },
+      },
+    });
+    renderPanel();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled());
+    expect(screen.queryByRole("button", { name: "Watch Live" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(renewMock).toHaveBeenCalledWith("screen-1", true, "csrf"));
+  });
+
+  it("disables Browser screenshot requests until the Companion reports readiness", async () => {
+    screenMock.mockResolvedValue({
+      id: "screen-1",
+      name: "Lobby",
+      status: "online",
+      platform: "browser",
+    });
+    renderPanel();
+    await waitFor(() => expect(reliabilityMock).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Watch Live" })).not.toBeInTheDocument();
+    expect(renewMock).not.toHaveBeenCalled();
+  });
   it("proactively nudges an overdue preview without requiring a page reload", async () => {
     renderPanel();
     await screen.findByAltText("Current Tilecast output for Lobby");

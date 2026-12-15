@@ -81,6 +81,19 @@ export function LivePreviewPanel({
     refetchInterval: METADATA_REFRESH_MILLIS,
     retry: false,
   });
+  const browserPlayer =
+    screen.data?.playerFamily === "browser" || screen.data?.platform === "browser";
+  const reliability = useQuery({
+    ...screenQueries.reliability(screenId),
+    enabled: browserPlayer,
+    refetchInterval: 10_000,
+    retry: false,
+  });
+  const screenshotCapability = reliability.data?.playerCapabilities?.["capture.screenshot"];
+  const browserCaptureReady =
+    screenshotCapability?.version === 1 &&
+    screenshotCapability.provider === "browser_companion";
+  const captureAvailable = screen.data !== undefined && (!browserPlayer || browserCaptureReady);
   const csrfToken = auth.status?.csrfToken;
   const screenName = screen.data?.name ?? t("livePreview.unnamedScreen");
 
@@ -97,6 +110,8 @@ export function LivePreviewPanel({
 
   const previewEnabled =
     Boolean(csrfToken) &&
+    screen.data !== undefined &&
+    captureAvailable &&
     screen.data?.status !== "offline" &&
     screen.data?.status !== "disabled" &&
     screen.data?.status !== "revoked";
@@ -168,21 +183,23 @@ export function LivePreviewPanel({
             size="sm"
             variant="outline"
             onClick={() => manualRefresh.mutate()}
-            disabled={manualRefresh.isPending || !csrfToken}
+            disabled={manualRefresh.isPending || !csrfToken || !captureAvailable}
           >
             <RefreshCw aria-hidden="true" />
             {manualRefresh.isPending
               ? t("common:actions.refreshing")
               : t("common:actions.refresh")}
           </Button>
-          <Button
-            size="sm"
-            onClick={() => void watchLive()}
-            disabled={screen.data?.status !== "online" || !csrfToken}
-          >
-            <Video aria-hidden="true" />
-            {t("livePreview.watchLive")}
-          </Button>
+          {!browserPlayer && (
+            <Button
+              size="sm"
+              onClick={() => void watchLive()}
+              disabled={screen.data?.status !== "online" || !csrfToken}
+            >
+              <Video aria-hidden="true" />
+              {t("livePreview.watchLive")}
+            </Button>
+          )}
         </CardAction>
       </CardHeader>
 
@@ -230,7 +247,7 @@ export function LivePreviewPanel({
         />
         <span className="ms-2">{t("livePreview.protectedNote")}</span>
       </CardFooter>
-      {csrfToken && (
+      {csrfToken && !browserPlayer && (
         <LiveStreamDialog
           open={watchingLive}
           screenId={screenId}

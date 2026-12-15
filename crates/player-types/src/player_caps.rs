@@ -16,14 +16,15 @@ pub const DISPLAY_INPUT: &str = "display.input";
 pub const DISPLAY_VOLUME: &str = "display.volume";
 pub const DISPLAY_MUTE: &str = "display.mute";
 pub const DISPLAY_BRIGHTNESS: &str = "display.brightness";
+pub const CAPTURE_SCREENSHOT: &str = "capture.screenshot";
 
 /// Every registry capability ID, in canonical order.
-pub const ALL: &[&str] = &[DISPLAY_POWER, DISPLAY_INPUT, DISPLAY_VOLUME, DISPLAY_MUTE, DISPLAY_BRIGHTNESS];
+pub const ALL: &[&str] = &[DISPLAY_POWER, DISPLAY_INPUT, DISPLAY_VOLUME, DISPLAY_MUTE, DISPLAY_BRIGHTNESS, CAPTURE_SCREENSHOT];
 
 /// The closed provider vocabulary. `unsupported` is not a provider: a
 /// host that supports nothing reports nothing.
 pub fn is_provider(provider: &str) -> bool {
-    matches!(provider, "hdmi_cec" | "ddc_ci" | "network" | "rs232")
+    matches!(provider, "hdmi_cec" | "ddc_ci" | "network" | "rs232" | "browser_companion")
 }
 
 /// Maps a legacy display-control capability name to its registry ID.
@@ -57,12 +58,12 @@ mod tests {
         }
         assert_eq!(registry_id_for_display_control("probe"), None);
         assert_eq!(registry_id_for_display_control("shell"), None);
-        assert_eq!(ALL.len(), 5);
+        assert_eq!(ALL.len(), 6);
     }
 
     #[test]
     fn provider_vocabulary_is_closed() {
-        for provider in ["hdmi_cec", "ddc_ci", "network", "rs232"] {
+        for provider in ["hdmi_cec", "ddc_ci", "network", "rs232", "browser_companion"] {
             assert!(is_provider(provider), "{provider}");
         }
         for provider in ["", "unsupported", "telepathy"] {

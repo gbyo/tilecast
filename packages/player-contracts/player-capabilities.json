@@ -119,6 +119,14 @@
           "commands": [{ "when": {}, "command": "display_set_brightness" }]
         }
       ]
+    },
+    {
+      "id": "capture.screenshot",
+      "version": 1,
+      "title": "Screenshot capture",
+      "description": "Report readiness for authorized, on-demand Player preview screenshots. Not invokable by packages.",
+      "providers": ["browser_companion"],
+      "operations": []
     }
   ]
 }

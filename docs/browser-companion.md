@@ -89,3 +89,20 @@ capabilities, and packages never receive raw Native Messaging access.
 The Offscreen API is not part of the capability ABI; it may serve as
 an internal provider detail if a future capability genuinely needs
 DOM, media, WebRTC, or geolocation work.
+
+## Screenshot capture
+
+The report-only `capture.screenshot@1` capability is supplied by
+`browser_companion` only while the worker can verify an explicitly authorized
+Player document and its live video-only capture source. It exposes no package
+operation. The popup requests optional capture permissions and requires a local
+extension action; a remote request cannot initiate tab authorization.
+
+The existing 32 KiB control message limit is unchanged. A separate bounded
+single-JPEG channel validates connection and request IDs at each boundary, with
+960 × 540 and 500 KiB decoded limits matching the Server preview service. The
+Browser Host checks the authenticated preview lease and current foreground
+presentation before and after sampling. Its same-origin HTTP upload uses the
+existing slot session; no cookie or credential enters extension storage or
+messages. Offscreen capture never streams or records audio or video to the
+Server. No Browser Watch Live is advertised.

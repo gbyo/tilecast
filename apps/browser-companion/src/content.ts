@@ -37,6 +37,16 @@ function post(message: CompanionMessage): void {
 if (eligible()) {
   const connection = connectionId();
   let handshook = false;
+  const hello = () => post({
+    source: COMPANION_SOURCE,
+    kind: "companion-hello",
+    protocol: COMPANION_PROTOCOL,
+    connectionId: connection,
+  });
+  const helloTimer = window.setInterval(() => {
+    if (!handshook && eligible()) hello();
+  }, 1_000);
+  window.addEventListener("pagehide", () => window.clearInterval(helloTimer), { once: true });
 
   // The extension worker probes the exact document before arming capture.
   // This is not a page API and never returns pixels or privileged handles.
@@ -89,6 +99,7 @@ if (eligible()) {
     if (parsed.kind === "companion-handshake") {
       if (handshook) return;
       handshook = true;
+      window.clearInterval(helloTimer);
     } else if (!handshook) {
       return;
     } else if (
@@ -121,10 +132,5 @@ if (eligible()) {
     })();
   });
 
-  post({
-    source: COMPANION_SOURCE,
-    kind: "companion-hello",
-    protocol: COMPANION_PROTOCOL,
-    connectionId: connection,
-  });
+  hello();
 }

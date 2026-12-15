@@ -27,6 +27,7 @@ const (
 	DisplayVolume     = "display.volume"
 	DisplayMute       = "display.mute"
 	DisplayBrightness = "display.brightness"
+	CaptureScreenshot = "capture.screenshot"
 
 	Version1 = 1
 )
@@ -55,6 +56,7 @@ type Operation struct {
 
 // capabilities is the registry mirror: ID to version to operations.
 var capabilities = map[string]map[int][]Operation{
+	CaptureScreenshot: {Version1: {}},
 	DisplayPower: {Version1: {{
 		Operation: DisplayPower, Title: "Set display power",
 		Description:  "Turn the attached display on or off through the reporting provider.",
@@ -86,6 +88,7 @@ var capabilities = map[string]map[int][]Operation{
 // display-control "unsupported" marker is not a provider: a host that
 // supports nothing reports nothing.
 var providers = map[string]bool{
+	"browser_companion": true,
 	displaycontrol.ProviderHDMICEC: true,
 	displaycontrol.ProviderDDCCI:   true,
 	displaycontrol.ProviderNetwork: true,
@@ -117,6 +120,17 @@ func Known(id string, version int) bool {
 // registry vocabulary.
 func KnownProvider(provider string) bool { return providers[provider] }
 
+// ProviderFor restricts each capability to its own provider vocabulary.
+func ProviderFor(id, provider string) bool {
+	if !KnownProvider(provider) {
+		return false
+	}
+	if id == CaptureScreenshot {
+		return provider == "browser_companion"
+	}
+	return provider != "browser_companion"
+}
+
 // SanitizeReport drops every entry the registry does not know: unknown
 // capabilities, wrong versions, and unknown providers. Unsupported
 // capabilities are absent, never negated. An oversized report is
@@ -127,7 +141,7 @@ func SanitizeReport(report map[string]Reported) (map[string]Reported, error) {
 	}
 	clean := make(map[string]Reported, len(report))
 	for id, entry := range report {
-		if !Known(id, entry.Version) || !KnownProvider(entry.Provider) {
+		if !Known(id, entry.Version) || !ProviderFor(id, entry.Provider) {
 			continue
 		}
 		clean[id] = entry

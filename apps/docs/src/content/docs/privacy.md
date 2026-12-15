@@ -35,6 +35,12 @@ Features that connect to outside services include:
 - **Player updates.** **Sync from GitHub** in **Settings** > **Player updates** makes your server contact github.com to list and download signed Player releases. GitHub sees your server's IP address, as it would for any download. You can upload releases by hand instead. See [Update Tilecast Player](../administration/player-updates/).
 - **Content you add.** Websites, data sources, and streams you configure are fetched from the addresses you give. Those services see requests from your server or displays and apply their own policies.
 
+### Browser Companion
+
+The optional Browser Companion extension stores the Tilecast addresses you approve and the local Player connection identifiers. When you explicitly enable screenshots in the extension, Chrome keeps a video-only capture source for the authorized Player tab. The extension extracts bounded still images on request and passes them to the Browser Player, which uploads them to your own Tilecast Server using its existing authenticated connection. Audio is not captured, live video is not transmitted, and the extension does not send screenshots or analytics to the Tilecast project.
+
+Screenshots can include the signage content shown on the Player and may be retained by your installation's preview and snapshot-history settings. Disable screenshots in the extension popup, disconnect the origin, remove the extension, or revoke browser permissions to stop capture. Leaving or reloading the authorized tab and restarting the browser also ends the capture grant. Disabling capture does not delete previously stored snapshots; use your Server's history and retention controls.
+
 ### Mosaic reporting
 
 Mosaic is optional usage and reliability reporting. Nothing is sent until an administrator explicitly chooses to share. In **Settings** > **System**, administrators can choose installation statistics (versions, platforms and screen counts), reliability and performance, and feature usage. The latter two require installation statistics. Administrators can preview the report, change their choices, stop sharing, or request deletion of retained installation-level reports. Deployment operators can disable Mosaic with `TILECAST_MOSAIC_DISABLED=true`.
