@@ -26,11 +26,7 @@ All platforms have the same 12 features. These features are different:
 
 ## Presentation schemas
 
-All platforms have the same 2 schema versions. These schema versions are different:
-
-| Version | Android | Edge | Windows and macOS |
-| ------- | ------- | ---- | ----------------- |
-| `3`     | No      | Yes  | Yes               |
+All platforms have the same 3 schema versions.
 
 ## Declarative capabilities
 
@@ -42,4 +38,8 @@ All platforms have the same 37 capabilities. These capabilities are different:
 
 ## Widget components
 
-All platforms have the same 24 components.
+All platforms have the same 23 components. These components are different:
+
+| Name                      | Android | Edge | Windows and macOS |
+| ------------------------- | ------- | ---- | ----------------- |
+| `widget.external-runtime` | No      | v2   | v2                |
