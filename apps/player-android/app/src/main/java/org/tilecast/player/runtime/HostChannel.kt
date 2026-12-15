@@ -180,7 +180,7 @@ object HostChannel {
           contractVersion:1,
           info:{host:"android",hostVersion:"HOSTVERSION",engine:"android-webview",engineVersion:"ENGINEVERSION"},
           capabilities:{remoteWeb:"host-view",synchronizedPlayback:true,setup:false,discovery:false,
-            externalFrames:${RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED},
+            externalFrames:true,externalPluginFrames:true,
             // Plugin API v2: plugin_state arrives in the plugins message, and tcmedia://variant/
             // loads are authorized against the activation's media grants.
             pluginState:true,variantMedia:true},

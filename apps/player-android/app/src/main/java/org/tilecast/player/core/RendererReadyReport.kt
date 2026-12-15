@@ -56,6 +56,9 @@ object RendererReadyReport {
                 put(name, version)
             }
             put(RendererProfile.WEB_REMOTE_CAPABILITY, RendererProfile.WEB_REMOTE_VERSION)
+            // The install script sets externalPluginFrames, so the shared
+            // Runtime announces external Plugin surfaces on a trusted WebView.
+            put(RendererProfile.EXTERNAL_PLUGIN_RUNTIME_CAPABILITY, RendererProfile.EXTERNAL_PLUGIN_RUNTIME_VERSION)
             // Plugin API v2: the same shared Runtime hosts it on this WebView,
             // with the services the generated contract names. A host-assisted
             // service such as player.events is not in that list.
@@ -72,10 +75,8 @@ object RendererReadyReport {
                 put(name, version)
             }
             // The frame execution ABI is one capability for every downloaded
-            // Widget, not a discovered component. It has its own
-            // qualification gate: component schemas never imply it.
-            if (RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED) {
-                put(RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY, RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION)
-            }
+            // Widget, not a discovered component: component schemas never
+            // imply it.
+            put(RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY, RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION)
         }
 }

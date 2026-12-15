@@ -421,15 +421,9 @@ test("extended Android validation exercises Core on the installed APK", () => {
   const classes = [...suite.matchAll(/(\w+(?:DeviceTest|Test))::class/g)].map(
     (m) => m[1],
   );
-  // The executable Widget test needs a separately qualified frame ABI.
-  const { externalWidgetRuntime } = JSON.parse(
-    readFileSync("apps/player-android/renderer-profile.json", "utf8"),
-  );
   // Every Core device test is in the suite.
-  const expected = readdirSync(root).filter(
-    (name) =>
-      name.endsWith("DeviceTest.kt") &&
-      (externalWidgetRuntime.qualified || name !== "WidgetFrameDeviceTest.kt"),
+  const expected = readdirSync(root).filter((name) =>
+    name.endsWith("DeviceTest.kt"),
   );
   const inCore = classes.filter((name) => existsSync(`${root}/${name}.kt`));
   assert.deepEqual(inCore.map((name) => name + ".kt").sort(), expected.sort());
