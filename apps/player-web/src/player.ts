@@ -76,6 +76,7 @@ import {
   discardActivation,
   type PreparedActivation,
 } from "./storage/activation";
+import { result as requestResult } from "./storage/database";
 import { IndexedObjects } from "./storage/index";
 import { OPFSFiles } from "./storage/opfs";
 import {
@@ -521,6 +522,9 @@ export class BrowserPlayer {
         retryItem: () => this.retryItem(),
         skipItem: () => this.skipItem(),
         identify: (seconds) => this.identify(seconds),
+        clearMediaCache: () => this.clearMediaCache(),
+        selfTest: () => this.selfTest(),
+        restart: () => location.reload(),
       }),
       this.capabilityProviders,
     );
@@ -611,6 +615,40 @@ export class BrowserPlayer {
       durationSeconds,
     });
     return true;
+  }
+
+  /** Content the current activation or its prepared agenda pins stays. */
+  private async clearMediaCache(): Promise<number> {
+    return await this.exclusively(() =>
+      new VerifiedStore(
+        this.index,
+        this.files,
+        Number.MAX_SAFE_INTEGER,
+        Date.now,
+        { session: this.session },
+      ).evictUnpinned(),
+    );
+  }
+
+  /** The same parts, names and states as the native self-test. */
+  private async selfTest(): Promise<string[]> {
+    const state = await requestResult(
+      this.database.transaction("commands").objectStore("commands").count(),
+    ).then(
+      () => "state:ok",
+      () => "state:failed",
+    );
+    const cache = await this.index.list().then(
+      () => "cache:ok",
+      () => "cache:failed",
+    );
+    return [
+      state,
+      cache,
+      this.ready ? "renderer:ready" : "renderer:disconnected",
+      this.socket.ready ? "server:connected" : "server:retrying",
+      this.memory.configRevision !== undefined ? "config:ok" : "config:none",
+    ];
   }
 
   private canPlay(): boolean {

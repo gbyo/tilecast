@@ -44,6 +44,9 @@ export const BROWSER_COMMANDS: readonly BrowserCommand[] = [
   { type: "identify_screen" },
   { type: "retry_current_item" },
   { type: "skip_current_item" },
+  { type: "clear_media_cache" },
+  { type: "run_player_self_test" },
+  { type: "restart_player_process" },
 ];
 
 const COMMAND_TYPES: ReadonlySet<string> = new Set(

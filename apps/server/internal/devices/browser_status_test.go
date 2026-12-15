@@ -63,7 +63,7 @@ func TestOnlyABrowserHasAShorterCommandList(t *testing.T) {
 			t.Fatalf("%s is in the matrix but refused", supported)
 		}
 	}
-	for _, refused := range []string{"display_power_off", "clear_media_cache", "install_player_update", "restart_player_process", "provision_presentation_network", "install_autostart", "recreate_renderer"} {
+	for _, refused := range []string{"display_power_off", "clear_website_data", "install_player_update", "exit_safe_mode", "provision_presentation_network", "install_autostart", "recreate_renderer"} {
 		if PlatformSupportsCommand("browser", refused) {
 			t.Fatalf("a Browser Player was offered %s", refused)
 		}

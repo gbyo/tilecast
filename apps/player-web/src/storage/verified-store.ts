@@ -159,6 +159,22 @@ export class VerifiedStore {
     );
   }
 
+  /**
+   * Called under the CAS Web Lock. Removes every object that no activation
+   * and no preparation pins, and returns the bytes it released.
+   */
+  async evictUnpinned(): Promise<number> {
+    let freed = 0;
+    for (const object of await this.index.list()) {
+      if (object.pins.length > 0) continue;
+      this.session.delete(object.digest);
+      await this.index.remove(object.digest);
+      await this.files.remove(object.digest);
+      freed += object.size;
+    }
+    return freed;
+  }
+
   /** Called under the CAS Web Lock. Network 206 responses are never complete. */
   async prepare(
     claim: ResourceClaim,
