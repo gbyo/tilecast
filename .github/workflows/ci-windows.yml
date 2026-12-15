@@ -8,15 +8,15 @@ name: Windows Player CI
 # the WebView2 conformance engine runs the shared Runtime fixture corpus
 # against the Chromium reference on a real Windows runner. Conformance
 # depends on the runner's display and on the Evergreen WebView2 version, so
-# it runs on main, weekly, and on demand, but not on pull requests.
+# it runs on main, nightly, and on demand, but not on pull requests.
 on:
   pull_request:
   push:
     branches: [main]
   schedule:
-    # Weekly against the current Evergreen WebView2, so runtime drift
+    # Nightly against the current Evergreen WebView2, so runtime drift
     # shows up here before it shows up in qualification.
-    - cron: "42 5 * * 3"
+    - cron: "42 5 * * *"
   workflow_dispatch:
 
 concurrency:

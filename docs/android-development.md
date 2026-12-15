@@ -129,7 +129,7 @@ tests:
 bash scripts/ci/cargo-player-android.sh test
 ```
 
-Extended validation runs `CoreHostQualification` on an API 34 emulator.
+Extended validation runs `CoreHostQualification` nightly on an API 34 emulator. It includes the MediaCodec H.264 Watch Live test and the production WebView host and byte-range tests. The H.264 test skips if no encoder passes the probe; a skipped encoder test does not qualify H.264 on physical devices.
 The suite starts the native host and tests enrollment, reconnect, commands,
 storage, offline activation, renderer recovery, Activity, preview and Watch Live.
 The artifact includes the OS fingerprint and WebView version.
