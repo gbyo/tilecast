@@ -52,7 +52,7 @@ class RuntimeSupportTest {
         val generated = mapOf("widget.tilecast.clock" to 1)
 
         val component = RuntimeSupport(trustedRuntimeSupported = true, componentRuntimeSupported = true)
-        assertEquals(listOf(1, 2), RuntimeSupportAssessment.schemasFor(component))
+        assertEquals(listOf(1, 2, 3), RuntimeSupportAssessment.schemasFor(component))
         assertEquals(
             mapOf("layout.surface" to 1, "widget.tilecast.clock" to 1),
             RuntimeSupportAssessment.nativeCapabilitiesFor(component, legacy, generated),
@@ -115,7 +115,7 @@ class RuntimeSupportTest {
                 componentProbePassed = RuntimeComponentProbe.passed,
             )
             assertTrue(support.componentRuntimeSupported)
-            assertEquals(listOf(1, 2), RuntimeSupportAssessment.schemasFor(support))
+            assertEquals(listOf(1, 2, 3), RuntimeSupportAssessment.schemasFor(support))
         } finally {
             RuntimeComponentProbe.record(false)
         }
@@ -126,7 +126,8 @@ class RuntimeSupportTest {
         assertTrue(caps.isNotEmpty())
         assertTrue(caps.keys.all { it.startsWith("widget.") })
         assertTrue(caps.values.all { it in 1..100 })
-        assertEquals(2, WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMA_VERSION)
+        assertEquals(3, WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMA_VERSION)
+        assertEquals(listOf(2, 3), WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS)
         assertTrue((caps["widget.tilecast.clock"] ?: 0) >= 1)
     }
 }

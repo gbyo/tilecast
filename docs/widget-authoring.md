@@ -364,6 +364,15 @@ mount. Edits compile locally with the component `configTemplate`. A
 configuration that does not compile keeps the last good render beside the
 problem.
 
+Studio and Storybook do not apply the Player Runtime CSP. On a Player the CSP
+is `style-src 'self'`, so a `style` attribute in a Widget template has no
+effect. Set dynamic values with `style=${cssProps({ ... })}` from
+`@tilecast/widget-kit`. Do not use Lit's `styleMap`: its first render writes
+the attribute. `widgetctl check` refuses other `style` bindings. The
+`widget-catalog` conformance fixture shows each `default` fixture under the
+CSP on every Player engine. See
+[Styling, theming and CSP](widgets-v2.md#9-styling-theming-and-csp).
+
 A web integration previews through the Server presentation compiler and a
 sandboxed frame. The frame is the same one that Studio uses for Playlist
 previews. A provider may supply a small preview adapter that answers what the

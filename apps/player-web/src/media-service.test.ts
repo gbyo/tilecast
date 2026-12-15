@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { describe, expect, it } from "vitest";
+import { EXTERNAL_PLUGIN_FRAME_POLICY } from "@tilecast/package-sdk/player-frame";
 import {
-  authorizeFrameMedia,
+  frameRouteKind,
   serveLocalFrame,
   serveLocalMedia,
 } from "./media-service";
@@ -194,9 +195,10 @@ describe("activation-bound sandbox frames", () => {
     const policy = response.headers.get("Content-Security-Policy")!;
     expect(policy).toContain("sandbox allow-scripts");
     expect(policy).toContain("default-src 'none'");
-    expect(policy).toContain(
-      "img-src data: https://signage.example.org/player/media/",
-    );
+    // No network source: the frame's media arrive as bytes.
+    for (const directive of ["img-src", "media-src", "font-src"])
+      expect(policy).toContain(`${directive} data: blob:`);
+    expect(policy).not.toMatch(/https?:/);
     expect(policy).toContain("connect-src 'none'");
     expect(policy).toContain("worker-src 'none'");
     expect(await response.text()).toBe(frameHtml);
@@ -235,6 +237,75 @@ describe("activation-bound sandbox frames", () => {
     expect((await serveLocalMedia(request(), mediaDependencies)).status).toBe(
       200,
     );
+  });
+
+  it("serves Plugin surface frames only from Plugin grants, with the Plugin policy", async () => {
+    const h = await frameHarness();
+    const pluginUri =
+      "/player/plugin-frame/1/33333333-3333-4333-8333-333333333333";
+    const pluginRequest = new Request(
+      `https://signage.example.org${pluginUri}`,
+    );
+    const pluginGrant: MediaGrant = { ...frameGrant, kind: "plugin-frame" };
+    const read = (value: MediaGrant) => h.store.trusted(value);
+    const served = await serveLocalFrame(pluginRequest, {
+      authorized: async () => true,
+      grant: async () => pluginGrant,
+      read,
+    });
+    expect(served.status).toBe(200);
+    // The stricter external Plugin policy: no image, media, or font source.
+    expect(served.headers.get("Content-Security-Policy")).toBe(
+      EXTERNAL_PLUGIN_FRAME_POLICY,
+    );
+    for (const directive of ["img-src", "media-src", "font-src"])
+      expect(EXTERNAL_PLUGIN_FRAME_POLICY).toContain(`${directive} 'none'`);
+    expect(await served.text()).toBe(frameHtml);
+    // A Widget frame grant never serves the Plugin route and a Plugin frame
+    // grant never serves the Widget route or media.
+    expect(
+      (
+        await serveLocalFrame(pluginRequest, {
+          authorized: async () => true,
+          grant: async () => frameGrant,
+          read,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await serveLocalFrame(frameRequest(), {
+          authorized: async () => true,
+          grant: async () => pluginGrant,
+          read,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await serveLocalMedia(request(), {
+          authorized: async () => true,
+          grant: async () => pluginGrant,
+          read,
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  it("names the frame kind only for the exact grant routes", () => {
+    expect(frameRouteKind(frameUri)).toBe("frame");
+    expect(
+      frameRouteKind(
+        "/player/plugin-frame/2/33333333-3333-4333-8333-333333333333",
+      ),
+    ).toBe("plugin-frame");
+    for (const path of [
+      "/player/media/1/33333333-3333-4333-8333-333333333333",
+      "/player/plugin-frame/x/33333333-3333-4333-8333-333333333333",
+      "/player/plugin-frame/1/33333333-3333-4333-8333-333333333333/x",
+      "/player/other-frame/1/33333333-3333-4333-8333-333333333333",
+    ])
+      expect(frameRouteKind(path)).toBeNull();
   });
 
   it("refuses every range with 416 and advertises no ranges", async () => {
@@ -286,73 +357,5 @@ describe("activation-bound sandbox frames", () => {
         })
       ).status,
     ).toBe(404);
-  });
-});
-
-describe("frame-aware media authorization", () => {
-  const frameUrl = `https://signage.example.org${frameUri}`;
-  const media: MediaGrant = { ...grant, kind: "media" };
-  const lookup = (overrides: Record<string, MediaGrant | undefined> = {}) => {
-    const grants: Record<string, MediaGrant | undefined> = {
-      [frameUri]: frameGrant,
-      [uri]: media,
-      ...overrides,
-    };
-    return async (path: string) => grants[path];
-  };
-
-  it("authorizes same-activation media for a granted frame", async () => {
-    expect(await authorizeFrameMedia(frameUrl, uri, lookup())).toBe(true);
-  });
-
-  it("refuses when either grant is missing, unkinded, or stale", async () => {
-    expect(
-      await authorizeFrameMedia(
-        frameUrl,
-        uri,
-        lookup({ [frameUri]: undefined }),
-      ),
-    ).toBe(false);
-    expect(
-      await authorizeFrameMedia(frameUrl, uri, lookup({ [uri]: undefined })),
-    ).toBe(false);
-    // The frame URL must resolve to a frame grant, never a media grant.
-    expect(
-      await authorizeFrameMedia(frameUrl, uri, lookup({ [frameUri]: media })),
-    ).toBe(false);
-    // The media URI must resolve to a media grant, never a frame grant.
-    expect(
-      await authorizeFrameMedia(frameUrl, uri, lookup({ [uri]: frameGrant })),
-    ).toBe(false);
-  });
-
-  it("refuses media from another slot, binding, activation, or generation", async () => {
-    for (const mediaGrant of [
-      { ...media, slotId: "other-slot" },
-      { ...media, bindingId: "other-binding" },
-      { ...media, activationId: "other-activation" },
-      { ...media, generation: 2 },
-    ]) {
-      expect(
-        await authorizeFrameMedia(frameUrl, uri, lookup({ [uri]: mediaGrant })),
-      ).toBe(false);
-    }
-  });
-
-  it("refuses non-frame clients without touching the grants", async () => {
-    let calls = 0;
-    const counting = async (_path: string) => {
-      calls++;
-      return undefined;
-    };
-    expect(
-      await authorizeFrameMedia(
-        "https://signage.example.org/player/",
-        uri,
-        counting,
-      ),
-    ).toBe(false);
-    expect(await authorizeFrameMedia("not a url", uri, counting)).toBe(false);
-    expect(calls).toBe(0);
   });
 });

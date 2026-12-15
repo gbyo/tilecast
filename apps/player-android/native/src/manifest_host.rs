@@ -6,8 +6,9 @@
 //! cannot: the Android packaged renderer profile and the renderer
 //! compatibility check over it. The shared Player Runtime is identical on
 //! every host, so the declarative and Widget component capabilities come
-//! from the same generated lists Edge uses; the renderer feature list and
-//! the component presentation schemas are Android's own.
+//! from the same generated lists Edge uses, and so do the component
+//! presentation schemas. Only the renderer feature list, the baseline
+//! schema, and the external execution gate are Android's own.
 //!
 //! [`AndroidManifestHost`] implements [`player_core::ManifestWorkerHost`]
 //! for the server-link driver. The one-shot [`AndroidManifestHost::prepare_target`]
@@ -49,16 +50,29 @@ pub mod profile {
     pub const FEATURES: &[&str] = crate::renderer_profile::RENDERER_FEATURES;
 
     /// Presentation schemas the Android host applies once the component
-    /// runtime proves itself: the baseline (declarative and web) plus the
-    /// first-class Widget component schema. Schema 3 (declared empty policy)
-    /// needs host-side empty-skip handling the Android Player has not
-    /// implemented yet.
+    /// runtime proves itself: the baseline (declarative and web) plus every
+    /// component schema the bundled runtime applies. The runtime owns the
+    /// schema 3 empty policy (skipping, the all-empty pause, `widget-empty`
+    /// evidence), exactly as on every other host.
     pub fn presentation_schemas() -> Vec<u32> {
         crate::renderer_profile::BASELINE_PRESENTATION_SCHEMAS
             .iter()
-            .chain(crate::renderer_profile::COMPONENT_PRESENTATION_SCHEMAS)
+            .chain(crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS)
             .copied()
             .collect()
+    }
+
+    /// The Widget frame execution ABI, offered only once this release is
+    /// qualified for third-party Widget execution (the Android WebView
+    /// passive-network containment run in
+    /// docs/widget-sandbox-threat-model.md). Component schemas never imply
+    /// it: without it the Server sends no executable Widget, and a stored
+    /// manifest that claims one is incompatible.
+    pub fn external_widget_runtime() -> Option<(&'static str, u32)> {
+        crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED.then_some((
+            crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_CAPABILITY,
+            crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_VERSION,
+        ))
     }
 
     /// Declarative capabilities the heartbeat reports: the shared
@@ -100,12 +114,9 @@ pub mod profile {
                     .iter()
                     .map(|(name, version)| (token(name), *version))
                     // The frame execution ABI is one capability for every
-                    // downloaded Widget, not a discovered component: this
-                    // release confines served frames, so it offers it.
-                    .chain(std::iter::once((
-                        token(crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_CAPABILITY),
-                        crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_VERSION,
-                    )))
+                    // downloaded Widget, not a discovered component, and has
+                    // its own qualification gate.
+                    .chain(external_widget_runtime().map(|(name, version)| (token(name), version)))
                     .collect(),
             )
             .expect("bounded installed runtime profile"),
@@ -607,7 +618,7 @@ mod tests {
     #[test]
     fn packaged_profile_matches_android_truth() {
         let packaged = profile::packaged();
-        assert_eq!(profile::presentation_schemas(), vec![1, 2]);
+        assert_eq!(profile::presentation_schemas(), vec![1, 2, 3]);
         assert!(!profile::FEATURES.contains(&"plugin.brand_bug"));
         for feature in ["image", "video", "website", "youtube", "remote-web-v1", "synchronized-playback-v1"] {
             let token = ShortToken::new(feature).expect("feature");
@@ -629,8 +640,11 @@ mod tests {
         let numbers = |value: &Value| -> Vec<u64> {
             value.as_array().expect("array").iter().map(|item| item.as_u64().expect("number")).collect()
         };
+        // Component schemas are the Widget contract's, never the profile's.
+        assert!(contract["presentationSchemas"].get("componentRuntime").is_none());
         let mut schemas = numbers(&contract["presentationSchemas"]["baseline"]);
-        schemas.extend(numbers(&contract["presentationSchemas"]["componentRuntime"]));
+        schemas
+            .extend(crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS.iter().map(|schema| u64::from(*schema)));
         let mut declarative = serde_json::Map::new();
         for (name, version) in SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES {
             declarative.insert((*name).to_owned(), serde_json::json!(version));
@@ -657,10 +671,12 @@ mod tests {
         for (name, version) in WIDGET_COMPONENTS {
             components.insert((*name).to_owned(), serde_json::json!(version));
         }
-        components.insert(
-            contract["externalWidgetRuntime"]["name"].as_str().expect("name").to_owned(),
-            contract["externalWidgetRuntime"]["version"].clone(),
-        );
+        if contract["externalWidgetRuntime"]["qualified"].as_bool().expect("qualified") {
+            components.insert(
+                contract["externalWidgetRuntime"]["name"].as_str().expect("name").to_owned(),
+                contract["externalWidgetRuntime"]["version"].clone(),
+            );
+        }
         let live = serde_json::json!({
             "features": contract["features"],
             "support": {
@@ -686,9 +702,8 @@ mod tests {
             contract["externalWidgetRuntime"]["version"].as_u64().expect("version")
         );
         assert!(
-            numbers(&contract["presentationSchemas"]["componentRuntime"])
-                .contains(&u64::from(COMPONENT_PRESENTATION_SCHEMA)),
-            "the Widget component schema is the component runtime schema"
+            profile::presentation_schemas().contains(&COMPONENT_PRESENTATION_SCHEMA),
+            "Android applies the latest Widget component schema"
         );
         // Plugins the manifest preparation accepts are renderer features.
         for plugin in ["countdown_bar", "alert_ticker"] {
@@ -697,15 +712,18 @@ mod tests {
     }
 
     #[test]
-    fn packaged_profile_offers_the_frame_execution_abi_at_two() {
+    fn the_frame_execution_abi_follows_its_own_qualification_gate() {
         let packaged = profile::packaged();
         let name = || ShortToken::new(player_types::frames::EXTERNAL_RUNTIME_CAPABILITY).expect("token");
-        packaged
-            .check(&RendererRequirement::WidgetComponent {
-                name: name(),
-                version: player_types::frames::EXTERNAL_RUNTIME_FRAME_VERSION,
-            })
-            .expect("external-runtime @2");
+        let offered = packaged.check(&RendererRequirement::WidgetComponent {
+            name: name(),
+            version: player_types::frames::EXTERNAL_RUNTIME_FRAME_VERSION,
+        });
+        assert_eq!(offered.is_ok(), crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED);
+        assert_eq!(
+            profile::external_widget_runtime().is_some(),
+            crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED
+        );
         assert!(
             packaged
                 .check(&RendererRequirement::WidgetComponent {
@@ -714,6 +732,77 @@ mod tests {
                 })
                 .is_err()
         );
+        // Schema 3 is offered either way: it is not the execution gate.
+        assert!(packaged.check(&RendererRequirement::PresentationSchema(3)).is_ok());
+    }
+
+    const COMPONENT_WIDGET: &str = "0c3e1d2f-7a55-4b1e-9c33-6f0d2e8a4b91";
+
+    /// A v17 manifest that shows one schema 3 component fullscreen.
+    fn schema_3_manifest(component: Value, required: Value) -> Value {
+        let mut document = manifest();
+        document["schemaVersion"] = json!(17);
+        document["widgets"] = json!([{
+            "assetId": COMPONENT_WIDGET, "name": "Component", "provider": "component",
+            "presentation": {"schemaVersion": 3, "kind": "component",
+                "requiredCapabilities": required, "component": component},
+        }]);
+        document["playlist"]["items"].as_array_mut().expect("items").push(json!({
+            "id": "4f0a7d42-8e2b-4c6e-a7a1-2d6b0f9c3e55", "assetId": COMPONENT_WIDGET,
+            "assetType": "widget", "deliveryPolicy": "download",
+        }));
+        document
+    }
+
+    #[test]
+    fn schema_3_components_prepare_with_either_empty_policy() {
+        for empty in ["render", "skip-eligible"] {
+            let document = schema_3_manifest(
+                json!({"type": "tilecast.clock", "version": 2, "config": {}, "dataSources": [], "media": [],
+                    "empty": empty}),
+                json!({"widget.tilecast.clock": 2}),
+            );
+            let candidate = prepare_candidate(document, screen(), &full_connected()).expect("schema 3 prepares");
+            // The policy reaches the Runtime projector unchanged.
+            assert_eq!(candidate.document["widgets"][0]["presentation"]["component"]["empty"], empty);
+        }
+    }
+
+    #[test]
+    fn executable_external_widgets_wait_for_their_own_qualification() {
+        let frame = player_types::Sha256Digest::of(b"frame document");
+        let package = player_types::Sha256Digest::of(b"package");
+        let mut document = schema_3_manifest(
+            json!({"type": "acme.athletics.scoreboard", "version": 2, "config": {}, "dataSources": [],
+                "media": [], "empty": "render",
+                "package": {"packageId": "acme.athletics", "digest": format!("sha256:{}", package.to_hex()),
+                    "frame": {"sha256": frame.to_hex(), "fileSize": 14,
+                        "downloadPath": "/api/v1/player/packages/acme.athletics/widgets/scoreboard/frame"}}}),
+            json!({"widget.external-runtime": 2}),
+        );
+        document["schemaVersion"] = json!(19);
+        // Even a renderer that claims the ABI cannot unlock it: the
+        // packaged release has to offer it as well.
+        let token = |name: &str| ShortToken::new(name).expect("token");
+        let claiming = ConnectedRendererProfile(
+            RendererSupport::new(
+                profile::FEATURES.iter().map(|name| token(name)).collect(),
+                profile::presentation_schemas().into_iter().collect(),
+                profile::native_capabilities().into_iter().map(|(name, version)| (token(name), version)).collect(),
+                profile::WIDGET_COMPONENTS
+                    .iter()
+                    .map(|(name, version)| (token(name), *version))
+                    .chain(std::iter::once((token("widget.external-runtime"), 2)))
+                    .collect(),
+            )
+            .expect("bounded profile"),
+        );
+        let found = check_as(document, &claiming);
+        if crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED {
+            assert!(found.is_empty(), "{found:?}");
+        } else {
+            assert_eq!(found, vec![Incompatibility::WidgetCapability("widget.external-runtime".to_owned())]);
+        }
     }
 
     const INSTALLATION: &str = "39e0c9bd-0e84-4e4d-a1f9-4cdbc1e96035";

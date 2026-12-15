@@ -76,11 +76,12 @@ Content-Security-Policies intersect, so the header narrows the meta policy:
 
 | Host                         | Passive sources (`img-src`, `media-src`, `font-src`) | Enforcement                                     |
 | ---------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| Browser Player               | `data:` and `<origin>/player/media/`                 | Service-worker response header                  |
+| Browser Player               | `data:` and `blob:`                                  | Service-worker response header                  |
 | Android                      | `data:` and `tcmedia:`                               | `TcWidgetBridge` response header                |
 | Windows                      | `data:` and `tcmedia:`                               | `tcwidget` scheme response header               |
 | Edge (WPE)                   | `data:` and `http://127.0.0.1:*/media/`              | `tcwidget` scheme response header               |
 | Server player frame endpoint | `data:` and `tcmedia:`                               | Response header (hosts re-serve with their own) |
+| Studio preview               | `data:` and `blob:`                                  | Server preview frame response header            |
 
 Every other fetch directive stays `'none'`, including `connect-src`,
 `worker-src`, `object-src`, `frame-src` (through `default-src`), `base-uri`,
@@ -89,14 +90,35 @@ fixture check rejects any passive source outside the allowed set.
 
 Evidence by engine:
 
-- **Chromium (Browser Player): proven.** The Browser frame e2e loads the
-  production service worker and runs a hostile Widget that aims 14 passive
-  vectors at an attacker host (image, `srcset`, video, audio, poster, CSS
-  background, `@font-face`, stylesheet, preload, prefetch, object, embed,
-  iframe, and plain `http:`). Each must raise a policy violation, and the
-  harness must see no request leave the frame. A control run with
-  `https:`/`http:` restored to the header leaks the requests, so the test
-  detects the weakness.
+- **Chromium (Browser Player): proven by the shared corpus.**
+  `apps/player-web/e2e/frames/security.spec.ts` runs the shared security
+  Widget (see [Shared security corpus](#shared-security-corpus)) through the
+  production service worker and the production sandbox executor, under the
+  production shell policy. A reachable canary on the Player origin, outside
+  `/player/`, must receive no request. The frame must report ready, which it
+  does only when no in-frame vector escaped and its granted image loaded. The
+  same frame bytes behind a test-only weakened header must then leak to the
+  canary. Two defects found by this run are fixed:
+  - A service worker never controls a sandboxed document, so a frame's own
+    request for `/player/media/` reached the network and failed. The Runtime
+    now reads each granted media URI in its own document and sends the bytes
+    over the bridge (`externalFrameMedia: "blob"`). The frame loads them from
+    an object URL of its own document. The frame policy allows only `data:`
+    and `blob:` passive sources, so no network source remains.
+  - CSP fetch directives do not govern navigation. A frame could navigate
+    itself (location or meta refresh) to any `https:` URL, because the shell
+    allowed `frame-src https: 'self'`. The shell policy now allows only
+    `<host>/player/widget-frame/` in `frame-src`.
+- **Chromium (Studio preview): proven by the shared corpus.**
+  `apps/player-web/e2e/frames/studio-preview.spec.ts` serves the shared
+  security Widget with the Server preview frame policy, inside a page under
+  the Studio policy, and mounts it with the production sandbox executor and
+  Studio's media reader (`apps/dashboard/src/content/previewMedia.ts`). The
+  granted image is readable only with a `SameSite=Strict` session cookie, as
+  on the Server. The canary is on a different origin, as an attacker's
+  would be. The same evidence rules apply as for the Browser Player.
+  The preview policy previously allowed `https:` and `http:` passive
+  sources, so a previewed package could send its preview data to any host.
 - **WPE (Edge): proven on WPE WebKit 2.54.** The headless widget scenario
   (`apps/edge/renderer-wpe/tests/e2e_headless.py`) runs the hostile Widget
   with the same passive vectors plus `sendBeacon`, aimed at a reachable
@@ -112,22 +134,47 @@ Evidence by engine:
 - **Android WebView and WebView2: header pinned, engine run outstanding.**
   Their headers equal the contract and are unit tested, but no run has yet
   shown that the engine enforces the header inside an opaque-origin frame
-  loaded from a custom scheme.
+  loaded from a custom scheme. Android therefore does not report
+  `widget.external-runtime@2` (`externalWidgetRuntime.qualified` is `false`
+  in `apps/player-android/renderer-profile.json`), although it reports
+  component presentation schema 3 for built-in and bundled-plugin Widgets.
+  The Server sends it no executable external Widget, and Android preparation
+  refuses a stored manifest that claims one. Change the flag only together
+  with the evidence this section requires.
 
 Remaining limits:
 
-- **Studio preview** serves the frame with the broader meta-equivalent
-  policy (`https:` and `http:` passive sources) because its media grants are
-  same-origin server URLs. A previewed malicious package could exfiltrate
-  the preview's data. Preview runs only for a signed-in administrator, but
-  do not preview untrusted packages with real data until preview pins its
-  media path.
+- **Studio preview navigation** is governed by the Studio policy
+  `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com`.
+  A previewed frame can navigate itself to a Studio path or a YouTube URL.
+  A Studio path gets no session cookie from the opaque frame. A YouTube URL
+  can carry a few bytes to YouTube, not to a party the package controls.
 - **DNS prefetch** and similar resolver hints are not governed by CSP. A
   Widget could leak a few bits through name lookups. Hosts do not block
   them.
 - **Edge loopback** allows any local port under `127.0.0.1`. Only a process
   on the device itself could receive a request, but the policy does not pin
   the daemon's port.
+
+## Shared security corpus
+
+`packages/player-contracts/fixtures/extension-security/` is the one
+definition of hostile external extension behavior for every host:
+
+- `vectors.json` names each vector, its group, the frame kinds it applies
+  to, and how a host detects it (in the frame, or at the canary).
+- `probe.js` makes one attempt for each vector. `widget.js` and `plugin.js`
+  wrap it as an external Widget and an external Plugin surface.
+- `frames.mjs build` assembles both frames from the generated Server
+  templates, so the bytes equal the frames the Server serves.
+- `frames.mjs evaluate` turns one host run into evidence. A frame that did
+  not run fails every case, so zero canary hits alone never passes. A run
+  without a reachable canary fails. A weakened-policy control that does not
+  leak fails.
+
+Each host adapter runs the production delivery path of that host and
+records the engine name and version, the commit, the frame digests, and the
+result of each case. See the corpus README for the adapter list.
 
 **Release gate for untrusted external packages:** run the passive-vector
 Widget on Android WebView and WebView2, with each engine showing a policy

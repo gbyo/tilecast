@@ -22,9 +22,6 @@ object RendererProfile {
     /** Presentation schemas every supported WebView applies. */
     val BASELINE_PRESENTATION_SCHEMAS: List<Int> = listOf(1)
 
-    /** Presentation schemas added once the Widget component runtime proves itself. */
-    val COMPONENT_PRESENTATION_SCHEMAS: List<Int> = listOf(2)
-
     /** The declarative capability the remote web host provides. */
     const val WEB_REMOTE_CAPABILITY = "web.remote"
     const val WEB_REMOTE_VERSION = 3
@@ -32,6 +29,9 @@ object RendererProfile {
     /** The Widget frame execution ABI capability every downloaded Widget uses. */
     const val EXTERNAL_WIDGET_RUNTIME_CAPABILITY = "widget.external-runtime"
     const val EXTERNAL_WIDGET_RUNTIME_VERSION = 2
+
+    /** Whether this release offers third-party Widget execution: only once the Android WebView passive-network containment run has passed. */
+    const val EXTERNAL_WIDGET_RUNTIME_QUALIFIED = false
 
     /** The Plugin API v2 host the shared Runtime hosts, and the Player services it implements. */
     const val PLUGIN_HOST_CAPABILITY = "plugin.host"

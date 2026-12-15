@@ -24,7 +24,10 @@ type presentationWidgetRequirement struct {
 	// Component is presentation schema 3, which carries the empty policy.
 	Component *WidgetPresentation
 	// ComponentV2 preserves the released component contract for older Players.
-	ComponentV2    *WidgetPresentation
+	ComponentV2 *WidgetPresentation
+	// Frame is an external Widget's executable frame claim. Manifest
+	// compilation prefers it, so validation and evidence check it first too.
+	Frame          *WidgetPresentation
 	LayoutPlaylist bool
 }
 
@@ -298,13 +301,18 @@ func (s *Service) presentationRequirementsForRoot(ctx context.Context, q present
 		if err != nil {
 			return presentationRequirementSet{}, fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
 		}
+		requirement.Frame, err = s.compileWidgetFrameComponent(requirement.Provider, requirement.Configuration)
+		if err != nil {
+			return presentationRequirementSet{}, fmt.Errorf("compile Widget %q: %w", requirement.Name, err)
+		}
 		if zoneWidgets[requirement.AssetID] {
 			requirement.LayoutPlaylist = true
 			requireLayoutPlaylistWidgets(requirement.Presentation)
 			requireLayoutPlaylistWidgets(requirement.Component)
 			requireLayoutPlaylistWidgets(requirement.ComponentV2)
+			requireLayoutPlaylistWidgets(requirement.Frame)
 		}
-		if requirement.Presentation == nil && requirement.Component == nil && requirement.ComponentV2 == nil {
+		if requirement.Presentation == nil && requirement.Component == nil && requirement.ComponentV2 == nil && requirement.Frame == nil {
 			continue
 		}
 		if v13Blocker == "" && s.widgetRequiresV13(requirement.Provider) {
@@ -444,18 +452,15 @@ func readPlayerPresentationCapabilities(ctx context.Context, q presentationQuery
 		SELECT COALESCE(presentation_schema_versions,'{}'::int[]),
 		       COALESCE(native_presentation_capabilities,'{}'::jsonb),
 		       COALESCE(web_runtime_version,0),
-		       COALESCE(player_version_code,0)
+		       COALESCE(player_version_code,0),
+		       presentation_reported_at IS NOT NULL OR cardinality(presentation_schema_versions)>0
 		FROM screen_player_status
 		WHERE screen_id=$1`, screenID).
-		Scan(&result.SchemaVersions, &result.Native, &result.WebRuntime, &result.PlayerVersion)
+		Scan(&result.SchemaVersions, &result.Native, &result.WebRuntime, &result.PlayerVersion, &result.Reported)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return result, nil
 	}
-	if err != nil {
-		return result, err
-	}
-	result.Reported = len(result.SchemaVersions) > 0
-	return result, nil
+	return result, err
 }
 
 func checkPresentationCompatibility(ctx context.Context, q presentationQuery, screenID uuid.UUID, name string, presentation *WidgetPresentation, player playerPresentationCapabilities) error {
@@ -477,12 +482,13 @@ func checkWidgetCompatibility(ctx context.Context, q presentationQuery, screenID
 	return checkPresentationCompatibility(ctx, q, screenID, requirement.Name, presentation, player)
 }
 
-// Both validation and structured evidence choose the same renderer target: the
-// first supported component contract (current, then released), otherwise the
-// compatibility presentation. A Widget without one is reported against its
-// component.
+// Validation, structured evidence and manifest compilation choose the same
+// renderer target: the first supported component contract (an external
+// Widget's executable frame, then the current and released schemas),
+// otherwise the compatibility presentation. A Widget without one is reported
+// against its component.
 func widgetCompatibilityTarget(requirement presentationWidgetRequirement, player playerPresentationCapabilities) (*WidgetPresentation, string) {
-	for _, component := range []*WidgetPresentation{requirement.Component, requirement.ComponentV2} {
+	for _, component := range []*WidgetPresentation{requirement.Frame, requirement.Component, requirement.ComponentV2} {
 		if component != nil {
 			if supported, _ := presentationSupported(component, player); supported {
 				return component, "component"
@@ -496,10 +502,12 @@ func widgetCompatibilityTarget(requirement presentationWidgetRequirement, player
 }
 
 func componentRequirement(requirement presentationWidgetRequirement) *WidgetPresentation {
-	if requirement.Component != nil {
-		return requirement.Component
+	for _, component := range []*WidgetPresentation{requirement.Component, requirement.ComponentV2, requirement.Frame} {
+		if component != nil {
+			return component
+		}
 	}
-	return requirement.ComponentV2
+	return nil
 }
 
 // widgetCapabilityError describes exactly why a screen cannot display a Widget:

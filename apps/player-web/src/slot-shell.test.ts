@@ -28,7 +28,7 @@ describe("slotShell", () => {
           "Content-Length": "13",
           "Content-Encoding": "br",
           "Content-Range": "bytes 0-12/13",
-          "ETag": '"original"',
+          ETag: '"original"',
           "Content-Security-Policy": "frame-ancestors 'none'",
           "X-Frame-Options": "DENY",
           "Permissions-Policy": "camera=()",

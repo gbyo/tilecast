@@ -63,7 +63,7 @@ import {
 import { installMediaAuthorization } from "./media-authorization";
 import { decideRest } from "./policy";
 import { reconcileSelection, type ReconcileMemory } from "./reconcile";
-import { restoreLocalActivation } from "./restore";
+import { checkActiveResources, restoreLocalActivation } from "./restore";
 import { loadRuntime, registerShell } from "./runtime-boot";
 import {
   discardActivation,
@@ -481,6 +481,7 @@ export class BrowserPlayer {
   private canPlay(): boolean {
     return (
       this.active !== undefined &&
+      this.state.localActivationAuthorized &&
       this.state.runtimeActivationAccepted &&
       !this.state.resting &&
       this.active.presentation.presentation.state === "playing"
@@ -646,7 +647,13 @@ export class BrowserPlayer {
       if (result.changed) {
         this.active = result.activation;
         this.state.localActivationAuthorized = true;
-        if (!this.state.resting) this.publish(this.active);
+        // A plugin-only refresh keeps the presented activation: only the
+        // plugin snapshot goes to the Runtime, so playback and the proof
+        // of play continue.
+        if (!this.state.resting) {
+          if (result.pluginOnly) this.bridge.send(this.active.plugins);
+          else this.publish(this.active);
+        }
       }
       markReconciled(this.state);
       this.lastSyncAtMs = this.correctedNow();
@@ -675,10 +682,7 @@ export class BrowserPlayer {
         Date.now,
         { session: this.session },
       );
-      for (const resource of active.resources) {
-        if (!(await store.trusted(resource))) return false;
-      }
-      return true;
+      return checkActiveResources(this.database, store, active);
     });
     if (!intact) {
       this.state.localActivationAuthorized = false;

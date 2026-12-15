@@ -6,7 +6,6 @@ import { IndexedObjects } from "./storage/index";
 import { VerifiedStore } from "./storage/verified-store";
 import {
   FRAME_ROUTE_PATTERN,
-  authorizeFrameMedia,
   serveLocalFrame,
   serveLocalMedia,
 } from "./media-service";
@@ -87,17 +86,11 @@ async function authorized(
     !/^\/player(?:\/|$)/.test(url.pathname)
   )
     return false;
-  if (FRAME_ROUTE_PATTERN.test(url.pathname)) {
-    // An untrusted sandbox frame cannot vouch for itself: asking it
-    // would hand the decision to the frame. Resolve the frame's own
-    // grant and the media grant against each other instead; anything
-    // else on this route (a nested frame fetch) fails closed below.
-    return authorizeFrameMedia(
-      client.url,
-      new URL(event.request.url).pathname,
-      (uri) => activeGrant(database, uri),
-    );
-  }
+  // An untrusted sandbox frame never authorizes a read: asking it would
+  // hand the decision to the frame. Frames receive their granted media as
+  // bytes from the Runtime (externalFrameMedia), so nothing on this route
+  // reads through the worker.
+  if (FRAME_ROUTE_PATTERN.test(url.pathname)) return false;
   const requestId = crypto.randomUUID();
   return new Promise((resolve) => {
     const finish = (allowed: boolean) => {
