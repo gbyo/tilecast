@@ -71,6 +71,7 @@ e2e/docs-screenshots/test-results/
 e2e/product-tour/test-results/
 apps/player-web/e2e/test-results/
 apps/player-web/test-results/
+apps/player-web/e2e/frames/test-results/
 
 # Storybook & widget visual regression
 widgets/storybook-static/

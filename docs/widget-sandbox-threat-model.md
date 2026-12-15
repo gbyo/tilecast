@@ -76,7 +76,7 @@ Content-Security-Policies intersect, so the header narrows the meta policy:
 
 | Host                         | Passive sources (`img-src`, `media-src`, `font-src`) | Enforcement                                     |
 | ---------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| Browser Player               | `data:` and `<origin>/player/media/`                 | Service-worker response header                  |
+| Browser Player               | `data:` and `blob:`                                  | Service-worker response header                  |
 | Android                      | `data:` and `tcmedia:`                               | `TcWidgetBridge` response header                |
 | Windows                      | `data:` and `tcmedia:`                               | `tcwidget` scheme response header               |
 | Edge (WPE)                   | `data:` and `http://127.0.0.1:*/media/`              | `tcwidget` scheme response header               |
@@ -89,14 +89,25 @@ fixture check rejects any passive source outside the allowed set.
 
 Evidence by engine:
 
-- **Chromium (Browser Player): proven.** The Browser frame e2e loads the
-  production service worker and runs a hostile Widget that aims 14 passive
-  vectors at an attacker host (image, `srcset`, video, audio, poster, CSS
-  background, `@font-face`, stylesheet, preload, prefetch, object, embed,
-  iframe, and plain `http:`). Each must raise a policy violation, and the
-  harness must see no request leave the frame. A control run with
-  `https:`/`http:` restored to the header leaks the requests, so the test
-  detects the weakness.
+- **Chromium (Browser Player): proven by the shared corpus.**
+  `apps/player-web/e2e/frames/security.spec.ts` runs the shared security
+  Widget (see [Shared security corpus](#shared-security-corpus)) through the
+  production service worker and the production sandbox executor, under the
+  production shell policy. A reachable canary on the Player origin, outside
+  `/player/`, must receive no request. The frame must report ready, which it
+  does only when no in-frame vector escaped and its granted image loaded. The
+  same frame bytes behind a test-only weakened header must then leak to the
+  canary. Two defects found by this run are fixed:
+  - A service worker never controls a sandboxed document, so a frame's own
+    request for `/player/media/` reached the network and failed. The Runtime
+    now reads each granted media URI in its own document and sends the bytes
+    over the bridge (`externalFrameMedia: "blob"`). The frame loads them from
+    an object URL of its own document. The frame policy allows only `data:`
+    and `blob:` passive sources, so no network source remains.
+  - CSP fetch directives do not govern navigation. A frame could navigate
+    itself (location or meta refresh) to any `https:` URL, because the shell
+    allowed `frame-src https: 'self'`. The shell policy now allows only
+    `<host>/player/widget-frame/` in `frame-src`.
 - **WPE (Edge): proven on WPE WebKit 2.54.** The headless widget scenario
   (`apps/edge/renderer-wpe/tests/e2e_headless.py`) runs the hostile Widget
   with the same passive vectors plus `sendBeacon`, aimed at a reachable
@@ -134,6 +145,26 @@ Remaining limits:
 - **Edge loopback** allows any local port under `127.0.0.1`. Only a process
   on the device itself could receive a request, but the policy does not pin
   the daemon's port.
+
+## Shared security corpus
+
+`packages/player-contracts/fixtures/extension-security/` is the one
+definition of hostile external extension behavior for every host:
+
+- `vectors.json` names each vector, its group, the frame kinds it applies
+  to, and how a host detects it (in the frame, or at the canary).
+- `probe.js` makes one attempt for each vector. `widget.js` and `plugin.js`
+  wrap it as an external Widget and an external Plugin surface.
+- `frames.mjs build` assembles both frames from the generated Server
+  templates, so the bytes equal the frames the Server serves.
+- `frames.mjs evaluate` turns one host run into evidence. A frame that did
+  not run fails every case, so zero canary hits alone never passes. A run
+  without a reachable canary fails. A weakened-policy control that does not
+  leak fails.
+
+Each host adapter runs the production delivery path of that host and
+records the engine name and version, the commit, the frame digests, and the
+result of each case. See the corpus README for the adapter list.
 
 **Release gate for untrusted external packages:** run the passive-vector
 Widget on Android WebView and WebView2, with each engine showing a policy

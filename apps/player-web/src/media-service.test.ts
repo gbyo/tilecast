@@ -1,11 +1,7 @@
 import { createHash } from "node:crypto";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { describe, expect, it } from "vitest";
-import {
-  authorizeFrameMedia,
-  serveLocalFrame,
-  serveLocalMedia,
-} from "./media-service";
+import { serveLocalFrame, serveLocalMedia } from "./media-service";
 import type { MediaGrant } from "./storage/activation";
 import { VerifiedStore } from "./storage/verified-store";
 import { memoryStore } from "./test-support/memory-store";
@@ -194,9 +190,10 @@ describe("activation-bound sandbox frames", () => {
     const policy = response.headers.get("Content-Security-Policy")!;
     expect(policy).toContain("sandbox allow-scripts");
     expect(policy).toContain("default-src 'none'");
-    expect(policy).toContain(
-      "img-src data: https://signage.example.org/player/media/",
-    );
+    // No network source: the frame's media arrive as bytes.
+    for (const directive of ["img-src", "media-src", "font-src"])
+      expect(policy).toContain(`${directive} data: blob:`);
+    expect(policy).not.toMatch(/https?:/);
     expect(policy).toContain("connect-src 'none'");
     expect(policy).toContain("worker-src 'none'");
     expect(await response.text()).toBe(frameHtml);
@@ -286,73 +283,5 @@ describe("activation-bound sandbox frames", () => {
         })
       ).status,
     ).toBe(404);
-  });
-});
-
-describe("frame-aware media authorization", () => {
-  const frameUrl = `https://signage.example.org${frameUri}`;
-  const media: MediaGrant = { ...grant, kind: "media" };
-  const lookup = (overrides: Record<string, MediaGrant | undefined> = {}) => {
-    const grants: Record<string, MediaGrant | undefined> = {
-      [frameUri]: frameGrant,
-      [uri]: media,
-      ...overrides,
-    };
-    return async (path: string) => grants[path];
-  };
-
-  it("authorizes same-activation media for a granted frame", async () => {
-    expect(await authorizeFrameMedia(frameUrl, uri, lookup())).toBe(true);
-  });
-
-  it("refuses when either grant is missing, unkinded, or stale", async () => {
-    expect(
-      await authorizeFrameMedia(
-        frameUrl,
-        uri,
-        lookup({ [frameUri]: undefined }),
-      ),
-    ).toBe(false);
-    expect(
-      await authorizeFrameMedia(frameUrl, uri, lookup({ [uri]: undefined })),
-    ).toBe(false);
-    // The frame URL must resolve to a frame grant, never a media grant.
-    expect(
-      await authorizeFrameMedia(frameUrl, uri, lookup({ [frameUri]: media })),
-    ).toBe(false);
-    // The media URI must resolve to a media grant, never a frame grant.
-    expect(
-      await authorizeFrameMedia(frameUrl, uri, lookup({ [uri]: frameGrant })),
-    ).toBe(false);
-  });
-
-  it("refuses media from another slot, binding, activation, or generation", async () => {
-    for (const mediaGrant of [
-      { ...media, slotId: "other-slot" },
-      { ...media, bindingId: "other-binding" },
-      { ...media, activationId: "other-activation" },
-      { ...media, generation: 2 },
-    ]) {
-      expect(
-        await authorizeFrameMedia(frameUrl, uri, lookup({ [uri]: mediaGrant })),
-      ).toBe(false);
-    }
-  });
-
-  it("refuses non-frame clients without touching the grants", async () => {
-    let calls = 0;
-    const counting = async (_path: string) => {
-      calls++;
-      return undefined;
-    };
-    expect(
-      await authorizeFrameMedia(
-        "https://signage.example.org/player/",
-        uri,
-        counting,
-      ),
-    ).toBe(false);
-    expect(await authorizeFrameMedia("not a url", uri, counting)).toBe(false);
-    expect(calls).toBe(0);
   });
 });

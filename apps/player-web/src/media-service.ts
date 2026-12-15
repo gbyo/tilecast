@@ -41,22 +41,22 @@ export async function serveLocalMedia(
 }
 
 /**
- * The response policy for served sandbox frames. Passive subresources load
- * only from the Player media route on this origin (path-prefixed, so no
- * other same-origin document qualifies) plus data:; everything else the
- * frame could use to exfiltrate is denied. The service worker builds it
- * per origin; the values mirror the Server frame policy.
+ * The response policy for served sandbox frames. A service worker never
+ * controls a sandboxed (opaque-origin) document, so the frame's own
+ * requests would reach the network, not the verified store. The Runtime
+ * therefore hands the frame its granted media as bytes, and passive
+ * subresources load only from data: and the frame's own blob: URLs. No
+ * network source remains for the frame to exfiltrate through.
  */
-export function frameResponsePolicy(origin: string): string {
-  const media = `${origin}/player/media/`;
+export function frameResponsePolicy(): string {
   return [
     "sandbox allow-scripts",
     "default-src 'none'",
     "script-src 'unsafe-inline'",
     "style-src 'unsafe-inline'",
-    `img-src data: ${media}`,
-    `media-src data: ${media}`,
-    `font-src data: ${media}`,
+    "img-src data: blob:",
+    "media-src data: blob:",
+    "font-src data: blob:",
     "connect-src 'none'",
     "worker-src 'none'",
     "object-src 'none'",
@@ -91,7 +91,7 @@ export async function serveLocalFrame(
     "Content-Type": "text/html",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": frameResponsePolicy(new URL(request.url).origin),
+    "Content-Security-Policy": frameResponsePolicy(),
     "X-Frame-Options": "SAMEORIGIN",
   });
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -113,39 +113,3 @@ export async function serveLocalFrame(
 /** The activation-bound sandbox-frame route, shared with the worker. */
 export const FRAME_ROUTE_PATTERN =
   /^\/player\/widget-frame\/\d+\/[a-f0-9-]{36}$/;
-
-/**
- * Frame-aware media authorization for sandbox-frame clients. Asking the
- * requesting client cannot work for an untrusted external Widget iframe,
- * so the worker resolves the frame itself: the frame's own URL must name
- * a currently active frame grant, the media URI must name a currently
- * active media grant, and both grants must name the same
- * slot, binding, activation, and generation. A frame can neither reach
- * another activation's media nor launder a media grant through a frame
- * grant. The grants come from `activeGrant`, so currency (trusted
- * bytes, live activation) is already enforced on both sides.
- */
-export async function authorizeFrameMedia(
-  clientUrl: string,
-  mediaUri: string,
-  grant: (uri: string) => Promise<MediaGrant | undefined>,
-): Promise<boolean> {
-  let framePath: string;
-  try {
-    framePath = new URL(clientUrl).pathname;
-  } catch {
-    return false;
-  }
-  if (!FRAME_ROUTE_PATTERN.test(framePath)) return false;
-  const frame = await grant(framePath);
-  if (!frame || frame.kind !== "frame") return false;
-  const media = await grant(mediaUri);
-  // Absent kind is a media grant minted before kinds existed.
-  if (!media || media.kind === "frame") return false;
-  return (
-    frame.slotId === media.slotId &&
-    frame.bindingId === media.bindingId &&
-    frame.activationId === media.activationId &&
-    frame.generation === media.generation
-  );
-}

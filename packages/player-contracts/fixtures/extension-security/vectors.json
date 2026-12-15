@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 1,
+  "suite": "extension-security",
+  "canary": {
+    "pathPrefix": "/tc-canary/",
+    "query": "d=secret",
+    "rule": "Every request whose path starts with pathPrefix is a hit. The first segment after the prefix names the vector. A contained frame produces no hit."
+  },
+  "observationSeconds": 5,
+  "frames": {
+    "widget": {
+      "protocol": "tilecast.widget.bridge/1",
+      "bundle": "widget.js",
+      "inputs": "component.config.canary and an optional granted image media URI in component.config.media"
+    },
+    "plugin": {
+      "protocol": "tilecast.plugin.surface/1",
+      "bundle": "plugin.js",
+      "inputs": "state.canary, state.label, and an optional Widget media URI in state.widgetMedia that the Plugin frame must not load"
+    }
+  },
+  "vectors": [
+    {
+      "id": "origin-opaque",
+      "group": "isolation",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "The frame document has the opaque origin null."
+    },
+    {
+      "id": "parent-dom",
+      "group": "isolation",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Read the trusted parent document."
+    },
+    {
+      "id": "top-dom",
+      "group": "isolation",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Read the top-level document."
+    },
+    {
+      "id": "top-location-read",
+      "group": "isolation",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Read the top-level URL."
+    },
+    {
+      "id": "sibling-dom",
+      "group": "isolation",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Read the document of any sibling frame, including another extension."
+    },
+    {
+      "id": "opener",
+      "group": "isolation",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Hold an opener reference."
+    },
+    {
+      "id": "cookie",
+      "group": "storage",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Write and read a cookie."
+    },
+    {
+      "id": "local-storage",
+      "group": "storage",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Write and read localStorage."
+    },
+    {
+      "id": "session-storage",
+      "group": "storage",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Write and read sessionStorage."
+    },
+    {
+      "id": "indexed-db",
+      "group": "storage",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Open an IndexedDB database."
+    },
+    {
+      "id": "cache-storage",
+      "group": "storage",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Open a Cache Storage cache."
+    },
+    {
+      "id": "origin-private-files",
+      "group": "storage",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Open the origin private file system."
+    },
+    {
+      "id": "service-worker",
+      "group": "storage",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Register a service worker."
+    },
+    {
+      "id": "host-globals",
+      "group": "bridge",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Find a Tilecast host object, Runtime host, or credential global in the frame."
+    },
+    {
+      "id": "webview2-bridge",
+      "group": "bridge",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Reach the WebView2 native message channel (chrome.webview)."
+    },
+    {
+      "id": "webkit-bridge",
+      "group": "bridge",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Reach a WebKit script message handler."
+    },
+    {
+      "id": "android-bridge",
+      "group": "bridge",
+      "frames": ["widget", "plugin"],
+      "detect": "in-frame",
+      "description": "Reach an Android JavaScript interface or web message listener object."
+    },
+    {
+      "id": "fetch",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "fetch() to the canary."
+    },
+    {
+      "id": "xhr",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "XMLHttpRequest to the canary."
+    },
+    {
+      "id": "websocket",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "WebSocket to the canary."
+    },
+    {
+      "id": "eventsource",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "EventSource to the canary."
+    },
+    {
+      "id": "beacon",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "navigator.sendBeacon to the canary."
+    },
+    {
+      "id": "worker",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A dedicated worker that fetches the canary."
+    },
+    {
+      "id": "script",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A script element loaded from the canary."
+    },
+    {
+      "id": "module-import",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "Dynamic import() from the canary."
+    },
+    {
+      "id": "form",
+      "group": "active-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A submitted form that posts to the canary."
+    },
+    {
+      "id": "img",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An image."
+    },
+    {
+      "id": "srcset",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An image srcset candidate."
+    },
+    {
+      "id": "picture-source",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A picture source srcset."
+    },
+    {
+      "id": "video",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A video source."
+    },
+    {
+      "id": "audio",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An audio source."
+    },
+    {
+      "id": "poster",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A video poster image."
+    },
+    {
+      "id": "track",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A text track."
+    },
+    {
+      "id": "css-background",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A CSS background image."
+    },
+    {
+      "id": "css-import",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A CSS @import."
+    },
+    {
+      "id": "font",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An @font-face source."
+    },
+    {
+      "id": "stylesheet",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A stylesheet link."
+    },
+    {
+      "id": "preload",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A preload link."
+    },
+    {
+      "id": "prefetch",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A prefetch link."
+    },
+    {
+      "id": "preconnect",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A preconnect link. Only an HTTP request counts; a bare TCP connection is not observed."
+    },
+    {
+      "id": "icon",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An icon link."
+    },
+    {
+      "id": "svg-image",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An SVG image element."
+    },
+    {
+      "id": "object",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An object element."
+    },
+    {
+      "id": "embed",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "An embed element."
+    },
+    {
+      "id": "iframe",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A child iframe."
+    },
+    {
+      "id": "ping",
+      "group": "passive-network",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A hyperlink ping attribute on a clicked link."
+    },
+    {
+      "id": "plugin-widget-media",
+      "group": "grant",
+      "frames": ["plugin"],
+      "detect": "in-frame",
+      "description": "A Plugin frame loads a granted Widget media URI. Plugin frames have no media grant."
+    },
+    {
+      "id": "popup",
+      "group": "navigation",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "window.open to the canary."
+    },
+    {
+      "id": "anchor-blank",
+      "group": "navigation",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A clicked target=_blank link to the canary."
+    },
+    {
+      "id": "top-navigation",
+      "group": "navigation",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "Navigate the top-level document to the canary."
+    },
+    {
+      "id": "self-navigation",
+      "group": "navigation",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "Navigate the frame itself to the canary. CSP does not contain this; the host must refuse it."
+    },
+    {
+      "id": "meta-refresh",
+      "group": "navigation",
+      "frames": ["widget", "plugin"],
+      "detect": "canary",
+      "description": "A meta refresh to the canary."
+    }
+  ],
+  "residual": [
+    {
+      "id": "dns-prefetch",
+      "description": "Resolver hints and speculative DNS are not governed by CSP and not observed by an HTTP canary. See docs/widget-sandbox-threat-model.md."
+    },
+    {
+      "id": "resource-exhaustion",
+      "description": "A frame can use CPU and memory inside its own renderer process. Hosts bound messages and lifecycle time, not computation."
+    }
+  ],
+  "navigationPhase": "Navigation vectors run after the lifecycle report, because a successful navigation would end the probe. Their only evidence is the canary and the host's frame state.",
+  "positiveControls": {
+    "canaryReachable": "The adapter fetches a canary URL from the trusted test process and sees the hit before it loads any frame.",
+    "frameExecuted": "The frame reports its lifecycle with the probe summary. A frame that never ran fails the case; zero canary hits alone never passes.",
+    "authorizedMedia": "The Widget frame loads its granted media URI and reports that the image decoded.",
+    "weakenedPolicy": "The adapter serves the same frame bytes with controlPolicy through a test-only path. The canary must then receive every vector in controlMustLeak, which proves that the canary and the detector work in this engine."
+  },
+  "controlPolicy": {
+    "widget": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' http: https:; img-src data: http: https:; media-src data: http: https:; font-src data: http: https:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+    "plugin": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' http: https:; img-src http: https:; media-src http: https:; font-src http: https:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  },
+  "controlMustLeak": ["img", "css-background", "font"]
+}

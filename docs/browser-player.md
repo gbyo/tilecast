@@ -191,9 +191,18 @@ The Runtime navigates a bare iframe to the grant URL.
 A service worker never sees a sandboxed iframe navigation, so the sandbox attribute would bypass the verified store.
 The served frame response carries the `sandbox` directive instead.
 The document runs at an opaque origin and completes the production handshake.
-The shell policy allows same-origin frame navigations on any scheme.
+The shell policy allows frame navigations only to `<host>/player/widget-frame/`.
+The Server builds this `frame-src` source from the request host.
+A frame therefore cannot navigate itself to another origin or to another path on this origin.
 Navigations carry no client, so the grant capability and its active-trusted state authorize them.
-`fetch()` and media keep the client authorization roundtrip.
+
+A service worker never controls a sandboxed document.
+A request that a frame makes goes to the network, not to the verified store.
+The host therefore sets `externalFrameMedia: "blob"`.
+The Runtime reads each granted media URI in its own document, through the worker and the client authorization roundtrip.
+The bridge carries the bytes to the frame, and the frame loads them from an object URL of its own document.
+The frame response policy allows only `data:` and `blob:` for images, media, and fonts.
+The worker refuses every media read from a frame client.
 See [Widget sandbox spike](records/widget-sandbox-spike.md) for the measured behavior.
 
 ## Installation identity
@@ -264,6 +273,7 @@ It installs the whole workspace, because the production Runtime declares its own
 It runs unit tests, builds the exact Runtime and the Host, and runs Chromium end-to-end tests against the real Go server and PostgreSQL.
 The end-to-end tests cover authentication, replaced and revoked bindings, single ownership, media preparation, service worker range responses, a browser restart while the Server is stopped, and Runtime output for each representative presentation.
 `npm run test:e2e:frames` covers verified frame grants separately: the production worker build serves two grants, two bare navigations complete the handshake under the production shell policy, and an ungranted capability answers 404.
+The same command runs the shared external extension security corpus (`security.spec.ts`) and writes its evidence to `e2e/frames/test-results/extension-security-browser.json`.
 The Activity tests read proof of play back from the Server.
 They cover an image playlist, a video that ends by itself, a manual skip, and a Layout that a takeover replaces.
 A Go test verifies a WebCrypto signature from `apps/server/internal/devices/testdata/browser_webcrypto_golden.json`.

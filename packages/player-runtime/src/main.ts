@@ -133,6 +133,8 @@ function run(
     animationScale,
     reducedMotion,
     externalFrameSandbox: capabilities.externalFrameSandbox ?? "attribute",
+    externalFrameMedia:
+      capabilities.externalFrameMedia === "blob" ? "blob" : "uri",
   });
   const pluginMedia = new AuthorizedMedia();
   const surfaces = new RuntimeSurfaceHost({
