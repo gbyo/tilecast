@@ -71,7 +71,11 @@ class PluginFrameDeviceTest {
         val port: Int = socket.localPort
         val url: String get() = "http://127.0.0.1:$port"
         private val latch = CountDownLatch(1)
-        val validUntil: String = Instant.now().plusSeconds(3600).toString()
+        /**
+         * The Runtime refuses an external entry valid for more than five
+         * minutes, so the test sets this just before it pairs.
+         */
+        @Volatile var validUntil: String = Instant.now().plusSeconds(240).toString()
 
         fun pluginEntry() = "{\"id\":\"$PLUGIN_ID\",\"type\":\"external_plugin\",\"version\":1," +
             "\"definitionVersion\":1," +
@@ -332,6 +336,7 @@ class PluginFrameDeviceTest {
                 }
             }
 
+            stub.validUntil = Instant.now().plusSeconds(280).toString()
             val begin = host.beginPairing(stub.url)
             assertTrue("begin failed: $begin", begin.ok)
             withTimeout(30_000) {
