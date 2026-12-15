@@ -310,8 +310,9 @@ test("captures only after capture is turned on, and stops when it is turned off"
     expect(center.width).toBeLessThanOrEqual(960);
     expect(center.height).toBeLessThanOrEqual(540);
     expect(center.width / center.height).toBeCloseTo(1280 / 720, 1);
-    // The presented pixels: the red image the Runtime shows.
-    expect(near(center.rgb, [255, 0, 0]), String(center.rgb)).toBe(true);
+    // The presented pixels: the red image the Runtime shows, after video
+    // encoding and JPEG compression, which move a channel by a few dozen.
+    expect(near(center.rgb, [255, 0, 0], 48), String(center.rgb)).toBe(true);
 
     // The identify overlay is protected: no pixels leave while it shows.
     await studio.command(slot.screenId, "identify_screen", {
