@@ -970,3 +970,11 @@ test("the progress evidence corpus selects every host that replays it", () => {
   for (const lane of ["player_core", "windows", "android", "browser_player"])
     assert.ok(lanes.includes(lane), lane);
 });
+
+test("the Watch Live degradation ladder selects Player Core and the Browser Player", () => {
+  const lanes = selected([
+    "packages/player-contracts/fixtures/watch-live-degradation.json",
+  ]);
+  for (const lane of ["player_core", "browser_player"])
+    assert.ok(lanes.includes(lane), lane);
+});
