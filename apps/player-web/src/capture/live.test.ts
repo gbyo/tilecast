@@ -79,8 +79,6 @@ function rig(overrides: Partial<LiveDependencies> = {}) {
       return session() as T;
     },
     socket: {
-      start: vi.fn(),
-      stop: vi.fn(),
       send: (frame) => {
         if (accept) sent.push(frame);
         return accept;
@@ -161,11 +159,9 @@ describe("LiveCoordinator", () => {
     const off = rig({ source: { state: "off", frame: () => undefined } });
     await new LiveCoordinator(off.deps).step();
     expect(off.requests).toEqual([]);
-    expect(off.deps.socket.stop).toHaveBeenCalled();
 
     const on = rig();
     await new LiveCoordinator(on.deps).step();
-    expect(on.deps.socket.start).toHaveBeenCalled();
     expect(on.requests).toEqual([
       "/api/v1/player/live-stream-session?profile=h264-540p15&profile=mjpeg-360p8",
     ]);

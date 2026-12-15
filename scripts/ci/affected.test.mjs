@@ -962,3 +962,11 @@ test("the shared security host and corpus select the Windows lane", () => {
   ])
     assert.ok(selected([path]).includes("windows"), path);
 });
+
+test("the progress evidence corpus selects every host that replays it", () => {
+  const lanes = selected([
+    "packages/player-contracts/fixtures/progress-evidence.json",
+  ]);
+  for (const lane of ["player_core", "windows", "android", "browser_player"])
+    assert.ok(lanes.includes(lane), lane);
+});

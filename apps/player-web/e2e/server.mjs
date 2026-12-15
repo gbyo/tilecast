@@ -202,17 +202,26 @@ try {
         },
         (response) => {
           outgoing.writeHead(response.statusCode ?? 502, response.headers);
+          response.on("error", () => outgoing.destroy());
           response.pipe(outgoing);
         },
       );
       forwarded.on("error", () => {
+        if (outgoing.headersSent) {
+          outgoing.destroy();
+          return;
+        }
         outgoing.writeHead(503);
         outgoing.end();
       });
+      incoming.on("error", () => forwarded.destroy());
       incoming.pipe(forwarded);
     },
   );
   frontend.on("upgrade", (incoming, socket, head) => {
+    // Either peer may close first. A write after its FIN ends the pair,
+    // never the harness: an unhandled socket error stops every later test.
+    socket.on("error", () => socket.destroy());
     const forwarded = proxyRequest({
       hostname: "127.0.0.1",
       port: 18982,
@@ -220,6 +229,14 @@ try {
       headers: { ...incoming.headers, host: "localhost:18981" },
     });
     forwarded.on("upgrade", (response, upstream, upstreamHead) => {
+      const close = () => {
+        socket.destroy();
+        upstream.destroy();
+      };
+      upstream.on("error", close);
+      socket.on("error", close);
+      upstream.on("close", close);
+      socket.on("close", close);
       socket.write(
         `HTTP/1.1 101 Switching Protocols\r\n${Object.entries(response.headers)
           .map(([name, value]) => `${name}: ${value}`)

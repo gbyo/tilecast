@@ -257,8 +257,9 @@ viewer.
 
 The Browser Player streams its own tab, which the Browser Companion gives it
 after a person turns capture on ([Browser Companion
-architecture](browser-companion.md#tab-capture)). It opens the Player socket
-only while capture is on, so the Screen is `online` only then. It polls
+architecture](browser-companion.md#tab-capture)). It sends frames on the
+Player socket that the Host keeps open for its binding, with or without
+capture ([Browser Player](browser-player.md#player-socket)). It polls
 `/api/v1/player/live-stream-session` every 15 seconds, or every 5 seconds
 while a session is active, and wakes at once on a session-change nudge.
 
