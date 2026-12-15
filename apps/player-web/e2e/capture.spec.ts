@@ -202,6 +202,29 @@ const near = (actual: number[], expected: number[], tolerance = 24) =>
     (value, index) => Math.abs(value - expected[index]!) <= tolerance,
   );
 
+/**
+ * Waits for the popup's capture line to contain `text`. Chrome closes a
+ * popup that loses focus, which can happen as the player tab starts its
+ * capture, so a closed popup is opened again.
+ */
+async function expectCapture(rig: Rig, text: string) {
+  await expect
+    .poll(
+      async () => {
+        const open =
+          rig.popup && !rig.popup.isClosed() ? rig.popup : await popup(rig);
+        return (
+          (await open
+            .locator("#capture-status")
+            .textContent({ timeout: 2_000 })
+            .catch(() => "")) ?? ""
+        );
+      },
+      { timeout: 20_000 },
+    )
+    .toContain(text);
+}
+
 /** Reloads the player page and waits for the Companion handshake. */
 async function reloadConnected(rig: Rig) {
   const before = await connections(rig);
@@ -272,9 +295,7 @@ test("captures only after capture is turned on, and stops when it is turned off"
       "Capture is off.",
     );
     await control.click("#capture-action");
-    await expect(control.locator("#capture-status")).toHaveText(
-      "Capture is on for this player tab.",
-    );
+    await expectCapture(setup, "Capture is on for this player tab.");
 
     await requestCapture(slot.screenId);
     await expect
@@ -311,9 +332,7 @@ test("captures only after capture is turned on, and stops when it is turned off"
 
     // Turning capture off withdraws it from the page at once.
     await afterIdentify.click("#capture-action");
-    await expect(afterIdentify.locator("#capture-status")).toContainText(
-      "Capture was turned off.",
-    );
+    await expectCapture(setup, "Capture was turned off.");
     await expect
       .poll(
         async () => {
@@ -334,9 +353,7 @@ test("a reload ends capture, and capture needs the user again", async () => {
     const slot = await connectedPlayer(setup);
     const control = await popup(setup);
     await control.click("#capture-action");
-    await expect(control.locator("#capture-status")).toHaveText(
-      "Capture is on for this player tab.",
-    );
+    await expectCapture(setup, "Capture is on for this player tab.");
     await reloadConnected(setup);
     const after = await popup(setup);
     await expect(after.locator("#capture-status")).toHaveText(
