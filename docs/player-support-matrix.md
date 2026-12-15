@@ -18,11 +18,7 @@ host test with `TILECAST_UPDATE_PLAYER_SUPPORT=1` and run
 
 ## Content features
 
-All platforms have the same 12 features. These features are different:
-
-| Name               | Android | Edge | Windows and macOS |
-| ------------------ | ------- | ---- | ----------------- |
-| `plugin.brand_bug` | No      | Yes  | Yes               |
+All platforms have the same 12 features.
 
 ## Presentation schemas
 
