@@ -263,6 +263,12 @@ const rules = [
     /^packages\/player-contracts\/fixtures\/progress-evidence\.json$/,
     ["player_core", "windows", "android", "browser_player"],
   ],
+  // The Watch Live degradation ladder is replayed by Player Core's live
+  // stream client and the Browser Player's capture downgrade.
+  [
+    /^packages\/player-contracts\/fixtures\/watch-live-degradation\.json$/,
+    ["player_core", "browser_player"],
+  ],
   // The iOS app's navigation icons are generated from Studio's icon mapping.
   [/^apps\/dashboard\/src\/navigation\/NavigationIcon\.tsx$/, ["ios"]],
   // Studio and the iOS app both run the native bridge contract's fixtures.

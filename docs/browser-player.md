@@ -389,6 +389,37 @@ The queue keeps the 15 newest samples while the Server is not available.
 A sample that the Server refuses as not valid is discarded.
 A new binding discards the queue.
 
+## Capture
+
+Previews and Watch Live read the presented pixels of the Player tab only.
+A person must turn capture on in the Browser Companion popup on that computer, each time the page loads ([Browser Companion architecture](browser-companion.md)).
+The stream is video only. It never includes browser chrome, another tab, or audio.
+
+The capture gate sees each message that the Host sends to the Runtime, before the Runtime shows it.
+It uses the protected states of Player Core: setup, pairing, safe mode, an external presentation, and the identify overlay.
+While a protected state shows, the Player captures nothing.
+
+A timer alone does not prove that the pixels are clean.
+The capture source records when each frame was taken, from the `captureTime` that `requestVideoFrameCallback` gives.
+After a protected state ends, the Player reads a frame only when it was taken after that end and the settle time of one second is over.
+When the browser gives only the arrival time of a frame, the frame must arrive one second after the end.
+Before the source has a frame, it proves nothing and the Player waits.
+
+Each capture keeps the authority of the moment the Player read the pixels: the gate epoch and the stream generation.
+The gate epoch changes when a protected state or the identify overlay starts, and when the Host stops.
+The stream generation changes when a stream starts or stops.
+The Player checks this authority again after it encodes a still, immediately before the upload, and before it sends each Watch Live frame.
+If the authority changed, the Player discards the result.
+
+The Host ends capture and tells the Companion why when:
+
+- the Server gives it a different binding (`binding_replaced`);
+- the Server refuses its session (`session_ended`);
+- the page stops.
+
+A new grant then needs the person again.
+Stills are at most 960x540 and 500 KiB. See [Live streaming](live-streaming.md) for Watch Live.
+
 ## Origin and extensions
 
 Only trusted bundled first-party runtime plugins may execute in the Player origin.

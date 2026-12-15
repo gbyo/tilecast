@@ -93,6 +93,11 @@ async function captureControl(
 
 const ENDED: Record<string, string> = {
   page_reloaded: "Capture stopped because the player page reloaded.",
+  page_changed:
+    "Capture stopped because the player page reloaded or navigated.",
+  binding_replaced:
+    "Capture stopped because this player was connected to another screen.",
+  session_ended: "Capture stopped because the server ended this player.",
   turned_off: "Capture was turned off.",
   disconnected: "Capture stopped because the player disconnected.",
   expired: "The player did not start capture in time. Try again.",

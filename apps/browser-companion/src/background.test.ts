@@ -64,6 +64,7 @@ beforeEach(async () => {
     },
     tabs: {
       onRemoved: { addListener: () => undefined },
+      onUpdated: { addListener: () => undefined },
       sendMessage: async () => undefined,
     },
     runtime: {
@@ -570,6 +571,18 @@ describe("companion worker", () => {
         { action: "ended", reason: "<bad>" },
         "r9",
       );
+      // A document that starts loading takes the grant with it, before the
+      // next document's handshake, which a non-Player page never sends.
+      await grant();
+      expect((await background.loadState()).capture.grants).toHaveLength(1);
+      await background.forgetGrantOnNavigation(8, 1);
+      expect((await background.loadState()).capture.grants).toHaveLength(1);
+      await background.forgetGrantOnNavigation(7, 2);
+      expect((await background.loadState()).capture.grants).toEqual([]);
+      expect((await background.loadState()).capture.ended).toMatchObject([
+        { tabId: 7, reason: "page_changed" },
+      ]);
+
       await background.forgetTab(7);
       expect((await background.loadState()).connections).toEqual([]);
     });
