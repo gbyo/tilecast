@@ -1,7 +1,8 @@
 import type { TFunction } from "i18next";
 import type { PlayerFamily, PlayerPlatform } from "./api/types";
 
-export type ScreenPlatformFamily = "android" | "linux" | "windows" | "browser";
+export type ScreenPlatformFamily =
+  "android" | "linux" | "windows" | "macos" | "browser";
 
 /**
  * Narrow an open API family/platform string to the values Studio knows.
@@ -34,6 +35,7 @@ export function platformLabel(value: string, t: ScreensT): string {
   if (normalized === "browser") return t("platform.browser");
   if (normalized === "linux") return t("platform.linux");
   if (normalized === "windows") return t("platform.windows");
+  if (normalized === "macos") return t("platform.macos");
   if (normalized.includes("fire")) return t("platform.fireTv");
   if (normalized.includes("google")) return t("platform.googleTv");
   if (normalized.includes("android")) return t("platform.androidTv");
@@ -58,6 +60,7 @@ type FleetPlatform =
   | "edge"
   | "electron-linux"
   | "windows"
+  | "macos"
   | "browser"
   | "android-tv"
   | "fire-tv"
@@ -66,10 +69,12 @@ type FleetPlatform =
 
 export function screenFleetPlatform(screen: ReportedPlayer): FleetPlatform {
   const platform = screen.platform.toLowerCase();
+  if (platform === "macos") return platform;
   switch (screen.playerFamily) {
     case "edge":
     case "electron-linux":
     case "windows":
+    case "macos":
     case "browser":
       return screen.playerFamily;
     case undefined:
@@ -113,16 +118,19 @@ export function screenMatchesFleetPlatform(
 }
 
 // Screens report a specific platform string ("fire-tv", "android-tv",
-// "linux", "windows", "browser", …). Legacy unknown native platforms retain
-// their Android mapping. Browser screens never participate in native updates.
-export const screenPlatformFamily = (platform: string): ScreenPlatformFamily =>
-  platform === "browser"
-    ? "browser"
-    : platform === "linux"
-      ? "linux"
-      : platform === "windows"
-        ? "windows"
-        : "android";
+// "linux", "windows", "macos", "browser", …). Legacy unknown native
+// platforms retain their Android mapping.
+export function screenPlatformFamily(platform: string): ScreenPlatformFamily {
+  switch (platform) {
+    case "browser":
+    case "linux":
+    case "windows":
+    case "macos":
+      return platform;
+    default:
+      return "android";
+  }
+}
 
 export const isAndroidScreen = (platform: string) =>
   screenPlatformFamily(platform) === "android";
@@ -150,11 +158,11 @@ const tabOfFamily = (family?: string): UpdateFamilyTab | undefined =>
 export const screenUpdateTab = (
   screen: ReportedPlayer,
 ): UpdateFamilyTab | undefined => {
-  if (screen.platform === "browser" || screen.playerFamily === "browser")
+  if (screen.platform === "browser" || screen.platform === "macos")
     return undefined;
   if (screen.playerFamily) return tabOfFamily(screen.playerFamily);
   const family = screenPlatformFamily(screen.platform);
-  return family === "browser" ? undefined : family;
+  return family === "linux" ? "linux" : tabOfFamily(family);
 };
 
 export const releaseUpdateTab = (release: {

@@ -1495,6 +1495,7 @@
     "edge": "Tilecast Edge",
     "legacyLinux": "Linux Player (পুরোনো · অবসরপ্রাপ্ত)",
     "windows": "Windows Player",
+    "macos": "macOS",
     "fireTv": "Fire TV",
     "googleTv": "Google TV",
     "androidTv": "Android TV",

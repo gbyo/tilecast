@@ -671,6 +671,7 @@
     "edge": "Tilecast Rand",
     "legacyLinux": "Linux Player (Legacy · beëindigd)",
     "windows": "Windows Player",
+    "macos": "macOS",
     "fireTv": "Vuur-tv",
     "googleTv": "Google-TV",
     "androidTv": "Android-TV",
