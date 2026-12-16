@@ -3,49 +3,25 @@ title: Player capability matrix
 description: Compare Android, Tilecast Edge, Windows, and the Browser Player before choosing hardware or depending on a platform-specific feature.
 ---
 
-Compare the four Players at a glance. Android includes Android TV, Google TV, and Fire TV.
+import CapabilityTable from "../../../components/CapabilityTable.astro";
 
-**Yes** means the feature is available. **Limited** means it depends on the platform, hardware, or setup. **—** means it is not provided or does not apply.
+Compare the four Players at a glance. Android includes Android TV, Google TV, and Fire TV.
 
 ## Content and playback
 
-| Capability                      | Android |  Edge   | Windows | Browser |
-| ------------------------------- | :-----: | :-----: | :-----: | :-----: |
-| Images, video, built-in Widgets |   Yes   |   Yes   |   Yes   |   Yes   |
-| Layouts and Schedules           |   Yes   |   Yes   |   Yes   |   Yes   |
-| Marketplace Widgets             |   Yes   |   Yes   |   Yes   |   Yes   |
-| Marketplace Plugin surfaces     |   Yes   |   Yes   |   Yes   |   Yes   |
-| Prepared offline playback       |   Yes   |   Yes   |   Yes   | Limited |
-| Websites and YouTube            | Limited | Limited |   Yes   | Limited |
-| Quick Present and Takeover      |   Yes   |   Yes   |   Yes   |   Yes   |
-| Synchronized Display Groups     |   Yes   |   Yes   |   Yes   | Limited |
-| Span walls                      | Limited | Limited |   Yes   | Limited |
+<CapabilityTable group="playback" />
 
 Marketplace Widgets and external Plugin surfaces are enabled by default on all four Players. Browser Player needs a controlling service worker to serve verified Marketplace frames. See [What runs on which Player](../../developers/package-reference/#what-runs-on-which-player).
 
 ## Monitoring and maintenance
 
-| Capability                 | Android | Edge | Windows |    Browser    |
-| -------------------------- | :-----: | :--: | :-----: | :-----------: |
-| Live preview               |   Yes   | Yes  |   Yes   |   Companion   |
-| Watch live                 |   Yes   | Yes  |   Yes   |   Companion   |
-| Activity and proof of play |   Yes   | Yes  |   Yes   |      Yes      |
-| Phone setup                |   Yes   | Yes  |   Yes   |  Launch link  |
-| Local Server discovery     |   Yes   | Yes  |   Yes   | HTTPS address |
-| Player updates             |   Yes   | Yes  |   Yes   |  Via Server   |
+<CapabilityTable group="maintenance" />
 
 Watch live uses H.264 when the Player's encoder is available and passes its checks, otherwise MJPEG. Windows uses Media Foundation; Browser Player uses WebCodecs.
 
 ## Device and display control
 
-| Capability                   | Android |  Edge   | Windows |  Browser   |
-| ---------------------------- | :-----: | :-----: | :-----: | :--------: |
-| Managed Kiosk                | Limited |    —    |    —    | OS/browser |
-| Android Power Assist         | Limited |    —    |    —    |     —      |
-| Accessibility Control Assist | Limited |    —    |    —    |     —      |
-| Display Control              |    —    | Limited |    —    |     —      |
-| AirPlay receiver             |    —    |  Beta   |    —    |     —      |
-| Presentation Network         |    —    | Limited |    —    |     —      |
+<CapabilityTable group="device" />
 
 ## Platform details
 
