@@ -1,13 +1,13 @@
 ---
-title: "Tilecast 1.7.0"
+title: "Tilecast 1.7.1"
 description: "Run Tilecast Player in a web browser, show Marketplace extensions on every Player, and build Widgets from plugin data."
 publishedAt: 2026-12-16T00:00:00Z
 category: release
-version: "1.7.0"
+version: "1.7.1"
 edition: "Tilecast 1.7"
 topics: ["releases", "players", "browser", "plugins", "security"]
 cover:
-  image: "../../assets/news/release-v1-7-0.webp"
+  image: "../../assets/news/release-v1-7-1.webp"
   alt: "Abstract artwork: three large slanted tiles in pale blue, cobalt and coral step to the right, darkening where each one overlaps the next."
 ---
 
@@ -27,6 +27,7 @@ Room Sign, Square Menu Board and installed packages publish their data as feeds.
 
 - Guided setup on a new installation takes you from the network to a chosen screen that reports playback of its first content.
 - On Tilecast Managed, **Automatic Cloudflare setup** creates the tunnel, its route and the DNS record with a temporary Cloudflare API token.
+- Studio pages have their own browser tab titles, and the favicon works on light and dark tab bars.
 - The Widget Explorer shows each Widget as a real render and links to more Widgets in the Plugin Store.
 - **Player updates** can connect to GitHub through Tilecast Updates for a higher API rate limit.
 - Studio on iPhone and iPad shows confirmations, Playlist pickers and content pickers as native sheets and alerts.
@@ -49,4 +50,4 @@ Android Players stream Watch live as H.264 when the device has an encoder that p
 
 Back up your installation before updating Tilecast Server. Tilecast 1.7 Player updates are signed with the ML-DSA-65 key that Tilecast 1.6 installed on your Players. Update any Player older than 1.6 to 1.6 first, then to 1.7. Start with a few screens and check that they resume playback.
 
-[Release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.7.0) · [Update Tilecast Server](/administration/server-updates/) · [Update Tilecast Player](/administration/player-updates/) · [Detailed changelog](/changelog/1.7.0/)
+[Release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.7.1) · [Update Tilecast Server](/administration/server-updates/) · [Update Tilecast Player](/administration/player-updates/) · [Detailed changelog](/changelog/1.7.1/)
