@@ -17,6 +17,9 @@ var nativeFeatures = []string{
 	// The asset library routes, including the media type filter of
 	// GET /api/v1/assets.
 	"media",
+	// The playlist, Layout, and schedule list and detail routes, with
+	// publish, duplicate, and schedule enable and disable.
+	"content",
 }
 
 // getNavigation serves Studio's navigation catalog to a client that has not

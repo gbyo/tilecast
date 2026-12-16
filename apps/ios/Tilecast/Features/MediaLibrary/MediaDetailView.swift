@@ -12,10 +12,10 @@ struct MediaDetailView: View {
 
     @Environment(StudioHost.self) private var host
     @State private var asset: MediaAsset?
-    @State private var error: MediaLibraryError?
+    @State private var error: LibraryError?
     @State private var runner = ActionRunner<MediaTarget>()
     @State private var renaming: MediaTarget?
-    @State private var failure: MediaLibraryError?
+    @State private var failure: ActionFailure?
 
     private func studioPath(_ page: NativeDestinations.StudioPage) -> String? {
         host.page.flatMap { NativeDestinations.path(page, in: $0.bridge.navigation) }
@@ -47,15 +47,9 @@ struct MediaDetailView: View {
             }
             .actionConfirmations(runner)
             .sheet(item: $renaming, onDismiss: { Task { await load() } }) { target in
-                MediaRenameSheet(store: store, target: target) { failure = $0 }
+                MediaRenameSheet(store: store, target: target) { failure = ActionFailure($0) }
             }
-            .alert(Text("Couldn't Complete the Action"),
-                   isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
-                   presenting: failure) { _ in
-                Button("OK") {}
-            } message: { error in
-                Text(error.message)
-            }
+            .actionFailureAlert($failure)
             .focusedSceneValue(\.resourceActions, asset.map {
                 FocusedResourceActions("Media", actions: actions, targets: [MediaTarget($0)], runner: runner)
             })
@@ -188,8 +182,8 @@ struct MediaDetailView: View {
             }
             ForEach(playlists, id: \.id) { playlist in
                 let row = UsageRow(name: playlist.name, symbol: "list.bullet.rectangle", kind: "Playlist", plays: playlist.plays)
-                if let studio = studioPath(.playlist(id: playlist.id)) {
-                    NavigationLink(value: NativeRoute.studio(path: studio, title: playlist.name)) { row }
+                if let route = host.page.flatMap({ NativeDestinations.route(.playlist(id: playlist.id), name: playlist.name, in: $0.bridge.navigation) }) {
+                    NavigationLink(value: route) { row }
                 } else {
                     row
                 }
@@ -197,8 +191,8 @@ struct MediaDetailView: View {
             ForEach(asset.layoutUsage, id: \.id) { layout in
                 let row = UsageRow(name: layout.name, symbol: "rectangle.3.group",
                                    kind: layout.published ? "Layout" : "Layout Draft", plays: layout.plays)
-                if let studio = studioPath(.layout(id: layout.id)) {
-                    NavigationLink(value: NativeRoute.studio(path: studio, title: layout.name)) { row }
+                if let route = host.page.flatMap({ NativeDestinations.route(.layout(id: layout.id), name: layout.name, in: $0.bridge.navigation) }) {
+                    NavigationLink(value: route) { row }
                 } else {
                     row
                 }
@@ -209,7 +203,7 @@ struct MediaDetailView: View {
     }
 
     private func load() async {
-        do throws(MediaLibraryError) {
+        do throws(LibraryError) {
             asset = try await store.asset(assetID)
             error = nil
         } catch {

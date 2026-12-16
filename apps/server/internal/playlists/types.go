@@ -36,8 +36,9 @@ type Playlist struct {
 	LayoutUsage           []LayoutUsage `json:"layoutUsage"`
 	// Usage names the screens and schedules that play this playlist, so Studio can walk from a
 	// Data Source through its Widgets and playlists to the screens actually displaying it. It
-	// mirrors the Layout usage shape and is populated on the detail read only.
-	Usage Usage `json:"usage"`
+	// mirrors the Layout usage shape and is populated on the detail read only; list rows omit
+	// it, as the contract says.
+	Usage *Usage `json:"usage,omitempty"`
 	// DataSourceIDs are the Data Sources this playlist reaches through its items: the ones its
 	// Widgets read, plus the ones any Layout it embeds depends on. A Layout already stores its own
 	// dependencies, but a playlist's are only discoverable by looking through each item, which
