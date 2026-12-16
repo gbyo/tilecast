@@ -91,6 +91,7 @@ import { legacyScreen } from "../guidance/model";
 import { EdgeInstallGuidance } from "../screens/EdgeInstallGuidance";
 import { ScreenUpdateAction } from "../settings/player-updates/ScreenUpdateAction";
 import { ScreenPlaybackCard } from "../screens/detail/ScreenPlaybackCard";
+import { ScreenQuickPresentCard } from "../screens/detail/ScreenQuickPresentCard";
 import { ScreenScheduleCard } from "../screens/detail/ScreenScheduleCard";
 import { PlaybackExplanationPanel } from "../screens/detail/PlaybackExplanationPanel";
 import { ScreenPlaybackDiagnostics } from "../screens/detail/ScreenPlaybackDiagnostics";
@@ -3320,6 +3321,13 @@ export function ScreenDetailPage() {
             />
           </>
         }
+      />
+      <ScreenQuickPresentCard
+        key={screen.id}
+        screenId={screen.id}
+        groupId={screen.syncGroupId}
+        canManage={canAssignScreens(auth.status)}
+        csrfToken={auth.status?.csrfToken ?? ""}
       />
       <AirPlayPresentDialog
         open={airplayOpen}
