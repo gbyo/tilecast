@@ -18,6 +18,7 @@ struct RootView: View {
         .modifier(StudioHandoff())
         .modifier(StudioSearch())
         .modifier(FullPageScreenshots())
+        .modifier(ScreenPreviewSheet())
     }
 }
 

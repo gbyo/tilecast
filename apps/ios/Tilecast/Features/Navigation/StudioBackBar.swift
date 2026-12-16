@@ -38,8 +38,11 @@ struct StudioBackBar: ViewModifier {
                 }
                 if showsFindBar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        FindOnPageButton()
-                            .labelStyle(.iconOnly)
+                        HStack {
+                            ScreenPreviewButton()
+                            FindOnPageButton()
+                        }
+                        .labelStyle(.iconOnly)
                     }
                 }
             }

@@ -1,0 +1,104 @@
+import Foundation
+import Testing
+@testable import TilecastOperations
+
+func previewJSON(capturedAt: String?, available: Bool = true, protected: Bool = false, failure: String? = nil) -> String {
+    let captured = capturedAt.map { #","capturedAt":"\#($0)""# } ?? ""
+    let failureField = failure.map { #","failureStatus":"\#($0)""# } ?? ""
+    return #"{"status":"ready","imageAvailable":\#(available),"protected":\#(protected),"width":1920,"height":1080\#(captured)\#(failureField)}"#
+}
+
+func detail(preview: String?) throws -> Result<ScreenDetail, OperationsError> {
+    .success(try decode(ScreenDetail.self, screenDetailJSON(preview: preview)))
+}
+
+@MainActor
+@Suite struct ScreenPreviewSessionTests {
+    @Test func loadsTheImageOnceForEachCapture() async throws {
+        let service = FakeOperationsService()
+        service.details = [
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:30Z")),
+        ]
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
+        await session.reload()
+        #expect(session.name == "Gym Board")
+        #expect(session.imageData != nil)
+        let first = session.imageRevision
+        await session.reload()
+        #expect(session.imageRevision == first, "the same capture is not downloaded again")
+        await session.reload()
+        #expect(session.imageRevision == first + 1)
+        #expect(service.calls.filter { $0.hasPrefix("image:") } == ["image:s-gym:960", "image:s-gym:960"])
+    }
+
+    @Test func showsNoImageOfProtectedContent() async throws {
+        let service = FakeOperationsService()
+        service.details = [
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:10Z", protected: true)),
+        ]
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
+        await session.reload()
+        #expect(session.imageData != nil)
+        await session.reload()
+        #expect(session.isProtected)
+        #expect(session.imageData == nil, "a protected capture replaces the old image with none")
+        #expect(service.calls.filter { $0.hasPrefix("image:") }.count == 1)
+    }
+
+    @Test func renewsAnExpiredSessionOnceBeforeGivingUp() async throws {
+        let service = FakeOperationsService()
+        service.details = [try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z"))]
+        service.images = [.failure(.conflict), .failure(.conflict)]
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
+        await session.reload()
+        #expect(service.calls == ["screen:s-gym", "image:s-gym:960", "renew:s-gym:false", "image:s-gym:960"])
+        #expect(session.loadError == .conflict)
+        #expect(session.imageData == nil)
+    }
+
+    @Test func holdsTheLeaseLikeStudio() async throws {
+        let service = FakeOperationsService()
+        service.details = [try detail(preview: previewJSON(capturedAt: nil, available: false))]
+        let ticks = Counter()
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service) { _ in
+            // Seven polls, then the viewer closes.
+            if await ticks.next() >= 7 { throw CancellationError() }
+        }
+        await session.run()
+        let renewals = service.calls.filter { $0.hasPrefix("renew:") }
+        // The first renewal asks for a capture; after 30 seconds of polling
+        // the lease is only renewed.
+        #expect(renewals == ["renew:s-gym:true", "renew:s-gym:false"])
+        #expect(service.calls.filter { $0.hasPrefix("screen:") }.count == 7)
+        #expect(!service.calls.contains { $0.hasPrefix("image:") }, "no image while none is available")
+    }
+
+    @Test func reportsARefusedRefresh() async throws {
+        let service = FakeOperationsService()
+        service.details = [try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z"))]
+        service.renewResult = .failure(.forbidden)
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
+        await session.refresh()
+        #expect(session.refreshError == .forbidden)
+        #expect(!session.isRefreshing)
+        #expect(!service.calls.contains("screen:s-gym"))
+    }
+
+    @Test func callsAnOldCaptureOutOfDate() async throws {
+        let service = FakeOperationsService()
+        service.details = [try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z"))]
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
+        await session.reload()
+        let captured = try #require(session.capturedAt)
+        #expect(!session.isStale(at: captured.addingTimeInterval(30)))
+        #expect(session.isStale(at: captured.addingTimeInterval(60)))
+    }
+}
+
+actor Counter {
+    private var value = 0
+    func next() -> Int { value += 1; return value }
+}

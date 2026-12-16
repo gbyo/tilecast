@@ -157,6 +157,7 @@ struct NativeTabNavigation: View {
                     Label("Reload", image: AppIcon.reload)
                 }
                 FindOnPageButton()
+                ScreenPreviewButton()
                 SignOutButton(page: page)
             } label: {
                 IconLabel(
