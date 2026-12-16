@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { useLocation, useNavigationType } from "react-router";
+import { NavigationType, useLocation, useNavigationType } from "react-router";
 
 /** The shell owns scrolling, not each route. Search-param edits retain position. */
 export function useStudioViewport(editor: boolean) {
@@ -16,7 +16,9 @@ export function useStudioViewport(editor: boolean) {
     const changedPage = last?.pathname !== pathname;
     previous.current = { key, pathname };
     const restore =
-      !editor && action === "POP" ? positions.current.get(key) : undefined;
+      !editor && action === NavigationType.Pop
+        ? positions.current.get(key)
+        : undefined;
     if (!last || changedPage) {
       viewport.scrollTop = restore ?? 0;
       if (
