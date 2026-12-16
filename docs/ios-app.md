@@ -78,6 +78,7 @@ A server profile (`ServerProfile`) records one Tilecast installation:
 - the identifier of the server's persistent WebKit data store;
 - the last Studio path, for state restoration;
 - creation and last-opened times.
+- the search partition of the current sign-in, a random value that is never sent to the server. See [On-device search](#on-device-search).
 
 Profiles contain no secrets. `ServerDirectory` stores them as JSON in Application Support, excluded from backups, because each profile refers to WebKit storage on this device only. One profile exists for each installation. The app refuses to add an installation a second time under another address.
 
@@ -607,6 +608,44 @@ The app publishes the Studio page that it shows as an `org.tilecast.activity.stu
 - A continued activity becomes a `DeepLink` with its installation ID and path, and goes to `StudioHost.open(_:)`. All deep-link rules apply. A continued activity opens a page and never starts an action.
 - Sign-out, a server switch, and the end of the page end the activity.
 
+### Quick Notes
+
+The Studio page activity is also what Quick Note links to. Add Link in a Quick Note on iPad, or on iPhone where the system offers Quick Note, saves the current page. Opening the link later continues the activity like Handoff does.
+
+- `StudioHandoff` makes a new activity for each page. The activity's element is the page's context, so SwiftUI does not reuse the activity of the page before.
+- `persistentIdentifier` and `targetContentIdentifier` are the same value, the context's persistent identifier. Apple asks for a stable value that is unique across devices. A resource's identifier stays the same across renames, and it includes the installation. `webpageURL` is the fallback on a device without the app.
+- The title is the resource's name or the destination's title. Quick Note shows it in the link.
+- The activity carries no page content or screenshot. The app does not pass the selected text to Quick Note: no public API does that for a web view. Studio's text selection keeps WebKit's own behavior.
+- Opening a link resolves through `StudioHost.open(_:)`. A link to an installation that this device does not have opens nothing. A link to a signed-out installation waits for sign-in. The Server decides whether the account can still see the page.
+- On sign-out, a server switch, or a changed installation, the activity ends. The context is nil until a signed-in page reports a path again.
+
+### On-device search
+
+Resources that the person opens in Studio appear in system search on that device. `ResourceSearchIndex` in `TilecastCore` decides what to index and when to remove it. `SpotlightWriter` in `Tilecast/Features/System/Spotlight/` writes the entries to the named Core Spotlight index `org.tilecast.resources`.
+
+What it indexes:
+
+- Only a resource that Studio named in `navigation/state`, after Studio's own authorized read, at the path Studio reported. The app makes no request for the index, keeps no catalog of resources, and makes no Studio path.
+- Only on the resource's own page, where its identifier is the last path segment. An editor or a tab below that page is the same resource.
+- Screens, Display Groups, Playlists, Layouts, Schedules, Data Sources, and Widgets. Campaigns and plugin resources stay out.
+- Each entry has the resource's name, its localized kind, and the server's display name, so results from two installations can be told apart. It has no contents, data-source values, diagnostics, screenshots, media, or credentials. Entries are never eligible for public indexing, and the Studio activity is not indexed a second time.
+
+Partitions and removal:
+
+- Each entry's domain is `<installation>.<partition>`. `ServerProfile.searchPartition` is a random value that each completed sign-in replaces. Sign-out and a changed installation clear it. It identifies nothing on the server. Core Spotlight deletes a domain with all of its entries.
+- `reconcile()` runs at launch and whenever the server directory changes. It deletes every recorded domain that no longer belongs to a signed-in profile. A sign-out, a removed server, a replaced installation, and a new sign-in, which might be another account, therefore remove the earlier entries. The app records only the domains it wrote, in user defaults. A domain stays recorded until Core Spotlight confirms its deletion, so a failed deletion is tried again.
+- When Studio reports `resource: null` at an indexed path, the entry goes. That happens when the resource was deleted or the account lost access to it, because Studio's read was refused. A pending read leaves the entry alone.
+- Each entry expires 14 days after the last visit. The app cannot learn about a deletion or a permission change on the Server while the person does not open the page, so stale entries expire instead of staying.
+
+Opening a result:
+
+- The result continues as a `CSSearchableItemActionType` activity. `ResourceSearchIndex.deepLink(forIdentifier:)` reads the installation and the path from the entry's identifier. It opens nothing for an entry whose partition is no longer the profile's current one, and the app removes that entry.
+- Otherwise the link goes to `StudioHost.open(_:)`, with all the deep-link rules. Studio reads the resource again, and the Server decides whether the account may see it. The indexed name is never an authorization.
+
+The **Show in Spotlight** switch in the Servers sheet turns indexing off for the app. Turning it off deletes every entry the app wrote, and the app deletes them again at the next launch in case that deletion did not finish. UI tests that pass `-TilecastEphemeralServers` index nothing.
+
+The app writes `CSSearchableItem` values directly, not App Intents entities. `indexAppEntities` has no domain identifier, so entries could not be removed per installation and sign-in. Associating an entity with each item would require an entity query that resolves identifiers from a local catalog, which would be a second resource index, and it would add a Shortcuts surface. Search therefore does not add Siri or Shortcuts actions.
+
 ### File exports
 
 Studio can offer `systemFileExport`-aware download controls for settings JSON, backup archives, Activity CSV exports, and cached Android and Windows Player packages in Add screen. A browser keeps its normal download behavior. Older hosts without file export show instructions to sign in to the same Server in a browser to download Player packages. The page fetches the same-origin attachment using its existing web session (no redirects); settings JSON can be created directly within Studio. Only the explicitly requested file bytes cross the bridge. When a release manager opens Manage player downloads from Add screen, `presentation/navigate` closes the sheet and opens the release library in the main Studio page.
@@ -837,6 +876,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
 - Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
+- On-device search lists only resources that the person opened on this device. A resource that was deleted or whose access changed elsewhere stays in search until its entry expires or the person opens it.
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.
 - The Studio topbar stays a Studio component. This is intentional: breadcrumbs, search, notifications, and editor controls remain Studio features.
 

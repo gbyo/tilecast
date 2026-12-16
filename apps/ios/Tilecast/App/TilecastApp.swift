@@ -11,6 +11,9 @@ struct TilecastApp: App {
     init() {
         Typography.applyAppearance()
         let host = StudioHost.live()
+        if !ProcessInfo.processInfo.arguments.contains("-TilecastEphemeralServers") {
+            host.searchIndex = ResourceSearchIndex(directory: host.directory, writer: SpotlightWriter(), settings: DefaultsSearchSettings())
+        }
         _host = State(initialValue: host)
         _operations = State(initialValue: OperationalRefresh(host: host))
     }

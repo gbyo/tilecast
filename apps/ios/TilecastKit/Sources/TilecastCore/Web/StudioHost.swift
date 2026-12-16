@@ -58,6 +58,9 @@ public final class StudioHost {
     /// Native media intake for the connected server.
     public let mediaIntake: MediaIntakeCoordinator
     public let fileExports = FileExportCoordinator()
+    /// On-device search for the resources Studio shows. The app target
+    /// provides it, because it writes with Core Spotlight.
+    @ObservationIgnored public var searchIndex: ResourceSearchIndex?
     /// Why the last deep link could not be opened, for the app to tell the
     /// person. Cleared by `dismissDeepLinkNotice()`.
     public private(set) var deepLinkNotice: DeepLinkNotice?
@@ -276,6 +279,10 @@ public final class StudioHost {
             }
             page.bridge.onSignedOut = { [weak self, weak page] in
                 if let self, let page { self.studioSignedOut(page) }
+            }
+            page.bridge.onNavigationState = { [weak self, weak page] state in
+                guard let self, let page, page === self.page, !page.signInRequired else { return }
+                self.searchIndex?.pageReported(serverID: page.serverID, state: state)
             }
             nativeAuth = auth
             watch(auth, page: page)

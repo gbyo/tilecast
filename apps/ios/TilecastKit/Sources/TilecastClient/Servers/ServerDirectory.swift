@@ -198,12 +198,29 @@ public final class ServerDirectory {
     /// Records an explicit sign-out, so the app does not start a new
     /// sign-in until the user asks for one.
     public func recordSignOut(_ id: UUID, now: Date = .now) {
-        update(id) { $0.signedOutAt = now }
+        update(id) {
+            $0.signedOutAt = now
+            $0.searchPartition = nil
+        }
     }
 
+    /// A completed sign-in. It may be another account, so the search
+    /// partition starts again.
     public func recordSignIn(_ id: UUID) {
-        guard server(withID: id)?.signedOutAt != nil else { return }
-        update(id) { $0.signedOutAt = nil }
+        update(id) {
+            $0.signedOutAt = nil
+            $0.searchPartition = UUID()
+        }
+    }
+
+    /// The search partition of a signed-in profile, made when a sign-in
+    /// from before search partitions had none.
+    public func searchPartition(for id: UUID) -> UUID? {
+        guard let profile = server(withID: id), profile.signedOutAt == nil else { return nil }
+        if let partition = profile.searchPartition { return partition }
+        let partition = UUID()
+        update(id) { $0.searchPartition = partition }
+        return partition
     }
 
     public func recordStudioPath(_ path: String?, for id: UUID) {
@@ -227,6 +244,7 @@ public final class ServerDirectory {
             profile.websiteDataStoreID = UUID()
             profile.lastStudioPath = nil
             profile.signedOutAt = nil
+            profile.searchPartition = nil
         }
         return oldStore
     }
