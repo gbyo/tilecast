@@ -488,17 +488,36 @@ struct FavoriteScreenView: View {
             let status = entry.stale ? Text("Stale") : Text(screenStatusText(screen.status))
             switch family {
             case .accessoryCircular:
-                Image(systemName: symbol)
-                    .font(.title3)
-                    .widgetAccentable()
-                    .accessibilityLabel(Text("\(screen.name): \(status)"))
+                if entry.stale {
+                    VStack(spacing: 0) {
+                        status.font(.caption2)
+                        Text(snapshot.generatedAt, style: .relative).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text(screen.name) + Text(verbatim: ": ") + status + Text(verbatim: ", ") + Text(snapshot.generatedAt, style: .relative))
+                } else {
+                    Image(systemName: symbol)
+                        .font(.title3)
+                        .widgetAccentable()
+                        .accessibilityLabel(Text("\(screen.name): \(status)"))
+                }
             case .accessoryCorner:
                 Image(systemName: symbol)
                     .font(.title3)
                     .widgetAccentable()
-                    .widgetLabel { Text("\(screen.name): \(status)") }
+                    .widgetLabel {
+                        if entry.stale {
+                            status + Text(verbatim: " · ") + Text(snapshot.generatedAt, style: .relative)
+                        } else {
+                            Text("\(screen.name): \(status)")
+                        }
+                    }
             case .accessoryInline:
-                Text("\(screen.name): \(status)")
+                if entry.stale {
+                    status + Text(verbatim: " · ") + Text(snapshot.generatedAt, style: .relative)
+                } else {
+                    Text("\(screen.name): \(status)")
+                }
             default:
                 VStack(alignment: .leading, spacing: 1) {
                     Text(screen.name).font(.headline).widgetAccentable().lineLimit(1)
@@ -593,6 +612,14 @@ struct GroupHealthView: View {
         if let group = entry.group, let snapshot = entry.snapshot {
             switch family {
             case .accessoryCircular:
+                if entry.stale {
+                    VStack(spacing: 0) {
+                        Text("Stale").font(.caption2)
+                        Text(snapshot.generatedAt, style: .relative).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text(group.name) + Text(verbatim: ": ") + Text("Stale") + Text(verbatim: ", ") + Text(snapshot.generatedAt, style: .relative))
+                } else {
                 Gauge(value: Double(group.online), in: 0...Double(max(group.total, 1))) {
                     Image(systemName: "rectangle.3.group")
                 } currentValueLabel: {
@@ -605,9 +632,14 @@ struct GroupHealthView: View {
                 .gaugeStyle(.accessoryCircular)
                 .tint(entry.stale ? .gray : group.attention > 0 || group.online < group.total ? .orange : .green)
                 .widgetAccentable()
-                .accessibilityLabel(entry.stale ? Text("\(group.name): stale") : Text("\(group.name): \(group.online) of \(group.total) online"))
+                .accessibilityLabel(Text("\(group.name): \(group.online) of \(group.total) online"))
+                }
             case .accessoryInline:
-                Text(entry.stale ? "\(group.name): stale" : "\(group.name): \(group.online)/\(group.total) online")
+                if entry.stale {
+                    Text("Stale") + Text(verbatim: " · ") + Text(snapshot.generatedAt, style: .relative)
+                } else {
+                    Text("\(group.name): \(group.online)/\(group.total) online")
+                }
             default:
                 VStack(alignment: .leading, spacing: 1) {
                     Text(group.name).font(.headline).widgetAccentable().lineLimit(1)
