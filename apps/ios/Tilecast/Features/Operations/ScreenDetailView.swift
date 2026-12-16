@@ -162,7 +162,7 @@ struct ScreenDetailView: View {
 
     private var canPreview: Bool {
         guard let profile = host.directory.activeServer, profile.id == store.serverID else { return false }
-        return host.hasNativeCredential(forServer: profile.id)
+        return host.nativeAuth?.key.serverID == profile.id && detail != nil
     }
 
     private func openScreenshot(_ detail: ScreenDetail) {
@@ -172,8 +172,8 @@ struct ScreenDetailView: View {
     }
 
     /// Opens a Studio presentation at the path the Server gave.
-    private func open(_ presentation: ResourcePresentation, title: String) {
-        if !host.openPresentation(path: presentation.path, title: title) { presentationFailed = true }
+    private func open(_ presentation: ResourcePresentation, title: String) async {
+        if !(await host.openPresentation(path: presentation.path, title: title)) { presentationFailed = true }
     }
 
     private func presentationAction(_ id: String, title: LocalizedStringResource, systemImage: String,
@@ -185,7 +185,7 @@ struct ScreenDetailView: View {
             availability: { _ in presentation.available ? .available : .disabled(presentation.reason.map(reasonText)) }
         ) { targets in
             guard let detail = targets.first else { return }
-            open(presentation, title: detail.name)
+            await open(presentation, title: detail.name)
         }
     }
 
