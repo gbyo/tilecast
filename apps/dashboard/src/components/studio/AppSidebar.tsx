@@ -67,7 +67,11 @@ export function AppSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="gap-0 py-2" role="navigation" aria-label={t("header.toggleNavigation")}>
+      <SidebarContent
+        className="gap-0 py-2"
+        role="navigation"
+        aria-label={t("header.toggleNavigation")}
+      >
         <NavMain groups={main} activeId={activeId} />
         <NavSecondary
           className="mt-auto"

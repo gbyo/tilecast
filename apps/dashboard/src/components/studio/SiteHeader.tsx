@@ -8,8 +8,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import { useLocation } from "react-router";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
   NotificationFeed,
@@ -168,7 +167,13 @@ export function SiteHeader({
           {sidebarMode && onSidebarModeChange && !editor && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={<Button variant="ghost" size="icon-sm" className="hidden w-5 xl:inline-flex" />}
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="hidden w-7 xl:inline-flex"
+                  />
+                }
                 aria-label={t("header.sidebarMode")}
               >
                 <ChevronDown aria-hidden="true" />
@@ -177,13 +182,23 @@ export function SiteHeader({
                 <DropdownMenuRadioGroup
                   value={sidebarMode}
                   onValueChange={(value) => {
-                    if (value === "expanded" || value === "compact" || value === "hidden")
+                    if (
+                      value === "expanded" ||
+                      value === "compact" ||
+                      value === "hidden"
+                    )
                       onSidebarModeChange(value);
                   }}
                 >
-                  <DropdownMenuRadioItem value="expanded">{t("header.sidebarExpanded")}</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="compact">{t("header.sidebarCompact")}</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="hidden">{t("header.sidebarHidden")}</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="expanded">
+                    {t("header.sidebarExpanded")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="compact">
+                    {t("header.sidebarCompact")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="hidden">
+                    {t("header.sidebarHidden")}
+                  </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -214,7 +229,10 @@ export function SiteHeader({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   {breadcrumbs.slice(0, -1).map((item) => (
-                    <DropdownMenuItem key={item.to} render={<Link to={item.to} />}>
+                    <DropdownMenuItem
+                      key={item.to}
+                      render={<Link to={item.to} />}
+                    >
                       {item.label}
                     </DropdownMenuItem>
                   ))}

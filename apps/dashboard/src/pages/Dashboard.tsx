@@ -221,9 +221,7 @@ function StudioChrome({
     <SidebarProvider
       className="h-dvh min-h-0 overflow-hidden"
       open={sidebarMode === "expanded"}
-      onOpenChange={(open) =>
-        onSidebarModeChange(open ? "expanded" : "compact")
-      }
+      onOpenChange={(open) => onSidebarModeChange(open ? "expanded" : "compact")}
       shortcutsEnabled={!hosted}
     >
       <a
