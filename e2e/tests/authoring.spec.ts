@@ -485,7 +485,9 @@ for (const viewport of [
     });
     await expect(save).toHaveCount(0);
     const content = page.locator("#studio-content");
-    const initialScroll = await content.evaluate((element) => element.scrollTop);
+    const initialScroll = await content.evaluate(
+      (element) => element.scrollTop,
+    );
     await activeHours.click();
     await expect(save).toBeInViewport({ ratio: 1 });
     expect(await content.evaluate((element) => element.scrollTop)).toBe(

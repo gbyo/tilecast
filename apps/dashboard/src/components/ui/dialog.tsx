@@ -39,7 +39,10 @@ export function DialogContent({
   );
 }
 
-export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+export function DialogBody({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-body"

@@ -23,7 +23,9 @@ export function useStudioViewport(editor: boolean) {
         last &&
         !editor &&
         !viewport.contains(document.activeElement) &&
-        !document.activeElement?.closest('[role="dialog"], [role="alertdialog"]')
+        !document.activeElement?.closest(
+          '[role="dialog"], [role="alertdialog"]',
+        )
       )
         viewport.focus({ preventScroll: true });
     } else if (restore !== undefined) {
@@ -102,7 +104,9 @@ export function useStudioViewport(editor: boolean) {
       root.style.setProperty("--studio-toast-bottom", `${inset}px`);
     };
     const resize =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(measure);
     resize?.observe(viewport);
     const findBar = () => {
       const next = viewport.querySelector(
