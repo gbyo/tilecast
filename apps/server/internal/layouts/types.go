@@ -31,7 +31,7 @@ type Layout struct {
 	UpdatedAt             time.Time    `json:"updatedAt"`
 	PreviewImageURL       string       `json:"previewImageUrl,omitempty"`
 	PreviewCaptureVersion *int         `json:"previewCaptureVersion,omitempty"`
-	PreviewUpdatedAt      *time.Time    `json:"previewUpdatedAt,omitempty"`
+	PreviewUpdatedAt      *time.Time   `json:"previewUpdatedAt,omitempty"`
 	Dependencies          []Dependency `json:"dependencies"`
 	Usage                 Usage        `json:"usage"`
 }
@@ -61,7 +61,7 @@ type Summary struct {
 	UpdatedAt             time.Time  `json:"updatedAt"`
 	PreviewImageURL       string     `json:"previewImageUrl,omitempty"`
 	PreviewCaptureVersion *int       `json:"previewCaptureVersion,omitempty"`
-	PreviewUpdatedAt      *time.Time  `json:"previewUpdatedAt,omitempty"`
+	PreviewUpdatedAt      *time.Time `json:"previewUpdatedAt,omitempty"`
 }
 
 type PreviewImage struct {
