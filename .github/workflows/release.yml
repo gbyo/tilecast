@@ -799,3 +799,15 @@ jobs:
             python3 scripts/release/managed_readiness.py trust
             gh workflow run managed-tuf-release.yml --ref main -f "release_version=$VERSION"
           fi
+
+  # Apple distribution is independent of the published Server/Player assets.
+  ios:
+    name: iOS & iPadOS
+    needs: [prepare, publish]
+    if: ${{ !cancelled() && needs.publish.outputs.published == 'true' && vars.XCODE_CLOUD_ENABLED == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios-release.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+      expected_sha: ${{ github.sha }}
