@@ -36,6 +36,13 @@ export const presentationResultSchemas = {
       .strict(),
     z.object({ kind: z.literal("create-widget") }).strict(),
   ]),
+  /**
+   * The command a person chose from an action menu. The caller runs it only
+   * if its current menu still offers it enabled.
+   */
+  "action-selection": z
+    .object({ id: resourceId, submenuId: resourceId.optional() })
+    .strict(),
   /** A data source the caller finds in its own list, no source, or Connect. */
   "data-source-selection": z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("source"), id: resourceId }).strict(),
