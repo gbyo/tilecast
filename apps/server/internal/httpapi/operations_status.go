@@ -603,6 +603,8 @@ type opsCommand struct {
 	AcknowledgedAt *time.Time `json:"acknowledgedAt,omitempty"`
 	CompletedAt    *time.Time `json:"completedAt,omitempty"`
 	ResultCode     *string    `json:"resultCode,omitempty"`
+	// IdempotencyKey lets the client that sent the command find it here.
+	IdempotencyKey uuid.UUID `json:"idempotencyKey"`
 }
 
 type opsAction struct {
@@ -915,7 +917,7 @@ func (s *server) opsScreenActions(ctx context.Context, screen devices.Screen, pe
 
 func (s *server) opsScreenCommands(r *http.Request, id uuid.UUID) ([]opsCommand, error) {
 	s.expireCommands(r)
-	rows, err := s.db.Query(r.Context(), `SELECT id,type,state,created_at,expires_at,delivered_at,acknowledged_at,completed_at,safe_result_code
+	rows, err := s.db.Query(r.Context(), `SELECT id,type,state,created_at,expires_at,delivered_at,acknowledged_at,completed_at,safe_result_code,idempotency_key
 		FROM player_commands WHERE screen_id=$1 ORDER BY created_at DESC LIMIT $2`, id, opsRecentCommands)
 	if err != nil {
 		return nil, err
@@ -924,7 +926,7 @@ func (s *server) opsScreenCommands(r *http.Request, id uuid.UUID) ([]opsCommand,
 	items := []opsCommand{}
 	for rows.Next() {
 		var item opsCommand
-		if err := rows.Scan(&item.ID, &item.Type, &item.State, &item.CreatedAt, &item.ExpiresAt, &item.DeliveredAt, &item.AcknowledgedAt, &item.CompletedAt, &item.ResultCode); err != nil {
+		if err := rows.Scan(&item.ID, &item.Type, &item.State, &item.CreatedAt, &item.ExpiresAt, &item.DeliveredAt, &item.AcknowledgedAt, &item.CompletedAt, &item.ResultCode, &item.IdempotencyKey); err != nil {
 			return nil, err
 		}
 		items = append(items, item)

@@ -16152,6 +16152,11 @@ export interface components {
       /** Format: date-time */
       completedAt?: string;
       resultCode?: string;
+      /**
+       * Format: uuid
+       * @description The key the sender gave, so it can find its command after a retry.
+       */
+      idempotencyKey: string;
     };
     OperationsAction: {
       id: string;

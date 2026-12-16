@@ -26514,7 +26514,7 @@ components:
             True when an ordinary operator action may end it. Emergency and life-safety Takeovers are never endable here.
     OperationsCommand:
       type: object
-      required: [id, type, state, createdAt, expiresAt]
+      required: [id, type, state, createdAt, expiresAt, idempotencyKey]
       properties:
         id: { type: string, format: uuid }
         type: { type: string }
@@ -26529,6 +26529,10 @@ components:
         acknowledgedAt: { type: string, format: date-time }
         completedAt: { type: string, format: date-time }
         resultCode: { type: string }
+        idempotencyKey:
+          type: string
+          format: uuid
+          description: The key the sender gave, so it can find its command after a retry.
     OperationsAction:
       type: object
       required: [id, commandType, available]
