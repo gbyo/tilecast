@@ -32,8 +32,11 @@ struct StudioBackBar: ViewModifier {
                 }
                 if chrome.showsBackBar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        FindOnPageButton()
-                            .labelStyle(.iconOnly)
+                        HStack {
+                            ScreenPreviewButton()
+                            FindOnPageButton()
+                        }
+                        .labelStyle(.iconOnly)
                     }
                 }
             }

@@ -675,7 +675,23 @@ Studio can offer `systemFileExport`-aware download controls for settings JSON, b
 
 If an imported backup name does not meet the native filename requirements, Studio uses `tilecast-backup-<archive-id>.tar` for the exported copy. The Server archive and its download URL do not change.
 
-The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. Keep the app open until the export finishes. Other attachments still use the existing unsupported-download notice.
+The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and shows it: in Quick Look when the system can preview it (PDF, images, CSV, JSON, and similar), whose share button includes Save to Files, and in the system share sheet otherwise. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, stay until every consumer is done with them (see [Quick Look and Markup](#quick-look-and-markup)), and are swept at the next launch if interrupted. Keep the app open until the export finishes. Other attachments still use the existing unsupported-download notice.
+
+### Quick Look and Markup
+
+`FileExportCoordinator` stages two kinds of file: Studio exports, and images the app makes, such as a screen's preview. Each is a `StagedFile` in its own protected directory. Every consumer holds the file and releases it once: Quick Look, the share sheet, and the share sheet for a marked-up copy. The last release removes the directory and every copy in it, and the launch sweep skips anything still held.
+
+`StagedFilePresenter` shows a file in `QLPreviewController` when the system can preview it, and in the share sheet otherwise. For images and PDFs, Quick Look offers Markup in its `.createCopy` mode: the original is never changed. When the person finishes, Quick Look hands the app an edited copy, which the app keeps beside the original as "<name> (Edited)". After Quick Look closes, the share sheet offers that copy, so the person decides where it goes. Nothing is uploaded, and an asset on the Server is never replaced from the app. SwiftUI's `quickLookPreview` has no editing mode, so this is a small UIKit adapter.
+
+### Screen preview viewer
+
+On a Screen's page, when the app holds a native credential for the server, a **Screenshot** button opens the latest still image of that screen in a native sheet. The button is in the native back bar, the sidebar header menu, and the fallback menu. Studio names the screen through the [resource context](#resource-context); the app knows no Studio route.
+
+- `ScreenPreviewSession` (`TilecastOperations`) reads through the shared operations service with the native credential, which never reaches Studio. It follows Studio's lease policy: the first renewal asks for a capture, later renewals every 30 seconds only keep the session alive, and the Server deduplicates captures. It reads the preview metadata every 5 seconds and downloads an image only when a newer capture exists, at most 960 pixels wide. An expired session is renewed once and the image read again.
+- The sheet shows the screen's name, the image with pinch and double-tap zoom, when it was captured, and **Out of date** after 45 seconds. **Refresh** asks the Player for a new capture. A screen whose content is protected shows no image.
+- **Live Text** is a toggle. Turning it on recognizes text in the current image with VisionKit's `ImageAnalyzer`, on the device, through an `ImageAnalysisInteraction` on the image view. A new image or turning it off cancels recognition still running. The interaction offers text selection only: data detectors, links, and QR codes are not offered, so nothing recognized opens on its own. Recognized text is never stored or uploaded. The toggle is hidden where `ImageAnalyzer.isSupported` is false.
+- **Markup** and **Share…** stage the image the sheet shows, then open Quick Look or the share sheet. The person chooses explicitly; the app saves nothing on its own.
+- Images stay in memory. The Watch keeps its own smaller viewer.
 
 ### Native media intake
 
@@ -899,6 +915,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
 - Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
+- Live Text needs a device where VisionKit text recognition is supported. It has not been checked on a physical device.
 - A full-page screenshot draws images that were on screen or loaded. A Fleet preview thumbnail that was never scrolled into view shows its placeholder. Content in a horizontally scrolling table stays clipped at the page width.
 - On-device search lists only resources that the person opened on this device. A resource that was deleted or whose access changed elsewhere stays in search until its entry expires or the person opens it.
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.

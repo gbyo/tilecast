@@ -34,12 +34,13 @@ func commandJSON(id: String, key: String, state: String, resultCode: String? = n
     return #"{"id":"\#(id)","type":"reload","state":"\#(state)","createdAt":"2026-12-15T20:00:00Z","expiresAt":"2026-12-15T20:10:00Z","idempotencyKey":"\#(key)"\#(result)}"#
 }
 
-func screenDetailJSON(commands: [String] = [], expected: String = #"{"source":"none"}"#, actual: String = "{}", overrides: [String] = []) -> String {
-    #"""
+func screenDetailJSON(commands: [String] = [], expected: String = #"{"source":"none"}"#, actual: String = "{}", overrides: [String] = [], preview: String? = nil) -> String {
+    let previewField = preview.map { #","preview":\#($0)"# } ?? ""
+    return #"""
     {"generatedAt":"2026-12-15T20:00:00Z","id":"s-gym","name":"Gym Board","location":"","roomName":"","status":"online","enabled":true,
      "platform":"edge","playerVersion":"0.27.0","permissions":\#(permissionsJSON),"playback":{"state":"healthy"},
      "actual":\#(actual),"expected":\#(expected),"overrides":[\#(overrides.joined(separator: ","))],"upcoming":[],"incidents":[],"attention":[],
-     "commands":[\#(commands.joined(separator: ","))],"actions":[]}
+     "commands":[\#(commands.joined(separator: ","))],"actions":[]\#(previewField)}
     """#
 }
 
@@ -82,10 +83,20 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
     func content(search: String?) async throws(OperationsError) -> [ContentItem] { record("content:\(search ?? "")"); return [] }
     func activity() async throws(OperationsError) -> ActivityFeed { record("activity"); throw .forbidden }
     func deployment(id: String) async throws(OperationsError) -> DeploymentProgress { record("deployment:\(id)"); throw .notFound }
-    func renewPreview(screenID: String, forceCapture: Bool) async throws(OperationsError) { record("renew:\(screenID):\(forceCapture)") }
+    func renewPreview(screenID: String, forceCapture: Bool) async throws(OperationsError) {
+        record("renew:\(screenID):\(forceCapture)")
+        try renewResult.get()
+    }
+    /// Answers to successive image reads; the last one repeats. Empty
+    /// answers a two-byte JPEG.
+    var images: [Result<PreviewImage, OperationsError>] = []
+    private var imageReads = 0
+    var renewResult: Result<Void, OperationsError> = .success(())
     func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage {
         record("image:\(screenID):\(maxWidth)")
-        return PreviewImage(data: Data([0xFF, 0xD8]), contentType: "image/jpeg", capturedAt: nil)
+        let index = lock.withLock { () -> Int in defer { imageReads += 1 }; return min(imageReads, images.count - 1) }
+        guard index >= 0 else { return PreviewImage(data: Data([0xFF, 0xD8]), contentType: "image/jpeg", capturedAt: nil) }
+        return try images[index].get()
     }
     func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
         record("command:\(screenID):\(commandType)")

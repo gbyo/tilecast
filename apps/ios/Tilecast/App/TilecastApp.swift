@@ -6,6 +6,7 @@ struct TilecastApp: App {
     @State private var host: StudioHost
     @State private var operations: OperationalRefresh
     @State private var feedback = SystemFeedback()
+    @State private var screenPreviews = ScreenPreviewRoute()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -23,12 +24,13 @@ struct TilecastApp: App {
             RootView()
                 .font(.geist(.body))
                 .environment(host)
+                .environment(screenPreviews)
                 .systemFeedback(feedback)
                 // The bridge asks; the app decides how. Set before Studio loads.
                 .task {
                     host.system.haptic = { [feedback] in feedback.perform($0) }
                     host.system.share = { SystemSharePresenter.present($0) }
-                    host.fileExports.present = { url, completion in SystemSharePresenter.presentFile(url, completion: completion) }
+                    host.fileExports.present = { StagedFilePresenter.present($0) }
                     host.system.isQRScannerAvailable = { SystemQRScanner.isAvailable }
                     host.system.scanQR = { await SystemQRScanner.scan($0) }
                     host.system.chooseFiles = { await SystemFileInputPicker.choose(allowsMultiple: $0) }
