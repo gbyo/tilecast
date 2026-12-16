@@ -282,7 +282,7 @@ struct NowPlaying: View {
     let screen: ScreenDetail
 
     var body: some View {
-        let actual = screen.actual.content ?? screen.actual.presentation
+        let actual = screen.actual.presentation ?? screen.actual.content
         let expected = screen.expected
         VStack(alignment: .leading, spacing: 3) {
             if let actual, expected.contentId == nil || actual.id == expected.contentId {
