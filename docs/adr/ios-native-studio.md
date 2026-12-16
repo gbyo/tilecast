@@ -44,12 +44,12 @@ A destination identifier is opaque to every layer except one native registry, `N
 
 The app never builds a Studio path. Studio paths come from the navigation document, from a projection field such as `studioPath`, or from Studio's own navigation state. Each one must pass the deep-link path validation before the app opens it.
 
-A resource destination is typed: `ResourceDestination` names the installation, the resource type, and the resource identifier. A deep link, Handoff, a Spotlight result, and a native row resolve through the same resolver. The resolver opens a native view for a type that the registry supports, and otherwise opens the resource's Studio path.
+A place inside a native destination is typed: `NativeRoute` names a screen, a Display Group, or a Studio path. A route belongs to the native stack of one connection, and the shell discards the stacks when the page changes. Deep links, Handoff, and Spotlight results still open their path in Studio. When Studio then reports a native destination as active, the model makes a `NativeHandoff`, and the native destination opens the resource that Studio's authorized read named. A resource type that has no native view stays in a Studio workspace.
 
 ### Embedded Studio
 
 - The host keeps one main `StudioPage` for the active Server. It starts the page only when a Studio destination, a deep link, a presentation, or sign-in needs it. When the app has a native credential, native surfaces are usable before the page loads.
-- The page stays loaded after first use, so editor state survives tab changes. The app discards it on sign-out, on a Server switch, and under memory pressure when no Studio workspace is on screen and the page reports no unsaved work.
+- The page stays loaded after first use, so editor state survives tab changes. The app discards it on sign-out and on a Server switch.
 - A Studio workspace has a bounded viewport: the web view ends above the floating tab bar, so web menus, dialogs, and focused fields are never under native chrome.
 - SwiftUI owns movement between destinations. React Router owns movement inside a Studio workspace. A native request to open a Studio destination still goes through `navigation/request`, so the unsaved-change blockers apply.
 - Every existing guarantee stays: per-installation data stores, cookie establishment, origin restrictions, installation identity checks, bridge validation, native presentations, content process recovery, and the presentation page.
@@ -60,7 +60,7 @@ Each resource feature defines its actions once, as Swift values: identifier, loc
 
 ### Data
 
-The Server stays the authority for resource state. Native surfaces read the operations projections and the resource APIs, keep installation-scoped caches, show freshness, and refresh on foreground, on a native mutation, and when a Studio presentation or workspace reports a change. A mutation always uses the current credential. An ambiguous failure of a non-idempotent mutation is not repeated.
+The Server stays the authority for resource state. Native surfaces read the operations projections, keep the answers in memory for one connection only, and show their age. A surface reads again when it appears with an answer older than 15 seconds, every 30 seconds while it is visible, on pull to refresh, and after a native command finishes. A change made in a Studio workspace shows at the next read. The app purges the answers on sign-out, on a lost credential, and on a Server switch. A mutation always uses the current credential. An ambiguous failure of a non-idempotent mutation, such as a bulk apply, is not repeated.
 
 ## Consequences
 
