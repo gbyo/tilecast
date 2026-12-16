@@ -36,12 +36,10 @@ The Tilecast Browser Companion adds live previews, snapshot history, and Watch L
 
 Set it up on the display
 1. Open the Browser Player page.
-2. Open the Companion from the toolbar and select Connect this player.
+2. Open the Companion from the toolbar and select Connect.
 3. Approve the browser's permission prompt for your Tilecast address.
-4. Reload the player page.
-5. With the player tab in front, open the Companion and select Turn on capture.
 
-Capture stops when the player page reloads or navigates, the tab closes, or the browser restarts. Turn it on again from the toolbar on the display.
+Capture then starts and stays on while the player is connected, including after the page reloads. After the tab closes or the browser restarts, open the Companion on the player tab once to start it again.
 
 The Companion works on the /player/ pages of the Tilecast addresses you connect. Images and streams go to your Tilecast Server over the player's connection. To remove an address, open the Companion and select Disconnect.
 
@@ -68,13 +66,13 @@ Lets a Tilecast Browser Player tab, on a Tilecast address the user approves, cap
 
 **Permission justifications:**
 
-| Permission                 | Justification                                                                                                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `storage`                  | Stores the Tilecast addresses the user connected and the state of each connection. Whether capture is on is kept in session storage, which the browser clears on restart.                                          |
-| `scripting`                | Registers the bridge content script on approved Tilecast addresses, under /player/* only, after the user approves that address. No content script is declared statically.                                          |
-| `activeTab`                | Reads the address of the tab in front when the user opens the popup, so the popup can offer to connect that one Tilecast address.                                                                                  |
-| `tabCapture`               | After the user selects Turn on capture in the popup, gets a stream ID for the player tab, with that same tab as the consumer. The player page sends the picture to the user's own Tilecast Server.                 |
-| Host permission (optional) | Requested at run time for one Tilecast address at a time, the self-hosted server the user enters, when the user selects Connect this player. The address is the user's own, so it can't be listed in the manifest. |
+| Permission                 | Justification                                                                                                                                                                                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                  | Stores the Tilecast addresses the user connected and the state of each connection. Whether capture is on is kept in session storage, which the browser clears on restart.                                                                                |
+| `scripting`                | Registers the bridge content script on approved Tilecast addresses, under /player/* only, after the user approves that address, and runs it once in the open player tab so the page connects without a reload. No content script is declared statically. |
+| `activeTab`                | Reads the address of the tab in front when the user opens the popup, so the popup can offer to connect that one Tilecast address.                                                                                                                        |
+| `tabCapture`               | After the user opens the popup on a connected player tab, gets a stream ID for that tab, with that same tab as the consumer, and again when that page reloads. The player page sends the picture to the user's own Tilecast Server.                      |
+| Host permission (optional) | Requested at run time for one Tilecast address at a time, the self-hosted server the user enters, when the user selects Connect this player. The address is the user's own, so it can't be listed in the manifest.                                       |
 
 **Remote code:** No, I am not using remote code. All code is bundled in the package.
 

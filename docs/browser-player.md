@@ -428,7 +428,7 @@ A new binding discards the queue.
 ## Capture
 
 Previews and Watch Live read the presented pixels of the Player tab only.
-A person must turn capture on in the Browser Companion popup on that computer, each time the page loads ([Browser Companion architecture](browser-companion.md)).
+Capture is on while the Browser Companion is connected. A person must open the Companion popup on that tab one time, because Chrome gives a tab stream only after a person invokes the extension. The Companion continues capture after a same-origin reload. After the tab closes or the browser restarts, a person must open the popup again ([Browser Companion architecture](browser-companion.md)).
 The stream is video only. It never includes browser chrome, another tab, or audio.
 
 The capture gate sees each message that the Host sends to the Runtime, before the Runtime shows it.

@@ -49,7 +49,7 @@ The Tilecast Browser Companion is an optional Chrome and Microsoft Edge extensio
 
 The extension stores, in the browser's own extension storage, the Tilecast addresses you connect it to and the state of each connection. It runs only on the `/player/` pages of the addresses you approve, one address at a time.
 
-When someone at the display selects **Turn on capture**, the player page captures its own tab, and only that tab. It sends still images and, while someone in Studio has Watch live open, a live stream to your own Tilecast Server over the player's existing connection. Your Server shows them to the Studio users who can see that Screen and keeps snapshots only when snapshot history is on. Image and stream frames don't pass through the extension. Capture stops when the page reloads or navigates, the tab closes, the browser restarts, or you turn it off. See [Connect the Browser Companion](../players/browser-companion/).
+When someone at the display connects the Companion, the player page captures its own tab, and only that tab. It sends still images and, while someone in Studio has Watch live open, a live stream to your own Tilecast Server over the player's existing connection. Your Server shows them to the Studio users who can see that Screen and keeps snapshots only when snapshot history is on. Image and stream frames don't pass through the extension. Capture stays on while the player is connected and continues after a reload. It stops when you disconnect, the tab closes, the tab goes to another address, or the browser restarts. See [Connect the Browser Companion](../players/browser-companion/).
 
 If you put Tilecast behind a service such as Cloudflare Tunnel, that service handles your traffic under its own terms.
 

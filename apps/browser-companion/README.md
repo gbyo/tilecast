@@ -9,18 +9,25 @@ host: it never executes Marketplace packages, and it holds no generic
 ## Setup
 
 1. Open the Browser Player at its `/player/*` page.
-2. Invoke the extension. The popup offers to connect exactly the
-   visible player origin.
-3. Approve Chrome's permission prompt for that origin. The grant
-   persists for that origin only — never for every site.
-4. Reload the player page. The bridge handshakes and the Companion's
-   providers appear in the capability report.
+2. Invoke the extension. The popup shows three steps and offers to
+   connect exactly the visible player origin.
+3. Select **Connect** and approve Chrome's permission prompt for that
+   origin. The grant persists for that origin only — never for every
+   site. The popup runs the bridge in the open page, so the page
+   connects without a reload. If the page does not answer, the popup
+   offers **Reload player page**.
+4. Capture starts without another click and stays on while the player
+   is connected.
 
-To send previews, select **Turn on capture** in the popup while the
-player tab is in front. Chrome allows tab capture only after a person
-invokes the extension, so Studio cannot turn it on. Capture stops when
-the page reloads or navigates, the tab closes, the browser restarts,
-or you select **Turn off capture** or **Disconnect**.
+Chrome gives a tab stream only after a person invokes the extension on
+that tab. Opening the popup is that invocation. The worker asks for a
+new stream when the player page connects again, for example after a
+reload, and when a capture fails, at most three times for each page
+load. Chrome keeps the invocation through same-origin reloads and
+forgets it when the tab goes to another origin, the tab closes, or the
+browser restarts. Open the popup once on the player tab after any of
+these, and capture starts again. **Disconnect** is the only way to turn
+capture off.
 
 Disconnecting from the popup removes the origin grant, unregisters
 the bridge, and drops the connection. The Browser Player stays fully
@@ -33,7 +40,7 @@ usable without a Companion.
 | `storage`                | Keeps the granted Tilecast addresses and live connections. Capture grants are in session storage, which the browser clears on restart. |
 | `scripting`              | Registers the bridge content script on granted addresses under `/player/*` only.                                                       |
 | `activeTab`              | Reads the address of the tab in front when you open the popup, so it can offer that address.                                           |
-| `tabCapture`             | Captures the player tab, and only that tab, after you select **Turn on capture**.                                                      |
+| `tabCapture`             | Captures the player tab, and only that tab, after you open the popup on it and connect it.                                             |
 | Optional host permission | Requested for one Tilecast address at a time when you select **Connect this player**.                                                  |
 
 The extension does not request `<all_urls>`, `desktopCapture`,
@@ -68,8 +75,9 @@ store it. Image frames never pass through the extension.
 - `src/content.ts`: the isolated bridge, registered only on a granted
   origin under `/player/*` and only in the top frame. It relays
   validated messages and holds no privilege of its own.
-- `src/popup.ts` + `popup.html`: the connect flow and the
-  capture control.
+- `src/popup.ts`, `popup.html`, and `src/popup.css`: the three-step
+  setup and capture status. The stylesheet bundles Studio's design
+  tokens and follows the system light or dark appearance.
 - `src/providers.ts`: the provider table.
 - `src/capture.ts`: the tab capture provider and its grant records.
 - `src/hello.ts`: repeats the bridge hello until the page answers.

@@ -107,7 +107,7 @@ describe("LivePreviewPanel", () => {
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
   });
 
-  it("tells the operator to turn capture on at a Browser Player", async () => {
+  it("tells the operator to open the Companion at a Browser Player", async () => {
     metadataMock.mockResolvedValue({
       ...preview,
       status: "capture_error",
@@ -119,7 +119,7 @@ describe("LivePreviewPanel", () => {
       await screen.findByText("Capture is off on this Browser Player."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Turn on capture in the Tilecast Browser Companion/),
+      screen.getByText(/Open the Tilecast Browser Companion/),
     ).toBeInTheDocument();
     expect(
       screen.queryByAltText("Current Tilecast output for Lobby"),
