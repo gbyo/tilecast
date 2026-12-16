@@ -35,6 +35,8 @@ struct NativeDestinationRoot: View {
                         ScreenDetailView(screenID: id, name: name, store: store, path: $path)
                     case .group(let id, let name):
                         GroupDetailView(groupID: id, name: name, store: store, path: $path)
+                    case .media(let id, let name):
+                        MediaDetailView(assetID: id, name: name, store: store.media, path: $path)
                     case .studio(let studioPath, let title):
                         StudioWorkspaceView(page: page, path: studioPath, title: title)
                     }
@@ -50,6 +52,7 @@ struct NativeDestinationRoot: View {
         case .overview: OverviewView(store: store, path: $path)
         case .fleet: FleetView(store: store, path: $path)
         case .displayGroups: DisplayGroupsView(store: store, path: $path)
+        case .media: MediaLibraryView(store: store.media, path: $path)
         case nil: EmptyView()
         }
     }

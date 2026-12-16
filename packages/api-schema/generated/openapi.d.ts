@@ -2363,6 +2363,26 @@ export interface paths {
     patch: operations["updateRole"];
     trace?: never;
   };
+  "/api/v1/navigation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Studio's navigation catalog for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope. Returns the Studio destinations that this account may use, with the same capability rule and the same localized labels that Studio applies. A native client reads it before Studio loads. The stored language preference selects the labels; with the system preference, the Accept-Language header selects them, and English is the fallback. Plugin items whose visibility Studio decides with its own query are not included; Studio adds them to its live catalog. features lists the native contracts that this Server offers. The schema is open: clients ignore unknown properties, unknown icon tokens, unknown placements, and unknown features.
+     */
+    get: operations["getStudioNavigation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/access": {
     parameters: {
       query?: never;
@@ -16090,6 +16110,34 @@ export interface components {
         safeError?: string;
       }[];
     };
+    /** @description Studio's navigation for one account. Destination and group identifiers are opaque and stable. Paths are same-origin Studio paths. Groups and destinations are in display order. */
+    StudioNavigationCatalog: {
+      /** @description 1 for this document. */
+      schemaVersion: number;
+      /** @description The language of every title, for example en or es. */
+      language: string;
+      groups: components["schemas"]["StudioNavigationGroup"][];
+      /** @description Native contracts that this Server offers. operations means the /api/v1/operations/* projections and their actions. media means the asset library routes, including the media type filter of GET /api/v1/assets. */
+      features: string[];
+    };
+    StudioNavigationGroup: {
+      id: string;
+      /** @description Absent for a group without a heading. */
+      title?: string;
+      /** @description main or secondary. */
+      placement: string;
+      destinations: components["schemas"]["StudioNavigationDestination"][];
+    };
+    StudioNavigationDestination: {
+      id: string;
+      title: string;
+      /** @description A semantic icon token from packages/native-bridge-schema/icon-tokens.json. */
+      icon: string;
+      /** @description The same-origin Studio path of the destination. */
+      path: string;
+      /** @description primary or more: where a compact native layout prefers the destination. */
+      placement: string;
+    };
     OperationsFleet: {
       /** Format: date-time */
       generatedAt: string;
@@ -24433,6 +24481,37 @@ export interface operations {
       };
     };
   };
+  getStudioNavigation: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Accept-Language"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Navigation catalog */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["StudioNavigationCatalog"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getMyAccess: {
     parameters: {
       query?: never;
@@ -29155,7 +29234,8 @@ export interface operations {
         page?: number;
         pageSize?: number;
         search?: string;
-        type?: components["schemas"]["AssetType"];
+        /** @description One asset type, or `media` for images and videos together. */
+        type?: "image" | "video" | "widget" | "media";
         status?: components["schemas"]["AssetStatus"];
         sort?: "newest" | "oldest" | "updated" | "name";
         /** @description Return manually archived and automatically expired library content instead of active content */

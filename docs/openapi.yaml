@@ -7040,11 +7040,11 @@ paths:
             schema: { type: integer, minimum: 1, maximum: 100 },
           }
         - { in: query, name: search, schema: { type: string } }
-        - {
-            in: query,
-            name: type,
-            schema: { $ref: "#/components/schemas/AssetType" },
-          }
+        - in: query
+          name: type
+          description: >-
+            One asset type, or `media` for images and videos together.
+          schema: { type: string, enum: [image, video, widget, media] }
         - {
             in: query,
             name: status,
@@ -26563,7 +26563,7 @@ components:
         features:
           type: array
           description: >-
-            Native contracts that this Server offers. operations means the /api/v1/operations/* projections and their actions.
+            Native contracts that this Server offers. operations means the /api/v1/operations/* projections and their actions. media means the asset library routes, including the media type filter of GET /api/v1/assets.
           items: { type: string }
     StudioNavigationGroup:
       type: object

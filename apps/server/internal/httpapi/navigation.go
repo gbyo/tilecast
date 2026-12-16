@@ -14,6 +14,9 @@ import (
 var nativeFeatures = []string{
 	// The /api/v1/operations/* projections and their actions.
 	"operations",
+	// The asset library routes, including the media type filter of
+	// GET /api/v1/assets.
+	"media",
 }
 
 // getNavigation serves Studio's navigation catalog to a client that has not

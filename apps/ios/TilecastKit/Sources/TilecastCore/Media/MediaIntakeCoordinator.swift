@@ -251,6 +251,21 @@ public final class MediaIntakeCoordinator {
         return true
     }
 
+    /// Starts an intake from a native view, with the same pickers, upload
+    /// and progress sheet as an intake Studio asks for. When Studio has
+    /// loaded, it refreshes its media lists as it does for its own intake.
+    /// `finished` gets the number of uploaded files.
+    public func beginNative(folderID: UUID? = nil, finished: @escaping @MainActor (Int) -> Void) -> Bool {
+        let request = MediaIntakeRequest(requestID: "native-" + UUID().uuidString.lowercased(), folderID: folderID)
+        guard begin(request) else { return false }
+        let studio = activeReport
+        activeReport = { id, outcome, count in
+            await studio?(id, outcome, count)
+            finished(count)
+        }
+        return true
+    }
+
     /// The person closed the picker without choosing anything.
     public func pickerCancelled() {
         guard phase == .choosing else { return }

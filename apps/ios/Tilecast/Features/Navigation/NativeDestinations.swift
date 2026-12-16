@@ -6,6 +6,7 @@ enum NativeSurface: Hashable, Sendable {
     case overview
     case fleet
     case displayGroups
+    case media
 }
 
 /// The one place where Swift names a Studio destination identifier.
@@ -21,6 +22,7 @@ enum NativeDestinations {
         "overview": (.overview, "operations"),
         "screens": (.fleet, "operations"),
         "groups": (.displayGroups, "operations"),
+        "media": (.media, "media"),
     ]
 
     /// The destinations this Server's features let the app show natively.
@@ -30,6 +32,36 @@ enum NativeDestinations {
 
     static func surface(for destinationID: String) -> NativeSurface? {
         surfaces[destinationID]?.surface
+    }
+
+    /// A Studio page that belongs to a destination: a resource below the
+    /// destination's catalog path, or the destination with a search.
+    enum StudioPage {
+        case playlist(id: String)
+        case layout(id: String)
+        case mediaSearch(String)
+    }
+
+    /// The path of a Studio page from the Server's catalog. Nil when the
+    /// catalog has no such destination for this account.
+    static func path(_ page: StudioPage, in navigation: NativeNavigationModel) -> String? {
+        func below(_ destinationID: String, _ id: String) -> String? {
+            var allowed = CharacterSet.urlPathAllowed
+            allowed.remove("/")
+            guard let base = navigation.path(for: destinationID),
+                  let segment = id.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
+            return base + "/" + segment
+        }
+        switch page {
+        case .playlist(let id): return below("playlists", id)
+        case .layout(let id): return below("layouts", id)
+        case .mediaSearch(let text):
+            guard let base = navigation.path(for: "media") else { return nil }
+            var components = URLComponents()
+            components.path = base
+            components.queryItems = [URLQueryItem(name: "search", value: text)]
+            return components.string ?? base
+        }
     }
 
     /// The destination of a surface, when the catalog offers it natively.
@@ -44,6 +76,7 @@ enum NativeDestinations {
 enum NativeRoute: Hashable, Sendable {
     case screen(id: String, name: String)
     case group(id: String, name: String)
+    case media(id: String, name: String)
     /// A Studio page inside a native stack, for a workflow the app does not
     /// have natively. The path came from the Server or from Studio.
     case studio(path: String, title: String)

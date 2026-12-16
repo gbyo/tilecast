@@ -2954,6 +2954,354 @@
         "es": { "stringUnit": { "state": "translated", "value": "Su cuenta no puede hacer esto." } },
         "ru": { "stringUnit": { "state": "translated", "value": "Ваш аккаунт не может это сделать." } }
       }
+    },
+    "A playlist or Layout still uses this item. Remove it there first.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Una lista de reproducción o un Layout todavía usa este elemento. Quítelo allí primero." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Этот элемент ещё используется в плейлисте или макете. Сначала удалите его оттуда." } }
+      }
+    },
+    "Added": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Añadido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Добавлено" } }
+      }
+    },
+    "Added By": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Añadido por" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Добавил" } }
+      }
+    },
+    "All Folders": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Todas las carpetas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Все папки" } }
+      }
+    },
+    "Archive": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Archivo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Архив" } }
+      }
+    },
+    "Archived": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Archivado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В архиве" } }
+      }
+    },
+    "Archived items appear here.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Los elementos archivados aparecen aquí." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Здесь появляются элементы из архива." } }
+      }
+    },
+    "Archived items stay available until you restore or permanently delete them.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Los elementos archivados siguen disponibles hasta que los restaure o los elimine de forma permanente." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Элементы в архиве остаются доступными, пока вы не восстановите или не удалите их навсегда." } }
+      }
+    },
+    "Availability": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Disponibilidad" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Доступность" } }
+      }
+    },
+    "Available From": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Disponible desde" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Доступно с" } }
+      }
+    },
+    "Couldn't Complete the Action": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo completar la acción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось выполнить действие" } }
+      }
+    },
+    "Description": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Descripción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Описание" } }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Detalles" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Подробности" } }
+      }
+    },
+    "Dimensions": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Dimensiones" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Размеры" } }
+      }
+    },
+    "Duration": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Duración" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Длительность" } }
+      }
+    },
+    "Expires": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Caduca" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Истекает" } }
+      }
+    },
+    "File Name": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Nombre del archivo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Имя файла" } }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Carpeta" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Папка" } }
+      }
+    },
+    "Frame Rate": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Velocidad de fotogramas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Частота кадров" } }
+      }
+    },
+    "Image": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Imagen" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Изображение" } }
+      }
+    },
+    "Images": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Imágenes" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Изображения" } }
+      }
+    },
+    "Images and Videos": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Imágenes y vídeos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Изображения и видео" } }
+      }
+    },
+    "Item Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Elemento no disponible" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Элемент недоступен" } }
+      }
+    },
+    "Layout Draft": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Borrador de Layout" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Черновик макета" } }
+      }
+    },
+    "Media": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Multimedia" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Медиа" } }
+      }
+    },
+    "Media Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Multimedia no disponible" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Медиа недоступны" } }
+      }
+    },
+    "Move the selected items to the archive?": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "¿Mover los elementos seleccionados al archivo?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Переместить выбранные элементы в архив?" } }
+      }
+    },
+    "Move this item to the archive?": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "¿Mover este elemento al archivo?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Переместить этот элемент в архив?" } }
+      }
+    },
+    "Move to Archive": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mover al archivo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Переместить в архив" } }
+      }
+    },
+    "Newest": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Más recientes" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сначала новые" } }
+      }
+    },
+    "No Archived Items": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No hay elementos archivados" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В архиве пусто" } }
+      }
+    },
+    "No Media": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sin multimedia" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет медиа" } }
+      }
+    },
+    "Not used in any playlist or Layout.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se usa en ninguna lista de reproducción ni Layout." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не используется ни в одном плейлисте или макете." } }
+      }
+    },
+    "Oldest": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Más antiguos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сначала старые" } }
+      }
+    },
+    "Playlists": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Listas de reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Плейлисты" } }
+      }
+    },
+    "Processing": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Procesando" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обработка" } }
+      }
+    },
+    "Processing %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Procesando %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обработка %@" } }
+      }
+    },
+    "Processing Failed": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Error de procesamiento" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ошибка обработки" } }
+      }
+    },
+    "Recently Updated": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Actualizados recientemente" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Недавно обновлённые" } }
+      }
+    },
+    "Rename…": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cambiar nombre…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Переименовать…" } }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Restaurar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Восстановить" } }
+      }
+    },
+    "Retry Processing": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reintentar el procesamiento" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Повторить обработку" } }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Guardar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сохранить" } }
+      }
+    },
+    "Search media": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar multimedia" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поиск медиа" } }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mostrar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показать" } }
+      }
+    },
+    "Show Archive": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mostrar archivo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показать архив" } }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Tamaño" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Размер" } }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Etiquetas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Теги" } }
+      }
+    },
+    "Type": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Tipo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Тип" } }
+      }
+    },
+    "Updated": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Actualizado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обновлено" } }
+      }
+    },
+    "Upload": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Subir" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Загрузить" } }
+      }
+    },
+    "Upload images or videos to show them on your screens.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Suba imágenes o vídeos para mostrarlos en sus pantallas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Загрузите изображения или видео, чтобы показывать их на экранах." } }
+      }
+    },
+    "Used By": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Usado en" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Используется в" } }
+      }
+    },
+    "Video": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Vídeo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Видео" } }
+      }
+    },
+    "Video Codec": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Códec de vídeo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Видеокодек" } }
+      }
+    },
+    "Videos": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Vídeos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Видео" } }
+      }
+    },
+    "Website": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sitio web" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Веб-сайт" } }
+      }
+    },
+    "Widgets and Websites": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Widgets y sitios web" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Виджеты и веб-сайты" } }
+      }
     }
   },
   "version": "1.0"
