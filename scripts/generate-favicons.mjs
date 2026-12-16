@@ -1,8 +1,7 @@
 // Writes the Studio and Browser Player favicons from the Tilecast mark in
 // apps/player-android/branding/source. The mark is embedded, never redrawn.
 //
-// Two variants, chosen by the browser's color scheme through the `media`
-// attribute of each icon link:
+// Two variants, chosen by the browser's color scheme:
 //   favicon.png       the white mark on a rounded black tile, for light tab
 //                     bars. The corners are transparent, so a browser that
 //                     rounds favicons does not cut a square.
@@ -48,7 +47,7 @@ const variants = {
   "favicon-dark.png": canvas(mark(SIZE * 0.86)),
 };
 
-for (const directory of ["apps/dashboard/public", "apps/player-web/icons"]) {
+for (const directory of ["apps/dashboard/icons", "apps/player-web/icons"]) {
   mkdirSync(join(repo, directory), { recursive: true });
   for (const [file, svg] of Object.entries(variants)) {
     await sharp(Buffer.from(svg))

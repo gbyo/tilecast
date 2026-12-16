@@ -16,6 +16,9 @@ describe("followFaviconScheme", () => {
     (query as { matches: boolean }).matches = true;
     change?.();
     expect(link.href).toBe(FAVICON_DARK);
+    (query as { matches: boolean }).matches = false;
+    change?.();
+    expect(link.href).toBe(FAVICON_LIGHT);
   });
 
   it("does nothing without an icon link", () => {
