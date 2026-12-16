@@ -432,7 +432,7 @@ public final class MediaIntakeCoordinator {
             let itemID = items[index].id
             let resumeFrom = journal?.checkpoint.items[index].sessionID
             let result: Result<UploadedMedia, MediaUploadError>
-            do {
+            do throws(MediaUploadError) {
                 let coordinator = self
                 result = .success(try await uploader.upload(
                     file,
@@ -440,7 +440,7 @@ public final class MediaIntakeCoordinator {
                     resuming: resumeFrom,
                     progress: { sent in Task { @MainActor in coordinator.progress(itemID, sent) } },
                     isInterrupted: { interruption.isSet },
-                    step: { step in
+                    step: { (step) throws(MediaUploadError) in
                         if let journal { try journal.record(step, at: index) }
                     }
                 ))
