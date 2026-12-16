@@ -232,7 +232,7 @@ public actor NativeAuthSession {
     public func signOut() -> Task<Void, Never> {
         signInEpoch.advance()
         let refreshToken = forget()
-        guard let refreshToken else { return Task {} }
+        guard let refreshToken, identityClient == nil || identityVerified else { return Task {} }
         return revokeInBackground(refreshToken)
     }
 
