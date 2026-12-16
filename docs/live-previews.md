@@ -10,7 +10,7 @@ The player captures immediately after it observes a new session and then approxi
 
 ## Security and privacy
 
-- Preview endpoints require an authenticated Studio session or the paired player's device credential.
+- Management preview endpoints require `screen.read` and `read` scope. A request can use an enrolled Studio session or a bearer credential, for example the credential of the iOS or Apple Watch app. Player preview endpoints require the device credential of the paired Player.
 - Every lookup is scoped through the screen and current organization.
 - Preview images are served only through an authenticated, `no-store` endpoint. Tilecast does not issue permanent or public image URLs.
 - The Android player captures only Tilecast's own activity window and visible video surfaces owned by that window.
@@ -39,11 +39,13 @@ Native Player Core's capture timeout circuit breaker now makes a single guarded 
 
 ## Endpoints
 
-### Studio
+### Studio and native clients
 
 - `POST /api/v1/screens/{id}/preview-session` starts or renews the lease. Body: `{ "forceCapture": true|false }`.
 - `GET /api/v1/screens/{id}/preview` returns capture metadata and status.
-- `GET /api/v1/screens/{id}/preview/image` returns the latest image through the authenticated session.
+- `GET /api/v1/screens/{id}/preview/image` returns the latest image to the authenticated caller. The optional `maxWidth` parameter, from 64 to 960, scales a wider image down to that width and returns it as JPEG. A narrower image comes back unchanged. Other values answer `422 invalid_max_width`. The Apple Watch app uses `maxWidth` so that it downloads a small image.
+
+A native client follows the Studio lease rules. It renews the lease only while the preview is visible and stops when the preview leaves the screen. It shows the capture time with the image. A refreshed screenshot is a still image, not a live stream.
 
 ### Paired player
 

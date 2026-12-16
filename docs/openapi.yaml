@@ -3287,13 +3287,10 @@ paths:
     post:
       operationId: renewScreenPreview
       description: >-
-        Renew a screen preview session, optionally forcing a fresh capture. Requires an enrolled dashboard session. Cookie-authenticated unsafe requests require X-CSRF-Token.
+        Renew a screen preview session, optionally forcing a fresh capture. Requires screen.read and read scope, from an enrolled dashboard session or a bearer credential. Cookie-authenticated requests require X-CSRF-Token.
       parameters:
         - { $ref: "#/components/parameters/ResourceID" }
-        - in: header
-          name: X-CSRF-Token
-          required: true
-          schema: { type: string }
+        - { $ref: "#/components/parameters/CSRFToken" }
       requestBody:
         required: true
         content:
@@ -3318,7 +3315,7 @@ paths:
     get:
       operationId: getScreenPreview
       description: >-
-        Read a screen's latest preview metadata. Requires an enrolled dashboard session.
+        Read a screen's latest preview metadata. Requires screen.read and read scope, from an enrolled dashboard session or a bearer credential.
       parameters:
         - { $ref: "#/components/parameters/ResourceID" }
       responses:
@@ -3331,23 +3328,28 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/ScreenPreviewMetadata" }
-        "401": { description: Dashboard authentication required }
+        "401": { description: Authentication required }
   /api/v1/screens/{id}/preview/image:
     get:
       operationId: getScreenPreviewImage
       description: >-
-        Download a screen's latest preview image. Requires an enrolled dashboard session.
+        Download a screen's latest preview image. Requires screen.read and read scope, from an enrolled dashboard session or a bearer credential. With maxWidth, an image wider than maxWidth is scaled down, keeping its aspect ratio, and returned as JPEG; a narrower image is returned unchanged. The image is a still frame with the capture time in the preview metadata, never a live stream.
       parameters:
         - { $ref: "#/components/parameters/ResourceID" }
+        - name: maxWidth
+          in: query
+          required: false
+          schema: { type: integer, minimum: 64, maximum: 960 }
       responses:
         "200":
-          description: Preview JPEG image
+          description: Preview JPEG or WebP image
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
-        "401": { description: Dashboard authentication required }
+        "401": { description: Authentication required }
         "404": { description: Screen or preview not found }
         "409": { description: Preview session expired }
+        "422": { description: maxWidth is not an integer from 64 to 960 }
   /api/v1/auth/background:
     get:
       operationId: getLoginBackgroundImage
@@ -12860,6 +12862,164 @@ paths:
         "409": { description: Deployment cancelled or complete }
         "422":
           description: "Invalid status, or `succeeded` for a release that is not Tilecast Edge"
+  /api/v1/operations/fleet:
+    get:
+      description: >-
+        Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Counts and lists only screens, incidents, and deployments within the caller's screen access. The incidents object is omitted when the caller does not hold activity.read. Native clients such as the Apple Watch app, widgets, and Live Activities read this projection. The schema is open: clients ignore unknown properties and unknown values of the string vocabularies.
+      operationId: getOperationsFleet
+      summary: Read the compact fleet status for native clients
+      responses:
+        "200":
+          description: Fleet status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/OperationsFleet" }
+        "401": { description: Authentication required }
+        "403": { description: Missing capability or scope }
+  /api/v1/operations/screens:
+    get:
+      description: >-
+        Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Lists every screen within the caller's screen access with its computed status, playback health, and attention reasons, and the Display Groups the caller can reach.
+      operationId: listOperationsScreens
+      summary: List screens and Display Groups for native clients
+      responses:
+        "200":
+          description: Screens and Display Groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [generatedAt, items, groups]
+                    properties:
+                      generatedAt: { type: string, format: date-time }
+                      items:
+                        type: array
+                        items:
+                          { $ref: "#/components/schemas/OperationsScreenRow" }
+                      groups:
+                        type: array
+                        items: { $ref: "#/components/schemas/OperationsGroup" }
+        "401": { description: Authentication required }
+        "403": { description: Missing capability or scope }
+  /api/v1/operations/screens/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/ResourceID" }
+    get:
+      description: >-
+        Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the screen. Combines actual playback, expected playback from the playback plan, temporary content, takeovers, the latest preview metadata, incidents, recent commands, and the quick actions the caller can take.
+      operationId: getOperationsScreen
+      summary: Read one screen's operational detail for native clients
+      responses:
+        "200":
+          description: Screen detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/OperationsScreen" }
+        "401": { description: Authentication required }
+        "404":
+          {
+            description: "Unknown screen, or a screen outside the caller's screen access",
+          }
+  /api/v1/operations/content:
+    get:
+      description: >-
+        Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first. Ready is a hint: the Server validates the content for the destination when the action is taken.
+      operationId: listOperationsContent
+      summary: List content a native client can show or assign
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: type
+          in: query
+          schema: { type: string, enum: [playlist, layout] }
+      responses:
+        "200":
+          description: Content
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          { $ref: "#/components/schemas/OperationsContentItem" }
+        "401": { description: Authentication required }
+        "403": { description: Missing capability or scope }
+        "422": { description: Type is not playlist or layout }
+  /api/v1/operations/activity:
+    get:
+      description: >-
+        Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended. Studio Activity remains the full history.
+      operationId: listOperationsActivity
+      summary: Read recent operational activity for native clients
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [generatedAt, items]
+                    properties:
+                      generatedAt: { type: string, format: date-time }
+                      items:
+                        type: array
+                        items:
+                          {
+                            $ref: "#/components/schemas/OperationsActivityItem",
+                          }
+        "401": { description: Authentication required }
+        "403": { description: Missing capability or scope }
+  /api/v1/operations/deployments/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/ResourceID" }
+    get:
+      description: >-
+        Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts for the screens within the caller's screen access. Player update Live Activities read this projection.
+      operationId: getOperationsDeployment
+      summary: Read Player update deployment progress for native clients
+      responses:
+        "200":
+          description: Deployment progress
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [generatedAt, deployment]
+                    properties:
+                      generatedAt: { type: string, format: date-time }
+                      deployment:
+                        { $ref: "#/components/schemas/OperationsDeployment" }
+        "401": { description: Authentication required }
+        "404":
+          description: "Unknown deployment, or a deployment that reaches no screen in the caller's scope"
   /api/v1/plugins/countdown-bar/instances:
     get:
       operationId: listCountdownBarInstances
@@ -25992,6 +26152,480 @@ components:
           description: >-
             Chosen image asset, or null when no background is set and the login page falls back to its default artwork.
         imageUrl: { type: string }
+    OperationsPermissions:
+      type: object
+      description: >-
+        What the caller may do. Each value combines the capability and the credential scope. A client hides an action it cannot take, and the Server still enforces every rule.
+      required: [sendCommands, assignContent, readActivity, manageIncidents]
+      properties:
+        sendCommands:
+          { type: boolean, description: "write scope and screen.manage" }
+        assignContent:
+          { type: boolean, description: "write scope and screen.assign" }
+        readActivity: { type: boolean, description: activity.read }
+        manageIncidents:
+          { type: boolean, description: "write scope and activity.manage" }
+    OperationsIncident:
+      type: object
+      required:
+        [
+          id,
+          incidentType,
+          severity,
+          status,
+          title,
+          description,
+          affectedScreens,
+          openedAt,
+          lastSeenAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        incidentType:
+          {
+            type: string,
+            description: "An incident type from docs/activity.md, for example offline or playback.",
+          }
+        severity:
+          { type: string, description: "info, warning, error, or critical." }
+        status:
+          {
+            type: string,
+            description: "open, acknowledged, recovered, or resolved.",
+          }
+        title: { type: string }
+        description: { type: string }
+        probableCause: { type: string }
+        primaryScreenId: { type: string, format: uuid }
+        primaryScreenName: { type: string }
+        affectedScreens: { type: integer, format: int64 }
+        openedAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        recoveredAt: { type: string, format: date-time }
+        acknowledgedAt: { type: string, format: date-time }
+        acknowledgedBy: { type: string }
+    OperationsAttentionReason:
+      type: object
+      description: >-
+        One reason a screen needs attention, from the attention rule that Studio Overview uses. The shared corpus is packages/api-schema/operations/fleet-attention.json.
+      required: [kind]
+      properties:
+        kind:
+          { type: string, description: "status, updateFailed, or incident." }
+        status:
+          {
+            type: string,
+            description: "For status: offline, stale, or revoked.",
+          }
+        incidentType: { type: string }
+        severity: { type: string }
+    OperationsAttentionItem:
+      type: object
+      required: [screenId, screenName, location, status, reasons]
+      properties:
+        screenId: { type: string, format: uuid }
+        screenName: { type: string }
+        location: { type: string }
+        status:
+          {
+            type: string,
+            description: "Computed screen status from internal/devices/status.go.",
+          }
+        reasons:
+          type: array
+          items: { $ref: "#/components/schemas/OperationsAttentionReason" }
+    OperationsPlaybackHealth:
+      type: object
+      description: >-
+        Measured playback from Activity. state is healthy, degraded, inactive (no playback is expected), offline, or unknown (not measured).
+      required: [state]
+      properties:
+        state: { type: string }
+        reason:
+          {
+            type: string,
+            description: "The Activity reason code, when one applies.",
+          }
+    OperationsDeployment:
+      type: object
+      description: >-
+        Player update deployment progress as counts of target screens. The counts add up to targets. There is no percentage: a client shows the counts.
+      required:
+        [
+          id,
+          name,
+          status,
+          versionName,
+          versionCode,
+          platform,
+          playerFamily,
+          createdAt,
+          terminal,
+          targets,
+          completed,
+          inProgress,
+          failed,
+          blocked,
+          cancelled,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status:
+          {
+            type: string,
+            description: "active, paused, completed, or cancelled.",
+          }
+        versionName: { type: string }
+        versionCode: { type: integer, format: int64 }
+        platform: { type: string }
+        playerFamily: { type: string }
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        pauseReason: { type: string }
+        lastFailure: { type: string }
+        updatedAt:
+          type: string
+          format: date-time
+          description: The newest screen state change in the deployment.
+        terminal:
+          {
+            type: boolean,
+            description: "True when the deployment is completed or cancelled.",
+          }
+        targets: { type: integer, format: int64 }
+        completed:
+          {
+            type: integer,
+            format: int64,
+            description: "Succeeded or already current.",
+          }
+        inProgress: { type: integer, format: int64 }
+        failed: { type: integer, format: int64 }
+        blocked:
+          type: integer
+          format: int64
+          description: Waiting for permission, waiting for the user, or incompatible.
+        cancelled: { type: integer, format: int64 }
+    OperationsFleet:
+      type: object
+      required:
+        [
+          generatedAt,
+          installationId,
+          installationName,
+          permissions,
+          screens,
+          playback,
+          attention,
+          operations,
+        ]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        installationId: { type: string }
+        installationName: { type: string }
+        permissions: { $ref: "#/components/schemas/OperationsPermissions" }
+        screens:
+          type: object
+          description: >-
+            Screens within the caller's screen access. online counts live Player connections in the presence hub.
+          required: [total, online, byStatus]
+          properties:
+            total: { type: integer }
+            online: { type: integer }
+            byStatus:
+              type: object
+              additionalProperties: { type: integer }
+        playback:
+          type: object
+          required: [measured, online, healthy, impaired, offline, unmeasured]
+          properties:
+            measured: { type: integer, format: int64 }
+            online: { type: integer, format: int64 }
+            healthy: { type: integer, format: int64 }
+            impaired: { type: integer, format: int64 }
+            offline: { type: integer, format: int64 }
+            unmeasured: { type: integer, format: int64 }
+        attention:
+          type: object
+          description: The total and the first 20 screens that need attention.
+          required: [total, items]
+          properties:
+            total: { type: integer }
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/OperationsAttentionItem" }
+        incidents:
+          type: object
+          description: Present only when the caller holds activity.read. items holds at most 10.
+          required: [active, bySeverity, items]
+          properties:
+            active: { type: integer }
+            bySeverity:
+              type: object
+              additionalProperties: { type: integer }
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/OperationsIncident" }
+        operations:
+          type: object
+          required: [temporaryContent, takeovers, deployments]
+          properties:
+            temporaryContent:
+              {
+                type: integer,
+                description: Active Quick Present overrides the caller can reach.,
+              }
+            takeovers:
+              {
+                type: integer,
+                description: Active Takeovers that reach a screen in the caller's access.,
+              }
+            deployments:
+              type: array
+              description: Active deployments and deployments that ended in the last 24 hours.
+              items: { $ref: "#/components/schemas/OperationsDeployment" }
+    OperationsScreenRow:
+      type: object
+      required: [id, name, location, status, playback, attention]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        location: { type: string }
+        locationId: { type: string, format: uuid }
+        status: { type: string }
+        playback: { $ref: "#/components/schemas/OperationsPlaybackHealth" }
+        lastContactAt: { type: string, format: date-time }
+        nowPlayingName: { type: string }
+        nowPlayingType: { type: string }
+        syncGroupId: { type: string, format: uuid }
+        syncGroupName: { type: string }
+        attention:
+          type: array
+          items: { $ref: "#/components/schemas/OperationsAttentionReason" }
+    OperationsGroup:
+      type: object
+      required: [id, name, displayMode, screenIds]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        displayMode: { type: string }
+        screenIds:
+          type: array
+          description: Members within the caller's screen access.
+          items: { type: string, format: uuid }
+    OperationsSession:
+      type: object
+      required: [type, id, name, startedAt]
+      properties:
+        type: { type: string }
+        id: { type: string }
+        name: { type: string }
+        startedAt: { type: string, format: date-time }
+    OperationsOverride:
+      type: object
+      required:
+        [
+          kind,
+          id,
+          contentType,
+          contentId,
+          contentName,
+          targetType,
+          targetId,
+          targetName,
+          startedAt,
+          shown,
+          endable,
+        ]
+      properties:
+        kind: { type: string, description: "quick_present or takeover." }
+        id: { type: string, format: uuid }
+        class:
+          {
+            type: string,
+            description: "For a Takeover: life_safety, emergency, operator, or automation.",
+          }
+        contentType: { type: string }
+        contentId: { type: string, format: uuid }
+        contentName: { type: string }
+        targetType: { type: string }
+        targetId: { type: string, format: uuid }
+        targetName: { type: string }
+        startedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        shown:
+          {
+            type: boolean,
+            description: "False for a Takeover that a stronger Takeover suspends on this screen.",
+          }
+        endable:
+          type: boolean
+          description: >-
+            True when an ordinary operator action may end it. Emergency and life-safety Takeovers are never endable here.
+    OperationsCommand:
+      type: object
+      required: [id, type, state, createdAt, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        state:
+          {
+            type: string,
+            description: "pending, delivered, acknowledged, running, succeeded, failed, cancelled, or expired.",
+          }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        deliveredAt: { type: string, format: date-time }
+        acknowledgedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        resultCode: { type: string }
+    OperationsAction:
+      type: object
+      required: [id, commandType, available]
+      properties:
+        id: { type: string }
+        commandType: { type: string }
+        available: { type: boolean }
+        reason:
+          type: string
+          description: >-
+            Why the action is unavailable: permission_denied, no_active_credential, screen_disabled, unsupported_by_player, or unsupported_by_display.
+    OperationsScreen:
+      type: object
+      required:
+        [
+          generatedAt,
+          id,
+          name,
+          location,
+          roomName,
+          status,
+          enabled,
+          platform,
+          playerVersion,
+          permissions,
+          playback,
+          actual,
+          expected,
+          upcoming,
+          overrides,
+          incidents,
+          actions,
+          commands,
+        ]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        id: { type: string, format: uuid }
+        name: { type: string }
+        location: { type: string }
+        roomName: { type: string }
+        status: { type: string }
+        enabled: { type: boolean }
+        lastContactAt: { type: string, format: date-time }
+        lastHeartbeatAt: { type: string, format: date-time }
+        platform: { type: string }
+        playerFamily: { type: string }
+        playerVersion: { type: string }
+        syncGroupId: { type: string, format: uuid }
+        syncGroupName: { type: string }
+        permissions: { $ref: "#/components/schemas/OperationsPermissions" }
+        playback: { $ref: "#/components/schemas/OperationsPlaybackHealth" }
+        actual:
+          type: object
+          description: What the Player reports it shows, from Activity sessions.
+          properties:
+            presentation: { $ref: "#/components/schemas/OperationsSession" }
+            content: { $ref: "#/components/schemas/OperationsSession" }
+            lastHealthyPlayback: { type: string, format: date-time }
+        expected:
+          type: object
+          description: >-
+            What the playback plan selects now. source is the plan's source, for example takeover, quick_present, schedule, default, or none.
+          required: [source]
+          properties:
+            source: { type: string }
+            contentType: { type: string }
+            contentId: { type: string, format: uuid }
+            contentName: { type: string }
+            scheduleName: { type: string }
+            nextEvaluationAt: { type: string, format: date-time }
+            synchronization: { type: string }
+        upcoming:
+          type: array
+          description: At most three upcoming playback changes.
+          items:
+            type: object
+            required: [start, source, contentType, contentName]
+            properties:
+              start: { type: string, format: date-time }
+              source: { type: string }
+              contentType: { type: string }
+              contentName: { type: string }
+        defaultContent:
+          type: object
+          description: The screen's directly assigned default content.
+          required: [type, id, name]
+          properties:
+            type: { type: string }
+            id: { type: string, format: uuid }
+            name: { type: string }
+        overrides:
+          type: array
+          items: { $ref: "#/components/schemas/OperationsOverride" }
+        preview:
+          type: object
+          description: >-
+            The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream.
+          required: [status, imageAvailable]
+          properties:
+            status: { type: string }
+            imageAvailable: { type: boolean }
+            capturedAt: { type: string, format: date-time }
+            width: { type: integer }
+            height: { type: integer }
+            failureStatus: { type: string }
+        incidents:
+          type: array
+          items: { $ref: "#/components/schemas/OperationsIncident" }
+        actions:
+          type: array
+          items: { $ref: "#/components/schemas/OperationsAction" }
+        commands:
+          type: array
+          description: The five most recent commands for the screen.
+          items: { $ref: "#/components/schemas/OperationsCommand" }
+    OperationsContentItem:
+      type: object
+      required: [type, id, name, ready, updatedAt]
+      properties:
+        type: { type: string, description: "playlist or layout." }
+        id: { type: string, format: uuid }
+        name: { type: string }
+        ready:
+          type: boolean
+          description: A playlist with items, or a Layout with a published revision.
+        updatedAt: { type: string, format: date-time }
+    OperationsActivityItem:
+      type: object
+      required: [id, kind, occurredAt, severity]
+      properties:
+        id: { type: string }
+        kind: { type: string, description: "incident, command, or deployment." }
+        occurredAt: { type: string, format: date-time }
+        severity: { type: string }
+        screenId: { type: string, format: uuid }
+        screenName: { type: string }
+        incident: { $ref: "#/components/schemas/OperationsIncident" }
+        commandType: { type: string }
+        commandState: { type: string }
+        deploymentId: { type: string, format: uuid }
+        deploymentName: { type: string }
+        state:
+          {
+            type: string,
+            description: "For incidents: opened, acknowledged, or recovered. Otherwise the record's state.",
+          }
     CountdownBarInstanceInput:
       type: object
       additionalProperties: false

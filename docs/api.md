@@ -267,6 +267,10 @@ CSRF depends on the credential type. Cookie-backed browser requests require `X-C
 
 Audit rows follow the grant, never the ambient cookie. OAuth calls from the CLI carry the `cli` surface. MCP calls carry `mcp`, including when the MCP process uses a stored CLI OAuth grant and sends its fixed `tilecast-mcp` agent. This caller label is audit metadata only; the grant still controls authorization. Personal access tokens, usable by any API client, carry the `api` surface with the token name.
 
+### Native operational status
+
+Native clients read the fleet through `GET /api/v1/operations/fleet`, `GET /api/v1/operations/screens`, `GET /api/v1/operations/screens/{id}`, `GET /api/v1/operations/content`, `GET /api/v1/operations/activity`, and `GET /api/v1/operations/deployments/{id}`. The Apple Watch app, its widgets, and Player update Live Activities use them with a bearer credential. The responses use open schemas and come from the same authorities as Studio. See [Operational status for native clients](operations-status.md).
+
 ### Administrative reset
 
 - `POST /api/v1/users/{id}/security/reset` — Owner/Administrator only, with the same role and access rules as editing that user. Clears the authenticator, every passkey, and all recovery codes, revokes the account's sessions, and writes an `auth.mfa.reset` audit entry. The caller's own account returns `403 cannot_reset_own_security`, because removing your own factors requires your password.
