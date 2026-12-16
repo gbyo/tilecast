@@ -336,6 +336,8 @@ const rules = [
     ["server", "dashboard", "cli", "docs"],
   ],
   [/^packages\/api-schema\/activity\//, ["activity"]],
+  // Server and Studio share operations fixtures, not Player wire contracts.
+  [/^packages\/api-schema\/operations\//, ["server", "dashboard"]],
   // Generated OpenAPI TypeScript is consumed by Studio. The source OpenAPI
   // files have their own broader consumer rule below; generated output alone
   // must not fan out to native Players.
