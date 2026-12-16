@@ -26414,6 +26414,11 @@ components:
           description: >-
             A same-origin Studio path for this item, for Handoff and for
             opening Studio. Clients do not build Studio paths themselves.
+        updatesStudioPath:
+          type: string
+          description: >-
+            The Studio page for Server and Player updates. Present only for a
+            caller with system.manage.
         permissions: { $ref: "#/components/schemas/OperationsPermissions" }
         screens:
           type: object

@@ -146,12 +146,15 @@ func opsDeploymentStudioPaths(principal auth.Principal, items []opsDeployment) {
 }
 
 type opsFleet struct {
-	GeneratedAt      time.Time      `json:"generatedAt"`
-	InstallationID   string         `json:"installationId"`
-	InstallationName string         `json:"installationName"`
-	StudioPath       string         `json:"studioPath"`
-	Permissions      opsPermissions `json:"permissions"`
-	Screens          struct {
+	GeneratedAt      time.Time `json:"generatedAt"`
+	InstallationID   string    `json:"installationId"`
+	InstallationName string    `json:"installationName"`
+	StudioPath       string    `json:"studioPath"`
+	// UpdatesStudioPath is the Studio page for Server and Player updates,
+	// for callers who can manage the system.
+	UpdatesStudioPath string         `json:"updatesStudioPath,omitempty"`
+	Permissions       opsPermissions `json:"permissions"`
+	Screens           struct {
 		Total    int            `json:"total"`
 		Online   int            `json:"online"`
 		ByStatus map[string]int `json:"byStatus"`
@@ -390,6 +393,9 @@ func (s *server) operationsFleet(w http.ResponseWriter, r *http.Request) {
 	var fleet opsFleet
 	fleet.GeneratedAt = now
 	fleet.StudioPath = opstatus.StudioFleetPath
+	if principal.Can(auth.CapSystemManage) {
+		fleet.UpdatesStudioPath = opstatus.StudioUpdatesPath
+	}
 	fleet.Permissions = opsPermissionsFor(principal)
 	identity, err := s.devices.Identity(ctx)
 	if err != nil {
