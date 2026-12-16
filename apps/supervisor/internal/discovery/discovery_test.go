@@ -196,9 +196,13 @@ func TestAdvertiserPublishesWithdrawsAndUpdates(t *testing.T) {
 	ad := testAd()
 	advertiser.Set(&ad)
 	eventually(t, "advertising", func() bool { return advertiser.Health().State == StateAdvertising })
-	if got := avahi.records()[ad.Name]; got.BaseURL != "http://192.168.1.10:8080" || got.InterfaceIndex != 2 {
-		t.Fatalf("published %+v", got)
-	}
+	// A change signal buffered before Run started makes the advertiser withdraw
+	// and publish the record again right after it first reports advertising,
+	// so wait for the record instead of reading it once.
+	eventually(t, "published record", func() bool {
+		got := avahi.records()[ad.Name]
+		return got.BaseURL == "http://192.168.1.10:8080" && got.InterfaceIndex == 2
+	})
 
 	// A DHCP address change replaces the record.
 	changed := ad
