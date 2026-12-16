@@ -104,9 +104,30 @@ before 1.6 instead open the public server upgrade guide. The app does not
 perform a privileged update itself, request new permissions, or change the
 server's release channel.
 
+### Nearby servers
+
+Find Nearby Servers starts a Network framework `NetworkBrowser` for
+`_tilecast._tcp.local.` with TXT records. The app declares
+`_tilecast._tcp` in `NSBonjourServices`. The search stops when the
+app leaves the foreground, starts a scan or identity check, or closes
+address entry. Local Network denial leaves manual entry available.
+
+Each update replaces the list. The app checks up to 256 records per
+update and rejects records larger than 1300 bytes. It requires the
+[four discovery fields](mdns-discovery.md) and groups results by UUID.
+It prefers an explicit HTTPS Studio origin, then an HTTPS base URL.
+It never probes a record until the user selects it. The returned
+installation ID must match the selected record, including on retry.
+
+Add to Tilecast in Studio network settings encodes only the configured
+Studio origin. Add Server uses the same camera adapter as Pair Screen.
+It accepts only a server origin and never opens the scanned URL directly.
+All three entry methods use `ServerSetup` and require confirmation before
+`ServerDirectory` saves a new profile. Discovery cannot update a profile.
+
 ### Installation identity
 
-Before the app adds a server, and again each time it opens one, it reads `GET /api/v1/system/identity` with an ephemeral `URLSession` that shares no cookies with Studio. The document must report `product: tilecast` and API version `v1`.
+Before the app adds a server, and again each time it opens one, it reads `GET /api/v1/system/identity` with an ephemeral `URLSession` that shares no cookies with Studio. It refuses redirects, uses no credential store and stops after 16 KiB. The document must report `product: tilecast` and API version `v1`.
 
 The app binds each profile to the installation ID it reported when it was added. If the address later reports a different installation, the app does not load Studio, so the old installation's session cookie is not sent to it. The user can remove the profile, or accept the new installation. Acceptance deletes the old website data and gives the profile a new data store. This is the rule Players follow before they send a stored credential.
 

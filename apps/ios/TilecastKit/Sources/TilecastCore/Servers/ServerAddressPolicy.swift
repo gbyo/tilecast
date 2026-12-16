@@ -60,6 +60,15 @@ public struct ServerAddress: Hashable, Codable, Sendable, CustomStringConvertibl
 /// sets only `NSAllowsLocalNetworking`, so cleartext to a public host name is
 /// refused by the system even if this policy were bypassed.
 public enum ServerAddressPolicy {
+    /// Require a complete origin in machine-readable setup data.
+    public static func explicitOrigin(_ text: String) -> ServerAddress? {
+        guard text.utf8.count <= 512, text.hasPrefix("https://") || text.hasPrefix("http://"),
+              let address = try? normalize(text).get(),
+              (1...65535).contains(address.origin.port),
+              text.lowercased() == address.description || text.lowercased() == address.description + "/" else { return nil }
+        return address
+    }
+
     public static func normalize(_ input: String) -> Result<ServerAddress, ServerAddressError> {
         var candidate = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !candidate.isEmpty else { return .failure(.empty) }

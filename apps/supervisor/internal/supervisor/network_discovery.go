@@ -38,7 +38,7 @@ func (s *Supervisor) RunDiscovery(ctx context.Context) {
 }
 
 // refreshDiscovery computes the advertisement of the desired generation.
-// It advertises only the local Player address, only on the interface that
+// It advertises the service only on the interface that
 // holds it (or the one an Owner chose), and only while the address is
 // present on the host.
 func (s *Supervisor) refreshDiscovery(ctx context.Context) {
@@ -84,10 +84,18 @@ func (s *Supervisor) advertisement(ctx context.Context, generation state.Generat
 	if identity.installationID == "" {
 		return nil, discovery.StateNotAvailable, "Tilecast Server is not ready, so its installation identity is not known yet."
 	}
+	// A proposed origin may still fail verification or be rolled back.
+	studio := network.StudioOrigin()
+	if pending, err := s.readTransaction(); err != nil {
+		studio = ""
+	} else if pending != nil {
+		studio = pending.View.PreviousOrigin
+	}
 	return &discovery.Advertisement{
 		InterfaceIndex: int32(iface.Index), Interface: name,
 		Name: discovery.InstanceName(identity.organization), Port: uint16(network.Local.Port),
 		BaseURL: network.LocalPlayerOrigin(), InstallationID: identity.installationID,
+		StudioURL: studio,
 	}, "", ""
 }
 

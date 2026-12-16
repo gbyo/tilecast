@@ -20,9 +20,13 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Tilecast uses the camera to scan pairing QR codes shown by Tilecast Player.</string>
+	<string>Tilecast scans QR codes to add servers and pair displays.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_tilecast._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Tilecast connects to Tilecast servers on your local network.</string>
+	<string>Tilecast finds nearby servers and connects to the server you select on your local network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<!-- One window until scenes can each own a server safely. -->
