@@ -42,6 +42,8 @@ func foundationJSON(_ data: Data) throws -> Any {
         let share: [String: Any]?
         let mediaIntake: [String: Any]?
         let qrScan: [String: Any]?
+        /// Present with an object, or with `NSNull` for a state without a resource.
+        let resource: Any?
         let message: Any
         var testDescription: String { name }
     }
@@ -73,6 +75,7 @@ func foundationJSON(_ data: Data) throws -> Any {
                 share: entry["share"] as? [String: Any],
                 mediaIntake: entry["mediaIntake"] as? [String: Any],
                 qrScan: entry["qrScan"] as? [String: Any],
+                resource: entry["resource"],
                 message: entry["message"] ?? NSNull()
             )
         }
@@ -105,6 +108,21 @@ func foundationJSON(_ data: Data) throws -> Any {
                 return
             }
             #expect(catalog.destinations.map(\.id) == expected)
+        }
+        if case .accept(.navigationState(let state), _) = decoded {
+            switch entry.resource {
+            case let object as [String: String]:
+                #expect(state.resource?.type == object["type"])
+                #expect(state.resource?.id == object["id"])
+                #expect(state.resource?.title == object["title"])
+                #expect(!state.reportsNoResource)
+            case is NSNull:
+                #expect(state.resource == nil)
+                #expect(state.reportsNoResource, "null says the page shows no resource")
+            default:
+                #expect(state.resource == nil)
+                #expect(!state.reportsNoResource, "an absent resource is not known yet")
+            }
         }
         if let expected = entry.frontendCapabilities {
             guard case .accept(.frontendReady(let capabilities), _) = decoded else {
@@ -305,7 +323,7 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(main?[capability] == .bool(true))
             #expect(presentation?[capability] == .bool(true))
         }
-        for capability in ["nativeMediaIntake", "deepLinks"] {
+        for capability in ["nativeMediaIntake", "deepLinks", "resourceContext"] {
             #expect(main?[capability] == .bool(true))
             #expect(presentation?[capability] == .bool(false), "\(capability) belongs to the main page")
         }

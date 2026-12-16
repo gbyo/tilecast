@@ -257,6 +257,301 @@
       }
     },
     {
+      "name": "navigation/state with a resource",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "navigationStateWithResource",
+      "resource": {
+        "type": "screen",
+        "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+        "title": "Lobby north"
+      },
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource-only refresh",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": null,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": null,
+          "resourceOnly": true
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a non-boolean resource-only flag",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resourceOnly": "true"
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource below its own path",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": {
+        "type": "layout",
+        "id": "lay_01HX7",
+        "title": "Morning announcements"
+      },
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "layouts",
+          "path": "/layouts/lay_01HX7/edit",
+          "resource": {
+            "type": "layout",
+            "id": "lay_01HX7",
+            "title": "Morning announcements"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource type the host does not integrate",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": {
+        "type": "plugin-board",
+        "id": "b1",
+        "title": "Board"
+      },
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": null,
+          "path": "/plugins/boards/b1",
+          "resource": {
+            "type": "plugin-board",
+            "id": "b1",
+            "title": "Board"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a null resource",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": null,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens",
+          "resource": null
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource and no path",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource id that is not a path segment",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/other",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource id that is only part of a segment",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7ex",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource that names a credential",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": "tc_device_abc.def"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource property the contract does not list",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": "Lobby",
+            "html": "<b>x</b>"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource id that contains a slash",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/a/b",
+          "resource": {
+            "type": "screen",
+            "id": "a/b",
+            "title": "Lobby"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with an uppercase resource type",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "Screen",
+            "id": "s1",
+            "title": "Lobby"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with an empty resource title",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource title over 200 characters",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource that is not an object",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": "s1"
+        }
+      }
+    },
+    {
       "name": "a string instead of an object",
       "direction": "frontendToNative",
       "outcome": "malformed",
@@ -1789,6 +2084,7 @@
             "systemMap": true,
             "nativeMediaIntake": true,
             "deepLinks": true,
+            "resourceContext": true,
             "presentationWorkflows": true
           }
         }
@@ -1892,6 +2188,7 @@
             "systemMap": false,
             "nativeMediaIntake": false,
             "deepLinks": false,
+            "resourceContext": false,
             "presentationWorkflows": true
           }
         }

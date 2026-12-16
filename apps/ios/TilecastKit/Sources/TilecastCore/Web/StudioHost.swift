@@ -121,6 +121,20 @@ public final class StudioHost {
         if case .connected(let page) = connection { page } else { nil }
     }
 
+    /// The visible Studio page as the system integrations share it: Handoff,
+    /// Quick Notes, and on-device search. Nil unless the page is ready and
+    /// signed in, and unless Studio reported a path a deep link may open.
+    /// Studio reports the path and the resource; the installation is the
+    /// one the app verified for this page.
+    public var resourceContext: StudioResourceContext? {
+        guard let page, page.phase == .ready, !page.signInRequired, !page.isClosed,
+              let profile = directory.server(withID: page.serverID),
+              let path = page.bridge.navigation.path else { return nil }
+        let navigation = page.bridge.navigation
+        let title = navigation.activeDestinationID.flatMap { navigation.catalog?.destination(withID: $0)?.title } ?? profile.displayName
+        return StudioResourceContext(installationID: profile.installationID, path: path, title: title, resource: navigation.resource)
+    }
+
     /// Opens the directory's active server, if any.
     public func start() async {
         sweepOrphanedCredentials()

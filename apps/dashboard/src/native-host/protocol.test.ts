@@ -16,6 +16,7 @@ import {
   isStudioPath,
   studioCapabilities,
   validateSystemMap,
+  validateResourceContext,
   validateSystemShare,
 } from "./protocol";
 
@@ -31,6 +32,7 @@ type FixtureCase = {
   endedOutcome?: string;
   replyReason?: string;
   share?: { title: string | null; text: string | null; url: string | null };
+  resource?: { type: string; id: string; title: string } | null;
   message: unknown;
 };
 
@@ -149,6 +151,27 @@ describe("system messages Studio sends", () => {
         expect(validated?.url ?? null).toBe(entry.share?.url);
         expect(validated?.text ?? null).toBe(entry.share?.text);
         expect(validated?.title ?? null).toBe(entry.share?.title);
+      } else {
+        expect(validated).toBeNull();
+      }
+    },
+  );
+
+  // Studio sends a resource only when the host would accept it, so a
+  // malformed resource never costs the host its navigation state.
+  const resourceStates = sends("navigation/state").filter(
+    (entry) => "resource" in payloadOf(entry),
+  );
+  it.each(resourceStates.map((entry) => [entry.name, entry] as const))(
+    "resource context: %s",
+    (_, entry) => {
+      const payload = payloadOf(entry);
+      const validated = validateResourceContext(
+        payload.path as string | undefined,
+        payload.resource,
+      );
+      if (entry.outcome === "accept") {
+        expect(validated).toEqual(entry.resource ?? null);
       } else {
         expect(validated).toBeNull();
       }
@@ -347,6 +370,15 @@ describe("messages Studio sends", () => {
     presentationComplete: frontendMessage("presentation/complete", {
       presentationId,
       value: { kind: "playlist", id: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e" },
+    }),
+    navigationStateWithResource: frontendMessage("navigation/state", {
+      activeDestinationId: "fleet",
+      path: "/screens/6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+      resource: {
+        type: "screen",
+        id: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+        title: "Lobby north",
+      },
     }),
     presentationUpdateWorkflow: frontendMessage("presentation/update", {
       presentationId,

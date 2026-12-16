@@ -50,6 +50,16 @@ Destination and group identifiers are opaque. Only Studio knows what they mean. 
 
 After Studio handles a `navigation/request`, it sends `navigation/state` even when the location did not change, for example because an unsaved-changes prompt stopped the navigation. The host uses that message to reconcile its selection.
 
+### Resource context
+
+A host that offers `resourceContext` (main page only) receives `navigation/state.resource`: the Studio resource the page shows, as `{ "type": "screen", "id": "…", "title": "Lobby north" }`. `null` means the page shows no resource to this account: it has none, or the Server refused or failed Studio's read. An absent `resource` means not known yet, for example while that read is pending, so a host never treats a slow read as a removed resource. The host uses it for system integrations such as Handoff, Quick Notes, and on-device search. It never selects navigation from it.
+
+- Studio sends a resource only after its own authorized read of it returned, and sends `null` when that read fails. The resource is a name for the page, not an authorization: a host that opens it again goes through Studio and the Server.
+- `type` is Studio's open resource vocabulary (`screen`, `screen-group`, `playlist`, `layout`, `schedule`, `data-source`, `widget`, `campaign`). A host ignores a type it does not integrate. `id` is unique within one installation only, so a host qualifies it with the installation before it stores or publishes it.
+- The resource belongs to the path in the same message. A host refuses, as `malformed`, a resource without a path, an `id` that is not one whole path segment, a property the contract does not list, or a title that contains a Tilecast credential prefix. Studio applies the same rules and leaves out a resource that would fail them, so a bad resource never costs the host its navigation state.
+- A same-location resource refresh is marked `resourceOnly: true`. It updates the resource without acknowledging pending native navigation. Actual route changes and explicit acknowledgements omit that flag, including when a request leaves the location unchanged.
+- It carries no resource contents, HTML, URL, or credential.
+
 The alert messages (`alert/present`, `alert/cancel`, and `alert/action`) need the `nativeAlerts` capability on both sides. Either page can present an alert, and the host reports the choice to the page that asked.
 
 `navigation/chrome` tells the host when the page is a drill-in, with a title and the name of the page back leads to. The host then shows a native navigation bar, and its back button sends `navigation/back`. Neither message carries a path. A host that answers `unknown_type` to `navigation/chrome` leaves Studio with its own breadcrumbs.
