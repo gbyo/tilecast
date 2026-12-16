@@ -463,6 +463,36 @@ describe("StudioTopbar", () => {
 });
 
 describe("command search", () => {
+  it("ranks an exact resource name ahead of broad route matches", () => {
+    const results = buildCommandResults(
+      studioRoutes,
+      [],
+      "Lobby",
+      undefined,
+      undefined,
+      i18n.getFixedT("en", "navigation"),
+      [
+        {
+          id: "playlist:lobby",
+          label: "Lobby",
+          description: "Playlists",
+          to: "/playlists/lobby",
+          category: "presentations",
+          Icon: () => null,
+        },
+        {
+          id: "layout:welcome",
+          label: "Lobby welcome",
+          description: "Layouts",
+          to: "/layouts/welcome",
+          category: "presentations",
+          Icon: () => null,
+        },
+      ],
+    );
+    expect(results[0]?.to).toBe("/playlists/lobby");
+  });
+
   it.each(["pair", "pair screen", "pair a screen"])(
     "finds guided Add screen for the old pairing search %s only with access",
     (query) => {

@@ -113,7 +113,7 @@ export function SettingsShell({
         </Sheet>
         <nav
           aria-label={t("shell.sectionsLabel")}
-          className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain max-[850px]:hidden"
+          className="max-h-[calc(var(--studio-content-height,100dvh)-2rem)] overflow-y-auto overscroll-contain max-[850px]:hidden"
         >
           {/* A column on the content surface, not a second chrome panel. */}
           <SettingsSectionsNav

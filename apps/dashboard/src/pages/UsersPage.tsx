@@ -55,6 +55,7 @@ import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -571,142 +572,144 @@ function UserCreateDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto] max-w-2xl overflow-hidden">
+      <DialogContent scrollable className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("users.addForm.title")}</DialogTitle>
           <DialogDescription>
             {t("users.addForm.passwordHint")}
           </DialogDescription>
         </DialogHeader>
-        <form
-          id="users-add-form"
-          className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pr-1"
-          onSubmit={(event) => {
-            event.preventDefault();
-            create.mutate({
-              name: name.trim(),
-              username: username.trim(),
-              password,
-              role,
-            });
-          }}
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="users-add-name">
-                {t("users.addForm.nameLabel")}
-              </FieldLabel>
-              <Input
-                id="users-add-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="users-add-username">
-                {t("users.addForm.usernameLabel")}
-              </FieldLabel>
-              <Input
-                id="users-add-username"
-                value={username}
-                autoCapitalize="none"
-                autoCorrect="off"
-                onChange={(event) => setUsername(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="users-add-password">
-                {t("users.addForm.passwordLabel")}
-              </FieldLabel>
-              <Input
-                id="users-add-password"
-                type="password"
-                value={password}
-                autoComplete="new-password"
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </Field>
-          </div>
-          <AccessSection
-            title={t("users.access.roleTitle")}
-            description={t("users.access.roleDescription")}
+        <DialogBody>
+          <form
+            id="users-add-form"
+            className="grid gap-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              create.mutate({
+                name: name.trim(),
+                username: username.trim(),
+                password,
+                role,
+              });
+            }}
           >
-            <Field>
-              <FieldLabel htmlFor="users-add-role">
-                {t("users.addForm.roleLabel")}
-              </FieldLabel>
-              <RoleSelect
-                id="users-add-role"
-                roles={roles}
-                allowedRoles={allowedRoles}
-                value={role}
-                onChange={setRole}
-              />
-              <FieldDescription>{labels.description(role)}</FieldDescription>
-            </Field>
-          </AccessSection>
-          {usesMedia && role !== "owner" && (
-            <AccessSection
-              title={t("users.access.contentTitle")}
-              description={t("users.access.contentDescription")}
-            >
-              {folders.error || tags.error ? (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {apiErrorMessage(folders.error ?? tags.error)}
-                  </AlertDescription>
-                </Alert>
-              ) : content && folders.data && tags.data ? (
-                <ContentAccessFields
-                  value={content}
-                  onChange={setContent}
-                  folders={folders.data}
-                  tags={tags.data}
-                  idPrefix="users-add-content"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="users-add-name">
+                  {t("users.addForm.nameLabel")}
+                </FieldLabel>
+                <Input
+                  id="users-add-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
                 />
-              ) : (
-                <Spinner aria-label={t("contentAccess.loading")} />
-              )}
-              {restrictedEmpty && (
-                <p className="text-sm text-muted-foreground" role="note">
-                  {t("contentAccess.library.emptyNote")}
-                </p>
-              )}
-            </AccessSection>
-          )}
-          {usesScreens && (
-            <AccessSection
-              title={t("users.access.screensTitle")}
-              description={t("users.access.screensCreateDescription")}
-            >
-              {locations.error || groups.error ? (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {apiErrorMessage(locations.error ?? groups.error)}
-                  </AlertDescription>
-                </Alert>
-              ) : screens && locations.data && groups.data ? (
-                <ScreenAccessFields
-                  value={screens}
-                  onChange={setScreens}
-                  locations={offered.locations}
-                  groups={offered.groups}
-                  allowAll={offered.allowAll}
-                  idPrefix="users-add-screens"
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="users-add-username">
+                  {t("users.addForm.usernameLabel")}
+                </FieldLabel>
+                <Input
+                  id="users-add-username"
+                  value={username}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  onChange={(event) => setUsername(event.target.value)}
                 />
-              ) : (
-                <Spinner aria-label={t("screens:scope.loading")} />
-              )}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="users-add-password">
+                  {t("users.addForm.passwordLabel")}
+                </FieldLabel>
+                <Input
+                  id="users-add-password"
+                  type="password"
+                  value={password}
+                  autoComplete="new-password"
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </Field>
+            </div>
+            <AccessSection
+              title={t("users.access.roleTitle")}
+              description={t("users.access.roleDescription")}
+            >
+              <Field>
+                <FieldLabel htmlFor="users-add-role">
+                  {t("users.addForm.roleLabel")}
+                </FieldLabel>
+                <RoleSelect
+                  id="users-add-role"
+                  roles={roles}
+                  allowedRoles={allowedRoles}
+                  value={role}
+                  onChange={setRole}
+                />
+                <FieldDescription>{labels.description(role)}</FieldDescription>
+              </Field>
             </AccessSection>
-          )}
-          {create.error && (
-            <Alert variant="destructive">
-              <AlertDescription role="alert">
-                {apiErrorMessage(create.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-        </form>
+            {usesMedia && role !== "owner" && (
+              <AccessSection
+                title={t("users.access.contentTitle")}
+                description={t("users.access.contentDescription")}
+              >
+                {folders.error || tags.error ? (
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {apiErrorMessage(folders.error ?? tags.error)}
+                    </AlertDescription>
+                  </Alert>
+                ) : content && folders.data && tags.data ? (
+                  <ContentAccessFields
+                    value={content}
+                    onChange={setContent}
+                    folders={folders.data}
+                    tags={tags.data}
+                    idPrefix="users-add-content"
+                  />
+                ) : (
+                  <Spinner aria-label={t("contentAccess.loading")} />
+                )}
+                {restrictedEmpty && (
+                  <p className="text-sm text-muted-foreground" role="note">
+                    {t("contentAccess.library.emptyNote")}
+                  </p>
+                )}
+              </AccessSection>
+            )}
+            {usesScreens && (
+              <AccessSection
+                title={t("users.access.screensTitle")}
+                description={t("users.access.screensCreateDescription")}
+              >
+                {locations.error || groups.error ? (
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {apiErrorMessage(locations.error ?? groups.error)}
+                    </AlertDescription>
+                  </Alert>
+                ) : screens && locations.data && groups.data ? (
+                  <ScreenAccessFields
+                    value={screens}
+                    onChange={setScreens}
+                    locations={offered.locations}
+                    groups={offered.groups}
+                    allowAll={offered.allowAll}
+                    idPrefix="users-add-screens"
+                  />
+                ) : (
+                  <Spinner aria-label={t("screens:scope.loading")} />
+                )}
+              </AccessSection>
+            )}
+            {create.error && (
+              <Alert variant="destructive">
+                <AlertDescription role="alert">
+                  {apiErrorMessage(create.error)}
+                </AlertDescription>
+              </Alert>
+            )}
+          </form>
+        </DialogBody>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("common:actions.cancel")}
@@ -869,7 +872,7 @@ function UserEditorDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto] max-w-2xl overflow-hidden">
+      <DialogContent scrollable className="max-w-2xl">
         {confirmDialog}
         <DialogHeader>
           <DialogTitle>
@@ -879,7 +882,7 @@ function UserEditorDialog({
             {user.username} · {labels.name(user.role)}
           </DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 overflow-y-auto overscroll-contain pr-1">
+        <DialogBody>
           <Tabs
             value={tab}
             onValueChange={(next) => setTab(next as EditorTab)}
@@ -1092,7 +1095,7 @@ function UserEditorDialog({
               </AlertDescription>
             </Alert>
           )}
-        </div>
+        </DialogBody>
         <DialogFooter className="flex-wrap">
           {profileTab &&
             (user.active ? (

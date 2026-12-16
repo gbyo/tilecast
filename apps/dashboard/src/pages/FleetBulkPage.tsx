@@ -563,7 +563,10 @@ function FleetBulkWorkspace({
         </section>
       </div>
 
-      <div className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-lg">
+      <div
+        data-slot="studio-bottom-actions"
+        className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-lg"
+      >
         <span className="text-sm text-muted-foreground tabular-nums">
           {t("bulk.selectedCount", {
             selected: selected.length,

@@ -1,12 +1,14 @@
 import {
   Bell,
   CircleAlert,
+  ChevronDown,
+  Ellipsis,
   FlaskConical,
   Search,
   TriangleAlert,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import type {
   NotificationFeed,
@@ -44,6 +46,14 @@ import {
 } from "@/components/ui/tooltip";
 import { useEditorHeaderSlots } from "./EditorHeaderSlots";
 import { cn } from "cn";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export type StudioBreadcrumb = { label: string; to: string };
 
@@ -114,6 +124,8 @@ export function SiteHeader({
   navigationTrigger = true,
   nativeHost = false,
   accountMenu,
+  sidebarMode,
+  onSidebarModeChange,
 }: {
   breadcrumbs: StudioBreadcrumb[];
   notifications: NotificationFeed;
@@ -127,9 +139,12 @@ export function SiteHeader({
   nativeHost?: boolean;
   /** The account menu, when the sidebar that normally holds it is absent. */
   accountMenu?: ReactNode;
+  sidebarMode?: "expanded" | "compact" | "hidden";
+  onSidebarModeChange?: (mode: "expanded" | "compact" | "hidden") => void;
 }) {
   const { t } = useTranslation(["navigation", "common"]);
   const slots = useEditorHeaderSlots();
+  const { pathname } = useLocation();
   return (
     <header
       className={cn(
@@ -144,10 +159,51 @@ export function SiteHeader({
       )}
     >
       {navigationTrigger && (
-        <SidebarTrigger
-          className="size-11 lg:size-8"
-          aria-label={t("header.toggleNavigation")}
-        />
+        <div className="flex shrink-0 items-center">
+          <SidebarTrigger
+            className="size-11 lg:size-8"
+            aria-label={t("header.toggleNavigation")}
+          />
+          {sidebarMode && onSidebarModeChange && !editor && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="hidden w-7 xl:inline-flex"
+                  />
+                }
+                aria-label={t("header.sidebarMode")}
+              >
+                <ChevronDown aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuRadioGroup
+                  value={sidebarMode}
+                  onValueChange={(value) => {
+                    if (
+                      value === "expanded" ||
+                      value === "compact" ||
+                      value === "hidden"
+                    )
+                      onSidebarModeChange(value);
+                  }}
+                >
+                  <DropdownMenuRadioItem value="expanded">
+                    {t("header.sidebarExpanded")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="compact">
+                    {t("header.sidebarCompact")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="hidden">
+                    {t("header.sidebarHidden")}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       )}
       {navigationTrigger && editor && (
         <Separator
@@ -158,11 +214,33 @@ export function SiteHeader({
       {breadcrumbs.length > 0 ? (
         <Breadcrumb
           className={cn(
-            "min-w-0",
+            "flex min-w-0 items-center gap-1",
             editor ? "max-sm:flex-1 sm:min-w-24" : "flex-1",
           )}
         >
-          <BreadcrumbList className="flex-nowrap overflow-hidden">
+          {breadcrumbs.length > 1 && (
+            <div className={cn("shrink-0", editor ? "xl:hidden" : "md:hidden")}>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button variant="ghost" size="icon-sm" />}
+                  aria-label={t("common:a11y.more")}
+                >
+                  <Ellipsis aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {breadcrumbs.slice(0, -1).map((item) => (
+                    <DropdownMenuItem
+                      key={item.to}
+                      render={<Link to={item.to} />}
+                    >
+                      {item.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
+          <BreadcrumbList className="min-w-0 flex-nowrap overflow-hidden">
             {breadcrumbs.map((item, index) => (
               <Fragment key={`${item.to}:${item.label}`}>
                 {/* Narrow headers show only the current page; the trail has
@@ -266,7 +344,7 @@ export function SiteHeader({
         )}
       </Button>
 
-      <Popover>
+      <Popover key={pathname}>
         <PopoverTrigger
           render={
             <Button

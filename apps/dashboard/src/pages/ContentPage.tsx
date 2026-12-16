@@ -42,7 +42,7 @@ import {
   type DragEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useConfirm } from "../components/ConfirmDialog";
 import {
   presentationPath,
@@ -296,7 +296,10 @@ export function ContentPage() {
     media.organize || media.tag || media.archive || media.remove;
   const csrf = auth.status?.csrfToken ?? "";
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const routeSearch = searchParams.get("search") ?? "";
+  const [search, setSearch] = useState(routeSearch);
+  useEffect(() => setSearch(routeSearch), [routeSearch]);
   const [contentFilter, setContentFilter] = useState("media");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("updated");
