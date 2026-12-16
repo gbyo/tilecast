@@ -131,7 +131,7 @@ func TestOperationsGroupProjectionAndCommands(t *testing.T) {
 		if revokedPreview["captureReason"] != "no_active_credential" {
 			t.Fatalf("revoked preview = %v", revokedPreview)
 		}
-		if fleet := h.do(http.MethodGet, "/api/v1/operations/fleet", nil, withBearer(bearer)).data(); fleet["studioPath"] != "/screens" {
+		if fleet := h.do(http.MethodGet, "/api/v1/operations/fleet", nil, withBearer(bearer)).data(); fleet["studioPath"] != "/screens" || fleet["updatesStudioPath"] != "/settings/system/updates" {
 			t.Fatalf("fleet studioPath = %v", fleet["studioPath"])
 		}
 
@@ -193,6 +193,9 @@ func TestOperationsGroupRespectsScope(t *testing.T) {
 		}
 		session := withCookie(&http.Cookie{Name: "tilecast_session", Value: login.Session.Token})
 
+		if fleet := h.do(http.MethodGet, "/api/v1/operations/fleet", nil, session).data(); fleet["updatesStudioPath"] != nil {
+			t.Fatalf("an Editor cannot open the updates page: %v", fleet["updatesStudioPath"])
+		}
 		detail := h.do(http.MethodGet, "/api/v1/operations/groups/"+visible.String(), nil, session)
 		if detail.status != http.StatusOK {
 			t.Fatalf("visible group: %d %v", detail.status, detail.body)
