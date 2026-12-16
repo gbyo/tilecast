@@ -19,10 +19,14 @@ export function SettingsActionBar({
   onReload?: () => void;
 }) {
   const { t } = useTranslation(["settings", "common"]);
-  if (!dirty && !success && !error) return null;
+  // Keep the scrollport marker mounted even when clean, so editing a setting
+  // never changes which element owns scrolling.
+  if (!dirty && !success && !error)
+    return <div data-slot="settings-save-bar" hidden />;
   return (
     <div
-      className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 mt-4 flex min-h-[66px] w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-lg"
+      data-slot="settings-save-bar"
+      className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 mt-4 flex min-h-[66px] w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-border bg-card px-4 py-3 shadow-lg"
       aria-live="polite"
     >
       <div className="grid min-w-0 flex-1 gap-1 wrap-anywhere">
@@ -42,7 +46,7 @@ export function SettingsActionBar({
           <strong className="text-sm text-destructive">{error}</strong>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2 max-sm:basis-full">
         {error && onReload && (
           <Button type="button" variant="ghost" onClick={onReload}>
             {t("actionBar.reload")}

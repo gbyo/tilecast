@@ -465,6 +465,33 @@ test("author a typed Data Source and retrieve its saved rows", async ({
   );
 });
 
+for (const viewport of [
+  { width: 1100, height: 650 },
+  { width: 390, height: 700 },
+]) {
+  test(`settings save bar floats without scrolling at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/settings/player/power");
+    const activeHours = page.getByRole("switch", {
+      name: "Active hours",
+      exact: true,
+    });
+    await activeHours.scrollIntoViewIfNeeded();
+    const save = page.getByRole("button", { name: "Save changes", exact: true });
+    await expect(save).toHaveCount(0);
+    const initialScroll = await page.evaluate(() => window.scrollY);
+    await activeHours.click();
+    await expect(save).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
+    await page.evaluate(() => window.scrollBy(0, 180));
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(save).toHaveCount(0);
+  });
+}
+
 test("save organization settings and restore them with demo-reset", async ({
   page,
 }) => {
