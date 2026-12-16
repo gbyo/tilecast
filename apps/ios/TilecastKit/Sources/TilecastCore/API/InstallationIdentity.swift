@@ -78,6 +78,7 @@ public struct InstallationIdentityClient: InstallationIdentityFetching {
         configuration.timeoutIntervalForResource = 15
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
         configuration.urlCache = nil
         configuration.waitsForConnectivity = false
         return URLSession(configuration: configuration)
@@ -90,7 +91,19 @@ public struct InstallationIdentityClient: InstallationIdentityFetching {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            let (bytes, result) = try await session.bytes(for: request, delegate: RefusingRedirects())
+            response = result
+            var body = Data()
+            for try await byte in bytes {
+                guard body.count < InstallationIdentity.maximumDocumentBytes else {
+                    bytes.task.cancel()
+                    throw InstallationIdentityError.notTilecast
+                }
+                body.append(byte)
+            }
+            data = body
+        } catch let error as InstallationIdentityError {
+            throw error
         } catch {
             throw Self.classify(error)
         }

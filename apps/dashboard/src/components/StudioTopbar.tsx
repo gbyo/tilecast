@@ -394,9 +394,11 @@ export function buildCommandResults(
               fuzzyScore(normalizedQuery, result.label) * 2,
               fuzzyScore(
                 normalizedQuery,
-                [result.label, result.description, ...(result.keywords ?? [])].join(
-                  " ",
-                ),
+                [
+                  result.label,
+                  result.description,
+                  ...(result.keywords ?? []),
+                ].join(" "),
               ),
             ),
     }))
@@ -559,7 +561,10 @@ function CommandPalette({
         ),
   );
   if (query.trim())
-    groups.sort((left, right) => right.results[0].score - left.results[0].score);
+    groups.sort(
+      (left, right) =>
+        (right.results[0]?.score ?? 0) - (left.results[0]?.score ?? 0),
+    );
 
   // Record committed visits, not attempted navigation that a dirty editor
   // may block. Keep the list in memory and recheck route access on display.
@@ -746,9 +751,7 @@ export function StudioTopbar({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        shouldHandleStudioShortcut(event, "k")
-      ) {
+      if (shouldHandleStudioShortcut(event, "k")) {
         event.preventDefault();
         setPaletteOpen(true);
       }
@@ -775,7 +778,9 @@ export function StudioTopbar({
         sidebarMode={sidebarMode}
         onSidebarModeChange={onSidebarModeChange}
         accountMenu={
-          (nativeNavigation || sidebarMode === "hidden") && user && onSignOut ? (
+          (nativeNavigation || sidebarMode === "hidden") &&
+          user &&
+          onSignOut ? (
             <TopbarUserMenu
               user={user}
               onSignOut={onSignOut}

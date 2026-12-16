@@ -1,7 +1,9 @@
 export const FAVICON_LIGHT = new URL("../icons/favicon.png", import.meta.url)
   .href;
-export const FAVICON_DARK = new URL("../icons/favicon-dark.png", import.meta.url)
-  .href;
+export const FAVICON_DARK = new URL(
+  "../icons/favicon-dark.png",
+  import.meta.url,
+).href;
 
 /**
  * Shows the favicon variant for the browser's own light or dark interface.

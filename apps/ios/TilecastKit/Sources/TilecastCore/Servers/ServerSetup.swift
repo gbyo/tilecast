@@ -17,9 +17,19 @@ public final class ServerSetup {
         case address(ServerAddressError)
         case identity(InstallationIdentityError, ServerAddress)
         case alreadyAdded(ServerProfile)
+        case identityMismatch
+        case invalidCode
     }
 
-    public var addressText = ""
+    public var addressText = "" {
+        didSet {
+            if oldValue != addressText {
+                expectedID = nil
+                problem = nil
+            }
+        }
+    }
+    private var expectedID: UUID?
     public var displayName = ""
     public private(set) var step: Step = .enterAddress
     public private(set) var problem: Problem?
@@ -36,6 +46,24 @@ public final class ServerSetup {
 
     public var canCheck: Bool {
         step == .enterAddress && !addressText.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    public func check(_ address: ServerAddress, installationID: UUID) async {
+        guard step == .enterAddress else { return }
+        addressText = address.description
+        expectedID = installationID
+        await check()
+    }
+
+    public func checkCode(_ payload: String) async {
+        guard step == .enterAddress else { return }
+        guard let address = ServerAddressPolicy.explicitOrigin(payload) else {
+            problem = .invalidCode
+            return
+        }
+        addressText = address.description
+        expectedID = nil
+        await check()
     }
 
     public func check() async {
@@ -55,6 +83,11 @@ public final class ServerSetup {
         do {
             let identity = try await identityClient.identity(at: address)
             guard current == attempt else { return }
+            if let expectedID, identity.installationID != expectedID {
+                problem = .identityMismatch
+                step = .enterAddress
+                return
+            }
             if let existing = directory.servers.first(where: { $0.installationID == identity.installationID }) {
                 problem = .alreadyAdded(existing)
                 step = .enterAddress

@@ -28,6 +28,7 @@ final class NativeNavigationUITests: XCTestCase {
         addServer.tap()
         let address = app.textFields["addServer.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
         address.typeText("\(server.address)\n")
         let add = app.buttons["addServer.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))

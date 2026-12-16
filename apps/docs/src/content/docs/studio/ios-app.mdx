@@ -14,11 +14,16 @@ Connect to your Tilecast Server to use Studio on your iPhone or iPad. The app us
 <Steps>
 
 1. Open the app and tap **Add Server**.
-2. Enter the address you use for Studio in a browser, such as `signage.example.org`. An address without `http://` or `https://` uses HTTPS.
-3. Sign in. The app opens your server's own sign-in page, so your password, passkey, and authenticator codes work as they do in a browser.
-4. Approve **Tilecast for iOS** when your server asks.
+2. Choose how to find your server.
+   - Tap **Find Nearby Servers**, allow Local Network access, and select your server’s address.
+   - In Studio on another device, open **Settings → System → Network → Add to Tilecast**. Tap **Scan QR Code** in the app. The code contains the Studio address only.
+   - Enter the address you use for Studio in a browser, such as `signage.example.org`, and tap **Continue**. A bare hostname uses HTTPS.
+3. Check the organization and address. Tap **Add** only if you recognize both.
+4. Sign in and approve **Tilecast for iOS** when your server asks.
 
 </Steps>
+
+If no server appears, check that [LAN discovery](../../administration/networking/#lan-discovery) is enabled or use the QR code or manual entry. A display pairing code won’t work here. You still need Local Network access to connect to a local server.
 
 You can add several Tilecast installations and switch between them. On iPhone, server controls are under **More**. On iPad, they're at the top of the sidebar.
 

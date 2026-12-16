@@ -21,6 +21,7 @@ import {
   TabsTrigger,
 } from "../../components/ui/tabs";
 import { ConfigurationList } from "./ConfigurationList";
+import { AddToTilecast } from "./AddToTilecast";
 import { CopyBlock, NetworkWizard } from "./network/NetworkWizard";
 import { PendingChange } from "./network/PendingChange";
 import { CloudflareStatus } from "./network/CloudflareStatus";
@@ -68,6 +69,7 @@ function ContainerNetwork() {
       <SystemSection
         title={t("network.addressTitle")}
         description={t("network.addressHint")}
+        action={<AddToTilecast address={publicUrl} />}
       >
         {!publicUrl ? (
           configuration.isPending ? (
@@ -312,6 +314,9 @@ function ManagedNetwork() {
         }
       >
         {view ? <Overview view={view} /> : <FactListSkeleton rows={5} />}
+        {view && !busy && !editing && (
+          <AddToTilecast address={view.studioOrigin} />
+        )}
       </SystemSection>
       {view && editing && !busy ? (
         <NetworkWizard

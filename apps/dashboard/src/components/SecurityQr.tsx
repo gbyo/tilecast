@@ -4,11 +4,17 @@ import { useTranslation } from "react-i18next";
 import "./SecurityQr.css";
 
 /**
- * Renders an authenticator provisioning URI. Enrollment never depends on the
- * image: the typed key shown beside it is the same secret, so a rendering
- * failure says so rather than leaving a placeholder that never resolves.
+ * Render locally so the URI never goes to a QR service.
  */
-export function SecurityQr({ uri }: { uri: string }) {
+export function SecurityQr({
+  uri,
+  alt,
+  failure,
+}: {
+  uri: string;
+  alt?: string;
+  failure?: string;
+}) {
   const { t } = useTranslation("account");
   const [dataUrl, setDataUrl] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -30,13 +36,15 @@ export function SecurityQr({ uri }: { uri: string }) {
     };
   }, [uri]);
   if (failed)
-    return <p className="security-status">{t("security.qr.failed")}</p>;
+    return (
+      <p className="security-status">{failure ?? t("security.qr.failed")}</p>
+    );
   if (!dataUrl) return <div className="security-qr security-qr--pending" />;
   return (
     <img
       className="security-qr"
       src={dataUrl}
-      alt={t("security.qr.alt")}
+      alt={alt ?? t("security.qr.alt")}
       width={220}
       height={220}
     />
