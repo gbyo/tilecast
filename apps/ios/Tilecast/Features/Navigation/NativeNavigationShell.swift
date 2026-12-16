@@ -13,18 +13,32 @@ struct NativeNavigationShell: View {
     /// The operational reads of this connection. The shell is rebuilt for
     /// each page, so the store never outlives its installation or sign-in.
     @State private var store: OperationsStore?
+    @State private var paths: [String: [NativeRoute]] = [:]
 
     var body: some View {
-        NativeTabNavigation(page: page, actions: actions, store: store)
+        NativeTabNavigation(page: page, actions: actions, store: store, paths: $paths)
             .onAppear {
                 if store == nil { store = OperationsStore(host: host) }
             }
             .onChange(of: page.signInRequired) { _, required in
-                if required { store?.purge() }
+                if required {
+                    store?.purge()
+                    paths.removeAll()
+                }
             }
             .onChange(of: page.bridge.navigation.serverNavigation == nil) { _, withdrawn in
                 // Sign-out, a lost credential, or a changed installation.
-                if withdrawn { store?.purge() }
+                if withdrawn {
+                    store?.purge()
+                    paths.removeAll()
+                }
+            }
+            .onChange(of: page.bridge.navigation.nativeDestinationIDs) { old, new in
+                let removed = old.subtracting(new)
+                if !removed.isEmpty {
+                    store?.purge()
+                    for id in removed { paths.removeValue(forKey: id) }
+                }
             }
     }
 }
@@ -42,6 +56,7 @@ struct NativeTabNavigation: View {
     let page: StudioPage
     let actions: ServerActions
     let store: OperationsStore?
+    @Binding var paths: [String: [NativeRoute]]
     @Environment(StudioHost.self) private var host
     @Environment(StudioSlot.self) private var slot
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -89,7 +104,7 @@ struct NativeTabNavigation: View {
                     // The More list, a secondary native destination, and Studio
                     // take turns in one compact tab.
                     if let id = navigation.nativeSelection, !isPrimary(id), let store {
-                        NativeDestinationRoot(destinationID: id, page: page, store: store) {
+                        NativeDestinationRoot(destinationID: id, page: page, store: store, path: pathBinding(for: id)) {
                             navigation.deselectNative()
                         }
                     } else if navigation.compactFrontendTab == .more {
@@ -106,6 +121,13 @@ struct NativeTabNavigation: View {
                     Label("More", image: AppIcon.more)
                 }
             } else {
+                if navigation.adaptiveFrontendTab == .more || navigation.adaptiveSelectedTab == .more {
+                    Tab(value: NavigationTab.more) {
+                        studio(in: .more, adaptive: true)
+                    } label: {
+                        Label("More", image: AppIcon.more)
+                    }
+                }
                 // sidebarOnly keeps secondary destinations out of the compact
                 // top tab bar while making them first-class selections in the
                 // adaptable sidebar. The groups and labels come entirely from
@@ -178,12 +200,16 @@ struct NativeTabNavigation: View {
         navigation.primaryDestinations.contains { $0.id == id }
     }
 
+    private func pathBinding(for id: String) -> Binding<[NativeRoute]> {
+        Binding(get: { paths[id] ?? [] }, set: { paths[id] = $0 })
+    }
+
     /// A tab's content: the native view of a destination the app shows
     /// natively, else Studio.
     @ViewBuilder
     private func destinationContent(_ id: String, adaptive: Bool) -> some View {
         if navigation.isNative(id), let store {
-            NativeDestinationRoot(destinationID: id, page: page, store: store)
+            NativeDestinationRoot(destinationID: id, page: page, store: store, path: pathBinding(for: id))
         } else {
             studio(in: .destination(id), adaptive: adaptive)
         }

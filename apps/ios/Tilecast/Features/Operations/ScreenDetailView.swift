@@ -13,12 +13,14 @@ struct ScreenDetailView: View {
     @Environment(StudioHost.self) private var host
     @Environment(ScreenPreviewRoute.self) private var previews
     @State private var detail: ScreenDetail?
+    @State private var loadGeneration = 0
     @State private var error: OperationsError?
     @State private var runner = ActionRunner<ScreenDetail>()
 
     var body: some View {
         List {
             if let detail {
+                if let error { OperationsErrorBanner(error: error) { await load() } }
                 sections(detail)
             } else if let error {
                 ContentUnavailableView {
@@ -255,14 +257,22 @@ struct ScreenDetailView: View {
     // MARK: Loading
 
     private func load() async {
+        loadGeneration += 1
+        let attempt = loadGeneration
         guard let service = await store.service() else {
+            guard attempt == loadGeneration, !Task.isCancelled else { return }
+            detail = nil
             error = .unauthenticated
             return
         }
         do {
-            detail = try await service.screen(id: screenID)
+            let value = try await service.screen(id: screenID)
+            guard attempt == loadGeneration, !Task.isCancelled else { return }
+            detail = value
             error = nil
         } catch {
+            guard attempt == loadGeneration, !Task.isCancelled else { return }
+            if error == .unauthenticated || error == .forbidden || error == .notFound { detail = nil }
             self.error = error
         }
     }

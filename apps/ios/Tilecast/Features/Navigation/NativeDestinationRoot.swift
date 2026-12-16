@@ -9,10 +9,9 @@ struct NativeDestinationRoot: View {
     let destinationID: String
     let page: StudioPage
     let store: OperationsStore
+    @Binding var path: [NativeRoute]
     /// Returns to the compact More list, for a destination shown inside it.
     var leave: (() -> Void)?
-
-    @State private var path: [NativeRoute] = []
 
     private var navigation: NativeNavigationModel { page.bridge.navigation }
 
@@ -81,7 +80,7 @@ struct NativeDestinationRoot: View {
             // native root shows; give the read a moment before giving up.
             Task {
                 try? await Task.sleep(for: .seconds(2))
-                if navigation.nativeHandoff == handoff {
+                if navigation.nativeHandoff == handoff, navigation.isNative(destinationID) {
                     if let studioPath = handoff.path, studioPath != navigation.path(for: destinationID) {
                         path = [.studio(path: studioPath, title: "")]
                     }
