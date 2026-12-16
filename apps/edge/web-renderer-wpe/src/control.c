@@ -25,6 +25,22 @@ destroy_all_surfaces (TcWeb *web)
   g_hash_table_remove_all (web->surfaces);
 }
 
+/* Deferred events belong to one surface lifetime, not to a reusable id. */
+static void
+discard_surface_events (TcWeb *web, const char *surface_id)
+{
+  g_autofree char *prefix = g_strdup_printf ("%s/", surface_id);
+  GHashTableIter iter;
+  gpointer key;
+  g_hash_table_iter_init (&iter, web->deferred_events);
+  while (g_hash_table_iter_next (&iter, &key, NULL)) {
+    if (g_str_has_prefix (key, prefix))
+      g_hash_table_iter_remove (&iter);
+  }
+  if (g_hash_table_size (web->deferred_events) == 0)
+    g_clear_handle_id (&web->deferred_source, g_source_remove);
+}
+
 static void
 disconnect (TcWeb *web, const char *reason)
 {
@@ -194,8 +210,11 @@ dispatch (TcWeb *web, JsonObject *object)
     surface = g_hash_table_lookup (web->surfaces, request.surface_id);
     /* A request for a surface this connection does not own is ignored: the
      * renderer may destroy a surface the helper already failed. */
-    if (surface == NULL)
+    if (surface == NULL) {
+      if (request.type == TC_RW_REQ_DESTROY)
+        discard_surface_events (web, request.surface_id);
       return TRUE;
+    }
   }
   switch (request.type) {
   case TC_RW_REQ_HELLO: {
@@ -245,6 +264,7 @@ dispatch (TcWeb *web, JsonObject *object)
     return TRUE;
   case TC_RW_REQ_DESTROY:
     g_hash_table_remove (web->surfaces, request.surface_id);
+    discard_surface_events (web, request.surface_id);
     return TRUE;
   case TC_RW_REQ_CLEAR_DATA: {
     if (web->clears_in_flight >= TC_RW_MAX_IN_FLIGHT)

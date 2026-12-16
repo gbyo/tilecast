@@ -109,6 +109,7 @@ struct _TcFrames {
   guint64 sent;
   gboolean failed;
   TcFramesFirstFrame first_frame;
+  TcFramesFailure failure;
   gpointer user_data;
 };
 
@@ -668,8 +669,17 @@ export_and_send (TcFrames *frames, WPEBuffer *buffer)
                                                 : NULL;
   if (out != NULL)
     send (frames, out);
-  else if (!WPE_IS_BUFFER_DMA_BUF (buffer) && !WPE_IS_BUFFER_SHM (buffer))
-    frames->failed = TRUE;
+  else {
+    if (!WPE_IS_BUFFER_DMA_BUF (buffer) && !WPE_IS_BUFFER_SHM (buffer))
+      frames->failed = TRUE;
+    if (frames->failed) {
+      g_clear_handle_id (&frames->pending_source, g_source_remove);
+      g_clear_object (&frames->pending);
+      g_clear_handle_id (&frames->idle_source, g_source_remove);
+      if (frames->failure != NULL)
+        frames->failure (frames->user_data);
+    }
+  }
 }
 
 static gboolean
@@ -687,6 +697,8 @@ on_pending_due (gpointer data)
 void
 tc_frames_push (TcFrames *frames, WPEBuffer *buffer)
 {
+  if (frames->failed)
+    return;
   gint64 now = g_get_monotonic_time ();
   frames->last_frame_us = now;
   if (WPE_IS_BUFFER_SHM (buffer) || frames->software) {
@@ -725,13 +737,14 @@ on_idle_check (gpointer data)
 
 TcFrames *
 tc_frames_new (const char *socket_path, gpointer egl_display, gboolean software, TcFramesFirstFrame first_frame,
-               gpointer user_data, GError **error)
+               TcFramesFailure failure, gpointer user_data, GError **error)
 {
   TcFrames *frames = g_new0 (TcFrames, 1);
   frames->socket_path = g_strdup (socket_path);
   frames->egl_display = egl_display;
   frames->software = software;
   frames->first_frame = first_frame;
+  frames->failure = failure;
   frames->user_data = user_data;
   frames->shm = gst_shm_allocator_get ();
   frames->dmabuf = gst_dmabuf_allocator_new ();

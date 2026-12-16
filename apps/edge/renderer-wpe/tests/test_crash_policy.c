@@ -54,6 +54,16 @@ test_frame_fallback (void)
   TcCrashPolicy spaced = { 0 };
   for (guint i = 0; i < 5; i++)
     g_assert_false (tc_crash_policy_note (&spaced, S (100 + 61 * i), TRUE).frame_fallback);
+  /* Non-GPU crashes do not bridge the qualifying GPU termination window. */
+  TcCrashPolicy interleaved = { 0 };
+  g_assert_false (tc_crash_policy_note (&interleaved, S (10), TRUE).frame_fallback);
+  g_assert_false (tc_crash_policy_note (&interleaved, S (50), FALSE).frame_fallback);
+  g_assert_false (tc_crash_policy_note (&interleaved, S (90), TRUE).frame_fallback);
+  g_assert_true (tc_crash_policy_note (&interleaved, S (149), TRUE).frame_fallback);
+  TcCrashPolicy boundary = { 0 };
+  g_assert_false (tc_crash_policy_note (&boundary, S (10), TRUE).frame_fallback);
+  g_assert_false (tc_crash_policy_note (&boundary, S (40), FALSE).frame_fallback);
+  g_assert_false (tc_crash_policy_note (&boundary, S (70), TRUE).frame_fallback);
   /* Crashes without remote web never ask for the fallback. */
   TcCrashPolicy runtime_only = { 0 };
   for (guint i = 0; i < 10; i++)

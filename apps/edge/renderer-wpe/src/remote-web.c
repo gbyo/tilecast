@@ -21,6 +21,7 @@ typedef struct {
   guint timeout;
   gboolean awaiting_helper; /* create sent, created/rejected not received */
   gboolean timed_out;       /* the runtime was told "unavailable" first */
+  gboolean stream_ready;    /* the helper exported at least one frame */
 } Surface;
 
 typedef struct {
@@ -301,9 +302,12 @@ handle_message (TcHost *host, JsonObject *object)
     /* Events for a surface the runtime already destroyed, or for an earlier
      * surface with the same id, are dropped (rw-replies.h). */
     Surface *surface = g_hash_table_lookup (host->rw_surfaces, message.surface_id);
-    if (tc_rw_event_for_surface (host->rw_stale, message.surface_id, surface_state (surface)))
+    if (tc_rw_event_for_surface (host->rw_stale, message.surface_id, surface_state (surface))) {
+      if (message.event == TC_RW_EVENT_STREAM_READY)
+        surface->stream_ready = TRUE;
       deliver_event (host, message.surface_id, tc_rw_event_kind_name (message.event),
                      message.code[0] != '\0' ? message.code : NULL);
+    }
     return;
   }
   case TC_RW_MSG_CLEARED: {
@@ -538,7 +542,7 @@ tc_remote_web_gpu_frames_live (TcHost *host)
   g_hash_table_iter_init (&iter, host->rw_surfaces);
   while (g_hash_table_iter_next (&iter, NULL, &value)) {
     Surface *surface = value;
-    if (!surface->awaiting_helper && !surface->timed_out)
+    if (!surface->awaiting_helper && !surface->timed_out && surface->stream_ready)
       return TRUE;
   }
   return FALSE;

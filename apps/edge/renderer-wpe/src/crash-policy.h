@@ -34,7 +34,8 @@
 typedef struct {
   gint64 last_us;          /* monotonic time of the last termination, 0 = none */
   guint consecutive;       /* terminations with less than TC_CRASH_STABLE_US between them */
-  guint gpu_frame_crashes; /* of those, the ones while GPU-frame surfaces were live */
+  gint64 last_gpu_us;      /* monotonic time of the last qualifying GPU termination */
+  guint gpu_frame_crashes; /* qualifying GPU terminations less than TC_CRASH_STABLE_US apart */
 } TcCrashPolicy;
 
 typedef struct {

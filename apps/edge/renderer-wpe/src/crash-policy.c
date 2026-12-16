@@ -7,14 +7,16 @@ TcCrashDecision
 tc_crash_policy_note (TcCrashPolicy *policy, gint64 now_us, gboolean gpu_frame_surfaces)
 {
   TcCrashDecision decision = { 0, FALSE };
-  if (policy->last_us == 0 || now_us - policy->last_us >= TC_CRASH_STABLE_US) {
+  if (policy->last_us == 0 || now_us - policy->last_us >= TC_CRASH_STABLE_US)
     policy->consecutive = 0;
-    policy->gpu_frame_crashes = 0;
-  }
   policy->last_us = now_us;
   policy->consecutive++;
-  if (gpu_frame_surfaces)
+  if (gpu_frame_surfaces) {
+    if (policy->gpu_frame_crashes == 0 || now_us - policy->last_gpu_us >= TC_CRASH_STABLE_US)
+      policy->gpu_frame_crashes = 0;
+    policy->last_gpu_us = now_us;
     policy->gpu_frame_crashes++;
+  }
   if (policy->consecutive > 1) {
     guint exponent = MIN (policy->consecutive - 2, 15u);
     guint64 delay = (guint64) 1000u << exponent;

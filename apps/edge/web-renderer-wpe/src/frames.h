@@ -25,12 +25,13 @@ G_BEGIN_DECLS
 typedef struct _TcFrames TcFrames;
 
 typedef void (*TcFramesFirstFrame) (gpointer user_data);
+typedef void (*TcFramesFailure) (gpointer user_data);
 
 /* Creates the unixfdsink pipeline listening on `socket_path` (mode 0660).
  * `egl_display` may be NULL; DMA-BUF frames then fail the stream. With
  * `software`, DMA-BUF frames are read back into shared memory. */
 TcFrames *tc_frames_new (const char *socket_path, gpointer egl_display, gboolean software,
-                         TcFramesFirstFrame first_frame, gpointer user_data, GError **error);
+                         TcFramesFirstFrame first_frame, TcFramesFailure failure, gpointer user_data, GError **error);
 void tc_frames_push (TcFrames *frames, WPEBuffer *buffer);
 /* TRUE when the last frame failed to export (the surface then fails). */
 gboolean tc_frames_failed (TcFrames *frames);

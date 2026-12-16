@@ -446,6 +446,7 @@ on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReaso
                (int) reason, host->crash_policy.consecutive, decision.delay_ms);
   /* The dead process's last buffer is not what the display will show. */
   tc_preview_clear_presented_buffer (host);
+  tc_view_reset_wayland_output (host);
   tc_remote_web_reset (host);
   /* Nothing is delivered to the dead document from here on. */
   host->runtime_ready = FALSE;

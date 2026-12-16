@@ -133,6 +133,7 @@ impl RendererCoordinator {
         self.current = Some((reference, metadata));
         self.tracker.activate(reference);
         self.health.clear();
+        self.last_content_ms = None;
         self.supervisor.reset_clock(now.unix_millis());
         Ok(reference)
     }
@@ -143,6 +144,7 @@ impl RendererCoordinator {
         self.unready_since_ms = Some(now.unix_millis());
         self.tracker.connected(connection);
         self.health.clear();
+        self.last_content_ms = None;
         self.supervisor.reset_clock(now.unix_millis());
     }
 
@@ -158,6 +160,7 @@ impl RendererCoordinator {
         self.tracker.disconnected(connection);
         if self.connection == Some(connection) {
             self.health.clear();
+            self.last_content_ms = None;
             self.connection = None;
             self.connected = None;
             self.unready_since_ms = None;
@@ -200,6 +203,7 @@ impl RendererCoordinator {
         self.current = None;
         self.tracker.clear();
         self.health.clear();
+        self.last_content_ms = None;
     }
 
     pub fn accepted(&mut self, connection: uuid::Uuid, reference: RendererActivationRef) {
@@ -1052,6 +1056,29 @@ mod tests {
         rig.report(ProgressEvidence::WebsiteLoaded, None, stalled_at + 5 * SEC);
         assert!(rig.core.playback_health(now(stalled_at + 5 * SEC)).is_healthy());
         assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::Recovered);
+    }
+
+    #[test]
+    fn recovery_evidence_does_not_survive_playback_scope_changes() {
+        for reset in 0..4 {
+            let mut rig = Rig::new(Expectation::Website);
+            rig.report(ProgressEvidence::ItemStarted, None, SEC);
+            let stalled_at = 2 * MIN;
+            rig.report(ProgressEvidence::WebsiteLoaded, None, stalled_at + SEC);
+            assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::Recovered);
+            // A stale disconnect must not invalidate the live connection.
+            rig.core.disconnected(uuid::Uuid::from_u128(99));
+            assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::Recovered);
+            match reset {
+                0 => rig.core.connected(rig.connection, now(stalled_at + 2 * SEC)),
+                1 => rig.core.disconnected(rig.connection),
+                2 => {
+                    activation(&mut rig.core, stalled_at + 2 * SEC);
+                }
+                _ => rig.core.clear(),
+            }
+            assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::EvidenceReset);
+        }
     }
 
     #[test]
