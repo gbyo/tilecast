@@ -280,7 +280,8 @@ struct UnreachableChannel: RelayChannel {
 
 
 @Test func largeWatchReplyChunksStayWithinImmediateMessageLimit() throws {
-    let original = Data(repeating: 0xAB, count: 500 * 1024)
+    let image = PreviewImage(data: Data(repeating: 0xFF, count: 500 * 1024), contentType: "image/jpeg", capturedAt: nil)
+    let original = try OperationsCoding.encoder().encode(RelayResponse.previewImage(image))
     let reply = try WatchMessage.relayResponse(original).encoded()
     #expect(reply.count > 65_536)
     let id = UUID()
@@ -298,5 +299,10 @@ struct UnreachableChannel: RelayChannel {
         received.append(decoded.bytes)
     }
     #expect(received == original)
+    guard case .previewImage(let decodedImage) = try OperationsCoding.decoder().decode(RelayResponse.self, from: received) else {
+        Issue.record("Expected a preview image")
+        return
+    }
+    #expect(decodedImage.data == image.data)
     #expect(WatchReplyChunk(id: id, data: Data(repeating: 0, count: WatchReplyChunk.maximumBytes + 1), offset: 0) == nil)
 }
