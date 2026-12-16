@@ -749,18 +749,52 @@ A presentation page cannot start intake. The app ignores the request from a page
 
 The generated client refuses enum values that the contract does not list. A newer server that adds an asset status could break `getAsset` in an installed app. The app treats an unreadable status as "uploaded", and the upload never fails because of it.
 
-#### Temporary files
+#### Staged files
 
-`MediaStaging` keeps every copy below one directory in the app's temporary space. Each intake has a subdirectory. Names are generated: a picked file name is display text and upload metadata, and it never becomes a path. The app removes path components, control characters, and characters past 255 from a name.
+`MediaStaging` keeps every copy below one directory, `TilecastMediaIntake` in Application Support, so iOS does not purge a file that an interrupted upload still needs. The directory is excluded from backups. Its files use `completeUntilFirstUserAuthentication` protection: an upload that continues in the background can read them while the device is locked, and nothing can before the first unlock after a restart. Each intake has a subdirectory. Names are generated: a picked file name is display text and upload metadata, and it never becomes a path. The app removes path components, control characters, and characters past 255 from a name.
 
-- A copy is removed as soon as its upload ends, whichever way it ends.
-- The intake directory is removed after success, after the person cancels, after a definitive failure, when the app switches servers, when the person signs out, and when the person removes the server.
-- `sweepStaging()` at launch removes anything that an ended app left behind.
+- Every chosen file is copied before the first upload starts, so a provider's file is read while it is still available, and an interrupted upload can resume from the copies.
+- A copy is removed as soon as its upload ends, unless iOS interrupted it.
+- The intake directory is removed after success, after the person cancels or discards, after a definitive failure, when the person signs out, and when the person removes the server. A server switch removes an active intake, and keeps one that iOS already interrupted.
+- At launch, the sweep keeps only interrupted intakes that can still resume (see below) and removes everything else, including the temporary directory earlier versions used.
 - Media contents are not stored in app preferences, in the Keychain, in state restoration, or on the bridge.
+
+#### Continuing in the background
+
+When the person starts an upload, or resumes one, the app submits a `BGContinuedProcessingTaskRequest` (`<bundle id>.media-upload.<uuid>`, permitted in `Info.plist` as `<bundle id>.media-upload.*`) with the `.fail` strategy. iOS then lets the upload keep running for a while after the person leaves the app, and shows its progress in the system UI. The app reports bytes as the server holds them and "n of m uploaded" as each file settles, because iOS ends a task that looks stalled. If iOS declines the request, the upload runs only while the app is open, and the sheet says so.
+
+The task runs in the app's own process, with the app's one `NativeAuthSession`. Refresh token rotation stays single-flight in that actor, so no second process can present the same refresh token.
+
+When iOS ends the time, or the person stops the task from the system UI, the upload stops without cancelling the server's upload session, and each unfinished file shows **Paused**. The sheet then offers **Resume** and **Discard**. Studio receives the result it was waiting for (`cancelled`, or `partial` when some files arrived) and stays usable.
+
+#### Checkpoints and resuming
+
+Each intake directory has a `checkpoint.json`, written atomically and with the same protection as the files, after every step that matters: when files are staged, when the server opens a session, when every byte is sent, and when a file ends. It records the owner (server, verified installation, and account partition), Studio's request ID and folder, and for each file its display name, generated file name, size, MIME type, upload session ID, state, and asset ID. It holds no credential, no token, no path outside the intake directory, and no file contents.
+
+**Resume** uploads each paused file from where the server says it stopped:
+
+1. `HEAD` on the recorded session. `finalized` means the server already made the asset, so the file counts as uploaded and `completeUpload` is not called again. This prevents a duplicate asset when the app was ended after completing but before recording it.
+2. An open session continues with `PATCH` from the server's `Upload-Offset`.
+3. A session the server expired, cancelled, failed, or no longer has (`404`), or one with a different length, is cancelled and the file starts again in a new session.
+
+Only the coordinator runs uploads, one intake at a time, so two runs never send or complete the same session.
+
+After the app was ended, the next connection to the same server offers the interrupted intake in the same sheet. It is offered only to the same owner: the same server, the same verified installation, and the same account partition, which a sign-out clears and each sign-in makes anew. An intake from another account on that server is removed. Interrupted intakes expire after 24 hours, the server expires idle sessions on its own schedule, and a removed server takes its intakes with it. **Discard** cancels the recorded sessions on the server (best effort) and removes the files. When resumed files finish, the app sends `system/media-intake-completed` again for the original request ID, so Studio refreshes its media.
+
+#### Background `URLSession`, evaluated
+
+A background `URLSession` lets `nsurlsessiond` transfer files while the app is suspended or ended. The app does not use one for media uploads:
+
+- Each `PATCH` would need the bearer access token in a request held by the system daemon, possibly after the token expires. The upload could not rotate it there, and rotating it when iOS relaunches the app for session events would add a second place that presents the refresh token.
+- The resumable protocol needs a `HEAD` reconciliation and a decision after each lost answer. Background sessions retry on their own schedule, so the app would see the outcome only later, and could not stop a chunk after the server's offset moved.
+- Background sessions upload from files only. Each 2 MiB chunk would have to become its own file.
+- `BGContinuedProcessingTask` covers the case that matters, an upload the person just started, with honest progress in the system UI. The checkpoint covers the rest: the app ending, or iOS ending the time.
+
+A later version can revisit this if the server accepts whole-file uploads with a short-lived, upload-scoped token.
 
 #### Progress
 
-While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. Keep the app in the foreground until the upload finishes. iOS can interrupt the transfer when it suspends or closes the app.
+While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, cancelled, or paused. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer or wait to resume. A footer says whether the upload continues when the person leaves the app, or that the app must stay open.
 
 A picker or the sheet never rebuilds or moves the Studio web view. Their presentations belong to the shell root, and the same `StudioPage` shows under them.
 
@@ -783,7 +817,7 @@ A switch to another server or a sign-out ends the intake and sends nothing, beca
 
 Automated tests use no Photos library and no iCloud. Fixtures replace the pickers:
 
-- Swift tests run the uploader against a fake upload server, with fault injection for lost answers, dropped connections, `503`, `409`, redirects, and cancellation. They check the wire: the bearer token, no cookie, no CSRF token, and the offsets sent.
+- Swift tests run the uploader against a fake upload server, with fault injection for lost answers, dropped connections, `503`, `409`, redirects, and cancellation. They check the wire: the bearer token, no cookie, no CSRF token, and the offsets sent. Durability tests interrupt an upload mid-file through a stand-in for the system task, then check that the session is kept, that resuming continues at the server's offset, that a finalized session is never completed again, that a relaunch offers the intake to the same owner only, and what the launch sweep keeps.
 - Debug builds accept `-TilecastFixtureMediaPicker`, which replaces the system pickers with two generated images, and `-TilecastFixtureNativeCredential`, which gives every server a stored refresh token. The UI tests use them with `FixtureStudioServer`, which speaks the upload protocol. Release builds contain none of this code.
 
 For a real test with the Photos picker and the Files app, see `apps/ios/README.md`.
@@ -916,6 +950,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
 - Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
 - Live Text needs a device where VisionKit text recognition is supported. It has not been checked on a physical device.
+- Continued background uploads depend on iOS accepting each `BGContinuedProcessingTask`, and have not been checked on a physical device. Package tests cover the checkpoint, resume, and expiry logic with a stand-in for the system task.
 - A full-page screenshot draws images that were on screen or loaded. A Fleet preview thumbnail that was never scrolled into view shows its placeholder. Content in a horizontally scrolling table stays clipped at the page width.
 - On-device search lists only resources that the person opened on this device. A resource that was deleted or whose access changed elsewhere stays in search until its entry expires or the person opens it.
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.

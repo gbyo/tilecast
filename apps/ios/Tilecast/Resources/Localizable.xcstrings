@@ -1780,6 +1780,48 @@
         "es": { "stringUnit": { "state": "translated", "value": "Esperando a que la pantalla envíe una captura." } },
         "ru": { "stringUnit": { "state": "translated", "value": "Ожидание снимка от экрана." } }
       }
+    },
+    "%lld of %lld uploaded": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "%lld de %lld subidos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Загружено: %lld из %lld" } }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Descartar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отменить загрузку" } }
+      }
+    },
+    "Keep Tilecast open until the uploads finish.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mantén Tilecast abierta hasta que terminen las subidas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не закрывайте Tilecast, пока загрузка не завершится." } }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "En pausa" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Приостановлено" } }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reanudar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Продолжить" } }
+      }
+    },
+    "Uploads continue for a while if you leave Tilecast. iOS shows their progress and may pause them.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Las subidas continúan un tiempo si sales de Tilecast. iOS muestra su progreso y puede pausarlas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Загрузка продолжится какое-то время, если вы выйдете из Tilecast. iOS показывает её ход и может её приостановить." } }
+      }
+    },
+    "iOS paused these uploads. Resume to continue from where each one stopped.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "iOS pausó estas subidas. Reanúdalas para continuar desde donde se detuvo cada una." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "iOS приостановила эту загрузку. Продолжите, чтобы возобновить каждый файл с места остановки." } }
+      }
     }
   },
   "version": "1.0"
