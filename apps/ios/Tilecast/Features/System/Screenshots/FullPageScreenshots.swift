@@ -54,20 +54,42 @@ private struct ScreenshotServiceInstaller: UIViewRepresentable {
 final class FullPageScreenshotProvider: NSObject, UIScreenshotServiceDelegate {
     var host: StudioHost
     private var capture: Task<Void, Never>?
+    private let captureDocument: @MainActor (StudioHost) async -> FullPageDocument?
 
-    init(host: StudioHost) {
+    init(
+        host: StudioHost,
+        captureDocument: @escaping @MainActor (StudioHost) async -> FullPageDocument? = { await $0.captureFullPage() }
+    ) {
         self.host = host
+        self.captureDocument = captureDocument
     }
 
     func screenshotService(
         _ screenshotService: UIScreenshotService,
         generatePDFRepresentationWithCompletion completionHandler: @escaping (Data?, Int, CGRect) -> Void
     ) {
+        generatePDF(in: screenshotService.windowScene, completionHandler: completionHandler)
+    }
+
+    // Keep the scene-based entry point independent of the system screenshot
+    // editor so the app-hosted tests can exercise it on a simulator.
+    func generatePDF(
+        in scene: UIWindowScene?,
+        completionHandler: @escaping (Data?, Int, CGRect) -> Void
+    ) {
         // A new screenshot supersedes one still being drawn.
         capture?.cancel()
+        // A sheet, alert, Quick Look, or the preview viewer covers the page:
+        // a full page of what is underneath would not be what the person
+        // took a screenshot of, so only the screen is offered.
+        if scene?.windows.contains(where: { $0.isKeyWindow && $0.rootViewController?.presentedViewController != nil }) == true {
+            completionHandler(nil, 0, .zero)
+            return
+        }
         let host = host
+        let captureDocument = captureDocument
         capture = Task {
-            let document = await host.captureFullPage()
+            let document = await captureDocument(host)
             completionHandler(document?.pdf, document?.pageIndex ?? 0, document?.visibleRect ?? .zero)
         }
     }

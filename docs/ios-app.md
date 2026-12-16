@@ -679,7 +679,7 @@ Find on Page is WebKit's own find navigator, shown with `findNavigator(isPresent
 
 ### Full-page screenshots
 
-After a screenshot, the system's screenshot editor offers **Full Page** for the Studio pages that qualify: Fleet (`/screens`), a Screen, Activity, Diagnostics and repairs, and Player updates. Studio decides which pages qualify, in the route's `fullPageCapture` handle. Any other page, including any page that can show a secret, offers only the screen.
+After a screenshot, the system's screenshot editor offers **Full Page** for the Studio pages that qualify: Fleet (`/screens`), a Screen, Activity, Diagnostics and repairs, and Player updates. Studio decides which pages qualify, in the route's `fullPageCapture` handle. Any other page, including any page that can show a secret, offers only the screen. So does a qualified page while anything covers it: a Studio presentation, a native sheet such as media upload progress or the screen preview viewer, Quick Look, or an alert.
 
 Studio scrolls inside its own content container, not the document, so WebKit alone would draw only one screen of it. The capture is therefore a short exchange on the main page's bridge:
 
@@ -987,7 +987,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - The app has one window. iPad multiple windows will return when each scene can own a server safely.
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
-- Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
+- A native upload continues in the background only while iOS grants continued processing, and pauses when it ends. See [Continuing in the background](#continuing-in-the-background).
 - Live Text needs a device where VisionKit text recognition is supported. It has not been checked on a physical device.
 - Drops from other apps have not been checked on a physical iPad. The drop target's position comes from Studio's viewport coordinates and assumes the web view's content is not inset.
 - Continued background uploads depend on iOS accepting each `BGContinuedProcessingTask`, and have not been checked on a physical device. Package tests cover the checkpoint, resume, and expiry logic with a stand-in for the system task.
@@ -995,6 +995,29 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - On-device search lists only resources that the person opened on this device. A resource that was deleted or whose access changed elsewhere stays in search until its entry expires or the person opens it.
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.
 - The Studio topbar stays a Studio component. This is intentional: breadcrumbs, search, notifications, and editor controls remain Studio features.
+
+## Qualifying the Apple integrations
+
+The deeper Apple integrations share one resource context, one operations service, one media coordinator, and the one main web view. Check them together, on an iPhone and an iPad, after any change to the bridge, the resource context, or media intake.
+
+| Integration             | Automated coverage                                                  | Simulator                                           | Physical device still needed for                                                                           |
+| ----------------------- | ------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Handoff and Quick Notes | Package tests of the resource context and activities                | Activity published per page                         | Continuing on a Mac; a Quick Note's link back                                                              |
+| On-device search        | `ResourceSearchIndexTests`                                          | Indexing and removal                                | Spotlight results and opening one                                                                          |
+| Find on Page            | `FindOnPageTests`                                                   | Command-F and the navigator on both pages           | A hardware keyboard on iPad                                                                                |
+| Full-page screenshots   | `FullPagePDFTests`, `FullPageScreenshotProviderTests`, real `WebPage` round trips, Studio layout tests | Native presentation guard and capture after dismissal; screenshot editor needs a device | The Full Page tab on each qualified page                                                                   |
+| Screen preview viewer   | `ScreenPreviewSessionTests`                                         | Viewer, refresh, Markup, share                      | Live Text (VisionKit is not supported in the Simulator)                                                    |
+| Quick Look and Markup   | `FileExportTests`                                                   | Quick Look and the edited copy                      | Markup with Apple Pencil                                                                                   |
+| Background uploads      | `ResumableUploadTests`, `DurableIntakeTests`, `StagingSweepTests`   | Uploads in the foreground                           | The system's continued processing UI, expiry, a locked device, relaunch                                    |
+| Drag and drop           | `MediaDropTests`, Studio arming tests, shared fixtures              | Not reachable: no drag from another app             | Drops from Photos and Files in Split View, and the target's position over the zone; dragging the title out |
+
+Cross-feature checks for a device pass:
+
+1. Start a drop upload into a restricted account's folder, leave the app, lock the device, and come back: the upload continued or shows **Paused** with **Resume**, and the asset is in that folder, never the root.
+2. With the progress sheet showing, take a screenshot: Full Page is not offered for the sheet, only for a qualified page.
+3. Open a screen preview from a Screen page, then use Find on Page: find searches the Studio page, not the viewer.
+4. Sign out while an upload is paused: the paused upload and its files are removed, and search entries for that sign-in are gone.
+5. Switch servers with a paused upload, then switch back: the paused upload is offered again.
 
 ## Build and test
 
