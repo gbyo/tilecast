@@ -632,13 +632,13 @@ struct GroupHealthView: View {
                 .gaugeStyle(.accessoryCircular)
                 .tint(entry.stale ? .gray : group.attention > 0 || group.online < group.total ? .orange : .green)
                 .widgetAccentable()
-                .accessibilityLabel(Text("\(group.name): \(group.online) of \(group.total) online"))
+                .accessibilityLabel(entry.stale ? Text("\(group.name): stale") : Text("\(group.name): \(group.online) of \(group.total) online"))
                 }
             case .accessoryInline:
                 if entry.stale {
                     Text("Stale") + Text(verbatim: " · ") + Text(snapshot.generatedAt, style: .relative)
                 } else {
-                    Text("\(group.name): \(group.online)/\(group.total) online")
+                    Text(entry.stale ? "\(group.name): stale" : "\(group.name): \(group.online)/\(group.total) online")
                 }
             default:
                 VStack(alignment: .leading, spacing: 1) {
