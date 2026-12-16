@@ -64,6 +64,19 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
         let index = lock.withLock { () -> Int in defer { detailReads += 1 }; return min(detailReads, details.count - 1) }
         return try details[index].get()
     }
+    /// Preview metadata polls are deliberately independent of full detail reads.
+    var previewStates: [Result<ScreenPreview, OperationsError>] = []
+    private var previewReads = 0
+    func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview {
+        record("preview:\(screenID)")
+        let index = lock.withLock { () -> Int in
+            defer { previewReads += 1 }
+            return min(previewReads, previewStates.count - 1)
+        }
+        guard index >= 0 else { throw .unavailable }
+        return try previewStates[index].get()
+    }
+
     /// Answers to successive group reads; the last one repeats.
     var groups: [Result<GroupDetail, OperationsError>] = []
     private var groupReads = 0
