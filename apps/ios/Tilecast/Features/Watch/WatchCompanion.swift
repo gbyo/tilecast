@@ -52,9 +52,10 @@ final class WatchCompanion: NSObject {
         let favorites = self.favorites.filter { id, favorites in
             servers.contains { $0.id == id && $0.installationID == favorites.installationID }
         }
-        let snapshots = self.snapshots.values.filter { snapshot in
+        self.snapshots = self.snapshots.filter { _, snapshot in
             servers.contains { $0.id == snapshot.serverID && $0.installationID == snapshot.installationID && $0.signedIn }
         }
+        let snapshots = Array(self.snapshots.values)
         return WatchContext(servers: servers, selectedServerID: host.directory.activeServerID, favorites: favorites, snapshots: snapshots)
     }
 
@@ -62,8 +63,8 @@ final class WatchCompanion: NSObject {
     /// active, the update also goes as a complication transfer, which the
     /// system delivers with priority within its daily budget.
     func publish() {
-        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         let context = context()
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         guard context != lastSent, let payload = try? context.encoded() else { return }
         do {
             try session.updateApplicationContext(payload)
@@ -78,11 +79,21 @@ final class WatchCompanion: NSObject {
 
     /// Reads the active server's summary for the Watch's complications.
     func refreshSnapshot(using service: any OperationsService, serverID: UUID, installationID: UUID) async {
-        guard let fleet = try? await service.fleet() else { return }
-        let screens = try? await service.screens()
-        snapshots[serverID] = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: screens,
-                                            favorites: favorites[serverID])
-        publish()
+        do {
+            let fleet = try await service.fleet()
+            let screens = try await service.screens()
+            guard !Task.isCancelled, host.directory.server(withID: serverID)?.installationID == installationID,
+                  host.hasNativeCredential(forServer: serverID),
+                  UUID(uuidString: fleet.installationId) == installationID else { return }
+            snapshots[serverID] = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: screens,
+                                                favorites: favorites[serverID])
+            publish()
+        } catch {
+            if error == .unauthenticated || error == .forbidden || error == .notFound {
+                snapshots[serverID] = nil
+                publish()
+            }
+        }
     }
 
     fileprivate func answer(_ data: Data) async -> Data {
