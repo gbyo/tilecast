@@ -90,7 +90,7 @@ Use `make test` for the full unit suites. Use `make check` for merge-grade valid
 
 ## Required checks
 
-Require these stable check names in the branch ruleset:
+The `Main branch ruleset` requires these stable check names from GitHub Actions before a PR can merge into `main`:
 
 - `Required PR validation`
 - `Required Edge validation`
@@ -98,7 +98,9 @@ Require these stable check names in the branch ruleset:
 
 All three workflows run for every PR. An aggregate fails when detection fails, a selected job fails or is cancelled, or a selected job is skipped. The aggregate uses only the runner shell after its dependencies finish; it does not check out the repository or install Node. The contract tests require every validation job to appear in the aggregate dependencies and exercise the fail-closed shell logic.
 
-**Historical configuration observation (2026-09-28, not a present-day guarantee):** the active `Main branch ruleset` required a PR but contained no required status checks. There is no separate legacy protection rule on `main`. These workflows define the intended check contract. Repository administrators must configure the required checks in the ruleset.
+The ruleset does not require a PR branch to be up to date with `main`, because each merge would then restart CI on every open and stacked PR. The aggregates run again on `main` after each merge. CodeQL is not a required check: its workflows run only for some paths, so a PR that does not touch those paths would never receive a result.
+
+The ruleset also requires a PR, resolved review threads, and a merge commit or squash merge. It refuses rebase merges, deletion of `main`, and force pushes. Only the Admin repository role can bypass the ruleset, and only when it merges a PR. No role, app, or deploy key can push to `main` directly. When you rename an aggregate job, change the ruleset when the rename merges. Otherwise every PR waits for a check that does not report.
 
 The documentation formatting check on a PR covers the Markdown files that the PR changes. It does not fail a PR for formatting that was already wrong on `main`. The runs on `main` and the manual runs check every document.
 
