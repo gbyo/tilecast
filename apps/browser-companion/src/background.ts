@@ -5,10 +5,16 @@ import {
   isPlayerUrl,
   parseCompanionMessage,
   type CompanionCapabilities,
+  type CompanionResult,
 } from "@tilecast/companion-protocol";
 import {
   CAPTURE_CONTROL,
+  CAPTURE_CAPABILITY,
+  CLAIM_WINDOW_MS,
+  MAX_CAPTURE_ATTEMPTS,
+  RETRY_REASONS,
   parseRecords,
+  type CaptureGrant,
   type CaptureStatus,
   STORE_ENDED,
   STORE_GRANTS,
@@ -35,6 +41,12 @@ import {
  * popup's capture controls, which only the extension's own popup can
  * send.
  */
+
+/**
+ * Asks Chrome for a stream ID that captures the tab, with the tab as the
+ * consumer. Chrome refuses until the user has invoked the extension there.
+ */
+export type StreamFor = (tabId: number) => Promise<string>;
 
 const STORE_ORIGINS = "grantedOrigins";
 const STORE_CONNECTIONS = "connections";
@@ -94,8 +106,65 @@ export async function loadState(): Promise<WorkerState> {
   return state;
 }
 
+// Serialize service-worker events before loading their storage snapshots.
+// A failed event must not prevent subsequent events from running.
+let stateTail: Promise<void> = Promise.resolve();
+
+export function withWorkerState<T>(
+  operation: (state: WorkerState) => Promise<T>,
+): Promise<T> {
+  const result = stateTail.then(async () => operation(await loadState()));
+  stateTail = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
 async function saveConnections(connections: StoredConnection[]): Promise<void> {
   await chrome.storage.local.set({ [STORE_CONNECTIONS]: connections });
+}
+
+function rebuildProviders(state: WorkerState): void {
+  state.providers = shippedProviders(state.capture, async (records) => {
+    state.capture = records;
+    await saveCapture(records);
+  });
+}
+
+/**
+ * Grants capture to a connection without the user. Answers false when
+ * Chrome refuses the stream ID, which leaves capture off until the popup
+ * opens on the tab.
+ */
+async function startCapture(
+  state: WorkerState,
+  connection: StoredConnection,
+  streamFor: StreamFor,
+  attempt: number,
+): Promise<boolean> {
+  let streamId: string;
+  try {
+    streamId = await streamFor(connection.tabId);
+  } catch {
+    return false;
+  }
+  if (!validStreamId(streamId)) return false;
+  // Read persisted records after the asynchronous Chrome request.
+  state.capture = parseRecords(
+    await chrome.storage.session.get([STORE_GRANTS, STORE_ENDED]),
+  );
+  state.capture = withGrant(state.capture, {
+    tabId: connection.tabId,
+    connectionId: connection.connectionId,
+    stage: "granted",
+    streamId,
+    issuedAt: Date.now(),
+    attempt,
+  });
+  await saveCapture(state.capture);
+  rebuildProviders(state);
+  return true;
 }
 
 /** Grants one exact origin after the user approves the Chrome prompt. */
@@ -188,15 +257,17 @@ function boundedData(value: unknown): Record<string, string> | undefined {
 
 /**
  * Handles one content-bridge relay. Pure over the loaded state except
- * for connection persistence and provider invocation. Answers undefined
- * for anything that fails validation; the bridge stays silent rather
- * than leaking worker internals to the page.
+ * for connection persistence, provider invocation, and, with `streamFor`,
+ * starting capture. Answers undefined for anything that fails validation;
+ * the bridge stays silent rather than leaking worker internals to the page.
  */
 export async function handleBridgeMessage(
   state: WorkerState,
   senderUrl: string | undefined,
   senderTabId: number | undefined,
   request: BridgeRequest,
+  streamFor?: StreamFor,
+  push?: CapabilityPush,
 ): Promise<BridgeAnswer | undefined> {
   if (senderUrl === undefined || !isPlayerUrl(senderUrl)) return undefined;
   const origin = new URL(senderUrl).origin;
@@ -213,20 +284,19 @@ export async function handleBridgeMessage(
     if (parsed.player !== "tilecast-browser-player") return undefined;
     if (senderTabId === undefined) return undefined;
     // A new document in the tab is a new connection. The grant belonged to
-    // the old document, so capture needs the user again.
+    // the old document; the new one gets its own stream ID below.
     const connections = state.connections.filter(
       (entry) =>
         entry.connectionId !== request.connectionId &&
         entry.tabId !== senderTabId,
     );
-    connections.push({
+    const connection: StoredConnection = {
       connectionId: request.connectionId,
       origin,
       tabId: senderTabId,
       connectedAt: Date.now(),
-    });
-    await saveConnections(connections);
-    state.connections = connections;
+    };
+    connections.push(connection);
     if (
       state.capture.grants.some(
         (grant) =>
@@ -241,11 +311,14 @@ export async function handleBridgeMessage(
         Date.now(),
       );
       await saveCapture(state.capture);
-      state.providers = shippedProviders(state.capture, async (records) => {
-        state.capture = records;
-        await saveCapture(records);
-      });
+      rebuildProviders(state);
     }
+    // Request capture automatically. A successful handshake carries capture.tab.
+    // The grant is stored before the connection, so the popup never sees
+    // this connection without the grant the worker is about to make.
+    if (streamFor) await startCapture(state, connection, streamFor, 1);
+    await saveConnections(connections);
+    state.connections = connections;
     return {
       message: described(
         request.connectionId,
@@ -292,12 +365,25 @@ export async function handleBridgeMessage(
       if (!owner || capabilities[parsed.operation] === undefined) {
         return undefined;
       }
+      const before = state.capture.grants.find(
+        (grant) => grant.connectionId === live.connectionId,
+      );
       try {
-        const result = await owner.invoke(
+        let result = await owner.invoke(
           parsed.operation,
           parsed.input,
           context,
         );
+        const replacement = await retryCapture(
+          state,
+          live,
+          parsed,
+          result,
+          before,
+          streamFor,
+          push,
+        );
+        if (replacement) result = replacement;
         if (
           !result ||
           typeof result.success !== "boolean" ||
@@ -358,6 +444,48 @@ export async function handleBridgeMessage(
     default:
       return undefined;
   }
+}
+
+/**
+ * A capture that failed in the page gets a new stream ID, a bounded number
+ * of times per connection. Ends the page or the Server decided, such as a
+ * replaced binding, wait for the popup.
+ */
+async function retryCapture(
+  state: WorkerState,
+  live: StoredConnection,
+  parsed: { operation: string; input: Record<string, unknown> },
+  result: CompanionResult | undefined,
+  before: CaptureGrant | undefined,
+  streamFor: StreamFor | undefined,
+  push: CapabilityPush | undefined,
+): Promise<CompanionResult | undefined> {
+  if (!streamFor || !before || parsed.operation !== CAPTURE_CAPABILITY) return;
+  const failed =
+    (parsed.input.action === "ended" &&
+      typeof parsed.input.reason === "string" &&
+      RETRY_REASONS.has(parsed.input.reason)) ||
+    (parsed.input.action === "claim" &&
+      result?.code === "capture_grant_expired");
+  if (!failed) return;
+  const attempt = (before.attempt ?? 1) + 1;
+  if (attempt > MAX_CAPTURE_ATTEMPTS) return;
+  if (state.capture.grants.some((grant) => grant.tabId === live.tabId)) return;
+  if (!(await startCapture(state, live, streamFor, attempt))) return;
+  // Return the replacement stream through the still-pending claim instead
+  // of pushing a capability the starting page would ignore and revoke.
+  if (parsed.input.action === "claim") {
+    const context = {
+      connectionId: live.connectionId,
+      tabId: live.tabId,
+      origin: live.origin,
+    };
+    const owner = state.providers.find(
+      (provider) => provider.describe(context)[CAPTURE_CAPABILITY],
+    );
+    return owner?.invoke(CAPTURE_CAPABILITY, { action: "claim" }, context);
+  }
+  if (push) await pushCapabilities(state, live, push);
 }
 
 // ------------------------------------------------------------ capture control
@@ -470,6 +598,20 @@ export async function handleCaptureControl(
   const live = liveConnection(state, control.tabId);
   if (control.action === "grant") {
     if (!live) return captureStatus(state, control.tabId);
+    // A capture that runs, or a grant the page can still claim, stays. A
+    // replacement would send the page a stream it never opens.
+    const current = state.capture.grants.find(
+      (grant) =>
+        grant.tabId === control.tabId &&
+        grant.connectionId === live.connectionId,
+    );
+    if (
+      current &&
+      (current.stage === "capturing" ||
+        now - current.issuedAt <= CLAIM_WINDOW_MS)
+    ) {
+      return captureStatus(state, control.tabId);
+    }
     state.capture = withGrant(state.capture, {
       tabId: control.tabId,
       connectionId: live.connectionId,
@@ -478,33 +620,32 @@ export async function handleCaptureControl(
       issuedAt: now,
     });
   } else if (control.action === "revoke") {
+    // Only Disconnect turns capture off.
     state.capture = withoutGrant(
       state.capture,
       (grant) => grant.tabId === control.tabId,
-      "turned_off",
+      "disconnected",
       now,
     );
   } else {
     return captureStatus(state, control.tabId);
   }
   await saveCapture(state.capture);
-  state.providers = shippedProviders(state.capture, async (records) => {
-    state.capture = records;
-    await saveCapture(records);
-  });
+  rebuildProviders(state);
   if (live) await pushCapabilities(state, live, push);
   return captureStatus(state, control.tabId);
 }
 
 /** A closed tab takes its connection and any capture grant with it. */
 export async function forgetTab(tabId: number): Promise<void> {
-  const state = await loadState();
-  await saveConnections(
-    state.connections.filter((entry) => entry.tabId !== tabId),
-  );
-  await saveCapture(
-    withoutGrant(state.capture, (grant) => grant.tabId === tabId, undefined, 0),
-  );
+  await withWorkerState(async (state) => {
+    await saveConnections(
+      state.connections.filter((entry) => entry.tabId !== tabId),
+    );
+    await saveCapture(
+      withoutGrant(state.capture, (grant) => grant.tabId === tabId, undefined, 0),
+    );
+  });
 }
 
 /**
@@ -518,21 +659,28 @@ export async function forgetGrantOnNavigation(
   tabId: number,
   now: number = Date.now(),
 ): Promise<void> {
-  const state = await loadState();
-  if (!state.capture.grants.some((grant) => grant.tabId === tabId)) return;
-  await saveCapture(
-    withoutGrant(
-      state.capture,
-      (grant) => grant.tabId === tabId,
-      "page_changed",
-      now,
-    ),
-  );
+  await withWorkerState(async (state) => {
+    if (!state.capture.grants.some((grant) => grant.tabId === tabId)) return;
+    await saveCapture(
+      withoutGrant(
+        state.capture,
+        (grant) => grant.tabId === tabId,
+        "page_changed",
+        now,
+      ),
+    );
+  });
 }
 
 const sendToTab: CapabilityPush = async (tabId, connectionId, message) => {
   await chrome.tabs.sendMessage(tabId, { connectionId, message });
 };
+
+const tabStream: StreamFor = (tabId) =>
+  chrome.tabCapture.getMediaStreamId({
+    targetTabId: tabId,
+    consumerTabId: tabId,
+  });
 
 // Synchronous listener registration: the worker may wake for a message
 // with no other module state alive.
@@ -545,8 +693,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  void (async () => {
-    const state = await loadState();
+  void withWorkerState(async (state) => {
     if (
       fromPopup(sender, chrome.runtime.id, chrome.runtime.getURL("popup.html"))
     ) {
@@ -560,8 +707,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sender.url,
       sender.tab?.id,
       message as BridgeRequest,
+      tabStream,
+      sendToTab,
     );
     sendResponse(answer ?? null);
-  })();
+  }).catch(() => sendResponse(null));
   return true;
 });

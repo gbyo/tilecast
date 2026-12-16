@@ -14,7 +14,8 @@
     "clean": "rm -rf dist release"
   },
   "dependencies": {
-    "@tilecast/companion-protocol": "*"
+    "@tilecast/companion-protocol": "*",
+    "@tilecast/design-tokens": "*"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

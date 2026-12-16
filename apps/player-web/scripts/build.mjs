@@ -69,6 +69,8 @@ await cp(runtime, join(root, "dist/runtime", runtimeVersion), {
   recursive: true,
 });
 await mkdir(join(root, "dist/icons"), { recursive: true });
+// Favicons from scripts/generate-favicons.mjs, shared with Studio.
+await cp(join(root, "icons"), join(root, "dist/icons"), { recursive: true });
 // PWA icons derive from the existing product logo; no external resource.
 const { default: sharp } = await import("sharp");
 for (const size of [192, 512]) {

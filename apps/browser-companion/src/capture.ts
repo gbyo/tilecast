@@ -14,10 +14,16 @@ import type { CompanionProvider, ProviderContext } from "./providers";
  * the ID once and opens the stream itself, so frames never cross the
  * Companion protocol, and only a document in that tab can use the ID.
  *
+ * Capture starts automatically when Chrome permits it. The worker asks Chrome
+ * for a new stream ID when the Player page connects, which covers a reload,
+ * and when a capture fails, a bounded number of times. Chrome refuses that
+ * request until the user has invoked the extension on the tab, and forgets
+ * the invocation when the tab leaves the origin, closes, or the browser
+ * restarts. Opening the popup then starts capture again.
+ *
  * Grants live in session storage: they survive worker suspension, but not
  * a browser restart, and a page reload gets a new connection that no grant
- * matches. Capture then needs the user again. No remote request can start
- * it.
+ * matches.
  */
 
 export const CAPTURE_CAPABILITY = "capture.tab";
@@ -25,6 +31,16 @@ export const CAPTURE_PROVIDER = "tab_capture";
 
 /** Chrome refuses a stream ID within seconds; an older grant is dropped. */
 export const CLAIM_WINDOW_MS = 10_000;
+
+/** Grants one connection may get without the user, the first included. */
+export const MAX_CAPTURE_ATTEMPTS = 3;
+
+/** Page-reported ends after which the worker asks Chrome again. */
+export const RETRY_REASONS: ReadonlySet<string> = new Set([
+  "expired",
+  "track_ended",
+  "capture_failed",
+]);
 
 const STREAM_ID = /^[A-Za-z0-9+/=]{8,128}$/;
 const END_REASON = /^[a-z][a-z0-9_]{0,47}$/;
@@ -38,6 +54,8 @@ export interface CaptureGrant {
   /** Present until the page claims it. */
   streamId?: string;
   issuedAt: number;
+  /** Which grant this is for the connection, from 1. */
+  attempt?: number;
 }
 
 export interface CaptureEnd {
@@ -78,7 +96,8 @@ export function parseRecords(stored: Record<string, unknown>): CaptureRecords {
           typeof entry?.connectionId === "string" &&
           (entry?.stage === "granted" || entry?.stage === "capturing") &&
           (entry?.streamId === undefined || validStreamId(entry.streamId)) &&
-          typeof entry?.issuedAt === "number",
+          typeof entry?.issuedAt === "number" &&
+          (entry?.attempt === undefined || Number.isInteger(entry.attempt)),
       )
     : [];
   const ended = Array.isArray(stored[STORE_ENDED])

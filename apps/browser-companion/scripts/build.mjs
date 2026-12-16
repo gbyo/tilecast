@@ -27,6 +27,17 @@ for (const entry of ["background", "content", "popup"]) {
     { stdio: "inherit" },
   );
 }
+// The popup's stylesheet inlines Studio's design tokens.
+execFileSync(
+  esbuild,
+  [
+    join(root, "src", "popup.css"),
+    "--bundle",
+    "--log-level=warning",
+    `--outfile=${join(dist, "popup.css")}`,
+  ],
+  { stdio: "inherit" },
+);
 for (const file of ["manifest.json", "popup.html"]) {
   copyFileSync(join(root, file), join(dist, file));
 }

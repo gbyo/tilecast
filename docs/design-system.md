@@ -783,8 +783,14 @@ three stacked, slanted tiles. The logo has one color.
   Edge.
 - In Studio, the logo components use the current text color.
 - Application icons show the mark only, in light color on the signal
-  background. The Studio and documentation favicons show the mark in white on
-  black.
+  background. The documentation favicon shows the mark in white on black.
+- Studio and Browser Player have two favicons. `favicon.png` shows the white
+  mark on a rounded black tile with transparent corners, for a light browser
+  interface. `favicon-dark.png` shows the white mark on transparency, for a
+  dark browser interface. Safari puts a light backing behind a dark favicon
+  on a dark tab bar, and browsers do not all obey `media` on icon links. A
+  script therefore sets the icon from `prefers-color-scheme` and follows
+  changes. `scripts/generate-favicons.mjs` writes both files.
 
 Do not redraw, distort, or recolor the logo per page.
 
