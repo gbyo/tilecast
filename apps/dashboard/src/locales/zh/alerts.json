@@ -97,6 +97,14 @@
     }
   },
   "quickPresent": {
+    "active": "快速演示正在进行",
+    "endsAt": "结束时间：{{time}}",
+    "end": "结束快速演示",
+    "stopped": "快速演示已结束。",
+    "endGroup": "结束显示组的快速演示？",
+    "endGroupBody": "这将结束 {{name}} 中所有屏幕上的临时会话。",
+    "loadFailed": "无法加载快速演示会话。",
+    "retry": "重试",
     "title": "立即显示",
     "description": "在<destination>{{name}}</destination>上临时显示内容。此会话结束后恢复正常内容。紧急接管和 AirPlay 仍具有更高优先级。",
     "contentLabel": "内容",
