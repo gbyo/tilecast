@@ -13151,6 +13151,9 @@ type OperationsFleet struct {
 
 	// StudioPath A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves.
 	StudioPath *string `json:"studioPath,omitempty"`
+
+	// UpdatesStudioPath The Studio page for Server and Player updates. Present only for a caller with system.manage.
+	UpdatesStudioPath *string `json:"updatesStudioPath,omitempty"`
 }
 
 // OperationsGroup defines model for OperationsGroup.
