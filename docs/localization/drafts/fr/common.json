@@ -162,5 +162,10 @@
       "title": "Limites de contenu du lecteur web",
       "body": "Le lecteur web ne prend pas en charge les sites web ni YouTube. Vérifiez la présentation publiée avant de l'affecter."
     }
+  },
+  "actionMenu": {
+    "title": "Actions",
+    "unavailable": "Ces actions ne sont pas disponibles.",
+    "notReturned": "Studio n’a pas reçu votre choix. Réessayez."
   }
 }
