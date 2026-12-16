@@ -3,51 +3,25 @@ title: Player capability matrix
 description: Compare Android, Tilecast Edge, Windows, and the Browser Player before choosing hardware or depending on a platform-specific feature.
 ---
 
-import CapabilityStatus from "../../../components/CapabilityStatus.astro";
+import CapabilityTable from "../../../components/CapabilityTable.astro";
 
 Compare the four Players at a glance. Android includes Android TV, Google TV, and Fire TV.
 
-<CapabilityStatus status="supported" decorative /> **Supported** · <CapabilityStatus status="conditional" decorative /> **Conditional** (hardware or setup dependent) · <CapabilityStatus status="unavailable" decorative /> **Unavailable or not applicable**
-
 ## Content and playback
 
-| Capability                      |                  Android                  |                   Edge                    |                 Windows                 |                  Browser                  |
-| ------------------------------- | :---------------------------------------: | :---------------------------------------: | :-------------------------------------: | :---------------------------------------: |
-| Images, video, built-in Widgets |  <CapabilityStatus status="supported" />  |  <CapabilityStatus status="supported" />  | <CapabilityStatus status="supported" /> |  <CapabilityStatus status="supported" />  |
-| Layouts and Schedules           |  <CapabilityStatus status="supported" />  |  <CapabilityStatus status="supported" />  | <CapabilityStatus status="supported" /> |  <CapabilityStatus status="supported" />  |
-| Marketplace Widgets             |  <CapabilityStatus status="supported" />  |  <CapabilityStatus status="supported" />  | <CapabilityStatus status="supported" /> |  <CapabilityStatus status="supported" />  |
-| Marketplace Plugin surfaces     |  <CapabilityStatus status="supported" />  |  <CapabilityStatus status="supported" />  | <CapabilityStatus status="supported" /> |  <CapabilityStatus status="supported" />  |
-| Prepared offline playback       |  <CapabilityStatus status="supported" />  |  <CapabilityStatus status="supported" />  | <CapabilityStatus status="supported" /> | <CapabilityStatus status="conditional" /> |
-| Websites and YouTube            | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="conditional" /> |
-| Quick Present and Takeover      |  <CapabilityStatus status="supported" />  |  <CapabilityStatus status="supported" />  | <CapabilityStatus status="supported" /> |  <CapabilityStatus status="supported" />  |
-| Synchronized Display Groups     |  <CapabilityStatus status="supported" />  |  <CapabilityStatus status="supported" />  | <CapabilityStatus status="supported" /> | <CapabilityStatus status="conditional" /> |
-| Span walls                      | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="conditional" /> |
+<CapabilityTable group="playback" />
 
 Marketplace Widgets and external Plugin surfaces are enabled by default on all four Players. Browser Player needs a controlling service worker to serve verified Marketplace frames. See [What runs on which Player](../../developers/package-reference/#what-runs-on-which-player).
 
 ## Monitoring and maintenance
 
-| Capability                 |                 Android                 |                  Edge                   |                 Windows                 |                 Browser                 |
-| -------------------------- | :-------------------------------------: | :-------------------------------------: | :-------------------------------------: | :-------------------------------------: |
-| Live preview               | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> |                Companion                |
-| Watch live                 | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> |                Companion                |
-| Activity and proof of play | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> |
-| Phone setup                | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> |               Launch link               |
-| Local Server discovery     | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> |              HTTPS address              |
-| Player updates             | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> | <CapabilityStatus status="supported" /> |               Via Server                |
+<CapabilityTable group="maintenance" />
 
 Watch live uses H.264 when the Player's encoder is available and passes its checks, otherwise MJPEG. Windows uses Media Foundation; Browser Player uses WebCodecs.
 
 ## Device and display control
 
-| Capability                   |                  Android                  |                   Edge                    |                  Windows                  |                  Browser                  |
-| ---------------------------- | :---------------------------------------: | :---------------------------------------: | :---------------------------------------: | :---------------------------------------: |
-| Managed Kiosk                | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> |                OS/browser                 |
-| Android Power Assist         | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> |
-| Accessibility Control Assist | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> |
-| Display Control              | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> |
-| AirPlay receiver             | <CapabilityStatus status="unavailable" /> |                   Beta                    | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> |
-| Presentation Network         | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="conditional" /> | <CapabilityStatus status="unavailable" /> | <CapabilityStatus status="unavailable" /> |
+<CapabilityTable group="device" />
 
 ## Platform details
 
