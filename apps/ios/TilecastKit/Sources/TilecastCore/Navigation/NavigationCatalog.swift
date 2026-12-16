@@ -66,11 +66,16 @@ public struct NavigationState: Equatable, Sendable {
     /// Authoritative for native selection. Nil when the location belongs to
     /// no destination.
     public let activeDestinationID: String?
-    /// For diagnostics only. The app never derives selection from a path.
+    /// Never a source of selection. System integrations such as Handoff
+    /// use it as the page's address after deep-link path validation.
     public let path: String?
+    /// The resource the page shows, when the app offered `resourceContext`
+    /// and Studio named one. It already belongs to `path`.
+    public let resource: StudioResource?
 
-    public init(activeDestinationID: String?, path: String? = nil) {
+    public init(activeDestinationID: String?, path: String? = nil, resource: StudioResource? = nil) {
         self.activeDestinationID = activeDestinationID
         self.path = path
+        self.resource = resource
     }
 }

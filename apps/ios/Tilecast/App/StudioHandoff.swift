@@ -12,15 +12,10 @@ struct StudioHandoff: ViewModifier {
 
     /// The page Studio reports for a signed-in, ready page. Nil hides the
     /// activity, for example after a sign-out.
-    private var current: (activity: StudioActivity, url: URL)? {
-        guard let page = host.page, page.phase == .ready, !page.signInRequired, !page.isClosed,
-              let profile = host.directory.server(withID: page.serverID),
-              let path = page.bridge.navigation.path else { return nil }
-        let title = page.bridge.navigation.activeDestinationID
-            .flatMap { page.bridge.navigation.catalog?.destination(withID: $0)?.title } ?? profile.displayName
-        guard let activity = StudioActivity(kind: .studio, installationID: profile.installationID, path: path, title: title),
-              let url = activity.webpageURL(on: page.address) else { return nil }
-        return (activity, url)
+    private var current: (context: StudioResourceContext, activity: StudioActivity, url: URL)? {
+        guard let page = host.page, let context = host.resourceContext,
+              let activity = context.activity, let url = context.webpageURL(on: page.address) else { return nil }
+        return (context, activity, url)
     }
 
     func body(content: Content) -> some View {
@@ -31,6 +26,8 @@ struct StudioHandoff: ViewModifier {
                 activity.title = current.activity.title
                 activity.webpageURL = current.url
                 activity.userInfo = current.activity.userInfo
+                activity.requiredUserInfoKeys = Set(current.activity.userInfo.keys)
+                activity.persistentIdentifier = current.context.persistentIdentifier
                 activity.isEligibleForHandoff = true
                 // Operational pages are private: no Spotlight, no prediction.
                 activity.isEligibleForSearch = false

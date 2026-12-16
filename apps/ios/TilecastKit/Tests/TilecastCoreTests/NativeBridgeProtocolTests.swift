@@ -42,6 +42,8 @@ func foundationJSON(_ data: Data) throws -> Any {
         let share: [String: Any]?
         let mediaIntake: [String: Any]?
         let qrScan: [String: Any]?
+        /// Present with an object, or with `NSNull` for a state without a resource.
+        let resource: Any?
         let message: Any
         var testDescription: String { name }
     }
@@ -73,6 +75,7 @@ func foundationJSON(_ data: Data) throws -> Any {
                 share: entry["share"] as? [String: Any],
                 mediaIntake: entry["mediaIntake"] as? [String: Any],
                 qrScan: entry["qrScan"] as? [String: Any],
+                resource: entry["resource"],
                 message: entry["message"] ?? NSNull()
             )
         }
@@ -105,6 +108,19 @@ func foundationJSON(_ data: Data) throws -> Any {
                 return
             }
             #expect(catalog.destinations.map(\.id) == expected)
+        }
+        if let expected = entry.resource, entry.outcome == "accept" {
+            guard case .accept(.navigationState(let state), _) = decoded else {
+                Issue.record("\(entry.name) should decode as navigation/state")
+                return
+            }
+            if let object = expected as? [String: String] {
+                #expect(state.resource?.type == object["type"])
+                #expect(state.resource?.id == object["id"])
+                #expect(state.resource?.title == object["title"])
+            } else {
+                #expect(state.resource == nil)
+            }
         }
         if let expected = entry.frontendCapabilities {
             guard case .accept(.frontendReady(let capabilities), _) = decoded else {
@@ -305,7 +321,7 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(main?[capability] == .bool(true))
             #expect(presentation?[capability] == .bool(true))
         }
-        for capability in ["nativeMediaIntake", "deepLinks"] {
+        for capability in ["nativeMediaIntake", "deepLinks", "resourceContext"] {
             #expect(main?[capability] == .bool(true))
             #expect(presentation?[capability] == .bool(false), "\(capability) belongs to the main page")
         }

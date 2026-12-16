@@ -294,7 +294,7 @@ Studio also resolves the active destination. It uses the longest matching destin
 
 When the app negotiated `nativeNavigation`, Studio sends the catalog from its authenticated chrome. Labels and group titles are already localized. A language change sends a new catalog. When Studio leaves its authenticated chrome, for example after sign-out, it sends an empty catalog. An empty catalog means that native navigation is not available now.
 
-Studio sends `navigation/state` when the location or the active destination changes. `activeDestinationId` is authoritative. It is `null` when the location belongs to no destination, for example My Account (`/account/preferences` or `/account/security`). `path` is the location path without its query string. It is for diagnostics only. The app does not derive a selection from it.
+Studio sends `navigation/state` when the location or the active destination changes. `activeDestinationId` is authoritative. It is `null` when the location belongs to no destination, for example My Account (`/account/preferences` or `/account/security`). `path` is the location path without its query string. The app never derives a selection from it. System integrations use it as the page's address after deep-link path validation, and with it the resource that the page shows. See [Resource context](#resource-context).
 
 ### Navigation requests
 
@@ -499,14 +499,15 @@ Milestone 8A adds four system integrations. Each one uses the system's own inter
 
 Each integration is a separate capability in the `config/get` reply, so an older app and an older Studio keep working. A capability that is absent or not `true` is unavailable. A browser has no host: Studio sends nothing and keeps its web behavior.
 
-| Capability          | Pages              | Studio reports in `frontend/ready` | Purpose                                                       |
-| ------------------- | ------------------ | ---------------------------------- | ------------------------------------------------------------- |
-| `systemHaptics`     | main, presentation | not needed                         | Standard system feedback for a semantic type                  |
-| `systemShare`       | main, presentation | not needed                         | The system share sheet                                        |
-| `systemQrScanner`   | main, presentation | not needed                         | One QR scan with the system camera. Studio handles the result |
-| `systemMap`         | main               | `systemMap`                        | Present bounded geographic points with the platform map UI    |
-| `nativeMediaIntake` | main               | `nativeMediaIntake`                | System pickers and a native upload. Studio handles the result |
-| `deepLinks`         | main               | `deepLinks`                        | The app delivers a validated path from a deep link            |
+| Capability          | Pages              | Studio reports in `frontend/ready` | Purpose                                                         |
+| ------------------- | ------------------ | ---------------------------------- | --------------------------------------------------------------- |
+| `systemHaptics`     | main, presentation | not needed                         | Standard system feedback for a semantic type                    |
+| `systemShare`       | main, presentation | not needed                         | The system share sheet                                          |
+| `systemQrScanner`   | main, presentation | not needed                         | One QR scan with the system camera. Studio handles the result   |
+| `systemMap`         | main               | `systemMap`                        | Present bounded geographic points with the platform map UI      |
+| `nativeMediaIntake` | main               | `nativeMediaIntake`                | System pickers and a native upload. Studio handles the result   |
+| `deepLinks`         | main               | `deepLinks`                        | The app delivers a validated path from a deep link              |
+| `resourceContext`   | main               | not needed                         | Studio names the resource a page shows, for system integrations |
 
 No credential, cookie, CSRF token, Keychain value, file byte, or OAuth token crosses the bridge in either direction.
 
@@ -602,12 +603,28 @@ The path is valid when it is an ordinary same-origin Studio path: it starts with
 4. The app sends the path with `navigation/open-path`, and React Router navigates. Unsaved-change blockers apply. The app never loads the page URL for a link. Studio validates the path again and refuses the authentication paths.
 5. A link expires after five minutes. Switching to another server, removing the server, and signing out also end it. Studio retries a delivery that its router did not accept for a short time, because Studio can report ready before its router listens.
 
+### Resource context
+
+Handoff, Quick Notes, and on-device search share one description of the visible page, `StudioResourceContext` in `TilecastClient`:
+
+- the installation ID that the app verified for the page;
+- the Studio path that Studio reported, which must pass the deep-link path validation. It is the canonical destination, and on the verified server address it is the browser continuation URL;
+- a title: the resource's name, or the active destination's title;
+- the resource the page shows, when Studio named one: its type, identifier, and name;
+- a persistent identifier, `<installation>/<type>/<id>`, or `<installation>/path<path>` for a page without a resource. Resource identifiers are unique within one installation only, so every identifier the app publishes includes the installation.
+
+Studio is the source of all of it. The app offers `resourceContext` in the main page's `config/get` reply. Studio then adds `resource` to `navigation/state`, from the same route metadata and the same authorized read that name its breadcrumb (`useCurrentResource` in `apps/dashboard/src/navigation/useBreadcrumbs.ts`). A plugin resource has no stable type and is not reported. Studio sends a resource only after the Server returned it to this account, and withdraws it when the read fails, for example after access changed.
+
+The app validates the resource as untrusted input before any system sees it: the type is a short lowercase token, the identifier is at most 128 characters of `[A-Za-z0-9._:-]` and is one whole segment of the path in the same message, the title is at most 200 characters and contains no Tilecast credential prefix, and the object has no other properties. A failure refuses the message as `malformed`. A new document clears the navigation state, and with it the resource, so a context never outlives the page that reported it. `StudioHost.resourceContext` is nil unless that page is ready and signed in.
+
+The context carries no credential, cookie, HTML, page content, screenshot, or URL that Studio supplied. An older Studio sends no resource, and the integrations fall back to the path and the destination title. An older app does not offer the capability, and Studio sends no resource.
+
 ### Handoff
 
 The app publishes the Studio page that it shows as an `org.tilecast.activity.studio` user activity, so that a Mac with the same Apple Account can open the page in its browser. It also continues the activities of Tilecast for Apple Watch. `StudioHandoff` in `Tilecast/App/` does both, and `StudioActivity` in `TilecastClient` makes each activity. The full contract is in [Tilecast for Apple Watch](watchos-app.md#handoff).
 
-- The app publishes an activity only while the page is ready and signed in. The path is the current navigation path that Studio reports, and it must pass the deep-link path validation. The app does not make Studio paths.
-- `webpageURL` is the path on the address of the active server, which the app verified. No associated domain is necessary. `userInfo` holds only the installation ID and the path. Search, public indexing, and prediction are off.
+- The app publishes an activity from `StudioHost.resourceContext`, only while the page is ready and signed in. The app does not make Studio paths. The activity's title is the resource's name when Studio named one.
+- `webpageURL` is the path on the address of the active server, which the app verified. No associated domain is necessary. `userInfo` holds only the installation ID and the path, and both are required keys. `persistentIdentifier` is the context's persistent identifier. Search, public indexing, and prediction are off.
 - A continued activity becomes a `DeepLink` with its installation ID and path, and goes to `StudioHost.open(_:)`. All deep-link rules apply. A continued activity opens a page and never starts an action.
 - Sign-out, a server switch, and the end of the page end the activity.
 

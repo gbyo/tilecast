@@ -12,9 +12,11 @@ import {
   type ResolvedStudioNavigation,
 } from "@/navigation/studioNavigation";
 import { useNativeHost } from "./NativeHostProvider";
-import type {
-  NavigationCatalogPayload,
-  NavigationStatePayload,
+import {
+  validateResourceContext,
+  type NavigationCatalogPayload,
+  type NavigationStatePayload,
+  type ResourceContext,
 } from "./protocol";
 
 /**
@@ -44,19 +46,28 @@ export function buildNavigationCatalog(
 }
 
 /**
- * The path is for the host's diagnostics only, so it carries no query
- * string: a query can hold values, such as OAuth approval parameters, that
- * the host has no reason to see.
+ * The path carries no query string: a query can hold values, such as OAuth
+ * approval parameters, that the host has no reason to see.
+ *
+ * resource is included only for a host that reads it, and only when it
+ * passes the host's own rules, so a resource the host would refuse never
+ * costs it the navigation state.
  */
 export function navigationState(
   navigation: ResolvedStudioNavigation,
   location: { pathname: string },
+  resource?: ResourceContext | null,
 ): NavigationStatePayload {
-  return {
+  const state: NavigationStatePayload = {
     activeDestinationId:
       resolveActiveDestination(location.pathname, navigation.destinations)
         ?.id ?? null,
     path: location.pathname,
+  };
+  if (resource === undefined) return state;
+  return {
+    ...state,
+    resource: validateResourceContext(location.pathname, resource),
   };
 }
 
@@ -99,6 +110,7 @@ function afterNextPaint(callback: () => void): () => void {
  */
 export function useNativeNavigation(
   navigation: ResolvedStudioNavigation,
+  resource: ResourceContext | null = null,
 ): NativeNavigationMode {
   const host = useNativeHost();
   const location = useLocation();
@@ -121,7 +133,13 @@ export function useNativeNavigation(
     () => JSON.stringify(buildNavigationCatalog(navigation)),
     [navigation],
   );
-  const stateJson = JSON.stringify(navigationState(navigation, location));
+  const stateJson = JSON.stringify(
+    navigationState(
+      navigation,
+      location,
+      host.capabilities.resourceContext ? resource : undefined,
+    ),
+  );
 
   const latest = useRef({ navigation, location, navigate });
 

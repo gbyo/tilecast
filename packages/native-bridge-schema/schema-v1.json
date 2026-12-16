@@ -116,7 +116,34 @@
           "type": "string",
           "maxLength": 2048,
           "pattern": "^/"
+        },
+        "resource": {
+          "description": "The Studio resource the location shows, sent only to a host that offers resourceContext. Absent or null when the page shows no single resource, or before Studio has read it from the Server.",
+          "oneOf": [{ "$ref": "#/$defs/resourceContext" }, { "type": "null" }]
         }
+      }
+    },
+    "resourceContext": {
+      "description": "The resource a Studio page shows, for system integrations such as Handoff, Quick Notes, and on-device search. Studio sends it in the same navigation/state as the path, and only after its own authorized read of the resource. It carries no resource contents. A host requires the path, and refuses an id that is not one of the path's segments.",
+      "type": "object",
+      "required": ["type", "id", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "Studio's resource type, such as screen, screen-group, playlist, layout, schedule, data-source, widget, or campaign. Open: a host ignores a type it does not integrate.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "id": {
+          "description": "The resource identifier, as it appears in a segment of the path. Unique within one installation only.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "title": { "$ref": "#/$defs/title" }
       }
     },
     "frontendReadyPayload": {
@@ -235,6 +262,10 @@
             },
             "deepLinks": {
               "description": "The host can deliver a validated Studio path with navigation/open-path when the app opens from a deep link. Main page only. Sent only to a Studio that reported deepLinks.",
+              "type": "boolean"
+            },
+            "resourceContext": {
+              "description": "The host reads navigation/state.resource for system integrations. Main page only. Studio sends resource only to a host that offers it.",
               "type": "boolean"
             },
             "presentationWorkflows": {

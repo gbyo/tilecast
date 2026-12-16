@@ -31,6 +31,11 @@ export type NativeCapabilities = {
   nativeMediaIntake: boolean;
   /** The host can deliver a deep link's path with navigation/open-path. */
   deepLinks: boolean;
+  /**
+   * The host reads navigation/state.resource for system integrations such
+   * as Handoff, Quick Notes, and on-device search.
+   */
+  resourceContext?: boolean;
   /** The host shows a native alert for alert/present, on either page. */
   nativeAlerts: boolean;
   /**
@@ -292,9 +297,25 @@ export type NavigationCatalogPayload = {
   }[];
 };
 
+/**
+ * The Studio resource a page shows, for a host's system integrations. Studio
+ * sends it only after its own authorized read of the resource, and only to a
+ * host that offers resourceContext. It names the resource; it never carries
+ * its contents.
+ */
+export type ResourceContext = {
+  /** Studio's resource type, such as screen or playlist. */
+  type: string;
+  /** The identifier, as it appears in one segment of the path. */
+  id: string;
+  /** The display name Studio shows for it. */
+  title: string;
+};
+
 export type NavigationStatePayload = {
   activeDestinationId: string | null;
   path: string;
+  resource?: ResourceContext | null;
 };
 
 /** Messages Studio sends, keyed by type. */
@@ -669,6 +690,50 @@ export function validateSystemMap(value: unknown): SystemMapPayload | null {
   return { mapId, title, points: normalized };
 }
 
+const resourceTypePattern = /^[a-z][a-z0-9-]*$/;
+const resourceIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
+
+/**
+ * The resource context a host accepts with this path, or null. The id must
+ * be one whole segment of the path, so a host can tie the resource to the
+ * page that shows it without knowing Studio's routes. A host applies the
+ * same rules with the shared fixtures.
+ */
+export function validateResourceContext(
+  path: string | undefined,
+  value: unknown,
+): ResourceContext | null {
+  if (path === undefined || !isObject(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.some((key) => key !== "type" && key !== "id" && key !== "title")) {
+    return null;
+  }
+  const { type, id, title } = value;
+  if (
+    typeof type !== "string" ||
+    type.length > 40 ||
+    !resourceTypePattern.test(type) ||
+    typeof id !== "string" ||
+    id.length > 128 ||
+    !resourceIdPattern.test(id) ||
+    typeof title !== "string" ||
+    title.length === 0 ||
+    [...title].length > 200 ||
+    carriesCredential(title)
+  ) {
+    return null;
+  }
+  const segments = path.split(/[?#]/, 1)[0]!.split("/");
+  const named = segments.some((segment) => {
+    try {
+      return decodeURIComponent(segment) === id;
+    } catch {
+      return false;
+    }
+  });
+  return named ? { type, id, title } : null;
+}
+
 export function validateSystemShare(value: unknown): SystemSharePayload | null {
   if (!isObject(value)) return null;
   const { title, text, url } = value;
@@ -1034,6 +1099,9 @@ export function decodeHostConfig(
       systemMap: capabilities.systemMap === true,
       nativeMediaIntake: capabilities.nativeMediaIntake === true,
       deepLinks: capabilities.deepLinks === true,
+      ...(capabilities.resourceContext === true
+        ? { resourceContext: true }
+        : {}),
       nativeAlerts: capabilities.nativeAlerts === true,
       ...(capabilities.presentationWorkflows === true
         ? { presentationWorkflows: true }
