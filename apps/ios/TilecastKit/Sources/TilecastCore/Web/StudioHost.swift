@@ -281,6 +281,7 @@ public final class StudioHost {
                 if let self, let page { self.studioSignedOut(page) }
             }
             page.bridge.onNavigationState = { [weak self, weak page] state in
+                page?.find.mainPageNavigated(to: state.path)
                 guard let self, let page, page === self.page, !page.signInRequired else { return }
                 self.searchIndex?.pageReported(serverID: page.serverID, state: state)
             }

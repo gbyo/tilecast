@@ -40,6 +40,7 @@ struct TilecastApp: App {
                 // own and is ignored here.
                 .onOpenURL { url in Task { await host.open(url) } }
         }
+        .commands { FindOnPageCommands(host: host) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 operations.appBecameActive()

@@ -30,6 +30,12 @@ struct StudioBackBar: ViewModifier {
                         .accessibilityIdentifier("native.back")
                     }
                 }
+                if chrome.showsBackBar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        FindOnPageButton()
+                            .labelStyle(.iconOnly)
+                    }
+                }
             }
     }
 }

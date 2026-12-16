@@ -84,6 +84,8 @@ public final class StudioPage {
     /// Native presentations of Studio routes, with the one reusable
     /// presentation page they share.
     public let presentations: PresentationCoordinator
+    /// Where WebKit's find navigator shows, if anywhere.
+    public let find = FindOnPage()
     /// The alert Studio asked for, in either of its pages.
     public let alerts = NativeAlertCenter()
     /// The QR scan Studio asked for, in either of its pages.
@@ -146,6 +148,7 @@ public final class StudioPage {
             PresentationPage(address: address, dataStore: dataStore, applicationName: applicationName, policy: policy, system: system)
         }
         bridge.attach(to: webPage)
+        presentations.onPresentationChange = { [weak find] in find?.presentationChanged(to: $0) }
         sink.handler = { [weak self] in self?.handle($0) }
         bridge.onReadinessChange = { [weak self] in self?.nativeReadinessChanged() }
     }
