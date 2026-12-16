@@ -231,9 +231,9 @@ function StudioChrome({
             className={
               editorRoute
                 ? "min-h-0 flex-1 overflow-auto"
-                : // Settings save bars and sticky rails use the window's scrollport.
-                  // overflow-auto would trap sticky positioning in this expanding page.
-                  "min-h-0 flex-1 overflow-auto px-4 py-5 has-data-[slot=settings-save-bar]:overflow-clip has-data-[slot=widget-explorer]:overflow-clip md:px-7 md:py-6"
+                : // Regular pages scroll with the window. Avoid trapping sticky
+                  // controls in a non-scrolling overflow ancestor.
+                  "min-h-0 flex-1 overflow-clip px-4 py-5 md:px-7 md:py-6"
             }
           >
             <RouteErrorBoundary key={location.pathname}>

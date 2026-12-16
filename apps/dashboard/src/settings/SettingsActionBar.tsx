@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Button as Button } from "../components/ui/button";
+import { Button } from "../components/ui/button";
 
 export function SettingsActionBar({
   dirty,
@@ -9,6 +9,10 @@ export function SettingsActionBar({
   onCancel,
   onSave,
   onReload,
+  unsavedTitle,
+  description,
+  cancelLabel,
+  saveLabel,
 }: {
   dirty: boolean;
   saving: boolean;
@@ -17,12 +21,15 @@ export function SettingsActionBar({
   onCancel: () => void;
   onSave: () => void;
   onReload?: () => void;
+  unsavedTitle?: string;
+  description?: string | null;
+  cancelLabel?: string;
+  saveLabel?: string;
 }) {
   const { t } = useTranslation(["settings", "common"]);
-  // Keep the scrollport marker mounted even when clean, so editing a setting
-  // never changes which element owns scrolling.
-  if (!dirty && !success && !error)
-    return <div data-slot="settings-save-bar" hidden />;
+  if (!dirty && !success && !error) return null;
+  const detail =
+    description === undefined ? t("actionBar.unsavedDescription") : description;
   return (
     <div
       data-slot="settings-save-bar"
@@ -33,11 +40,11 @@ export function SettingsActionBar({
         {dirty ? (
           <>
             <strong className="text-sm font-semibold">
-              {t("actionBar.unsavedTitle")}
+              {unsavedTitle ?? t("actionBar.unsavedTitle")}
             </strong>
-            <span className="text-sm text-muted-foreground">
-              {t("actionBar.unsavedDescription")}
-            </span>
+            {detail && (
+              <span className="text-sm text-muted-foreground">{detail}</span>
+            )}
             {error && <span className="text-sm text-destructive">{error}</span>}
           </>
         ) : success ? (
@@ -60,7 +67,7 @@ export function SettingsActionBar({
               disabled={saving}
               onClick={onCancel}
             >
-              {t("common:actions.cancel")}
+              {cancelLabel ?? t("common:actions.cancel")}
             </Button>
             <Button
               type="button"
@@ -70,7 +77,7 @@ export function SettingsActionBar({
             >
               {saving
                 ? t("common:actions.saving")
-                : t("common:actions.saveChanges")}
+                : (saveLabel ?? t("common:actions.saveChanges"))}
             </Button>
           </>
         )}

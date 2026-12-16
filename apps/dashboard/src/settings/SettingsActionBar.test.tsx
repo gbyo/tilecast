@@ -8,19 +8,19 @@ import { SettingsActionBar } from "./SettingsActionBar";
 afterEach(cleanup);
 
 describe("SettingsActionBar", () => {
-  it("keeps the scrollport marker mounted while clean and when editing", () => {
+  it("shows the action bar only when there are unsaved changes", () => {
     const props = { saving: false, onCancel: vi.fn(), onSave: vi.fn() };
     const { container, rerender } = render(
       <SettingsActionBar {...props} dirty={false} />,
     );
     expect(
       container.querySelector('[data-slot="settings-save-bar"]'),
-    ).toHaveAttribute("hidden");
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     rerender(<SettingsActionBar {...props} dirty />);
     expect(
       container.querySelector('[data-slot="settings-save-bar"]'),
-    ).not.toHaveAttribute("hidden");
+    ).toBeInTheDocument();
   });
 
   it("keeps unsaved actions sticky at the bottom of the settings content", () => {
