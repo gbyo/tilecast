@@ -790,7 +790,9 @@ three stacked, slanted tiles. The logo has one color.
   dark browser interface. Safari puts a light backing behind a dark favicon
   on a dark tab bar, and browsers do not all obey `media` on icon links. A
   script therefore sets the icon from `prefers-color-scheme` and follows
-  changes. `scripts/generate-favicons.mjs` writes both files.
+  changes. `scripts/generate-favicons.mjs` writes both files. Vite adds a
+  content hash to the production icon file names so that an updated image has
+  a new URL.
 
 Do not redraw, distort, or recolor the logo per page.
 
