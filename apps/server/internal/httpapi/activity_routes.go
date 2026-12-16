@@ -71,7 +71,7 @@ func (s *server) activityDispatchRoutes() []activityDispatchRoute {
 		{method: http.MethodPost, contractPath: "/api/v1/player/heartbeat", device: true, handler: http.HandlerFunc(s.playerHeartbeatWithActivity)},
 		{method: http.MethodPost, contractPath: "/api/v1/player/liveness", device: true, handler: http.HandlerFunc(s.playerLivenessWithActivity)},
 		{method: http.MethodPost, contractPath: "/api/v1/player/telemetry", device: true, handler: http.HandlerFunc(s.ingestTelemetry)},
-		{method: http.MethodPost, contractPath: "/api/v1/player/activity-events", device: true, handler: http.HandlerFunc(s.ingestPlayerActivityWithCleanup)},
+		{method: http.MethodPost, contractPath: "/api/v1/player/activity-events", device: true, handler: http.HandlerFunc(s.ingestPlayerActivity)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/overview", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.activityOverview)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/uptime", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.activityUptime)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/proof-of-play", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.listProofOfPlay)},
@@ -95,7 +95,7 @@ func (s *server) activityDispatchRoutes() []activityDispatchRoute {
 
 func (s *server) activityRoutes(next http.Handler) http.Handler {
 	if s.db != nil {
-		go s.runActivityRetentionWorker()
+		s.activityRetentionOnce.Do(func() { go s.runActivityRetentionWorker() })
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/auth/login" || r.URL.Path == "/api/v1/auth/logout" {
