@@ -1820,6 +1820,132 @@
         "es": { "stringUnit": { "state": "translated", "value": "Buscar en la página" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Найти на странице" } }
       }
+    },
+    "%@ (Edited)": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "%@ (editado)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%@ (изменено)" } }
+      }
+    },
+    "Captured %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Capturada %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снято %@" } }
+      }
+    },
+    "Double-tap to zoom.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para ampliar." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Коснитесь дважды, чтобы увеличить." } }
+      }
+    },
+    "Live Text": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Texto en vivo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Живой текст" } }
+      }
+    },
+    "Markup": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Marcación" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Разметка" } }
+      }
+    },
+    "No Screenshot Yet": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Aún no hay captura" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимка пока нет" } }
+      }
+    },
+    "No text found in this screenshot.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se encontró texto en esta captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На этом снимке не найден текст." } }
+      }
+    },
+    "Out of date": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Desactualizada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Устарел" } }
+      }
+    },
+    "Protected Content": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Contenido protegido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Защищённое содержимое" } }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Actualizar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обновить" } }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Captura" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок экрана" } }
+      }
+    },
+    "Screenshot Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Captura no disponible" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок недоступен" } }
+      }
+    },
+    "Screenshot of %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Captura de %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок экрана «%@»" } }
+      }
+    },
+    "Screenshots Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Capturas no disponibles" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимки недоступны" } }
+      }
+    },
+    "Share…": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Compartir…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поделиться…" } }
+      }
+    },
+    "Sign in to this server again to see screenshots.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Vuelve a iniciar sesión en este servidor para ver las capturas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снова войдите на этот сервер, чтобы видеть снимки." } }
+      }
+    },
+    "The screen couldn't take a new screenshot.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla no pudo tomar una captura nueva." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экрану не удалось сделать новый снимок." } }
+      }
+    },
+    "The screen shows protected content, so no screenshot is shown.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla muestra contenido protegido, así que no se muestra ninguna captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На экране защищённое содержимое, поэтому снимок не показывается." } }
+      }
+    },
+    "The screenshot couldn't be prepared.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo preparar la captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось подготовить снимок." } }
+      }
+    },
+    "The server couldn't be reached.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo contactar con el servidor." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось связаться с сервером." } }
+      }
+    },
+    "Waiting for the screen to send a screenshot.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando a que la pantalla envíe una captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ожидание снимка от экрана." } }
+      }
     }
   },
   "version": "1.0"
