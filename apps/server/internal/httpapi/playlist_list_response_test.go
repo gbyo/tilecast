@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
@@ -39,5 +40,24 @@ func TestPlaylistListWithPreviewsUsesEmptyArray(t *testing.T) {
 
 	if response.Items[0].PreviewItems == nil {
 		t.Fatal("missing previews should serialize as an empty array")
+	}
+}
+
+// Usage is a detail-only PlaylistUsage object, and strict clients refuse
+// one whose lists are null. A list row omits it.
+func TestPlaylistListRowsOmitUsage(t *testing.T) {
+	response := playlistListWithPreviews(playlists.ListResult{
+		Items: []playlists.Playlist{{ID: uuid.New(), Name: "Morning"}},
+	}, nil)
+	body, err := json.Marshal(response.Items[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row map[string]json.RawMessage
+	if err := json.Unmarshal(body, &row); err != nil {
+		t.Fatal(err)
+	}
+	if usage, ok := row["usage"]; ok {
+		t.Fatalf("usage=%s, want it omitted", usage)
 	}
 }

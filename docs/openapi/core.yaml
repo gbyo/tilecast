@@ -22002,8 +22002,8 @@ components:
       additionalProperties: false
       description: >-
         Screens, schedules, and campaigns that play a playlist. Populated
-        on the detail read only, and shaped like the Layout usage read so
-        one panel renders both.
+        on the detail read only; list rows omit it. Shaped like the
+        Layout usage read so one panel renders both.
       required: [screens, schedules, campaigns]
       properties:
         screens:
@@ -22042,7 +22042,6 @@ components:
           warnings,
           layoutUsage,
           sourceType,
-          usage,
           dataSourceIds,
         ]
       properties:
@@ -22065,12 +22064,7 @@ components:
         layoutUsage:
           type: array
           items: { $ref: "#/components/schemas/PlaylistLayoutUsage" }
-        usage:
-          oneOf:
-            - { $ref: "#/components/schemas/PlaylistUsage" }
-            - { type: "null" }
-          description: >-
-            Null on list rows; populated on the detail read only.
+        usage: { $ref: "#/components/schemas/PlaylistUsage" }
         previewItems:
           type: array
           description: >-
@@ -26494,7 +26488,9 @@ components:
             Native contracts that this Server offers. operations means the
             /api/v1/operations/* projections and their actions. media means
             the asset library routes, including the media type filter of
-            GET /api/v1/assets.
+            GET /api/v1/assets. content means the playlist, Layout, and
+            schedule list and detail routes with publish, duplicate, and
+            schedule enable and disable.
           items: { type: string }
     StudioNavigationGroup:
       type: object

@@ -27,7 +27,7 @@ enum MediaActions {
         let rename: (MediaTarget) -> Void
         let openInStudio: (MediaTarget) -> Void
         let studioAvailable: Bool
-        let failed: (MediaLibraryError) -> Void
+        let failed: (ActionFailure) -> Void
     }
 
     static func actions(_ context: Context) -> [ResourceAction<MediaTarget>] {
@@ -53,7 +53,7 @@ enum MediaActions {
                                return .available
                            }) { targets in
                 guard let target = targets.first else { return }
-                do throws(MediaLibraryError) { try await store.retry(target.id) } catch { context.failed(error) }
+                do throws(LibraryError) { try await store.retry(target.id) } catch { context.failed(ActionFailure(error)) }
             },
             ResourceAction(id: "media.archive", title: "Archive", systemImage: "archivebox", section: "archive",
                            selection: .any,
@@ -66,7 +66,13 @@ enum MediaActions {
                                guard targets.allSatisfy({ !$0.isArchived }), allowed(targets, "media.archive", "widget.delete") else { return .hidden }
                                return .available
                            }) { targets in
-                do throws(MediaLibraryError) { try await store.archive(targets.map(\.id)) } catch { context.failed(error) }
+                do throws(LibraryError) {
+                    try await store.archive(targets.map(\.id))
+                } catch .conflict {
+                    context.failed(ActionFailure("A playlist or Layout still uses this item. Remove it there first."))
+                } catch {
+                    context.failed(ActionFailure(error))
+                }
             },
             ResourceAction(id: "media.restore", title: "Restore", systemImage: "arrow.uturn.backward", section: "archive",
                            selection: .any,
@@ -74,7 +80,7 @@ enum MediaActions {
                                guard targets.allSatisfy(\.isArchived), allowed(targets, "media.archive", "widget.delete") else { return .hidden }
                                return .available
                            }) { targets in
-                do throws(MediaLibraryError) { try await store.restore(targets.map(\.id)) } catch { context.failed(error) }
+                do throws(LibraryError) { try await store.restore(targets.map(\.id)) } catch { context.failed(ActionFailure(error)) }
             },
             ResourceAction(id: "media.studio", title: "Open in Studio", systemImage: "safari", section: "studio",
                            availability: { _ in context.studioAvailable ? .available : .hidden }) { targets in

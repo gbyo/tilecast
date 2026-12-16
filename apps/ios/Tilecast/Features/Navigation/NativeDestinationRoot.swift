@@ -37,6 +37,12 @@ struct NativeDestinationRoot: View {
                         GroupDetailView(groupID: id, name: name, store: store, path: $path)
                     case .media(let id, let name):
                         MediaDetailView(assetID: id, name: name, store: store.media, path: $path)
+                    case .playlist(let id, let name):
+                        PlaylistDetailView(playlistID: id, name: name, stores: store.library, path: $path)
+                    case .layout(let id, let name):
+                        LayoutDetailView(layoutID: id, name: name, stores: store.library, path: $path)
+                    case .schedule(let id, let name):
+                        ScheduleDetailView(scheduleID: id, name: name, stores: store.library, path: $path)
                     case .studio(let studioPath, let title):
                         StudioWorkspaceView(page: page, path: studioPath, title: title)
                     }
@@ -53,6 +59,9 @@ struct NativeDestinationRoot: View {
         case .fleet: FleetView(store: store, path: $path)
         case .displayGroups: DisplayGroupsView(store: store, path: $path)
         case .media: MediaLibraryView(store: store.media, path: $path)
+        case .playlists: PlaylistsView(stores: store.library, path: $path)
+        case .layouts: LayoutsView(stores: store.library, path: $path)
+        case .schedules: SchedulesView(stores: store.library, path: $path)
         case nil: EmptyView()
         }
     }
@@ -68,6 +77,12 @@ struct NativeDestinationRoot: View {
                 path = [.screen(id: resource.id, name: resource.title)]
             case (.displayGroups, "screen-group"):
                 path = [.group(id: resource.id, name: resource.title)]
+            case (.playlists, "playlist"):
+                path = [.playlist(id: resource.id, name: resource.title)]
+            case (.layouts, "layout"):
+                path = [.layout(id: resource.id, name: resource.title)]
+            case (.schedules, "schedule"):
+                path = [.schedule(id: resource.id, name: resource.title)]
             default:
                 // A resource the app has no native view for stays in Studio.
                 if let studioPath = handoff.path { path = [.studio(path: studioPath, title: resource.title)] }

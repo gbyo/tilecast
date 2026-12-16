@@ -61,7 +61,7 @@ struct MediaLibraryView: View {
     @State private var editMode = EditMode.inactive
     @State private var runner = ActionRunner<MediaTarget>()
     @State private var renaming: MediaTarget?
-    @State private var failure: MediaLibraryError?
+    @State private var failure: ActionFailure?
 
     private var query: MediaQuery { store.query }
 
@@ -107,15 +107,9 @@ struct MediaLibraryView: View {
             .environment(\.editMode, $editMode)
             .actionConfirmations(runner)
             .sheet(item: $renaming) { target in
-                MediaRenameSheet(store: store, target: target) { failure = $0 }
+                MediaRenameSheet(store: store, target: target) { failure = ActionFailure($0) }
             }
-            .alert(Text("Couldn't Complete the Action"),
-                   isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
-                   presenting: failure) { _ in
-                Button("OK") {}
-            } message: { error in
-                Text(error.message)
-            }
+            .actionFailureAlert($failure)
             .focusedSceneValue(\.resourceActions, FocusedResourceActions(
                 "Media", actions: actions, targets: selectedTargets, runner: runner))
             .overlay { overlay }
@@ -438,7 +432,7 @@ struct MediaFacts: View {
 }
 
 struct MediaErrorBanner: View {
-    let error: MediaLibraryError
+    let error: LibraryError
     let retry: () async -> Void
 
     var body: some View {
@@ -455,7 +449,7 @@ struct MediaErrorBanner: View {
 struct MediaRenameSheet: View {
     let store: MediaLibraryStore
     let target: MediaTarget
-    let failed: (MediaLibraryError) -> Void
+    let failed: (LibraryError) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -502,7 +496,7 @@ struct MediaRenameSheet: View {
     private func save() async {
         saving = true
         defer { saving = false }
-        do throws(MediaLibraryError) {
+        do throws(LibraryError) {
             _ = try await store.rename(target.id, name: trimmed, description: description)
             dismiss()
         } catch {
