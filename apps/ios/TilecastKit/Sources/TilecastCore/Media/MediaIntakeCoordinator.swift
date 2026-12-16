@@ -361,11 +361,27 @@ public final class MediaIntakeCoordinator {
             return finishTransfer()
         }
         self.directory = directory
+        // Reserve checkpoint positions before copying. Unstaged items are
+        // not resumable, and each successful copy becomes durable immediately.
+        if let owner = owner(), let request {
+            let journal = CheckpointJournal(UploadCheckpoint(
+                owner: owner, requestID: request.requestID, folderID: request.folderID,
+                createdAt: .now,
+                items: items.map { _ in
+                    .init(displayName: "Media", storedName: nil, size: 0, mimeType: "", state: .failed)
+                }
+            ), directory: directory, staging: staging)
+            self.journal = journal
+            do { try journal.persist() } catch {
+                for index in items.indices { items[index].state = .failed(error) }
+                return finishTransfer()
+            }
+        }
         var files: [Int: MediaIntakeFile] = [:]
         for (index, source) in sources.enumerated() {
             guard generation == self.generation else { return }
-            if Task.isCancelled {
-                items[index].state = .cancelled
+            if Task.isCancelled || journal?.hasWriteFailure == true {
+                items[index].state = Task.isCancelled ? .cancelled : .failed(.insufficientStorage)
                 continue
             }
             do {
@@ -376,7 +392,16 @@ public final class MediaIntakeCoordinator {
                 }
                 items[index].name = file.displayName
                 items[index].totalBytes = file.size
-                files[index] = file
+                do {
+                    try journal?.update(index) {
+                        $0 = .init(displayName: file.displayName, storedName: file.url.lastPathComponent,
+                                   size: file.size, mimeType: file.mimeType, state: .pending)
+                    }
+                    files[index] = file
+                } catch {
+                    items[index].state = .failed(error)
+                    try? FileManager.default.removeItem(at: file.url)
+                }
             } catch {
                 guard generation == self.generation else { return }
                 items[index].state = Task.isCancelled ? .cancelled : .failed(.unreadable)
@@ -384,22 +409,6 @@ public final class MediaIntakeCoordinator {
             reportBackgroundProgress()
         }
         guard generation == self.generation else { return }
-        // The destination Studio chose for this intake. Every file in it goes
-        // to the same folder, and the server checks the folder for each one.
-        if let owner = owner(), let request {
-            journal = CheckpointJournal(UploadCheckpoint(
-                owner: owner,
-                requestID: request.requestID,
-                folderID: request.folderID,
-                createdAt: .now,
-                items: items.indices.map { index in
-                    if let file = files[index] {
-                        return .init(displayName: file.displayName, storedName: file.url.lastPathComponent, size: file.size, mimeType: file.mimeType, state: .pending)
-                    }
-                    return .init(displayName: items[index].name ?? "Media", storedName: nil, size: 0, mimeType: "", state: items[index].state == .cancelled ? .cancelled : .failed)
-                }
-            ), directory: directory, staging: staging)
-        }
         await upload(files, uploader: uploader, generation: generation)
     }
 
@@ -411,6 +420,10 @@ public final class MediaIntakeCoordinator {
         var mediaIDs: [Int: UUID] = [:]
         for index in files.keys.sorted() {
             guard generation == self.generation, let file = files[index] else { return }
+            if journal?.hasWriteFailure == true && !userCancelled {
+                items[index].state = .interrupted
+                continue
+            }
             if Task.isCancelled {
                 settle(index, file: file, as: interruption.isSet ? .failure(.interrupted) : .failure(.cancelled))
                 continue
@@ -427,14 +440,24 @@ public final class MediaIntakeCoordinator {
                     resuming: resumeFrom,
                     progress: { sent in Task { @MainActor in coordinator.progress(itemID, sent) } },
                     isInterrupted: { interruption.isSet },
-                    step: { journal?.record($0, at: index) }
+                    step: { step in
+                        if let journal { try journal.record(step, at: index) }
+                    }
                 ))
             } catch {
                 result = .failure(error)
             }
             guard generation == self.generation else { return }
+            // A journal failure stops the entire intake. The last durable
+            // session can be inspected on resume; do not discard its file.
+            if journal?.hasWriteFailure == true && !userCancelled {
+                items[index].state = .interrupted
+                continue
+            }
             settle(index, file: file, as: result)
-            if case .success(let uploaded) = result, let assetID = uploaded.assetID { mediaIDs[index] = assetID }
+            if items[index].isUploaded, case .success(let uploaded) = result, let assetID = uploaded.assetID {
+                mediaIDs[index] = assetID
+            }
         }
         guard generation == self.generation else { return }
         finishTransfer()
@@ -444,21 +467,29 @@ public final class MediaIntakeCoordinator {
     /// Records how one file ended. Its staged copy goes unless the system
     /// interrupted it, in which case the copy waits for `resume()`.
     private func settle(_ index: Int, file: MediaIntakeFile, as result: Result<UploadedMedia, MediaUploadError>) {
-        switch result {
-        case .success(let uploaded):
-            items[index].sentBytes = file.size
-            items[index].isUploaded = true
-            items[index].state = uploaded.assetID == nil ? .completed : .processing(fraction: nil)
-            journal?.update(index) {
-                $0.state = .uploaded
-                $0.assetID = uploaded.assetID
+        do {
+            switch result {
+            case .success(let uploaded):
+                try journal?.update(index) {
+                    $0.state = .uploaded
+                    $0.assetID = uploaded.assetID
+                }
+                items[index].sentBytes = file.size
+                items[index].isUploaded = true
+                items[index].state = uploaded.assetID == nil ? .completed : .processing(fraction: nil)
+            case .failure(.interrupted):
+                items[index].state = .interrupted
+                return
+            case .failure(let error):
+                try journal?.update(index) { $0.state = error == .cancelled ? .cancelled : .failed }
+                items[index].state = error == .cancelled ? .cancelled : .failed(error)
             }
-        case .failure(.interrupted):
-            items[index].state = .interrupted
-            return
-        case .failure(let error):
-            items[index].state = error == .cancelled ? .cancelled : .failed(error)
-            journal?.update(index) { $0.state = error == .cancelled ? .cancelled : .failed }
+        } catch {
+            if !userCancelled {
+                items[index].state = .interrupted
+                return
+            }
+            items[index].state = .cancelled
         }
         try? FileManager.default.removeItem(at: file.url)
         reportBackgroundProgress()
@@ -469,7 +500,7 @@ public final class MediaIntakeCoordinator {
     private func finishTransfer() {
         let interrupted = items.contains { $0.state == .interrupted }
         if !interrupted { removeStaging() }
-        endContinuedProcessing(success: !interrupted)
+        endContinuedProcessing(success: !userCancelled && !items.isEmpty && items.allSatisfy(\.isUploaded))
         conclude(outcomeIfNothingUploaded: userCancelled || interrupted ? .cancelled : .failed)
     }
 
@@ -484,6 +515,8 @@ public final class MediaIntakeCoordinator {
     /// says each one stopped. Call in response to the person.
     public func resume() {
         guard canResume, let auth, let journal, let directory else { return }
+        // Do not start network requests while the journal cannot be written.
+        do { try journal.persist() } catch { return }
         let checkpoint = journal.checkpoint
         var files: [Int: MediaIntakeFile] = [:]
         for index in items.indices where items[index].state == .interrupted {

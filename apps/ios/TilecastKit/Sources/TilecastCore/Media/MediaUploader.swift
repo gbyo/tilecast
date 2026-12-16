@@ -114,7 +114,7 @@ public struct MediaUploader: Sendable {
         resuming sessionID: String? = nil,
         progress: @Sendable (Int64) -> Void = { _ in },
         isInterrupted: @Sendable () -> Bool = { false },
-        step: @Sendable (UploadStep) -> Void = { _ in }
+        step: @Sendable (UploadStep) throws(MediaUploadError) -> Void = { _ in }
     ) async throws(MediaUploadError) -> UploadedMedia {
         guard file.size > 0, let handle = try? FileHandle(forReadingFrom: file.url) else { throw .unreadable }
         defer { try? handle.close() }
@@ -130,14 +130,20 @@ public struct MediaUploader: Sendable {
             case nil:
                 if let sessionID { await cancel(Session(id: sessionID, offset: 0)) }
                 session = try await createSession(for: file, folderID: folderID)
-                step(.session(session.id))
+                do {
+                    try step(.session(session.id))
+                } catch {
+                    // No bytes or finalize request may follow an unrecorded session.
+                    await cancel(session)
+                    throw error
+                }
             }
         } catch {
             throw isInterrupted() ? .interrupted : error
         }
         do {
             try await send(file, session: session, handle: handle, progress: progress)
-            step(.finalizing)
+            try step(.finalizing)
             var resyncs = 0
             while true {
                 switch try await finalize(session) {

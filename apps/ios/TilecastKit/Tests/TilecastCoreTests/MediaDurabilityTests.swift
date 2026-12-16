@@ -87,6 +87,17 @@ extension StubbedHTTPTests {
             #expect(upload.completedCount == 1)
         }
 
+        @Test func refusesToSendBytesWhenTheSessionCannotBeCheckpointed() async throws {
+            let uploader = try await uploader()
+            let file = try media.file(bytes: bytes)
+            await #expect(throws: MediaUploadError.insufficientStorage) {
+                try await uploader.upload(file, step: { _ in throw MediaUploadError.insufficientStorage })
+            }
+            #expect(upload.cancelled)
+            #expect(patchOffsets().isEmpty)
+            #expect(upload.completedCount == 0)
+        }
+
         @Test func aFinalizedSessionIsAFinishedUploadAndIsNotCompletedAgain() async throws {
             let uploader = try await uploader()
             let file = try media.file(bytes: bytes)
@@ -186,6 +197,41 @@ extension StubbedHTTPTests {
             #expect(task.ended == true)
             #expect(task.endCount == 1)
             #expect(task.reports.last.map { $0.bytes == 10 && $0.total == 10 } == true)
+        }
+
+        @Test func stagedFilesAreCheckpointedBeforeTheNextSourceFinishes() async throws {
+            let coordinator = coordinator()
+            let gate = Gate()
+            #expect(coordinator.begin(MediaIntakeRequest(requestID: "mi-1")))
+            coordinator.startTransfer([
+                FixtureSource(name: "one.jpg"),
+                FixtureSource(name: "two.jpg", gate: gate)
+            ])
+            #expect(await waitUntil { coordinator.items.first?.name == "one.jpg" })
+
+            // A process exit at this point must leave the first copy recoverable,
+            // even though the second provider has not finished materializing.
+            let saved = staging.resumableIntakes().first?.checkpoint
+            #expect(saved?.owner == owner)
+            #expect(saved?.items.map(\.state) == [.pending, .failed])
+            #expect(saved?.items.first?.displayName == "one.jpg")
+            #expect(saved?.items.first?.size == 10)
+            #expect(saved?.items.last?.storedName == nil)
+            #expect(upload.sessionCount == 0)
+
+            gate.open()
+            #expect(await waitUntil { coordinator.phase == .finished })
+            #expect(coordinator.items.allSatisfy(\.isUploaded))
+            #expect(stagedEntries(staging).isEmpty)
+        }
+
+        @Test func rejectedUploadDoesNotReportBackgroundSuccess() async throws {
+            let coordinator = coordinator()
+            upload.failPatches(.status(400))
+            #expect(coordinator.begin(MediaIntakeRequest(requestID: "mi-1")))
+            coordinator.startTransfer([FixtureSource(name: "one.jpg")])
+            #expect(await waitUntil { coordinator.phase == .finished })
+            #expect(processing.tasks.first?.ended == false)
         }
 
         @Test func whenTheSystemDeclinesTheUploadRunsOnlyWhileOpen() async throws {
