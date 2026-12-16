@@ -23,6 +23,7 @@ jobs:
     name: Detect changed areas
     runs-on: ubuntu-latest
     outputs:
+      mode: ${{ steps.pressure.outputs.mode }}
       android: ${{ steps.paths.outputs.android }}
       ios: ${{ steps.paths.outputs.ios }}
       server: ${{ steps.paths.outputs.server }}
@@ -62,34 +63,61 @@ jobs:
           else
             node scripts/ci/affected.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --github-output
           fi
+      - name: Select CI scheduling mode
+        id: pressure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TILECAST_CI_RUNNER_LIMIT: ${{ vars.TILECAST_CI_RUNNER_LIMIT }}
+          TILECAST_CI_MODE: ${{ vars.TILECAST_CI_MODE }}
+        run: node scripts/ci/runner-pressure.mjs
 
   ci_contract:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-0' || 'ci_contract') }}
+      queue: max
     if: needs.changes.outputs.ci == 'true'
     uses: ./.github/workflows/validate-ci-contract.yml
 
   player_core_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-1' || 'player_core_ci') }}
+      queue: max
     if: needs.changes.outputs.player_core == 'true'
     uses: ./.github/workflows/validate-player-core.yml
+    with:
+      mode: ${{ needs.changes.outputs.mode }}
 
   browser_player_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-2' || 'browser_player_ci') }}
+      queue: max
     if: needs.changes.outputs.browser_player == 'true'
     uses: ./.github/workflows/validate-player-web.yml
 
   setup_relay_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'setup_relay_ci') }}
+      queue: max
     if: needs.changes.outputs.setup_relay == 'true'
     uses: ./.github/workflows/validate-setup-relay.yml
 
   mosaic_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'mosaic_ci') }}
+      queue: max
     if: needs.changes.outputs.mosaic == 'true'
     uses: ./.github/workflows/validate-mosaic.yml
 
   android_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-1' || 'android_ci') }}
+      queue: max
     if: needs.changes.outputs.android == 'true'
     uses: ./.github/workflows/ci-android.yml
     with:
@@ -98,11 +126,17 @@ jobs:
 
   server_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-0' || 'server_ci') }}
+      queue: max
     if: needs.changes.outputs.server == 'true'
     uses: ./.github/workflows/ci-server.yml
 
   dashboard_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-2' || 'dashboard_ci') }}
+      queue: max
     if: needs.changes.outputs.dashboard == 'true'
     # React Doctor comments on the pull request; existing test reporting keeps
     # `checks: write`. Fork and Dependabot pull requests get a read-only token.
@@ -115,24 +149,37 @@ jobs:
     uses: ./.github/workflows/ci-dashboard.yml
     with:
       coverage: ${{ github.event_name != 'pull_request' }}
+      mode: ${{ needs.changes.outputs.mode }}
 
   plugins_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'plugins_ci') }}
+      queue: max
     if: needs.changes.outputs.plugins == 'true'
     uses: ./.github/workflows/validate-plugins.yml
 
   widgets_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'widgets_ci') }}
+      queue: max
     if: needs.changes.outputs.widgets == 'true'
     uses: ./.github/workflows/validate-widgets.yml
 
   container_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-0' || 'container_ci') }}
+      queue: max
     if: needs.changes.outputs.container == 'true' && needs.changes.outputs.e2e != 'true'
     uses: ./.github/workflows/validate-container.yml
 
   e2e_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-0' || 'e2e_ci') }}
+      queue: max
     if: needs.changes.outputs.e2e == 'true'
     uses: ./.github/workflows/validate-browser.yml
     with:
@@ -140,21 +187,33 @@ jobs:
 
   docs_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-2' || 'docs_ci') }}
+      queue: max
     if: needs.changes.outputs.docs == 'true'
     uses: ./.github/workflows/validate-docs.yml
 
   cli_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'cli_ci') }}
+      queue: max
     if: needs.changes.outputs.cli == 'true'
     uses: ./.github/workflows/validate-cli.yml
 
   supervisor_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-1' || 'supervisor_ci') }}
+      queue: max
     if: needs.changes.outputs.supervisor == 'true'
     uses: ./.github/workflows/validate-supervisor.yml
 
   sources_ci:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-pr-validation-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'sources_ci') }}
+      queue: max
     if: needs.changes.outputs.sources == 'true'
     uses: ./.github/workflows/validate-data-sources.yml
 
