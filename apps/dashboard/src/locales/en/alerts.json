@@ -102,6 +102,14 @@
     }
   },
   "quickPresent": {
+    "active": "Quick Present active",
+    "endsAt": "Ends {{time}}",
+    "end": "End Quick Present",
+    "stopped": "Quick Present ended.",
+    "endGroup": "End group Quick Present?",
+    "endGroupBody": "This ends the temporary session on every display in {{name}}.",
+    "loadFailed": "Could not load Quick Present sessions.",
+    "retry": "Retry",
     "title": "Show now",
     "description": "Temporarily show content on <destination>{{name}}</destination>. Normal content resumes when this session ends. Emergency Takeovers and AirPlay remain higher priority.",
     "contentLabel": "Content",
