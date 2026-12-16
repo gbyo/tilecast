@@ -65,6 +65,13 @@ final class FullPageScreenshotProvider: NSObject, UIScreenshotServiceDelegate {
     ) {
         // A new screenshot supersedes one still being drawn.
         capture?.cancel()
+        // A sheet, alert, Quick Look, or the preview viewer covers the page:
+        // a full page of what is underneath would not be what the person
+        // took a screenshot of, so only the screen is offered.
+        if screenshotService.windowScene?.windows.contains(where: { $0.isKeyWindow && $0.rootViewController?.presentedViewController != nil }) == true {
+            completionHandler(nil, 0, .zero)
+            return
+        }
         let host = host
         capture = Task {
             let document = await host.captureFullPage()
