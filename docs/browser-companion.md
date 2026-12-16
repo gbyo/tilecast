@@ -148,3 +148,19 @@ capabilities, and packages never receive raw Native Messaging access.
 The Offscreen API is not part of the capability ABI; it may serve as
 an internal provider detail if a future capability genuinely needs
 DOM, media, WebRTC, or geolocation work.
+
+## Distribution
+
+The Companion is distributed through the Chrome Web Store. Microsoft
+Edge can install it from that store. The Companion is not part of a
+coordinated Tilecast release, and `release.yml` does not build it.
+
+`npm run package --workspace @tilecast/browser-companion` builds the
+extension and writes an archive with `manifest.json` at its root. The
+Chrome Web Store refuses an upload that does not have a higher
+`version` than the published one. A test fails when the manifest
+changes its permissions, names an icon that is missing, or exceeds the
+store limits for the name and the description. If you change a
+permission, also change the justifications in
+`apps/browser-companion/store/listing.md`, the README, and the privacy
+page of the public docs.

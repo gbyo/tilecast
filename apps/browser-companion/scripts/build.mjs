@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,4 +30,5 @@ for (const entry of ["background", "content", "popup"]) {
 for (const file of ["manifest.json", "popup.html"]) {
   copyFileSync(join(root, file), join(dist, file));
 }
+cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 console.log("companion built");
