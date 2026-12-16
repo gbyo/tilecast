@@ -267,7 +267,10 @@ struct ScreenDetailView: View {
             if fetchImage { await preview.update(from: value.preview, screenID: screenID, service: service) }
         } catch {
             guard scope == model.scope, !Task.isCancelled else { return }
-            if error == .notFound || error == .forbidden { detail = nil }
+            if error == .notFound || error == .forbidden || error == .unauthenticated {
+                detail = nil
+                preview.clear()
+            }
             self.error = error
         }
     }
