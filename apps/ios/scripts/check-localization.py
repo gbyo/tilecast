@@ -19,6 +19,7 @@ TARGETS = {
     "TilecastWatch": {"Localizable": "TilecastWatch/Resources/Localizable.xcstrings"},
     "TilecastWatchWidgets": {"Localizable": "TilecastWatchWidgets/Localizable.xcstrings"},
     "TilecastWidgets": {"Localizable": "TilecastWidgets/Localizable.xcstrings"},
+    "TilecastShare": {"Localizable": "TilecastShare/Localizable.xcstrings"},
 }
 
 
