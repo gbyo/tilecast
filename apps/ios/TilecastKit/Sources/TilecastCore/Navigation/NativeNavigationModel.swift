@@ -28,6 +28,8 @@ public final class NativeNavigationModel {
     public private(set) var activeDestinationID: String?
     /// Diagnostics only.
     public private(set) var path: String?
+    /// The resource the current page shows, from the same state as `path`.
+    public private(set) var resource: StudioResource?
     /// What compact navigation highlights: a primary destination or More.
     /// A tab tap updates this immediately so the control responds natively.
     public private(set) var compactSelectedTab: NavigationTab = .more
@@ -149,6 +151,7 @@ public final class NativeNavigationModel {
         let changed = state.activeDestinationID != activeDestinationID
         activeDestinationID = state.activeDestinationID
         path = state.path
+        resource = state.resource
         let acknowledged = pendingRequest != nil
         pendingRequest = nil
         // While the More list covers Studio, an unrelated update (a changed
@@ -165,6 +168,7 @@ public final class NativeNavigationModel {
         catalog = nil
         activeDestinationID = nil
         path = nil
+        resource = nil
         compactSelectedTab = .more
         compactSettledTab = .more
         settledDestinationID = nil

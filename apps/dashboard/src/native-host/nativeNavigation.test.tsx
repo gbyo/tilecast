@@ -69,7 +69,11 @@ type Catalog = {
     }[];
   }[];
 };
-type State = { activeDestinationId: string | null; path: string };
+type State = {
+  activeDestinationId: string | null;
+  path: string;
+  resource?: { type: string; id: string; title: string } | null;
+};
 
 /**
  * A fake Tilecast native host: the exact message handler the iOS app
@@ -79,6 +83,7 @@ function installNativeHost({
   nativeNavigation = true,
   configFails = false,
   refuseCatalog = false,
+  resourceContext = false,
 } = {}) {
   const sent: Sent[] = [];
   const postMessage = vi.fn((message: Sent) => {
@@ -88,7 +93,10 @@ function installNativeHost({
       return Promise.resolve({
         version: 1,
         ok: true,
-        payload: { protocolVersion: 1, capabilities: { nativeNavigation } },
+        payload: {
+          protocolVersion: 1,
+          capabilities: { nativeNavigation, resourceContext },
+        },
       });
     }
     if (message.type === "navigation/catalog" && refuseCatalog) {
@@ -124,11 +132,34 @@ function installNativeHost({
   };
 }
 
-function stubFetch(forms: { grantedCapabilities: string[] }[] = []) {
+function stubFetch(
+  forms: { grantedCapabilities: string[] }[] = [],
+  screens: Record<string, string | null> = {},
+) {
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: string) => {
-      const url = input;
+    vi.fn((input: string | Request) => {
+      const url = typeof input === "string" ? input : input.url;
+      const screenID = /\/api\/v1\/screens\/([^/?]+)$/.exec(url)?.[1];
+      if (screenID !== undefined && screenID in screens) {
+        const name = screens[screenID];
+        if (name === null) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                error: { code: "not_found", message: "Not found." },
+              }),
+              { status: 404, headers: { "Content-Type": "application/json" } },
+            ),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ data: { id: screenID, name } }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
       const data = url.includes("/api/v1/forms")
         ? { items: forms }
         : { items: [], values: {} };
@@ -222,7 +253,11 @@ const routes: RouteObject[] = [
         children: [
           { index: true, element: <h1>Fleet page</h1> },
           { path: "archive", element: <h1>Archive page</h1> },
-          { path: ":id", element: <h1>Screen detail</h1> },
+          {
+            path: ":id",
+            element: <h1>Screen detail</h1>,
+            handle: { breadcrumb: "Screen", resource: "screen" },
+          },
         ],
       },
       {
@@ -539,6 +574,54 @@ describe("Studio hosted by the native app", () => {
       }),
     );
     expect(JSON.stringify(host.sent)).not.toContain("secret");
+  });
+
+  it("names the resource the page shows to a host that reads it", async () => {
+    stubFetch([], { "player-1": "Lobby north" });
+    const host = installNativeHost({ resourceContext: true });
+    renderStudio("/screens/player-1?tab=playback");
+    await waitFor(() =>
+      expect(host.lastState()).toEqual({
+        activeDestinationId: "screens",
+        path: "/screens/player-1",
+        resource: { type: "screen", id: "player-1", title: "Lobby north" },
+      }),
+    );
+  });
+
+  it("sends a null resource for a page without one", async () => {
+    const host = installNativeHost({ resourceContext: true });
+    renderStudio("/screens");
+    await waitFor(() =>
+      expect(host.lastState()).toEqual({
+        activeDestinationId: "screens",
+        path: "/screens",
+        resource: null,
+      }),
+    );
+  });
+
+  it("names no resource the Server refused to this account", async () => {
+    stubFetch([], { "player-2": null });
+    const host = installNativeHost({ resourceContext: true });
+    renderStudio("/screens/player-2");
+    await waitFor(() =>
+      expect(host.lastState()?.path).toBe("/screens/player-2"),
+    );
+    // Let the refused read settle, then check nothing named it.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(host.states().every((state) => !state.resource)).toBe(true);
+  });
+
+  it("sends no resource to a host that does not read it", async () => {
+    stubFetch([], { "player-1": "Lobby north" });
+    const host = installNativeHost();
+    renderStudio("/screens/player-1");
+    await waitFor(() =>
+      expect(host.lastState()?.path).toBe("/screens/player-1"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(host.states().every((state) => !("resource" in state))).toBe(true);
   });
 
   it.each([

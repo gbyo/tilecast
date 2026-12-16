@@ -23,6 +23,8 @@ import {
   useStudioNavigation,
 } from "@/navigation/studioNavigation";
 import { useNativeNavigation } from "@/native-host/useNativeNavigation";
+import { useNativeHost } from "@/native-host/NativeHostProvider";
+import { useCurrentResource } from "@/navigation/useBreadcrumbs";
 import {
   isImmersiveEditorRoute,
   useStudioRoutes,
@@ -215,10 +217,18 @@ function StudioChrome({
   const auth = useAuth();
   const location = useLocation();
   const navigation = useStudioNavigation();
-  const hosted = useNativeNavigation(navigation) !== "browser";
+  const routes = useStudioRoutes();
+  const nativeHost = useNativeHost();
+  // The resource the page shows, for a host's Handoff, Quick Notes, and
+  // on-device search. Read only when the host asks for it.
+  const resource = useCurrentResource(
+    routes,
+    location.pathname,
+    nativeHost.capabilities.resourceContext === true,
+  );
+  const hosted = useNativeNavigation(navigation, resource) !== "browser";
   // Immersive editors (Layouts, Widgets) are full-bleed workspaces with one
   // merged header; their routes say so in their handle.
-  const routes = useStudioRoutes();
   const editorRoute = isImmersiveEditorRoute(routes, location.pathname);
   const signOut = () => void auth.logout();
   const { t } = useTranslation("navigation");

@@ -300,6 +300,7 @@ public enum NativeBridgeProtocol {
             "systemMap": .bool(context == .main),
             "nativeMediaIntake": .bool(context == .main || presentationMediaIntake),
             "deepLinks": .bool(context == .main),
+            "resourceContext": .bool(context == .main),
             "nativeAlerts": .bool(true),
             "presentationWorkflows": .bool(true),
         ]
@@ -831,7 +832,19 @@ public enum NativeBridgeProtocol {
         case .string(let value)? where value.hasPrefix("/") && value.count <= 2048: path = value
         default: return nil
         }
-        return NavigationState(activeDestinationID: active, path: path)
+        let resource: StudioResource?
+        switch payload["resource"] {
+        case nil, .null?: resource = nil
+        case .object(let value)?:
+            // The resource belongs to the path it arrived with, so a state
+            // without one cannot name a resource.
+            guard let path, Set(value.keys) == ["type", "id", "title"],
+                  let type = value["type"]?.string, let id = value["id"]?.string, let title = value["title"]?.string,
+                  let parsed = StudioResource(type: type, id: id, title: title, path: path) else { return nil }
+            resource = parsed
+        default: return nil
+        }
+        return NavigationState(activeDestinationID: active, path: path, resource: resource)
     }
 
     // MARK: Lexical rules
