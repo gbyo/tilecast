@@ -48,6 +48,45 @@ func detail(preview: String?) throws -> Result<ScreenDetail, OperationsError> {
         #expect(service.calls.filter { $0.hasPrefix("image:") }.count == 1)
     }
 
+    @Test func aLateDownloadCannotRestoreProtectedContent() async throws {
+        let service = FakeOperationsService()
+        service.details = [
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:10Z", protected: true)),
+        ]
+        let gate = PreviewReadGate()
+        service.beforeImageRead = { await gate.wait() }
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
+        let pending = Task { await session.reload() }
+        await gate.waitUntilStarted()
+        await session.refresh()
+        #expect(session.isProtected)
+        #expect(session.imageData == nil)
+        let revision = session.imageRevision
+        await gate.open()
+        await pending.value
+        #expect(session.imageData == nil)
+        #expect(session.imageRevision == revision)
+        #expect(session.capturedAt == nil)
+    }
+
+    @Test func closingInvalidatesAnInFlightDownload() async throws {
+        let service = FakeOperationsService()
+        service.details = [try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z"))]
+        let gate = PreviewReadGate()
+        service.beforeImageRead = { await gate.wait() }
+        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
+        let pending = Task { await session.reload() }
+        await gate.waitUntilStarted()
+        session.close()
+        let revision = session.imageRevision
+        await gate.open()
+        await pending.value
+        #expect(session.imageData == nil)
+        #expect(session.metadata == nil)
+        #expect(session.imageRevision == revision)
+    }
+
     @Test func aRevokedReadClearsTheOldImage() async throws {
         let service = FakeOperationsService()
         service.details = [
@@ -123,4 +162,30 @@ actor Counter {
     private var value = 0
     func next() -> Int { value += 1; return value }
     func current() -> Int { value }
+}
+
+private actor PreviewReadGate {
+    private var started = false
+    private var opened = false
+    private var startWaiter: CheckedContinuation<Void, Never>?
+    private var readWaiter: CheckedContinuation<Void, Never>?
+
+    func waitUntilStarted() async {
+        guard !started else { return }
+        await withCheckedContinuation { startWaiter = $0 }
+    }
+
+    func wait() async {
+        started = true
+        startWaiter?.resume()
+        startWaiter = nil
+        guard !opened else { return }
+        await withCheckedContinuation { readWaiter = $0 }
+    }
+
+    func open() {
+        opened = true
+        readWaiter?.resume()
+        readWaiter = nil
+    }
 }

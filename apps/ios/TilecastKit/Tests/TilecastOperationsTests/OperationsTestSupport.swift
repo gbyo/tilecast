@@ -92,9 +92,11 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
     /// answers a two-byte JPEG.
     var images: [Result<PreviewImage, OperationsError>] = []
     private var imageReads = 0
+    var beforeImageRead: (@Sendable () async -> Void)?
     var renewResult: Result<Void, OperationsError> = .success(())
     func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage {
         record("image:\(screenID):\(maxWidth)")
+        await beforeImageRead?()
         let index = lock.withLock { () -> Int in defer { imageReads += 1 }; return min(imageReads, images.count - 1) }
         guard index >= 0 else { return PreviewImage(data: Data([0xFF, 0xD8]), contentType: "image/jpeg", capturedAt: nil) }
         return try images[index].get()
