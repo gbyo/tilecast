@@ -28,6 +28,10 @@ func (s *SnapshotCurrent) FleetSelections(ctx context.Context, screens []uuid.UU
 	}
 	defer tx.Rollback(ctx)
 
+	type contentKey struct {
+		kind string
+		id   uuid.UUID
+	}
 	identities := make(map[contentKey]playlists.PresentationIdentity)
 	for _, screen := range screens {
 		readers := &snapshotReaders{tx: tx, assignments: s.assignments, schedules: s.schedules, overrides: s.overrides}
