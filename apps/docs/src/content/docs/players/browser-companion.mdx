@@ -26,7 +26,7 @@ The Companion is optional. A Browser Player works fully without it, and removing
 
 </Steps>
 
-The grant covers only your Tilecast address. The Companion never asks for access to every site, and it does nothing on pages outside your player.
+The permission covers only your Tilecast address. The Companion never asks for access to every site, and it does nothing on pages outside your player.
 
 ## Turn on capture
 
@@ -55,11 +55,11 @@ Browser Player connects independently of capture. **Watch live** is available wh
 
 ## Check the connection
 
-If Studio still says capture is off, open the Companion popup on the display. If the popup asks you to reload the player page, reload it, then turn on capture again. Check that the extension is installed and that the address grant is still in place.
+If Studio still says capture is off, open the Companion popup on the display. If the popup asks you to reload the player page, reload it, then turn on capture again. Check that the extension is installed and still connected to your Tilecast address.
 
 ## Disconnect
 
-Open the Companion popup and select **Disconnect**. The browser forgets the address grant and the bridge stops for that address. The next heartbeat may still report the existing capabilities. After an unanswered refresh times out and the Companion provider is removed, a later successful heartbeat reports an empty capability set. Other connected Tilecast addresses keep their connection. Playback continues unchanged.
+Open the Companion popup and select **Disconnect**. The browser removes the extension's permission for that address, and the Companion stops working there. Studio stops showing the Companion's features for that Screen within about half a minute. Other connected Tilecast addresses keep their connection. Playback continues unchanged.
 
 If you disable or remove the extension instead, an open player notices within about half a minute that the Companion stopped answering and drops its capabilities the same way.
 
