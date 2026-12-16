@@ -68,7 +68,7 @@ public final class ResourceSearchIndex {
     @ObservationIgnored private let settings: any SearchIndexSettings
     @ObservationIgnored private let now: () -> Date
     /// What this launch last wrote for each identifier, to skip repeats.
-    @ObservationIgnored private var written: [String: (title: String, at: Date)] = [:]
+    @ObservationIgnored private var written: [String: (title: String, serverName: String, at: Date)] = [:]
     @ObservationIgnored private var clearedWhileDisabled = false
     /// Index writes run in order, so a deletion never overtakes the write
     /// it undoes.
@@ -87,10 +87,9 @@ public final class ResourceSearchIndex {
         guard enabled != isEnabled else { return }
         isEnabled = enabled
         settings.isIndexingEnabled = enabled
+        clearedWhileDisabled = false
         guard !enabled else { return }
-        written = [:]
-        settings.publishedDomains = []
-        enqueue { writer in try await writer.deleteAll() }
+        clearIndex()
     }
 
     /// Studio reported a navigation state for a server's main page.
@@ -101,21 +100,32 @@ public final class ResourceSearchIndex {
         let domain = Self.domain(installationID: profile.installationID, partition: partition)
         let identifier = Self.identifier(domain: domain, path: path)
         if state.reportsNoResource {
-            guard written.removeValue(forKey: identifier) != nil || settings.publishedDomains.contains(domain) else { return }
-            enqueue { writer in try await writer.delete(identifiers: [identifier]) }
+            guard settings.publishedDomains.contains(domain) else { return }
+            enqueue { [weak self] writer in
+                self?.written[identifier] = nil
+                try await writer.delete(identifiers: [identifier])
+            }
             return
         }
         guard let resource = state.resource, Self.indexedTypes.contains(resource.type),
               Self.isCanonical(path: path, for: resource), DeepLinkPaths.isValid(path) else { return }
         let time = now()
-        if let last = written[identifier], last.title == resource.title, time.timeIntervalSince(last.at) < Self.refreshInterval { return }
-        written[identifier] = (resource.title, time)
         let entry = SearchEntry(
             identifier: identifier, domain: domain, resourceType: resource.type, title: resource.title,
             serverName: profile.displayName, expiresAt: time.addingTimeInterval(Self.lifetime)
         )
         settings.publishedDomains.insert(domain)
-        enqueue { writer in try await writer.index([entry]) }
+        enqueue { [weak self] writer in
+            guard let self else { return }
+            if let last = self.written[identifier], last.title == entry.title,
+               last.serverName == entry.serverName,
+               time.timeIntervalSince(last.at) < Self.refreshInterval { return }
+            // A preceding clear may have removed the domain after this visit
+            // was queued. Record it again before attempting the write.
+            self.settings.publishedDomains.insert(domain)
+            try await writer.index([entry])
+            self.written[identifier] = (entry.title, entry.serverName, time)
+        }
     }
 
     /// Removes every domain that no longer belongs to a signed-in profile:
@@ -126,10 +136,7 @@ public final class ResourceSearchIndex {
     /// confirms its deletion, so a failed deletion is tried again.
     public func reconcile() {
         guard isEnabled else {
-            if !clearedWhileDisabled {
-                clearedWhileDisabled = true
-                enqueue { writer in try await writer.deleteAll() }
-            }
+            if !clearedWhileDisabled { clearIndex() }
             return
         }
         let current = Set(directory.servers.compactMap { profile in
@@ -137,16 +144,23 @@ public final class ResourceSearchIndex {
         })
         let stale = settings.publishedDomains.subtracting(current)
         guard !stale.isEmpty else { return }
-        written = written.filter { key, _ in !stale.contains { key.hasPrefix($0 + "|") } }
         let domains = stale.sorted()
         enqueue { [weak self] writer in
+            guard let self else { return }
+            self.written = self.written.filter { key, _ in !stale.contains { key.hasPrefix($0 + "|") } }
             try await writer.delete(domains: domains)
-            await self?.forget(domains: stale)
+            self.settings.publishedDomains.subtract(stale)
         }
     }
 
-    private func forget(domains: Set<String>) {
-        settings.publishedDomains.subtract(domains)
+    private func clearIndex() {
+        enqueue { [weak self] writer in
+            guard let self else { return }
+            self.written = [:]
+            try await writer.deleteAll()
+            self.settings.publishedDomains = []
+            self.clearedWhileDisabled = !self.isEnabled
+        }
     }
 
     /// The link a search result opens, or nil when the entry belongs to a
@@ -165,8 +179,10 @@ public final class ResourceSearchIndex {
 
     /// Removes one entry, for example a result whose sign-in ended.
     public func remove(identifier: String) {
-        written[identifier] = nil
-        enqueue { writer in try await writer.delete(identifiers: [identifier]) }
+        enqueue { [weak self] writer in
+            self?.written[identifier] = nil
+            try await writer.delete(identifiers: [identifier])
+        }
     }
 
     /// Waits for the writes queued so far. For tests.
@@ -194,7 +210,7 @@ public final class ResourceSearchIndex {
         return last.flatMap { String($0).removingPercentEncoding } == resource.id
     }
 
-    private func enqueue(_ work: @escaping @Sendable (any SearchIndexWriting) async throws -> Void) {
+    private func enqueue(_ work: @escaping @MainActor @Sendable (any SearchIndexWriting) async throws -> Void) {
         let previous = queue
         let writer = writer
         queue = Task {
