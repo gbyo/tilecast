@@ -488,7 +488,9 @@ for (const viewport of [
     const initialScroll = await content.evaluate((element) => element.scrollTop);
     await activeHours.click();
     await expect(save).toBeInViewport({ ratio: 1 });
-    expect(await content.evaluate((element) => element.scrollTop)).toBe(initialScroll);
+    expect(await content.evaluate((element) => element.scrollTop)).toBe(
+      initialScroll,
+    );
     await content.evaluate((element) => element.scrollBy(0, 180));
     await expect(save).toBeInViewport({ ratio: 1 });
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -502,19 +504,25 @@ test("Studio chrome stays visible and restores the page scroll on Back", async (
   await page.setViewportSize({ width: 1440, height: 650 });
   await page.goto("/settings/player/power");
   const content = page.locator("#studio-content");
-  await expect(page.getByRole("switch", { name: "Active hours", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "Active hours", exact: true }),
+  ).toBeVisible();
   await content.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
   const previous = await content.evaluate((element) => element.scrollTop);
   expect(previous).toBeGreaterThan(0);
-  await expect(page.getByRole("button", { name: "Search Tilecast" })).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Search Tilecast" }),
+  ).toBeInViewport();
   await page.getByRole("link", { name: "Fleet", exact: true }).click();
   await expect(page).toHaveURL(/\/screens$/);
   expect(await content.evaluate((element) => element.scrollTop)).toBe(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/settings\/player\/power$/);
-  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBe(previous);
+  await expect
+    .poll(() => content.evaluate((element) => element.scrollTop))
+    .toBe(previous);
 });
 
 test("save organization settings and restore them with demo-reset", async ({

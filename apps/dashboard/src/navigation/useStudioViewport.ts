@@ -15,9 +15,10 @@ export function useStudioViewport(editor: boolean) {
     const last = previous.current;
     const changedPage = last?.pathname !== pathname;
     previous.current = { key, pathname };
+    const restore =
+      !editor && action === "POP" ? positions.current.get(key) : undefined;
     if (!last || changedPage) {
-      viewport.scrollTop =
-        !editor && action === "POP" ? (positions.current.get(key) ?? 0) : 0;
+      viewport.scrollTop = restore ?? 0;
       if (
         last &&
         !editor &&
@@ -25,17 +26,55 @@ export function useStudioViewport(editor: boolean) {
         !document.activeElement?.closest('[role="dialog"], [role="alertdialog"]')
       )
         viewport.focus({ preventScroll: true });
-    } else if (action === "POP" && positions.current.has(key)) {
-      viewport.scrollTop = positions.current.get(key)!;
+    } else if (restore !== undefined) {
+      viewport.scrollTop = restore;
+    }
+
+    // A returning list may initially render a skeleton shorter than its
+    // previous scroll position. Retry as content arrives, but never fight
+    // the user's own interaction.
+    let waiting = restore !== undefined && viewport.scrollTop < restore;
+    let observer: MutationObserver | undefined;
+    let resize: ResizeObserver | undefined;
+    const stopWaiting = () => {
+      waiting = false;
+      observer?.disconnect();
+      resize?.disconnect();
+    };
+    const retryRestore = () => {
+      if (!waiting || restore === undefined) return;
+      viewport.scrollTop = restore;
+      if (viewport.scrollTop >= restore) stopWaiting();
+    };
+    const watchContent = () => {
+      if (!waiting) return;
+      for (const child of viewport.children) resize?.observe(child);
+      retryRestore();
+    };
+    const interactionEvents = ["wheel", "touchstart", "pointerdown", "keydown"];
+    if (waiting) {
+      observer = new MutationObserver(watchContent);
+      observer.observe(viewport, { childList: true, subtree: true });
+      if (typeof ResizeObserver !== "undefined")
+        resize = new ResizeObserver(retryRestore);
+      watchContent();
+      for (const event of interactionEvents)
+        viewport.addEventListener(event, stopWaiting, { passive: true });
     }
     const remember = () => {
+      if (waiting) return;
       const saved = positions.current;
       saved.set(key, viewport.scrollTop);
       if (saved.size > 100) saved.delete(saved.keys().next().value!);
     };
     remember();
     viewport.addEventListener("scroll", remember, { passive: true });
-    return () => viewport.removeEventListener("scroll", remember);
+    return () => {
+      stopWaiting();
+      viewport.removeEventListener("scroll", remember);
+      for (const event of interactionEvents)
+        viewport.removeEventListener(event, stopWaiting);
+    };
   }, [key, pathname, action, editor]);
 
   // Toasts are portaled outside the shell, so expose the active bottom
@@ -46,6 +85,10 @@ export function useStudioViewport(editor: boolean) {
     const root = document.documentElement;
     let bar: Element | null = null;
     const measure = () => {
+      viewport.style.setProperty(
+        "--studio-content-height",
+        `${viewport.clientHeight}px`,
+      );
       const height = bar?.getBoundingClientRect().height ?? 0;
       const inset = height
         ? Math.min(
@@ -79,6 +122,7 @@ export function useStudioViewport(editor: boolean) {
       observer.disconnect();
       resize?.disconnect();
       root.style.removeProperty("--studio-toast-bottom");
+      viewport.style.removeProperty("--studio-content-height");
     };
   }, [editor, pathname]);
 
