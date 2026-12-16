@@ -48,7 +48,12 @@
       "critical": "Критические",
       "warning": "Требуют внимания",
       "info": "Информационные"
-    }
+    },
+    "skipContent": "Перейти к содержимому",
+    "sidebarMode": "Вид боковой панели",
+    "sidebarExpanded": "Развёрнутая",
+    "sidebarCompact": "Компактная",
+    "sidebarHidden": "Скрытая"
   },
   "palette": {
     "title": "Поиск по Tilecast",
@@ -108,7 +113,8 @@
     "settingsSearch": {
       "dependencyGraph": "Отслеживать контент, презентации, расписания, группы и экраны",
       "sectionFallback": "{{label}} — настройки"
-    }
+    },
+    "recent": "Недавно открытые"
   },
   "error": {
     "title": "Не удалось отобразить эту страницу.",
