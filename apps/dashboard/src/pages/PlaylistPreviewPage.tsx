@@ -18,6 +18,10 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  formatStudioTitle,
+  useDocumentTitle,
+} from "../navigation/documentTitle";
 import { Navigate, useLocation, useParams } from "react-router";
 import { api } from "../api/client";
 import { apiErrorMessage } from "../i18n";
@@ -352,14 +356,13 @@ export function PlaylistPreviewPage({
     );
     return () => window.clearTimeout(timer);
   }, [crossfade?.incomingId, crossfade?.ready]);
-  useEffect(() => {
-    if (!query.data || publishedId) return;
-    const previous = document.title;
-    document.title = t("preview.documentTitle", { name: query.data.name });
-    return () => {
-      document.title = previous;
-    };
-  }, [query.data, t, publishedId]);
+  useDocumentTitle(
+    publishedId || presentation
+      ? undefined
+      : query.data
+        ? t("preview.documentTitle", { name: query.data.name })
+        : formatStudioTitle(t("library.title")),
+  );
   useEffect(() => {
     if (
       !current ||
