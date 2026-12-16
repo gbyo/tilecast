@@ -78,9 +78,22 @@ struct ScreenRowView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 if row.status == "online" || row.status == "recent" {
-                    Text(row.nowPlayingName ?? String(localized: playback.label))
+                    if row.playback.state == "impaired" || row.playback.state == "offline" {
+                        Label { Text(playback.label) } icon: { Image(systemName: playback.symbol) }
+                            .font(.footnote)
+                            .foregroundStyle(playback.color)
+                            .lineLimit(1)
+                    } else {
+                        Text(row.nowPlayingName ?? String(localized: playback.label))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                if let incident = row.attention.first(where: { $0.kind == "incident" }) {
+                    Label { Text(attentionText(incident)) } icon: { Image(systemName: "exclamationmark.bubble.fill") }
                         .font(.footnote)
-                        .foregroundStyle(playback.color == .green ? AnyShapeStyle(.secondary) : AnyShapeStyle(playback.color))
+                        .foregroundStyle(SeverityStyle(incident.severity ?? "").color)
                         .lineLimit(1)
                 }
             }

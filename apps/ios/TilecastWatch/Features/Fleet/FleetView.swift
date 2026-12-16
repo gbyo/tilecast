@@ -50,7 +50,7 @@ struct FleetView: View {
                 }
             }
         }
-        .navigationTitle(model.selectedServer?.name ?? String(localized: "Tilecast"))
+        .navigationTitle("Tilecast")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 NavigationLink(value: WatchRoute.servers) {

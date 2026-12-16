@@ -86,14 +86,12 @@ struct ScreenDetailView: View {
 
         Section("Now playing") {
             if let content = screen.actual.content ?? screen.actual.presentation {
-                LabeledContent("Showing", value: content.name)
+                StackedValue(label: "Showing", value: content.name)
             } else {
                 Text("The Player hasn't reported what it shows.")
                     .foregroundStyle(.secondary)
             }
-            LabeledContent("Expected") {
-                Text(screen.expected.contentName ?? String(localized: "Nothing assigned"))
-            }
+            StackedValue(label: "Expected", value: screen.expected.contentName ?? String(localized: "Nothing assigned"))
             Text(sourceText(screen.expected.source, schedule: screen.expected.scheduleName))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -163,7 +161,7 @@ struct ScreenDetailView: View {
             if let heartbeat = screen.lastHeartbeatAt {
                 LabeledContent("Heartbeat") { Text(heartbeat, format: .relative(presentation: .named)) }
             }
-            if let group = screen.syncGroupName { LabeledContent("Display Group", value: group) }
+            if let group = screen.syncGroupName { StackedValue(label: "Display Group", value: group) }
         }
     }
 
