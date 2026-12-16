@@ -30,7 +30,7 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
       // Dialogs, sheets, drawers, and popovers use the shared z-50 overlay layer.
       // Action feedback must remain visible while those surfaces stay open.
       className={cn(
-        "pointer-events-none fixed start-[max(1rem,env(safe-area-inset-left))] end-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto w-auto max-w-sm outline-none sm:end-[max(1rem,env(safe-area-inset-right))] sm:start-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed start-[max(1rem,env(safe-area-inset-left))] end-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom),var(--studio-toast-bottom,0px))] z-[60] mx-auto w-auto max-w-sm outline-none sm:end-[max(1rem,env(safe-area-inset-right))] sm:start-auto sm:mx-0 sm:w-full",
         className,
       )}
       {...props}
