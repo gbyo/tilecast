@@ -11,7 +11,11 @@ import { AppSidebar } from "./AppSidebar";
  */
 export function SidebarNavigation({
   children,
-}: { children?: React.ReactNode } = {}) {
+  collapseMode = "offcanvas",
+}: {
+  children?: React.ReactNode;
+  collapseMode?: "offcanvas" | "icon";
+} = {}) {
   const user: User = {
     id: "navigation-test-user",
     name: "Tilecast User",
@@ -24,7 +28,11 @@ export function SidebarNavigation({
     <StudioRoutesProvider routes={studioRoutes}>
       <StudioNavigationProvider>
         <SidebarProvider>
-          <AppSidebar user={user} onSignOut={() => undefined} />
+          <AppSidebar
+            user={user}
+            onSignOut={() => undefined}
+            collapseMode={collapseMode}
+          />
           {children}
         </SidebarProvider>
       </StudioNavigationProvider>
