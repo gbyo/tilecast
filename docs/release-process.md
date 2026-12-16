@@ -837,7 +837,6 @@ Do these steps in order:
 | `unexpected asset` or `does not match the inventory` | The draft changed after assembly. Delete the draft and dispatch again.                                            |
 | `no usable prebuilt WPE WebKit`                      | The GHCR prebuild is missing or failed a check. The build falls back to the cache or the compile.                 |
 
-
 ## iOS and iPadOS: Xcode Cloud
 
 The release workflow starts a separate Apple-hosted archive after the GitHub
