@@ -160,7 +160,8 @@ final class WatchModel {
             let changedInstallation = old != nil && old?.installationID != server.installationID
             // A sign-out on the iPhone, or a server that now names another
             // installation, ends the Watch's own access and its actions.
-            if !server.signedIn || changedInstallation {
+            let changedAddress = old != nil && old?.url != server.url
+            if !server.signedIn || changedInstallation || changedAddress {
                 discardCredential(serverID: server.id, installationID: old?.installationID ?? server.installationID)
                 operations.discard(serverID: server.id)
             }
@@ -199,7 +200,7 @@ final class WatchModel {
         refreshIndependence()
         if selectedServerID == nil || !known.contains(selectedServerID!) {
             select(context.selectedServerID.flatMap { id in known.contains(id) ? id : nil } ?? context.servers.first?.id)
-        } else if scope != previousScope {
+        } else if scope != previousScope || previous[selectedServerID!]?.url != selectedServer?.url {
             invalidate()
             Task { await refresh(force: true) }
         }
