@@ -199,6 +199,32 @@ extension StubbedHTTPTests {
             #expect(task.reports.last.map { $0.bytes == 10 && $0.total == 10 } == true)
         }
 
+        @Test func stagedFilesAreCheckpointedBeforeTheNextSourceFinishes() async throws {
+            let coordinator = coordinator()
+            let gate = Gate()
+            #expect(coordinator.begin(MediaIntakeRequest(requestID: "mi-1")))
+            coordinator.startTransfer([
+                FixtureSource(name: "one.jpg"),
+                FixtureSource(name: "two.jpg", gate: gate)
+            ])
+            #expect(await waitUntil { coordinator.items.first?.name == "one.jpg" })
+
+            // A process exit at this point must leave the first copy recoverable,
+            // even though the second provider has not finished materializing.
+            let saved = staging.resumableIntakes().first?.checkpoint
+            #expect(saved?.owner == owner)
+            #expect(saved?.items.map(\.state) == [.pending, .failed])
+            #expect(saved?.items.first?.displayName == "one.jpg")
+            #expect(saved?.items.first?.size == 10)
+            #expect(saved?.items.last?.storedName == nil)
+            #expect(upload.sessionCount == 0)
+
+            gate.open()
+            #expect(await waitUntil { coordinator.phase == .finished })
+            #expect(coordinator.items.allSatisfy(\.isUploaded))
+            #expect(stagedEntries(staging).isEmpty)
+        }
+
         @Test func rejectedUploadDoesNotReportBackgroundSuccess() async throws {
             let coordinator = coordinator()
             upload.failPatches(.status(400))
