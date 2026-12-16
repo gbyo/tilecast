@@ -221,8 +221,12 @@ describe("permanent user deletion", () => {
     );
     expect(editDialog).toHaveClass(
       "max-h-[calc(100dvh-2rem)]",
-      "overflow-y-auto",
+      "overflow-hidden",
     );
+    expect(
+      editDialog?.querySelector('[data-slot="dialog-footer"]'),
+    ).not.toBeNull();
+    expect(editDialog?.querySelector(".overflow-y-auto")).not.toBeNull();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Delete permanently" }),

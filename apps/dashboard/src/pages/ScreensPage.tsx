@@ -2876,20 +2876,22 @@ export function ScreenDetailPage() {
     ...screenQueries.detail(id),
     refetchInterval: SCREEN_STATUS_REFRESH_MS,
   });
+  const focusContent =
+    searchParams.get("tab") === "content" ||
+    searchParams.get("focus") === "content";
   useEffect(() => {
-    if (
-      searchParams.get("tab") !== "content" &&
-      searchParams.get("focus") !== "content"
-    )
-      return;
+    if (!focusContent || !query.data?.id) return;
     const frame = window.requestAnimationFrame(() => {
+      const reducedMotion =
+        document.documentElement.dataset.reducedMotion === "true" ||
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       document.getElementById("screen-content")?.scrollIntoView?.({
         block: "start",
-        behavior: "smooth",
+        behavior: reducedMotion ? "instant" : "smooth",
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [query.data?.id, searchParams]);
+  }, [query.data?.id, focusContent]);
   const screens = useQuery({
     ...screenQueries.list(),
     refetchInterval: SCREEN_STATUS_REFRESH_MS,
@@ -3193,12 +3195,6 @@ export function ScreenDetailPage() {
     next.delete("section");
     next.set("focus", "content");
     setSearchParams(next);
-    window.requestAnimationFrame(() => {
-      document.getElementById("screen-content")?.scrollIntoView?.({
-        block: "start",
-        behavior: "smooth",
-      });
-    });
   };
   const setDiagnosticsSection = (section: string) => {
     if (!screenManageSections.includes(section as ScreenManageSection)) return;
@@ -3733,7 +3729,7 @@ export function ScreenDetailPage() {
             <TabsList
               aria-label={t("detail.deviceNav")}
               variant="line"
-              className="sticky top-0 z-10 w-full rounded-none border-b border-border bg-popover"
+              className="sticky top-0 z-10 w-full justify-start overflow-x-auto rounded-none border-b border-border bg-popover"
             >
               <TabsTrigger value="playback">
                 {t("detail.sectionPlayback")}
