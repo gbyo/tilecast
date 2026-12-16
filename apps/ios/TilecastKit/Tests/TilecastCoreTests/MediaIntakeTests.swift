@@ -156,6 +156,23 @@ extension StubbedHTTPTests {
             #expect(await waitUntil { coordinator.items.allSatisfy { $0.state == .completed } })
         }
 
+        @Test func aNativeLibraryIntakeUploadsIntoItsFolderAndTellsBoth() async throws {
+            let folder = try #require(UUID(uuidString: "6f1d0a52-3b7c-4e9a-8d21-5c4b3a29e108"))
+            let finished = Locked<[Int]>([])
+            #expect(coordinator.beginNative(folderID: folder) { count in finished.mutate { $0.append(count) } })
+            #expect(coordinator.requestContext == .main, "the main shell's pickers present it")
+            #expect(coordinator.request?.folderID == folder)
+            let requestID = try #require(coordinator.request?.requestID)
+            #expect(requestID.hasPrefix("native-") && requestID == requestID.lowercased())
+            #expect(!coordinator.beginNative { _ in }, "one intake at a time")
+
+            coordinator.startTransfer([FixtureSource(name: "one.jpg")])
+            #expect(await waitUntil { coordinator.phase == .finished })
+            #expect(await waitUntil { finished.value == [1] })
+            // Studio, when loaded, refreshes its own media lists.
+            #expect(reports.value == [Report(requestID: requestID, outcome: .completed, count: 1)])
+        }
+
         @Test func putsEveryFileInTheFolderStudioChose() async throws {
             let folder = try #require(UUID(uuidString: "6f1d0a52-3b7c-4e9a-8d21-5c4b3a29e108"))
             #expect(coordinator.begin(MediaIntakeRequest(requestID: "mi-1", folderID: folder)))
@@ -396,7 +413,7 @@ extension StubbedHTTPTests {
     func makeHost() -> StudioHost {
         StudioHost(
             directory: directory, dataStores: stores, identityClient: client, credentials: credentials,
-            applicationName: "TilecastTests", mediaIntake: MediaIntakeCoordinator(staging: staging)
+            serverNavigation: { _ in .unsupported }, applicationName: "TilecastTests", mediaIntake: MediaIntakeCoordinator(staging: staging)
         )
     }
 

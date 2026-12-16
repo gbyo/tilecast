@@ -33,7 +33,7 @@ import WebKit
         let servers = servers
         return StudioHost(
             directory: directory, dataStores: stores, identityClient: client, credentials: credentials,
-            sessionService: { servers[$0.host] }, applicationName: "TilecastTests"
+            sessionService: { servers[$0.host] }, serverNavigation: { _ in .unsupported }, applicationName: "TilecastTests"
         )
     }
 

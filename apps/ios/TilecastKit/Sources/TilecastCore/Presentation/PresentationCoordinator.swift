@@ -258,6 +258,8 @@ public final class PresentationCoordinator {
     /// blockers apply. The app never loads a URL in the main page for it.
     private func relayNavigation(to path: String) {
         guard let mainBridge, mainStudioSupportsPresentations else { return }
+        // The person asked to go to a Studio page: Studio comes to the front.
+        mainBridge.navigation.revealStudio()
         Task { await mainBridge.send(NativeBridgeProtocol.openPath(path)) }
     }
 

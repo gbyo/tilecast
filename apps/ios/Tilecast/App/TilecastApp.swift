@@ -35,6 +35,7 @@ struct TilecastApp: App {
                     host.system.isQRScannerAvailable = { SystemQRScanner.isAvailable }
                     host.system.scanQR = { await SystemQRScanner.scan($0) }
                     host.system.chooseFiles = { await SystemFileInputPicker.choose(allowsMultiple: $0) }
+                    host.nativeDestinations = { NativeDestinations.available(features: $0) }
                     await host.start()
                     operations.start()
                 }
@@ -44,10 +45,15 @@ struct TilecastApp: App {
                 .onOpenURL { url in Task { await host.open(url) } }
                 .onChange(of: operations.activeScope) { _, _ in operations.activeSignInChanged() }
         }
-        .commands { FindOnPageCommands(host: host) }
+        .commands {
+            FindOnPageCommands(host: host)
+            ResourceActionCommands()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 operations.appBecameActive()
+                // Capabilities, language and plugins can change while away.
+                Task { await host.refreshServerNavigation() }
             } else {
                 host.recordState()
                 operations.appLeftForeground()

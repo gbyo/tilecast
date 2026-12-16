@@ -31,7 +31,8 @@ set -- \
   packages/api-schema/generated \
   apps/ios/Tilecast/Resources/Assets.xcassets/Lucide \
   apps/ios/TilecastKit/Sources/TilecastCore/Navigation/NavigationIconImages.gen.swift \
-  apps/ios/Tilecast/App/AppIcon.gen.swift
+  apps/ios/Tilecast/App/AppIcon.gen.swift \
+  apps/server/internal/studionav/manifest.json
 
 git diff --exit-code -- "$@"
 untracked="$(git ls-files --others --exclude-standard -- "$@")"

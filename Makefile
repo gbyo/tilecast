@@ -43,6 +43,7 @@ check:
 generate:
 	npm run player-contracts:generate
 	npm run ios:icons:generate
+	npm run studio-navigation:generate
 	npm run extensions:generate
 	./scripts/sync-marketplace-catalog.sh
 	cd packages/api-client && go generate ./...
