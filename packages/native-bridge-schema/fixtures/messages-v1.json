@@ -2058,6 +2058,7 @@
             "deepLinks": true,
             "resourceContext": true,
             "fullPageCapture": true,
+            "nativeMediaDrop": true,
             "presentationWorkflows": true
           }
         }
@@ -2070,7 +2071,8 @@
         "nativeMediaIntake": true,
         "deepLinks": true,
         "presentationWorkflows": true,
-        "fullPageCapture": true
+        "fullPageCapture": true,
+        "nativeMediaDrop": true
       }
     },
     {
@@ -2164,6 +2166,7 @@
             "deepLinks": false,
             "resourceContext": false,
             "fullPageCapture": false,
+            "nativeMediaDrop": false,
             "presentationWorkflows": true
           }
         }
@@ -4237,6 +4240,149 @@
         "version": 1,
         "type": "capture/prepare",
         "payload": { "captureId": "cap-1" }
+      }
+    },
+    {
+      "name": "system/media-drop-target",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "mediaDropTarget",
+      "mediaDropTarget": {
+        "requestId": "md-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
+        "kinds": ["image", "video"],
+        "folderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+      },
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
+          "accept": ["image", "video"],
+          "folderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target for the library root",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "mediaDropTarget": {
+        "requestId": "md-1",
+        "kinds": ["image", "video"],
+        "rect": { "x": 0, "y": 0, "width": 320.5, "height": 96 }
+      },
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 0, "y": 0, "width": 320.5, "height": 96 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target without a rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": { "requestId": "md-1" }
+      }
+    },
+    {
+      "name": "system/media-drop-target with an empty rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 0, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a rect above the viewport",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": -12, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a rect too large",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 9000 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a folder that is not an id",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "folderId": "../root",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with file data",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 },
+          "files": ["clip.mov"]
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a request id outside the pattern",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "Drop 1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target sent to Studio",
+      "direction": "nativeToFrontend",
+      "outcome": "unknownType",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
       }
     }
   ],

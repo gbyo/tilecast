@@ -24,6 +24,7 @@ struct StudioPageView: View {
             .webViewLinkPreviews(.disabled)
             // WebKit's find navigator, with its own matching and highlighting.
             .findNavigator(isPresented: page.find.binding(for: .main))
+            .overlay(alignment: .topLeading) { MediaDropTargetOverlay(coordinator: host.mediaIntake, context: .main) }
             .overlay { phaseOverlay }
             .overlay {
                 if page.signInRequired {

@@ -8,11 +8,14 @@ import TilecastCore
 /// button only tells Studio; its router decides where to go.
 struct StudioBackBar: ViewModifier {
     let navigation: NativeNavigationModel
+    @Environment(StudioHost.self) private var host
 
     func body(content: Content) -> some View {
         let chrome = navigation.chrome
         content
             .navigationTitle(chrome.title ?? "")
+            // The title drags out, and shares, as the page's browser address.
+            .navigationDocument(StudioPageLink(url: pageURL))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(chrome.showsBackBar ? .visible : .hidden, for: .navigationBar)
             .toolbar {
@@ -40,6 +43,29 @@ struct StudioBackBar: ViewModifier {
                     }
                 }
             }
+    }
+}
+
+extension StudioBackBar {
+    /// The page's address on the verified server, from the resource
+    /// context Studio reported. It carries no credential.
+    private var pageURL: URL? {
+        guard let page = host.page, let context = host.resourceContext else { return nil }
+        return context.webpageURL(on: page.address)
+    }
+}
+
+/// A Studio page's browser address, for dragging and sharing the title.
+/// Only a URL on the verified server origin, and nothing when the page has
+/// none: no credential, cookie, or page content is ever in it.
+struct StudioPageLink: Transferable {
+    let url: URL?
+
+    static var transferRepresentation: some TransferRepresentation {
+        ProxyRepresentation { link in
+            guard let url = link.url else { throw CocoaError(.featureUnsupported) }
+            return url
+        }
     }
 }
 

@@ -167,6 +167,8 @@ public enum NativeBridgeProtocol {
         /// Either attached page asks whether native media intake can start now.
         case mediaIntakeStatus
         case mediaIntake(MediaIntakeRequest)
+        /// Either attached page arms the host's drop target over a drop zone.
+        case mediaDropTarget(MediaDropTarget)
         case fileExport(FileExportCommand)
         /// Main page: the chrome of the page Studio shows.
         case navigationChrome(NavigationChrome)
@@ -187,7 +189,7 @@ public enum NativeBridgeProtocol {
         var context: Context? {
             switch self {
             case .configGet, .frontendReady, .systemHaptic, .systemShare, .alertPresent, .alertCancel, .systemScanQR,
-                 .mediaIntakeStatus, .mediaIntake, .fileExport: nil
+                 .mediaIntakeStatus, .mediaIntake, .mediaDropTarget, .fileExport: nil
             case .navigationCatalog, .navigationState, .navigationChrome, .authSignedOut, .presentationOpen,
                  .systemMapPresent, .systemMapDismiss, .capturePrepared: .main
             case .presentationReady, .presentationUpdate, .presentationClose, .presentationNavigate,
@@ -247,6 +249,7 @@ public enum NativeBridgeProtocol {
         case "system/share": message = SystemShare.decode(payload).map(FrontendMessage.systemShare)
         case "system/media-intake-status": message = .mediaIntakeStatus
         case "system/media-intake": message = mediaIntake(payload).map(FrontendMessage.mediaIntake)
+        case "system/media-drop-target": message = mediaDropTarget(payload).map(FrontendMessage.mediaDropTarget)
         case "system/file-export": message = fileExport(payload).map(FrontendMessage.fileExport)
         case "presentation/ready": message = .presentationReady
         case "presentation/update": message = presentationUpdate(payload).map(FrontendMessage.presentationUpdate)
@@ -311,6 +314,7 @@ public enum NativeBridgeProtocol {
             "deepLinks": .bool(context == .main),
             "resourceContext": .bool(context == .main),
             "fullPageCapture": .bool(context == .main),
+            "nativeMediaDrop": .bool(context == .main || presentationMediaIntake),
             "nativeAlerts": .bool(true),
             "presentationWorkflows": .bool(true),
         ]
@@ -618,6 +622,23 @@ public enum NativeBridgeProtocol {
             allowsMultiple: multiple ?? true,
             folderID: folderID
         )
+    }
+
+    /// The largest drop zone side, in CSS pixels.
+    static let maximumDropZoneLength: Double = 8192
+
+    private static func mediaDropTarget(_ payload: [String: JSONValue]) -> MediaDropTarget? {
+        guard Set(payload.keys).isSubset(of: ["requestId", "accept", "folderId", "rect"]),
+              payload["folderId"] == nil || payload["folderId"]?.string != nil,
+              case .object(let rect)? = payload["rect"], Set(rect.keys) == ["x", "y", "width", "height"],
+              case .number(let x)? = rect["x"], case .number(let y)? = rect["y"],
+              case .number(let width)? = rect["width"], case .number(let height)? = rect["height"],
+              x >= 0, y >= 0, x <= maximumDropZoneLength, y <= maximumDropZoneLength,
+              width > 0, height > 0, width <= maximumDropZoneLength, height <= maximumDropZoneLength,
+              var request = mediaIntake(payload.filter { $0.key != "rect" }) else { return nil }
+        // A drop always brings what the person dragged.
+        request.allowsMultiple = true
+        return MediaDropTarget(request: request, rect: CGRect(x: x, y: y, width: width, height: height))
     }
 
     static let maximumHeaderActions = 4

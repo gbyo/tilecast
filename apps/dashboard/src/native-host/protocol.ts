@@ -41,6 +41,11 @@ export type NativeCapabilities = {
    * capture/prepare and capture/end.
    */
   fullPageCapture?: boolean;
+  /**
+   * The host takes media dropped from other apps on a drop zone Studio arms
+   * with system/media-drop-target, and uploads it itself.
+   */
+  nativeMediaDrop?: boolean;
   /** The host shows a native alert for alert/present, on either page. */
   nativeAlerts: boolean;
   /**
@@ -245,6 +250,25 @@ export type MediaIntakePayload = {
   folderId?: string;
 };
 
+/** A drop zone's visible part, in CSS pixels from the viewport's top left. */
+export type DropZoneRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** The largest drop zone side the host accepts, in CSS pixels. */
+export const MAX_DROP_ZONE_LENGTH = 8192;
+
+export type MediaDropTargetPayload = {
+  requestId: string;
+  accept?: MediaIntakeKind[];
+  /** As for system/media-intake: absent only where the root is allowed. */
+  folderId?: string;
+  rect: DropZoneRect;
+};
+
 export type MediaIntakeOutcome =
   "completed" | "partial" | "failed" | "cancelled";
 
@@ -382,6 +406,11 @@ export type FrontendToNativePayloads = {
   "system/media-intake-status": Record<string, never>;
   /** Either attached page: choose media with system pickers and upload it natively. */
   "system/media-intake": MediaIntakePayload;
+  /**
+   * Either attached page: a drag from another app is over a drop zone. The
+   * host places its drop target over the rect and takes the drop.
+   */
+  "system/media-drop-target": MediaDropTargetPayload;
   "system/file-export": FileExportPayload;
   /** Either page: scan one QR code. The host answers system/qr-scan-result. */
   "system/scan-qr": QrScanRequestPayload;
@@ -1223,6 +1252,9 @@ export function decodeHostConfig(
         : {}),
       ...(capabilities.fullPageCapture === true
         ? { fullPageCapture: true }
+        : {}),
+      ...(capabilities.nativeMediaDrop === true
+        ? { nativeMediaDrop: true }
         : {}),
     },
   };

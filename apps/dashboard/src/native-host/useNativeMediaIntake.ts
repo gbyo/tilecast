@@ -1,12 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNativeHost } from "./NativeHostProvider";
-import type { MediaIntakeCompletedPayload, MediaIntakeKind } from "./protocol";
+import {
+  MAX_DROP_ZONE_LENGTH,
+  type DropZoneRect,
+  type MediaIntakeCompletedPayload,
+  type MediaIntakeKind,
+} from "./protocol";
 
 /** A fresh opaque request id. It correlates one intake with its result. */
 export function newMediaIntakeId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return `mi-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** How long an armed drop target counts as the host's, in milliseconds. */
+export const DROP_ARM_MS = 8_000;
+
+/** Drop requests whose completion the hook still delivers. */
+const MAX_DROP_REQUESTS = 8;
+
+/**
+ * The visible part of `element` in the viewport, in CSS pixels, or null
+ * when none of it shows or it is larger than the host accepts.
+ */
+export function visibleDropZone(element: Element): DropZoneRect | null {
+  const box = element.getBoundingClientRect();
+  const left = Math.max(0, box.left);
+  const top = Math.max(0, box.top);
+  const right = Math.min(window.innerWidth, box.right);
+  const bottom = Math.min(window.innerHeight, box.bottom);
+  const width = right - left;
+  const height = bottom - top;
+  if (!(width > 0 && height > 0)) return null;
+  if (width > MAX_DROP_ZONE_LENGTH || height > MAX_DROP_ZONE_LENGTH)
+    return null;
+  return { x: left, y: top, width, height };
+}
+
+/**
+ * Whether a drag carries files from another app. A drag of something on
+ * the page also carries a source marker type, as in `droppedFiles`.
+ */
+export function carriesExternalFiles(dataTransfer: {
+  types: readonly string[];
+}): boolean {
+  const types = Array.from(dataTransfer.types ?? []);
+  return (
+    types.includes("Files") &&
+    !types.includes("text/uri-list") &&
+    !types.includes("text/html")
+  );
 }
 
 /**
@@ -62,6 +106,12 @@ export function useNativeMediaIntake(
   const [available, setAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef<string | null>(null);
+  const drops = useRef<string[]>([]);
+  const armed = useRef<{ requestId: string; at: number } | null>(null);
+  const dropSupported =
+    supported &&
+    host.status === "ready" &&
+    host.capabilities.nativeMediaDrop === true;
   const onCompletedRef = useRef(onCompleted);
   useEffect(() => {
     onCompletedRef.current = onCompleted;
@@ -90,6 +140,14 @@ export function useNativeMediaIntake(
     const unsubscribe = host.subscribe(
       "system/media-intake-completed",
       (result) => {
+        if (drops.current.includes(result.requestId)) {
+          // The host took a drop on the target this page armed.
+          drops.current = drops.current.filter((id) => id !== result.requestId);
+          if (armed.current?.requestId === result.requestId)
+            armed.current = null;
+          onCompletedRef.current?.(result);
+          return true;
+        }
         if (pending.current !== result.requestId) return false;
         pending.current = null;
         setBusy(false);
@@ -100,6 +158,8 @@ export function useNativeMediaIntake(
     return () => {
       unsubscribe();
       pending.current = null;
+      drops.current = [];
+      armed.current = null;
     };
   }, [host, supported]);
 
@@ -134,5 +194,44 @@ export function useNativeMediaIntake(
     [available, host, supported],
   );
 
-  return { available, busy, request };
+  /**
+   * Arms the host's drop target over `element` while a drag from another
+   * app is over it. Call from dragenter. Resolves true when the host placed
+   * its target: the drop then goes to the host, which uploads it into
+   * `folderId`, and the page must not handle a drop itself.
+   */
+  const armDrop = useCallback(
+    async (
+      element: Element,
+      options: { accept?: MediaIntakeKind[]; folderId?: string } = {},
+    ) => {
+      if (!dropSupported || !available || pending.current) return false;
+      if (isArmed(armed.current)) return true;
+      const rect = visibleDropZone(element);
+      if (!rect) return false;
+      const requestId = newMediaIntakeId().replace(/^mi-/, "md-");
+      drops.current = [...drops.current, requestId].slice(-MAX_DROP_REQUESTS);
+      const reply = await host.send("system/media-drop-target", {
+        requestId,
+        ...options,
+        rect,
+      });
+      if (reply?.ok !== true) {
+        drops.current = drops.current.filter((id) => id !== requestId);
+        return false;
+      }
+      armed.current = { requestId, at: Date.now() };
+      return true;
+    },
+    [available, dropSupported, host],
+  );
+
+  /** Whether a drop now belongs to the host's target, not the page. */
+  const dropArmed = useCallback(() => isArmed(armed.current), []);
+
+  return { available, busy, request, armDrop, dropArmed };
+}
+
+function isArmed(armed: { at: number } | null) {
+  return armed !== null && Date.now() - armed.at < DROP_ARM_MS;
 }

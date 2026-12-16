@@ -92,6 +92,8 @@ public final class StudioBridge {
     /// The page asks to choose media natively. Returns whether the app
     /// began. Studio uses its own uploader when it did not.
     public var onMediaIntake: (@MainActor (MediaIntakeRequest) -> Bool)?
+    /// Arms the native drop target over a Studio drop zone.
+    public var onMediaDropTarget: (@MainActor (MediaDropTarget) -> Bool)?
     var onFileExport: (@MainActor (FileExportCommand) -> Bool)?
     var isFileExportSupported: (@MainActor () -> Bool)?
     var onFileExportInvalidated: (@MainActor () -> Void)?
@@ -172,6 +174,7 @@ public final class StudioBridge {
         onShare = nil
         isMediaIntakeAvailable = nil
         onMediaIntake = nil
+        onMediaDropTarget = nil
         onFileExport = nil
         isFileExportSupported = nil
         onFileExportInvalidated = nil
@@ -341,6 +344,11 @@ public final class StudioBridge {
             case .mediaIntake(let request):
                 guard isFrontendReady, frontendCapabilities.nativeMediaIntake, isMediaIntakeAvailable?() == true,
                       onMediaIntake?(request) == true else {
+                    return NativeBridgeProtocol.reply(id: id, error: .unavailable)
+                }
+            case .mediaDropTarget(let target):
+                guard isFrontendReady, frontendCapabilities.nativeMediaIntake, isMediaIntakeAvailable?() == true,
+                      onMediaDropTarget?(target) == true else {
                     return NativeBridgeProtocol.reply(id: id, error: .unavailable)
                 }
             case .fileExport(let command):
