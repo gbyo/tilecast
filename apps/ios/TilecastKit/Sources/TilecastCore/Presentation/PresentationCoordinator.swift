@@ -31,7 +31,13 @@ public final class PresentationCoordinator {
 
     /// The presentation on screen, or nil. Its chrome starts from the
     /// request alone, so nothing from an earlier presentation carries over.
-    public private(set) var presentation: NativePresentation?
+    public private(set) var presentation: NativePresentation? {
+        didSet {
+            if oldValue?.id != presentation?.id { onPresentationChange?(presentation?.id) }
+        }
+    }
+    /// The presentation on screen changed or ended.
+    @ObservationIgnored var onPresentationChange: (@MainActor (String?) -> Void)?
     public private(set) var contentState: ContentState = .loading
     /// The one cached presentation page, when one exists.
     public private(set) var page: PresentationPage?

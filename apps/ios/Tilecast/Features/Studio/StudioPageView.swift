@@ -22,6 +22,8 @@ struct StudioPageView: View {
             .webViewBackForwardNavigationGestures(.disabled)
             // Link previews load pages outside the navigation policy.
             .webViewLinkPreviews(.disabled)
+            // WebKit's find navigator, with its own matching and highlighting.
+            .findNavigator(isPresented: page.find.binding(for: .main))
             .overlay { phaseOverlay }
             .overlay {
                 if page.signInRequired {

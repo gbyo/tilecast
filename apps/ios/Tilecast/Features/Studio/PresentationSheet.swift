@@ -43,6 +43,10 @@ struct PresentationSheet: View {
 
     private var size: PresentationSize { presentation?.size ?? .full }
 
+    private var findPresented: Binding<Bool> {
+        host.page?.find.binding(for: .presentation(presentationID)) ?? .constant(false)
+    }
+
     /// Once Studio asks for the full height, the selection is the large
     /// detent in the same pass, so it is always one of the sheet's detents.
     private var selection: Binding<PresentationDetent> {
@@ -88,6 +92,7 @@ struct PresentationSheet: View {
                 WebView(page.webPage)
                     .webViewBackForwardNavigationGestures(.disabled)
                     .webViewLinkPreviews(.disabled)
+                    .findNavigator(isPresented: findPresented)
                     .id(ObjectIdentifier(page))
                     .ignoresSafeArea(edges: .bottom)
                     .accessibilityHidden(coordinator.contentState != .ready)

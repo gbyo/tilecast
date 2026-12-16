@@ -1808,6 +1808,18 @@
         "es": { "stringUnit": { "state": "translated", "value": "Las pantallas, listas de reproducción y otros elementos que abras aparecen en Spotlight en este dispositivo, con el nombre de su servidor. Al desactivarlo, se eliminan." } },
         "ru": { "stringUnit": { "state": "translated", "value": "Экраны, плейлисты и другие объекты, которые вы открываете, появляются в Spotlight на этом устройстве с названием своего сервера. Если выключить параметр, они будут удалены." } }
       }
+    },
+    "Find on Page…": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar en la página…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Найти на странице…" } }
+      }
+    },
+    "Find on Page": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar en la página" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Найти на странице" } }
+      }
     }
   },
   "version": "1.0"
