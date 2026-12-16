@@ -29,11 +29,11 @@ public struct WatchContext: Codable, Equatable, Sendable {
     public var selectedServerID: UUID?
     /// Favorites that the Watch sent earlier, kept so a reinstalled Watch
     /// app gets them back. Keyed by server ID.
-    public var favorites: [UUID: [String]]
+    public var favorites: [UUID: Favorites]
     /// The latest summaries that the iPhone read.
     public var snapshots: [FleetSnapshot]
 
-    public init(servers: [Server], selectedServerID: UUID?, favorites: [UUID: [String]], snapshots: [FleetSnapshot]) {
+    public init(servers: [Server], selectedServerID: UUID?, favorites: [UUID: Favorites], snapshots: [FleetSnapshot]) {
         self.servers = servers
         self.selectedServerID = selectedServerID
         self.favorites = favorites
@@ -80,11 +80,11 @@ public enum WatchMessage: Codable, Sendable {
 /// They are a preference, not a command, so a deferred transfer is right.
 public struct FavoritesUpdate: Codable, Equatable, Sendable {
     public var serverID: UUID
-    public var screenIDs: [String]
+    public var favorites: Favorites
 
-    public init(serverID: UUID, screenIDs: [String]) {
+    public init(serverID: UUID, favorites: Favorites) {
         self.serverID = serverID
-        self.screenIDs = screenIDs
+        self.favorites = favorites
     }
 
     public static let key = "tilecast.watch.favorites"

@@ -12,6 +12,7 @@ public protocol OperationsService: Sendable {
     func fleet() async throws(OperationsError) -> FleetStatus
     func screens() async throws(OperationsError) -> ScreenList
     func screen(id: String) async throws(OperationsError) -> ScreenDetail
+    func group(id: String) async throws(OperationsError) -> GroupDetail
     func content(search: String?) async throws(OperationsError) -> [ContentItem]
     func activity() async throws(OperationsError) -> ActivityFeed
     func deployment(id: String) async throws(OperationsError) -> DeploymentProgress
@@ -23,6 +24,9 @@ public protocol OperationsService: Sendable {
     /// Queues one Player command. The answer means only that the Server
     /// queued it.
     func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand
+    /// Queues one command for each eligible member of a Display Group. The
+    /// Server decides the members; the client never fans out a group action.
+    func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome
     /// Starts a Quick Present. The Server applies Takeover precedence.
     func showNow(_ request: ShowNowRequest) async throws(OperationsError)
     func endQuickPresent(id: String) async throws(OperationsError)
@@ -69,6 +73,16 @@ public struct DirectOperationsService: OperationsService {
 
     public func screen(id: String) async throws(OperationsError) -> ScreenDetail {
         let output = try await call { try await client.getOperationsScreen(path: .init(id: id)) }
+        switch output {
+        case .ok(let ok): return try json { try ok.body.json.data }
+        case .unauthorized: throw .unauthenticated
+        case .notFound: throw .notFound
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func group(id: String) async throws(OperationsError) -> GroupDetail {
+        let output = try await call { try await client.getOperationsGroup(path: .init(id: id)) }
         switch output {
         case .ok(let ok): return try json { try ok.body.json.data }
         case .unauthorized: throw .unauthenticated
@@ -173,6 +187,35 @@ public struct DirectOperationsService: OperationsService {
             return QueuedCommand(id: id, idempotencyKey: idempotencyKey, commandType: commandType, sentAt: sentAt)
         case .unprocessableContent: throw .invalid
         case .tooManyRequests: throw .rateLimited
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome {
+        guard let type = Operations.CreateOperationsGroupCommand.Input.Body.JsonPayload._TypePayload(rawValue: request.commandType) else {
+            throw .invalid
+        }
+        let output = try await call {
+            try await client.createOperationsGroupCommand(
+                path: .init(id: request.groupID),
+                body: .json(.init(_type: type, fingerprint: request.fingerprint, idempotencyKey: request.idempotencyKey))
+            )
+        }
+        switch output {
+        case .accepted(let accepted):
+            let data = try json { try accepted.body.json.data }
+            return GroupCommandOutcome(
+                groupID: data.groupId, commandType: data.commandType, idempotencyKey: data.idempotencyKey,
+                members: data.results.map {
+                    .init(screenID: $0.screenId, name: $0.name, state: .init(rawValue: $0.state) ?? .unknown,
+                          reason: $0.reason, commandID: $0.commandId)
+                }
+            )
+        case .badRequest, .unprocessableContent: throw .invalid
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .notFound: throw .notFound
+        case .conflict: throw .conflict
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
     }

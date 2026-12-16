@@ -34,11 +34,11 @@ func commandJSON(id: String, key: String, state: String, resultCode: String? = n
     return #"{"id":"\#(id)","type":"reload","state":"\#(state)","createdAt":"2026-12-15T20:00:00Z","expiresAt":"2026-12-15T20:10:00Z","idempotencyKey":"\#(key)"\#(result)}"#
 }
 
-func screenDetailJSON(commands: [String]) -> String {
+func screenDetailJSON(commands: [String] = [], expected: String = #"{"source":"none"}"#, actual: String = "{}", overrides: [String] = []) -> String {
     #"""
     {"generatedAt":"2026-12-15T20:00:00Z","id":"s-gym","name":"Gym Board","location":"","roomName":"","status":"online","enabled":true,
      "platform":"edge","playerVersion":"0.27.0","permissions":\#(permissionsJSON),"playback":{"state":"healthy"},
-     "actual":{},"expected":{"source":"none"},"overrides":[],"upcoming":[],"incidents":[],"attention":[],
+     "actual":\#(actual),"expected":\#(expected),"overrides":[\#(overrides.joined(separator: ","))],"upcoming":[],"incidents":[],"attention":[],
      "commands":[\#(commands.joined(separator: ","))],"actions":[]}
     """#
 }
@@ -62,6 +62,23 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
         let index = lock.withLock { () -> Int in defer { detailReads += 1 }; return min(detailReads, details.count - 1) }
         return try details[index].get()
     }
+    /// Answers to successive group reads; the last one repeats.
+    var groups: [Result<GroupDetail, OperationsError>] = []
+    private var groupReads = 0
+    var groupOutcome: Result<GroupCommandOutcome, OperationsError> = .failure(.unavailable)
+    var showNowResult: Result<Void, OperationsError> = .success(())
+    var commandResult: Result<Void, OperationsError> = .success(())
+
+    func group(id: String) async throws(OperationsError) -> GroupDetail {
+        record("group:\(id)")
+        let index = lock.withLock { () -> Int in defer { groupReads += 1 }; return min(groupReads, groups.count - 1) }
+        guard index >= 0 else { throw .unavailable }
+        return try groups[index].get()
+    }
+    func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome {
+        record("groupCommand:\(request.groupID):\(request.commandType):\(request.fingerprint)")
+        return try groupOutcome.get()
+    }
     func content(search: String?) async throws(OperationsError) -> [ContentItem] { record("content:\(search ?? "")"); return [] }
     func activity() async throws(OperationsError) -> ActivityFeed { record("activity"); throw .forbidden }
     func deployment(id: String) async throws(OperationsError) -> DeploymentProgress { record("deployment:\(id)"); throw .notFound }
@@ -72,11 +89,33 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
     }
     func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
         record("command:\(screenID):\(commandType)")
+        try commandResult.get()
         return QueuedCommand(id: "c1", idempotencyKey: idempotencyKey, commandType: commandType, sentAt: .now)
     }
-    func showNow(_ request: ShowNowRequest) async throws(OperationsError) { record("showNow:\(request.contentID):\(request.durationMinutes)") }
+    func showNow(_ request: ShowNowRequest) async throws(OperationsError) {
+        record("showNow:\(request.contentID):\(request.durationMinutes)")
+        try showNowResult.get()
+    }
     func endQuickPresent(id: String) async throws(OperationsError) { record("endQuickPresent:\(id)"); throw .notFound }
     func endTakeover(id: String) async throws(OperationsError) { record("endTakeover:\(id)") }
     func setDefaultContent(_ request: DefaultContentRequest) async throws(OperationsError) { record("default:\(request.contentID)") }
     func acknowledgeIncident(id: String) async throws(OperationsError) { record("ack:\(id)") }
+}
+
+func groupDetailJSON(commands: [String] = [], overrides: [String] = [], takeoverScreens: Int = 0) -> String {
+    #"""
+    {"generatedAt":"2026-12-15T20:00:00Z","id":"g-wall","name":"Lobby wall","description":"","displayMode":"mirror","studioPath":"/groups/g-wall",
+     "permissions":\#(permissionsJSON),
+     "summary":{"total":2,"online":1,"attention":1,"byStatus":{"online":1,"offline":1},"byPlayback":{"healthy":1},"takeoverScreens":\#(takeoverScreens)},
+     "overrides":[\#(overrides.joined(separator: ","))],"screens":[],"actions":[],
+     "commands":[\#(commands.joined(separator: ","))]}
+    """#
+}
+
+func groupCommandJSON(id: String, screen: String, state: String) -> String {
+    #"{"screenId":"\#(screen)","screenName":"\#(screen)","id":"\#(id)","type":"identify_screen","state":"\#(state)","createdAt":"2026-12-15T20:00:00Z","expiresAt":"2026-12-15T20:10:00Z","idempotencyKey":"k-\#(id)"}"#
+}
+
+func quickPresentJSON(contentID: String) -> String {
+    #"{"kind":"quick_present","id":"qp1","contentType":"playlist","contentId":"\#(contentID)","contentName":"Assembly","targetType":"screen","targetId":"s-gym","targetName":"Gym Board","startedAt":"2026-12-15T20:00:00Z","shown":true,"endable":true}"#
 }

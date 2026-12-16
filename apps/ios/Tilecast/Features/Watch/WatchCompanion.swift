@@ -15,7 +15,7 @@ final class WatchCompanion: NSObject {
     private var snapshots: [UUID: FleetSnapshot] = [:]
     private var lastSent: WatchContext?
 
-    private static let favoritesKey = "watch.favorites"
+    private static let favoritesKey = "watch.favorites.v2"
 
     init(host: StudioHost, defaults: UserDefaults = .standard) {
         self.host = host
@@ -29,9 +29,9 @@ final class WatchCompanion: NSObject {
         session?.activate()
     }
 
-    var favorites: [UUID: [String]] {
+    var favorites: [UUID: Favorites] {
         get {
-            defaults.data(forKey: Self.favoritesKey).flatMap { try? JSONDecoder().decode([UUID: [String]].self, from: $0) } ?? [:]
+            defaults.data(forKey: Self.favoritesKey).flatMap { try? JSONDecoder().decode([UUID: Favorites].self, from: $0) } ?? [:]
         }
         set {
             defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.favoritesKey)
@@ -47,8 +47,11 @@ final class WatchCompanion: NSObject {
                 url: profile.address.url, signedIn: host.hasNativeCredential(forServer: profile.id)
             )
         }
-        let known = Set(servers.map(\.id))
-        let favorites = self.favorites.filter { known.contains($0.key) }
+        // Favorites made for an installation the profile no longer names
+        // stay behind.
+        let favorites = self.favorites.filter { id, favorites in
+            servers.contains { $0.id == id && $0.installationID == favorites.installationID }
+        }
         let snapshots = self.snapshots.values.filter { snapshot in
             servers.contains { $0.id == snapshot.serverID && $0.installationID == snapshot.installationID && $0.signedIn }
         }
@@ -78,7 +81,7 @@ final class WatchCompanion: NSObject {
         guard let fleet = try? await service.fleet() else { return }
         let screens = try? await service.screens()
         snapshots[serverID] = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: screens,
-                                            favoriteIDs: favorites[serverID] ?? [])
+                                            favorites: favorites[serverID])
         publish()
     }
 
@@ -109,9 +112,12 @@ final class WatchCompanion: NSObject {
     }
 
     fileprivate func receive(favorites update: FavoritesUpdate) {
-        guard host.directory.server(withID: update.serverID) != nil else { return }
+        guard host.directory.server(withID: update.serverID)?.installationID == update.favorites.installationID else { return }
+        var stored = update.favorites
+        stored.screens = Array(stored.screens.prefix(50))
+        stored.groups = Array(stored.groups.prefix(50))
         var all = favorites
-        all[update.serverID] = Array(update.screenIDs.prefix(50))
+        all[update.serverID] = stored
         favorites = all
     }
 }

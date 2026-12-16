@@ -1,30 +1,42 @@
 import SwiftUI
 import TilecastOperations
 
-/// One screen: what it shows, what it should show, and why. While the view
-/// is visible and the wrist is raised it renews the preview lease and
-/// re-reads the projection every 30 seconds, as Studio does. It stops when
-/// the view leaves the screen or the Watch dims.
+/// One screen, most important first: its health and open incidents, the
+/// screenshot, what plays, then Show Now and the common actions. Details
+/// stay behind disclosures. While the view is on screen and the wrist is
+/// raised, it renews the preview lease and reads the projection every 30
+/// seconds, as Studio does.
 struct ScreenDetailView: View {
     let screenID: String
 
     @Environment(WatchModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @State private var detail: Received<ScreenDetail>?
     @State private var error: OperationsError?
     @State private var preview = PreviewState()
-    @State private var activeCommand: ScreenAction?
+    @State private var visible = false
+    @State private var viewing = false
+    @State private var confirming: ScreenAction?
+    @State private var sent: [String: UUID] = [:]
     @State private var showingShowNow = false
     @State private var showingDefault = false
 
     static let refreshInterval: Duration = .seconds(30)
 
+    private struct LeaseKey: Hashable {
+        let visible: Bool
+        let active: Bool
+        let dimmed: Bool
+        let scope: WatchScope?
+    }
+
     var body: some View {
         List {
             if let detail {
-                content(detail.value, receivedAt: detail.at)
+                content(detail.value)
             } else if let error {
-                Text(error.message).foregroundStyle(.orange)
+                ErrorRow(error: error) { await reload(fetchImage: true) }
             } else {
                 ProgressView().frame(maxWidth: .infinity)
             }
@@ -32,22 +44,30 @@ struct ScreenDetailView: View {
         .navigationTitle(detail?.value.name ?? "")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    model.toggleFavorite(screenID)
-                } label: {
-                    Image(systemName: model.isFavorite(screenID) ? "star.fill" : "star")
+                let favorite = model.isFavorite(screen: screenID)
+                Button { model.toggleFavorite(screen: screenID) } label: {
+                    Image(systemName: favorite ? "star.fill" : "star")
+                        .foregroundStyle(favorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.primary))
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                .accessibilityLabel(Text(model.isFavorite(screenID) ? "Remove Favorite" : "Add Favorite"))
+                .accessibilityLabel(Text(favorite ? "Remove Favorite" : "Add Favorite"))
             }
         }
-        .sheet(item: $activeCommand) { action in
-            CommandSheet(screenID: screenID, screenName: detail?.value.name ?? "", action: action) {
+        .navigationDestination(isPresented: $viewing) {
+            ScreenshotViewer(screenID: screenID, state: preview, metadata: detail?.value.preview) {
                 await reload(fetchImage: false)
+                return detail?.value.preview
             }
+        }
+        .confirmationDialog(confirmationTitle, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+                            presenting: confirming) { action in
+            Button(role: .destructive) { send(action) } label: { Text(ScreenActionStyle(action.id).label) }
+        } message: { _ in
+            Text("This interrupts what the screen shows.")
         }
         .sheet(isPresented: $showingShowNow) {
-            ShowNowView(target: .screen, targetID: screenID, targetName: detail?.value.name ?? "") {
-                await reload(fetchImage: false)
+            if let detail {
+                ShowNowFlow(target: .init(kind: .screen, id: screenID, name: detail.value.name, screenCount: 1))
             }
         }
         .sheet(isPresented: $showingDefault) {
@@ -55,67 +75,50 @@ struct ScreenDetailView: View {
                 await reload(fetchImage: false)
             }
         }
-        // Renews only while visible and active; the task ends with the view.
-        .task(id: scenePhase == .active) {
-            guard scenePhase == .active else { return }
+        .onAppear {
+            visible = true
+            model.recordVisit(screen: screenID)
+        }
+        .onDisappear {
+            visible = false
+            preview.cancelCapture()
+        }
+        // Renews only while visible, active, and not dimmed. The task ends
+        // when any of them changes.
+        .task(id: LeaseKey(visible: visible, active: scenePhase == .active, dimmed: isLuminanceReduced, scope: model.scope)) {
+            guard visible, scenePhase == .active, !isLuminanceReduced else { return }
             await reload(fetchImage: true, renewLease: true)
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.refreshInterval)
-                if Task.isCancelled { break }
+                guard !Task.isCancelled else { break }
                 await reload(fetchImage: true, renewLease: true)
             }
         }
+        .studioHandoff(.screen, path: detail?.value.studioPath, title: detail?.value.name ?? "")
     }
 
+    private var confirmationTitle: Text {
+        guard let action = confirming else { return Text(verbatim: "") }
+        return Text("\(Text(ScreenActionStyle(action.id).label)) on \(detail?.value.name ?? "")?")
+    }
+
+    // MARK: Content
+
     @ViewBuilder
-    private func content(_ screen: ScreenDetail, receivedAt: Date) -> some View {
+    private func content(_ screen: ScreenDetail) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
                 StatusLabel(status: screen.status)
-                let playback = PlaybackStyle(screen.playback.state)
-                Label { Text(playback.label) } icon: { Image(systemName: playback.symbol).foregroundStyle(playback.color) }
+                if ScreenStatusStyle.isConnected(screen.status) {
+                    let playback = PlaybackStyle(screen.playback.state)
+                    ToneLabel(text: playback.label, symbol: playback.symbol, tone: playback.tone)
+                }
+                if !screen.location.isEmpty {
+                    Text(screen.location).font(.footnote).foregroundStyle(.secondary)
+                }
                 AgeLabel(date: screen.generatedAt)
             }
-        }
-
-        Section("Preview") {
-            PreviewCard(state: preview, metadata: screen.preview, status: screen.status) {
-                Task { await capture() }
-            }
-        }
-
-        Section("Now playing") {
-            if let content = screen.actual.content ?? screen.actual.presentation {
-                StackedValue(label: "Showing", value: content.name)
-            } else {
-                Text("The Player hasn't reported what it shows.")
-                    .foregroundStyle(.secondary)
-            }
-            StackedValue(label: "Expected", value: screen.expected.contentName ?? String(localized: "Nothing assigned"))
-            Text(sourceText(screen.expected.source, schedule: screen.expected.scheduleName))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-
-        if !screen.overrides.isEmpty {
-            Section("Temporary content") {
-                ForEach(screen.overrides, id: \.id) { item in
-                    OverrideRow(item: item) { await reload(fetchImage: false) }
-                }
-            }
-        }
-
-        if !screen.upcoming.isEmpty {
-            Section("Up next") {
-                ForEach(Array(screen.upcoming.prefix(3).enumerated()), id: \.offset) { _, item in
-                    VStack(alignment: .leading) {
-                        Text(item.contentName)
-                        Text(item.start, format: .dateTime.hour().minute())
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
+            if let error { ErrorRow(error: error) }
         }
 
         if !screen.incidents.isEmpty {
@@ -128,130 +131,197 @@ struct ScreenDetailView: View {
             }
         }
 
-        Section("Actions") {
-            ForEach(screen.actions.filter(\.available), id: \.id) { action in
-                Button {
-                    activeCommand = action
-                } label: {
-                    Label { Text(ScreenActionStyle(action.id).label) } icon: { Image(systemName: ScreenActionStyle(action.id).symbol) }
+        Section {
+            PreviewCard(state: preview, metadata: screen.preview) {
+                guard let service = model.service else { return }
+                preview.capture(screenID: screenID, service: service) {
+                    await reload(fetchImage: true)
+                    return detail?.value.preview
                 }
+            } open: {
+                viewing = true
+            }
+        }
+
+        Section("Playing") {
+            NowPlaying(screen: screen)
+            ForEach(screen.overrides, id: \.id) { item in
+                OverrideRow(item: item) { await reload(fetchImage: false) }
             }
             if screen.permissions.assignContent {
-                Button { showingShowNow = true } label: { Label("Show Now", systemImage: "play.rectangle.on.rectangle") }
+                Button { showingShowNow = true } label: {
+                    Label("Show Now", systemImage: "play.rectangle.on.rectangle")
+                }
+                .buttonStyle(.glassProminent)
+                .listRowBackground(Color.clear)
+                .disabled(!model.canReach)
+            }
+        }
+
+        Section("Actions") {
+            ForEach(screen.actions.filter(\.available), id: \.id) { action in
+                actionRow(action, screen: screen)
+            }
+            if screen.permissions.assignContent {
                 Button { showingDefault = true } label: { Label("Change Default Content", systemImage: "rectangle.stack") }
+                    .disabled(!model.canReach)
             }
             if let reason = unavailableReason(screen) {
-                Text(reason)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(reason).font(.footnote).foregroundStyle(.secondary)
+            } else if !model.canReach {
+                Text(OperationsError.relayUnreachable.message).font(.footnote).foregroundStyle(.secondary)
             }
         }
 
-        if !screen.commands.isEmpty {
-            Section("Recent commands") {
-                ForEach(screen.commands.prefix(5), id: \.id) { command in
-                    CommandHistoryRow(command: command)
+        Section("More") {
+            if !screen.upcoming.isEmpty {
+                NavigationLink {
+                    List {
+                        ForEach(Array(screen.upcoming.prefix(5).enumerated()), id: \.offset) { _, item in
+                            VStack(alignment: .leading) {
+                                Text(item.contentName)
+                                Text(item.start, format: .dateTime.hour().minute())
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    .navigationTitle("Up Next")
+                } label: {
+                    Label("Up Next", systemImage: "calendar")
                 }
             }
-        }
-
-        Section("Player") {
-            LabeledContent("Platform", value: screen.playerFamily ?? screen.platform)
-            if !screen.playerVersion.isEmpty { LabeledContent("Version", value: screen.playerVersion) }
-            if let heartbeat = screen.lastHeartbeatAt {
-                LabeledContent("Heartbeat") { Text(heartbeat, format: .relative(presentation: .named)) }
+            if !screen.commands.isEmpty {
+                NavigationLink {
+                    List {
+                        ForEach(screen.commands.prefix(5), id: \.id) { CommandHistoryRow(command: $0) }
+                    }
+                    .navigationTitle("Recent Commands")
+                } label: {
+                    Label("Recent Commands", systemImage: "clock.arrow.circlepath")
+                }
             }
-            if let group = screen.syncGroupName { StackedValue(label: "Display Group", value: group) }
+            NavigationLink {
+                List {
+                    StackedValue(label: "Platform", value: screen.playerFamily ?? screen.platform)
+                    if !screen.playerVersion.isEmpty { StackedValue(label: "Version", value: screen.playerVersion) }
+                    if let heartbeat = screen.lastHeartbeatAt {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Heartbeat").font(.footnote).foregroundStyle(.secondary)
+                            Text(heartbeat, format: .relative(presentation: .named))
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    if let group = screen.syncGroupName { StackedValue(label: "Display Group", value: group) }
+                    if let content = screen.defaultContent { StackedValue(label: "Default content", value: content.name) }
+                }
+                .navigationTitle("Player")
+            } label: {
+                Label("Player Details", systemImage: "info.circle")
+            }
         }
     }
 
-    private func sourceText(_ source: String, schedule: String?) -> LocalizedStringResource {
-        switch source {
-        case "takeover": "A Takeover decides what plays."
-        case "quick_present": "Temporary content decides what plays until it ends."
-        case "schedule": "The schedule \(schedule ?? "") decides what plays."
-        case "assignment", "assigned_fallback": "The default content plays when nothing else applies."
-        default: "Nothing decides what plays yet."
+    @ViewBuilder
+    private func actionRow(_ action: ScreenAction, screen: ScreenDetail) -> some View {
+        let style = ScreenActionStyle(action.id)
+        if let id = sent[action.id], let operation = model.operations.operation(id), !operation.phase.isFinal || operation.startedAt > .now.addingTimeInterval(-60) {
+            NavigationLink(value: WatchRoute.operations) {
+                OperationSummaryRow(operation: operation)
+            }
+        } else {
+            Button {
+                if style.disruptive { confirming = action } else { send(action) }
+            } label: {
+                Label { Text(style.label) } icon: { Image(systemName: style.symbol) }
+            }
+            .disabled(!model.canReach)
         }
+    }
+
+    private func send(_ action: ScreenAction) {
+        guard let name = detail?.value.name, let id = model.send(action, screenID: screenID, screenName: name) else { return }
+        sent[action.id] = id
     }
 
     private func unavailableReason(_ screen: ScreenDetail) -> LocalizedStringResource? {
-        guard screen.actions.allSatisfy({ !$0.available }) else { return nil }
-        switch screen.actions.first?.reason {
-        case "permission_denied": return "Your account can't control this screen."
-        case "no_active_credential": return "This screen has no active Player credential."
-        case "screen_disabled": return "This screen is disabled."
-        default: return nil
-        }
+        guard screen.actions.allSatisfy({ !$0.available }), let reason = screen.actions.first?.reason else { return nil }
+        return reasonText(reason)
     }
+
+    // MARK: Loading
 
     private func reload(fetchImage: Bool, renewLease: Bool = false) async {
         guard let service = model.service else {
             error = .relayUnreachable
             return
         }
+        let scope = model.scope
         if renewLease { try? await service.renewPreview(screenID: screenID, forceCapture: false) }
         do {
             let value = try await service.screen(id: screenID)
+            guard scope == model.scope, !Task.isCancelled else { return }
             detail = Received(value: value, at: .now)
             error = nil
             if fetchImage { await preview.update(from: value.preview, screenID: screenID, service: service) }
         } catch {
+            guard scope == model.scope, !Task.isCancelled else { return }
+            if error == .notFound || error == .forbidden { detail = nil }
             self.error = error
-        }
-    }
-
-    /// Asks the Player for a new still image now.
-    private func capture() async {
-        guard let service = model.service else { return }
-        preview.requestingCapture = true
-        defer { preview.requestingCapture = false }
-        try? await service.renewPreview(screenID: screenID, forceCapture: true)
-        for _ in 0..<6 {
-            try? await Task.sleep(for: .seconds(3))
-            let previous = preview.capturedAt
-            await reload(fetchImage: true)
-            if preview.capturedAt != previous { break }
         }
     }
 }
 
 extension ScreenAction: @retroactive Identifiable {}
 
-/// How a Player command reads, and whether it needs a confirmation.
-struct ScreenActionStyle {
-    let label: LocalizedStringResource
-    let symbol: String
-    /// The command interrupts what the screen shows.
-    let disruptive: Bool
-
-    init(_ id: String) {
-        switch id {
-        case "identify": (label, symbol, disruptive) = ("Identify", "rectangle.badge.checkmark", false)
-        case "sync": (label, symbol, disruptive) = ("Sync Content", "arrow.triangle.2.circlepath", false)
-        case "reload": (label, symbol, disruptive) = ("Reload Playback", "arrow.clockwise", true)
-        case "restart": (label, symbol, disruptive) = ("Restart Player", "power", true)
-        case "display_on": (label, symbol, disruptive) = ("Turn Display On", "sun.max", false)
-        case "display_off": (label, symbol, disruptive) = ("Turn Display Off", "moon", true)
-        default: (label, symbol, disruptive) = ("Run Command", "terminal", true)
-        }
-    }
-}
-
-struct CommandHistoryRow: View {
-    let command: ScreenCommand
+/// What the screen plays. When the Player reports the content that the
+/// Server expects, one line says so. When they differ, both are shown with
+/// the likely reason.
+struct NowPlaying: View {
+    let screen: ScreenDetail
 
     var body: some View {
-        let phase = CommandPhase(state: command.state, resultCode: command.resultCode)
-        VStack(alignment: .leading) {
-            Text(command._type.replacingOccurrences(of: "_", with: " ").capitalized)
-            HStack(spacing: 4) {
-                Text(CommandPhaseText(phase).label)
-                Text(command.createdAt, format: .relative(presentation: .named))
+        let actual = screen.actual.content ?? screen.actual.presentation
+        let expected = screen.expected
+        VStack(alignment: .leading, spacing: 3) {
+            if let actual, expected.contentId == nil || actual.id == expected.contentId {
+                StackedValue(label: "Showing", value: actual.name)
+                Text(sourceText(expected.source, schedule: expected.scheduleName))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else if let name = expected.contentName {
+                StackedValue(label: "Should show", value: name)
+                if let actual {
+                    ToneLabel(text: "The Player reports \(actual.name).", symbol: "arrow.left.arrow.right", tone: .degraded)
+                        .font(.footnote)
+                    Text("The Player may still be switching, or it can't play the expected content.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(ScreenStatusStyle.isConnected(screen.status)
+                         ? "The Player hasn't reported what it shows."
+                         : "The Player isn't connected, so what it shows is unknown.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Text(sourceText(expected.source, schedule: expected.scheduleName))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Nothing is assigned to this screen.").foregroundStyle(.secondary)
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func sourceText(_ source: String, schedule: String?) -> LocalizedStringResource {
+        switch source {
+        case "takeover": "A Takeover decides what plays."
+        case "quick_present": "Show Now decides what plays until it ends."
+        case "schedule": "The schedule \(schedule ?? "") decides what plays."
+        case "assignment", "assigned_fallback": "The default content plays when nothing else applies."
+        default: "Nothing decides what plays yet."
+        }
     }
 }

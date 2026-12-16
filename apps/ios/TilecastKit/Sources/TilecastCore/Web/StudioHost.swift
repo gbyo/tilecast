@@ -298,13 +298,26 @@ public final class StudioHost {
             guard case .ok(let ok) = output, case .json(let body) = ok.body,
                   !Task.isCancelled, page === self.page, auth === nativeAuth,
                   !page.signInRequired, !page.isClosed else { return nil }
-            return ServerUpdateRecommendation(serverID: profile.id,
-                                              installationID: profile.installationID,
-                                              serverVersion: body.data.tilecastVersion,
-                                              appVersion: appVersion)
+            guard var recommendation = ServerUpdateRecommendation(serverID: profile.id,
+                                                                  installationID: profile.installationID,
+                                                                  serverVersion: body.data.tilecastVersion,
+                                                                  appVersion: appVersion) else { return nil }
+            if recommendation.hasSystemUpdates {
+                recommendation.updatesPath = await updatesPath(auth)
+                guard !Task.isCancelled, page === self.page, auth === nativeAuth else { return nil }
+            }
+            return recommendation
         } catch {
             return nil
         }
+    }
+
+    /// The Studio updates page that the Server names in its fleet
+    /// projection. The app never builds a Studio route itself.
+    private func updatesPath(_ auth: NativeAuthSession) async -> String? {
+        guard case .ok(let ok) = try? await auth.makeClient().getOperationsFleet(),
+              case .json(let body) = ok.body else { return nil }
+        return body.data.updatesStudioPath
     }
 
     // MARK: Authentication

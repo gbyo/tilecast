@@ -24,7 +24,8 @@ func screenList(_ rows: [String]) throws -> ScreenList {
             screenRowJSON(id: "s-gym", name: "Gym Board", status: "stale", playback: "offline", attention: true),
             screenRowJSON(id: "s-hall", name: "Hallway", status: "online", playback: "healthy", attention: false),
         ])
-        let snapshot = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: rows, favoriteIDs: ["s-hall", "s-gone"])
+        let snapshot = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: rows,
+                                     favorites: Favorites(installationID: installationID, screens: ["s-hall", "s-gone"]))
         #expect(snapshot.totalScreens == 4)
         #expect(snapshot.onlineScreens == 2, "the online count comes from the Server, never from heartbeats")
         #expect(snapshot.attentionCount == 2)
@@ -41,7 +42,8 @@ func screenList(_ rows: [String]) throws -> ScreenList {
         var json = fleetJSON
         json = json.replacingOccurrences(of: #" "incidents":{"active":3,"bySeverity":{"critical":1,"warning":2},"items":[]},"#, with: "")
         let fleet = try decode(FleetStatus.self, json)
-        let snapshot = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: nil, favoriteIDs: ["s-gym"])
+        let snapshot = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: nil,
+                                     favorites: Favorites(installationID: installationID, screens: ["s-gym"]))
         #expect(snapshot.activeIncidents == nil)
         #expect(snapshot.criticalIncidents == nil)
         #expect(snapshot.favorites.isEmpty)
@@ -212,7 +214,7 @@ struct UnreachableChannel: RelayChannel {
     @Test func contextRoundTripsWithoutCredentials() throws {
         let context = WatchContext(
             servers: [.init(id: serverID, installationID: installationID, name: "School", url: URL(string: "https://signage.example.org")!, signedIn: true)],
-            selectedServerID: serverID, favorites: [serverID: ["s-gym"]], snapshots: []
+            selectedServerID: serverID, favorites: [serverID: Favorites(installationID: installationID, screens: ["s-gym"])], snapshots: []
         )
         let encoded = try context.encoded()
         let data = try #require(encoded[WatchContext.key] as? Data)
@@ -229,7 +231,7 @@ struct UnreachableChannel: RelayChannel {
             return
         }
         #expect(server == serverID && challenge == "abc")
-        let favorites = FavoritesUpdate(serverID: serverID, screenIDs: ["a", "b"])
+        let favorites = FavoritesUpdate(serverID: serverID, favorites: Favorites(installationID: installationID, screens: ["a", "b"], groups: ["g"]))
         #expect(FavoritesUpdate(userInfo: try favorites.userInfo()) == favorites)
     }
 }

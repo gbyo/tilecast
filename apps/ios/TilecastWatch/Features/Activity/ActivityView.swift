@@ -15,9 +15,12 @@ struct ActivityView: View {
                 ForEach(activity.value.items, id: \.id) { item in
                     row(item)
                 }
-                Section { AgeLabel(date: activity.value.generatedAt) }
-            } else if let error = model.lastError {
-                Text(error.message).foregroundStyle(.orange)
+                Section {
+                    if let error = model.activityError { ErrorRow(error: error) }
+                    AgeLabel(date: activity.value.generatedAt)
+                }
+            } else if let error = model.activityError ?? (model.canReach ? nil : .relayUnreachable) {
+                ErrorRow(error: error) { await model.refreshActivity() }
             } else {
                 ProgressView().frame(maxWidth: .infinity)
             }
@@ -25,6 +28,8 @@ struct ActivityView: View {
         .navigationTitle("Activity")
         .task { await model.refreshActivity() }
         .refreshable { await model.refreshActivity() }
+        .studioHandoff(.incidents, path: model.activity?.value.items.lazy.compactMap(\.incident).first?.studioPath,
+                       title: String(localized: "Incidents"))
     }
 
     @ViewBuilder
@@ -55,25 +60,12 @@ struct ActivityView: View {
     private func title(_ item: ActivityItem) -> LocalizedStringResource {
         switch item.kind {
         case "command":
-            let name = ScreenActionStyle(commandAction(item.commandType ?? "")).label
+            let name = ScreenActionStyle(item.commandType ?? "").label
             return "\(name): \(CommandPhaseText(CommandPhase(state: item.commandState ?? item.state ?? "", resultCode: nil)).label)"
         case "deployment":
-            return "Player update \(item.deploymentName ?? ""): \(item.state ?? "")"
+            return "Player update \(item.deploymentName ?? "") ended"
         default:
             return "Activity"
-        }
-    }
-
-    /// The action id of a command type, for its label.
-    private func commandAction(_ type: String) -> String {
-        switch type {
-        case "identify_screen": "identify"
-        case "sync_now": "sync"
-        case "reload_playback": "reload"
-        case "restart_player_process": "restart"
-        case "display_power_on": "display_on"
-        case "display_power_off": "display_off"
-        default: type
         }
     }
 }
