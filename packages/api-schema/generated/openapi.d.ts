@@ -38851,7 +38851,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Missing capability */
+      /** @description Missing capability, scope, or CSRF token */
       403: {
         headers: {
           [name: string]: unknown;
