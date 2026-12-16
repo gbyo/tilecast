@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Guards the host/Studio boundary described in docs/ios-app.md.
+# Guards the native/Studio boundary described in docs/ios-app.md and
+# docs/adr/ios-native-studio.md.
 #
-# Studio owns its routes and its navigation. A Studio destination reaches
-# the app through the navigation catalog Studio sends, never a Swift list,
-# so that adding a Studio page needs no iOS change. App sources therefore
-# must not name Studio routes or destinations. Tests may use them as data.
+# The navigation catalog comes from the Server (and from Studio once its
+# page loads), never a Swift list, so a new Studio page needs no iOS
+# change. The app shows a few destinations natively. One registry,
+# Tilecast/Features/Navigation/NativeDestinations.swift, names those
+# destination ids; no other app source names a destination. Studio paths
+# always come from the Server or from Studio, so no app source names a
+# Studio route. Tests may use both as data.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,6 +16,8 @@ sources=(Tilecast TilecastKit/Sources)
 bridge=TilecastKit/Sources/TilecastCore/Bridge
 # Icon tokens are a visual vocabulary shared with Studio, not destinations.
 icons=TilecastKit/Sources/TilecastCore/Navigation/NavigationIconImages.gen.swift
+registry=Tilecast/Features/Navigation/NativeDestinations.swift
+native=(Tilecast/Features/Operations Tilecast/Features/Actions Tilecast/Features/Navigation)
 
 routes='screens|display-groups|media|widgets|data-sources|playlists|layouts|campaigns|schedules|plugins|activity|settings|users|preferences|overview|fleet|assets|groups|account'
 if grep -rnE "\"/($routes)([/?\"]|$)" "${sources[@]}"; then
@@ -21,8 +27,8 @@ fi
 
 # "groups" is also a protocol field, so it is left out here.
 destinations='overview|screens|display-groups|media|widgets|data-sources|playlists|layouts|campaigns|schedules|plugins|activity|settings|fleet'
-if grep -rnE --include='*.swift' "\"($destinations)\"" "${sources[@]}" | grep -v "^$icons:"; then
-  echo "check-architecture: Swift sources name a Studio destination. Destination ids are opaque; render the catalog." >&2
+if grep -rnE --include='*.swift' "\"($destinations)\"" "${sources[@]}" | grep -v "^$icons:" | grep -v "^$registry:"; then
+  echo "check-architecture: Swift sources name a Studio destination. Only $registry may name the destinations the app shows natively." >&2
   exit 1
 fi
 
@@ -30,6 +36,22 @@ fi
 # so a new presentation needs no Swift change.
 if grep -rnE "__native/modal/[A-Za-z0-9]" "${sources[@]}"; then
   echo "check-architecture: Swift sources name a presentation route. Only the root /__native/modal is allowed." >&2
+  exit 1
+fi
+
+# Native resources use native menus, built from the shared action model in
+# Tilecast/Features/Actions. Studio's action-menu presentation is for web
+# workflows only.
+if grep -rnE "action-menu" "${native[@]}"; then
+  echo "check-architecture: native resources use the shared action model and system menus, never Studio's action-menu presentation." >&2
+  exit 1
+fi
+
+# Native surfaces call the Server through the generated client and the
+# shared native session. They add no HTTP client, reach no credential or
+# cookie, and never script or read the Studio page.
+if grep -rnE "URLSession|URLRequest|SecItem|kSec[A-Z]|HTTPCookie|httpCookieStore|WKWebsiteDataStore|callJavaScript|refreshToken|accessToken" "${native[@]}"; then
+  echo "check-architecture: native surfaces must use the generated client and the shared session, never their own transport, credentials, or page scripting." >&2
   exit 1
 fi
 

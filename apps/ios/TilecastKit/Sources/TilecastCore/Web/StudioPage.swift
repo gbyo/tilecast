@@ -107,7 +107,7 @@ public final class StudioPage {
     @ObservationIgnored private var revealTask: Task<Void, Never>?
     @ObservationIgnored private var navigationFinished = false
     @ObservationIgnored private var recentTerminations: [Date] = []
-    @ObservationIgnored private let initialURL: URL
+    @ObservationIgnored private var initialURL: URL
     @ObservationIgnored private let applicationName: String
     @ObservationIgnored private let policy: StudioNavigationPolicy
     @ObservationIgnored private let system: SystemIntegrationHandlers
@@ -176,15 +176,28 @@ public final class StudioPage {
         return configuration
     }
 
-    /// Loads Studio and starts watching navigation results.
-    public func start() {
-        guard monitor == nil else { return }
+    /// Whether the page has loaded Studio. A page waits unstarted while the
+    /// app shows native views, so no web content process runs for it.
+    public var hasStarted: Bool { monitor != nil }
+
+    /// Loads Studio and starts watching navigation results. `path` replaces
+    /// the restored location when it is a valid deep-link path, for example
+    /// the Server's path of the destination the person chose.
+    public func start(at path: String? = nil) {
+        guard monitor == nil, !isClosed else { return }
+        if let path, DeepLinkPaths.isValid(path), let url = address.url(forPath: path) {
+            initialURL = url
+        }
         monitor = Task { [weak self] in await self?.watchNavigations() }
         webPage.load(initialURL)
     }
 
     /// Retries after a failure, or reloads the current Studio page.
     public func reload() {
+        guard hasStarted else {
+            start()
+            return
+        }
         prepareForLoad()
         if currentStudioPath != nil {
             webPage.reload()
@@ -196,6 +209,10 @@ public final class StudioPage {
     public func resumeAfterSignIn() {
         presentations.discard()
         signInRequired = false
+        guard hasStarted else {
+            start()
+            return
+        }
         prepareForLoad()
         webPage.load(initialURL)
     }

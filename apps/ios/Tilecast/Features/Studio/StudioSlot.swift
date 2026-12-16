@@ -19,71 +19,12 @@ final class StudioSlot {
     /// The last known frame, so a hidden web view keeps its size and does
     /// not relayout Studio.
     private(set) var lastFrame: CGRect = .zero
-    /// How much of the slot's bottom edge floating chrome (the tab bar)
-    /// covers. Studio is drawn beneath it, so the web view treats this
-    /// height as a bottom safe area: content can scroll under the bar and
-    /// still stop above it.
-    private(set) var coveredBottom: CGFloat = 0
-    private var extendsBelowTabBar = false
-    private var tabBarFrame: CGRect?
-    private var tabBarWindow: CGRect?
-    private var tabContentFrame: CGRect?
-    private var tabContentSafeBottom: CGFloat = 0
     @ObservationIgnored private var owner: UUID?
 
-    func show(_ frame: CGRect, coveredBottom: CGFloat, extendsBelowTabBar: Bool, for slot: UUID) {
+    func show(_ frame: CGRect, for slot: UUID) {
         owner = slot
         self.frame = frame
         lastFrame = frame
-        self.coveredBottom = coveredBottom
-        self.extendsBelowTabBar = extendsBelowTabBar
-    }
-
-    /// SwiftUI can report a zero bottom inset for a NavigationStack inside
-    /// the floating TabView (notably in landscape). Use the actual UIKit
-    /// tab bar bounds as an additional source of obstruction geometry.
-    func reportTabBar(frame: CGRect, window: CGRect, contentFrame: CGRect?, contentSafeBottom: CGFloat) {
-        guard tabBarFrame != frame || tabBarWindow != window ||
-                tabContentFrame != contentFrame || tabContentSafeBottom != contentSafeBottom else { return }
-        tabBarFrame = frame
-        tabBarWindow = window
-        tabContentFrame = contentFrame
-        tabContentSafeBottom = contentSafeBottom
-    }
-
-    func layout(in container: CGRect) -> (frame: CGRect, coveredBottom: CGFloat) {
-        var result = frame ?? lastFrame
-        var covered = coveredBottom
-        if extendsBelowTabBar,
-           let window = tabBarWindow,
-           abs(window.width - container.width) < 2,
-           abs(window.height - container.height) < 2 {
-            // Reject an old measurement during rotation or a bar elsewhere
-            // in the window. Global SwiftUI coordinates and UIWindow bounds
-            // may have different origins.
-            var obstructions: [CGRect] = []
-            if let bar = tabBarFrame, !bar.isEmpty {
-                obstructions.append(bar)
-            }
-            if let content = tabContentFrame,
-               content.maxY - tabContentSafeBottom < window.maxY {
-                obstructions.append(CGRect(
-                    x: content.minX, y: content.maxY - tabContentSafeBottom,
-                    width: content.width, height: window.maxY - content.maxY + tabContentSafeBottom
-                ))
-            }
-            for obstruction in obstructions {
-                let top = container.minY + obstruction.minY - window.minY
-                let left = container.minX + obstruction.minX - window.minX
-                let right = left + obstruction.width
-                if top >= result.minY, top < container.maxY,
-                   left < result.maxX, right > result.minX {
-                    result.size.height = max(result.height, container.maxY - result.minY)
-                    covered = max(covered, result.maxY - top)
-                }
-            }
-        }
-        return (result, min(max(0, covered), result.height))
     }
 
     func hide(for slot: UUID) {
@@ -93,48 +34,26 @@ final class StudioSlot {
     }
 }
 
-nonisolated private struct SlotMeasure: Equatable, Sendable {
-    var frame: CGRect
-    var coveredBottom: CGFloat
-    var extendsBelowTabBar: Bool
-}
-
 /// Marks where Studio appears in a layout. Show at most one at a time.
+/// The slot keeps to the safe area of its container, so Studio never
+/// extends beneath a native bar.
 struct StudioSlotView: View {
-    /// Extend beneath floating tab chrome only when the WebView is layered
-    /// behind that chrome. Tilecast uses this on iPhone; iPad keeps Studio
-    /// inside the system content slot so its tab bar/sidebar owns hit testing.
-    var extendsBelowTabBar = false
     @Environment(StudioSlot.self) private var slot
     @State private var id = UUID()
     @State private var isVisible = false
-    @State private var measurement: SlotMeasure?
-
-    private func show(_ measure: SlotMeasure) {
-        slot.show(
-            measure.frame,
-            coveredBottom: measure.coveredBottom,
-            extendsBelowTabBar: measure.extendsBelowTabBar,
-            for: id
-        )
-    }
+    @State private var measurement: CGRect?
 
     var body: some View {
         Color.clear
             // WKWebView handles the keyboard itself, as it does in Safari.
             .ignoresSafeArea(.keyboard)
-            .onGeometryChange(for: SlotMeasure.self) {
-                let covered = extendsBelowTabBar ? $0.safeAreaInsets.bottom : 0
-                var frame = $0.frame(in: .global)
-                frame.size.height += covered
-                return SlotMeasure(frame: frame, coveredBottom: covered, extendsBelowTabBar: extendsBelowTabBar)
-            } action: { measure in
-                measurement = measure
-                if isVisible { show(measure) }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                measurement = frame
+                if isVisible { slot.show(frame, for: id) }
             }
             .onAppear {
                 isVisible = true
-                if let measurement { show(measurement) }
+                if let measurement { slot.show(measurement, for: id) }
             }
             .onDisappear {
                 isVisible = false
@@ -153,12 +72,10 @@ struct StudioOverlay: View {
             if let page = host.page {
                 let container = proxy.frame(in: .global)
                 let origin = container.origin
-                let layout = slot.layout(in: container)
-                let frame = layout.frame
+                let frame = slot.frame ?? slot.lastFrame
                 let visible = slot.frame != nil
                 StudioPageView(page: page)
                     .id(ObjectIdentifier(page))
-                    .safeAreaPadding(.bottom, layout.coveredBottom)
                     .frame(width: frame.width, height: frame.height)
                     .offset(x: frame.minX - origin.x, y: frame.minY - origin.y)
                     .opacity(visible ? 1 : 0)

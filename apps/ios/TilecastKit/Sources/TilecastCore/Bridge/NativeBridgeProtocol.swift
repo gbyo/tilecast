@@ -938,7 +938,7 @@ public enum NativeBridgeProtocol {
 
     // MARK: Lexical rules
 
-    private static func isBounded(_ value: String, _ maximum: Int) -> Bool {
+    static func isBounded(_ value: String, _ maximum: Int) -> Bool {
         !value.isEmpty && value.count <= maximum
     }
 
@@ -953,7 +953,7 @@ public enum NativeBridgeProtocol {
     }
 
     /// `^[a-z0-9][a-z0-9._:-]*$`.
-    private static func isIdentifier(_ value: String, maximumLength: Int) -> Bool {
+    static func isIdentifier(_ value: String, maximumLength: Int) -> Bool {
         guard isBounded(value, maximumLength), let first = value.unicodeScalars.first,
               ("a"..."z").contains(first) || ("0"..."9").contains(first) else { return false }
         return value.unicodeScalars.allSatisfy {
@@ -962,7 +962,7 @@ public enum NativeBridgeProtocol {
     }
 
     /// `^[a-z][a-z0-9-]*$`, at most 40 characters.
-    private static func isIconToken(_ value: String) -> Bool {
+    static func isIconToken(_ value: String) -> Bool {
         isToken(value, 40)
     }
 

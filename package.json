@@ -23,6 +23,7 @@
     "helper:test": "python3 -m unittest discover -s apps/server/tests",
     "player-contracts:generate": "node scripts/generate-player-contracts.mjs && node scripts/generate-browser-capabilities.mjs && node scripts/generate-player-support-matrix.mjs",
     "ios:icons:generate": "node apps/ios/scripts/generate-navigation-icons.mjs",
+    "studio-navigation:generate": "UPDATE_NAVIGATION_MANIFEST=1 npm exec --workspace @tilecast/dashboard -- vitest run src/navigation/navigationManifest.test.ts",
     "android:branding:generate": "node apps/player-android/branding/generate-launcher-assets.mjs",
     "android:branding:check": "node apps/player-android/branding/generate-launcher-assets.mjs --check",
     "player-contracts:check": "node scripts/generate-player-contracts.mjs --check && node scripts/generate-browser-capabilities.mjs --check && node scripts/generate-player-support-matrix.mjs --check",

@@ -1,0 +1,135 @@
+import SwiftUI
+import TilecastCore
+import TilecastOperations
+
+/// The operational reads of one verified connection: the fleet summary and
+/// the screen list, from the Server's `/api/v1/operations/*` projections.
+///
+/// One store belongs to one Studio page, so one installation and one sign-in.
+/// The native shell creates it with the page and drops it with the page, and
+/// `purge()` clears it when the sign-in ends. Nothing here is cached on disk.
+/// The Server computes every status, playback state and attention reason;
+/// the store only holds its answers and their age.
+@MainActor
+@Observable
+final class OperationsStore {
+    let serverID: UUID
+    let installationID: UUID
+
+    private(set) var fleet: FleetStatus?
+    private(set) var screens: ScreenList?
+    private(set) var error: OperationsError?
+    private(set) var isRefreshing = false
+    /// When the last complete answer arrived.
+    private(set) var updatedAt: Date?
+    /// Commands this connection sent, followed until the Player reports.
+    let tracker = OperationTracker()
+
+    /// How old an answer may be before a surface that appears reads again.
+    static let freshness: TimeInterval = 15
+    /// How often a visible surface reads again.
+    static let interval: Duration = .seconds(30)
+
+    @ObservationIgnored private let session: @MainActor () async -> NativeAuthSession?
+    @ObservationIgnored private var inflight: Task<Void, Never>?
+    @ObservationIgnored private var generation = 0
+
+    init(serverID: UUID, installationID: UUID, session: @escaping @MainActor () async -> NativeAuthSession?) {
+        self.serverID = serverID
+        self.installationID = installationID
+        self.session = session
+    }
+
+    convenience init?(host: StudioHost) {
+        guard let profile = host.directory.activeServer else { return nil }
+        let serverID = profile.id
+        let installationID = profile.installationID
+        self.init(serverID: serverID, installationID: installationID) { [weak host] in
+            await host?.nativeSession(forServer: serverID, installationID: installationID)
+        }
+    }
+
+    /// The operations service of this connection, or nil when the app has no
+    /// native credential for it (for example after sign-out).
+    func service() async -> DirectOperationsService? {
+        await session().map { DirectOperationsService(session: $0) }
+    }
+
+    func bulkCommands() async -> BulkScreenCommands? {
+        await session().map { BulkScreenCommands(session: $0) }
+    }
+
+    var permissions: OperationsPermissions? { fleet?.permissions }
+
+    func isStale(at now: Date = .now) -> Bool {
+        guard let updatedAt else { return true }
+        return now.timeIntervalSince(updatedAt) > Self.freshness
+    }
+
+    /// Reads the fleet and the screen list. Concurrent callers share one
+    /// read, so several surfaces that appear together send one request each.
+    func refresh() async {
+        if let inflight { return await inflight.value }
+        let generation = generation
+        let task = Task { [weak self] in
+            guard let self else { return }
+            isRefreshing = true
+            defer { isRefreshing = false }
+            guard let service = await service() else {
+                if generation == self.generation { error = .unauthenticated }
+                return
+            }
+            do {
+                async let fleet = service.fleet()
+                async let screens = service.screens()
+                let (fleetValue, screensValue) = try await (fleet, screens)
+                // A purge while the read was in flight drops its answer.
+                guard generation == self.generation else { return }
+                self.fleet = fleetValue
+                self.screens = screensValue
+                self.error = nil
+                self.updatedAt = .now
+            } catch {
+                guard generation == self.generation else { return }
+                self.error = OperationsError(thrown: error)
+            }
+        }
+        inflight = task
+        await task.value
+        inflight = nil
+    }
+
+    func refreshIfStale() async {
+        if isStale() { await refresh() }
+    }
+
+    /// Reads again while a surface is visible. Call from that surface's
+    /// `.task`, which cancels the loop when it goes away.
+    func keepFresh() async {
+        await refreshIfStale()
+        while !Task.isCancelled {
+            try? await Task.sleep(for: Self.interval)
+            guard !Task.isCancelled else { return }
+            await refresh()
+        }
+    }
+
+    /// Forgets everything this connection read and stops following its
+    /// commands: for a sign-out, a revoked credential, or a changed
+    /// installation.
+    func purge() {
+        generation += 1
+        inflight?.cancel()
+        inflight = nil
+        fleet = nil
+        screens = nil
+        error = nil
+        updatedAt = nil
+        tracker.discard(serverID: serverID)
+    }
+
+    /// The row of a screen from the last list, for menus and titles.
+    func row(_ id: String) -> ScreenRow? {
+        screens?.items.first { $0.id == id }
+    }
+}

@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 1,
+  "languages": [
+    "en",
+    "es",
+    "ru",
+    "fr",
+    "hi",
+    "pt",
+    "bn",
+    "zh",
+    "nl"
+  ],
+  "groups": [
+    {
+      "id": "home",
+      "placement": "main"
+    },
+    {
+      "id": "screens",
+      "placement": "main",
+      "labels": {
+        "en": "Screens",
+        "es": "Pantallas",
+        "ru": "Экраны",
+        "fr": "Écrans",
+        "hi": "स्क्रीन",
+        "pt": "Telas",
+        "bn": "স্ক্রিন",
+        "zh": "屏幕",
+        "nl": "Schermen"
+      }
+    },
+    {
+      "id": "content",
+      "placement": "main",
+      "labels": {
+        "en": "Content",
+        "es": "Contenido",
+        "ru": "Контент",
+        "fr": "Contenu",
+        "hi": "कंटेंट",
+        "pt": "Conteúdo",
+        "bn": "কনটেন্ট",
+        "zh": "内容",
+        "nl": "Inhoud"
+      }
+    },
+    {
+      "id": "presentations",
+      "placement": "main",
+      "labels": {
+        "en": "Presentations",
+        "es": "Presentaciones",
+        "ru": "Презентации",
+        "fr": "Présentations",
+        "hi": "प्रस्तुतियाँ",
+        "pt": "Apresentações",
+        "bn": "প্রেজেন্টেশন",
+        "zh": "演示",
+        "nl": "Presentaties"
+      }
+    },
+    {
+      "id": "operations",
+      "placement": "main",
+      "labels": {
+        "en": "Operations",
+        "es": "Operaciones",
+        "ru": "Операции",
+        "fr": "Opérations",
+        "hi": "संचालन",
+        "pt": "Operações",
+        "bn": "পরিচালনা",
+        "zh": "运营",
+        "nl": "Beheer"
+      }
+    },
+    {
+      "id": "secondary",
+      "placement": "secondary"
+    }
+  ],
+  "destinations": [
+    {
+      "id": "overview",
+      "group": "home",
+      "path": "/",
+      "icon": "home",
+      "order": 0,
+      "placement": "primary",
+      "requirement": [
+        [
+          "screen.read"
+        ]
+      ],
+      "labels": {
+        "en": "Overview",
+        "es": "Resumen",
+        "ru": "Обзор",
+        "fr": "Vue d’ensemble",
+        "hi": "अवलोकन",
+        "pt": "Visão geral",
+        "bn": "সারসংক্ষেপ",
+        "zh": "概览",
+        "nl": "Overzicht"
+      }
+    },
+    {
+      "id": "screens",
+      "group": "screens",
+      "path": "/screens",
+      "icon": "screens",
+      "order": 10,
+      "placement": "primary",
+      "requirement": [
+        [
+          "screen.read"
+        ]
+      ],
+      "labels": {
+        "en": "Fleet",
+        "es": "Flota",
+        "ru": "Парк",
+        "fr": "Parc d’écrans",
+        "hi": "स्क्रीन",
+        "pt": "Telas",
+        "bn": "স্ক্রিন",
+        "zh": "屏幕",
+        "nl": "Schermen"
+      }
+    },
+    {
+      "id": "groups",
+      "group": "screens",
+      "path": "/groups",
+      "icon": "groups",
+      "order": 20,
+      "placement": "more",
+      "requirement": [
+        [
+          "screen.read"
+        ]
+      ],
+      "labels": {
+        "en": "Display Groups",
+        "es": "Grupos de pantallas",
+        "ru": "Группы экранов",
+        "fr": "Groupes d’écrans",
+        "hi": "डिस्प्ले समूह",
+        "pt": "Grupos de telas",
+        "bn": "ডিসপ্লে গ্রুপ",
+        "zh": "显示组",
+        "nl": "Schermgroepen"
+      }
+    },
+    {
+      "id": "media",
+      "group": "content",
+      "path": "/assets",
+      "icon": "media",
+      "order": 10,
+      "placement": "primary",
+      "requirement": [
+        [
+          "media.read"
+        ]
+      ],
+      "labels": {
+        "en": "Media",
+        "es": "Multimedia",
+        "ru": "Медиа",
+        "fr": "Médias",
+        "hi": "मीडिया",
+        "pt": "Mídia",
+        "bn": "মিডিয়া",
+        "zh": "媒体"
+      }
+    },
+    {
+      "id": "widgets",
+      "group": "content",
+      "path": "/widgets",
+      "icon": "widgets",
+      "order": 20,
+      "placement": "more",
+      "requirement": [
+        [
+          "widget.read"
+        ]
+      ],
+      "labels": {
+        "en": "Widgets",
+        "ru": "Виджеты"
+      }
+    },
+    {
+      "id": "data-sources",
+      "group": "content",
+      "path": "/data-sources",
+      "icon": "data",
+      "order": 30,
+      "placement": "more",
+      "requirement": [
+        [
+          "datasource.read"
+        ]
+      ],
+      "labels": {
+        "en": "Data Sources",
+        "es": "Fuentes de datos",
+        "ru": "Источники данных",
+        "fr": "Sources de données",
+        "hi": "डेटा स्रोत",
+        "pt": "Fontes de dados",
+        "bn": "ডেটা সোর্স",
+        "zh": "数据源",
+        "nl": "Gegevensbronnen"
+      }
+    },
+    {
+      "id": "playlists",
+      "group": "presentations",
+      "path": "/playlists",
+      "icon": "playlists",
+      "order": 10,
+      "placement": "more",
+      "requirement": [
+        [
+          "playlist.read"
+        ]
+      ],
+      "labels": {
+        "en": "Playlists",
+        "es": "Listas de reproducción",
+        "ru": "Плейлисты",
+        "fr": "Listes de lecture",
+        "hi": "प्लेलिस्ट",
+        "bn": "প্লেলিস্ট",
+        "zh": "播放列表",
+        "nl": "Afspeellijsten"
+      }
+    },
+    {
+      "id": "layouts",
+      "group": "presentations",
+      "path": "/layouts",
+      "icon": "layouts",
+      "order": 20,
+      "placement": "more",
+      "requirement": [
+        [
+          "layout.read"
+        ]
+      ],
+      "labels": {
+        "en": "Layouts",
+        "es": "Diseños",
+        "ru": "Макеты",
+        "fr": "Mises en page",
+        "hi": "लेआउट",
+        "bn": "লেআউট",
+        "zh": "布局",
+        "nl": "Lay-outs"
+      }
+    },
+    {
+      "id": "campaigns",
+      "group": "presentations",
+      "path": "/campaigns",
+      "icon": "campaigns",
+      "order": 30,
+      "placement": "more",
+      "requirement": [
+        [
+          "campaign.read"
+        ]
+      ],
+      "labels": {
+        "en": "Campaigns",
+        "es": "Campañas",
+        "ru": "Кампании",
+        "fr": "Campagnes",
+        "hi": "अभियान",
+        "pt": "Campanhas",
+        "bn": "ক্যাম্পেইন",
+        "zh": "活动",
+        "nl": "Campagnes"
+      }
+    },
+    {
+      "id": "schedules",
+      "group": "operations",
+      "path": "/schedules",
+      "icon": "schedules",
+      "order": 10,
+      "placement": "more",
+      "requirement": [
+        [
+          "schedule.read"
+        ]
+      ],
+      "labels": {
+        "en": "Schedules",
+        "es": "Programaciones",
+        "ru": "Расписания",
+        "fr": "Programmes",
+        "hi": "शेड्यूल",
+        "pt": "Agendamentos",
+        "bn": "সময়সূচি",
+        "zh": "日程",
+        "nl": "Schema’s"
+      }
+    },
+    {
+      "id": "plugins",
+      "group": "operations",
+      "path": "/plugins",
+      "icon": "plugins",
+      "order": 20,
+      "placement": "more",
+      "requirement": [
+        [
+          "plugins.use"
+        ]
+      ],
+      "labels": {
+        "en": "Plugins",
+        "es": "Complementos",
+        "ru": "Плагины",
+        "fr": "Extensions",
+        "hi": "प्लगइन",
+        "bn": "প্লাগইন",
+        "zh": "插件",
+        "nl": "Plug-ins"
+      }
+    },
+    {
+      "id": "activity",
+      "group": "secondary",
+      "path": "/activity",
+      "icon": "activity",
+      "order": 100,
+      "placement": "more",
+      "requirement": [
+        [
+          "activity.read"
+        ]
+      ],
+      "labels": {
+        "en": "Activity",
+        "es": "Actividad",
+        "ru": "Активность",
+        "fr": "Activité",
+        "hi": "गतिविधि",
+        "pt": "Atividade",
+        "bn": "কার্যকলাপ",
+        "zh": "活动记录",
+        "nl": "Activiteit"
+      }
+    },
+    {
+      "id": "settings",
+      "group": "secondary",
+      "path": "/settings",
+      "icon": "settings",
+      "order": 900,
+      "placement": "more",
+      "requirement": [
+        [
+          "settings.manage",
+          "screen.read",
+          "users.manage",
+          "roles.manage",
+          "screen.networks.manage",
+          "system.manage",
+          "plugins.use"
+        ]
+      ],
+      "labels": {
+        "en": "Settings",
+        "es": "Ajustes",
+        "ru": "Настройки",
+        "fr": "Paramètres",
+        "hi": "सेटिंग",
+        "pt": "Configurações",
+        "bn": "সেটিংস",
+        "zh": "设置",
+        "nl": "Instellingen"
+      }
+    }
+  ],
+  "pluginItems": [
+    {
+      "id": "plugin:forms:approvals",
+      "pluginId": "forms",
+      "path": "/approvals",
+      "icon": "plugin",
+      "order": 500,
+      "studioVisibility": true,
+      "labels": {
+        "en": "Approvals",
+        "es": "Aprobaciones",
+        "ru": "Согласования",
+        "fr": "Approbations",
+        "hi": "स्वीकृतियाँ",
+        "pt": "Aprovações",
+        "bn": "অনুমোদন",
+        "zh": "审批",
+        "nl": "Goedkeuringen"
+      }
+    }
+  ]
+}

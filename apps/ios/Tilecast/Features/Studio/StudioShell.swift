@@ -20,14 +20,13 @@ struct StudioShell: View {
 
     var body: some View {
         // The one web view is a sibling of the shell, never a child of a
-        // layout, so changing the order does not rebuild it. It is above the
-        // shell in the fallback layout. On iPhone native navigation it moves
-        // behind the transparent tab container so the floating bottom bar can
-        // sample Studio. On iPad it stays above the shell but only inside the
-        // selected content slot, leaving the system tab bar/sidebar exposed.
+        // layout, so a layout change does not rebuild it. It is above the
+        // shell and fills only the active slot, which ends at the native
+        // bars: the tab bar, sidebar and navigation bar stay native, and no
+        // Studio menu opens beneath them.
         ZStack {
-            shell.zIndex(webViewBehindTabs ? 1 : 0)
-            StudioOverlay().zIndex(webViewBehindTabs ? 0 : 1)
+            shell
+            StudioOverlay()
         }
         .environment(slot)
         .mediaIntake(host.mediaIntake)
@@ -60,15 +59,6 @@ struct StudioShell: View {
                 fallbackShell
             }
         }
-    }
-
-    /// iPhone needs the WebView behind the transparent tab container so the
-    /// floating bottom bar samples Studio. On iPad the WebView stays above the
-    /// shell, constrained to the selected tab's content slot; the system top
-    /// tab bar/sidebar remains outside that slot and stays fully interactive.
-    private var webViewBehindTabs: Bool {
-        host.page?.bridge.navigation.isAvailable == true
-            && UIDevice.current.userInterfaceIdiom == .phone
     }
 
     /// The generic MapKit presentation Studio asked for. The center reports

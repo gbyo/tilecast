@@ -4193,6 +4193,29 @@ paths:
           }
         "404": { description: Role not found }
         "409": { description: Built-in role or role still assigned }
+  /api/v1/navigation:
+    get:
+      operationId: getStudioNavigation
+      summary: Read Studio's navigation catalog for native clients
+      description: >-
+        Requires an authenticated dashboard user or a bearer credential with read scope. Returns the Studio destinations that this account may use, with the same capability rule and the same localized labels that Studio applies. A native client reads it before Studio loads. The stored language preference selects the labels; with the system preference, the Accept-Language header selects them, and English is the fallback. Plugin items whose visibility Studio decides with its own query are not included; Studio adds them to its live catalog. features lists the native contracts that this Server offers. The schema is open: clients ignore unknown properties, unknown icon tokens, unknown placements, and unknown features.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - in: header
+          name: Accept-Language
+          required: false
+          schema: { type: string, maxLength: 512 }
+      responses:
+        "200":
+          description: Navigation catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/StudioNavigationCatalog" }
+        "401": { description: Authentication required }
   /api/v1/me/access:
     get:
       operationId: getMyAccess
@@ -26522,6 +26545,58 @@ components:
                   The screen update state, for example pending, downloading, installing, succeeded, already_current, failed, waiting_for_permission, waiting_for_user, incompatible, or cancelled.
               updatedAt: { type: string, format: date-time }
               safeError: { type: string }
+    StudioNavigationCatalog:
+      type: object
+      description: >-
+        Studio's navigation for one account. Destination and group identifiers are opaque and stable. Paths are same-origin Studio paths. Groups and destinations are in display order.
+      required: [schemaVersion, language, groups, features]
+      properties:
+        schemaVersion: { type: integer, description: "1 for this document." }
+        language:
+          {
+            type: string,
+            description: "The language of every title, for example en or es.",
+          }
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/StudioNavigationGroup" }
+        features:
+          type: array
+          description: >-
+            Native contracts that this Server offers. operations means the /api/v1/operations/* projections and their actions.
+          items: { type: string }
+    StudioNavigationGroup:
+      type: object
+      required: [id, placement, destinations]
+      properties:
+        id: { type: string }
+        title:
+          { type: string, description: "Absent for a group without a heading." }
+        placement: { type: string, description: "main or secondary." }
+        destinations:
+          type: array
+          items: { $ref: "#/components/schemas/StudioNavigationDestination" }
+    StudioNavigationDestination:
+      type: object
+      required: [id, title, icon, path, placement]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        icon:
+          {
+            type: string,
+            description: "A semantic icon token from packages/native-bridge-schema/icon-tokens.json.",
+          }
+        path:
+          {
+            type: string,
+            description: "The same-origin Studio path of the destination.",
+          }
+        placement:
+          {
+            type: string,
+            description: "primary or more: where a compact native layout prefers the destination.",
+          }
     OperationsFleet:
       type: object
       required:

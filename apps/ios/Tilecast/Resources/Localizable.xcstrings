@@ -1988,6 +1988,972 @@
         "es": { "stringUnit": { "state": "translated", "value": "iOS pausó estas subidas. Reanúdalas para continuar desde donde se detuvo cada una." } },
         "ru": { "stringUnit": { "state": "translated", "value": "iOS приостановила эту загрузку. Продолжите, чтобы возобновить каждый файл с места остановки." } }
       }
+    },
+    "%@?": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "¿%@?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%@?" } }
+      }
+    },
+    "Accepted by the Server": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Aceptado por el servidor" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Принято сервером" } }
+      }
+    },
+    "Acknowledge": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Confirmar recepción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Принять" } }
+      }
+    },
+    "Acknowledged by %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Confirmado por %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Подтверждено: %@" } }
+      }
+    },
+    "Actions": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Acciones" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Действия" } }
+      }
+    },
+    "Active on the group": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Activo en el grupo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Активно в группе" } }
+      }
+    },
+    "Active; %lld screens show a Takeover": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Activo; %lld pantallas muestran una toma de control" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Активно; перехват на экранах: %lld" } }
+      }
+    },
+    "All Screens": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Todas las pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Все экраны" } }
+      }
+    },
+    "Assigned": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Asignado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Назначено" } }
+      }
+    },
+    "Attention First": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Primero los que requieren atención" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сначала требующие внимания" } }
+      }
+    },
+    "Awaiting Player": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando el Player" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ожидание Player" } }
+      }
+    },
+    "Can't receive it": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No pueden recibirlo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не могут получить" } }
+      }
+    },
+    "Captured": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Capturada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок сделан" } }
+      }
+    },
+    "Check Again": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a comprobar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Проверить снова" } }
+      }
+    },
+    "Checking the screens…": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Comprobando las pantallas…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Проверка экранов…" } }
+      }
+    },
+    "Commands": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Comandos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Команды" } }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Conectadas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Подключены" } }
+      }
+    },
+    "Content": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Contenido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Контент" } }
+      }
+    },
+    "Couldn’t Save Edited Copy": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo guardar la copia editada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось сохранить изменённую копию" } }
+      }
+    },
+    "Create Display Groups in Studio.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Crea grupos de pantallas en Studio." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Создавайте группы экранов в Studio." } }
+      }
+    },
+    "Critical": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Crítico" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Критический" } }
+      }
+    },
+    "Critical incident": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Incidente crítico" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Критический инцидент" } }
+      }
+    },
+    "Default Content": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Contenido predeterminado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Контент по умолчанию" } }
+      }
+    },
+    "Disabled": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Desactivada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отключён" } }
+      }
+    },
+    "Display Group Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Grupo de pantallas no disponible" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Группа экранов недоступна" } }
+      }
+    },
+    "Display Groups": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Grupos de pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Группы экранов" } }
+      }
+    },
+    "Display Groups Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Grupos de pantallas no disponibles" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Группы экранов недоступны" } }
+      }
+    },
+    "Display Power": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Encendido de la pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Питание дисплея" } }
+      }
+    },
+    "Emergency Takeover": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Takeover de emergencia" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экстренный Takeover" } }
+      }
+    },
+    "End": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Finalizar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Завершить" } }
+      }
+    },
+    "End %@?": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "¿Finalizar %@?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Завершить «%@»?" } }
+      }
+    },
+    "Ended": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Terminado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Завершено" } }
+      }
+    },
+    "Ends %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Termina %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Закончится %@" } }
+      }
+    },
+    "Every screen is working.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Todas las pantallas funcionan." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Все экраны работают." } }
+      }
+    },
+    "Expected": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Previsto" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ожидается" } }
+      }
+    },
+    "Expired before it ran": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Caducó antes de ejecutarse" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Истекло до выполнения" } }
+      }
+    },
+    "Failed": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Falló" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ошибка" } }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Filtrar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Фильтр" } }
+      }
+    },
+    "From Display Group": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Del grupo de pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Из группы экранов" } }
+      }
+    },
+    "Grid": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cuadrícula" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сетка" } }
+      }
+    },
+    "Held back by a Takeover": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Retenido por una toma de control" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Задержано перехватом" } }
+      }
+    },
+    "Identify": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Identificar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Опознать" } }
+      }
+    },
+    "In progress": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "En curso" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В процессе" } }
+      }
+    },
+    "Incidents": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Incidentes" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Инциденты" } }
+      }
+    },
+    "Information": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Información" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Информация" } }
+      }
+    },
+    "Last Contact": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Último contacto" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Последняя связь" } }
+      }
+    },
+    "Life-safety Takeover": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Takeover de seguridad vital" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Takeover безопасности жизни" } }
+      }
+    },
+    "List": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Lista" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Список" } }
+      }
+    },
+    "Location": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ubicación" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Расположение" } }
+      }
+    },
+    "More Actions": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Más acciones" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Другие действия" } }
+      }
+    },
+    "Needs Attention": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Requieren atención" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Требуют внимания" } }
+      }
+    },
+    "Needs attention": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Necesita atención" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Требует внимания" } }
+      }
+    },
+    "Needs attention: %lld": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Requieren atención: %lld" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Требуют внимания: %lld" } }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Nunca" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Никогда" } }
+      }
+    },
+    "Next Change": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Próximo cambio" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Следующее изменение" } }
+      }
+    },
+    "No Display Groups": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No hay grupos de pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет групп экранов" } }
+      }
+    },
+    "No Screens": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No hay pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет экранов" } }
+      }
+    },
+    "No Selection": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sin selección" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ничего не выбрано" } }
+      }
+    },
+    "No screen in the group can do this.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ninguna pantalla del grupo puede hacerlo." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ни один экран группы не может это выполнить." } }
+      }
+    },
+    "No screen matches this filter.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ninguna pantalla coincide con este filtro." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет экранов, подходящих под этот фильтр." } }
+      }
+    },
+    "Not Sent": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No enviado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не отправлено" } }
+      }
+    },
+    "Not confirmed yet": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Aún sin confirmar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Пока не подтверждено" } }
+      }
+    },
+    "Not playing": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se reproduce" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не воспроизводится" } }
+      }
+    },
+    "Not sent": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No enviado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не отправлено" } }
+      }
+    },
+    "Not showing now: something with higher priority plays.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se muestra ahora: se reproduce algo con mayor prioridad." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сейчас не показывается: воспроизводится контент с более высоким приоритетом." } }
+      }
+    },
+    "Now Playing": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reproduciendo ahora" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сейчас показывается" } }
+      }
+    },
+    "Offline": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sin conexión" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не в сети" } }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "En línea" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В сети" } }
+      }
+    },
+    "Open Incidents": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Incidentes abiertos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Открытые инциденты" } }
+      }
+    },
+    "Open in Studio": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Abrir en Studio" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Открыть в Studio" } }
+      }
+    },
+    "Open incident": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Incidente abierto" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Открытый инцидент" } }
+      }
+    },
+    "Overrides": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Anulaciones" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Переопределения" } }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Resumen" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обзор" } }
+      }
+    },
+    "Overview Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Resumen no disponible" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обзор недоступен" } }
+      }
+    },
+    "Pair a Player to add a screen.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Vincula un Player para añadir una pantalla." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Подключите Player, чтобы добавить экран." } }
+      }
+    },
+    "Partly done": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Hecho en parte" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выполнено частично" } }
+      }
+    },
+    "Platform": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Plataforma" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Платформа" } }
+      }
+    },
+    "Playback": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Воспроизведение" } }
+      }
+    },
+    "Playback impaired": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reproducción con problemas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Воспроизведение с ошибками" } }
+      }
+    },
+    "Playback not reported": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reproducción no informada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет данных о воспроизведении" } }
+      }
+    },
+    "Playback problem": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Problema de reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Проблема воспроизведения" } }
+      }
+    },
+    "Playback unknown": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reproducción desconocida" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Воспроизведение неизвестно" } }
+      }
+    },
+    "Player": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Player" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Player" } }
+      }
+    },
+    "Player Command": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Comando del Player" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Команда Player" } }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reproduciendo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Воспроизводится" } }
+      }
+    },
+    "Playing normally": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Se reproduce con normalidad" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Воспроизводится нормально" } }
+      }
+    },
+    "Preparing on the Player": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Preparándose en el Player" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Подготовка на Player" } }
+      }
+    },
+    "Presentation": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Presentación" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Презентация" } }
+      }
+    },
+    "Recently seen": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Visto recientemente" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Недавно в сети" } }
+      }
+    },
+    "Reload Playback": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Recargar reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Перезапустить воспроизведение" } }
+      }
+    },
+    "Restart Player": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reiniciar el Player" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Перезапустить Player" } }
+      }
+    },
+    "Revoked": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Revocada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отозван" } }
+      }
+    },
+    "Running": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "En ejecución" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выполняется" } }
+      }
+    },
+    "Scheduled": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Programado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "По расписанию" } }
+      }
+    },
+    "Screen Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Pantalla no disponible" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экран недоступен" } }
+      }
+    },
+    "Screens": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экраны" } }
+      }
+    },
+    "Screens Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Pantallas no disponibles" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экраны недоступны" } }
+      }
+    },
+    "Screens that can take it: %lld of %lld in %@.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Pantallas que pueden recibirlo: %1$lld de %2$lld en %3$@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экраны, которые могут это выполнить: %1$lld из %2$lld в %3$@." } }
+      }
+    },
+    "Screens: %lld": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Pantallas: %lld" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экраны: %lld" } }
+      }
+    },
+    "Search Display Groups": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar grupos de pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поиск групп экранов" } }
+      }
+    },
+    "Search screens": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поиск экранов" } }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Enviar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отправить" } }
+      }
+    },
+    "Send Command": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Enviar comando" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отправить команду" } }
+      }
+    },
+    "Sending": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Enviando" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отправка" } }
+      }
+    },
+    "Sent": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Enviado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отправлено" } }
+      }
+    },
+    "Show Now": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mostrar ahora" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показать сейчас" } }
+      }
+    },
+    "Showing a Takeover": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Muestran una toma de control" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показывают перехват" } }
+      }
+    },
+    "Sign in again to continue.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Vuelve a iniciar sesión para continuar." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Войдите снова, чтобы продолжить." } }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Omitido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Пропущено" } }
+      }
+    },
+    "Sort By": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ordenar por" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сортировка" } }
+      }
+    },
+    "Stale": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sin actualizar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Устарело" } }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Estado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Статус" } }
+      }
+    },
+    "Studio edits the group's screens, schedule and default content.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Studio edita las pantallas, la programación y el contenido predeterminado del grupo." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В Studio можно изменить экраны, расписание и содержимое по умолчанию группы." } }
+      }
+    },
+    "Studio edits the screen's settings, schedule and assignments.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Studio edita los ajustes, la programación y las asignaciones de la pantalla." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В Studio можно изменить настройки, расписание и назначения экрана." } }
+      }
+    },
+    "Sync Content": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sincronizar contenido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Синхронизировать контент" } }
+      }
+    },
+    "Sync Group": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Grupo de sincronización" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Группа синхронизации" } }
+      }
+    },
+    "Table": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Tabla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Таблица" } }
+      }
+    },
+    "Takeover": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Takeover" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Takeover" } }
+      }
+    },
+    "Takeovers": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Tomas de control" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Перехваты" } }
+      }
+    },
+    "The Player hasn't reported what it shows.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El Player no ha informado qué muestra." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Player не сообщил, что показывает." } }
+      }
+    },
+    "The Player isn't connected.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El Player no está conectado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Player не подключён." } }
+      }
+    },
+    "The Player received it": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El Player lo recibió" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Player получил команду" } }
+      }
+    },
+    "The Server accepted the command.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El servidor aceptó el comando." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер принял команду." } }
+      }
+    },
+    "The Server can't be reached.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se puede conectar con el servidor." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер недоступен." } }
+      }
+    },
+    "The Server queued the commands. Each Player runs its command when it next connects.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El servidor puso los comandos en cola. Cada Player ejecuta su comando la próxima vez que se conecta." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер поставил команды в очередь. Каждый Player выполнит свою команду при следующем подключении." } }
+      }
+    },
+    "The Server refused it for this screen.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El servidor lo rechazó para esta pantalla." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер отклонил это для этого экрана." } }
+      }
+    },
+    "The Server refused it.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El servidor lo rechazó." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер отклонил это." } }
+      }
+    },
+    "The Server refused this because the target changed. Check it and try again.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El servidor lo rechazó porque el destino cambió. Revísalo y vuelve a intentarlo." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер отклонил это, потому что цель изменилась. Проверьте её и повторите." } }
+      }
+    },
+    "The Server refused this request.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El servidor rechazó esta solicitud." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер отклонил этот запрос." } }
+      }
+    },
+    "The Server sent an answer this app doesn't understand.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El servidor envió una respuesta que esta app no entiende." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сервер прислал ответ, который приложение не понимает." } }
+      }
+    },
+    "The display doesn't support it.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla no lo admite." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дисплей это не поддерживает." } }
+      }
+    },
+    "The edited file could not be copied.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo copiar el archivo editado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось скопировать изменённый файл." } }
+      }
+    },
+    "The request may have reached the Server. Check the screens before you send it again.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Es posible que la solicitud haya llegado al servidor. Comprueba las pantallas antes de volver a enviarla." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Запрос мог дойти до сервера. Проверьте экраны, прежде чем отправлять его снова." } }
+      }
+    },
+    "The screen goes back to what its schedule or default content says.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla vuelve a lo que indican su programación o su contenido predeterminado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экран вернётся к расписанию или контенту по умолчанию." } }
+      }
+    },
+    "The screen has no active Player credential.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla no tiene una credencial de Player activa." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "У экрана нет активных учётных данных Player." } }
+      }
+    },
+    "The screen is archived.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla está archivada." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экран в архиве." } }
+      }
+    },
+    "The screen is disabled.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla está desactivada." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экран отключён." } }
+      }
+    },
+    "The screen shows protected content.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla muestra contenido protegido." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экран показывает защищённый контент." } }
+      }
+    },
+    "This Player doesn't support it.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Este Player no lo admite." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Этот Player это не поддерживает." } }
+      }
+    },
+    "This interrupts what %@ shows.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esto interrumpe lo que muestra %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Это прервёт то, что показывает %@." } }
+      }
+    },
+    "This interrupts what the screens show.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esto interrumpe lo que muestran las pantallas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Это прервёт то, что показывают экраны." } }
+      }
+    },
+    "This is no longer available.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esto ya no está disponible." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Это больше недоступно." } }
+      }
+    },
+    "Too many commands are waiting for this screen.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Hay demasiados comandos esperando para esta pantalla." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Для этого экрана ожидает слишком много команд." } }
+      }
+    },
+    "Too many requests. Try again shortly.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Demasiadas solicitudes. Vuelva a intentarlo en breve." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Слишком много запросов. Повторите попытку позже." } }
+      }
+    },
+    "Total": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Total" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Всего" } }
+      }
+    },
+    "Turn Display Off": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Apagar la pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выключить дисплей" } }
+      }
+    },
+    "Turn Display On": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Encender la pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Включить дисплей" } }
+      }
+    },
+    "Unchanged": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sin cambios" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Без изменений" } }
+      }
+    },
+    "Unknown": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Desconocido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Неизвестно" } }
+      }
+    },
+    "Until it is ended": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Hasta que se finalice" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Пока не будет завершено" } }
+      }
+    },
+    "Upcoming": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Próximamente" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Далее" } }
+      }
+    },
+    "Updated %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Actualizado %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обновлено %@" } }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Versión" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Версия" } }
+      }
+    },
+    "View As": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ver como" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Вид" } }
+      }
+    },
+    "View Options": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Opciones de vista" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Параметры вида" } }
+      }
+    },
+    "View Screenshot": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ver captura de pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Посмотреть снимок экрана" } }
+      }
+    },
+    "Waiting for the Player": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando al Player" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ожидание Player" } }
+      }
+    },
+    "Warning": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Advertencia" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Предупреждение" } }
+      }
+    },
+    "Warnings": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Advertencias" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Предупреждения" } }
+      }
+    },
+    "Will receive it": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Lo recibirán" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Получат" } }
+      }
+    },
+    "Your account can't do this.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Su cuenta no puede hacer esto." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ваш аккаунт не может это сделать." } }
+      }
     }
   },
   "version": "1.0"

@@ -306,6 +306,8 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapRolesManage), s.requireCSRF, s.requireScope("admin")).Patch("/roles/{key}", s.updateRole)
 			dashboard.With(s.requireCapability(auth.CapRolesManage), s.requireCSRF, s.requireScope("admin")).Delete("/roles/{key}", s.deleteRole)
 			dashboard.With(s.requireScope("read")).Get("/me/access", s.getMyAccess)
+			// Studio's navigation for native clients that have not loaded Studio.
+			dashboard.With(s.requireScope("read")).Get("/navigation", s.getNavigation)
 			dashboard.With(s.requireScope("read")).Get("/me/preferences", s.getPreferences)
 			dashboard.With(s.requireCSRF, s.requireScope("write")).Patch("/me/preferences", s.updatePreferences)
 			dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.requireScope("write")).Patch("/settings", s.updateSettings)
