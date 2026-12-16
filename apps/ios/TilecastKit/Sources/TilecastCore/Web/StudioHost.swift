@@ -78,6 +78,7 @@ public final class StudioHost {
     /// Incremented on every activation so a slow identity check for a
     /// server the user already left cannot build a page.
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var navigationReadGeneration = 0
     @ObservationIgnored private var nativeAuthEvents: Task<Void, Never>?
     /// One auth actor per verified credential identity. Keeping it across
     /// page/server switches preserves refresh-token single-flight rotation.
@@ -360,10 +361,15 @@ public final class StudioHost {
     /// Server has none, or the read failed.
     @discardableResult
     private func applyServerNavigation(to page: StudioPage, auth: NativeAuthSession) async -> Bool {
+        navigationReadGeneration += 1
+        let attempt = navigationReadGeneration
         let result = await serverNavigation(auth)
-        guard page === self.page, auth === nativeAuth, !page.isClosed else { return false }
-        guard case .available(let navigation) = result, !navigation.catalog.isEmpty else { return false }
+        guard attempt == navigationReadGeneration, page === self.page, auth === nativeAuth,
+              !page.isClosed, !page.signInRequired,
+              directory.server(withID: page.serverID)?.signedOutAt == nil else { return false }
+        guard case .available(let navigation) = result else { return false }
         page.bridge.navigation.applyServer(navigation, nativeDestinations: nativeDestinations(navigation.features))
+        if navigation.catalog.isEmpty { page.start() }
         return true
     }
 
@@ -371,7 +377,10 @@ public final class StudioHost {
     /// when the app returns to the foreground: a role change can add or
     /// remove destinations.
     public func refreshServerNavigation() async {
-        guard let page, let auth = nativeAuth, !page.signInRequired, await auth.hasCredential else { return }
+        guard let page, let auth = nativeAuth, !page.signInRequired,
+              directory.server(withID: page.serverID)?.signedOutAt == nil,
+              await auth.hasCredential, page === self.page, auth === nativeAuth,
+              directory.server(withID: page.serverID)?.signedOutAt == nil else { return }
         await applyServerNavigation(to: page, auth: auth)
     }
 
@@ -470,9 +479,9 @@ public final class StudioHost {
         page.presentations.discard()
         endSessionScopedWork()
         directory.recordSignOut(page.serverID)
-        if let nativeAuth, nativeAuth.key.serverID == page.serverID { await nativeAuth.signOut() }
-        // Nothing native stays on screen for a signed-out account.
+        // Withdraw the catalog before the first suspension during sign-out.
         page.bridge.navigation.applyServer(nil)
+        if let nativeAuth, nativeAuth.key.serverID == page.serverID { await nativeAuth.signOut() }
         _ = await page.bridge.requestSignOut()
         guard page === self.page, !page.isClosed else { return }
         let cookies = page.websiteDataStore.httpCookieStore
@@ -508,6 +517,7 @@ public final class StudioHost {
                 guard let self, auth === self.nativeAuth, page === self.page else { return }
                 switch event {
                 case .authenticationLost:
+                    self.navigationReadGeneration += 1
                     page.bridge.navigation.applyServer(nil)
                     guard !page.signInRequired else { continue }
                     page.presentations.discard()
@@ -529,6 +539,7 @@ public final class StudioHost {
     /// scan that the session owned, and a link that waited for the session
     /// it just lost. Temporary media is removed.
     private func endSessionScopedWork() {
+        navigationReadGeneration += 1
         mediaIntake.cancelActive()
         fileExports.cancelReceiving()
         page?.scanners.withdrawAll()

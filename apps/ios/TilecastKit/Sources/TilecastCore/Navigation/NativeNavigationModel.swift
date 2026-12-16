@@ -75,6 +75,8 @@ public final class NativeNavigationModel {
     @ObservationIgnored public var requestStudioStart: (String) -> Void = { _ in }
     /// A request Studio has not acknowledged yet.
     @ObservationIgnored private var pendingRequest: String?
+    /// Latest destination chosen before the first live Studio state arrives.
+    private var startupRequest: String?
     /// Native views that host an embedded Studio workspace. While one shows,
     /// Studio's navigation never moves the native selection.
     @ObservationIgnored private var selectionLocks = 0
@@ -130,12 +132,13 @@ public final class NativeNavigationModel {
         if let nativeSelection, catalog?.destination(withID: nativeSelection) != nil {
             return .destination(nativeSelection)
         }
-        if let pendingRequest, catalog?.destination(withID: pendingRequest) != nil {
-            return .destination(pendingRequest)
+        if let requested = startupRequest ?? pendingRequest, catalog?.destination(withID: requested) != nil {
+            return .destination(requested)
         }
         if let settledDestinationID, catalog?.destination(withID: settledDestinationID) != nil {
             return .destination(settledDestinationID)
         }
+        if compactFrontendTab == .more, settledDestinationID == nil { return .more }
         if let id = primaryDestinations.first?.id ?? catalog?.destinations.first?.id {
             return .destination(id)
         }
@@ -147,7 +150,7 @@ public final class NativeNavigationModel {
     /// acknowledges it.
     public var adaptiveFrontendTab: NavigationTab? {
         guard let settledDestinationID, catalog?.destination(withID: settledDestinationID) != nil else {
-            return nil
+            return compactFrontendTab == .more && nativeSelection == nil ? .more : nil
         }
         return .destination(settledDestinationID)
     }
@@ -183,7 +186,7 @@ public final class NativeNavigationModel {
         } else if let settledDestinationID,
                   self.catalog?.destination(withID: settledDestinationID) == nil {
             showInitialSelection()
-        } else if !compactMoreShowsList {
+        } else if !compactMoreShowsList, startupRequest == nil {
             // Placement metadata can change between catalog snapshots. Keep
             // the settled destination, but remap the compact navigation slot.
             reconcile()
@@ -193,6 +196,18 @@ public final class NativeNavigationModel {
     /// Applies the Server's navigation document and the destinations the app
     /// shows natively for it. Nil withdraws both, for example on sign-out.
     public func applyServer(_ navigation: ServerNavigation?, nativeDestinations: Set<String> = []) {
+        if navigation?.catalog.isEmpty == true {
+            // An authenticated empty answer withdraws the old catalog.
+            serverNavigation = nil
+            requestedNativeDestinations = []
+            reset()
+            return
+        }
+        if navigation == nil {
+            startupRequest = nil
+            pendingRequest = nil
+            nativeHandoff = nil
+        }
         let first = catalog == nil
         serverNavigation = navigation
         requestedNativeDestinations = navigation == nil ? [] : nativeDestinations
@@ -210,7 +225,11 @@ public final class NativeNavigationModel {
     /// selection that left the catalog falls back to the first destination.
     private func reconcileNativeDestinations() {
         let ids = Set(catalog?.destinations.map(\.id) ?? [])
-        nativeDestinationIDs = requestedNativeDestinations.intersection(ids)
+        let serverIDs = Set(serverNavigation?.catalog.destinations.map(\.id) ?? [])
+        nativeDestinationIDs = requestedNativeDestinations.intersection(ids).intersection(serverIDs)
+        if let nativeHandoff, !nativeDestinationIDs.contains(nativeHandoff.destinationID) {
+            self.nativeHandoff = nil
+        }
         if let nativeSelection, !nativeDestinationIDs.contains(nativeSelection) {
             self.nativeSelection = nil
             if catalog != nil { showInitialSelection() }
@@ -231,6 +250,22 @@ public final class NativeNavigationModel {
         // Resource reads can complete while Studio is still handling a native
         // request. Refresh the metadata without settling its optimistic tab.
         if metadataOnly { return }
+        if let requested = startupRequest, studioCatalog != nil {
+            startupRequest = nil
+            if studioInFront, catalog?.destination(withID: requested) != nil,
+               requested != state.activeDestinationID {
+                // The first state describes the URL that actually loaded,
+                // not necessarily the last tab tapped during startup.
+                if let id = state.activeDestinationID, !isNative(id), catalog?.destination(withID: id) != nil {
+                    settledDestinationID = id
+                    compactSettledTab = primaryDestinations.contains { $0.id == id } ? .destination(id) : .more
+                }
+                compactSelectedTab = primaryDestinations.contains { $0.id == requested } ? .destination(requested) : .more
+                pendingRequest = requested
+                requestNavigation(requested)
+                return
+            }
+        }
         let acknowledged = pendingRequest != nil
         pendingRequest = nil
         // While the More list covers Studio, an unrelated update (a changed
@@ -261,9 +296,14 @@ public final class NativeNavigationModel {
         // With the Server's catalog, navigation stays where the person put
         // it while the Studio document starts again.
         guard catalog == nil else {
-            compactSelectedTab = nativeSelection == nil ? compactSettledTab : compactSelectedTab
+            if let startupRequest {
+                compactSelectedTab = primaryDestinations.contains { $0.id == startupRequest } ? .destination(startupRequest) : .more
+            } else if nativeSelection == nil {
+                compactSelectedTab = compactSettledTab
+            }
             return
         }
+        startupRequest = nil
         nativeSelection = nil
         compactSelectedTab = .more
         compactSettledTab = .more
@@ -279,6 +319,7 @@ public final class NativeNavigationModel {
         case .more:
             // A second tap on More returns to its list. This is app-owned
             // navigation, so it can settle immediately without Studio.
+            startupRequest = nil
             nativeSelection = nil
             compactSelectedTab = .more
             compactSettledTab = .more
@@ -343,11 +384,17 @@ public final class NativeNavigationModel {
             return
         }
         nativeSelection = nil
-        guard studioCatalog != nil else {
-            // No Studio document can take a request yet. The host starts
-            // one at the destination, and its first state settles the tab.
-            settle(destinationID)
-            requestStudioStart(destinationID)
+        if studioCatalog == nil || startupRequest != nil {
+            // Starting an already-started page is a no-op. Keep the latest
+            // choice until the live catalog and first route arrive.
+            if startupRequest == nil {
+                settle(destinationID)
+                startupRequest = destinationID
+                requestStudioStart(destinationID)
+            } else {
+                startupRequest = destinationID
+                compactSelectedTab = primaryDestinations.contains { $0.id == destinationID } ? .destination(destinationID) : .more
+            }
             return
         }
         pendingRequest = destinationID
@@ -358,6 +405,7 @@ public final class NativeNavigationModel {
     /// own location, and any unsaved work in it, behind the native view.
     public func selectNative(_ destinationID: String) {
         guard isNative(destinationID) else { return }
+        startupRequest = nil
         nativeSelection = destinationID
         let primary = primaryDestinations.contains { $0.id == destinationID }
         compactSelectedTab = primary ? .destination(destinationID) : .more
@@ -373,7 +421,18 @@ public final class NativeNavigationModel {
     /// The host is about to send Studio a path the person must see, such as
     /// a deep link. Studio's next state then decides the selection.
     public func revealStudio() {
+        startupRequest = nil
+        pendingRequest = nil
         nativeSelection = nil
+        if let id = settledDestinationID, !isNative(id), catalog?.destination(withID: id) != nil {
+            settle(id)
+        } else {
+            // Account and other uncatalogued paths still need a visible slot.
+            settledDestinationID = nil
+            compactSelectedTab = .more
+            compactSettledTab = .more
+            compactMoreShowsList = false
+        }
     }
 
     /// A native view that hosts a Studio workspace appeared or went away.
@@ -443,6 +502,9 @@ public final class NativeNavigationModel {
     private func showInitialSelection() {
         if let id = activeDestinationID, catalog?.destination(withID: id) != nil {
             reconcile()
+        } else if compactFrontendTab == .more, settledDestinationID == nil {
+            // A deep link explicitly revealed Studio before its catalog.
+            return
         } else if let destination = primaryDestinations.first ?? catalog?.destinations.first,
                   isNative(destination.id) {
             selectNative(destination.id)

@@ -226,6 +226,90 @@ import WebKit
         page.close()
     }
 
+    /// The first request starts native navigation without WebKit. The
+    /// foreground read then waits until the test ends the sign-in.
+    actor NavigationReadFixture {
+        private var reads = 0
+        private let gate = Gate()
+        private let navigation: ServerNavigation
+        private let refreshed: ServerNavigation
+        let started: AsyncStream<Void>
+        private let continuation: AsyncStream<Void>.Continuation
+
+        init(refreshed: ServerNavigation? = nil) {
+            let navigation = ServerNavigation(catalog: catalog(primary: ["alpha"], more: []),
+                                              paths: ["alpha": "/alpha"], features: ["operations"])
+            self.navigation = navigation
+            self.refreshed = refreshed ?? navigation
+            (started, continuation) = AsyncStream.makeStream()
+        }
+
+        func read() async -> ServerNavigationResult {
+            reads += 1
+            if reads == 1 { return .available(navigation) }
+            continuation.yield(())
+            await gate.wait()
+            return .available(refreshed)
+        }
+
+        func release() { gate.open() }
+    }
+
+    @Test func foregroundNavigationReadCannotRestoreSignedOutCatalog() async throws {
+        let profile = try addServer("a.example.org")
+        let responses = NavigationReadFixture()
+        try credentials.setRefreshToken("tcr_refresh1", for: NativeCredentialKey(profile: profile))
+        let servers = servers
+        let host = StudioHost(
+            directory: directory, dataStores: stores, identityClient: client, credentials: credentials,
+            sessionService: { servers[$0.host] }, serverNavigation: { _ in await responses.read() },
+            applicationName: "TilecastTests"
+        )
+        host.nativeDestinations = { _ in ["alpha"] }
+        await host.activate(profile.id)
+        let page = try #require(host.page)
+        defer { page.close() }
+        try #require(page.bridge.navigation.isNative("alpha"))
+        var started = await responses.started.makeAsyncIterator()
+        let refresh = Task { await host.refreshServerNavigation() }
+        _ = await started.next()
+
+        await host.signOut()
+        await responses.release()
+        await refresh.value
+
+        #expect(directory.server(withID: profile.id)?.signedOutAt != nil)
+        #expect(page.bridge.navigation.serverNavigation == nil)
+        #expect(page.bridge.navigation.nativeDestinationIDs.isEmpty)
+    }
+
+    @Test func successfulEmptyForegroundCatalogWithdrawsNativeNavigation() async throws {
+        let profile = try addServer("a.example.org")
+        let responses = NavigationReadFixture(refreshed: ServerNavigation(
+            catalog: NavigationCatalog(groups: []), paths: [:], features: []))
+        try credentials.setRefreshToken("tcr_refresh1", for: NativeCredentialKey(profile: profile))
+        let servers = servers
+        let host = StudioHost(
+            directory: directory, dataStores: stores, identityClient: client, credentials: credentials,
+            sessionService: { servers[$0.host] }, serverNavigation: { _ in await responses.read() },
+            applicationName: "TilecastTests"
+        )
+        host.nativeDestinations = { _ in ["alpha"] }
+        await host.activate(profile.id)
+        let page = try #require(host.page)
+        defer { page.close() }
+        try #require(page.bridge.navigation.isNative("alpha"))
+        var started = await responses.started.makeAsyncIterator()
+        let refresh = Task { await host.refreshServerNavigation() }
+        _ = await started.next()
+        await responses.release()
+        await refresh.value
+
+        #expect(page.bridge.navigation.serverNavigation == nil)
+        #expect(page.bridge.navigation.nativeDestinationIDs.isEmpty)
+        #expect(page.hasStarted, "Studio fallback loads even if it was not running")
+    }
+
     @Test func nativeSignOutWorksOffline() async throws {
         let profile = try addServer("a.example.org")
         let host = makeHost()
