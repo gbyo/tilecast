@@ -74,6 +74,9 @@ type opsIncident struct {
 	RecoveredAt       *time.Time `json:"recoveredAt,omitempty"`
 	AcknowledgedAt    *time.Time `json:"acknowledgedAt,omitempty"`
 	AcknowledgedBy    string     `json:"acknowledgedBy,omitempty"`
+	// StudioPath is the Studio page for incidents. Studio has no page for
+	// one incident.
+	StudioPath string `json:"studioPath"`
 }
 
 func opsIncidentFrom(record incidentRecord) opsIncident {
@@ -83,6 +86,7 @@ func opsIncidentFrom(record incidentRecord) opsIncident {
 		PrimaryScreenID: record.PrimaryScreenID, PrimaryScreenName: record.PrimaryScreenName,
 		AffectedScreens: record.AffectedScreens, OpenedAt: record.OpenedAt, LastSeenAt: record.LastSeenAt,
 		RecoveredAt: record.RecoveredAt, AcknowledgedAt: record.AcknowledgedAt, AcknowledgedBy: record.AcknowledgedBy,
+		StudioPath: opstatus.StudioIncidentsPath,
 	}
 }
 
@@ -110,13 +114,42 @@ type opsDeployment struct {
 	// progress that stopped moving from progress it has not seen yet.
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 	Terminal  bool       `json:"terminal"`
+	// StudioPath is the Studio page for Player updates. It is empty when
+	// the caller cannot manage the system, because that page needs it.
+	StudioPath string `json:"studioPath,omitempty"`
 	opstatus.DeploymentCounts
+	// Screens lists each target's update state. Only the single-deployment
+	// projection fills it.
+	Screens []opsDeploymentScreen `json:"screens,omitempty"`
+}
+
+type opsDeploymentScreen struct {
+	ScreenID  uuid.UUID `json:"screenId"`
+	Name      string    `json:"name"`
+	State     string    `json:"state"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	// SafeError is the Player's sanitized failure code.
+	SafeError *string `json:"safeError,omitempty"`
+}
+
+// opsDeploymentScreenLimit bounds the targets the deployment projection
+// lists, problems first.
+const opsDeploymentScreenLimit = 100
+
+func opsDeploymentStudioPaths(principal auth.Principal, items []opsDeployment) {
+	if !principal.Can(auth.CapSystemManage) {
+		return
+	}
+	for index := range items {
+		items[index].StudioPath = opstatus.StudioUpdatesPath
+	}
 }
 
 type opsFleet struct {
 	GeneratedAt      time.Time      `json:"generatedAt"`
 	InstallationID   string         `json:"installationId"`
 	InstallationName string         `json:"installationName"`
+	StudioPath       string         `json:"studioPath"`
 	Permissions      opsPermissions `json:"permissions"`
 	Screens          struct {
 		Total    int            `json:"total"`
@@ -356,6 +389,7 @@ func (s *server) operationsFleet(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	var fleet opsFleet
 	fleet.GeneratedAt = now
+	fleet.StudioPath = opstatus.StudioFleetPath
 	fleet.Permissions = opsPermissionsFor(principal)
 	identity, err := s.devices.Identity(ctx)
 	if err != nil {
@@ -452,6 +486,7 @@ func (s *server) operationsFleet(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	opsDeploymentStudioPaths(principal, fleet.Operations.Deployments)
 	writeJSON(w, http.StatusOK, map[string]any{"data": fleet})
 }
 
@@ -620,6 +655,7 @@ type opsScreenDetail struct {
 	Name            string                  `json:"name"`
 	Location        string                  `json:"location"`
 	RoomName        string                  `json:"roomName"`
+	StudioPath      string                  `json:"studioPath"`
 	Status          string                  `json:"status"`
 	Enabled         bool                    `json:"enabled"`
 	LastContactAt   *time.Time              `json:"lastContactAt,omitempty"`
@@ -664,6 +700,13 @@ type opsScreenDetail struct {
 		Width          int        `json:"width,omitempty"`
 		Height         int        `json:"height,omitempty"`
 		FailureStatus  string     `json:"failureStatus,omitempty"`
+		// Protected is true when the Player withheld the image because
+		// the content on screen is sensitive.
+		Protected bool `json:"protected"`
+		// CaptureAvailable says whether a capture request can reach the
+		// Player now. CaptureReason names why not.
+		CaptureAvailable bool   `json:"captureAvailable"`
+		CaptureReason    string `json:"captureReason,omitempty"`
 	} `json:"preview,omitempty"`
 	Incidents []opsIncident `json:"incidents"`
 	Actions   []opsAction   `json:"actions"`
@@ -698,7 +741,8 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 	}
 	detail := opsScreenDetail{
 		GeneratedAt: now, ID: screen.ID, Name: screen.Name, Location: screen.Location, RoomName: screen.RoomName,
-		Status: string(screen.Status), Enabled: screen.Enabled, LastContactAt: screen.LastContactAt,
+		StudioPath: opstatus.StudioScreenPath(screen.ID),
+		Status:     string(screen.Status), Enabled: screen.Enabled, LastContactAt: screen.LastContactAt,
 		LastHeartbeatAt: screen.LastHeartbeatAt, Platform: screen.Platform, PlayerFamily: screen.PlayerFamily,
 		PlayerVersion: screen.PlayerVersion, SyncGroupID: screen.SyncGroupID, SyncGroupName: screen.SyncGroupName,
 		Permissions: opsPermissionsFor(principal), Overrides: []opsOverride{}, Incidents: []opsIncident{},
@@ -789,7 +833,7 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	if err := s.opsScreenPreview(ctx, id, &detail); err != nil {
+	if err := s.opsScreenPreview(ctx, screen, &detail); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
@@ -858,23 +902,51 @@ func (s *server) opsScreenOverrides(ctx context.Context, principal auth.Principa
 	return rows.Err()
 }
 
-func (s *server) opsScreenPreview(ctx context.Context, id uuid.UUID, detail *opsScreenDetail) error {
-	metadata, err := s.previewService().GetMetadata(ctx, id)
+func (s *server) opsScreenPreview(ctx context.Context, screen devices.Screen, detail *opsScreenDetail) error {
+	metadata, err := s.previewService().GetMetadata(ctx, screen.ID)
 	if err != nil {
 		return err
 	}
 	detail.Preview = &struct {
-		Status         string     `json:"status"`
-		ImageAvailable bool       `json:"imageAvailable"`
-		CapturedAt     *time.Time `json:"capturedAt,omitempty"`
-		Width          int        `json:"width,omitempty"`
-		Height         int        `json:"height,omitempty"`
-		FailureStatus  string     `json:"failureStatus,omitempty"`
+		Status           string     `json:"status"`
+		ImageAvailable   bool       `json:"imageAvailable"`
+		CapturedAt       *time.Time `json:"capturedAt,omitempty"`
+		Width            int        `json:"width,omitempty"`
+		Height           int        `json:"height,omitempty"`
+		FailureStatus    string     `json:"failureStatus,omitempty"`
+		Protected        bool       `json:"protected"`
+		CaptureAvailable bool       `json:"captureAvailable"`
+		CaptureReason    string     `json:"captureReason,omitempty"`
 	}{
 		Status: metadata.Status, ImageAvailable: metadata.ImageAvailable, CapturedAt: metadata.CapturedAt,
 		Width: metadata.Width, Height: metadata.Height, FailureStatus: metadata.CaptureFailureStatus,
+		Protected: strings.HasPrefix(metadata.CaptureFailureStatus, "sensitive_"),
 	}
+	detail.Preview.CaptureReason = opsCaptureReason(screen, metadata.CaptureFailureStatus)
+	detail.Preview.CaptureAvailable = detail.Preview.CaptureReason == ""
 	return nil
+}
+
+// opsCaptureReason says why a capture request cannot reach the Player now,
+// or "" when it can. Only lasting conditions block a request. A Player that
+// reported capture turned off still gets requests, so a capture resumes when
+// someone turns it on.
+func opsCaptureReason(screen devices.Screen, failureStatus string) string {
+	switch {
+	case !screen.HasActiveCredential:
+		return "no_active_credential"
+	case !screen.Enabled:
+		return "screen_disabled"
+	case strings.HasPrefix(failureStatus, "sensitive_"):
+		// The preview service does not request a capture of protected
+		// content until the Player reports something else.
+		return "protected_content"
+	case failureStatus == "capture_unsupported" || failureStatus == "renderer_capture_unavailable":
+		return "unsupported_by_player"
+	case screen.Status != devices.StatusOnline && screen.Status != devices.StatusRecent:
+		return "not_connected"
+	}
+	return ""
 }
 
 // opsScreenActions reports which quick actions this caller may send to this
@@ -1094,7 +1166,7 @@ func (s *server) operationsActivity(w http.ResponseWriter, r *http.Request) {
 // operationsDeployment is one Player update deployment's progress, for a
 // client that follows a deployment it already knows, such as a Live Activity.
 func (s *server) operationsDeployment(w http.ResponseWriter, r *http.Request) {
-	_, access, ok := s.opsAccess(w, r)
+	principal, access, ok := s.opsAccess(w, r)
 	if !ok {
 		return
 	}
@@ -1113,5 +1185,41 @@ func (s *server) operationsDeployment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "deployment_not_found", "Deployment was not found.")
 		return
 	}
+	if items[0].Screens, err = s.opsDeploymentScreens(r.Context(), access, id); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	opsDeploymentStudioPaths(principal, items)
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"generatedAt": time.Now().UTC(), "deployment": items[0]}})
+}
+
+// opsDeploymentScreens lists a deployment's targets within access, failed
+// and blocked first.
+func (s *server) opsDeploymentScreens(ctx context.Context, access authz.ScreenAccess, id uuid.UUID) ([]opsDeploymentScreen, error) {
+	args := []any{id, opsDeploymentScreenLimit}
+	scope := ``
+	if !access.All {
+		args = append(args, access.UserID)
+		scope = ` AND ` + access.ScreenSQL("sc", "$3")
+	}
+	rows, err := s.db.Query(ctx, `SELECT sc.id,sc.name,st.state,st.updated_at,st.safe_error
+		FROM screen_update_states st JOIN screens sc ON sc.id=st.screen_id
+		WHERE st.deployment_id=$1`+scope+`
+		ORDER BY CASE WHEN st.state='failed' THEN 0 WHEN st.state IN ('waiting_for_permission','waiting_for_user','incompatible') THEN 1
+		              WHEN st.state IN ('succeeded','already_current','cancelled') THEN 3 ELSE 2 END,
+		         lower(sc.name),sc.id
+		LIMIT $2`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []opsDeploymentScreen{}
+	for rows.Next() {
+		var item opsDeploymentScreen
+		if err := rows.Scan(&item.ScreenID, &item.Name, &item.State, &item.UpdatedAt, &item.SafeError); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
 }
