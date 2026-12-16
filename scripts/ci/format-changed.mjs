@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { lstatSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export function changedFiles(baseSha, cwd = process.cwd()) {
@@ -17,7 +18,12 @@ export function changedFiles(baseSha, cwd = process.cwd()) {
     ],
     { cwd, encoding: "utf8" },
   );
-  return output.split("\0").filter(Boolean);
+  // Prettier refuses a symbolic link given by name. The file it points to is
+  // checked where it lives.
+  return output
+    .split("\0")
+    .filter(Boolean)
+    .filter((file) => !lstatSync(join(cwd, file)).isSymbolicLink());
 }
 
 export function main() {
