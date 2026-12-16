@@ -117,6 +117,7 @@ public final class StudioBridge {
     private var negotiatedSinceNavigationStarted = true
     /// A result belongs to the document that initiated the operation.
     private(set) var documentGeneration = 0
+    private(set) var routeGeneration = 0
     private var signOutWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
     private var signOutTimeouts: [UUID: Task<Void, Never>] = [:]
 
@@ -318,6 +319,7 @@ public final class StudioBridge {
                 navigation.apply(catalog)
                 notifyStateChange()
             case .navigationState(let state):
+                if navigation.path != state.path { routeGeneration += 1 }
                 navigation.apply(state)
                 onNavigationState?(state)
             case .navigationChrome(let chrome):

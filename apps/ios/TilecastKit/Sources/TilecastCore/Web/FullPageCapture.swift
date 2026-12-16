@@ -65,6 +65,8 @@ public final class FullPageCapture {
     private let prepareTimeout: Duration
     private var waiting: (id: String, continuation: CheckedContinuation<CapturePreparation?, Never>)?
     private var timeout: Task<Void, Never>?
+    private var activeCaptureID: String?
+    private var invalidated = false
     public private(set) var isCapturing = false
 
     init(
@@ -88,9 +90,15 @@ public final class FullPageCapture {
     public func capture() async -> FullPageDocument? {
         guard isAvailable, let bridge else { return nil }
         isCapturing = true
-        defer { isCapturing = false }
+        defer {
+            isCapturing = false
+            activeCaptureID = nil
+        }
         let captureID = "cap-" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        activeCaptureID = captureID
+        invalidated = false
         let generation = bridge.documentGeneration
+        let route = bridge.routeGeneration
 
         let preparation = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -109,7 +117,7 @@ public final class FullPageCapture {
         }
 
         guard case .ready(_, let layout)? = preparation, !Task.isCancelled,
-              bridge.documentGeneration == generation else {
+              !invalidated, bridge.documentGeneration == generation, bridge.routeGeneration == route else {
             await bridge.sendCaptureEnd(captureID: captureID)
             return nil
         }
@@ -117,15 +125,22 @@ public final class FullPageCapture {
         // Studio restores its layout whether or not the export worked.
         await bridge.sendCaptureEnd(captureID: captureID)
         guard let data, data.count <= Self.maximumPDFBytes, !Task.isCancelled,
-              bridge.documentGeneration == generation else { return nil }
+              !invalidated, bridge.documentGeneration == generation, bridge.routeGeneration == route else { return nil }
         return FullPagePDF.document(data, layout: layout)
     }
 
     /// Studio answered. Returns whether a capture was waiting for it.
     func prepared(_ preparation: CapturePreparation) -> Bool {
-        guard waiting?.id == preparation.captureID else { return false }
-        resolve(preparation.captureID, with: preparation)
-        return true
+        if waiting?.id == preparation.captureID {
+            resolve(preparation.captureID, with: preparation)
+            return true
+        }
+        // Studio may withdraw an already prepared layout on navigation.
+        if activeCaptureID == preparation.captureID, case .refused = preparation {
+            invalidated = true
+            return true
+        }
+        return false
     }
 
     private func resolve(_ captureID: String, with preparation: CapturePreparation?) {

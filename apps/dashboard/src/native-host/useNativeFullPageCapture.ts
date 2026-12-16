@@ -1,5 +1,5 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { matchRoutes, type RouteObject } from "react-router";
 import { studioRouteHandle } from "@/navigation/studioRoutes";
 import { useNativeHost } from "./NativeHostProvider";
@@ -74,6 +74,8 @@ export type CaptureLayout = {
 export function beginCaptureLayout(viewport: HTMLElement): CaptureLayout {
   const root = document.documentElement;
   const scrollTop = viewport.scrollTop;
+  const scrollLeft = viewport.scrollLeft;
+  const offsets: { element: Element; top: number; left: number }[] = [];
   const viewportTop = viewport.getBoundingClientRect().top;
   const marked: Element[] = [];
   for (const element of viewport.querySelectorAll("*")) {
@@ -82,6 +84,7 @@ export function beginCaptureLayout(viewport: HTMLElement): CaptureLayout {
       (style.overflowY === "auto" || style.overflowY === "scroll") &&
       element.scrollHeight > element.clientHeight + 1
     ) {
+      offsets.push({ element, top: element.scrollTop, left: element.scrollLeft });
       element.setAttribute(EXPAND_ATTRIBUTE, "");
       marked.push(element);
     }
@@ -122,6 +125,11 @@ export function beginCaptureLayout(viewport: HTMLElement): CaptureLayout {
       }
       window.scrollTo(0, 0);
       viewport.scrollTop = scrollTop;
+      viewport.scrollLeft = scrollLeft;
+      for (const { element, top, left } of offsets) {
+        element.scrollTop = top;
+        element.scrollLeft = left;
+      }
     },
   };
 }
@@ -145,7 +153,9 @@ export function useNativeFullPageCapture(
   const host = useNativeHost();
   const queryClient = useQueryClient();
   const page = useRef({ routes, pathname });
-  page.current = { routes, pathname };
+  useLayoutEffect(() => {
+    page.current = { routes, pathname };
+  }, [routes, pathname]);
   const active = useRef<{
     captureId: string;
     layout: CaptureLayout;
@@ -225,6 +235,16 @@ export function useNativeFullPageCapture(
     };
   }, [host, queryClient, viewport]);
 
-  // A capture belongs to the page it laid out.
-  useEffect(() => () => end.current(), [pathname]);
+  // Notify the native exporter before restoring on a route change.
+  // A second refusal for the active capture invalidates an earlier ready.
+  useLayoutEffect(() => () => {
+    const capture = active.current;
+    if (!capture) return;
+    void host.send("capture/prepared", {
+      captureId: capture.captureId,
+      outcome: "refused",
+      reason: "not-ready",
+    });
+    end.current(capture.captureId);
+  }, [host, pathname]);
 }

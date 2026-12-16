@@ -126,6 +126,9 @@ struct PresentationSheet: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { leadingControl }
         ToolbarItemGroup(placement: .topBarTrailing) {
+            if coordinator.contentState == .ready {
+                FindOnPageButton().labelStyle(.iconOnly)
+            }
             if let header = presentation?.header, coordinator.contentState == .ready {
                 ForEach(header.actions.filter { $0.role == .secondary }) { action in
                     Button {
