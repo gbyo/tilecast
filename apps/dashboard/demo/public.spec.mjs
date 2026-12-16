@@ -141,7 +141,7 @@ test("upload, publish, assign, interrupt, resume, reload and reset", async ({
     .setInputFiles({
       name: "visitor-private.png",
       mimeType: "image/png",
-      buffer: readFileSync("public/favicon.png"),
+      buffer: readFileSync("icons/favicon.png"),
     });
   await expect
     .poll(

@@ -211,7 +211,7 @@
         },
         "watchLive": {
           "title": "Regarder en direct et les aperçus nécessitent la capture",
-          "body": "Activez la capture dans Tilecast Browser Companion sur l'ordinateur du lecteur. Tant que la capture est activée, l'écran apparaît en ligne et Regarder en direct est disponible."
+          "body": "Connectez Tilecast Browser Companion sur l'ordinateur du lecteur. Si la capture s'arrête, ouvrez Companion dans l'onglet du lecteur pour réessayer. Tant que la capture est activée, l'écran apparaît en ligne et Regarder en direct est disponible."
         }
       }
     },
@@ -1661,7 +1661,7 @@
       "hours": "Il y a {{value}}h",
       "days": "Il y a {{value}}d"
     },
-    "captureOff": "Activez la capture dans Tilecast Browser Companion sur l'ordinateur du lecteur. La capture s'arrête quand la page du lecteur se recharge ou que le navigateur redémarre."
+    "captureOff": "Ouvrez Tilecast Browser Companion sur l'ordinateur du lecteur, avec l'onglet du lecteur au premier plan, pour réessayer la capture."
   },
   "snapshots": {
     "label": "Historique des instantanés",

@@ -1,0 +1,258 @@
+@import "@tilecast/design-tokens/tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--tc-bg-surface);
+}
+
+body {
+  margin: 0;
+  width: 340px;
+  font: var(--tc-text-body);
+  color: var(--tc-text-primary);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--tc-space-3);
+  padding: var(--tc-space-3) var(--tc-space-4);
+  border-bottom: 1px solid var(--tc-border-default);
+}
+
+.header img {
+  flex: none;
+  border-radius: 6px;
+}
+
+h1 {
+  margin: 0;
+  font: var(--tc-text-panel-title);
+}
+
+.origin {
+  margin: 0;
+  font: var(--tc-text-supporting);
+  color: var(--tc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--tc-space-2) var(--tc-space-4);
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: var(--tc-space-3);
+  padding: var(--tc-space-2) 0 var(--tc-space-3);
+}
+
+/* The line that joins one step's marker to the next. */
+.step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 36px;
+  bottom: -4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--tc-border-default);
+}
+
+.step[data-state="done"]:not(:last-child)::before {
+  background: var(--tc-status-success-border);
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--tc-border-strong);
+  border-radius: 50%;
+  background: var(--tc-bg-surface);
+  color: var(--tc-text-secondary);
+  font: var(--tc-text-label);
+  font-size: 12px;
+}
+
+.marker > * {
+  grid-area: 1 / 1;
+}
+
+.marker .check,
+.marker .alert {
+  display: none;
+}
+
+.check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-state="current"] .marker {
+  border-color: var(--tc-action-primary);
+  background: var(--tc-action-primary);
+  color: var(--control-primary-text);
+}
+
+[data-state="done"] .marker {
+  border-color: var(--tc-status-success);
+  background: var(--tc-status-success);
+  color: var(--control-primary-text);
+}
+
+[data-state="done"] .number,
+[data-state="problem"] .number {
+  display: none;
+}
+
+[data-state="done"] .check,
+[data-state="problem"] .alert {
+  display: block;
+}
+
+[data-state="problem"] .marker {
+  border-color: var(--tc-status-warning);
+  background: var(--tc-status-warning-bg);
+  color: var(--tc-status-warning);
+}
+
+[data-state="busy"] .marker {
+  border-color: var(--tc-action-primary-soft);
+  border-top-color: var(--tc-action-primary);
+  animation: spin 0.9s linear infinite;
+}
+
+[data-state="busy"] .number {
+  visibility: hidden;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-state="busy"] .marker {
+    animation: none;
+    border-color: var(--tc-action-primary);
+  }
+}
+
+h2 {
+  margin: 2px 0 0;
+  font: var(--tc-text-label);
+}
+
+[data-state="pending"] h2 {
+  color: var(--tc-text-secondary);
+}
+
+.detail {
+  margin: 2px 0 0;
+  font: var(--tc-text-supporting);
+  color: var(--tc-text-secondary);
+}
+
+[data-state="problem"] .detail {
+  color: var(--tc-text-primary);
+}
+
+.detail:empty {
+  display: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--tc-focus-ring);
+  outline-offset: 2px;
+}
+
+button.primary {
+  margin-top: var(--tc-space-2);
+  min-height: var(--tc-control-height-sm);
+  padding: 0 var(--tc-space-3);
+  border: 0;
+  border-radius: var(--tc-radius-control);
+  background: var(--tc-button-primary-bg);
+  color: var(--tc-button-primary-text);
+  font: var(--tc-text-control-primary);
+  transition: background-color var(--tc-motion-fast) var(--tc-ease-standard);
+}
+
+button.primary:hover {
+  background: var(--tc-button-primary-hover-bg);
+}
+
+button.primary:active {
+  background: var(--tc-button-primary-active-bg);
+}
+
+button.primary:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tc-space-3);
+  padding: var(--tc-space-3) var(--tc-space-4);
+  border-top: 1px solid var(--tc-border-default);
+  background: var(--tc-bg-subtle);
+}
+
+.footer[hidden] {
+  display: none;
+}
+
+.note {
+  margin: 0;
+  font: var(--tc-text-supporting);
+  color: var(--tc-text-secondary);
+}
+
+button.link {
+  flex: none;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--tc-status-danger);
+  font: var(--tc-text-control-secondary);
+}
+
+button.link:hover {
+  text-decoration: underline;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

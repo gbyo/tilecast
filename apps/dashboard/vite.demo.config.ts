@@ -27,6 +27,10 @@ export default defineConfig({
             .replace("/src/main.tsx", "/src/public-demo/start.ts")
             .replace(/ {4}<link rel="(apple-touch-icon|icon)".*\n/g, "")
             .replace(
+              '    <script type="module" src="/src/favicon-scheme.ts"></script>\n',
+              "",
+            )
+            .replace(
               '<script src="/appearance-bootstrap.js"></script>',
               '<link rel="icon" href="data:,">',
             )

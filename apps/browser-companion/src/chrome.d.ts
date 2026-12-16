@@ -47,6 +47,7 @@ declare namespace chrome {
       currentWindow?: boolean;
     }): Promise<Tab[]>;
     function sendMessage(tabId: number, message: unknown): Promise<unknown>;
+    function reload(tabId: number): Promise<void>;
     const onRemoved: {
       addListener(listener: (tabId: number) => void): void;
     };
@@ -93,6 +94,11 @@ declare namespace chrome {
     function updateContentScripts(
       scripts: RegisteredContentScript[],
     ): Promise<void>;
+    /** Runs an extension file once in a tab the extension has access to. */
+    function executeScript(injection: {
+      target: { tabId: number };
+      files: string[];
+    }): Promise<unknown[]>;
   }
 
   namespace action {
