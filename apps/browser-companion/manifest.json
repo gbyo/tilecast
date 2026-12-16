@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Tilecast Browser Companion",
   "version": "1.7.0",
-  "description": "Optional capabilities for the Tilecast Browser Player, such as previews of the player tab. Nothing runs without a per-origin grant.",
+  "description": "Previews, snapshots, and Watch Live for Tilecast Browser Player.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon-16.png",

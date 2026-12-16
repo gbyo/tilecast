@@ -68,7 +68,7 @@ store it. Image frames never pass through the extension.
 - `src/content.ts`: the isolated bridge, registered only on a granted
   origin under `/player/*` and only in the top frame. It relays
   validated messages and holds no privilege of its own.
-- `src/popup.ts` + `popup.html`: the per-origin grant flow and the
+- `src/popup.ts` + `popup.html`: the connect flow and the
   capture control.
 - `src/providers.ts`: the provider table.
 - `src/capture.ts`: the tab capture provider and its grant records.
