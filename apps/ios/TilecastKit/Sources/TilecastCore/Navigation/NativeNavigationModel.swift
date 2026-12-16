@@ -203,7 +203,11 @@ public final class NativeNavigationModel {
             reset()
             return
         }
-        if navigation == nil { startupRequest = nil }
+        if navigation == nil {
+            startupRequest = nil
+            pendingRequest = nil
+            nativeHandoff = nil
+        }
         let first = catalog == nil
         serverNavigation = navigation
         requestedNativeDestinations = navigation == nil ? [] : nativeDestinations
@@ -223,6 +227,9 @@ public final class NativeNavigationModel {
         let ids = Set(catalog?.destinations.map(\.id) ?? [])
         let serverIDs = Set(serverNavigation?.catalog.destinations.map(\.id) ?? [])
         nativeDestinationIDs = requestedNativeDestinations.intersection(ids).intersection(serverIDs)
+        if let nativeHandoff, !nativeDestinationIDs.contains(nativeHandoff.destinationID) {
+            self.nativeHandoff = nil
+        }
         if let nativeSelection, !nativeDestinationIDs.contains(nativeSelection) {
             self.nativeSelection = nil
             if catalog != nil { showInitialSelection() }
@@ -289,7 +296,11 @@ public final class NativeNavigationModel {
         // With the Server's catalog, navigation stays where the person put
         // it while the Studio document starts again.
         guard catalog == nil else {
-            compactSelectedTab = nativeSelection == nil ? compactSettledTab : compactSelectedTab
+            if let startupRequest {
+                compactSelectedTab = primaryDestinations.contains { $0.id == startupRequest } ? .destination(startupRequest) : .more
+            } else if nativeSelection == nil {
+                compactSelectedTab = compactSettledTab
+            }
             return
         }
         startupRequest = nil
