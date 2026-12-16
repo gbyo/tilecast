@@ -146,6 +146,7 @@ final class LibraryListStore<Item: Identifiable & Sendable> where Item.ID == Str
             total = next.total
             hasMore = next.hasMore
             page = next.page
+            error = nil
         } catch {
             if generation == self.generation { self.error = error }
         }
@@ -185,6 +186,7 @@ final class LibraryStores {
     let session: @MainActor () async -> NativeAuthSession?
 
     private let previews = NSCache<NSString, UIImage>()
+    private var previewGeneration = 0
 
     init(session: @escaping @MainActor () async -> NativeAuthSession?) {
         self.session = session
@@ -206,21 +208,23 @@ final class LibraryStores {
     }
 
     /// A Layout's preview image, decoded small, keyed by its capture.
-    func layoutPreview(id: String, version: Int?) async -> UIImage? {
-        let key = "\(id)|\(version ?? 0)" as NSString
+    func layoutPreview(id: String, capturedAt: Date) async -> UIImage? {
+        let key = "\(id)|\(capturedAt.timeIntervalSince1970)" as NSString
         if let image = previews.object(forKey: key) { return image }
+        let generation = previewGeneration
         guard let library = await library(), let data = try? await library.layoutPreview(id: id),
               let image = UIImage(data: data) else { return nil }
         let side: CGFloat = 640
         let scale = min(1, side / max(image.size.width, image.size.height, 1))
         let small = await image.byPreparingThumbnail(ofSize: CGSize(width: image.size.width * scale,
                                                                    height: image.size.height * scale)) ?? image
+        guard generation == previewGeneration, !Task.isCancelled else { return nil }
         previews.setObject(small, forKey: key)
         return small
     }
 
-    func cachedLayoutPreview(id: String, version: Int?) -> UIImage? {
-        previews.object(forKey: "\(id)|\(version ?? 0)" as NSString)
+    func cachedLayoutPreview(id: String, capturedAt: Date) -> UIImage? {
+        previews.object(forKey: "\(id)|\(capturedAt.timeIntervalSince1970)" as NSString)
     }
 
     func purge() {
@@ -229,6 +233,7 @@ final class LibraryStores {
         playlists.purge()
         layouts.purge()
         schedules.purge()
+        previewGeneration += 1
         previews.removeAllObjects()
     }
 }
