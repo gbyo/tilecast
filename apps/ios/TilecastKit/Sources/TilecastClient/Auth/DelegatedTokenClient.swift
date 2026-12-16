@@ -1,6 +1,10 @@
 import Foundation
 import OpenAPIRuntime
+#if os(watchOS)
+import TilecastAPIWatch
+#else
 import TilecastAPI
+#endif
 
 /// The token client of Tilecast for Apple Watch. The Watch has no browser
 /// sign-in: the iPhone app delegates a grant to it (see

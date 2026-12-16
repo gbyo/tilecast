@@ -1,7 +1,11 @@
 import Foundation
 import OpenAPIRuntime
 import OpenAPIURLSession
+#if os(watchOS)
+import TilecastAPIWatch
+#else
 import TilecastAPI
+#endif
 
 /// The HTTP stack for native API calls. It shares nothing with Studio's
 /// WebKit data store: no cookies are stored or sent, nothing is cached, no

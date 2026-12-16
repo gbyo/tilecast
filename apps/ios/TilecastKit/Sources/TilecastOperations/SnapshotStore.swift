@@ -22,6 +22,41 @@ public struct SnapshotStore: Sendable {
         self.init(directory: container.appending(path: "Snapshots", directoryHint: .isDirectory))
     }
 
+    /// The Info.plist key that names the App Group of an app and its
+    /// extensions. The build settings fill it in, so a fork with its own
+    /// bundle identifiers needs no code change.
+    public static let appGroupInfoKey = "TilecastAppGroup"
+
+    /// The store of the App Group that the running bundle names.
+    public static func forMainBundle() -> SnapshotStore? {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: appGroupInfoKey) as? String, !group.isEmpty else { return nil }
+        return SnapshotStore(appGroup: group)
+    }
+
+    private static let selectedKey = "selected-server"
+
+    /// The server whose summary widgets show first.
+    public var selectedServerID: UUID? {
+        get {
+            (try? Data(contentsOf: directory.appending(path: Self.selectedKey))).flatMap { UUID(uuidString: String(decoding: $0, as: UTF8.self)) }
+        }
+        nonmutating set {
+            let url = directory.appending(path: Self.selectedKey)
+            if let newValue {
+                try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try? Data(newValue.uuidString.utf8).write(to: url, options: .atomic)
+            } else {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
+    /// The summary of the selected server, or the newest one.
+    public func preferred() -> FleetSnapshot? {
+        let snapshots = all()
+        return snapshots.first { $0.serverID == selectedServerID } ?? snapshots.first
+    }
+
     public func save(_ snapshot: FleetSnapshot) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let data = try OperationsCoding.encoder().encode(snapshot)

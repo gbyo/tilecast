@@ -255,3 +255,23 @@ struct UnreachableChannel: RelayChannel {
         #expect(value.outcome == .running)
     }
 }
+
+@Suite struct SnapshotSelectionTests {
+    @Test func prefersTheSelectedServerThenTheNewest() throws {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appending(path: "tilecast-snapshots-\(UUID().uuidString)"))
+        func make(_ name: String, age: TimeInterval) -> FleetSnapshot {
+            FleetSnapshot(serverID: UUID(), installationID: UUID(), installationName: name, generatedAt: Date(timeIntervalSinceNow: -age),
+                          totalScreens: 1, onlineScreens: 1, attentionCount: 0, activeIncidents: nil, criticalIncidents: nil,
+                          activeDeployments: 0, attention: [], favorites: [])
+        }
+        let old = make("Old", age: 600)
+        let new = make("New", age: 10)
+        try store.save(old)
+        try store.save(new)
+        #expect(store.preferred()?.installationName == "New")
+        store.selectedServerID = old.serverID
+        #expect(store.preferred()?.installationName == "Old")
+        store.selectedServerID = nil
+        #expect(store.selectedServerID == nil)
+    }
+}

@@ -1,5 +1,5 @@
 import Foundation
-import TilecastAPI
+import TilecastClient
 
 // The operational read models are the generated types of the open
 // /api/v1/operations/* schemas. These names keep call sites readable; they
@@ -19,6 +19,8 @@ public typealias AttentionReason = Components.Schemas.OperationsAttentionReason
 public typealias PlaybackHealth = Components.Schemas.OperationsPlaybackHealth
 public typealias OperationsPermissions = Components.Schemas.OperationsPermissions
 public typealias PreviewMetadata = Components.Schemas.ScreenPreviewMetadata
+/// The preview block of a screen detail.
+public typealias ScreenPreview = ScreenDetail.PreviewPayload
 
 /// The screen list and the Display Groups the caller can reach.
 public struct ScreenList: Codable, Hashable, Sendable {
