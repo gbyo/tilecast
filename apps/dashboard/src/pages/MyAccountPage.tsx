@@ -57,7 +57,7 @@ export function MyAccountPage() {
       <div className="grid min-w-0 gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
         <nav
           aria-label={t("myAccount.navLabel")}
-          className="grid min-w-0 grid-cols-2 gap-1 rounded-lg bg-muted p-1 lg:sticky lg:top-6 lg:flex lg:flex-col lg:self-start lg:bg-transparent lg:p-0"
+          className="grid min-w-0 grid-cols-2 gap-1 rounded-lg bg-muted p-1 lg:sticky lg:top-6 lg:flex lg:max-h-[calc(var(--studio-content-height,100dvh)-3rem)] lg:flex-col lg:self-start lg:overflow-y-auto lg:bg-transparent lg:p-0"
         >
           {SECTIONS.map((section) => (
             <NavLink

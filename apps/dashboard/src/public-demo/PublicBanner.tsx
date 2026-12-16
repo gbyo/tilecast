@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FlaskConical } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { useConfirm } from "../components/ConfirmDialog";
 import { resetPreferences } from "./storage";
 
 export function PublicBanner() {
@@ -11,6 +12,7 @@ export function PublicBanner() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const { confirm, dialog } = useConfirm();
   const change = useMutation({
     mutationFn: async (reset: boolean) => {
       const response = await fetch(
@@ -39,6 +41,7 @@ export function PublicBanner() {
       className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted px-4 py-2 text-sm"
       data-testid="demo-mode-banner"
     >
+      {dialog}
       <FlaskConical className="size-4 max-sm:hidden" aria-hidden />
       <strong>{t("demo.interactive")}</strong>
       <span className="min-w-0 flex-1 basis-64 text-muted-foreground">
@@ -68,7 +71,13 @@ export function PublicBanner() {
         size="sm"
         disabled={change.isPending}
         onClick={() => {
-          if (window.confirm(t("demo.confirmReset"))) change.mutate(true);
+          void confirm({
+            title: t("demo.confirmReset"),
+            action: t("demo.reset"),
+            destructive: true,
+          }).then((ok) => {
+            if (ok) change.mutate(true);
+          });
         }}
       >
         {t("demo.reset")}
