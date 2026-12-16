@@ -46,7 +46,9 @@ function SessionRow({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: overridesKey }),
         queryClient.invalidateQueries({
-          queryKey: group ? screenKeys.all : screenKeys.detail(session.targetId),
+          queryKey: group
+            ? screenKeys.all
+            : screenKeys.detail(session.targetId),
         }),
       ]);
     },
