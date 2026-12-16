@@ -84,7 +84,11 @@ export function beginCaptureLayout(viewport: HTMLElement): CaptureLayout {
       (style.overflowY === "auto" || style.overflowY === "scroll") &&
       element.scrollHeight > element.clientHeight + 1
     ) {
-      offsets.push({ element, top: element.scrollTop, left: element.scrollLeft });
+      offsets.push({
+        element,
+        top: element.scrollTop,
+        left: element.scrollLeft,
+      });
       element.setAttribute(EXPAND_ATTRIBUTE, "");
       marked.push(element);
     }
