@@ -201,7 +201,7 @@ export function useNativeMediaIntake(
    * Arms the host's drop target over `element` while a drag from another
    * app is over it. Call from dragenter. Resolves true when the host placed
    * its target: the drop then goes to the host, which uploads it into
-   * `folderId`, and the page must not handle a drop itself.
+   * `folderId`. If WebKit receives a drop itself, it remains the fallback.
    */
   const armDrop = useCallback(
     async (
