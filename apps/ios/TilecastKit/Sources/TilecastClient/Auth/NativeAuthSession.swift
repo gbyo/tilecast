@@ -50,6 +50,8 @@ public actor NativeAuthSession {
     public nonisolated let events: AsyncStream<NativeAuthEvent>
 
     private let exchanger: any IOSSessionExchanging
+    private let identityClient: (any InstallationIdentityFetching)?
+    private var identityVerified = false
     private let store: any NativeCredentialStore
     private let now: @Sendable () -> Date
     private let eventContinuation: AsyncStream<NativeAuthEvent>.Continuation
@@ -75,11 +77,13 @@ public actor NativeAuthSession {
         address: ServerAddress,
         exchanger: any IOSSessionExchanging,
         store: any NativeCredentialStore,
-        now: @escaping @Sendable () -> Date = { .now }
+        now: @escaping @Sendable () -> Date = { .now },
+        identityClient: (any InstallationIdentityFetching)? = nil
     ) {
         self.key = key
         self.address = address
         self.exchanger = exchanger
+        self.identityClient = identityClient
         self.store = store
         self.now = now
         (events, eventContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(4))
@@ -170,6 +174,21 @@ public actor NativeAuthSession {
     /// A current access token, rotating the refresh token first when the
     /// cached one is missing or close to expiry.
     public func accessToken() async throws(NativeAuthError) -> String {
+        if let identityClient, !identityVerified {
+            let started = generation
+            let identity: InstallationIdentity
+            do {
+                identity = try await identityClient.identity(at: address)
+            } catch {
+                throw .unavailable
+            }
+            guard started == generation else { throw .unauthenticated }
+            guard identity.installationID == key.installationID else {
+                discard()
+                throw .unauthenticated
+            }
+            identityVerified = true
+        }
         if let access, access.expiresAt.timeIntervalSince(now()) > Self.expirySkew {
             return access.token
         }
