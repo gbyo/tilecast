@@ -18,12 +18,15 @@ const shared = JSON.parse(
 ) as { paths: Record<string, string> };
 
 describe("operations Studio paths", () => {
-  it.each(Object.entries(shared.paths))("%s reaches a Studio route", (_, path) => {
-    const pathname = path
-      .replace("{id}", "6e3b1d9a-4c7e-4f0b-9a55-2d2d7e1c9b10")
-      .split("?")[0];
-    const matches = matchRoutes(studioRoutes, pathname) ?? [];
-    expect(matches.length).toBeGreaterThan(0);
-    expect(matches.at(-1)?.route.path).not.toBe("*");
-  });
+  it.each(Object.entries(shared.paths))(
+    "%s reaches a Studio route",
+    (_, path) => {
+      const pathname = path
+        .replace("{id}", "6e3b1d9a-4c7e-4f0b-9a55-2d2d7e1c9b10")
+        .split("?")[0];
+      const matches = matchRoutes(studioRoutes, pathname) ?? [];
+      expect(matches.length).toBeGreaterThan(0);
+      expect(matches.at(-1)?.route.path).not.toBe("*");
+    },
+  );
 });
