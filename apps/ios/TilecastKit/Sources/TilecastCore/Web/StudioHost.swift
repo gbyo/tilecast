@@ -298,13 +298,26 @@ public final class StudioHost {
             guard case .ok(let ok) = output, case .json(let body) = ok.body,
                   !Task.isCancelled, page === self.page, auth === nativeAuth,
                   !page.signInRequired, !page.isClosed else { return nil }
-            return ServerUpdateRecommendation(serverID: profile.id,
-                                              installationID: profile.installationID,
-                                              serverVersion: body.data.tilecastVersion,
-                                              appVersion: appVersion)
+            guard var recommendation = ServerUpdateRecommendation(serverID: profile.id,
+                                                                  installationID: profile.installationID,
+                                                                  serverVersion: body.data.tilecastVersion,
+                                                                  appVersion: appVersion) else { return nil }
+            if recommendation.hasSystemUpdates {
+                recommendation.updatesPath = await updatesPath(auth)
+                guard !Task.isCancelled, page === self.page, auth === nativeAuth else { return nil }
+            }
+            return recommendation
         } catch {
             return nil
         }
+    }
+
+    /// The Studio updates page that the Server names in its fleet
+    /// projection. The app never builds a Studio route itself.
+    private func updatesPath(_ auth: NativeAuthSession) async -> String? {
+        guard case .ok(let ok) = try? await auth.makeClient().getOperationsFleet(),
+              case .json(let body) = ok.body else { return nil }
+        return body.data.updatesStudioPath
     }
 
     // MARK: Authentication
@@ -504,6 +517,34 @@ public final class StudioHost {
                 deliverPendingDeepLink()
             }
         }
+    }
+
+    /// The native session of a configured server, for native work that
+    /// does not open Studio, such as answering Apple Watch. It is the same
+    /// session that Studio uses, so the refresh token keeps one
+    /// single-flight rotation. A server without a stored credential, or
+    /// whose address now answers as another installation, has none: the
+    /// credential is sent only after the installation identity matches.
+    public func nativeSession(forServer id: UUID, installationID: UUID) async -> NativeAuthSession? {
+        guard let profile = directory.server(withID: id), profile.installationID == installationID,
+              profile.signedOutAt == nil else { return nil }
+        let key = NativeCredentialKey(profile: profile)
+        if let existing = authSessions[key], existing.address == profile.address { return existing }
+        guard (try? credentials.refreshToken(for: key)) != nil,
+              let identity = try? await identityClient.identity(at: profile.address),
+              identity.installationID == installationID,
+              let current = directory.server(withID: id), current.address == profile.address,
+              current.installationID == installationID else { return nil }
+        if let existing = authSessions[key], existing.address == profile.address { return existing }
+        let auth = NativeAuthSession(key: key, address: profile.address, exchanger: sessionService(profile.address), store: credentials)
+        authSessions[key] = auth
+        return auth
+    }
+
+    /// Whether a server has a stored native credential, without contacting it.
+    public func hasNativeCredential(forServer id: UUID) -> Bool {
+        guard let profile = directory.server(withID: id), profile.signedOutAt == nil else { return false }
+        return (try? credentials.refreshToken(for: NativeCredentialKey(profile: profile))) != nil
     }
 
     private func discardAuthSessions(forServer id: UUID) {

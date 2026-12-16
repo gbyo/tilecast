@@ -14,7 +14,7 @@ import { parse } from "yaml";
 import { test } from "node:test";
 import { changedFiles } from "./format-changed.mjs";
 
-test("changed formatting paths include rename destinations and spaces, not deletions", () => {
+test("changed formatting paths include rename destinations and spaces, not deletions or symbolic links", () => {
   const repo = mkdtempSync(join(tmpdir(), "tilecast-format-changed-"));
   const git = (...args) =>
     execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
@@ -31,6 +31,7 @@ test("changed formatting paths include rename destinations and spaces, not delet
     const baseSha = git("rev-parse", "HEAD");
 
     renameSync(join(repo, "old name.ts"), join(repo, "renamed file.ts"));
+    symlinkSync("updated.ts", join(repo, "linked.ts"));
     rmSync(join(repo, "deleted.ts"));
     writeFileSync(join(repo, "updated.ts"), "export const count = 2;\n");
     git("add", "-A");

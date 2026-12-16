@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 struct ServerUpdateRecommendationTests {
@@ -14,6 +15,8 @@ struct ServerUpdateRecommendationTests {
     @Test func olderServerCanUseSystemUpdates() {
         #expect(recommendation("1.6.0")?.hasSystemUpdates == true)
         #expect(recommendation("1.5.0")?.hasSystemUpdates == false)
+        // The page comes from the Server, never from the app.
+        #expect(recommendation("1.6.0")?.updatesPath == nil)
     }
 
     @Test func equalAndNewerServersDoNotNeedUpdate() {

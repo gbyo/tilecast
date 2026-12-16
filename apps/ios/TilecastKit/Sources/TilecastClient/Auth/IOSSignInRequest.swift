@@ -1,6 +1,4 @@
-import CryptoKit
 import Foundation
-import Security
 
 public enum IOSSignInError: Error, Equatable {
     case randomUnavailable
@@ -27,17 +25,15 @@ public struct IOSSignInRequest: Sendable {
 
     public init(server: ServerAddress) throws {
         issuer = server.origin
-        func random(_ count: Int) throws -> String {
-            var bytes = [UInt8](repeating: 0, count: count)
-            guard SecRandomCopyBytes(kSecRandomDefault, count, &bytes) == errSecSuccess else {
-                throw IOSSignInError.randomUnavailable
-            }
-            return Data(bytes).base64URLEncodedString()
+        let pkce: PKCEPair
+        do {
+            pkce = try PKCEPair()
+            state = try PKCEPair.randomURLSafe(byteCount: 24)
+        } catch {
+            throw IOSSignInError.randomUnavailable
         }
-        verifier = try random(32)
-        state = try random(24)
-        let digest = SHA256.hash(data: Data(verifier.utf8))
-        let challenge = Data(digest).base64URLEncodedString()
+        verifier = pkce.verifier
+        let challenge = pkce.challenge
         var components = URLComponents(url: server.url, resolvingAgainstBaseURL: false)!
         components.path = "/oauth/approve"
         components.queryItems = [
@@ -90,13 +86,5 @@ public struct IOSSignInRequest: Sendable {
               components.user == nil, components.password == nil, components.query == nil, components.fragment == nil,
               components.percentEncodedPath.isEmpty else { return nil }
         return WebOrigin(url)
-    }
-}
-
-private extension Data {
-    func base64URLEncodedString() -> String {
-        base64EncodedString().replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
     }
 }

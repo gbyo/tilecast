@@ -15,6 +15,7 @@ struct RootView: View {
         }
         .deepLinkNotice()
         .modifier(ServerUpdateNotice())
+        .modifier(StudioHandoff())
     }
 }
 
@@ -73,12 +74,12 @@ private struct ServerUpdateNotice: ViewModifier {
                 notice = candidate
             }
             .alert("Server Update Recommended", isPresented: showing, presenting: notice) { update in
-                Button(update.hasSystemUpdates ? "View Update" : "Upgrade Guide") {
+                Button(update.updatesPath != nil ? "View Update" : "Upgrade Guide") {
                     dismiss(update)
                     guard host.page?.serverID == update.serverID,
                           host.directory.server(withID: update.serverID)?.installationID == update.installationID else { return }
-                    if update.hasSystemUpdates,
-                       let link = DeepLink(installationID: update.installationID, path: "/settings/system/updates") {
+                    if let path = update.updatesPath,
+                       let link = DeepLink(installationID: update.installationID, path: path) {
                         Task { await host.open(link) }
                     } else if let url = URL(string: "https://tilecast.org/administration/server-updates/") {
                         openURL(url)

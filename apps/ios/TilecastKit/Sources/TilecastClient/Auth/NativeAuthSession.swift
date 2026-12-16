@@ -1,6 +1,10 @@
 import Foundation
 import OpenAPIRuntime
+#if os(watchOS)
+import TilecastAPIWatch
+#else
 import TilecastAPI
+#endif
 
 public enum NativeAuthError: Error, Equatable, Sendable {
     /// No native credential: it was never issued, the user signed out, or
@@ -46,6 +50,8 @@ public actor NativeAuthSession {
     public nonisolated let events: AsyncStream<NativeAuthEvent>
 
     private let exchanger: any IOSSessionExchanging
+    private let identityClient: (any InstallationIdentityFetching)?
+    private var identityVerified = false
     private let store: any NativeCredentialStore
     private let now: @Sendable () -> Date
     private let eventContinuation: AsyncStream<NativeAuthEvent>.Continuation
@@ -71,11 +77,13 @@ public actor NativeAuthSession {
         address: ServerAddress,
         exchanger: any IOSSessionExchanging,
         store: any NativeCredentialStore,
-        now: @escaping @Sendable () -> Date = { .now }
+        now: @escaping @Sendable () -> Date = { .now },
+        identityClient: (any InstallationIdentityFetching)? = nil
     ) {
         self.key = key
         self.address = address
         self.exchanger = exchanger
+        self.identityClient = identityClient
         self.store = store
         self.now = now
         (events, eventContinuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(4))
@@ -132,9 +140,55 @@ public actor NativeAuthSession {
         return NativeSignInResult(cookie: cookie, nativeAPIAvailable: available)
     }
 
+    /// Redeems a delegation code that the iPhone app obtained for this
+    /// device, with this device's own PKCE verifier. It is the sign-in of a
+    /// client without a browser, such as Tilecast for Apple Watch: there is
+    /// no Studio cookie. The refresh token is committed before the call
+    /// returns `true`, and a credential from an earlier delegation is
+    /// replaced and revoked.
+    public func completeDelegation(code: String, verifier: String) async throws(IOSSessionError) -> Bool {
+        let epoch = signInEpoch.value
+        let grant = try await exchanger.exchange(code: code, verifier: verifier)
+        guard epoch == signInEpoch.value else {
+            if let credential = grant.credential { revokeInBackground(credential.refreshToken) }
+            throw .cancelled
+        }
+        guard let credential = grant.credential else { throw .unavailable }
+        generation += 1
+        access = nil
+        let previous = (try? store.refreshToken(for: key)) ?? nil
+        do {
+            try store.setRefreshToken(credential.refreshToken, for: key)
+        } catch {
+            try? store.deleteRefreshToken(for: key)
+            revokeInBackground(credential.refreshToken)
+            return false
+        }
+        access = (credential.accessToken, credential.expiresAt)
+        if let previous, previous != credential.refreshToken {
+            revokeInBackground(previous)
+        }
+        return true
+    }
+
     /// A current access token, rotating the refresh token first when the
     /// cached one is missing or close to expiry.
     public func accessToken() async throws(NativeAuthError) -> String {
+        if let identityClient, !identityVerified {
+            let started = generation
+            let identity: InstallationIdentity
+            do {
+                identity = try await identityClient.identity(at: address)
+            } catch {
+                throw .unavailable
+            }
+            guard started == generation else { throw .unauthenticated }
+            guard identity.installationID == key.installationID else {
+                discard()
+                throw .unauthenticated
+            }
+            identityVerified = true
+        }
         if let access, access.expiresAt.timeIntervalSince(now()) > Self.expirySkew {
             return access.token
         }
@@ -178,7 +232,7 @@ public actor NativeAuthSession {
     public func signOut() -> Task<Void, Never> {
         signInEpoch.advance()
         let refreshToken = forget()
-        guard let refreshToken else { return Task {} }
+        guard let refreshToken, identityClient == nil || identityVerified else { return Task {} }
         return revokeInBackground(refreshToken)
     }
 

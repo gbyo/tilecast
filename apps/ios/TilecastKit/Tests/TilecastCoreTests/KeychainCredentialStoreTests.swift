@@ -1,6 +1,7 @@
 import Foundation
 import Security
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// Exercises the real Keychain. An unsigned test process on macOS cannot use

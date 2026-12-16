@@ -1,0 +1,338 @@
+import Foundation
+import HTTPTypes
+import OpenAPIRuntime
+import TilecastClient
+
+/// Every operational read and action that a native client takes. One
+/// implementation calls the Server with the device's own credential
+/// (`DirectOperationsService`); another relays each request through the
+/// paired iPhone (`RelayedOperationsService`). Both return the Server's own
+/// answer: neither computes status, attention, or playback.
+public protocol OperationsService: Sendable {
+    func fleet() async throws(OperationsError) -> FleetStatus
+    func screens() async throws(OperationsError) -> ScreenList
+    func screen(id: String) async throws(OperationsError) -> ScreenDetail
+    func group(id: String) async throws(OperationsError) -> GroupDetail
+    func content(search: String?) async throws(OperationsError) -> [ContentItem]
+    func activity() async throws(OperationsError) -> ActivityFeed
+    func deployment(id: String) async throws(OperationsError) -> DeploymentProgress
+
+    /// Starts or renews the screenshot lease of a visible preview.
+    func renewPreview(screenID: String, forceCapture: Bool) async throws(OperationsError)
+    func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage
+
+    /// Queues one Player command. The answer means only that the Server
+    /// queued it.
+    func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand
+    /// Queues one command for each eligible member of a Display Group. The
+    /// Server decides the members; the client never fans out a group action.
+    func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome
+    /// Starts a Quick Present. The Server applies Takeover precedence.
+    func showNow(_ request: ShowNowRequest) async throws(OperationsError)
+    func endQuickPresent(id: String) async throws(OperationsError)
+    /// Ends an operator Takeover. The Server refuses an emergency or
+    /// life-safety Takeover without a reason, and clients never offer one.
+    func endTakeover(id: String) async throws(OperationsError)
+    func setDefaultContent(_ request: DefaultContentRequest) async throws(OperationsError)
+    func acknowledgeIncident(id: String) async throws(OperationsError)
+}
+
+/// Calls the Server directly with a bearer credential.
+public struct DirectOperationsService: OperationsService {
+    private let client: Client
+
+    public init(client: Client) {
+        self.client = client
+    }
+
+    public init(session: NativeAuthSession) {
+        client = session.makeClient()
+    }
+
+    public func fleet() async throws(OperationsError) -> FleetStatus {
+        let output = try await call { try await client.getOperationsFleet() }
+        switch output {
+        case .ok(let ok): return try json { try ok.body.json.data }
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func screens() async throws(OperationsError) -> ScreenList {
+        let output = try await call { try await client.listOperationsScreens() }
+        switch output {
+        case .ok(let ok):
+            let data = try json { try ok.body.json.data }
+            return ScreenList(generatedAt: data.generatedAt, items: data.items, groups: data.groups)
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func screen(id: String) async throws(OperationsError) -> ScreenDetail {
+        let output = try await call { try await client.getOperationsScreen(path: .init(id: id)) }
+        switch output {
+        case .ok(let ok): return try json { try ok.body.json.data }
+        case .unauthorized: throw .unauthenticated
+        case .notFound: throw .notFound
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func group(id: String) async throws(OperationsError) -> GroupDetail {
+        let output = try await call { try await client.getOperationsGroup(path: .init(id: id)) }
+        switch output {
+        case .ok(let ok): return try json { try ok.body.json.data }
+        case .unauthorized: throw .unauthenticated
+        case .notFound: throw .notFound
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func content(search: String?) async throws(OperationsError) -> [ContentItem] {
+        let trimmed = search?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let output = try await call {
+            try await client.listOperationsContent(query: .init(search: trimmed?.isEmpty == false ? String(trimmed!.prefix(120)) : nil))
+        }
+        switch output {
+        case .ok(let ok): return try json { try ok.body.json.data.items }
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .unprocessableContent: throw .invalid
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func activity() async throws(OperationsError) -> ActivityFeed {
+        let output = try await call { try await client.listOperationsActivity() }
+        switch output {
+        case .ok(let ok):
+            let data = try json { try ok.body.json.data }
+            return ActivityFeed(generatedAt: data.generatedAt, items: data.items)
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func deployment(id: String) async throws(OperationsError) -> DeploymentProgress {
+        let output = try await call { try await client.getOperationsDeployment(path: .init(id: id)) }
+        switch output {
+        case .ok(let ok): return try json { try ok.body.json.data.deployment }
+        case .unauthorized: throw .unauthenticated
+        case .notFound: throw .notFound
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func renewPreview(screenID: String, forceCapture: Bool) async throws(OperationsError) {
+        let output = try await call {
+            try await client.renewScreenPreview(path: .init(id: screenID), body: .json(.init(forceCapture: forceCapture)))
+        }
+        switch output {
+        case .ok: return
+        case .badRequest: throw .invalid
+        case .unauthorized: throw .unauthenticated
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage {
+        let output = try await call {
+            try await client.getScreenPreviewImage(path: .init(id: screenID), query: .init(maxWidth: maxWidth))
+        }
+        switch output {
+        case .ok(let ok):
+            guard case .binary(let body) = ok.body else { throw .unexpectedResponse }
+            let data: Data
+            do {
+                data = try await Data(collecting: body, upTo: 600 * 1024)
+            } catch {
+                throw .unexpectedResponse
+            }
+            // The capture time comes from the preview metadata, which the
+            // screen detail already carries.
+            return PreviewImage(data: data, contentType: "image/jpeg", capturedAt: nil)
+        case .unauthorized: throw .unauthenticated
+        case .notFound: throw .notFound
+        case .conflict: throw .conflict
+        case .unprocessableContent: throw .invalid
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
+        guard let type = Components.Schemas.PlayerCommandType(rawValue: commandType) else { throw .invalid }
+        let sentAt = Date()
+        let output: Operations.SendScreenCommand.Output
+        do {
+            output = try await client.sendScreenCommand(
+                path: .init(id: screenID),
+                body: .json(.init(_type: type, idempotencyKey: idempotencyKey))
+            )
+        } catch {
+            let mapped = OperationsError(thrown: error)
+            // The Server answered 2xx in a form this client cannot read. The
+            // command may be queued; the idempotency key finds it.
+            if mapped == .unexpectedResponse {
+                return QueuedCommand(id: nil, idempotencyKey: idempotencyKey, commandType: commandType, sentAt: sentAt)
+            }
+            throw mapped
+        }
+        switch output {
+        case .accepted(let accepted):
+            let id = try? accepted.body.json.data.id
+            return QueuedCommand(id: id, idempotencyKey: idempotencyKey, commandType: commandType, sentAt: sentAt)
+        case .unprocessableContent: throw .invalid
+        case .tooManyRequests: throw .rateLimited
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome {
+        guard let type = Operations.CreateOperationsGroupCommand.Input.Body.JsonPayload._TypePayload(rawValue: request.commandType) else {
+            throw .invalid
+        }
+        let output = try await call {
+            try await client.createOperationsGroupCommand(
+                path: .init(id: request.groupID),
+                body: .json(.init(_type: type, fingerprint: request.fingerprint, idempotencyKey: request.idempotencyKey))
+            )
+        }
+        switch output {
+        case .accepted(let accepted):
+            let data = try json { try accepted.body.json.data }
+            return GroupCommandOutcome(
+                groupID: data.groupId, commandType: data.commandType, idempotencyKey: data.idempotencyKey,
+                members: data.results.map {
+                    .init(screenID: $0.screenId, name: $0.name, state: .init(rawValue: $0.state) ?? .unknown,
+                          reason: $0.reason, commandID: $0.commandId)
+                }
+            )
+        case .badRequest, .unprocessableContent: throw .invalid
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .notFound: throw .notFound
+        case .conflict: throw .conflict
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func showNow(_ request: ShowNowRequest) async throws(OperationsError) {
+        guard let duration = Components.Schemas.PresentationOverrideInput.DurationMinutesPayload(rawValue: request.durationMinutes) else {
+            throw .invalid
+        }
+        let input = Components.Schemas.PresentationOverrideInput(
+            targetType: request.target == .screen ? .screen : .group,
+            targetId: request.targetID,
+            contentType: request.contentType == .playlist ? .playlist : .layout,
+            contentId: request.contentID,
+            durationMinutes: duration,
+            afterAction: .resume,
+            wakeDisplay: true
+        )
+        let output = try await accepting { try await client.createPresentationOverride(body: .json(input)) }
+        guard let output else { return }
+        switch output {
+        case .created: return
+        case .unauthorized: throw .unauthenticated
+        case .notFound: throw .notFound
+        case .conflict: throw .conflict
+        case .unprocessableContent: throw .invalid
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func endQuickPresent(id: String) async throws(OperationsError) {
+        let output = try await accepting {
+            try await client.stopPresentationOverride(path: .init(id: id), body: .json(.init(reason: "Ended from Tilecast for Apple Watch")))
+        }
+        guard let output else { return }
+        switch output {
+        case .ok: return
+        case .unauthorized: throw .unauthenticated
+        case .notFound: throw .notFound
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func endTakeover(id: String) async throws(OperationsError) {
+        let output = try await accepting {
+            try await client.cancelTakeover(path: .init(id: id), body: .json(.init()))
+        }
+        guard let output else { return }
+        switch output {
+        case .ok: return
+        case .unauthorized: throw .unauthenticated
+        case .conflict: throw .conflict
+        case .unprocessableContent: throw .invalid
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func setDefaultContent(_ request: DefaultContentRequest) async throws(OperationsError) {
+        let reference: Components.Schemas.PresentationReference = switch request.contentType {
+        case .playlist: .case1(.init(playlistId: request.contentID))
+        case .layout: .case2(.init(layoutId: request.contentID))
+        }
+        let output = try await accepting {
+            try await client.assignPresentation(path: .init(id: request.screenID), body: .json(reference))
+        }
+        guard let output else { return }
+        switch output {
+        case .ok: return
+        case .forbidden: throw .forbidden
+        case .notFound: throw .notFound
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    public func acknowledgeIncident(id: String) async throws(OperationsError) {
+        let output = try await accepting {
+            try await client.updateIncident(path: .init(id: id), body: .json(.init(action: .acknowledge)))
+        }
+        guard let output else { return }
+        switch output {
+        case .ok: return
+        case .badRequest, .unprocessableContent: throw .invalid
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .notFound: throw .notFound
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
+    // MARK: Helpers
+
+    private func call<Output>(_ operation: () async throws -> Output) async throws(OperationsError) -> Output {
+        do {
+            return try await operation()
+        } catch {
+            throw OperationsError(thrown: error)
+        }
+    }
+
+    /// Runs a mutation whose success body may be a closed schema. A 2xx
+    /// body that this client cannot decode means the Server did the work:
+    /// the caller refreshes the open projections to see the result, so the
+    /// helper returns nil instead of failing.
+    private func accepting<Output>(_ operation: () async throws -> Output) async throws(OperationsError) -> Output? {
+        do {
+            return try await operation()
+        } catch {
+            let mapped = OperationsError(thrown: error)
+            if mapped == .unexpectedResponse { return nil }
+            throw mapped
+        }
+    }
+
+    private func json<Value>(_ read: () throws -> Value) throws(OperationsError) -> Value {
+        do {
+            return try read()
+        } catch {
+            throw .unexpectedResponse
+        }
+    }
+}

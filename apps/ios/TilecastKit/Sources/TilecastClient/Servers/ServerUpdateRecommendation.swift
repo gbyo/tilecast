@@ -8,6 +8,9 @@ public struct ServerUpdateRecommendation: Equatable, Sendable {
     public let serverVersion: String
     public let appVersion: String
     public let hasSystemUpdates: Bool
+    /// The Studio page for updates, as the Server named it. Nil when the
+    /// Server did not name one: the app then offers the upgrade guide.
+    public var updatesPath: String?
 
     public init?(serverID: UUID, installationID: UUID, serverVersion: String, appVersion: String) {
         guard let server = Self.releaseLine(serverVersion),
