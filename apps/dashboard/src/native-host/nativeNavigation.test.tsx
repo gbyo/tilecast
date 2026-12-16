@@ -601,16 +601,21 @@ describe("Studio hosted by the native app", () => {
     );
   });
 
-  it("names no resource the Server refused to this account", async () => {
+  it("reports no resource once the Server refused it to this account", async () => {
     stubFetch([], { "player-2": null });
     const host = installNativeHost({ resourceContext: true });
     renderStudio("/screens/player-2");
+    // While the read is pending, the resource is left out, not null, so
+    // the host cannot mistake a slow read for a deleted resource.
     await waitFor(() =>
-      expect(host.lastState()?.path).toBe("/screens/player-2"),
+      expect(host.lastState()).toEqual({
+        activeDestinationId: "screens",
+        path: "/screens/player-2",
+        resource: null,
+      }),
     );
-    // Let the refused read settle, then check nothing named it.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(host.states().every((state) => !state.resource)).toBe(true);
+    expect(host.states().some((state) => state.resource)).toBe(false);
+    expect(host.states()[0]).not.toHaveProperty("resource");
   });
 
   it("sends no resource to a host that does not read it", async () => {

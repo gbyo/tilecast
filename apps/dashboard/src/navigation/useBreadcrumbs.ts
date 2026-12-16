@@ -145,24 +145,32 @@ export type CurrentResource = { type: string; id: string; title: string };
 /**
  * The core resource the current page shows, for a native host's system
  * integrations: the same route metadata and the same authorized read that
- * name the breadcrumb. Null until the Server has returned the resource to
- * this account, and for pages without one. A plugin resource has no stable
- * type, so it is not reported.
+ * name the breadcrumb.
+ *
+ * - a resource: the Server returned it to this account;
+ * - null: the page shows no core resource, or the Server refused or failed
+ *   the read, for example with a 404 after access changed;
+ * - undefined: not known yet, while the read is pending, or when disabled.
+ *
+ * A plugin resource has no stable type, so it is reported as null.
  */
 export function useCurrentResource(
   routes: readonly RouteObject[],
   pathname: string,
   enabled = true,
-): CurrentResource | null {
+): CurrentResource | null | undefined {
   const { resourceMatch } = breadcrumbMatchesFor(routes, pathname);
   const name = useResourceName(resourceMatch, enabled);
   const type = resourceMatch
     ? studioRouteHandle(resourceMatch.route).resource
     : undefined;
   const id = resourceMatch?.params.id;
-  if (!enabled || typeof type !== "string" || !id) return null;
+  if (!enabled) return undefined;
+  if (typeof type !== "string" || !id) return null;
   // A failed read, such as a 404 after access changed, withdraws the
   // resource even when an older name is still cached.
-  if (name.isError || typeof name.data !== "string") return null;
+  if (name.isError) return null;
+  if (name.isPending) return undefined;
+  if (typeof name.data !== "string") return null;
   return { type, id, title: [...name.data].slice(0, 200).join("") };
 }

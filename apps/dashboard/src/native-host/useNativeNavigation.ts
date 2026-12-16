@@ -49,9 +49,10 @@ export function buildNavigationCatalog(
  * The path carries no query string: a query can hold values, such as OAuth
  * approval parameters, that the host has no reason to see.
  *
- * resource is included only for a host that reads it, and only when it
- * passes the host's own rules, so a resource the host would refuse never
- * costs it the navigation state.
+ * resource is left out while it is not known, which includes a host that
+ * does not read it. null says the page definitively shows no resource. A
+ * resource that would fail the host's own rules is sent as null, so it
+ * never costs the host its navigation state.
  */
 export function navigationState(
   navigation: ResolvedStudioNavigation,
@@ -110,7 +111,7 @@ function afterNextPaint(callback: () => void): () => void {
  */
 export function useNativeNavigation(
   navigation: ResolvedStudioNavigation,
-  resource: ResourceContext | null = null,
+  resource?: ResourceContext | null,
 ): NativeNavigationMode {
   const host = useNativeHost();
   const location = useLocation();

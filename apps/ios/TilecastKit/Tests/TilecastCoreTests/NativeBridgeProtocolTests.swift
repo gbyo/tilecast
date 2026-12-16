@@ -109,17 +109,19 @@ func foundationJSON(_ data: Data) throws -> Any {
             }
             #expect(catalog.destinations.map(\.id) == expected)
         }
-        if let expected = entry.resource, entry.outcome == "accept" {
-            guard case .accept(.navigationState(let state), _) = decoded else {
-                Issue.record("\(entry.name) should decode as navigation/state")
-                return
-            }
-            if let object = expected as? [String: String] {
+        if case .accept(.navigationState(let state), _) = decoded {
+            switch entry.resource {
+            case let object as [String: String]:
                 #expect(state.resource?.type == object["type"])
                 #expect(state.resource?.id == object["id"])
                 #expect(state.resource?.title == object["title"])
-            } else {
+                #expect(!state.reportsNoResource)
+            case is NSNull:
                 #expect(state.resource == nil)
+                #expect(state.reportsNoResource, "null says the page shows no resource")
+            default:
+                #expect(state.resource == nil)
+                #expect(!state.reportsNoResource, "an absent resource is not known yet")
             }
         }
         if let expected = entry.frontendCapabilities {
