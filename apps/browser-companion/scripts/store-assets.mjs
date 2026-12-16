@@ -147,7 +147,10 @@ for (const size of [16, 32, 48, 128]) {
     .png()
     .toFile(join(root, "icons", `icon-${size}.png`));
 }
+// The store takes promo tiles and screenshots only as 24-bit PNG.
 await sharp(Buffer.from(promoTileSvg()))
+  .flatten({ background: BACKGROUND })
+  .removeAlpha()
   .png()
   .toFile(join(root, "store", "promo-tile-440x280.png"));
 
@@ -162,7 +165,10 @@ try {
   await page.evaluate(() => document.fonts.ready);
   writeFileSync(
     join(root, "store", "screenshot-1280x800.png"),
-    await page.screenshot(),
+    await sharp(await page.screenshot())
+      .removeAlpha()
+      .png()
+      .toBuffer(),
   );
 } finally {
   await browser.close();

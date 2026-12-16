@@ -43,6 +43,18 @@ describe("Chrome Web Store manifest", () => {
     }
   });
 
+  it("has store artwork in 24-bit PNG, which the store requires", () => {
+    for (const [file, size] of [
+      ["store/screenshot-1280x800.png", [1280, 800]],
+      ["store/promo-tile-440x280.png", [440, 280]],
+    ] as const) {
+      expect(pngSize(file), file).toEqual(size);
+      const bytes = readFileSync(join(root, file));
+      // IHDR bit depth 8 and colour type 2: RGB without alpha.
+      expect([bytes[24], bytes[25]], file).toEqual([8, 2]);
+    }
+  });
+
   // A new permission changes the store review and the documented
   // justifications in store/listing.md.
   it("requests only the documented permissions", () => {
