@@ -102,6 +102,24 @@ extension StubbedHTTPTests {
             #expect(!schedule.enabled)
         }
 
+        @Test func oneTimeScheduleWithoutWeekdaysDecodesAcrossReadsAndWrites() async throws {
+            let oneTime = scheduleJSON(enabled: true)
+                .replacingOccurrences(of: #""type":"weekly""#, with: #""type":"one_time""#)
+                .replacingOccurrences(of: #""dailyStart":"11:00","dailyEnd":"13:00","daysOfWeek":[1,2,3,4,5],"#, with: #""oneTimeStart":"2026-12-16T16:00:00Z","oneTimeEnd":"2026-12-16T18:00:00Z","#)
+            let envelope = #"{"data":"# + oneTime + "}"
+            StubProtocol.answer("/api/v1/schedules", .init(status: 200, body: #"{"data":{"items":["# + oneTime + #"],"total":1,"page":1,"pageSize":50,"defaultTimezone":"UTC"}}"#))
+            StubProtocol.answer("/api/v1/schedules/\(scheduleID)", .init(status: 200, body: envelope))
+            StubProtocol.answer("POST /api/v1/schedules/\(scheduleID)/disable", .init(status: 200, body: envelope.replacingOccurrences(of: #""enabled":true"#, with: #""enabled":false"#)))
+            StubProtocol.answer("POST /api/v1/schedules/\(scheduleID)/enable", .init(status: 200, body: envelope))
+            let library = try await library()
+            let page = try await library.schedules(search: "")
+            #expect(page.items.first?._type == .oneTime)
+            #expect(page.items.first?.daysOfWeek == nil)
+            #expect(try await library.schedule(id: scheduleID).oneTimeStart != nil)
+            #expect(try await library.setSchedule(id: scheduleID, enabled: false).enabled == false)
+            #expect(try await library.setSchedule(id: scheduleID, enabled: true).enabled)
+        }
+
         @Test func readsTheLayoutPreviewJPEG() async throws {
             StubProtocol.answer("/api/v1/layouts/\(playlistID)/preview-image",
                                 .init(status: 200, headers: ["Content-Type": "image/jpeg"], body: "jpeg"))
