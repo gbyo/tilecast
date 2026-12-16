@@ -235,9 +235,13 @@ describe("ActionMenuPresentation", () => {
     await waitFor(() =>
       expect(sheet.lastHeader()).toMatchObject({
         title: "Actions for Lobby",
-        navigation: "cancel",
+        navigation: "close",
       }),
     );
+    // The sheet page holds still: no sideways pan, bounce, or zoom.
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.body.style.overscrollBehavior).toBe("none");
+    expect(document.body.style.touchAction).toBe("pan-y");
     expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Lobby" }));
