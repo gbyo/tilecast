@@ -1,6 +1,8 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Import": {"localizations":{"es":{"stringUnit":{"state":"translated","value":"Importar"}},"ru":{"stringUnit":{"state":"translated","value":"Импортировать"}}}},
+    "Shared Media": {"localizations":{"es":{"stringUnit":{"state":"translated","value":"Contenido compartido"}},"ru":{"stringUnit":{"state":"translated","value":"Общие медиафайлы"}}}},
     "No servers found yet": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Aún no se han encontrado servidores" } },

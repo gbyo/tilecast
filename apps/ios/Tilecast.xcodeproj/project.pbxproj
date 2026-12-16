@@ -19,6 +19,7 @@
 		A12000000000000000000028 /* TilecastClient in Frameworks */ = {isa = PBXBuildFile; productRef = A12000000000000000000023 /* TilecastClient */; };
 		A12000000000000000000029 /* TilecastOperations in Frameworks */ = {isa = PBXBuildFile; productRef = A12000000000000000000025 /* TilecastOperations */; };
 		A1200000000000000000002A /* TilecastOperations in Frameworks */ = {isa = PBXBuildFile; productRef = A12000000000000000000022 /* TilecastOperations */; };
+		A13000000000000000000002 /* TilecastShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A13000000000000000000001; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -50,6 +51,7 @@
 			remoteGlobalIDString = A12000000000000000000012;
 			remoteInfo = TilecastWidgets;
 		};
+		A13000000000000000000006 = {isa = PBXContainerItemProxy; containerPortal = B384F173623C0E47D8F91305; proxyType = 1; remoteGlobalIDString = A13000000000000000000005; remoteInfo = TilecastShare; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -71,6 +73,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				A12000000000000000000021 /* TilecastWidgets.appex in Embed Foundation Extensions */,
+				A13000000000000000000002 /* TilecastShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -111,6 +114,8 @@
 		A12000000000000000000009 /* TilecastWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TilecastWatch-Info.plist"; sourceTree = "<group>"; };
 		A1200000000000000000000A /* TilecastWatchWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TilecastWatchWidgets-Info.plist"; sourceTree = "<group>"; };
 		A1200000000000000000000B /* TilecastWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TilecastWidgets-Info.plist"; sourceTree = "<group>"; };
+		A13000000000000000000001 /* TilecastShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TilecastShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A13000000000000000000004 /* TilecastShare.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TilecastShare.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -165,6 +170,7 @@
 			path = TilecastWidgets;
 			sourceTree = "<group>";
 		};
+		A13000000000000000000003 /* TilecastShare */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TilecastShare; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -212,6 +218,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1300000000000000000000A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -232,6 +239,7 @@
 				A12000000000000000000001 /* TilecastWatch.app */,
 				A12000000000000000000002 /* TilecastWatchWidgets.appex */,
 				A12000000000000000000003 /* TilecastWidgets.appex */,
+				A13000000000000000000001 /* TilecastShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -247,6 +255,7 @@
 				A1200000000000000000000C /* TilecastWatch */,
 				A1200000000000000000000D /* TilecastWatchWidgets */,
 				A1200000000000000000000E /* TilecastWidgets */,
+				A13000000000000000000003 /* TilecastShare */,
 				4F0C20180E7E9B7A6F67F8BA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -269,6 +278,7 @@
 				A1200000000000000000000A /* TilecastWatchWidgets-Info.plist */,
 				A12000000000000000000006 /* TilecastWidgets.xcconfig */,
 				A1200000000000000000000B /* TilecastWidgets-Info.plist */,
+				A13000000000000000000004 /* TilecastShare.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -312,6 +322,7 @@
 			dependencies = (
 				A1200000000000000000002E /* PBXTargetDependency */,
 				A12000000000000000000030 /* PBXTargetDependency */,
+				A13000000000000000000007 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C51B4ABB26689EED0D4FA5C2 /* Tilecast */,
@@ -419,6 +430,19 @@
 			productReference = A12000000000000000000003;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A13000000000000000000005 /* TilecastShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1300000000000000000000D;
+			buildPhases = (A13000000000000000000008, A13000000000000000000009, A1300000000000000000000A,);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (A13000000000000000000003,);
+			name = TilecastShare;
+			packageProductDependencies = ();
+			productName = TilecastShare;
+			productReference = A13000000000000000000001;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -478,6 +502,7 @@
 				A12000000000000000000010 /* TilecastWatch */,
 				A12000000000000000000011 /* TilecastWatchWidgets */,
 				A12000000000000000000012 /* TilecastWidgets */,
+				A13000000000000000000005 /* TilecastShare */,
 			);
 		};
 /* End PBXProject section */
@@ -524,6 +549,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A13000000000000000000009 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -568,6 +594,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A13000000000000000000008 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -591,6 +618,7 @@
 			target = A12000000000000000000012 /* TilecastWidgets */;
 			targetProxy = A1200000000000000000002D /* PBXContainerItemProxy */;
 		};
+		A13000000000000000000007 = {isa = PBXTargetDependency; target = A13000000000000000000005; targetProxy = A13000000000000000000006; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -692,6 +720,8 @@
 			};
 			name = Release;
 		};
+		A1300000000000000000000B = {isa = XCBuildConfiguration; baseConfigurationReference = A13000000000000000000004; buildSettings = {}; name = Debug; };
+		A1300000000000000000000C = {isa = XCBuildConfiguration; baseConfigurationReference = A13000000000000000000004; buildSettings = {}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -755,6 +785,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		A1300000000000000000000D = {isa = XCConfigurationList; buildConfigurations = (A1300000000000000000000B, A1300000000000000000000C,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
