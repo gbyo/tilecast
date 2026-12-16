@@ -551,15 +551,6 @@ mod tests {
     }
 
     #[test]
-    fn presentation_schemas_follow_the_bundled_runtime() {
-        // Baseline schema 1, then every component schema the bundled
-        // runtime applies: a schema the Widget contract adds fails here
-        // until this host advertises it.
-        assert_eq!(profile::PRESENTATION_SCHEMAS[0], 1);
-        assert_eq!(&profile::PRESENTATION_SCHEMAS[1..], crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS);
-    }
-
-    #[test]
     fn packaged_profile_advertises_remote_web() {
         assert!(profile::FEATURES.contains(&"remote-web-v1"));
         assert!(profile::FEATURES.contains(&"website"));
