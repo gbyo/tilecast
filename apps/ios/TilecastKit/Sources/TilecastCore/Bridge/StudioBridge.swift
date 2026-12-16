@@ -189,6 +189,8 @@ public final class StudioBridge {
     func mainFrameNavigationStarted() {
         invalidateDocumentOperations()
         negotiatedSinceNavigationStarted = false
+        navigation.clearResourceContext()
+        notifyStateChange()
         // An alert belongs to the document that asked for it.
         alerts?.withdraw(from: self)
         // So does a scan: a result must never reach a new document.
@@ -199,7 +201,15 @@ public final class StudioBridge {
 
     /// A new document replaced the old one.
     func mainFrameCommitted() {
-        if !negotiatedSinceNavigationStarted { reset() }
+        if !negotiatedSinceNavigationStarted {
+            reset()
+        } else {
+            // An early config/get does not identify the sending document.
+            // Preserve negotiated capabilities and catalog, but never publish
+            // a path or resource that may belong to the replaced document.
+            navigation.clearResourceContext()
+            notifyStateChange()
+        }
     }
 
     private func reset() {

@@ -163,6 +163,11 @@ public final class NativeNavigationModel {
         self.chrome = chrome
     }
 
+    func clearResourceContext() {
+        path = nil
+        resource = nil
+    }
+
     public func reset() {
         chrome = NavigationChrome()
         catalog = nil

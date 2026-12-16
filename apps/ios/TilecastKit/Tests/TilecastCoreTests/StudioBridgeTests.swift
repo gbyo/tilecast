@@ -123,6 +123,24 @@ func catalogPayload(_ ids: [String], primary: Set<String> = []) -> [String: Any]
         #expect(bridge.navigation.isAvailable)
     }
 
+    @Test func earlyNegotiationCannotCarryAResourceAcrossCommit() {
+        _ = reply(envelope("navigation/state", [
+            "activeDestinationId": "alpha", "path": "/screens/s1",
+            "resource": ["type": "screen", "id": "s1", "title": "Lobby"],
+        ]))
+        #expect(bridge.navigation.resource != nil)
+        bridge.mainFrameNavigationStarted()
+        #expect(bridge.navigation.path == nil)
+        _ = reply(envelope("config/get"))
+        _ = reply(envelope("navigation/state", [
+            "activeDestinationId": "alpha", "path": "/screens/s1",
+            "resource": ["type": "screen", "id": "s1", "title": "Lobby"],
+        ]))
+        bridge.mainFrameCommitted()
+        #expect(bridge.navigation.path == nil)
+        #expect(bridge.navigation.resource == nil)
+    }
+
     @Test func sendsNothingBeforeStudioIsReady() async {
         #expect(await bridge.send(NativeBridgeProtocol.navigationRequest(destinationID: "alpha")) == false)
     }
