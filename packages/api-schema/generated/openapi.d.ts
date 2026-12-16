@@ -16094,6 +16094,8 @@ export interface components {
       installationName: string;
       /** @description A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves. */
       studioPath?: string;
+      /** @description The Studio page for Server and Player updates. Present only for a caller with system.manage. */
+      updatesStudioPath?: string;
       permissions: components["schemas"]["OperationsPermissions"];
       /** @description Screens within the caller's screen access. online counts live Player connections in the presence hub. */
       screens: {
