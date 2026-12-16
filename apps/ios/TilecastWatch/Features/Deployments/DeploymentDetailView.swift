@@ -113,6 +113,7 @@ struct DeploymentDetailView: View {
             error = nil
         } catch {
             guard scope == model.scope, !Task.isCancelled else { return }
+            if error == .unauthenticated || error == .forbidden || error == .notFound { deployment = nil }
             self.error = error
         }
     }
