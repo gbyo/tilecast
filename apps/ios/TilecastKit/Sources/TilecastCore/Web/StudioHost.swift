@@ -141,7 +141,12 @@ public final class StudioHost {
     /// Opens the directory's active server, if any.
     public func start() async {
         sweepOrphanedCredentials()
-        mediaIntake.sweepStaging()
+        mediaIntake.sweepStaging { [directory] owner in
+            // An interrupted upload waits only for the same installation
+            // and the same signed-in account.
+            guard let profile = directory.server(withID: owner.serverID) else { return false }
+            return profile.installationID == owner.installationID && profile.signedOutAt == nil && profile.searchPartition == owner.partition
+        }
         fileExports.sweep()
         await sweepOrphanedDataStores()
         // A link that opened the app names the server to open.
@@ -178,6 +183,7 @@ public final class StudioHost {
         if let nativeAuth, nativeAuth.key.serverID == id { await nativeAuth.signOut() }
         if wasActive { closePage() }
         discardAuthSessions(forServer: id)
+        mediaIntake.removeIntakes(forServer: id)
         guard let removed = directory.remove(id) else { return }
         credentials.deleteRefreshTokens(forServer: removed.id)
         await removeDataStore(removed.websiteDataStoreID)
@@ -287,7 +293,12 @@ public final class StudioHost {
             }
             nativeAuth = auth
             watch(auth, page: page)
-            mediaIntake.attach(bridge: page.bridge, auth: auth)
+            mediaIntake.attach(bridge: page.bridge, auth: auth) { [weak self] in
+                guard let self, let profile = self.directory.server(withID: current.id),
+                      profile.installationID == current.installationID,
+                      let partition = self.directory.searchPartition(for: profile.id) else { return nil }
+                return UploadOwner(serverID: profile.id, installationID: profile.installationID, partition: partition)
+            }
             page.presentations.onPageCreated = { [weak page, weak mediaIntake = self.mediaIntake] bridge in
                 mediaIntake?.attachPresentation(bridge: bridge) { [weak page, weak bridge] in
                     guard let page, let bridge, page.presentations.page?.bridge === bridge else { return nil }
@@ -386,6 +397,7 @@ public final class StudioHost {
         guard page === self.page, !page.isClosed else { throw .invalidCallback }
         directory.recordSignIn(page.serverID)
         page.resumeAfterSignIn()
+        mediaIntake.offerInterrupted()
     }
 
     /// Signs the app out of the active server: the native credential

@@ -834,6 +834,11 @@ public enum NativeBridgeProtocol {
     }
 
     /// Presentation and action ids: the destination id pattern, at most 64.
+    /// Whether `value` is a request id the protocol accepts.
+    static func isOpaqueID(_ value: String) -> Bool {
+        isIdentifier(value, maximumLength: 64)
+    }
+
     private static func opaqueID(_ value: JSONValue?) -> String? {
         guard let id = value?.string, isIdentifier(id, maximumLength: 64) else { return nil }
         return id
