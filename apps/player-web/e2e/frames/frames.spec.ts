@@ -234,7 +234,7 @@ test("the built worker serves verified frames bare navigations sandbox", async (
 
       // Seed the production stores: object metadata, activation, grants.
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
-        const open = indexedDB.open("tilecast-browser-player-v1", 2);
+        const open = indexedDB.open("tilecast-browser-player-v1", 3);
         open.onupgradeneeded = () => {
           for (const name of [
             "identity",
@@ -243,6 +243,7 @@ test("the built worker serves verified frames bare navigations sandbox", async (
             "grants",
             "outbox",
             "commands",
+            "flags",
           ]) {
             if (!open.result.objectStoreNames.contains(name))
               open.result.createObjectStore(name);
