@@ -95,7 +95,10 @@ export function NavUser(props: UserMenuProps) {
                 {roleName}
               </span>
             </span>
-            <Ellipsis className="ml-auto size-4 group-data-[collapsible=icon]:hidden" aria-hidden="true" />
+            <Ellipsis
+              className="ml-auto size-4 group-data-[collapsible=icon]:hidden"
+              aria-hidden="true"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-48"

@@ -113,9 +113,7 @@ function SidebarProvider({
   React.useEffect(() => {
     if (!shortcutsEnabled) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        shouldHandleStudioShortcut(event, SIDEBAR_KEYBOARD_SHORTCUT)
-      ) {
+      if (shouldHandleStudioShortcut(event, SIDEBAR_KEYBOARD_SHORTCUT)) {
         event.preventDefault();
         toggleSidebar();
       }
@@ -219,7 +217,9 @@ function Sidebar({
             <SheetTitle>{t("a11y.sidebarTitle")}</SheetTitle>
             <SheetDescription>{t("a11y.sidebarDescription")}</SheetDescription>
           </SheetHeader>
-          <div className="flex min-h-0 w-full flex-1 flex-col pt-10">{children}</div>
+          <div className="flex min-h-0 w-full flex-1 flex-col pt-10">
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     );

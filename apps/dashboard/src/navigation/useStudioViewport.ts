@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { useLocation, useNavigationType } from "react-router";
+import { NavigationType, useLocation, useNavigationType } from "react-router";
 
 /** The shell owns scrolling, not each route. Search-param edits retain position. */
 export function useStudioViewport(editor: boolean) {
@@ -16,14 +16,18 @@ export function useStudioViewport(editor: boolean) {
     const changedPage = last?.pathname !== pathname;
     previous.current = { key, pathname };
     const restore =
-      !editor && action === "POP" ? positions.current.get(key) : undefined;
+      !editor && action === NavigationType.Pop
+        ? positions.current.get(key)
+        : undefined;
     if (!last || changedPage) {
       viewport.scrollTop = restore ?? 0;
       if (
         last &&
         !editor &&
         !viewport.contains(document.activeElement) &&
-        !document.activeElement?.closest('[role="dialog"], [role="alertdialog"]')
+        !document.activeElement?.closest(
+          '[role="dialog"], [role="alertdialog"]',
+        )
       )
         viewport.focus({ preventScroll: true });
     } else if (restore !== undefined) {
@@ -102,7 +106,9 @@ export function useStudioViewport(editor: boolean) {
       root.style.setProperty("--studio-toast-bottom", `${inset}px`);
     };
     const resize =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(measure);
     resize?.observe(viewport);
     const findBar = () => {
       const next = viewport.querySelector(
