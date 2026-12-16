@@ -211,7 +211,7 @@
         },
         "watchLive": {
           "title": "观看直播和预览需要捕获",
-          "body": "在播放器电脑上连接 Tilecast Browser Companion，捕获会保持开启。捕获开启时，屏幕显示为在线，并可观看直播。"
+          "body": "在播放器电脑上连接 Tilecast Browser Companion。如果捕获停止，请在播放器标签页打开 Companion 重试。捕获开启时，屏幕显示为在线，并可观看直播。"
         }
       }
     },
@@ -1587,7 +1587,7 @@
       "hours": "{{value}}h 前",
       "days": "{{value}}d 前"
     },
-    "captureOff": "在播放器电脑上打开 Tilecast Browser Companion，并让播放器标签页位于最前。捕获会重新开始并保持开启。"
+    "captureOff": "在播放器电脑上打开 Tilecast Browser Companion，并让播放器标签页位于最前，以重试捕获。"
   },
   "snapshots": {
     "label": "快照历史记录",

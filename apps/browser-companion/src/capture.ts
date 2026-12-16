@@ -14,7 +14,7 @@ import type { CompanionProvider, ProviderContext } from "./providers";
  * the ID once and opens the stream itself, so frames never cross the
  * Companion protocol, and only a document in that tab can use the ID.
  *
- * Capture is always on while the tab is connected. The worker asks Chrome
+ * Capture starts automatically when Chrome permits it. The worker asks Chrome
  * for a new stream ID when the Player page connects, which covers a reload,
  * and when a capture fails, a bounded number of times. Chrome refuses that
  * request until the user has invoked the extension on the tab, and forgets

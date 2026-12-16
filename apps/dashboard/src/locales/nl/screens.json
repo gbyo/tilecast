@@ -211,7 +211,7 @@
         },
         "watchLive": {
           "title": "Bekijk live en voorbeelden hebben vastleggen nodig",
-          "body": "Verbind Tilecast Browser Companion op de computer van de player, dan blijft vastleggen aan. Zolang vastleggen aanstaat, is het scherm online en is Bekijk live beschikbaar."
+          "body": "Verbind Tilecast Browser Companion op de computer van de player. Als vastleggen stopt, open Companion op het playertabblad om het opnieuw te proberen. Zolang vastleggen aanstaat, is het scherm online en is Bekijk live beschikbaar."
         }
       }
     },
@@ -1624,7 +1624,7 @@
       "hours": "{{value}}h geleden",
       "days": "{{value}}d geleden"
     },
-    "captureOff": "Open Tilecast Browser Companion op de computer van de player terwijl het playertabblad vooraan staat. Vastleggen start opnieuw en blijft aan."
+    "captureOff": "Open Tilecast Browser Companion op de computer van de player terwijl het playertabblad vooraan staat om vastleggen opnieuw te proberen."
   },
   "snapshots": {
     "label": "Geschiedenis van momentopnamen",

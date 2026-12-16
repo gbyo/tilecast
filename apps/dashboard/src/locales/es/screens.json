@@ -211,7 +211,7 @@
         },
         "watchLive": {
           "title": "La vista en directo y las vistas previas necesitan la captura",
-          "body": "Conecta Tilecast Browser Companion en el ordenador del reproductor y la captura permanece activada. Mientras la captura está activada, la pantalla aparece en línea y la vista en directo está disponible."
+          "body": "Conecta Tilecast Browser Companion en el ordenador del reproductor. Si la captura se detiene, abre Companion en la pestaña del reproductor para reintentarla. Mientras la captura está activada, la pantalla aparece en línea y la vista en directo está disponible."
         }
       }
     },
@@ -1661,7 +1661,7 @@
       "hours": "hace {{value}} h",
       "days": "hace {{value}} d"
     },
-    "captureOff": "Abre Tilecast Browser Companion en el ordenador del reproductor con la pestaña del reproductor en primer plano. La captura se reanuda y permanece activada."
+    "captureOff": "Abre Tilecast Browser Companion en el ordenador del reproductor con la pestaña del reproductor en primer plano para reintentar la captura."
   },
   "snapshots": {
     "label": "Historial de capturas",

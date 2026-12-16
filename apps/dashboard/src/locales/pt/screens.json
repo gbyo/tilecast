@@ -211,7 +211,7 @@
         },
         "watchLive": {
           "title": "Assistir ao vivo e as pré-visualizações precisam da captura",
-          "body": "Conecte o Tilecast Browser Companion no computador do player, e a captura fica ligada. Enquanto a captura está ligada, a tela aparece online e Assistir ao vivo fica disponível."
+          "body": "Conecte o Tilecast Browser Companion no computador do player. Se a captura parar, abra o Companion na aba do player para tentar novamente. Enquanto a captura está ligada, a tela aparece online e Assistir ao vivo fica disponível."
         }
       }
     },
@@ -1661,7 +1661,7 @@
       "hours": "{{value}}h atrás",
       "days": "{{value}}d atrás"
     },
-    "captureOff": "Abra o Tilecast Browser Companion no computador do player com a aba do player em primeiro plano. A captura volta a funcionar e fica ligada."
+    "captureOff": "Abra o Tilecast Browser Companion no computador do player com a aba do player em primeiro plano para tentar capturar novamente."
   },
   "snapshots": {
     "label": "Histórico de instantâneos",

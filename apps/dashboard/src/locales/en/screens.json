@@ -211,7 +211,7 @@
         },
         "watchLive": {
           "title": "Watch Live and previews need capture",
-          "body": "Connect the Tilecast Browser Companion on the player's computer, and capture stays on. While capture is on, the Screen shows as online and Watch Live is available."
+          "body": "Connect the Tilecast Browser Companion on the player's computer. If capture stops, open the Companion on the player tab to retry. While capture is on, the Screen shows as online and Watch Live is available."
         }
       }
     },
@@ -1624,7 +1624,7 @@
       "hours": "{{value}}h ago",
       "days": "{{value}}d ago"
     },
-    "captureOff": "Open the Tilecast Browser Companion on the player's computer while the player tab is in front. Capture starts again and stays on."
+    "captureOff": "Open the Tilecast Browser Companion on the player's computer while the player tab is in front to retry capture."
   },
   "snapshots": {
     "label": "Snapshot history",
