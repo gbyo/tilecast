@@ -13129,7 +13129,7 @@ paths:
                             commandId: { type: string, format: uuid }
         "400": { description: Invalid request }
         "401": { description: Authentication required }
-        "403": { description: Missing capability, scope, or CSRF token }
+        "403": { description: "Missing capability, scope, or CSRF token" }
         "404":
           description: "Unknown Display Group, or a group outside the caller's screen access"
         "409":
