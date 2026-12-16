@@ -86,6 +86,24 @@ Profiles contain no secrets. `ServerDirectory` stores them as JSON in Applicatio
 
 The iOS policy also accepts `http://[::1]` for simulator development. It does not accept IPv6 link-local addresses, because their zone identifiers make a stored address specific to one network interface.
 
+### Server update recommendations
+
+Once the verified Studio page is ready, the app checks the connected server's
+release version through the existing authenticated `systemStatus` operation.
+The check runs again when another server opens or the app returns to the
+foreground. Only an older, recognizable release produces a recommendation.
+Unknown versions, unavailable diagnostics and insufficient permissions are
+silent; this is not a compatibility gate and does not change capability
+negotiation.
+
+The notice is dismissible per configured installation and server/app version
+pair. View Update opens the existing System > Updates page inside Studio,
+where Managed uses its signed release, backup, installation and recovery
+workflow, and Container describes the host-side upgrade process. Releases
+before 1.6 instead open the public server upgrade guide. The app does not
+perform a privileged update itself, request new permissions, or change the
+server's release channel.
+
 ### Installation identity
 
 Before the app adds a server, and again each time it opens one, it reads `GET /api/v1/system/identity` with an ephemeral `URLSession` that shares no cookies with Studio. The document must report `product: tilecast` and API version `v1`.
