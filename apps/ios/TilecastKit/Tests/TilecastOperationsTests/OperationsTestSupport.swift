@@ -55,6 +55,7 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
     private(set) var calls: [String] = []
 
     private func record(_ call: String) { lock.withLock { calls.append(call) } }
+    func hasCall(_ call: String) -> Bool { lock.withLock { calls.contains(call) } }
 
     func fleet() async throws(OperationsError) -> FleetStatus { record("fleet"); return try fleetResult.get() }
     func screens() async throws(OperationsError) -> ScreenList { record("screens"); return try screensResult.get() }

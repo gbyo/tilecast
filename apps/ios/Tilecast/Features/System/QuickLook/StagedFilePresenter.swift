@@ -41,6 +41,7 @@ private final class QuickLookSession: NSObject, QLPreviewControllerDataSource, Q
 
     private let file: StagedFile
     private var editedCopy: URL?
+    private var editSaveFailed = false
 
     private init(file: StagedFile) {
         self.file = file
@@ -79,13 +80,40 @@ private final class QuickLookSession: NSObject, QLPreviewControllerDataSource, Q
             let stem = original.deletingPathExtension().lastPathComponent
             let ext = modifiedContentsURL.pathExtension.isEmpty ? original.pathExtension : modifiedContentsURL.pathExtension
             let name = String(localized: "\(stem) (Edited)", comment: "The file name of a marked-up copy. The argument is the original name without its extension.")
-            editedCopy = file.keepEditedCopy(from: modifiedContentsURL, named: ext.isEmpty ? name : "\(name).\(ext)")
+            let requestedName = ext.isEmpty ? name : "\(name).\(ext)"
+            // Reserve ample space for the extension and collision suffix.
+            let boundedName = requestedName.utf8.count <= 180
+                ? requestedName : (ext.isEmpty ? "Edited copy" : "Edited copy.\(ext)")
+            if let copy = file.keepEditedCopy(from: modifiedContentsURL, named: boundedName) {
+                editedCopy = copy
+                editSaveFailed = false
+            } else {
+                editSaveFailed = true
+            }
         }
     }
 
     nonisolated func previewControllerDidDismiss(_ controller: QLPreviewController) {
         MainActor.assumeIsolated {
             QuickLookSession.current = nil
+            if editSaveFailed {
+                let alert = UIAlertController(
+                    title: String(localized: "Couldn’t Save Edited Copy"),
+                    message: String(localized: "The edited file could not be copied."),
+                    preferredStyle: .alert
+                )
+                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { [file, editedCopy] _ in
+                    if let editedCopy {
+                        file.hold()
+                        if !SystemSharePresenter.presentFile(editedCopy, completion: { file.release() }) { file.release() }
+                    }
+                    file.release()
+                })
+                if let presenter = TopViewController.find() {
+                    presenter.present(alert, animated: !UIAccessibility.isReduceMotionEnabled)
+                    return
+                }
+            }
             if let editedCopy {
                 // The share sheet holds the file while it shows the copy.
                 file.hold()

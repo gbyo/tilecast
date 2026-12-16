@@ -36,15 +36,20 @@ public final class ScreenPreviewSession {
 
     @ObservationIgnored private let service: any OperationsService
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
+    @ObservationIgnored private var readGeneration = 0
+    @ObservationIgnored private var closed = false
+    @ObservationIgnored private let leaseSleep: @Sendable (Duration) async throws -> Void
 
     public init(
         screenID: String,
         service: any OperationsService,
+        leaseSleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.screenID = screenID
         self.service = service
         self.sleep = sleep
+        self.leaseSleep = leaseSleep
     }
 
     /// Whether the screen's content is protected, so no image is shown.
@@ -61,30 +66,36 @@ public final class ScreenPreviewSession {
     /// Holds the preview session and follows new captures until the
     /// calling task is cancelled, for example when the viewer closes.
     public func run() async {
+        guard !closed else { return }
+        // Renewal runs independently of metadata and image downloads, which
+        // may take longer than a poll interval.
         await renew(forceCapture: true)
-        var sinceRenewal: Duration = .zero
-        while !Task.isCancelled {
-            await reload()
-            do { try await sleep(Self.pollInterval) } catch { return }
-            sinceRenewal += Self.pollInterval
-            if sinceRenewal >= Self.leaseInterval {
-                sinceRenewal = .zero
+        let lease = Task {
+            while !Task.isCancelled && !closed {
+                do { try await leaseSleep(Self.leaseInterval) } catch { return }
+                guard !Task.isCancelled, !closed else { return }
                 await renew(forceCapture: false)
             }
+        }
+        defer { lease.cancel() }
+        while !Task.isCancelled && !closed {
+            await reload()
+            do { try await sleep(Self.pollInterval) } catch { return }
         }
     }
 
     /// Asks the Player for a new image. The next read shows it.
     public func refresh() async {
-        guard !isRefreshing else { return }
+        guard !closed, !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         refreshError = nil
         do {
             try await service.renewPreview(screenID: screenID, forceCapture: true)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !closed else { return }
             refreshError = error
+            if isAccessDenied(error) { close() }
             return
         }
         await reload()
@@ -93,15 +104,19 @@ public final class ScreenPreviewSession {
     /// Reads the screen's preview metadata, and the image when a newer one
     /// exists.
     public func reload() async {
+        guard !closed, !Task.isCancelled else { return }
+        readGeneration += 1
+        let generation = readGeneration
         let detail: ScreenDetail
         do {
             detail = try await service.screen(id: screenID)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard isCurrent(generation) else { return }
             loadError = error
+            if isAccessDenied(error) { close() }
             return
         }
-        guard !Task.isCancelled else { return }
+        guard isCurrent(generation) else { return }
         name = detail.name
         status = detail.status
         metadata = detail.preview
@@ -111,22 +126,41 @@ public final class ScreenPreviewSession {
             return
         }
         guard imageData == nil || preview.capturedAt != capturedAt else { return }
-        await loadImage(capturedAt: preview.capturedAt, retryingExpiredSession: true)
+        await loadImage(capturedAt: preview.capturedAt, retryingExpiredSession: true, generation: generation)
     }
 
-    private func loadImage(capturedAt: Date?, retryingExpiredSession: Bool) async {
+    private func loadImage(capturedAt: Date?, retryingExpiredSession: Bool, generation: Int) async {
+        guard isCurrent(generation), !isProtected else { return }
         do {
             let image = try await service.previewImage(screenID: screenID, maxWidth: Self.imageWidth)
-            guard !Task.isCancelled else { return }
+            guard isCurrent(generation), !isProtected else { return }
             replaceImage(image.data, capturedAt: capturedAt ?? image.capturedAt)
         } catch .conflict where retryingExpiredSession {
             // The session expired between reads: renew it once and retry.
+            guard isCurrent(generation), !isProtected else { return }
             await renew(forceCapture: false)
-            await loadImage(capturedAt: capturedAt, retryingExpiredSession: false)
+            await loadImage(capturedAt: capturedAt, retryingExpiredSession: false, generation: generation)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard isCurrent(generation) else { return }
             loadError = error
+            if isAccessDenied(error) { close() }
         }
+    }
+
+    /// Ends the session and invalidates every in-flight read.
+    public func close() {
+        closed = true
+        readGeneration += 1
+        metadata = nil
+        replaceImage(nil, capturedAt: nil)
+    }
+
+    private func isCurrent(_ generation: Int) -> Bool {
+        !closed && !Task.isCancelled && generation == readGeneration
+    }
+
+    private func isAccessDenied(_ error: OperationsError) -> Bool {
+        error == .unauthenticated || error == .forbidden || error == .notFound
     }
 
     private func replaceImage(_ data: Data?, capturedAt: Date?) {
@@ -139,8 +173,9 @@ public final class ScreenPreviewSession {
         do {
             try await service.renewPreview(screenID: screenID, forceCapture: forceCapture)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !closed else { return }
             loadError = error
+            if isAccessDenied(error) { close() }
         }
     }
 }
