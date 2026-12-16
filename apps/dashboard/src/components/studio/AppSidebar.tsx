@@ -25,17 +25,19 @@ export function AppSidebar({
   user,
   onSignOut,
   signOutDisabled,
+  collapseMode = "offcanvas",
 }: {
   user: User;
   onSignOut: () => void;
   signOutDisabled?: boolean;
+  collapseMode?: "offcanvas" | "icon";
 }) {
   const { t } = useTranslation(["navigation", "common"]);
   // The browser sidebar renders the same resolved model that native hosts
   // receive as their navigation catalog.
   const navigation = useStudioNavigation();
   const { pathname, key } = useLocation();
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, isMobile, open } = useSidebar();
   // Close the mobile sheet after a navigation actually commits, including
   // account links and browser history navigation.
   useEffect(() => {
@@ -51,7 +53,7 @@ export function AppSidebar({
     .flatMap((group) => group.items);
 
   return (
-    <Sidebar variant="inset" collapsible="offcanvas">
+    <Sidebar variant="inset" collapsible={collapseMode}>
       <SidebarHeader className="px-2 pt-3">
         <SidebarMenu>
           <SidebarMenuItem>
@@ -60,12 +62,12 @@ export function AppSidebar({
               className="px-2"
               render={<Link to="/" aria-label={t("brand.home")} />}
             >
-              <Brand />
+              <Brand compact={!isMobile && !open && collapseMode === "icon"} />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="gap-0 py-2">
+      <SidebarContent className="gap-0 py-2" role="navigation" aria-label={t("header.toggleNavigation")}>
         <NavMain groups={main} activeId={activeId} />
         <NavSecondary
           className="mt-auto"

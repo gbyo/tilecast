@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
+import { useStudioViewport } from "../navigation/useStudioViewport";
 import { RouteAccessGate } from "../navigation/RouteAccessGate";
 import { accountQueries } from "@/data/account";
 import type { User } from "@/api/types";
@@ -34,16 +36,24 @@ import { OperationsDashboard } from "./OperationsDashboard";
 import { EnrollmentWizard } from "./EnrollmentWizard";
 
 const sidebarOpenKey = "tilecast.sidebar.open";
+const sidebarModeKey = "tilecast.sidebar.mode";
+type SidebarMode = "expanded" | "compact" | "hidden";
 const legacySidebarCompactKey = "tilecast.sidebar.compact";
 const appearanceKey = "tilecast.appearance";
 
-function readSidebarOpen() {
+function readSidebarMode(): SidebarMode {
   try {
+    const mode = window.localStorage.getItem(sidebarModeKey);
+    if (mode === "expanded" || mode === "compact" || mode === "hidden")
+      return mode;
     const saved = window.localStorage.getItem(sidebarOpenKey);
-    if (saved === "true" || saved === "false") return saved === "true";
-    return window.localStorage.getItem(legacySidebarCompactKey) !== "true";
+    if (saved === "false") return "hidden";
+    if (saved === "true") return "expanded";
+    return window.localStorage.getItem(legacySidebarCompactKey) === "true"
+      ? "compact"
+      : "expanded";
   } catch {
-    return true;
+    return "expanded";
   }
 }
 
@@ -84,7 +94,7 @@ export function DashboardShell() {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen);
+  const [sidebarMode, setSidebarMode] = useState(readSidebarMode);
   // Enrollment is latched because confirming the first factor clears the session
   // flag before the wizard finishes offering recovery codes and passkeys.
   const [enrolling, setEnrolling] = useState(false);
@@ -96,11 +106,11 @@ export function DashboardShell() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(sidebarOpenKey, String(sidebarOpen));
+      window.localStorage.setItem(sidebarModeKey, sidebarMode);
     } catch {
       // The built-in sidebar still works when browser storage is unavailable.
     }
-  }, [sidebarOpen]);
+  }, [sidebarMode]);
   const serverAppearance =
     typeof preferences.data?.values?.["preference.appearance"] === "string"
       ? String(preferences.data.values["preference.appearance"])
@@ -173,8 +183,8 @@ export function DashboardShell() {
       <StudioNavigationProvider>
         <StudioChrome
           user={user}
-          sidebarOpen={sidebarOpen}
-          onSidebarOpenChange={setSidebarOpen}
+          sidebarMode={sidebarMode}
+          onSidebarModeChange={setSidebarMode}
         />
       </StudioNavigationProvider>
     </ThemeProvider>
@@ -188,12 +198,12 @@ export function DashboardShell() {
  */
 function StudioChrome({
   user,
-  sidebarOpen,
-  onSidebarOpenChange,
+  sidebarMode,
+  onSidebarModeChange,
 }: {
   user: User;
-  sidebarOpen: boolean;
-  onSidebarOpenChange: (open: boolean) => void;
+  sidebarMode: SidebarMode;
+  onSidebarModeChange: (mode: SidebarMode) => void;
 }) {
   const auth = useAuth();
   const location = useLocation();
@@ -204,17 +214,37 @@ function StudioChrome({
   const routes = useStudioRoutes();
   const editorRoute = isImmersiveEditorRoute(routes, location.pathname);
   const signOut = () => void auth.logout();
+  const { t } = useTranslation("navigation");
+  const viewport = useStudioViewport(editorRoute);
 
   return (
-    <SidebarProvider open={sidebarOpen} onOpenChange={onSidebarOpenChange}>
+    <SidebarProvider
+      className="h-dvh min-h-0 overflow-hidden"
+      open={sidebarMode === "expanded"}
+      onOpenChange={(open) =>
+        onSidebarModeChange(open ? "expanded" : "compact")
+      }
+      shortcutsEnabled={!hosted}
+    >
+      <a
+        href="#studio-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-md focus:bg-background focus:p-3 focus:ring-2 focus:ring-ring"
+        onClick={(event) => {
+          event.preventDefault();
+          viewport.current?.focus();
+        }}
+      >
+        {t("header.skipContent")}
+      </a>
       {hosted ? null : (
         <AppSidebar
           user={user}
+          collapseMode={sidebarMode === "hidden" ? "offcanvas" : "icon"}
           onSignOut={signOut}
           signOutDisabled={auth.isSubmitting}
         />
       )}
-      <SidebarInset className="min-h-svh min-w-0 overflow-clip">
+      <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
         <EditorHeaderProvider>
           {auth.status?.demoMode && !editorRoute ? <DemoModeBanner /> : null}
           <StudioTopbar
@@ -223,17 +253,20 @@ function StudioChrome({
             editor={editorRoute}
             demoMode={Boolean(auth.status?.demoMode)}
             nativeNavigation={hosted}
+            sidebarMode={sidebarMode}
+            onSidebarModeChange={onSidebarModeChange}
             onSignOut={signOut}
             signOutDisabled={auth.isSubmitting}
           />
           <div
+            id="studio-content"
+            ref={viewport}
+            tabIndex={-1}
             data-slot={editorRoute ? "studio-editor" : "studio-page"}
             className={
               editorRoute
-                ? "min-h-0 flex-1 overflow-auto"
-                : // Regular pages scroll with the window. Avoid trapping sticky
-                  // controls in a non-scrolling overflow ancestor.
-                  "min-h-0 flex-1 overflow-clip px-4 py-5 md:px-7 md:py-6"
+                ? "min-h-0 flex-1 overflow-auto outline-none"
+                : "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-5 outline-none [scrollbar-gutter:stable] md:px-7 md:py-6"
             }
           >
             <RouteErrorBoundary key={location.pathname}>
