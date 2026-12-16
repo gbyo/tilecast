@@ -7998,6 +7998,33 @@ func (e ListOperationsContentParamsType) Valid() bool {
 	}
 }
 
+// Defines values for CreateOperationsGroupCommandJSONBodyType.
+const (
+	CreateOperationsGroupCommandJSONBodyTypeDisplayPowerOff CreateOperationsGroupCommandJSONBodyType = "display_power_off"
+	CreateOperationsGroupCommandJSONBodyTypeDisplayPowerOn  CreateOperationsGroupCommandJSONBodyType = "display_power_on"
+	CreateOperationsGroupCommandJSONBodyTypeIdentifyScreen  CreateOperationsGroupCommandJSONBodyType = "identify_screen"
+	CreateOperationsGroupCommandJSONBodyTypeReloadPlayback  CreateOperationsGroupCommandJSONBodyType = "reload_playback"
+	CreateOperationsGroupCommandJSONBodyTypeSyncNow         CreateOperationsGroupCommandJSONBodyType = "sync_now"
+)
+
+// Valid indicates whether the value is a known member of the CreateOperationsGroupCommandJSONBodyType enum.
+func (e CreateOperationsGroupCommandJSONBodyType) Valid() bool {
+	switch e {
+	case CreateOperationsGroupCommandJSONBodyTypeDisplayPowerOff:
+		return true
+	case CreateOperationsGroupCommandJSONBodyTypeDisplayPowerOn:
+		return true
+	case CreateOperationsGroupCommandJSONBodyTypeIdentifyScreen:
+		return true
+	case CreateOperationsGroupCommandJSONBodyTypeReloadPlayback:
+		return true
+	case CreateOperationsGroupCommandJSONBodyTypeSyncNow:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetPlayerLiveStreamSessionParamsCaptureProfile.
 const (
 	Edge540p10 GetPlayerLiveStreamSessionParamsCaptureProfile = "edge-540p10"
@@ -13049,9 +13076,23 @@ type OperationsDeployment struct {
 	Platform     string             `json:"platform"`
 	PlayerFamily string             `json:"playerFamily"`
 
+	// Screens Each target screen's update state, failed and blocked first, at most 100. Only the single-deployment projection returns it.
+	Screens *[]struct {
+		Name      string             `json:"name"`
+		SafeError *string            `json:"safeError,omitempty"`
+		ScreenId  openapi_types.UUID `json:"screenId"`
+
+		// State The screen update state, for example pending, downloading, installing, succeeded, already_current, failed, waiting_for_permission, waiting_for_user, incompatible, or cancelled.
+		State     string    `json:"state"`
+		UpdatedAt time.Time `json:"updatedAt"`
+	} `json:"screens,omitempty"`
+
 	// Status active, paused, completed, or cancelled.
-	Status  string `json:"status"`
-	Targets int64  `json:"targets"`
+	Status string `json:"status"`
+
+	// StudioPath The Studio page for Player updates. Absent when the caller does not have system.manage, which that page requires.
+	StudioPath *string `json:"studioPath,omitempty"`
+	Targets    int64   `json:"targets"`
 
 	// Terminal True when the deployment is completed or cancelled.
 	Terminal bool `json:"terminal"`
@@ -13107,6 +13148,9 @@ type OperationsFleet struct {
 		Online   int            `json:"online"`
 		Total    int            `json:"total"`
 	} `json:"screens"`
+
+	// StudioPath A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves.
+	StudioPath *string `json:"studioPath,omitempty"`
 }
 
 // OperationsGroup defines model for OperationsGroup.
@@ -13117,6 +13161,81 @@ type OperationsGroup struct {
 
 	// ScreenIds Members within the caller's screen access.
 	ScreenIds []openapi_types.UUID `json:"screenIds"`
+}
+
+// OperationsGroupAction defines model for OperationsGroupAction.
+type OperationsGroupAction struct {
+	Available   bool   `json:"available"`
+	CommandType string `json:"commandType"`
+
+	// Eligible The members that would receive the command.
+	Eligible int `json:"eligible"`
+
+	// Fingerprint Identifies the members and their eligibility. The command request sends it back, and the Server refuses it when the group changed.
+	Fingerprint string `json:"fingerprint"`
+	Id          string `json:"id"`
+
+	// Reason Why the action is unavailable: permission_denied or no_eligible_screens.
+	Reason *string `json:"reason,omitempty"`
+	Total  int     `json:"total"`
+}
+
+// OperationsGroupCommand defines model for OperationsGroupCommand.
+type OperationsGroupCommand struct {
+	AcknowledgedAt *time.Time         `json:"acknowledgedAt,omitempty"`
+	CompletedAt    *time.Time         `json:"completedAt,omitempty"`
+	CreatedAt      time.Time          `json:"createdAt"`
+	DeliveredAt    *time.Time         `json:"deliveredAt,omitempty"`
+	ExpiresAt      time.Time          `json:"expiresAt"`
+	Id             openapi_types.UUID `json:"id"`
+
+	// IdempotencyKey The key the sender gave, so it can find its command after a retry.
+	IdempotencyKey openapi_types.UUID `json:"idempotencyKey"`
+	ResultCode     *string            `json:"resultCode,omitempty"`
+	ScreenId       openapi_types.UUID `json:"screenId"`
+	ScreenName     string             `json:"screenName"`
+
+	// State pending, delivered, acknowledged, running, succeeded, failed, cancelled, or expired.
+	State string `json:"state"`
+	Type  string `json:"type"`
+}
+
+// OperationsGroupDetail defines model for OperationsGroupDetail.
+type OperationsGroupDetail struct {
+	Actions []OperationsGroupAction `json:"actions"`
+
+	// Commands Member commands from the last fifteen minutes, newest first, at most 200.
+	Commands []OperationsGroupCommand `json:"commands"`
+
+	// DefaultContent The group's assigned content.
+	DefaultContent *struct {
+		Id   openapi_types.UUID `json:"id"`
+		Name string             `json:"name"`
+		Type string             `json:"type"`
+	} `json:"defaultContent,omitempty"`
+	Description string             `json:"description"`
+	DisplayMode string             `json:"displayMode"`
+	GeneratedAt time.Time          `json:"generatedAt"`
+	Id          openapi_types.UUID `json:"id"`
+	Name        string             `json:"name"`
+
+	// Overrides Quick Present sessions that target the group.
+	Overrides []OperationsOverride `json:"overrides"`
+
+	// Permissions What the caller may do. Each value combines the capability and the credential scope. A client hides an action it cannot take, and the Server still enforces every rule.
+	Permissions OperationsPermissions `json:"permissions"`
+	Screens     []OperationsScreenRow `json:"screens"`
+	StudioPath  string                `json:"studioPath"`
+	Summary     struct {
+		Attention  int            `json:"attention"`
+		ByPlayback map[string]int `json:"byPlayback"`
+		ByStatus   map[string]int `json:"byStatus"`
+		Online     int            `json:"online"`
+
+		// TakeoverScreens Members that show a Takeover now. A group Quick Present does not displace it on those screens.
+		TakeoverScreens int `json:"takeoverScreens"`
+		Total           int `json:"total"`
+	} `json:"summary"`
 }
 
 // OperationsIncident defines model for OperationsIncident.
@@ -13141,7 +13260,10 @@ type OperationsIncident struct {
 
 	// Status open, acknowledged, recovered, or resolved.
 	Status string `json:"status"`
-	Title  string `json:"title"`
+
+	// StudioPath A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves.
+	StudioPath *string `json:"studioPath,omitempty"`
+	Title      string  `json:"title"`
 }
 
 // OperationsOverride defines model for OperationsOverride.
@@ -13242,15 +13364,26 @@ type OperationsScreen struct {
 
 	// Preview The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream.
 	Preview *struct {
+		// CaptureAvailable Whether a capture request can reach the Player now. A capture still fails when the Player reports a reason in failureStatus.
+		CaptureAvailable *bool `json:"captureAvailable,omitempty"`
+
+		// CaptureReason Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected.
+		CaptureReason  *string    `json:"captureReason,omitempty"`
 		CapturedAt     *time.Time `json:"capturedAt,omitempty"`
 		FailureStatus  *string    `json:"failureStatus,omitempty"`
 		Height         *int       `json:"height,omitempty"`
 		ImageAvailable bool       `json:"imageAvailable"`
-		Status         string     `json:"status"`
-		Width          *int       `json:"width,omitempty"`
+
+		// Protected True when the Player withheld the image because the content on screen is protected.
+		Protected *bool  `json:"protected,omitempty"`
+		Status    string `json:"status"`
+		Width     *int   `json:"width,omitempty"`
 	} `json:"preview,omitempty"`
-	RoomName      string              `json:"roomName"`
-	Status        string              `json:"status"`
+	RoomName string `json:"roomName"`
+	Status   string `json:"status"`
+
+	// StudioPath A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves.
+	StudioPath    *string             `json:"studioPath,omitempty"`
 	SyncGroupId   *openapi_types.UUID `json:"syncGroupId,omitempty"`
 	SyncGroupName *string             `json:"syncGroupName,omitempty"`
 
@@ -18737,6 +18870,16 @@ type ListOperationsContentParams struct {
 // ListOperationsContentParamsType defines parameters for ListOperationsContent.
 type ListOperationsContentParamsType string
 
+// CreateOperationsGroupCommandJSONBody defines parameters for CreateOperationsGroupCommand.
+type CreateOperationsGroupCommandJSONBody struct {
+	Fingerprint    string                                   `json:"fingerprint"`
+	IdempotencyKey openapi_types.UUID                       `json:"idempotencyKey"`
+	Type           CreateOperationsGroupCommandJSONBodyType `json:"type"`
+}
+
+// CreateOperationsGroupCommandJSONBodyType defines parameters for CreateOperationsGroupCommand.
+type CreateOperationsGroupCommandJSONBodyType string
+
 // RemovePackageParams defines parameters for RemovePackage.
 type RemovePackageParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -20328,6 +20471,9 @@ type IssueOAuthTokensJSONRequestBody = OAuthTokenRequest
 
 // CreateWatchDelegationJSONRequestBody defines body for CreateWatchDelegation for application/json ContentType.
 type CreateWatchDelegationJSONRequestBody CreateWatchDelegationJSONBody
+
+// CreateOperationsGroupCommandJSONRequestBody defines body for CreateOperationsGroupCommand for application/json ContentType.
+type CreateOperationsGroupCommandJSONRequestBody CreateOperationsGroupCommandJSONBody
 
 // UpdatePackageSettingsJSONRequestBody defines body for UpdatePackageSettings for application/json ContentType.
 type UpdatePackageSettingsJSONRequestBody = PackageSettingsWrite
@@ -23286,7 +23432,7 @@ type ClientInterface interface {
 
 	// GetOperationsDeployment Read Player update deployment progress for native clients
 	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts for the screens within the caller's screen access. Player update Live Activities read this projection.
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts and target states for the screens within the caller's screen access. Player update Live Activities read this projection.
 	//
 	// Corresponds with GET /api/v1/operations/deployments/{id} (the `GetOperationsDeployment` operationId).
 	GetOperationsDeployment(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -23297,6 +23443,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/operations/fleet (the `GetOperationsFleet` operationId).
 	GetOperationsFleet(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOperationsGroup Read one Display Group's operational detail for native clients
+	//
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the Display Group. Returns the group's member health and playback counts, its members, Quick Present sessions that target it, and the group actions the caller can take, with the number of members each action reaches.
+	//
+	// Corresponds with GET /api/v1/operations/groups/{id} (the `GetOperationsGroup` operationId).
+	GetOperationsGroup(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOperationsGroupCommandWithBody Send a command to the members of a Display Group
+	//
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+	CreateOperationsGroupCommandWithBody(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOperationsGroupCommand Send a command to the members of a Display Group
+	//
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+	CreateOperationsGroupCommand(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListOperationsScreens List screens and Display Groups for native clients
 	//
@@ -30572,7 +30743,7 @@ func (c *Client) ListOperationsContent(ctx context.Context, params *ListOperatio
 
 // GetOperationsDeployment Read Player update deployment progress for native clients
 //
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts for the screens within the caller's screen access. Player update Live Activities read this projection.
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts and target states for the screens within the caller's screen access. Player update Live Activities read this projection.
 //
 // Corresponds with GET /api/v1/operations/deployments/{id} (the `GetOperationsDeployment` operationId).
 func (c *Client) GetOperationsDeployment(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -30594,6 +30765,61 @@ func (c *Client) GetOperationsDeployment(ctx context.Context, id ResourceID, req
 // Corresponds with GET /api/v1/operations/fleet (the `GetOperationsFleet` operationId).
 func (c *Client) GetOperationsFleet(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetOperationsFleetRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOperationsGroup Read one Display Group's operational detail for native clients
+//
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the Display Group. Returns the group's member health and playback counts, its members, Quick Present sessions that target it, and the group actions the caller can take, with the number of members each action reaches.
+//
+// Corresponds with GET /api/v1/operations/groups/{id} (the `GetOperationsGroup` operationId).
+func (c *Client) GetOperationsGroup(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOperationsGroupRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOperationsGroupCommandWithBody Send a command to the members of a Display Group
+//
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+func (c *Client) CreateOperationsGroupCommandWithBody(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOperationsGroupCommandRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOperationsGroupCommand Send a command to the members of a Display Group
+//
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+func (c *Client) CreateOperationsGroupCommand(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOperationsGroupCommandRequest(c.Server, id, body)
 	if err != nil {
 		return nil, err
 	}
@@ -49054,6 +49280,87 @@ func NewGetOperationsFleetRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetOperationsGroupRequest constructs an http.Request for the GetOperationsGroup method
+func NewGetOperationsGroupRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/operations/groups/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateOperationsGroupCommandRequest calls the generic CreateOperationsGroupCommand builder with application/json body
+func NewCreateOperationsGroupCommandRequest(server string, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateOperationsGroupCommandRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCreateOperationsGroupCommandRequestWithBody constructs an http.Request for the CreateOperationsGroupCommand method, with any body, and a specified content type
+func NewCreateOperationsGroupCommandRequestWithBody(server string, id ResourceID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/operations/groups/%s/commands", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListOperationsScreensRequest constructs an http.Request for the ListOperationsScreens method
 func NewListOperationsScreensRequest(server string) (*http.Request, error) {
 	var err error
@@ -66267,7 +66574,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetOperationsDeploymentWithResponse Read Player update deployment progress for native clients
 	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts for the screens within the caller's screen access. Player update Live Activities read this projection.
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts and target states for the screens within the caller's screen access. Player update Live Activities read this projection.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -66282,6 +66589,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/operations/fleet (the `GetOperationsFleet` operationId).
 	GetOperationsFleetWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOperationsFleetResponse, error)
+
+	// GetOperationsGroupWithResponse Read one Display Group's operational detail for native clients
+	//
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the Display Group. Returns the group's member health and playback counts, its members, Quick Present sessions that target it, and the group actions the caller can take, with the number of members each action reaches.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/operations/groups/{id} (the `GetOperationsGroup` operationId).
+	GetOperationsGroupWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetOperationsGroupResponse, error)
+
+	// CreateOperationsGroupCommandWithBodyWithResponse Send a command to the members of a Display Group
+	//
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+	CreateOperationsGroupCommandWithBodyWithResponse(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error)
+
+	// CreateOperationsGroupCommandWithResponse Send a command to the members of a Display Group
+	//
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+	CreateOperationsGroupCommandWithResponse(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error)
 
 	// ListOperationsScreensWithResponse List screens and Display Groups for native clients
 	//
@@ -78883,6 +79217,134 @@ func (r GetOperationsFleetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetOperationsFleetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOperationsGroupResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data OperationsGroupDetail `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOperationsGroupResponse) GetJSON200() *struct {
+	Data OperationsGroupDetail `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOperationsGroupResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOperationsGroupResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOperationsGroupResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOperationsGroupResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateOperationsGroupCommandResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data struct {
+			CommandType    string             `json:"commandType"`
+			Failed         int                `json:"failed"`
+			GroupId        openapi_types.UUID `json:"groupId"`
+			IdempotencyKey openapi_types.UUID `json:"idempotencyKey"`
+			Queued         int                `json:"queued"`
+			Results        []struct {
+				CommandId *openapi_types.UUID `json:"commandId,omitempty"`
+				Name      string              `json:"name"`
+
+				// Reason For skipped: screen_archived, screen_disabled, no_active_credential, unsupported_by_player, or unsupported_by_display. For failed: command_limit_reached, unsupported_by_player, command_idempotency_conflict, or screen_not_found.
+				Reason   *string            `json:"reason,omitempty"`
+				ScreenId openapi_types.UUID `json:"screenId"`
+
+				// State queued, skipped, or failed.
+				State string `json:"state"`
+			} `json:"results"`
+			Skipped int `json:"skipped"`
+			Total   int `json:"total"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CreateOperationsGroupCommandResponse) GetJSON202() *struct {
+	Data struct {
+		CommandType    string             `json:"commandType"`
+		Failed         int                `json:"failed"`
+		GroupId        openapi_types.UUID `json:"groupId"`
+		IdempotencyKey openapi_types.UUID `json:"idempotencyKey"`
+		Queued         int                `json:"queued"`
+		Results        []struct {
+			CommandId *openapi_types.UUID `json:"commandId,omitempty"`
+			Name      string              `json:"name"`
+
+			// Reason For skipped: screen_archived, screen_disabled, no_active_credential, unsupported_by_player, or unsupported_by_display. For failed: command_limit_reached, unsupported_by_player, command_idempotency_conflict, or screen_not_found.
+			Reason   *string            `json:"reason,omitempty"`
+			ScreenId openapi_types.UUID `json:"screenId"`
+
+			// State queued, skipped, or failed.
+			State string `json:"state"`
+		} `json:"results"`
+		Skipped int `json:"skipped"`
+		Total   int `json:"total"`
+	} `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateOperationsGroupCommandResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateOperationsGroupCommandResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateOperationsGroupCommandResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateOperationsGroupCommandResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -97537,7 +97999,7 @@ func (c *ClientWithResponses) ListOperationsContentWithResponse(ctx context.Cont
 
 // GetOperationsDeploymentWithResponse Read Player update deployment progress for native clients
 //
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts for the screens within the caller's screen access. Player update Live Activities read this projection.
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts and target states for the screens within the caller's screen access. Player update Live Activities read this projection.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -97563,6 +98025,51 @@ func (c *ClientWithResponses) GetOperationsFleetWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseGetOperationsFleetResponse(rsp)
+}
+
+// GetOperationsGroupWithResponse Read one Display Group's operational detail for native clients
+//
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the Display Group. Returns the group's member health and playback counts, its members, Quick Present sessions that target it, and the group actions the caller can take, with the number of members each action reaches.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/operations/groups/{id} (the `GetOperationsGroup` operationId).
+func (c *ClientWithResponses) GetOperationsGroupWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetOperationsGroupResponse, error) {
+	rsp, err := c.GetOperationsGroup(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOperationsGroupResponse(rsp)
+}
+
+// CreateOperationsGroupCommandWithBodyWithResponse Send a command to the members of a Display Group
+//
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+func (c *ClientWithResponses) CreateOperationsGroupCommandWithBodyWithResponse(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error) {
+	rsp, err := c.CreateOperationsGroupCommandWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOperationsGroupCommandResponse(rsp)
+}
+
+// CreateOperationsGroupCommandWithResponse Send a command to the members of a Display Group
+//
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
+func (c *ClientWithResponses) CreateOperationsGroupCommandWithResponse(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error) {
+	rsp, err := c.CreateOperationsGroupCommand(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOperationsGroupCommandResponse(rsp)
 }
 
 // ListOperationsScreensWithResponse List screens and Display Groups for native clients
@@ -109872,6 +110379,105 @@ func ParseGetOperationsFleetResponse(rsp *http.Response) (*GetOperationsFleetRes
 		break // No content-type
 
 	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOperationsGroupResponse parses an HTTP response from a GetOperationsGroupWithResponse call
+func ParseGetOperationsGroupResponse(rsp *http.Response) (*GetOperationsGroupResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOperationsGroupResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data OperationsGroupDetail `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateOperationsGroupCommandResponse parses an HTTP response from a CreateOperationsGroupCommandWithResponse call
+func ParseCreateOperationsGroupCommandResponse(rsp *http.Response) (*CreateOperationsGroupCommandResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateOperationsGroupCommandResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data struct {
+				CommandType    string             `json:"commandType"`
+				Failed         int                `json:"failed"`
+				GroupId        openapi_types.UUID `json:"groupId"`
+				IdempotencyKey openapi_types.UUID `json:"idempotencyKey"`
+				Queued         int                `json:"queued"`
+				Results        []struct {
+					CommandId *openapi_types.UUID `json:"commandId,omitempty"`
+					Name      string              `json:"name"`
+
+					// Reason For skipped: screen_archived, screen_disabled, no_active_credential, unsupported_by_player, or unsupported_by_display. For failed: command_limit_reached, unsupported_by_player, command_idempotency_conflict, or screen_not_found.
+					Reason   *string            `json:"reason,omitempty"`
+					ScreenId openapi_types.UUID `json:"screenId"`
+
+					// State queued, skipped, or failed.
+					State string `json:"state"`
+				} `json:"results"`
+				Skipped int `json:"skipped"`
+				Total   int `json:"total"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
 		break // No content-type
 
 	}
