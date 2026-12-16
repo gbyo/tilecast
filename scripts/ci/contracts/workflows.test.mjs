@@ -512,11 +512,18 @@ test("adaptive PR scheduling preserves aggregate checks and native validation", 
   for (const file of ["pr-validation.yml", "ci-edge.yml", "ci-windows.yml"]) {
     const lane = workflow(file);
     assert.equal(lane.permissions.actions, "read");
-    assert.match(lane.jobs.changes.outputs.mode, /steps\.pressure\.outputs\.mode/);
-    assert.ok(lane.jobs.changes.steps.some((step) => step.run === "node scripts/ci/runner-pressure.mjs"));
+    assert.match(
+      lane.jobs.changes.outputs.mode,
+      /steps\.pressure\.outputs\.mode/,
+    );
+    assert.ok(
+      lane.jobs.changes.steps.some(
+        (step) => step.run === "node scripts/ci/runner-pressure.mjs",
+      ),
+    );
     for (const [name, job] of Object.entries(lane.jobs)) {
-      if (["changes", "required", "conformance"].includes(name) && file === "ci-windows.yml") continue;
       if (["changes", "required"].includes(name)) continue;
+      if (file === "ci-windows.yml" && name === "conformance") continue;
       assert.equal(job.concurrency.queue, "max", name);
       assert.match(job.concurrency.group, /github\.run_id/);
       assert.match(job.concurrency.group, /compact/);
@@ -527,9 +534,18 @@ test("adaptive PR scheduling preserves aggregate checks and native validation", 
   assert.match(dashboard.jobs.tests.if, /inputs\.coverage/);
   assert.match(dashboard.jobs.build.if, /inputs\.coverage/);
   assert.match(dashboard.jobs.tests.strategy["max-parallel"], /inputs\.mode/);
-  const compact = dashboard.jobs.lint.steps.find((step) => step.name === "Run both Vitest shards (compact)");
+  const compact = dashboard.jobs.lint.steps.find(
+    (step) => step.name === "Run both Vitest shards (compact)",
+  );
   assert.match(compact.run, /for shard in 1 2/);
   assert.match(compact.run, /exit "\$result"/);
   assert.match(compact.if, /!inputs\.coverage/);
   assert.ok(dashboard.jobs.accessibility);
+  const core = workflow("validate-player-core.yml");
+  assert.match(core.jobs.validate.strategy["max-parallel"], /inputs\.mode/);
+  assert.equal(core.jobs.validate.strategy.matrix.os.length, 5);
+  assert.match(
+    workflow("pr-validation.yml").jobs.player_core_ci.with.mode,
+    /needs\.changes\.outputs\.mode/,
+  );
 });

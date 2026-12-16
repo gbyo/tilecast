@@ -25,12 +25,11 @@ export async function estimateDemand(get, limit = 40) {
   const runs = new Map();
   const compactAt = Math.ceil(limit * 0.8);
   const pages = await Promise.all(
-    active.map((status) =>
-      get("runs?per_page=100&status=" + status),
-    ),
+    active.map((status) => get("runs?per_page=100&status=" + status)),
   );
   for (const page of pages) {
-    if (!Array.isArray(page.workflow_runs)) throw new Error("Invalid runs response");
+    if (!Array.isArray(page.workflow_runs))
+      throw new Error("Invalid runs response");
     if (page.total_count > page.workflow_runs.length) return compactAt;
     for (const run of page.workflow_runs) runs.set(run.id, run);
   }
@@ -46,7 +45,10 @@ export async function estimateDemand(get, limit = 40) {
     for (const page of jobs) {
       if (!Array.isArray(page.jobs)) throw new Error("Invalid jobs response");
       if (page.total_count > page.jobs.length) return compactAt;
-      demand += Math.max(1, page.jobs.filter((job) => active.includes(job.status)).length);
+      demand += Math.max(
+        1,
+        page.jobs.filter((job) => active.includes(job.status)).length,
+      );
     }
     if (demand >= compactAt) break;
   }
@@ -54,21 +56,31 @@ export async function estimateDemand(get, limit = 40) {
 }
 
 export async function chooseMode({ event, override, limit, get }) {
-  if (event !== "pull_request") return { mode: "parallel", reason: "non-PR validation" };
-  if (modes.includes(override)) return { mode: override, reason: "repository override" };
-  if (override && override !== "auto") throw new Error("Invalid TILECAST_CI_MODE");
+  if (event !== "pull_request")
+    return { mode: "parallel", reason: "non-PR validation" };
+  if (modes.includes(override))
+    return { mode: override, reason: "repository override" };
+  if (override && override !== "auto")
+    throw new Error("Invalid TILECAST_CI_MODE");
   try {
     const demand = await estimateDemand(get, limit);
-    return { mode: modeForDemand(demand, limit), reason: "repository demand", demand };
+    return {
+      mode: modeForDemand(demand, limit),
+      reason: "repository demand",
+      demand,
+    };
   } catch (error) {
     // API outages must not skip validation or make a PR fail.
-    return { mode: "compact", reason: "load estimate unavailable: " + error.message };
+    return {
+      mode: "compact",
+      reason: "load estimate unavailable: " + error.message,
+    };
   }
 }
 
 async function main() {
   const limit = runnerLimit(process.env.TILECAST_CI_RUNNER_LIMIT);
-  const api = process.env.GITHUB_API_URL + "/repos/" + process.env.GITHUB_REPOSITORY + "/actions/";
+  const api = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/actions/`;
   const signal = AbortSignal.timeout(20000);
   const get = async (path) => {
     const response = await fetch(api + path, {
@@ -88,8 +100,7 @@ async function main() {
     limit,
     get,
   });
-  const summary = "CI scheduling: " + mode + " (" + reason +
-    (demand === undefined ? "" : "; estimated demand " + demand + "/" + limit) + ")";
+  const summary = `CI scheduling: ${mode} (${reason}${demand === undefined ? "" : `; estimated demand ${demand}/${limit}`})`;
   console.log(summary);
   appendFileSync(process.env.GITHUB_OUTPUT, "mode=" + mode + "\n");
   if (process.env.GITHUB_STEP_SUMMARY)

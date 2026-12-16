@@ -86,6 +86,8 @@ jobs:
       queue: max
     if: needs.changes.outputs.player_core == 'true'
     uses: ./.github/workflows/validate-player-core.yml
+    with:
+      mode: ${{ needs.changes.outputs.mode }}
 
   browser_player_ci:
     needs: changes
