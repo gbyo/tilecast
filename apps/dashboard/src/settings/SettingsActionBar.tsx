@@ -42,7 +42,9 @@ function SettingsActionStatus({
       <strong className="text-sm font-semibold">
         {unsavedTitle ?? t("actionBar.unsavedTitle")}
       </strong>
-      {detail && <span className="text-sm text-muted-foreground">{detail}</span>}
+      {detail && (
+        <span className="text-sm text-muted-foreground">{detail}</span>
+      )}
       {error && <span className="text-sm text-destructive">{error}</span>}
     </>
   );
@@ -65,10 +67,20 @@ function SettingsSaveActions({
 
   return (
     <>
-      <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={saving}
+        onClick={onCancel}
+      >
         {cancelLabel ?? t("common:actions.cancel")}
       </Button>
-      <Button type="button" variant="default" disabled={saving} onClick={onSave}>
+      <Button
+        type="button"
+        variant="default"
+        disabled={saving}
+        onClick={onSave}
+      >
         {label}
       </Button>
     </>
