@@ -1552,6 +1552,36 @@
           }
         }
       }
+    },
+    "Not Now": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ahora no" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не сейчас" } }
+      }
+    },
+    "Server Update Recommended": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Se recomienda actualizar el servidor" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Рекомендуется обновить сервер" } }
+      }
+    },
+    "Upgrade Guide": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Guía de actualización" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Руководство по обновлению" } }
+      }
+    },
+    "View Update": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ver actualización" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Посмотреть обновление" } }
+      }
+    },
+    "Your server is running Tilecast %@. Update to Tilecast %@ to use the latest features and improvements. You can continue using this server.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Su servidor ejecuta Tilecast %1$@. Actualice a Tilecast %2$@ para usar las funciones y mejoras más recientes. Puede seguir usando este servidor." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На сервере работает Tilecast %1$@. Обновите его до Tilecast %2$@, чтобы использовать новые функции и улучшения. Этим сервером можно продолжать пользоваться." } }
+      }
     }
   },
   "version": "1.0"
