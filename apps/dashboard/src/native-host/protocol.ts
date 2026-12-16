@@ -316,6 +316,8 @@ export type NavigationStatePayload = {
   activeDestinationId: string | null;
   path: string;
   resource?: ResourceContext | null;
+  /** A same-location resource refresh, not a navigation acknowledgement. */
+  resourceOnly?: boolean;
 };
 
 /** Messages Studio sends, keyed by type. */

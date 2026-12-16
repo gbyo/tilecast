@@ -57,6 +57,7 @@ A host that offers `resourceContext` (main page only) receives `navigation/state
 - Studio sends a resource only after its own authorized read of it returned, and sends `null` when that read fails. The resource is a name for the page, not an authorization: a host that opens it again goes through Studio and the Server.
 - `type` is Studio's open resource vocabulary (`screen`, `screen-group`, `playlist`, `layout`, `schedule`, `data-source`, `widget`, `campaign`). A host ignores a type it does not integrate. `id` is unique within one installation only, so a host qualifies it with the installation before it stores or publishes it.
 - The resource belongs to the path in the same message. A host refuses, as `malformed`, a resource without a path, an `id` that is not one whole path segment, a property the contract does not list, or a title that contains a Tilecast credential prefix. Studio applies the same rules and leaves out a resource that would fail them, so a bad resource never costs the host its navigation state.
+- A same-location resource refresh is marked `resourceOnly: true`. It updates the resource without acknowledging pending native navigation. Actual route changes and explicit acknowledgements omit that flag, including when a request leaves the location unchanged.
 - It carries no resource contents, HTML, URL, or credential.
 
 The alert messages (`alert/present`, `alert/cancel`, and `alert/action`) need the `nativeAlerts` capability on both sides. Either page can present an alert, and the host reports the choice to the page that asked.

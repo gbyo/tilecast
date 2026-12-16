@@ -120,6 +120,10 @@
         "resource": {
           "description": "The Studio resource the location shows, sent only to a host that offers resourceContext. null means the page shows no resource to this account: it has none, or the Server refused or failed the read. Absent means not known, for example while Studio's read is pending.",
           "oneOf": [{ "$ref": "#/$defs/resourceContext" }, { "type": "null" }]
+        },
+        "resourceOnly": {
+          "description": "True for a same-location resource metadata refresh, not a reply to a navigation request. Absent or false retains normal navigation-state semantics.",
+          "type": "boolean"
         }
       }
     },
