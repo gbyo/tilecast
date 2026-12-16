@@ -44,6 +44,7 @@ func foundationJSON(_ data: Data) throws -> Any {
         let qrScan: [String: Any]?
         /// Present with an object, or with `NSNull` for a state without a resource.
         let resource: Any?
+        let capture: [String: Any]?
         let message: Any
         var testDescription: String { name }
     }
@@ -76,6 +77,7 @@ func foundationJSON(_ data: Data) throws -> Any {
                 mediaIntake: entry["mediaIntake"] as? [String: Any],
                 qrScan: entry["qrScan"] as? [String: Any],
                 resource: entry["resource"],
+                capture: entry["capture"] as? [String: Any],
                 message: entry["message"] ?? NSNull()
             )
         }
@@ -124,6 +126,28 @@ func foundationJSON(_ data: Data) throws -> Any {
                 #expect(!state.reportsNoResource, "an absent resource is not known yet")
             }
         }
+        if let expected = entry.capture {
+            guard case .accept(.capturePrepared(let preparation), _) = decoded else {
+                Issue.record("\(entry.name) should decode as capture/prepared")
+                return
+            }
+            switch preparation {
+            case .ready(let captureID, let layout):
+                let rect = expected["visibleRect"] as? [String: Double]
+                #expect(expected["outcome"] as? String == "ready")
+                #expect(captureID == expected["captureId"] as? String)
+                #expect(layout.width == expected["width"] as? Double)
+                #expect(layout.height == expected["height"] as? Double)
+                #expect(layout.visibleRect == CGRect(
+                    x: rect?["x"] ?? -1, y: rect?["y"] ?? -1,
+                    width: rect?["width"] ?? -1, height: rect?["height"] ?? -1
+                ))
+            case .refused(let captureID, let reason):
+                #expect(expected["outcome"] as? String == "refused")
+                #expect(captureID == expected["captureId"] as? String)
+                #expect(reason.rawValue == expected["reason"] as? String)
+            }
+        }
         if let expected = entry.frontendCapabilities {
             guard case .accept(.frontendReady(let capabilities), _) = decoded else {
                 Issue.record("\(entry.name) should decode as frontend/ready")
@@ -136,6 +160,7 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(capabilities.systemMap == (expected["systemMap"] ?? false))
             #expect(capabilities.deepLinks == (expected["deepLinks"] ?? false))
             #expect(capabilities.presentationWorkflows == (expected["presentationWorkflows"] ?? false))
+            #expect(capabilities.fullPageCapture == (expected["fullPageCapture"] ?? false))
         }
         if let expected = entry.hapticFeedback {
             guard case .accept(.systemHaptic(let feedback), _) = decoded else {
@@ -295,6 +320,8 @@ func foundationJSON(_ data: Data) throws -> Any {
             outcome: .scanned("https://signage.example.org/screens/pair/K7Q2XD?installation=7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e")
         )
         case "okReplyWithId": NativeBridgeProtocol.reply(id: "c1", payload: [:])
+        case "capturePrepare": NativeBridgeProtocol.capturePrepare(captureID: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e")
+        case "captureEnd": NativeBridgeProtocol.captureEnd(captureID: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e")
         case "unknownTypeReply": NativeBridgeProtocol.reply(id: nil, error: .unknownType)
         case "unsupportedVersionReply": NativeBridgeProtocol.reply(id: nil, error: .unsupportedVersion)
         default: throw CocoaError(.featureUnsupported)

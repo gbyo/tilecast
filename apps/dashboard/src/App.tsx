@@ -291,7 +291,11 @@ const applicationRoutes: RouteObject[] = [
           {
             element: <ScreensWorkspacePage />,
             children: [
-              { index: true, element: <ScreensPage /> },
+              {
+                index: true,
+                element: <ScreensPage />,
+                handle: { fullPageCapture: true },
+              },
               {
                 path: "archive",
                 element: <ArchivedScreensPage />,
@@ -371,7 +375,11 @@ const applicationRoutes: RouteObject[] = [
           {
             path: ":id",
             element: <ScreenDetailWithPreviewPage />,
-            handle: { breadcrumb: "Screen", resource: "screen" },
+            handle: {
+              breadcrumb: "Screen",
+              resource: "screen",
+              fullPageCapture: true,
+            },
           },
         ],
       },
@@ -819,6 +827,7 @@ const applicationRoutes: RouteObject[] = [
           }),
           breadcrumb: "Activity",
           breadcrumbKey: { ns: "navigation", key: "items.activity" },
+          fullPageCapture: true,
           search: search(
             "Activity",
             "Review recent system and playback events",
@@ -933,6 +942,7 @@ const applicationRoutes: RouteObject[] = [
                 breadcrumb: item.label,
                 breadcrumbKey: { ns: "settings", key: item.labelKey },
                 capabilities: item.capabilities,
+                fullPageCapture: item.fullPageCapture,
                 search: {
                   ...search(
                     item.label,

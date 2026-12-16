@@ -170,6 +170,7 @@ describe("native auth lifecycle", () => {
           deepLinks: true,
           nativeAlerts: true,
           systemMap: true,
+          fullPageCapture: true,
         },
       },
     );

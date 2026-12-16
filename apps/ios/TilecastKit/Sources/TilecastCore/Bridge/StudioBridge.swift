@@ -103,6 +103,9 @@ public final class StudioBridge {
     weak var scanners: QRScanCenter?
     /// The one native map the main page may present.
     weak var maps: SystemMapCenter?
+    /// Main page: Studio answered `capture/prepare`. Returns whether a
+    /// capture was waiting for this answer.
+    var onCapturePrepared: (@MainActor (CapturePreparation) -> Bool)?
 
     let origin: WebOrigin
     private weak var page: WebPage?
@@ -114,6 +117,7 @@ public final class StudioBridge {
     private var negotiatedSinceNavigationStarted = true
     /// A result belongs to the document that initiated the operation.
     private(set) var documentGeneration = 0
+    private(set) var routeGeneration = 0
     private var signOutWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
     private var signOutTimeouts: [UUID: Task<Void, Never>] = [:]
 
@@ -315,6 +319,7 @@ public final class StudioBridge {
                 navigation.apply(catalog)
                 notifyStateChange()
             case .navigationState(let state):
+                if navigation.path != state.path { routeGeneration += 1 }
                 navigation.apply(state)
                 onNavigationState?(state)
             case .navigationChrome(let chrome):
@@ -375,6 +380,11 @@ public final class StudioBridge {
                 }
             case .systemMapDismiss(let mapID):
                 maps?.dismiss(mapID: mapID, from: self)
+            case .capturePrepared(let preparation):
+                guard isFrontendReady, frontendCapabilities.fullPageCapture,
+                      onCapturePrepared?(preparation) == true else {
+                    return NativeBridgeProtocol.reply(id: id, error: .unavailable)
+                }
             case .presentationReady:
                 onPresentationMessage?(.ready)
             case .presentationUpdate(let update):
@@ -422,6 +432,26 @@ public final class StudioBridge {
     public func sendSystemMapDismissed(mapID: String) async -> Bool {
         guard context == .main, isFrontendReady, frontendCapabilities.systemMap else { return false }
         return await send(NativeBridgeProtocol.systemMapDismissed(mapID: mapID))
+    }
+
+    /// Whether Studio in this page can lay itself out for a full-page
+    /// capture: it reported the capability and shows its signed-in chrome.
+    public var canCaptureFullPage: Bool {
+        context == .main && isFrontendReady && frontendCapabilities.fullPageCapture && navigation.isAvailable
+    }
+
+    @discardableResult
+    func sendCapturePrepare(captureID: String) async -> Bool {
+        guard canCaptureFullPage else { return false }
+        return await send(NativeBridgeProtocol.capturePrepare(captureID: captureID))
+    }
+
+    /// Sent even when Studio refused or the page changed: Studio ignores
+    /// an end for a capture it is not in.
+    @discardableResult
+    func sendCaptureEnd(captureID: String) async -> Bool {
+        guard context == .main, isFrontendReady, frontendCapabilities.fullPageCapture else { return false }
+        return await send(NativeBridgeProtocol.captureEnd(captureID: captureID))
     }
 
     /// Whether Studio in this page can receive a deep link's path now: it

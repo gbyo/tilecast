@@ -40,7 +40,7 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
                 "nativeNavigation": .bool(false), "authLifecycle": .bool(false), "nativePresentations": .bool(true), "nativeAlerts": .bool(true), "presentationWorkflows": .bool(true),
                 "systemShare": .bool(true), "systemHaptics": .bool(true), "systemQrScanner": .bool(false),
                 "systemMap": .bool(false), "nativeMediaIntake": .bool(false), "deepLinks": .bool(false),
-                "resourceContext": .bool(false),
+                "resourceContext": .bool(false), "fullPageCapture": .bool(false),
             ]),
         ]))
     }

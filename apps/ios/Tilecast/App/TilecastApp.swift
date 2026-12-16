@@ -41,6 +41,7 @@ struct TilecastApp: App {
                 .onOpenURL { url in Task { await host.open(url) } }
                 .onChange(of: operations.activeScope) { _, _ in operations.activeSignInChanged() }
         }
+        .commands { FindOnPageCommands(host: host) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 operations.appBecameActive()

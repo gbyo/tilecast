@@ -509,6 +509,7 @@ Each integration is a separate capability in the `config/get` reply, so an older
 | `nativeMediaIntake` | main               | `nativeMediaIntake`                | System pickers and a native upload. Studio handles the result   |
 | `deepLinks`         | main               | `deepLinks`                        | The app delivers a validated path from a deep link              |
 | `resourceContext`   | main               | not needed                         | Studio names the resource a page shows, for system integrations |
+| `fullPageCapture`   | main               | `fullPageCapture`                  | Studio lays a qualified page out for a full-page screenshot     |
 
 No credential, cookie, CSRF token, Keychain value, file byte, or OAuth token crosses the bridge in either direction.
 
@@ -666,6 +667,28 @@ Opening a result:
 The **Show in Spotlight** switch in the Servers sheet turns indexing off for the app. Turning it off deletes every entry the app wrote, and the app deletes them again at the next launch in case that deletion did not finish. UI tests that pass `-TilecastEphemeralServers` index nothing.
 
 The app writes `CSSearchableItem` values directly, not App Intents entities. `indexAppEntities` has no domain identifier, so entries could not be removed per installation and sign-in. Associating an entity with each item would require an entity query that resolves identifiers from a local catalog, which would be a second resource index, and it would add a Shortcuts surface. Search therefore does not add Siri or Shortcuts actions.
+
+### Find on Page
+
+Find on Page is WebKit's own find navigator, shown with `findNavigator(isPresented:)` on the `WebView` that is on screen. It searches the page as it is drawn; no script runs for it, and it never creates a second `WebView`.
+
+- **Command-F**, a **Find on Page** menu command, and a **Find on Page** button open it. The button is in the native back bar of a drill-in page, the sidebar header menu on iPad, and the fallback menu. Studio's own command search keeps Command-K, and no Studio editor uses Command-F.
+- `FindOnPage` (`TilecastCore/Web/FindOnPage.swift`) records which surface the navigator is on: the main page, or the presented page once its content is ready (`StudioHost.findSurface`). It is on one surface at a time.
+- The navigator closes when the main page moves to another path or the presentation changes or ends, so a search never stays open over a page it did not search. Studio acknowledging the same location again does not close it.
+
+### Full-page screenshots
+
+After a screenshot, the system's screenshot editor offers **Full Page** for the Studio pages that qualify: Fleet (`/screens`), a Screen, Activity, Diagnostics and repairs, and Player updates. Studio decides which pages qualify, in the route's `fullPageCapture` handle. Any other page, including any page that can show a secret, offers only the screen.
+
+Studio scrolls inside its own content container, not the document, so WebKit alone would draw only one screen of it. The capture is therefore a short exchange on the main page's bridge:
+
+1. The scene's `UIScreenshotService` asks for a PDF. `FullPageScreenshotProvider` calls `StudioHost.captureFullPage()`, which answers nil unless the main page is on screen, ready, and signed in, with no presentation over it.
+2. The app sends `capture/prepare` with a new capture id. Studio (`useNativeFullPageCapture`) refuses when the page does not qualify, is still loading, shows a dialog, or another capture is active. Otherwise it lays the shell out as one document: the content container and every nested scroll container that clips its content grow to full height, sticky and fixed parts take their place in the flow, and toasts hide. It scrolls the document so the part that was on screen stays on screen, so nothing that loads when it becomes visible starts loading.
+3. Studio answers `capture/prepared` with the document's size and the part that was on screen, in CSS pixels. A document taller than 14,400 pixels, the largest PDF page that readers display reliably, is refused rather than cut off.
+4. The app draws the existing page with `WebPage.exported(as: .pdf(region: .contents))`, then sends `capture/end`, and Studio restores its layout and scroll position. Studio also restores it after 10 seconds, when it navigates, or when the bridge goes away.
+5. `FullPagePDF` checks that the PDF covers the whole document, within 2 percent, and converts the visible part to the page index and bottom-left PDF rect that the screenshot service expects. A PDF that does not cover the document, is larger than 48 MiB, or belongs to a page that navigated meanwhile is not offered.
+
+The app waits at most 3 seconds for Studio's answer. A new screenshot cancels a capture still in progress. The PDF is the page as drawn, with selectable text. No page content, HTML, or script crosses the bridge, and nothing is stored.
 
 ### File exports
 
@@ -897,6 +920,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
 - Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
+- A full-page screenshot draws images that were on screen or loaded. A Fleet preview thumbnail that was never scrolled into view shows its placeholder. Content in a horizontally scrolling table stays clipped at the page width.
 - On-device search lists only resources that the person opened on this device. A resource that was deleted or whose access changed elsewhere stays in search until its entry expires or the person opens it.
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.
 - The Studio topbar stays a Studio component. This is intentional: breadcrumbs, search, notifications, and editor controls remain Studio features.

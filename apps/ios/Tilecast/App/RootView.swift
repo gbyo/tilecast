@@ -17,6 +17,7 @@ struct RootView: View {
         .modifier(ServerUpdateNotice())
         .modifier(StudioHandoff())
         .modifier(StudioSearch())
+        .modifier(FullPageScreenshots())
     }
 }
 
