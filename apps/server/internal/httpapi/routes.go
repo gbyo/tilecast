@@ -171,6 +171,7 @@ func (s *server) routes() chi.Router {
 			dashboard.Use(s.requireUser)
 			dashboard.Use(s.requireEnrollment)
 			dashboard.Use(s.withAuditContext)
+			dashboard.With(s.authRateLimit, s.requireScope("read")).Post("/oauth/watch-delegations", s.oauthWatchDelegation)
 			dashboard.With(s.operationsRateLimit, s.requireSession).Get("/oauth/authorize", s.oauthAuthorize)
 			dashboard.With(s.operationsRateLimit, s.requireCSRF, s.requireSession).Post("/oauth/approve", s.oauthApprove)
 			dashboard.With(s.operationsRateLimit, s.requireCSRF, s.requireSession).Post("/oauth/deny", s.oauthDeny)

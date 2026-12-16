@@ -794,6 +794,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/oauth/watch-delegations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires the bearer credential of a live tilecast-ios grant, read scope, and no pending multi-factor enrollment. A Studio session and any other client are refused with ios_credential_required. Creates a tilecast-watchos grant as a child of the presenting grant, with at most read and write scope, and returns a single-use code that expires after five minutes. The Apple Watch made the PKCE verifier and redeems the code at /api/v1/oauth/token with grant_type authorization_code, client_id tilecast-watchos, redirect_uri urn:tilecast:watch-delegation, and its code_verifier. A new delegation revokes the earlier Watch grants of the same parent. Revoking the parent grant revokes the child grant. */
+    post: operations["createWatchDelegation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/oauth/ios-session": {
     parameters: {
       query?: never;
@@ -15267,6 +15284,16 @@ export interface components {
       /** Format: uri */
       redirectUri: string;
     };
+    WatchDelegation: {
+      /** @description Single use. Never log it or put it in a URL. */
+      code: string;
+      /** @description tilecast-watchos */
+      clientId: string;
+      /** @description urn:tilecast:watch-delegation */
+      redirectUri: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
     OAuthTokens: {
       access_token: string;
       refresh_token: string;
@@ -18958,6 +18985,65 @@ export interface operations {
       };
       /** @description Expired, used, mismatched, or revoked grant */
       400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many authentication attempts */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createWatchDelegation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The unpadded base64url SHA-256 digest of the Watch's verifier. */
+          codeChallenge: string;
+          /** @enum {string} */
+          codeChallengeMethod: "S256";
+        };
+      };
+    };
+    responses: {
+      /** @description A single-use delegation code */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["WatchDelegation"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description ios_credential_required when the caller is not a tilecast-ios grant, delegation_refused when the grant cannot delegate, or mfa_enrollment_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The code challenge is not an S256 digest */
+      422: {
         headers: {
           [name: string]: unknown;
         };

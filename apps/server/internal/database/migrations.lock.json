@@ -982,5 +982,11 @@
     "file": "00167_presentation_report_marker.sql",
     "owner": "core",
     "sha256": "6c3e02d645fcfd2011ceaf7086e4581cbf007bc1333f68e14fd3bc603bc210bf"
+  },
+  {
+    "version": 168,
+    "file": "00168_watch_delegated_grants.sql",
+    "owner": "core",
+    "sha256": "df083757722db30580185ff8e2be802a5788ebf9747e024e6d8065dbfa4a44a0"
   }
 ]

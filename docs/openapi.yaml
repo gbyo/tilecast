@@ -1251,6 +1251,41 @@ paths:
           description: >-
             Expired, used, mismatched, or revoked grant
         "429": { description: Too many authentication attempts }
+  /api/v1/oauth/watch-delegations:
+    post:
+      operationId: createWatchDelegation
+      description: >-
+        Requires the bearer credential of a live tilecast-ios grant, read scope, and no pending multi-factor enrollment. A Studio session and any other client are refused with ios_credential_required. Creates a tilecast-watchos grant as a child of the presenting grant, with at most read and write scope, and returns a single-use code that expires after five minutes. The Apple Watch made the PKCE verifier and redeems the code at /api/v1/oauth/token with grant_type authorization_code, client_id tilecast-watchos, redirect_uri urn:tilecast:watch-delegation, and its code_verifier. A new delegation revokes the earlier Watch grants of the same parent. Revoking the parent grant revokes the child grant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [codeChallenge, codeChallengeMethod]
+              properties:
+                codeChallenge:
+                  type: string
+                  pattern: "^[A-Za-z0-9_-]{43}$"
+                  description: The unpadded base64url SHA-256 digest of the Watch's verifier.
+                codeChallengeMethod: { type: string, enum: [S256] }
+      responses:
+        "201":
+          description: A single-use delegation code
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/WatchDelegation" }
+        "401": { description: Authentication required }
+        "403":
+          description: >-
+            ios_credential_required when the caller is not a tilecast-ios grant, delegation_refused when the grant cannot delegate, or mfa_enrollment_required
+        "422": { description: The code challenge is not an S256 digest }
+        "429": { description: Too many authentication attempts }
   /api/v1/oauth/ios-session:
     post:
       operationId: createIOSStudioSession
@@ -25131,6 +25166,20 @@ components:
       required: [redirectUri]
       properties:
         redirectUri: { type: string, format: uri }
+    WatchDelegation:
+      # Open: the iPhone app decodes it before it knows the server version.
+      type: object
+      required: [code, clientId, redirectUri, expiresAt]
+      properties:
+        code:
+          {
+            type: string,
+            description: "Single use. Never log it or put it in a URL.",
+          }
+        clientId: { type: string, description: "tilecast-watchos" }
+        redirectUri:
+          { type: string, description: "urn:tilecast:watch-delegation" }
+        expiresAt: { type: string, format: date-time }
     OAuthTokens:
       # Open: native clients decode it, and a later server may add
       # properties to a token issuance.
