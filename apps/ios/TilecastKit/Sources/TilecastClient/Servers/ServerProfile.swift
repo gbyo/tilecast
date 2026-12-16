@@ -36,6 +36,12 @@ public struct ServerProfile: Identifiable, Hashable, Codable, Sendable {
     /// for the user to choose Sign In instead of opening the system sign-in
     /// sheet by itself. A completed sign-in clears it.
     public var signedOutAt: Date?
+    /// The partition of this device's search index for the current
+    /// sign-in. Each completed sign-in gets a new random value, and a
+    /// sign-out or a changed installation clears it, so entries from an
+    /// earlier account or installation can be removed as one domain. It
+    /// identifies nothing on the server.
+    public var searchPartition: UUID?
 
     public init(
         id: UUID = UUID(),
@@ -56,5 +62,6 @@ public struct ServerProfile: Identifiable, Hashable, Codable, Sendable {
         self.createdAt = createdAt
         self.lastOpenedAt = nil
         self.signedOutAt = nil
+        self.searchPartition = nil
     }
 }

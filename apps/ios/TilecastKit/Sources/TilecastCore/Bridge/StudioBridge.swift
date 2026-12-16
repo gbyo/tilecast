@@ -65,6 +65,9 @@ public final class StudioBridge {
     /// Called when Studio reports that it signed out. The message carries
     /// nothing; the owner decides what signing out means for the app.
     public var onSignedOut: (@MainActor () -> Void)?
+    /// Main page: Studio reported a navigation state, after the model
+    /// applied it. System integrations such as search read it here.
+    public var onNavigationState: (@MainActor (NavigationState) -> Void)?
     /// Main page: Studio asks for a presentation. Studio shows its own
     /// dialog when the app refuses, unless the app is busy with another.
     var onPresentationOpen: (@MainActor (NativePresentation) -> PresentationOpenDecision)?
@@ -313,6 +316,7 @@ public final class StudioBridge {
                 notifyStateChange()
             case .navigationState(let state):
                 navigation.apply(state)
+                onNavigationState?(state)
             case .navigationChrome(let chrome):
                 navigation.apply(chrome)
             case .presentationOpen(let presentation):

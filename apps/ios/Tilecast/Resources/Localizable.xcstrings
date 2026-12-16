@@ -1748,6 +1748,66 @@
         "es": { "stringUnit": { "state": "translated", "value": "Su servidor ejecuta Tilecast %1$@. Actualice a Tilecast %2$@ para usar las funciones y mejoras más recientes. Puede seguir usando este servidor." } },
         "ru": { "stringUnit": { "state": "translated", "value": "На сервере работает Tilecast %1$@. Обновите его до Tilecast %2$@, чтобы использовать новые функции и улучшения. Этим сервером можно продолжать пользоваться." } }
       }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "%1$@ · %2$@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%1$@ · %2$@" } }
+      }
+    },
+    "Data Source": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Fuente de datos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Источник данных" } }
+      }
+    },
+    "Display Group": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Grupo de pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Группа экранов" } }
+      }
+    },
+    "Layout": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Diseño" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Макет" } }
+      }
+    },
+    "Playlist": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Lista de reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Плейлист" } }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Programación" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Расписание" } }
+      }
+    },
+    "Screen": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экран" } }
+      }
+    },
+    "Widget": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Widget" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Виджет" } }
+      }
+    },
+    "Show in Spotlight": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mostrar en Spotlight" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показывать в Spotlight" } }
+      }
+    },
+    "Screens, playlists, and other items you open appear in Spotlight on this device, with the name of their server. Turning this off removes them.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Las pantallas, listas de reproducción y otros elementos que abras aparecen en Spotlight en este dispositivo, con el nombre de su servidor. Al desactivarlo, se eliminan." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экраны, плейлисты и другие объекты, которые вы открываете, появляются в Spotlight на этом устройстве с названием своего сервера. Если выключить параметр, они будут удалены." } }
+      }
     }
   },
   "version": "1.0"

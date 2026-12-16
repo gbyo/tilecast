@@ -16,6 +16,7 @@ struct RootView: View {
         .deepLinkNotice()
         .modifier(ServerUpdateNotice())
         .modifier(StudioHandoff())
+        .modifier(StudioSearch())
     }
 }
 
