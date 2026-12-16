@@ -180,6 +180,8 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/fleet", s.operationsFleet)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/screens", s.operationsScreens)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/screens/{id}", s.operationsScreen)
+			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/groups/{id}", s.operationsGroup)
+			dashboard.With(s.requireCapability(auth.CapScreenManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("write")).Post("/operations/groups/{id}/commands", s.operationsGroupCommand)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/activity", s.operationsActivity)
 			dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/deployments/{id}", s.operationsDeployment)
 			dashboard.With(s.requireAnyCapability(auth.CapPlaylistRead, auth.CapLayoutRead), s.requireScope("read")).Get("/operations/content", s.operationsContent)
