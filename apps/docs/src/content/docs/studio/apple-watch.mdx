@@ -1,0 +1,72 @@
+---
+title: Check screens from Apple Watch
+description: See fleet health, inspect a screen and its latest screenshot, and run quick actions from Tilecast on Apple Watch.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Tilecast on Apple Watch shows which screens need attention, what a screen is playing, and its latest screenshot. You can run a few quick actions and check that they worked without taking out your phone.
+
+<Aside>
+  Apple Watch support comes with an upcoming version of the [Tilecast app for
+  iPhone](../ios-app/). It needs watchOS 26 or later and a current Tilecast
+  Server.
+</Aside>
+
+## Set it up
+
+<Steps>
+
+1. Sign in to your server in the Tilecast app on your iPhone.
+2. Install Tilecast on your Apple Watch from the **Watch** app on your iPhone.
+3. Open Tilecast on the watch. It shows the servers your iPhone is signed in to.
+
+</Steps>
+
+The watch reaches your server through your iPhone while the phone is nearby. To use the watch when your phone is somewhere else, open **Servers** on the watch and tap **Connect Directly**. The watch gets its own sign-in, which appears as **Tilecast for Apple Watch** under **Authorized operators** in **My Account** > **Sign-in security**. Revoke it there, or tap **Disconnect This Watch**, to remove it. Signing out on the iPhone also signs the watch out.
+
+The watch uses the same address rules as the iPhone app. A server you reach over the internet needs HTTPS.
+
+## What you can see
+
+- **Fleet**: screens online out of the total, the screens that need attention, open incidents, your favorite screens, and Player updates, Show Now presentations, and Takeovers in progress.
+- **Screens**: every screen you can see, with the ones that need attention first. Swipe a screen to add it to your favorites.
+- **Screen detail**: the status, what the Player reports it's playing and what the server expects, temporary content, what plays next, incidents, recent commands, and Player details.
+- **Activity**: recent incidents, failed commands, and finished Player updates.
+
+Each value shows how old it is. When the watch can't reach the server, it shows what it had last and marks it as stale once it's more than 15 minutes old.
+
+The screen detail shows the latest screenshot from the Player, with the time it was taken. The watch asks for a new one about every 30 seconds while you look at the screen, and stops when you lower your wrist. Tap **New Screenshot** to ask for one now. Screenshots are still images, not live video, and the watch hides them while the display is dimmed.
+
+## Quick actions
+
+The watch offers only the actions your role allows and the screen supports:
+
+- **Identify**, **Sync Content**, **Reload Playback**, and **Restart Player**
+- **Turn Display On** and **Turn Display Off**, where the display supports power control
+- **Show Now**: show a playlist or Layout on the screen for 5, 15, 30, or 60 minutes, or until you end it
+- **End** a Show Now presentation or an operator Takeover
+- **Change Default Content**: change what the screen plays when nothing else is scheduled
+- **Acknowledge** an open incident
+
+The watch asks you to confirm anything that interrupts what a screen shows. After you send a command, it follows the command until the Player reports the result. It says **Done** only after the Player confirms it.
+
+A Takeover still takes priority over Show Now. The watch can't end an emergency or life-safety Takeover, and it can't start a Takeover. Use Studio for those.
+
+The watch never saves an action to send later. If neither your iPhone nor the server can be reached, it tells you and sends nothing.
+
+## Complications and the Smart Stack
+
+Add Tilecast to a watch face or the Smart Stack:
+
+- **Fleet Health**: screens online and screens that need attention
+- **Needs Attention**: the screens and incidents that need attention
+- **Screen Health**: one favorite screen
+
+They update when the watch or the iPhone app refreshes, and show when they were last updated. They never show screenshots.
+
+## Player update progress
+
+While a Player update is running, the iPhone app shows its progress as a Live Activity on the Lock Screen, in the Dynamic Island, and in the Smart Stack on your watch. It shows how many screens have updated, are updating, failed, or are blocked. It updates while the Tilecast app is open, and shows when it last checked once it can't update.
+
+To change the app or build it from source, see [Tilecast for Apple Watch](https://github.com/gbyo/tilecast/blob/main/docs/watchos-app.md).
