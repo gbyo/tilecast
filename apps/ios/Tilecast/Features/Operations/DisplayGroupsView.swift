@@ -154,7 +154,7 @@ struct GroupDetailView: View {
                 availability: { _ in showNow.available ? .available : .disabled(showNow.reason.map(reasonText)) }
             ) { targets in
                 guard let detail = targets.first else { return }
-                if !host.openPresentation(path: showNow.path, title: detail.name) { presentationFailed = true }
+                if !(await host.openPresentation(path: showNow.path, title: detail.name)) { presentationFailed = true }
             })
         }
         for action in detail?.actions ?? [] {
