@@ -21,6 +21,7 @@ These rules apply to every change to the app and to every Studio change that aff
 9. Use generic bridge messages. Add a page-specific message only when a generic navigation or presentation message cannot express the task.
 10. Detect features with capability negotiation, not with server or app version comparisons.
 11. Browser Studio is a first-class client. Studio must work the same when no native host is present.
+12. Studio cannot run on Apple Watch, in a widget, or in a Live Activity. These surfaces may have small native operational workflows: Glance, Inspect, and Act. They read the fleet only through the operations projections, take each action through its existing endpoint, and show only results that the Server reports. Rules 4, 5, and 7 still apply to them. See [Tilecast for Apple Watch](watchos-app.md) and [ADR: Apple platform notifications and operational integrations](adr/ios-m8b-push-and-quick-actions.md).
 
 `apps/ios/scripts/check-architecture.sh` enforces the mechanical parts of these rules in CI. It fails when app sources:
 
@@ -40,25 +41,30 @@ Tests can use Studio paths and destination identifiers as data.
 
 ## Components
 
-| Part                     | Location                                                | Responsibility                                                                                                        |
-| ------------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| App target               | `apps/ios/Tilecast/`                                    | SwiftUI scenes, adaptive tab/sidebar navigation, server switching, add-server flow, connection states, localized text |
-| `TilecastCore`           | `apps/ios/TilecastKit/Sources/TilecastCore/`            | Server profiles, address policy, installation identity, WebKit storage, navigation policy, hosting                    |
-| Native authentication    | `apps/ios/TilecastKit/Sources/TilecastCore/Auth/`       | Sign-in callback checks, the iOS session client, the credential store, `NativeAuthSession`, bearer transport          |
-| `TilecastAPI`            | `apps/ios/TilecastKit/Sources/TilecastAPI/`             | The API client, generated at build time from `docs/openapi.yaml`. It contains no hand-written code                    |
-| Native bridge            | `apps/ios/TilecastKit/Sources/TilecastCore/Bridge/`     | The only code that handles page scripting: the message handler, protocol validation, and the receiver call            |
-| Native navigation model  | `apps/ios/TilecastKit/Sources/TilecastCore/Navigation/` | The navigation catalog, selection that follows Studio, and icon tokens                                                |
-| Deep links               | `apps/ios/TilecastKit/Sources/TilecastCore/DeepLinks/`  | The `tilecast-ios://open` URL, its path rules, and the resolver that `StudioHost` runs                                |
-| Media intake             | `apps/ios/TilecastKit/Sources/TilecastCore/Media/`      | Temporary staging, the resumable uploader, and the intake coordinator. It has no user interface                       |
-| System integrations      | `apps/ios/Tilecast/Features/System/`, `Features/Media/` | Semantic haptics, the share adapter, the deep-link notice, and the media pickers and progress sheet                   |
-| Bridge contract          | `packages/native-bridge-schema/`                        | The language-neutral protocol, icon tokens, and the shared fixtures that Studio and the app run                       |
-| Studio native host       | `apps/dashboard/src/native-host/`                       | Studio's side of the bridge: detection, capability negotiation, catalog, state, and requests                          |
-| Core tests               | `apps/ios/TilecastKit/Tests/TilecastCoreTests/`         | Swift Testing suites; run on macOS with `swift test` and on the iOS Simulator                                         |
-| UI tests                 | `apps/ios/TilecastUITests/`                             | Smoke tests against a loopback fixture server; no network access                                                      |
-| Build settings           | `apps/ios/Config/*.xcconfig`                            | All build settings; the project file holds none                                                                       |
-| CI and repository checks | `apps/ios/scripts/`                                     | Simulator selection, localization parity, architecture boundaries                                                     |
+| Part                     | Location                                                | Responsibility                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App target               | `apps/ios/Tilecast/`                                    | SwiftUI scenes, adaptive tab/sidebar navigation, server switching, add-server flow, connection states, localized text                                  |
+| `TilecastClient`         | `apps/ios/TilecastKit/Sources/TilecastClient/`          | Server profiles, address policy, installation identity, and native authentication. It builds for iOS and watchOS                                       |
+| Native authentication    | `apps/ios/TilecastKit/Sources/TilecastClient/Auth/`     | Sign-in callback checks, the iOS session client, the Watch token client, the credential store, `NativeAuthSession`, bearer transport                   |
+| `TilecastCore`           | `apps/ios/TilecastKit/Sources/TilecastCore/`            | WebKit storage, navigation policy, and Studio hosting. It re-exports `TilecastClient` and is iOS only                                                  |
+| `TilecastOperations`     | `apps/ios/TilecastKit/Sources/TilecastOperations/`      | The operations client, the Watch relay, command progress, fleet snapshots, and the Live Activity model. See [Tilecast for Apple Watch](watchos-app.md) |
+| `TilecastAPI`            | `apps/ios/TilecastKit/Sources/TilecastAPI/`             | The API client, generated at build time from `docs/openapi.yaml`. It contains no hand-written code. `TilecastAPIWatch` is the same client for watchOS  |
+| Native bridge            | `apps/ios/TilecastKit/Sources/TilecastCore/Bridge/`     | The only code that handles page scripting: the message handler, protocol validation, and the receiver call                                             |
+| Native navigation model  | `apps/ios/TilecastKit/Sources/TilecastCore/Navigation/` | The navigation catalog, selection that follows Studio, and icon tokens                                                                                 |
+| Deep links               | `apps/ios/TilecastKit/Sources/TilecastCore/DeepLinks/`  | The `tilecast-ios://open` URL, its path rules, and the resolver that `StudioHost` runs                                                                 |
+| Media intake             | `apps/ios/TilecastKit/Sources/TilecastCore/Media/`      | Temporary staging, the resumable uploader, and the intake coordinator. It has no user interface                                                        |
+| System integrations      | `apps/ios/Tilecast/Features/System/`, `Features/Media/` | Semantic haptics, the share adapter, the deep-link notice, and the media pickers and progress sheet                                                    |
+| Watch companion          | `apps/ios/Tilecast/Features/Watch/`                     | WatchConnectivity, the Watch relay and delegation, and the Player update Live Activities                                                               |
+| Watch app and widgets    | `apps/ios/TilecastWatch/`, `TilecastWatchWidgets/`      | Tilecast for Apple Watch, its complications, and its Smart Stack widgets                                                                               |
+| iOS widgets              | `apps/ios/TilecastWidgets/`                             | The Player update Live Activity on the Lock Screen, in the Dynamic Island, and on the Watch                                                            |
+| Bridge contract          | `packages/native-bridge-schema/`                        | The language-neutral protocol, icon tokens, and the shared fixtures that Studio and the app run                                                        |
+| Studio native host       | `apps/dashboard/src/native-host/`                       | Studio's side of the bridge: detection, capability negotiation, catalog, state, and requests                                                           |
+| Core tests               | `apps/ios/TilecastKit/Tests/`                           | Swift Testing suites; run on macOS with `swift test` and on the iOS Simulator                                                                          |
+| UI tests                 | `apps/ios/TilecastUITests/`                             | Smoke tests against a loopback fixture server; no network access                                                                                       |
+| Build settings           | `apps/ios/Config/*.xcconfig`                            | All build settings; the project file holds none                                                                                                        |
+| CI and repository checks | `apps/ios/scripts/`                                     | Simulator selection, localization parity, architecture boundaries                                                                                      |
 
-`TilecastCore` holds no user-visible strings, so the app target maps each Core error value to localized text.
+`TilecastClient`, `TilecastCore`, and `TilecastOperations` hold no user-visible strings, so each app target maps their error values to localized text.
 
 ## Servers
 
@@ -776,23 +782,24 @@ Native chrome uses Geist, the Studio typeface, so that the app and the Studio pa
 
 ## Localization
 
-App text is in `apps/ios/Tilecast/Resources/Localizable.xcstrings`, and the local network permission text is in `InfoPlist.xcstrings`. English is the source language. Spanish and Russian ship with it, matching Studio. Translations follow the Studio terms in `apps/dashboard/src/locales/` and `docs/localization/ru-reference.json`.
+App text is in `apps/ios/Tilecast/Resources/Localizable.xcstrings`, and the local network permission text is in `InfoPlist.xcstrings`. The Watch app, the Watch widget extension, and the iOS widget extension each have a `Localizable.xcstrings` of their own. English is the source language. Spanish and Russian ship with it, matching Studio. Translations follow the Studio terms in `apps/dashboard/src/locales/` and `docs/localization/ru-reference.json`.
 
-`apps/ios/scripts/check-localization.py` compares the strings the compiler extracts with the catalog after a build. It fails when a key is missing a Spanish or Russian translation, or when the catalog contains an unused key.
+`apps/ios/scripts/check-localization.py` compares the strings the compiler extracts for each target with the catalog of that target after a build. It fails when a key is missing a Spanish or Russian translation, or when the catalog contains an unused key.
 
 ## Milestones
 
-| Milestone | Scope                                                                                                                                                                   |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1         | Host foundation: server profiles, per-server WebKit storage, one main Studio page, navigation policy, server switching                                                  |
-| 2         | Implemented: versioned native bridge (`packages/native-bridge-schema`), capability handshake, navigation catalog, adaptive iPhone/iPad navigation                       |
-| 3         | Implemented: native API authentication, generated API client, Keychain refresh token, sign-out and revocation. It adds no native product pages                          |
-| 4         | Implemented: native presentations, shell-less Studio route, SwiftUI sheets, one reusable presentation page, fallback to web dialogs                                     |
-| 5         | Implemented: Pair Screen as a React workflow in a native presentation, with a generic native QR scanner and manual code entry                                           |
-| 6         | Settings contract version 2 with semantic metadata, consumed by Studio first                                                                                            |
-| 7         | Native generic settings renderer, with fallback to Studio for anything it cannot render                                                                                 |
-| 8A        | Implemented: system share, semantic haptics, deep links, native media intake, and Studio composition beneath the iPhone floating tab bar                                |
-| 8B        | Push notifications, notification actions, App Intents and Shortcuts, and screen quick actions. See [ADR: push and quick actions](adr/ios-m8b-push-and-quick-actions.md) |
+| Milestone | Scope                                                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1         | Host foundation: server profiles, per-server WebKit storage, one main Studio page, navigation policy, server switching                                               |
+| 2         | Implemented: versioned native bridge (`packages/native-bridge-schema`), capability handshake, navigation catalog, adaptive iPhone/iPad navigation                    |
+| 3         | Implemented: native API authentication, generated API client, Keychain refresh token, sign-out and revocation. It adds no native product pages                       |
+| 4         | Implemented: native presentations, shell-less Studio route, SwiftUI sheets, one reusable presentation page, fallback to web dialogs                                  |
+| 5         | Implemented: Pair Screen as a React workflow in a native presentation, with a generic native QR scanner and manual code entry                                        |
+| 6         | Settings contract version 2 with semantic metadata, consumed by Studio first                                                                                         |
+| 7         | Native generic settings renderer, with fallback to Studio for anything it cannot render                                                                              |
+| 8A        | Implemented: system share, semantic haptics, deep links, native media intake, and Studio composition beneath the iPhone floating tab bar                             |
+| 8B        | Replaced by the Apple platform operational integrations. See [ADR: Apple platform notifications and operational integrations](adr/ios-m8b-push-and-quick-actions.md) |
+| 9         | Apple Watch app, Watch complications and Smart Stack widgets, and Player update Live Activities. See [Tilecast for Apple Watch](watchos-app.md)                      |
 
 Everything not listed as native stays in Studio. After Milestone 8 most of the product interface, by surface area, is still Studio. Milestone 8A adds no native product screen: the app has no native Media library.
 
@@ -816,5 +823,7 @@ The scheme passes `-TilecastEphemeralServers` to keep host profiles and credenti
 An iOS bridge test requires an application bundle as its process host.
 CI keeps the bridge suite in a separate step with its existing time limits and retry policy.
 The macOS `swift test` command still uses the package target.
+CI runs the `TilecastOperationsTests` package suite with `swift test` on macOS, because it has no WebKit dependency.
+The `TilecastWatch` scheme builds and runs the Watch app alone. See [Tilecast for Apple Watch](watchos-app.md#verification).
 
 See `apps/ios/README.md` for commands. The `ios_ci` job in `.github/workflows/ci-ios.yml` runs in Extended validation on `macos-26`: nightly against `main` and on demand for a branch. Normal pull-request validation runs deterministic checks. The affected-area graph still records which contracts belong to iOS — `apps/ios/`, `packages/native-bridge-schema/`, the OpenAPI contract, Studio's navigation icon mapping, and the shared server-address corpus — so a full validation selects the app when any of those inputs change. A change to the bridge schema also runs the dashboard checks because Studio tests run the same fixtures. An ordinary Studio or server change does not build the app because the app loads Studio from the server at runtime. Add an affected-area edge when the app starts to compile or test against another contract, such as the settings schema.
