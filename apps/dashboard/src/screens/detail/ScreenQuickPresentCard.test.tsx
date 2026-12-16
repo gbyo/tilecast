@@ -63,7 +63,9 @@ describe("ScreenQuickPresentCard", () => {
     expect(screen.getByText("Until stopped")).toBeVisible();
     list.mockResolvedValue({ items: [], total: 0 });
     fireEvent.click(screen.getByRole("button", { name: "End Quick Present" }));
-    await waitFor(() => expect(stop).toHaveBeenCalledWith("session-1", "token"));
+    await waitFor(() =>
+      expect(stop).toHaveBeenCalledWith("session-1", "token"),
+    );
     await waitFor(() =>
       expect(screen.queryByText("Weather")).not.toBeInTheDocument(),
     );
