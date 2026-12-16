@@ -73,7 +73,7 @@ struct ScreenPreviewSheet: ViewModifier {
     private func openPendingPresentation() {
         guard let pending = route.presentationAfterDismiss else { return }
         route.presentationAfterDismiss = nil
-        host.openPresentation(path: pending.path, title: pending.title)
+        Task { await host.openPresentation(path: pending.path, title: pending.title) }
     }
 }
 
