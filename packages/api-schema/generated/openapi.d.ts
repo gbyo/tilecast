@@ -16179,10 +16179,28 @@ export interface components {
       /** @description Identifies the members and their eligibility. The command request sends it back, and the Server refuses it when the group changed. */
       fingerprint: string;
     };
-    OperationsGroupCommand: components["schemas"]["OperationsCommand"] & {
+    /** @description An OperationsCommand with the member screen it was sent to. */
+    OperationsGroupCommand: {
       /** Format: uuid */
       screenId: string;
       screenName: string;
+      /** Format: uuid */
+      id: string;
+      type: string;
+      state: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      deliveredAt?: string;
+      /** Format: date-time */
+      acknowledgedAt?: string;
+      /** Format: date-time */
+      completedAt?: string;
+      resultCode?: string;
+      /** Format: uuid */
+      idempotencyKey: string;
     };
     OperationsGroupDetail: {
       /** Format: date-time */

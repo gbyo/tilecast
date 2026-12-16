@@ -13183,7 +13183,7 @@ type OperationsGroupAction struct {
 	Total  int     `json:"total"`
 }
 
-// OperationsGroupCommand defines model for OperationsGroupCommand.
+// OperationsGroupCommand An OperationsCommand with the member screen it was sent to.
 type OperationsGroupCommand struct {
 	AcknowledgedAt *time.Time         `json:"acknowledgedAt,omitempty"`
 	CompletedAt    *time.Time         `json:"completedAt,omitempty"`
@@ -13191,16 +13191,12 @@ type OperationsGroupCommand struct {
 	DeliveredAt    *time.Time         `json:"deliveredAt,omitempty"`
 	ExpiresAt      time.Time          `json:"expiresAt"`
 	Id             openapi_types.UUID `json:"id"`
-
-	// IdempotencyKey The key the sender gave, so it can find its command after a retry.
 	IdempotencyKey openapi_types.UUID `json:"idempotencyKey"`
 	ResultCode     *string            `json:"resultCode,omitempty"`
 	ScreenId       openapi_types.UUID `json:"screenId"`
 	ScreenName     string             `json:"screenName"`
-
-	// State pending, delivered, acknowledged, running, succeeded, failed, cancelled, or expired.
-	State string `json:"state"`
-	Type  string `json:"type"`
+	State          string             `json:"state"`
+	Type           string             `json:"type"`
 }
 
 // OperationsGroupDetail defines model for OperationsGroupDetail.
