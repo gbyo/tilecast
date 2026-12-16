@@ -10,11 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *server) ingestPlayerActivityWithCleanup(w http.ResponseWriter, r *http.Request) {
-	s.ingestPlayerActivity(w, r)
-	go s.cleanupActivityBounded(activityContextWithoutCancel(r.Context()), 500)
-}
-
 type activityRetentionSettings struct {
 	RawEventDays           int `json:"rawEventDays"`
 	PlaybackSessionDays    int `json:"playbackSessionDays"`
@@ -60,21 +55,63 @@ func (s *server) updateActivityRetention(w http.ResponseWriter, r *http.Request)
 	metadata := map[string]any{"rawEventDays": input.RawEventDays, "playbackSessionDays": input.PlaybackSessionDays, "screenStateDays": input.ScreenStateDays, "auditLogDays": input.AuditLogDays, "diagnosticMetadataDays": input.DiagnosticMetadataDays, "telemetryRollupDays": input.TelemetryRollupDays}
 	encoded, _ := json.Marshal(metadata)
 	_, _ = s.db.Exec(r.Context(), `INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id,resource_name,result,request_id,summary,metadata) VALUES($1,$2,'settings.activity_retention_changed','settings','activity-retention','Activity retention','success',$3,'Activity retention changed',$4::jsonb)`, uuid.New(), user.ID, middleware.GetReqID(r.Context()), string(encoded))
-	go s.cleanupActivityBounded(activityContextWithoutCancel(r.Context()), 500)
+	s.requestActivityRetention()
 	s.getActivityRetention(w, r)
 }
 
-func (s *server) runActivityRetentionWorker() {
-	timer := time.NewTimer(time.Minute)
-	defer timer.Stop()
-	for {
-		<-timer.C
-		s.cleanupActivityBounded(context.Background(), 500)
-		timer.Reset(6 * time.Hour)
+const (
+	activityRetentionInterval = 6 * time.Hour
+	activityRetentionCooldown = time.Minute
+	activityRetentionRetry    = 5 * time.Minute
+)
+
+// Settings changes request a sweep without creating a goroutine or building
+// an unbounded queue. Player ingestion must never request maintenance.
+func (s *server) requestActivityRetention() {
+	select {
+	case s.activityRetentionWake <- struct{}{}:
+	default:
 	}
 }
 
-func (s *server) cleanupActivityBounded(ctx context.Context, batch int) {
+func (s *server) runActivityRetentionWorker() {
+	next := time.Now().Add(activityRetentionCooldown)
+	earliest := next
+	for {
+		timer := time.NewTimer(time.Until(next))
+		select {
+		case <-timer.C:
+		case <-s.activityRetentionWake:
+			timer.Stop()
+			// A settings change can advance the next sweep, but cannot
+			// bypass the minimum interval or a failure cooldown.
+			next = earliest
+			continue
+		}
+		// A wake already pending is satisfied by this sweep. A change
+		// during the sweep remains queued for the next allowed run.
+		select {
+		case <-s.activityRetentionWake:
+		default:
+		}
+		retry := s.cleanupActivityBounded(context.Background(), 500)
+		now := time.Now()
+		earliest = now.Add(activityRetentionCooldown)
+		next = now.Add(activityRetentionInterval)
+		if retry {
+			earliest = now.Add(activityRetentionRetry)
+			next = earliest
+		}
+	}
+}
+
+// A sweep returns true when it failed or a full batch suggests more expired
+// rows remain. Even explicit callers cannot run concurrent local sweeps.
+func (s *server) cleanupActivityBounded(ctx context.Context, batch int) bool {
+	if !s.activityRetentionMu.TryLock() {
+		return true
+	}
+	defer s.activityRetentionMu.Unlock()
 	if batch < 1 || batch > 5000 {
 		batch = 500
 	}
@@ -82,22 +119,30 @@ func (s *server) cleanupActivityBounded(ctx context.Context, batch int) {
 	defer cancel()
 	if _, err := s.db.Exec(ctx, `INSERT INTO activity_retention_settings(singleton) VALUES(TRUE) ON CONFLICT(singleton) DO NOTHING`); err != nil {
 		s.logger.Warn("activity retention defaults unavailable", "error", err)
-		return
+		return true
 	}
 	var rawDays, sessionDays, stateDays, auditDays, diagnosticDays, telemetryDays int
 	if err := s.db.QueryRow(ctx, `SELECT raw_event_days,playback_session_days,screen_state_days,audit_log_days,diagnostic_metadata_days,telemetry_rollup_days FROM activity_retention_settings WHERE singleton=TRUE`).Scan(&rawDays, &sessionDays, &stateDays, &auditDays, &diagnosticDays, &telemetryDays); err != nil {
 		s.logger.Warn("activity retention settings unavailable", "error", err)
-		return
+		return true
 	}
 
 	counts := map[string]int64{}
+	failed := false
+	more := false
 	exec := func(name, query string, args ...any) {
+		if ctx.Err() != nil {
+			failed = true
+			return
+		}
 		tag, err := s.db.Exec(ctx, query, args...)
 		if err != nil {
 			s.logger.Warn("activity retention batch failed", "dataset", name, "error", err)
+			failed = true
 			return
 		}
 		counts[name] = tag.RowsAffected()
+		more = more || counts[name] == int64(batch)
 	}
 	cutoff := `now()-($1::int * interval '1 day')`
 	exec("playback_sessions", `WITH expired AS (SELECT id FROM playback_sessions WHERE ended_at IS NOT NULL AND ended_at<`+cutoff+` ORDER BY ended_at LIMIT $2::int) DELETE FROM playback_sessions p USING expired e WHERE p.id=e.id`, sessionDays, batch)
@@ -117,4 +162,5 @@ func (s *server) cleanupActivityBounded(ctx context.Context, batch int) {
 	if total > 0 {
 		s.logger.Info("activity retention batch completed", "rows_changed", total, "playback_sessions", counts["playback_sessions"], "screen_state_intervals", counts["screen_state_intervals"], "player_activity_events", counts["player_activity_events"], "audit_logs", counts["audit_logs"], "telemetry_rollups", counts["telemetry_rollups"], "diagnostic_rows", counts["player_diagnostics"]+counts["audit_diagnostics"])
 	}
+	return failed || more
 }
