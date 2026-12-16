@@ -70,7 +70,9 @@ public enum WatchMessage: Codable, Sendable {
     case failed(OperationsError)
 
     public func encoded() throws -> Data {
-        try OperationsCoding.encoder().encode(self)
+        let encoder = OperationsCoding.encoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        return try encoder.encode(self)
     }
 
     public init(data: Data) throws {
