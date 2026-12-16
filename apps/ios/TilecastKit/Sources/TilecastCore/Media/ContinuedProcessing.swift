@@ -37,6 +37,7 @@ final class InterruptionFlag: @unchecked Sendable {
 final class CheckpointJournal: @unchecked Sendable {
     private let lock = NSLock()
     private var value: UploadCheckpoint
+    private var writeFailed = false
     let directory: URL
     private let staging: MediaStaging
 
@@ -44,22 +45,41 @@ final class CheckpointJournal: @unchecked Sendable {
         value = checkpoint
         self.directory = directory
         self.staging = staging
-        try? staging.write(checkpoint, in: directory)
+        // New intakes persist before sending; restored intakes already have a checkpoint.
     }
 
     var checkpoint: UploadCheckpoint { lock.withLock { value } }
 
-    func update(_ index: Int, _ change: (inout UploadCheckpoint.Item) -> Void) {
-        lock.withLock {
-            guard value.items.indices.contains(index) else { return }
-            change(&value.items[index])
-            // Writing fails once the directory is gone, and nothing is recreated.
-            try? staging.write(value, in: directory)
+    var hasWriteFailure: Bool { lock.withLock { writeFailed } }
+
+    func persist() throws(MediaUploadError) {
+        lock.lock()
+        defer { lock.unlock() }
+        try save(value)
+    }
+
+    func update(_ index: Int, _ change: (inout UploadCheckpoint.Item) -> Void) throws(MediaUploadError) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard value.items.indices.contains(index) else { throw .unreadable }
+        var next = value
+        change(&next.items[index])
+        try save(next)
+    }
+
+    private func save(_ next: UploadCheckpoint) throws(MediaUploadError) {
+        do {
+            try staging.write(next, in: directory)
+            value = next
+            writeFailed = false
+        } catch {
+            writeFailed = true
+            throw .insufficientStorage
         }
     }
 
-    func record(_ step: UploadStep, at index: Int) {
-        update(index) { item in
+    func record(_ step: UploadStep, at index: Int) throws(MediaUploadError) {
+        try update(index) { item in
             switch step {
             case .session(let id):
                 item.sessionID = id
