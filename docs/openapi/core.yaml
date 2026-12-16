@@ -26530,13 +26530,32 @@ components:
             Identifies the members and their eligibility. The command request
             sends it back, and the Server refuses it when the group changed.
     OperationsGroupCommand:
-      allOf:
-        - { $ref: "#/components/schemas/OperationsCommand" }
-        - type: object
-          required: [screenId, screenName]
-          properties:
-            screenId: { type: string, format: uuid }
-            screenName: { type: string }
+      type: object
+      description: An OperationsCommand with the member screen it was sent to.
+      required:
+        [
+          screenId,
+          screenName,
+          id,
+          type,
+          state,
+          createdAt,
+          expiresAt,
+          idempotencyKey,
+        ]
+      properties:
+        screenId: { type: string, format: uuid }
+        screenName: { type: string }
+        id: { type: string, format: uuid }
+        type: { type: string }
+        state: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        deliveredAt: { type: string, format: date-time }
+        acknowledgedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        resultCode: { type: string }
+        idempotencyKey: { type: string, format: uuid }
     OperationsGroupDetail:
       type: object
       required:
