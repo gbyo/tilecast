@@ -73,6 +73,7 @@ public final class StudioHost {
     @ObservationIgnored private let identityClient: any InstallationIdentityFetching
     @ObservationIgnored private let credentials: any NativeCredentialStore
     @ObservationIgnored private let sessionService: @Sendable (ServerAddress) -> any IOSSessionExchanging
+    @ObservationIgnored private let serverNavigation: @Sendable (NativeAuthSession) async -> ServerNavigationResult
     @ObservationIgnored private let applicationName: String
     /// Incremented on every activation so a slow identity check for a
     /// server the user already left cannot build a page.
@@ -100,6 +101,7 @@ public final class StudioHost {
         identityClient: any InstallationIdentityFetching,
         credentials: any NativeCredentialStore,
         sessionService: @escaping @Sendable (ServerAddress) -> any IOSSessionExchanging = { IOSSessionClient(address: $0) },
+        serverNavigation: @escaping @Sendable (NativeAuthSession) async -> ServerNavigationResult = { await ServerNavigation.fetch(with: $0) },
         applicationName: String,
         mediaIntake: MediaIntakeCoordinator = MediaIntakeCoordinator(),
         now: @escaping @Sendable () -> Date = { .now }
@@ -112,6 +114,7 @@ public final class StudioHost {
         self.identityClient = identityClient
         self.credentials = credentials
         self.sessionService = sessionService
+        self.serverNavigation = serverNavigation
         self.applicationName = applicationName
         system.fileExport = { [weak self] command, bridge in
             guard let self, let page = self.page, !page.signInRequired,
@@ -357,7 +360,7 @@ public final class StudioHost {
     /// Server has none, or the read failed.
     @discardableResult
     private func applyServerNavigation(to page: StudioPage, auth: NativeAuthSession) async -> Bool {
-        let result = await ServerNavigation.fetch(with: auth)
+        let result = await serverNavigation(auth)
         guard page === self.page, auth === nativeAuth, !page.isClosed else { return false }
         guard case .available(let navigation) = result, !navigation.catalog.isEmpty else { return false }
         page.bridge.navigation.applyServer(navigation, nativeDestinations: nativeDestinations(navigation.features))

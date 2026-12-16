@@ -396,7 +396,7 @@ extension StubbedHTTPTests {
     func makeHost() -> StudioHost {
         StudioHost(
             directory: directory, dataStores: stores, identityClient: client, credentials: credentials,
-            applicationName: "TilecastTests", mediaIntake: MediaIntakeCoordinator(staging: staging)
+            serverNavigation: { _ in .unsupported }, applicationName: "TilecastTests", mediaIntake: MediaIntakeCoordinator(staging: staging)
         )
     }
 
