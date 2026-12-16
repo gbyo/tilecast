@@ -23,22 +23,29 @@ struct PlayerUpdateLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label { Text(context.attributes.versionName) } icon: { OutcomeIcon(state: context.state) }
+                    Label { Text(context.attributes.versionName) } icon: { OutcomeIcon(state: context.state, isStale: context.isStale) }
                         .font(.caption)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text("\(context.state.completed)/\(context.state.targets)")
-                        .font(.title3.monospacedDigit())
+                    if context.isStale {
+                        Text(context.state.checkedAt, style: .relative).font(.caption)
+                    } else {
+                        Text("\(context.state.completed)/\(context.state.targets)").font(.title3.monospacedDigit())
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     CountsView(state: context.state, isStale: context.isStale)
                 }
             } compactLeading: {
-                OutcomeIcon(state: context.state)
+                OutcomeIcon(state: context.state, isStale: context.isStale)
             } compactTrailing: {
-                Text("\(context.state.completed)/\(context.state.targets)").monospacedDigit()
+                if context.isStale {
+                    Text(context.state.checkedAt, style: .relative).font(.caption2)
+                } else {
+                    Text("\(context.state.completed)/\(context.state.targets)").monospacedDigit()
+                }
             } minimal: {
-                OutcomeIcon(state: context.state)
+                OutcomeIcon(state: context.state, isStale: context.isStale)
             }
         }
         .supplementalActivityFamilies([.small])
@@ -54,13 +61,17 @@ struct LockScreenView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                OutcomeIcon(state: state)
+                OutcomeIcon(state: state, isStale: isStale)
                 Text(attributes.deploymentName).font(.headline).lineLimit(1)
             }
-            Text(outcomeText).font(.subheadline)
+            if isStale {
+                Text("Last checked \(Text(state.checkedAt, style: .time))").font(.subheadline)
+            } else {
+                Text(outcomeText).font(.subheadline)
+            }
             if family == .medium {
                 CountsView(state: state, isStale: isStale)
-            } else {
+            } else if !isStale {
                 Text("\(state.completed) of \(state.targets) updated").font(.footnote)
             }
         }
@@ -97,13 +108,20 @@ struct CountsView: View {
 
 struct OutcomeIcon: View {
     let state: PlayerUpdateProgress
+    let isStale: Bool
 
     var body: some View {
-        switch state.outcome {
+        if isStale {
+            Image(systemName: "clock.badge.exclamationmark")
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Last checked \(Text(state.checkedAt, style: .time))"))
+        } else {
+            switch state.outcome {
         case .running: Image(systemName: "arrow.triangle.2.circlepath").accessibilityLabel(Text("Updating"))
         case .completed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(Text("Finished"))
         case .completedWithFailures: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel(Text("Finished with problems"))
         case .cancelled: Image(systemName: "xmark.circle").accessibilityLabel(Text("Cancelled"))
+            }
         }
     }
 }

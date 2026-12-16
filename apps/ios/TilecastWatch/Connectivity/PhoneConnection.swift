@@ -35,11 +35,27 @@ final class PhoneConnection: NSObject, WCSessionDelegate, RelayChannel, @uncheck
 
     func send(_ request: Data) async throws(OperationsError) -> Data {
         let reply = try await exchange(.relay(request))
-        guard case .relayResponse(let data) = reply else {
-            if case .failed(let error) = reply { throw error }
-            throw .unexpectedResponse
+        switch reply {
+        case .relayResponse(let data):
+            guard data.count <= WatchReplyChunk.maximumBytes else { throw .unexpectedResponse }
+            return data
+        case .replyChunk(let first):
+            guard first.isValid(id: first.id, offset: 0, total: first.total) else { throw .unexpectedResponse }
+            var data = first.bytes
+            while data.count < first.total {
+                guard !Task.isCancelled else { throw .unavailable }
+                let next = try await exchange(.replyChunkRequest(id: first.id, offset: data.count))
+                guard case .replyChunk(let chunk) = next,
+                      chunk.isValid(id: first.id, offset: data.count, total: first.total) else {
+                    if case .failed(let error) = next { throw error }
+                    throw .unexpectedResponse
+                }
+                data.append(chunk.bytes)
+            }
+            return data
+        case .failed(let error): throw error
+        default: throw .unexpectedResponse
         }
-        return data
     }
 
     /// Asks the iPhone for a delegation code bound to the Watch's challenge.

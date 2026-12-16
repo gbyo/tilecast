@@ -55,6 +55,7 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
     private(set) var calls: [String] = []
 
     private func record(_ call: String) { lock.withLock { calls.append(call) } }
+    func hasCall(_ call: String) -> Bool { lock.withLock { calls.contains(call) } }
 
     func fleet() async throws(OperationsError) -> FleetStatus { record("fleet"); return try fleetResult.get() }
     func screens() async throws(OperationsError) -> ScreenList { record("screens"); return try screensResult.get() }
@@ -91,9 +92,11 @@ final class FakeOperationsService: OperationsService, @unchecked Sendable {
     /// answers a two-byte JPEG.
     var images: [Result<PreviewImage, OperationsError>] = []
     private var imageReads = 0
+    var beforeImageRead: (@Sendable () async -> Void)?
     var renewResult: Result<Void, OperationsError> = .success(())
     func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage {
         record("image:\(screenID):\(maxWidth)")
+        await beforeImageRead?()
         let index = lock.withLock { () -> Int in defer { imageReads += 1 }; return min(imageReads, images.count - 1) }
         guard index >= 0 else { return PreviewImage(data: Data([0xFF, 0xD8]), contentType: "image/jpeg", capturedAt: nil) }
         return try images[index].get()

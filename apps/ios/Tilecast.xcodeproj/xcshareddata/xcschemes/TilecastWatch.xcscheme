@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "A1200000000000000000000C"
+               BlueprintIdentifier = "A12000000000000000000010"
                BuildableName = "TilecastWatch.app"
                BlueprintName = "TilecastWatch"
                ReferencedContainer = "container:Tilecast.xcodeproj">
@@ -36,7 +36,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "A1200000000000000000000C"
+            BlueprintIdentifier = "A12000000000000000000010"
             BuildableName = "TilecastWatch.app"
             BlueprintName = "TilecastWatch"
             ReferencedContainer = "container:Tilecast.xcodeproj">

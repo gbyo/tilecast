@@ -119,6 +119,7 @@ public final class StudioBridge {
     private var negotiatedSinceNavigationStarted = true
     /// A result belongs to the document that initiated the operation.
     private(set) var documentGeneration = 0
+    private(set) var routeGeneration = 0
     private var signOutWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
     private var signOutTimeouts: [UUID: Task<Void, Never>] = [:]
 
@@ -198,6 +199,8 @@ public final class StudioBridge {
     func mainFrameNavigationStarted() {
         invalidateDocumentOperations()
         negotiatedSinceNavigationStarted = false
+        navigation.clearResourceContext()
+        notifyStateChange()
         // An alert belongs to the document that asked for it.
         alerts?.withdraw(from: self)
         // So does a scan: a result must never reach a new document.
@@ -208,7 +211,15 @@ public final class StudioBridge {
 
     /// A new document replaced the old one.
     func mainFrameCommitted() {
-        if !negotiatedSinceNavigationStarted { reset() }
+        if !negotiatedSinceNavigationStarted {
+            reset()
+        } else {
+            // An early config/get does not identify the sending document.
+            // Preserve negotiated capabilities and catalog, but never publish
+            // a path or resource that may belong to the replaced document.
+            navigation.clearResourceContext()
+            notifyStateChange()
+        }
     }
 
     private func reset() {
@@ -311,6 +322,7 @@ public final class StudioBridge {
                 navigation.apply(catalog)
                 notifyStateChange()
             case .navigationState(let state):
+                if navigation.path != state.path { routeGeneration += 1 }
                 navigation.apply(state)
                 onNavigationState?(state)
             case .navigationChrome(let chrome):

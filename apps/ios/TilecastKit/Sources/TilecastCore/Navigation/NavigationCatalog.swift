@@ -77,11 +77,14 @@ public struct NavigationState: Equatable, Sendable {
     /// read. False when Studio did not say, for example while its read is
     /// pending.
     public let reportsNoResource: Bool
+    /// A same-location metadata refresh, not a navigation acknowledgement.
+    public let resourceOnly: Bool
 
-    public init(activeDestinationID: String?, path: String? = nil, resource: StudioResource? = nil, reportsNoResource: Bool = false) {
+    public init(activeDestinationID: String?, path: String? = nil, resource: StudioResource? = nil, reportsNoResource: Bool = false, resourceOnly: Bool = false) {
         self.activeDestinationID = activeDestinationID
         self.path = path
         self.resource = resource
         self.reportsNoResource = resource == nil && reportsNoResource
+        self.resourceOnly = resourceOnly
     }
 }

@@ -65,10 +65,14 @@ public enum WatchMessage: Codable, Sendable {
     case relay(Data)
     /// The answer to a relayed request, encoded as `RelayResponse`.
     case relayResponse(Data)
+    case replyChunk(WatchReplyChunk)
+    case replyChunkRequest(id: UUID, offset: Int)
     case failed(OperationsError)
 
     public func encoded() throws -> Data {
-        try OperationsCoding.encoder().encode(self)
+        let encoder = OperationsCoding.encoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        return try encoder.encode(self)
     }
 
     public init(data: Data) throws {
@@ -131,5 +135,31 @@ public struct WatchDelegationClient: Sendable {
         case .tooManyRequests: throw .rateLimited
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
+    }
+}
+
+/// A bounded immediate-message reply. Each chunk stays below the WCSession
+/// message ceiling even after JSON/base64 encoding.
+public struct WatchReplyChunk: Codable, Sendable {
+    public static let chunkBytes = 32 * 1024
+    public static let maximumBytes = 2 * 1024 * 1024
+    public let id: UUID
+    public let offset: Int
+    public let total: Int
+    public let bytes: Data
+
+    public init?(id: UUID, data: Data, offset: Int) {
+        guard !data.isEmpty, data.count <= Self.maximumBytes,
+              offset >= 0, offset < data.count, offset % Self.chunkBytes == 0 else { return nil }
+        self.id = id
+        self.offset = offset
+        total = data.count
+        bytes = data.subdata(in: offset..<min(offset + Self.chunkBytes, data.count))
+    }
+
+    public func isValid(id: UUID, offset: Int, total: Int) -> Bool {
+        self.id == id && self.offset == offset && self.total == total
+            && total > 0 && total <= Self.maximumBytes && offset >= 0 && offset < total
+            && bytes.count == min(Self.chunkBytes, total - offset)
     }
 }

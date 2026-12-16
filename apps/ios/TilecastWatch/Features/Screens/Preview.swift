@@ -24,6 +24,16 @@ final class PreviewState {
     static let fullWidth = 960
 
     @ObservationIgnored private var captureTask: Task<Void, Never>?
+    @ObservationIgnored private var generation = 0
+
+    func clear() {
+        generation += 1
+        image = nil
+        capturedAt = nil
+        loadedWidth = 0
+        loading = false
+        cancelCapture()
+    }
 
     /// The image's aspect ratio, from the image or the Server's metadata.
     func aspectRatio(_ metadata: ScreenPreview?) -> CGFloat {
@@ -35,15 +45,16 @@ final class PreviewState {
     func update(from metadata: ScreenPreview?, screenID: String, width: Int = PreviewState.cardWidth, service: any OperationsService) async {
         failureStatus = metadata?.failureStatus
         guard let metadata, metadata.imageAvailable, metadata.protected != true else {
-            if metadata?.imageAvailable == false || metadata?.protected == true { image = nil; capturedAt = nil; loadedWidth = 0 }
+            clear()
             return
         }
         guard image == nil || metadata.capturedAt != capturedAt || width > loadedWidth else { return }
+        let attempt = generation
         loading = true
-        defer { loading = false }
+        defer { if attempt == generation { loading = false } }
         do {
             let result = try await service.previewImage(screenID: screenID, maxWidth: width)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, attempt == generation else { return }
             guard let decoded = UIImage(data: result.data) else {
                 loadError = .unexpectedResponse
                 return
@@ -53,7 +64,8 @@ final class PreviewState {
             loadedWidth = width
             loadError = nil
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, attempt == generation else { return }
+            if error == .unauthenticated || error == .forbidden || error == .notFound { clear() }
             loadError = error
         }
     }

@@ -124,7 +124,10 @@ export function useNativeNavigation(
   const [stateNonce, setStateNonce] = useState(0);
   // The first state can publish immediately. A changed route waits for a
   // paint so native selection never outruns WebKit's visible page.
-  const lastPublishedState = useRef<string | null>(null);
+  const lastPublishedState = useRef<{
+    json: string;
+    nonce: number;
+  } | null>(null);
 
   const enabled =
     host.status === "ready" &&
@@ -180,18 +183,30 @@ export function useNativeNavigation(
     }
 
     const state = JSON.parse(stateJson) as NavigationStatePayload;
+    const previous = lastPublishedState.current;
+    const previousState = previous
+      ? (JSON.parse(previous.json) as NavigationStatePayload)
+      : null;
+    const resourceOnly =
+      host.capabilities.resourceContext &&
+      previous !== null &&
+      previous.nonce === stateNonce &&
+      previous.json !== stateJson &&
+      previousState !== null &&
+      previousState.path === state.path &&
+      previousState.activeDestinationId === state.activeDestinationId;
     const publish = () => {
-      lastPublishedState.current = stateJson;
-      void host.send("navigation/state", state);
+      lastPublishedState.current = { json: stateJson, nonce: stateNonce };
+      void host.send(
+        "navigation/state",
+        resourceOnly ? { ...state, resourceOnly: true } : state,
+      );
     };
 
-    // Initial state and same-location acknowledgements do not move the
-    // native tab, so publish them immediately. A changed route waits until
+    // Initial state, resource refreshes and same-location acknowledgements
+    // do not move the native tab. A changed route waits until
     // WebKit has had a chance to paint the new Studio page.
-    if (
-      lastPublishedState.current === null ||
-      lastPublishedState.current === stateJson
-    ) {
+    if (previous === null || previous.json === stateJson || resourceOnly) {
       publish();
       return;
     }

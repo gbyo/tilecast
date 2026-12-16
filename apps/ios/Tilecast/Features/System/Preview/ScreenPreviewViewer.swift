@@ -21,6 +21,12 @@ extension StudioHost {
     /// The screen the main page shows, when the app can show its preview
     /// natively: Studio named a screen and the app holds a native
     /// credential for this server.
+    func isPreviewAuthorized(_ request: ScreenPreviewRoute.Request) -> Bool {
+        guard let profile = directory.activeServer, profile.id == request.serverID,
+              profile.installationID == request.installationID, page?.signInRequired == false else { return false }
+        return hasNativeCredential(forServer: request.serverID)
+    }
+
     var screenPreviewRequest: ScreenPreviewRoute.Request? {
         guard findSurface == .main, let resource = resourceContext?.resource, resource.type == "screen",
               let profile = directory.activeServer, hasNativeCredential(forServer: profile.id) else { return nil }
@@ -52,9 +58,9 @@ struct ScreenPreviewSheet: ViewModifier {
                 ScreenPreviewViewer(request: request)
                     .environment(host)
             }
-            // The viewer belongs to the server it opened on.
-            .onChange(of: host.directory.activeServer?.id) { _, id in
-                if route.request?.serverID != id { route.request = nil }
+            // Sign-out, revocation and installation replacement all end the viewer.
+            .onChange(of: route.request.map { host.isPreviewAuthorized($0) } ?? true) { _, authorized in
+                if !authorized { route.request = nil }
             }
     }
 }
@@ -83,6 +89,18 @@ struct ScreenPreviewViewer: View {
         }
         .task(id: request.id) { await run() }
         .onChange(of: session?.imageRevision) { _, _ in decodeImage() }
+        .onChange(of: host.isPreviewAuthorized(request), initial: true) { _, authorized in
+            if !authorized {
+                session?.close()
+                image = nil
+                liveText = false
+                dismiss()
+            }
+        }
+        .onDisappear {
+            session?.close()
+            image = nil
+        }
         .alert("The screenshot couldn't be prepared.", isPresented: $stagingFailed) {
             Button("OK", role: .cancel) {}
         }
@@ -108,7 +126,7 @@ struct ScreenPreviewViewer: View {
 
     @ViewBuilder
     private func imageArea(_ session: ScreenPreviewSession) -> some View {
-        if let image {
+        if let image, !session.isProtected, session.imageData != nil, host.isPreviewAuthorized(request) {
             PreviewImageView(
                 image: image,
                 revision: session.imageRevision,
@@ -123,7 +141,7 @@ struct ScreenPreviewViewer: View {
                 systemImage: "eye.slash",
                 description: Text("The screen shows protected content, so no screenshot is shown.")
             )
-        } else if session.metadata == nil, session.loadError != nil {
+        } else if session.loadError != nil {
             ContentUnavailableView(
                 "Screenshot Unavailable",
                 systemImage: "wifi.exclamationmark",
@@ -190,7 +208,7 @@ struct ScreenPreviewViewer: View {
                 Button("Markup", systemImage: "pencil.tip.crop.circle") { stage(markUp: true) }
                 Button("Share…", systemImage: "square.and.arrow.up") { stage(markUp: false) }
             }
-            .disabled(image == nil)
+            .disabled(image == nil || session?.imageData == nil || session?.isProtected == true || !host.isPreviewAuthorized(request))
         }
     }
 
@@ -200,6 +218,7 @@ struct ScreenPreviewViewer: View {
             return
         }
         let session = ScreenPreviewSession(screenID: request.screenID, service: DirectOperationsService(session: auth))
+        guard !Task.isCancelled, host.isPreviewAuthorized(request) else { return }
         self.session = session
         await session.run()
     }
@@ -217,12 +236,17 @@ struct ScreenPreviewViewer: View {
     /// Copies the image the viewer shows into staging, so Quick Look and
     /// the share sheet work on a file the person chose to keep.
     private func stage(markUp: Bool) {
-        guard let session, let data = session.imageData else { return }
+        guard host.isPreviewAuthorized(request), let session, !session.isProtected,
+              let data = session.imageData else { return }
         let captured = (session.capturedAt ?? .now).formatted(.iso8601.year().month().day().dateTimeSeparator(.space).time(includingFractionalSeconds: false))
             .replacingOccurrences(of: ":", with: ".")
-        let name = "\(session.name ?? request.title) \(captured).jpg"
+        let name = "Screenshot - \(session.name ?? request.title) \(captured).jpg"
             .replacingOccurrences(of: "/", with: "-")
-        guard let file = host.fileExports.stage(data, filename: name) else {
+            .replacingOccurrences(of: "\\", with: "-")
+        // Keep the original filename validation; unusual or long names
+        // fall back to a bounded, unambiguous name.
+        guard let file = host.fileExports.stage(data, filename: name)
+            ?? host.fileExports.stage(data, filename: "Screenshot \(captured).jpg") else {
             stagingFailed = true
             return
         }

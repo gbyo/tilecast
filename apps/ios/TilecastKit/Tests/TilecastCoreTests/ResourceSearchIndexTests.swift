@@ -16,15 +16,19 @@ final class FakeSearchWriter: SearchIndexWriting, @unchecked Sendable {
     private var recorded: [Call] = []
     private var entries: [SearchEntry] = []
     var failDomainDeletes = false
+    var failAllDeletes = false
+    var failIndex = false
 
     var calls: [Call] { lock.withLock { recorded } }
     var indexed: [SearchEntry] { lock.withLock { entries } }
 
     func index(_ entries: [SearchEntry]) async throws {
-        lock.withLock {
+        let fail = lock.withLock {
             recorded.append(.index(entries.map(\.identifier)))
-            self.entries += entries
+            if !failIndex { self.entries += entries }
+            return failIndex
         }
+        if fail { throw CocoaError(.fileWriteUnknown) }
     }
 
     func delete(identifiers: [String]) async throws {
@@ -40,7 +44,11 @@ final class FakeSearchWriter: SearchIndexWriting, @unchecked Sendable {
     }
 
     func deleteAll() async throws {
-        lock.withLock { recorded.append(.deleteAll) }
+        let fail = lock.withLock {
+            recorded.append(.deleteAll)
+            return failAllDeletes
+        }
+        if fail { throw CocoaError(.fileWriteUnknown) }
     }
 }
 
@@ -206,6 +214,40 @@ final class MemorySearchSettings: SearchIndexSettings, @unchecked Sendable {
         relaunched.reconcile()
         await relaunched.settle()
         #expect(writer.calls.filter { $0 == .deleteAll }.count == 2)
+    }
+
+    @Test func failedClearRetainsDomainsForSignOutAfterReenabling() async throws {
+        let profile = try signedIn("Lincoln High", address: address)
+        let index = makeIndex()
+        index.pageReported(serverID: profile.id, state: state("/screens/s1", "screen", "s1", "Lobby"))
+        await index.settle()
+        let domain = try #require(writer.indexed.first?.domain)
+        writer.failAllDeletes = true
+        index.setEnabled(false)
+        await index.settle()
+        #expect(settings.publishedDomains == [domain])
+        index.setEnabled(true)
+        directory.recordSignOut(profile.id)
+        index.reconcile()
+        await index.settle()
+        #expect(writer.calls.last == .deleteDomains([domain]))
+        #expect(settings.publishedDomains.isEmpty)
+    }
+
+    @Test func failedIndexRetriesAndServerRenameRefreshesEntry() async throws {
+        let profile = try signedIn("Lincoln High", address: address)
+        let index = makeIndex()
+        let page = state("/screens/s1", "screen", "s1", "Lobby")
+        writer.failIndex = true
+        index.pageReported(serverID: profile.id, state: page)
+        await index.settle()
+        writer.failIndex = false
+        index.pageReported(serverID: profile.id, state: page)
+        await index.settle()
+        directory.rename(profile.id, to: "New name")
+        index.pageReported(serverID: profile.id, state: page)
+        await index.settle()
+        #expect(writer.indexed.map(\.serverName) == ["Lincoln High", "New name"])
     }
 
     @Test func opensAResultOnlyForTheCurrentSignIn() async throws {

@@ -987,6 +987,12 @@
     "version": 168,
     "file": "00168_watch_delegated_grants.sql",
     "owner": "core",
-    "sha256": "df083757722db30580185ff8e2be802a5788ebf9747e024e6d8065dbfa4a44a0"
+    "sha256": "b01625c307926713372f550bba40422886f76203139d28fc7307e65a33a23336"
+  },
+  {
+    "version": 169,
+    "file": "00169_operations_group_actions.sql",
+    "owner": "core",
+    "sha256": "deb24c5cdb27533ec97f64c7c3968075d20638196425bea288979b60ca2ee41e"
   }
 ]

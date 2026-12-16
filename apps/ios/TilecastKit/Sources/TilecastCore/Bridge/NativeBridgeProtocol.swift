@@ -927,7 +927,13 @@ public enum NativeBridgeProtocol {
             resource = parsed
         default: return nil
         }
-        return NavigationState(activeDestinationID: active, path: path, resource: resource, reportsNoResource: payload["resource"] == .null)
+        let resourceOnly: Bool
+        switch payload["resourceOnly"] {
+        case nil: resourceOnly = false
+        case .bool(let value)?: resourceOnly = value
+        default: return nil
+        }
+        return NavigationState(activeDestinationID: active, path: path, resource: resource, reportsNoResource: payload["resource"] == .null, resourceOnly: resourceOnly)
     }
 
     // MARK: Lexical rules

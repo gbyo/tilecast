@@ -564,6 +564,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "कोड नहीं दिखाया जा सका। नीचे दिया गया पता दर्ज करें।",
+    "addToTilecast": "Tilecast में जोड़ें",
+    "scanServer": "अपने iPhone या iPad पर सर्वर जोड़ें खोलकर यह कोड स्कैन करें। पुष्टि से पहले पता जाँचें।",
     "addressTitle": "संदेश",
     "addressHint": "वह पता जिससे ब्राउज़र और स्क्रीन Tilecast से जुड़ते हैं।",
     "address": "Tilecast पदों की सूची",

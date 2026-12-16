@@ -43,6 +43,36 @@ import Testing
         #expect(service.calls.filter { $0.hasPrefix("command:") }.count == 1)
     }
 
+    @Test func renamedTargetsAndContentDoNotBypassDuplicateCheck() {
+        let service = FakeOperationsService()
+        let tracker = tracker()
+        let first = tracker.sendCommand("identify_screen", screenID: "s-gym", screenName: "Gym", serverID: serverID,
+                                        installationID: installationID, service: service)
+        let renamed = tracker.sendCommand("identify_screen", screenID: "s-gym", screenName: "New Gym", serverID: serverID,
+                                          installationID: installationID, service: service)
+        #expect(first == renamed)
+        let request = ShowNowRequest(target: .group, targetID: "g-wall", contentType: .playlist, contentID: "p1", durationMinutes: 15)
+        let original = tracker.showNow(request, contentName: "Assembly", targetName: "Wall", serverID: serverID,
+                                       installationID: installationID, service: service)
+        let updated = tracker.showNow(request, contentName: "New Assembly", targetName: "New Wall", serverID: serverID,
+                                      installationID: installationID, service: service)
+        #expect(original == updated)
+        tracker.discard(serverID: serverID)
+    }
+
+    @Test func finishedHistoryIsTrimmedWhenOperationsFinish() async throws {
+        let service = FakeOperationsService()
+        service.commandResult = .failure(.rateLimited)
+        let tracker = tracker()
+        for index in 0...OperationTracker.historyLimit {
+            let id = tracker.sendCommand("sync_now", screenID: "screen-\(index)", screenName: "Screen", serverID: serverID,
+                                         installationID: installationID, service: service)
+            _ = try await waitUntilFinal(tracker, id)
+        }
+        #expect(tracker.operations.count == OperationTracker.historyLimit)
+        #expect(tracker.operations.allSatisfy { $0.phase.isFinal })
+    }
+
     @Test func aRefusedCommandIsNotRetried() async throws {
         let service = FakeOperationsService()
         service.commandResult = .failure(.rateLimited)

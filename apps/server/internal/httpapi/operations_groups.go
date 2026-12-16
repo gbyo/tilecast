@@ -7,11 +7,15 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/opstatus"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
@@ -24,7 +28,9 @@ import (
 //
 // Reaching a Display Group already requires every member to be within the
 // caller's screen access (authz.grantedGroupSQL), so the group decision
-// covers each member.
+// covers each member. A group action reads the group decision and the member
+// plan from one snapshot, and keeps the accepted plan under the request key
+// (operations_group_actions), so a retry resumes that plan.
 
 // opsGroupCommands are the commands a group action may send, in display
 // order. Restart stays a per-screen action. Display power uses the group
@@ -66,19 +72,25 @@ type opsGroupPlan struct {
 
 var errOpsGroupNotFound = errors.New("display group not found")
 
+// opsReader is the read surface of the pool and of a transaction.
+type opsReader interface {
+	opsQuerier
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // opsGroupCommandPlan decides which members can run command. A member is
 // eligible when it is enabled, not archived, has an active credential, and
 // its Player and display support the command.
-func (s *server) opsGroupCommandPlan(ctx context.Context, groupID uuid.UUID, command string) (opsGroupPlan, error) {
+func opsGroupCommandPlan(ctx context.Context, q opsReader, groupID uuid.UUID, command string) (opsGroupPlan, error) {
 	plan := opsGroupPlan{Command: command, Targets: []opsGroupTarget{}}
 	var exists bool
-	if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups WHERE id=$1 AND deleted_at IS NULL)`, groupID).Scan(&exists); err != nil {
+	if err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups WHERE id=$1 AND deleted_at IS NULL)`, groupID).Scan(&exists); err != nil {
 		return plan, err
 	}
 	if !exists {
 		return plan, errOpsGroupNotFound
 	}
-	rows, err := s.db.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		SELECT s.id,s.name,s.platform,s.enabled,(s.archived_at IS NULL),
 		       EXISTS(SELECT 1 FROM device_credentials c WHERE c.screen_id=s.id AND c.revoked_at IS NULL),
 		       COALESCE(ps.display_control_capabilities,'{}'::jsonb)
@@ -170,11 +182,7 @@ type opsGroupDetail struct {
 		// Show Now does not displace it on those screens.
 		TakeoverScreens int `json:"takeoverScreens"`
 	} `json:"summary"`
-	DefaultContent *struct {
-		Type string    `json:"type"`
-		ID   uuid.UUID `json:"id"`
-		Name string    `json:"name"`
-	} `json:"defaultContent,omitempty"`
+	DefaultContent *opsAssignedContent `json:"defaultContent,omitempty"`
 	// Overrides are the Quick Present sessions that target the group.
 	Overrides []opsOverride     `json:"overrides"`
 	Screens   []opsScreenRow    `json:"screens"`
@@ -222,24 +230,16 @@ func (s *server) operationsGroup(w http.ResponseWriter, r *http.Request) {
 	detail.Summary.ByStatus, detail.Summary.ByPlayback = map[string]int{}, map[string]int{}
 	switch {
 	case group.LayoutID != nil && group.LayoutName != nil:
-		detail.DefaultContent = &struct {
-			Type string    `json:"type"`
-			ID   uuid.UUID `json:"id"`
-			Name string    `json:"name"`
-		}{"layout", *group.LayoutID, *group.LayoutName}
+		detail.DefaultContent = &opsAssignedContent{"layout", *group.LayoutID, *group.LayoutName}
 	case group.PlaylistID != nil && group.PlaylistName != nil:
-		detail.DefaultContent = &struct {
-			Type string    `json:"type"`
-			ID   uuid.UUID `json:"id"`
-			Name string    `json:"name"`
-		}{"playlist", *group.PlaylistID, *group.PlaylistName}
+		detail.DefaultContent = &opsAssignedContent{"playlist", *group.PlaylistID, *group.PlaylistName}
 	}
 
 	members := map[uuid.UUID]bool{}
 	for _, member := range group.Screens {
 		members[member.ID] = true
 	}
-	screens, err := s.devices.ListScreensForAccess(ctx, access)
+	screens, err := s.devices.ListAllScreensForAccess(ctx, access)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -249,9 +249,9 @@ func (s *server) operationsGroup(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	var incidents []incidentRecord
+	var incidents []opstatus.AttentionIncident
 	if detail.Permissions.ReadActivity {
-		if incidents, err = s.opsIncidents(ctx, access, nil, true, 200); err != nil {
+		if incidents, err = s.opsAttentionIncidents(ctx, access); err != nil {
 			s.internalError(w, r, err)
 			return
 		}
@@ -263,7 +263,7 @@ func (s *server) operationsGroup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	reasons := map[uuid.UUID][]opstatus.AttentionReason{}
-	for _, item := range opstatus.Attention(attentionScreens(memberScreens), attentionIncidents(incidents)) {
+	for _, item := range opstatus.Attention(attentionScreens(memberScreens), incidents) {
 		if members[item.ScreenID] {
 			reasons[item.ScreenID] = item.Reasons
 		}
@@ -293,7 +293,7 @@ func (s *server) operationsGroup(w http.ResponseWriter, r *http.Request) {
 
 	if err := s.db.QueryRow(ctx, `SELECT count(DISTINCT x.screen_id) FROM takeovers e
 		JOIN LATERAL (`+takeoverScreenStatesSQL("$2")+` AND es.screen_id=ANY($1)) x ON TRUE
-		WHERE e.status='active' AND e.expires_at > $2 AND NOT x.suspended`, ids, now).Scan(&detail.Summary.TakeoverScreens); err != nil {
+		WHERE e.status='active' AND e.expires_at > $2 AND NOT x.suspended AND x.state NOT IN ('restored','cancelled','expired')`, ids, now).Scan(&detail.Summary.TakeoverScreens); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
@@ -306,15 +306,22 @@ func (s *server) operationsGroup(w http.ResponseWriter, r *http.Request) {
 		if item.TargetType != "group" || item.TargetID != group.ID {
 			continue
 		}
+		endable := false
+		if detail.Permissions.AssignContent {
+			if endable, err = s.opsCanEnd(ctx, principal, "quick_present", item.ID); err != nil {
+				s.internalError(w, r, err)
+				return
+			}
+		}
 		detail.Overrides = append(detail.Overrides, opsOverride{
 			Kind: "quick_present", ID: item.ID, ContentType: item.ContentType, ContentID: item.ContentID,
 			ContentName: item.ContentName, TargetType: item.TargetType, TargetID: item.TargetID, TargetName: item.TargetName,
-			StartedAt: item.StartedAt, ExpiresAt: item.ExpiresAt, Shown: true, Endable: detail.Permissions.AssignContent,
+			StartedAt: item.StartedAt, ExpiresAt: item.ExpiresAt, Shown: true, Endable: endable,
 		})
 	}
 
 	for _, candidate := range opsGroupCommands {
-		plan, err := s.opsGroupCommandPlan(ctx, group.ID, candidate.command)
+		plan, err := opsGroupCommandPlan(ctx, s.db, group.ID, candidate.command)
 		if err != nil {
 			s.internalError(w, r, err)
 			return
@@ -363,8 +370,9 @@ type opsGroupCommandInput struct {
 	// Fingerprint is the action's fingerprint from the group projection.
 	// The command is refused when the members or their eligibility changed.
 	Fingerprint string `json:"fingerprint"`
-	// IdempotencyKey identifies the group action. Each member's command
-	// uses a key derived from it, so a repeated request queues nothing new.
+	// IdempotencyKey identifies the group action. The Server keeps the plan
+	// it accepted under this key, so a repeated request resumes that plan and
+	// returns its outcomes. Each member's command uses a key derived from it.
 	IdempotencyKey uuid.UUID `json:"idempotencyKey"`
 }
 
@@ -376,11 +384,108 @@ type opsGroupCommandResult struct {
 	CommandID *uuid.UUID `json:"commandId,omitempty"`
 }
 
+// opsGroupActionWindow is how long the Server keeps an accepted group action
+// for replay.
+const opsGroupActionWindow = 24 * time.Hour
+
+// opsGroupAction is the stored form of an accepted group action.
+type opsGroupActionRecord struct {
+	CommandType string
+	Payload     []byte
+	Fingerprint string
+	RequestedBy *uuid.UUID
+	Targets     []opsGroupTarget
+	Results     []opsGroupCommandResult
+}
+
 // opsMemberCommandKey derives one member's idempotency key from the group
 // action's key.
 func opsMemberCommandKey(action uuid.UUID, screen uuid.UUID) uuid.UUID {
 	return uuid.NewSHA1(action, screen[:])
 }
+
+// opsGroupCommandPayload is the payload every member receives. An identify
+// command carries a duration inside the Server's limit, so a Player never falls
+// back to its own default.
+func (s *server) opsGroupCommandPayload(command string) ([]byte, error) {
+	if command != "identify_screen" {
+		return []byte(`{}`), nil
+	}
+	duration := 30
+	if limit := s.operations.MaxIdentifySeconds; limit < duration {
+		duration = limit
+	}
+	return s.validateCommand(command, json.RawMessage(`{"durationSeconds":`+strconv.Itoa(duration)+`}`))
+}
+
+func (s *server) opsLoadGroupAction(ctx context.Context, groupID, key uuid.UUID) (*opsGroupActionRecord, error) {
+	var record opsGroupActionRecord
+	var targets, results []byte
+	err := s.db.QueryRow(ctx, `SELECT command_type,payload,fingerprint,requested_by,targets,results FROM operations_group_actions
+		WHERE group_id=$1 AND idempotency_key=$2 AND created_at > now() - make_interval(secs => $3)`,
+		groupID, key, opsGroupActionWindow.Seconds()).Scan(&record.CommandType, &record.Payload, &record.Fingerprint, &record.RequestedBy, &targets, &results)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(targets, &record.Targets); err != nil {
+		return nil, err
+	}
+	if results != nil {
+		if err := json.Unmarshal(results, &record.Results); err != nil {
+			return nil, err
+		}
+	}
+	return &record, nil
+}
+
+// opsAcceptGroupAction reads the group decision and the member plan from one
+// snapshot, then stores the plan under the key. It returns the stored record,
+// which is another request's when two requests share a key.
+func (s *server) opsAcceptGroupAction(ctx context.Context, principal auth.Principal, groupID uuid.UUID, input opsGroupCommandInput, payload []byte) (*opsGroupActionRecord, error) {
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	// The guard that covers the members and the plan that names them are one
+	// read, so the plan is the set the guard authorized.
+	if err := s.authorizer().Tx(tx).Group(ctx, authz.ActorFor(principal), auth.CapScreenManage, groupID); err != nil {
+		return nil, err
+	}
+	plan, err := opsGroupCommandPlan(ctx, tx, groupID, input.Type)
+	if err != nil {
+		return nil, err
+	}
+	if input.Fingerprint != plan.Fingerprint {
+		return nil, errOpsGroupStale
+	}
+	targets, err := json.Marshal(plan.Targets)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM operations_group_actions WHERE created_at < now() - make_interval(secs => $1)`, opsGroupActionWindow.Seconds()); err != nil {
+		return nil, err
+	}
+	tag, err := tx.Exec(ctx, `INSERT INTO operations_group_actions(group_id,idempotency_key,command_type,payload,fingerprint,requested_by,targets)
+		VALUES($1,$2,$3,$4::jsonb,$5,$6,$7::jsonb) ON CONFLICT DO NOTHING`,
+		groupID, input.IdempotencyKey, input.Type, string(payload), plan.Fingerprint, principal.User.ID, string(targets))
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		// A concurrent request with this key stored its plan first.
+		return s.opsLoadGroupAction(ctx, groupID, input.IdempotencyKey)
+	}
+	return &opsGroupActionRecord{CommandType: input.Type, Payload: payload, Fingerprint: plan.Fingerprint, RequestedBy: &principal.User.ID, Targets: plan.Targets}, nil
+}
+
+var errOpsGroupStale = errors.New("display group plan is stale")
 
 func (s *server) operationsGroupCommand(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
@@ -407,30 +512,79 @@ func (s *server) operationsGroupCommand(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	ctx := r.Context()
-	plan, err := s.opsGroupCommandPlan(ctx, id, input.Type)
-	if errors.Is(err, errOpsGroupNotFound) {
-		writeError(w, http.StatusNotFound, "display_group_not_found", "Display Group was not found.")
-		return
-	}
+	record, err := s.opsLoadGroupAction(ctx, id, input.IdempotencyKey)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	if input.Fingerprint != plan.Fingerprint {
-		writeError(w, http.StatusConflict, "group_preview_stale", "The group's screens changed. Review the group again.")
+	if record == nil {
+		payload, payloadErr := s.opsGroupCommandPayload(input.Type)
+		if payloadErr != nil {
+			writeError(w, http.StatusUnprocessableEntity, "group_command_invalid", payloadErr.Error())
+			return
+		}
+		record, err = s.opsAcceptGroupAction(ctx, principal, id, input, payload)
+		switch {
+		case errors.Is(err, errOpsGroupNotFound), errors.Is(err, authz.ErrNotFound):
+			writeError(w, http.StatusNotFound, "display_group_not_found", "Display Group was not found.")
+			return
+		case errors.Is(err, authz.ErrForbidden):
+			s.writeAuthzError(w, r, err, notFoundAnswer{"display_group_not_found", "Display Group was not found."})
+			return
+		case errors.Is(err, errOpsGroupStale):
+			writeError(w, http.StatusConflict, "group_preview_stale", "The group's screens changed. Review the group again.")
+			return
+		case err != nil:
+			s.internalError(w, r, err)
+			return
+		}
+	}
+	if record == nil {
+		s.internalError(w, r, errors.New("group action disappeared"))
 		return
 	}
-	results := make([]opsGroupCommandResult, 0, len(plan.Targets))
+	// The key names one confirmed action: the same group, command, fingerprint,
+	// and caller.
+	if record.CommandType != input.Type || record.Fingerprint != input.Fingerprint || record.RequestedBy == nil || *record.RequestedBy != principal.User.ID {
+		writeError(w, http.StatusConflict, "group_action_conflict", "This idempotency key belongs to a different group action.")
+		return
+	}
+	results := record.Results
+	if results == nil {
+		if results, err = s.opsRunGroupAction(ctx, principal, id, input.IdempotencyKey, record); err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+	}
 	queued, failed := 0, 0
-	for _, target := range plan.Targets {
+	for _, result := range results {
+		switch result.State {
+		case "queued":
+			queued++
+		case "failed":
+			failed++
+		}
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{
+		"groupId": id, "commandType": input.Type, "idempotencyKey": input.IdempotencyKey,
+		"total": len(record.Targets), "queued": queued, "failed": failed, "skipped": len(record.Targets) - queued - failed,
+		"results": results,
+	}})
+}
+
+// opsRunGroupAction queues the stored plan's commands and stores each member's
+// outcome. Every member's key is derived from the action's key, so running the
+// plan again after an interruption queues nothing twice.
+func (s *server) opsRunGroupAction(ctx context.Context, principal auth.Principal, groupID, key uuid.UUID, record *opsGroupActionRecord) ([]opsGroupCommandResult, error) {
+	results := make([]opsGroupCommandResult, 0, len(record.Targets))
+	for _, target := range record.Targets {
 		result := opsGroupCommandResult{ScreenID: target.ScreenID, Name: target.Name, State: "skipped", Reason: target.Reason}
 		if target.Eligible {
-			commandID, _, queueErr := s.queueCommand(ctx, target.ScreenID, principal.User.ID, input.Type, []byte(`{}`),
-				opsMemberCommandKey(input.IdempotencyKey, target.ScreenID))
+			commandID, _, queueErr := s.queueCommand(ctx, target.ScreenID, principal.User.ID, record.CommandType, record.Payload,
+				opsMemberCommandKey(key, target.ScreenID))
 			switch {
 			case queueErr == nil:
 				result.State, result.Reason, result.CommandID = "queued", "", &commandID
-				queued++
 			case errors.Is(queueErr, errCommandLimit):
 				result.State, result.Reason = "failed", "command_limit_reached"
 			case errors.Is(queueErr, errCommandUnsupported):
@@ -440,18 +594,18 @@ func (s *server) operationsGroupCommand(w http.ResponseWriter, r *http.Request) 
 			case errors.Is(queueErr, errScreenNotFound):
 				result.State, result.Reason = "failed", "screen_not_found"
 			default:
-				s.internalError(w, r, queueErr)
-				return
-			}
-			if result.State == "failed" {
-				failed++
+				return nil, queueErr
 			}
 		}
 		results = append(results, result)
 	}
-	writeJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{
-		"groupId": id, "commandType": input.Type, "idempotencyKey": input.IdempotencyKey,
-		"total": len(plan.Targets), "queued": queued, "failed": failed, "skipped": len(plan.Targets) - queued - failed,
-		"results": results,
-	}})
+	encoded, err := json.Marshal(results)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.db.Exec(ctx, `UPDATE operations_group_actions SET results=$3::jsonb,completed_at=now() WHERE group_id=$1 AND idempotency_key=$2 AND results IS NULL`,
+		groupID, key, string(encoded)); err != nil {
+		return nil, err
+	}
+	return results, nil
 }

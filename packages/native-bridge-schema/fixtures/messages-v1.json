@@ -283,6 +283,36 @@
       }
     },
     {
+      "name": "navigation/state with a resource-only refresh",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": null,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": null,
+          "resourceOnly": true
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a non-boolean resource-only flag",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resourceOnly": "true"
+        }
+      }
+    },
+    {
       "name": "navigation/state with a resource below its own path",
       "direction": "frontendToNative",
       "outcome": "accept",

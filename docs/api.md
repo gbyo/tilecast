@@ -270,7 +270,7 @@ Audit rows follow the grant, never the ambient cookie. OAuth calls from the CLI 
 
 ### Native operational status
 
-Native clients read the fleet through `GET /api/v1/operations/fleet`, `GET /api/v1/operations/screens`, `GET /api/v1/operations/screens/{id}`, `GET /api/v1/operations/content`, `GET /api/v1/operations/activity`, and `GET /api/v1/operations/deployments/{id}`. The Apple Watch app, its widgets, and Player update Live Activities use them with a bearer credential. The responses use open schemas and come from the same authorities as Studio. See [Operational status for native clients](operations-status.md).
+Native clients read the fleet through `GET /api/v1/operations/fleet`, `GET /api/v1/operations/screens`, `GET /api/v1/operations/screens/{id}`, `GET /api/v1/operations/content`, `GET /api/v1/operations/activity`, `GET /api/v1/operations/groups/{id}`, `POST /api/v1/operations/groups/{id}/commands`, and `GET /api/v1/operations/deployments/{id}`. The Apple Watch app, its widgets, and Player update Live Activities use them with a bearer credential. The responses use open schemas and come from the same authorities as Studio. See [Operational status for native clients](operations-status.md).
 
 ### Administrative reset
 

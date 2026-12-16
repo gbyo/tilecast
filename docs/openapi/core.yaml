@@ -1323,6 +1323,7 @@ paths:
   /api/v1/oauth/watch-delegations:
     post:
       operationId: createWatchDelegation
+      security: [{ userBearer: [] }]
       description: >-
         Requires the bearer credential of a live tilecast-ios grant, read
         scope, and no pending multi-factor enrollment. A Studio session and
@@ -3554,6 +3555,7 @@ paths:
   /api/v1/screens/{id}/preview-session:
     post:
       operationId: renewScreenPreview
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: >-
         Renew a screen preview session, optionally forcing a fresh capture.
         Requires screen.read and read scope, from an enrolled dashboard
@@ -3582,9 +3584,11 @@ paths:
                   data: { $ref: "#/components/schemas/PreviewSession" }
         "400": { description: Invalid request body }
         "401": { description: Dashboard authentication required }
+        "403": { description: Missing screen.read or read scope }
   /api/v1/screens/{id}/preview:
     get:
       operationId: getScreenPreview
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: >-
         Read a screen's latest preview metadata. Requires screen.read and
         read scope, from an enrolled dashboard session or a bearer
@@ -3602,9 +3606,11 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/ScreenPreviewMetadata" }
         "401": { description: Authentication required }
+        "403": { description: Missing screen.read or read scope }
   /api/v1/screens/{id}/preview/image:
     get:
       operationId: getScreenPreviewImage
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       description: >-
         Download a screen's latest preview image. Requires screen.read and
         read scope, from an enrolled dashboard session or a bearer
@@ -3620,11 +3626,18 @@ paths:
           schema: { type: integer, minimum: 64, maximum: 960 }
       responses:
         "200":
-          description: Preview JPEG or WebP image
+          description: >-
+            Preview image. The stored JPEG or WebP, or a JPEG scaled to
+            maxWidth.
           content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
             application/octet-stream:
               schema: { type: string, format: binary }
         "401": { description: Authentication required }
+        "403": { description: Missing screen.read or read scope }
         "404": { description: Screen or preview not found }
         "409": { description: Preview session expired }
         "422": { description: maxWidth is not an integer from 64 to 960 }
@@ -13739,6 +13752,7 @@ paths:
         this projection. The schema is open: clients ignore unknown
         properties and unknown values of the string vocabularies.
       operationId: getOperationsFleet
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: Read the compact fleet status for native clients
       responses:
         "200":
@@ -13760,6 +13774,7 @@ paths:
         screen access with its computed status, playback health, and
         attention reasons, and the Display Groups the caller can reach.
       operationId: listOperationsScreens
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: List screens and Display Groups for native clients
       responses:
         "200":
@@ -13795,6 +13810,7 @@ paths:
         takeovers, the latest preview metadata, incidents, recent commands,
         and the quick actions the caller can take.
       operationId: getOperationsScreen
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: Read one screen's operational detail for native clients
       responses:
         "200":
@@ -13807,6 +13823,7 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/OperationsScreen" }
         "401": { description: Authentication required }
+        "403": { description: Missing capability or scope }
         "404":
           {
             description: "Unknown screen, or a screen outside the caller's screen access",
@@ -13816,10 +13833,14 @@ paths:
       description: >-
         Requires an authenticated dashboard user or a bearer credential with
         read scope, and playlist.read or layout.read. Lists at most 50
-        playlists and at most 50 Layouts, ready items first. Ready is a hint:
-        the Server validates the content for the destination when the action
-        is taken.
+        playlists and at most 50 Layouts, ready items first: the cap applies
+        after ready items are placed first, so newer items that cannot play
+        never displace a ready match. Ready describes the published playlist
+        or Layout, never the draft in the editor. It is a hint: the Server
+        validates the content for the destination when the action is taken.
+        A search is limited to 120 characters.
       operationId: listOperationsContent
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: List content a native client can show or assign
       parameters:
         - name: search
@@ -13854,9 +13875,12 @@ paths:
         Requires an authenticated dashboard user or a bearer credential with
         read scope, and screen.read. Returns at most 40 items from the last
         24 hours, newest first: incidents (only with activity.read), commands
-        that failed or expired, and Player update deployments that ended.
+        that failed or expired, and Player update deployments that ended or
+        were cancelled. An incident's time is when it recovered, when it was
+        acknowledged, or else when it last failed.
         Studio Activity remains the full history.
       operationId: listOperationsActivity
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: Read recent operational activity for native clients
       responses:
         "200":
@@ -13891,6 +13915,7 @@ paths:
         sessions that target it, and the group actions the caller can take,
         with the number of members each action reaches.
       operationId: getOperationsGroup
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: Read one Display Group's operational detail for native clients
       responses:
         "200":
@@ -13903,6 +13928,7 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/OperationsGroupDetail" }
         "401": { description: Authentication required }
+        "403": { description: Missing capability or scope }
         "404":
           description: "Unknown Display Group, or a group outside the caller's screen access"
   /api/v1/operations/groups/{id}/commands:
@@ -13914,11 +13940,20 @@ paths:
         bearer credential with write scope, and screen.manage on the Display
         Group. Queues one Player command for each eligible member and
         reports the result for every member. The fingerprint must match the
-        action in the group projection. Each member's command uses an
-        idempotency key derived from the request's key, so a repeated
-        request queues nothing new.
+        action in the group projection. The Server stores the plan it
+        accepts under the request key for 24 hours. A repeated request with
+        the same key returns that plan's outcomes, including members that were
+        refused by the queue limit, and queues nothing new, even after members
+        change or command history is cleaned up. The key belongs to one group,
+        command, fingerprint, and caller; another request with it answers 409
+        group_action_conflict. Each member's command uses an idempotency key
+        derived from the request's key. An identify command carries a duration
+        inside the configured maximum.
       operationId: createOperationsGroupCommand
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: Send a command to the members of a Display Group
+      parameters:
+        - { $ref: "#/components/parameters/CSRFToken" }
       requestBody:
         required: true
         content:
@@ -14001,8 +14036,17 @@ paths:
         "404":
           description: "Unknown Display Group, or a group outside the caller's screen access"
         "409":
-          description: The group's members or their eligibility changed since the projection
+          description: >-
+            group_preview_stale when the group's members or their eligibility
+            changed since the projection, or group_action_conflict when the
+            idempotency key belongs to a different action
         "422": { description: Unsupported group action }
+        "429":
+          description: rate_limited. No command was queued.
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              schema: { type: integer }
   /api/v1/operations/deployments/{id}:
     parameters:
       - { $ref: "#/components/parameters/ResourceID" }
@@ -14013,6 +14057,7 @@ paths:
         and target states for the screens within the caller's screen access.
         Player update Live Activities read this projection.
       operationId: getOperationsDeployment
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
       summary: Read Player update deployment progress for native clients
       responses:
         "200":
@@ -14031,6 +14076,7 @@ paths:
                       deployment:
                         { $ref: "#/components/schemas/OperationsDeployment" }
         "401": { description: Authentication required }
+        "403": { description: Missing capability or scope }
         "404":
           description: "Unknown deployment, or a deployment that reaches no screen in the caller's scope"
 components:
@@ -26341,7 +26387,10 @@ components:
         platform: { type: string }
         playerFamily: { type: string }
         createdAt: { type: string, format: date-time }
-        completedAt: { type: string, format: date-time }
+        completedAt:
+          type: string
+          format: date-time
+          description: When the deployment ended. For a cancelled deployment, when it was cancelled.
         pauseReason: { type: string }
         lastFailure: { type: string }
         updatedAt:
@@ -26665,13 +26714,14 @@ components:
         shown:
           {
             type: boolean,
-            description: "False for a Takeover that a stronger Takeover suspends on this screen.",
+            description: "False for a Takeover that a stronger Takeover suspends on this screen, and for a Quick Present that the playback plan does not select, such as one under a Takeover.",
           }
         endable:
           type: boolean
           description: >-
-            True when an ordinary operator action may end it. Emergency and
-            life-safety Takeovers are never endable here.
+            True when the caller may end it: the cancel route would accept the
+            request, which needs access to every screen the override affects.
+            Emergency and life-safety Takeovers are never endable here.
     OperationsCommand:
       type: object
       required: [id, type, state, createdAt, expiresAt, idempotencyKey]

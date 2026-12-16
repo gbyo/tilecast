@@ -267,7 +267,10 @@ struct ScreenDetailView: View {
             if fetchImage { await preview.update(from: value.preview, screenID: screenID, service: service) }
         } catch {
             guard scope == model.scope, !Task.isCancelled else { return }
-            if error == .notFound || error == .forbidden { detail = nil }
+            if error == .notFound || error == .forbidden || error == .unauthenticated {
+                detail = nil
+                preview.clear()
+            }
             self.error = error
         }
     }
@@ -282,7 +285,7 @@ struct NowPlaying: View {
     let screen: ScreenDetail
 
     var body: some View {
-        let actual = screen.actual.content ?? screen.actual.presentation
+        let actual = screen.actual.presentation ?? screen.actual.content
         let expected = screen.expected
         VStack(alignment: .leading, spacing: 3) {
             if let actual, expected.contentId == nil || actual.id == expected.contentId {

@@ -149,9 +149,13 @@ public final class NativeNavigationModel {
 
     public func apply(_ state: NavigationState) {
         let changed = state.activeDestinationID != activeDestinationID
+        let metadataOnly = state.resourceOnly && !changed && state.path == path
         activeDestinationID = state.activeDestinationID
         path = state.path
         resource = state.resource
+        // Resource reads can complete while Studio is still handling a native
+        // request. Refresh the metadata without settling its optimistic tab.
+        if metadataOnly { return }
         let acknowledged = pendingRequest != nil
         pendingRequest = nil
         // While the More list covers Studio, an unrelated update (a changed
@@ -161,6 +165,11 @@ public final class NativeNavigationModel {
 
     public func apply(_ chrome: NavigationChrome) {
         self.chrome = chrome
+    }
+
+    func clearResourceContext() {
+        path = nil
+        resource = nil
     }
 
     public func reset() {

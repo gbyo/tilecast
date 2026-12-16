@@ -150,6 +150,9 @@ describe("full-page capture for a native host", () => {
     layOut(4210);
     const viewport = document.querySelector<HTMLElement>("#studio-content")!;
     viewport.scrollTop = 600;
+    const nested = document.querySelector<HTMLElement>("[data-testid=table]")!;
+    nested.scrollTop = 125;
+    nested.scrollLeft = 34;
 
     expect(deliver("capture/prepare", "cap-1")).toBe(true);
     await waitFor(() => expect(host.prepared()).toHaveLength(1));
@@ -174,11 +177,15 @@ describe("full-page capture for a native host", () => {
         ?.hasAttribute("data-capture-static"),
     ).toBe(true);
 
+    nested.scrollTop = 0;
+    nested.scrollLeft = 0;
     expect(deliver("capture/end", "cap-1")).toBe(true);
     expect(capturing()).toBe(false);
     expect(document.querySelector("[data-capture-expand]")).toBeNull();
     expect(document.querySelector("[data-capture-static]")).toBeNull();
     expect(viewport.scrollTop).toBe(600);
+    expect(nested.scrollTop).toBe(125);
+    expect(nested.scrollLeft).toBe(34);
   });
 
   it("refuses a page that does not offer a capture", async () => {
@@ -255,12 +262,17 @@ describe("full-page capture for a native host", () => {
     await waitFor(() => expect(host.prepared()).toHaveLength(1));
     await act(() => router.navigate("/settings/users"));
     expect(capturing()).toBe(false);
+    expect(host.prepared()[1]).toEqual({
+      captureId: "cap-1",
+      outcome: "refused",
+      reason: "not-ready",
+    });
 
     await act(() => router.navigate("/activity"));
     layOut(2000);
     vi.useFakeTimers({ shouldAdvanceTime: true });
     deliver("capture/prepare", "cap-2");
-    await waitFor(() => expect(host.prepared()).toHaveLength(2));
+    await waitFor(() => expect(host.prepared()).toHaveLength(3));
     expect(capturing()).toBe(true);
     act(() => {
       vi.advanceTimersByTime(CAPTURE_RESTORE_MS);

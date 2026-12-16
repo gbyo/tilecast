@@ -73,6 +73,7 @@ type State = {
   activeDestinationId: string | null;
   path: string;
   resource?: { type: string; id: string; title: string } | null;
+  resourceOnly?: boolean;
 };
 
 /**
@@ -581,7 +582,7 @@ describe("Studio hosted by the native app", () => {
     const host = installNativeHost({ resourceContext: true });
     renderStudio("/screens/player-1?tab=playback");
     await waitFor(() =>
-      expect(host.lastState()).toEqual({
+      expect(host.lastState()).toMatchObject({
         activeDestinationId: "screens",
         path: "/screens/player-1",
         resource: { type: "screen", id: "player-1", title: "Lobby north" },
@@ -612,6 +613,7 @@ describe("Studio hosted by the native app", () => {
         activeDestinationId: "screens",
         path: "/screens/player-2",
         resource: null,
+        resourceOnly: true,
       }),
     );
     expect(host.states().some((state) => state.resource)).toBe(false);
@@ -727,7 +729,7 @@ describe("Studio hosted by the native app", () => {
   });
 
   it("acknowledges a request for the current location without navigating", async () => {
-    const host = installNativeHost();
+    const host = installNativeHost({ resourceContext: true });
     const { router } = renderStudio("/layouts");
     await waitFor(() => expect(host.lastState()?.path).toBe("/layouts"));
     const states = host.states().length;
@@ -737,6 +739,7 @@ describe("Studio hosted by the native app", () => {
     await waitFor(() => expect(host.states().length).toBeGreaterThan(states));
     expect(router.state.historyAction).toBe(entries);
     expect(host.lastState()?.activeDestinationId).toBe("layouts");
+    expect(host.lastState()).not.toHaveProperty("resourceOnly");
   });
 });
 

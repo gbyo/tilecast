@@ -42,6 +42,7 @@ struct TilecastApp: App {
                 // installation. The OAuth callback is the sign-in session's
                 // own and is ignored here.
                 .onOpenURL { url in Task { await host.open(url) } }
+                .onChange(of: operations.activeScope) { _, _ in operations.activeSignInChanged() }
         }
         .commands { FindOnPageCommands(host: host) }
         .onChange(of: scenePhase) { _, phase in

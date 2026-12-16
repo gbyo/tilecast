@@ -50,6 +50,9 @@ struct ScreenBrowser: View {
         }
         .task(id: filter) { reorder() }
         .onChange(of: model.screens?.value.items.map(\.id)) { _, _ in mergeOrder() }
+        .onChange(of: model.currentFavorites?.screens) { _, _ in mergeOrder() }
+        .onChange(of: model.screens?.value.items.filter { !$0.attention.isEmpty }.map(\.id)) { _, _ in mergeOrder() }
+        .onChange(of: model.recentScreens) { _, _ in mergeOrder() }
     }
 
     // MARK: Content
@@ -80,6 +83,7 @@ struct ScreenBrowser: View {
 
     @ViewBuilder
     private func favoriteRows(_ visible: [ScreenRow]) -> some View {
+        #if compiler(>=6.4)
         if #available(watchOS 27.0, *) {
             ForEach(visible, id: \.id) { row($0) }
                 .reorderable()
@@ -94,6 +98,9 @@ struct ScreenBrowser: View {
         } else {
             ForEach(visible, id: \.id) { row($0) }
         }
+        #else
+        ForEach(visible, id: \.id) { row($0) }
+        #endif
     }
 
     @ViewBuilder
@@ -140,15 +147,11 @@ struct ScreenBrowser: View {
             }
             .tint(.yellow)
             if filter == .favorites, favorite, model.currentFavorites?.screens.first != row.id {
-                if #available(watchOS 27.0, *) {
-                    // The list itself reorders.
-                } else {
-                    Button {
-                        model.moveFavorites(screens: [row.id], before: model.currentFavorites?.screens.first)
-                        reorder()
-                    } label: {
-                        Label("Move to Top", systemImage: "arrow.up.to.line")
-                    }
+                Button {
+                    model.moveFavorites(screens: [row.id], before: model.currentFavorites?.screens.first)
+                    reorder()
+                } label: {
+                    Label("Move to Top", systemImage: "arrow.up.to.line")
                 }
             }
         }
@@ -189,9 +192,15 @@ struct ScreenBrowser: View {
         guard let items = model.screens?.value.items else { return }
         if order.isEmpty { return reorder() }
         let ids = Set(items.map(\.id))
-        order.removeAll { !ids.contains($0) }
-        guard filter == .all || filter == .location else { return }
-        order += items.map(\.id).filter { !order.contains($0) }
+        let eligible: [String] = switch filter {
+        case .all, .location: items.map(\.id)
+        case .favorites: (model.currentFavorites?.screens ?? []).filter { ids.contains($0) }
+        case .attention: items.filter { !$0.attention.isEmpty }.map(\.id)
+        case .recent: model.recentScreens.filter { ids.contains($0) }
+        }
+        let membership = Set(eligible)
+        order.removeAll { !membership.contains($0) }
+        order += eligible.filter { !order.contains($0) }
     }
 }
 

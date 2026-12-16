@@ -111,9 +111,30 @@ before 1.6 instead open the public server upgrade guide. The app does not
 perform a privileged update itself, request new permissions, or change the
 server's release channel.
 
+### Nearby servers
+
+Find Nearby Servers starts a Network framework `NetworkBrowser` for
+`_tilecast._tcp.local.` with TXT records. The app declares
+`_tilecast._tcp` in `NSBonjourServices`. The search stops when the
+app leaves the foreground, starts a scan or identity check, or closes
+address entry. Local Network denial leaves manual entry available.
+
+Each update replaces the list. The app checks up to 256 records per
+update and rejects records larger than 1300 bytes. It requires the
+[four discovery fields](mdns-discovery.md) and groups results by UUID.
+It prefers an explicit HTTPS Studio origin, then an HTTPS base URL.
+It never probes a record until the user selects it. The returned
+installation ID must match the selected record, including on retry.
+
+Add to Tilecast in Studio network settings encodes only the configured
+Studio origin. Add Server uses the same camera adapter as Pair Screen.
+It accepts only a server origin and never opens the scanned URL directly.
+All three entry methods use `ServerSetup` and require confirmation before
+`ServerDirectory` saves a new profile. Discovery cannot update a profile.
+
 ### Installation identity
 
-Before the app adds a server, and again each time it opens one, it reads `GET /api/v1/system/identity` with an ephemeral `URLSession` that shares no cookies with Studio. The document must report `product: tilecast` and API version `v1`.
+Before the app adds a server, and again each time it opens one, it reads `GET /api/v1/system/identity` with an ephemeral `URLSession` that shares no cookies with Studio. It refuses redirects, uses no credential store and stops after 16 KiB. The document must report `product: tilecast` and API version `v1`.
 
 The app binds each profile to the installation ID it reported when it was added. If the address later reports a different installation, the app does not load Studio, so the old installation's session cookie is not sent to it. The user can remove the profile, or accept the new installation. Acceptance deletes the old website data and gives the profile a new data store. This is the rule Players follow before they send a stored credential.
 
@@ -597,7 +618,7 @@ Handoff, Quick Notes, and on-device search share one description of the visible 
 
 Studio is the source of all of it. The app offers `resourceContext` in the main page's `config/get` reply. Studio then adds `resource` to `navigation/state`, from the same route metadata and the same authorized read that name its breadcrumb (`useCurrentResource` in `apps/dashboard/src/navigation/useBreadcrumbs.ts`). A plugin resource has no stable type and is reported as none. Studio sends a resource only after the Server returned it to this account. It sends `resource: null` when the page shows no resource to this account, including when the read fails, for example after access changed, and leaves `resource` out while the read is pending.
 
-The app validates the resource as untrusted input before any system sees it: the type is a short lowercase token, the identifier is at most 128 characters of `[A-Za-z0-9._:-]` and is one whole segment of the path in the same message, the title is at most 200 characters and contains no Tilecast credential prefix, and the object has no other properties. A failure refuses the message as `malformed`. A new document clears the navigation state, and with it the resource, so a context never outlives the page that reported it. `StudioHost.resourceContext` is nil unless that page is ready and signed in.
+The app validates the resource as untrusted input before any system sees it: the type is a short lowercase token, the identifier is at most 128 characters of `[A-Za-z0-9._:-]` and is one whole segment of the path in the same message, the title is at most 200 characters and contains no Tilecast credential prefix, and the object has no other properties. A failure refuses the message as `malformed`. A provisional navigation clears the path and resource. Commit clears them again even if early bridge negotiation preserved the navigation catalog; the integrations wait for a fresh navigation state before publishing the context. `StudioHost.resourceContext` is nil unless that page is ready and signed in.
 
 The context carries no credential, cookie, HTML, page content, screenshot, or URL that Studio supplied. An older Studio sends no resource, and the integrations fall back to the path and the destination title. An older app does not offer the capability, and Studio sends no resource.
 

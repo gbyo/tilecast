@@ -14,6 +14,14 @@ final class WatchCompanion: NSObject {
     private let defaults: UserDefaults
     private var snapshots: [UUID: FleetSnapshot] = [:]
     private var lastSent: WatchContext?
+    private struct PendingReply {
+        let serverID: UUID
+        let installationID: UUID
+        let data: Data
+        let expiresAt: Date
+        var offset: Int
+    }
+    private var pendingReplies: [UUID: PendingReply] = [:]
 
     private static let favoritesKey = "watch.favorites.v2"
 
@@ -52,9 +60,13 @@ final class WatchCompanion: NSObject {
         let favorites = self.favorites.filter { id, favorites in
             servers.contains { $0.id == id && $0.installationID == favorites.installationID }
         }
-        let snapshots = self.snapshots.values.filter { snapshot in
+        self.snapshots = self.snapshots.filter { _, snapshot in
             servers.contains { $0.id == snapshot.serverID && $0.installationID == snapshot.installationID && $0.signedIn }
         }
+        pendingReplies = pendingReplies.filter { _, reply in
+            reply.expiresAt > .now && servers.contains { $0.id == reply.serverID && $0.installationID == reply.installationID && $0.signedIn }
+        }
+        let snapshots = Array(self.snapshots.values)
         return WatchContext(servers: servers, selectedServerID: host.directory.activeServerID, favorites: favorites, snapshots: snapshots)
     }
 
@@ -62,8 +74,8 @@ final class WatchCompanion: NSObject {
     /// active, the update also goes as a complication transfer, which the
     /// system delivers with priority within its daily budget.
     func publish() {
-        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         let context = context()
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         guard context != lastSent, let payload = try? context.encoded() else { return }
         do {
             try session.updateApplicationContext(payload)
@@ -78,11 +90,21 @@ final class WatchCompanion: NSObject {
 
     /// Reads the active server's summary for the Watch's complications.
     func refreshSnapshot(using service: any OperationsService, serverID: UUID, installationID: UUID) async {
-        guard let fleet = try? await service.fleet() else { return }
-        let screens = try? await service.screens()
-        snapshots[serverID] = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: screens,
-                                            favorites: favorites[serverID])
-        publish()
+        do {
+            let fleet = try await service.fleet()
+            let screens = try await service.screens()
+            guard !Task.isCancelled, host.directory.server(withID: serverID)?.installationID == installationID,
+                  host.hasNativeCredential(forServer: serverID),
+                  UUID(uuidString: fleet.installationId) == installationID else { return }
+            snapshots[serverID] = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: screens,
+                                                favorites: favorites[serverID])
+            publish()
+        } catch {
+            if error == .unauthenticated || error == .forbidden || error == .notFound {
+                snapshots[serverID] = nil
+                publish()
+            }
+        }
     }
 
     fileprivate func answer(_ data: Data) async -> Data {
@@ -95,7 +117,34 @@ final class WatchCompanion: NSObject {
                 await host.nativeSession(forServer: serverID, installationID: installationID).map { DirectOperationsService(session: $0) }
             }
             let reply = await responder.respond(to: request)
-            return (try? WatchMessage.relayResponse(reply).encoded()) ?? failure(.unexpectedResponse)
+            guard let scope = try? OperationsCoding.decoder().decode(RelayRequest.self, from: request),
+                  host.directory.server(withID: scope.serverID)?.installationID == scope.installationID,
+                  host.hasNativeCredential(forServer: scope.serverID) else { return failure(.unauthenticated) }
+            if let result = try? OperationsCoding.decoder().decode(RelayResponse.self, from: reply),
+               case .failed(let error) = result, error == .forbidden || error == .unauthenticated {
+                snapshots[scope.serverID] = nil
+                pendingReplies = pendingReplies.filter { $0.value.serverID != scope.serverID }
+                publish()
+            }
+            if reply.count <= WatchReplyChunk.chunkBytes {
+                return (try? WatchMessage.relayResponse(reply).encoded()) ?? failure(.unexpectedResponse)
+            }
+            let id = UUID()
+            guard let first = WatchReplyChunk(id: id, data: reply, offset: 0) else { return failure(.unexpectedResponse) }
+            _ = context() // Drop expired or signed-out transfers before allocating.
+            guard pendingReplies.count < 4 else { return failure(.unavailable) }
+            pendingReplies[id] = PendingReply(serverID: scope.serverID, installationID: scope.installationID,
+                                               data: reply, expiresAt: .now.addingTimeInterval(60), offset: first.bytes.count)
+            return (try? WatchMessage.replyChunk(first).encoded()) ?? failure(.unexpectedResponse)
+        case .replyChunkRequest(let id, let offset):
+            _ = context()
+            guard var pending = pendingReplies[id], pending.offset == offset,
+                  let chunk = WatchReplyChunk(id: id, data: pending.data, offset: offset) else {
+                return failure(.unexpectedResponse)
+            }
+            pending.offset += chunk.bytes.count
+            pendingReplies[id] = pending.offset == pending.data.count ? nil : pending
+            return (try? WatchMessage.replyChunk(chunk).encoded()) ?? failure(.unexpectedResponse)
         case .delegationRequest(let serverID, let installationID, let challenge):
             guard let native = await host.nativeSession(forServer: serverID, installationID: installationID) else {
                 return failure(.unauthenticated)
@@ -106,7 +155,7 @@ final class WatchCompanion: NSObject {
             } catch {
                 return failure(error)
             }
-        case .delegationCode, .relayResponse, .failed:
+        case .delegationCode, .relayResponse, .replyChunk, .failed:
             return failure(.unexpectedResponse)
         }
     }

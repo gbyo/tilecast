@@ -180,6 +180,19 @@ func pdfData(width: CGFloat, pageHeights: [CGFloat]) -> Data {
         #expect(try await received(page) == ["capture/prepare", "capture/end"])
     }
 
+    @Test func navigationDuringPDFExportInvalidatesCapture() async throws {
+        let page = try await open(studio(answer: "ready"))
+        defer { page.close() }
+        let capture = FullPageCapture(bridge: page.bridge) {
+            _ = page.bridge.replyValue(to: envelope("navigation/state", [
+                "activeDestinationId": "screens", "path": "/screens/new",
+            ]), from: .studio)
+            return pdfData(width: 393, pageHeights: [3000])
+        }
+        #expect(await capture.capture() == nil)
+        #expect(try await received(page) == ["capture/prepare", "capture/end"])
+    }
+
     @Test func aPDFThatDoesNotCoverTheDocumentIsNotOffered() async throws {
         let page = try await open(studio(answer: "ready"))
         defer { page.close() }

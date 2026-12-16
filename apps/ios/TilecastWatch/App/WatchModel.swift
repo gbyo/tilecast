@@ -160,7 +160,8 @@ final class WatchModel {
             let changedInstallation = old != nil && old?.installationID != server.installationID
             // A sign-out on the iPhone, or a server that now names another
             // installation, ends the Watch's own access and its actions.
-            if !server.signedIn || changedInstallation {
+            let changedAddress = old != nil && old?.url != server.url
+            if !server.signedIn || changedInstallation || changedAddress {
                 discardCredential(serverID: server.id, installationID: old?.installationID ?? server.installationID)
                 operations.discard(serverID: server.id)
             }
@@ -199,7 +200,7 @@ final class WatchModel {
         refreshIndependence()
         if selectedServerID == nil || !known.contains(selectedServerID!) {
             select(context.selectedServerID.flatMap { id in known.contains(id) ? id : nil } ?? context.servers.first?.id)
-        } else if scope != previousScope {
+        } else if scope != previousScope || previous[selectedServerID!]?.url != selectedServer?.url {
             invalidate()
             Task { await refresh(force: true) }
         }
@@ -293,7 +294,7 @@ final class WatchModel {
         let key = NativeCredentialKey(serverID: server.id, installationID: server.installationID)
         guard independentServers.contains(server.id), let address = Self.address(server.url) else { return nil }
         if let existing = sessions[key], existing.address == address { return existing }
-        let session = NativeAuthSession(key: key, address: address, exchanger: DelegatedTokenClient(address: address), store: credentials)
+        let session = NativeAuthSession(key: key, address: address, exchanger: DelegatedTokenClient(address: address), store: credentials, identityClient: InstallationIdentityClient())
         sessions[key] = session
         return session
     }
@@ -529,9 +530,20 @@ final class WatchModel {
         } catch {
             throw .unavailable
         }
-        let code = try await phone.requestDelegation(serverID: server.id, installationID: server.installationID, codeChallenge: pkce.challenge)
         let key = NativeCredentialKey(serverID: server.id, installationID: server.installationID)
-        let session = NativeAuthSession(key: key, address: address, exchanger: DelegatedTokenClient(address: address), store: credentials)
+        guard server.signedIn, sessions[key] == nil else { throw .invalid }
+        let session = NativeAuthSession(key: key, address: address, exchanger: DelegatedTokenClient(address: address), store: credentials, identityClient: InstallationIdentityClient())
+        sessions[key] = session
+        var completed = false
+        defer {
+            if !completed, sessions[key] === session { sessions[key] = nil }
+        }
+        let code = try await phone.requestDelegation(serverID: server.id, installationID: server.installationID, codeChallenge: pkce.challenge)
+        guard let identity = try? await InstallationIdentityClient().identity(at: address),
+              identity.installationID == server.installationID,
+              sessions[key] === session,
+              servers.contains(where: { $0.id == server.id && $0.installationID == server.installationID && $0.url == server.url && $0.signedIn })
+        else { throw .unauthenticated }
         let stored: Bool
         do {
             stored = try await session.completeDelegation(code: code, verifier: pkce.verifier)
@@ -539,7 +551,8 @@ final class WatchModel {
             throw error == .rejected ? .unauthenticated : .unavailable
         }
         guard stored else { throw .unavailable }
-        sessions[key] = session
+        guard sessions[key] === session else { throw .unauthenticated }
+        completed = true
         cachedService = nil
         refreshIndependence()
     }
@@ -548,7 +561,10 @@ final class WatchModel {
     func disconnectIndependent() async {
         guard let server = selectedServer else { return }
         let key = NativeCredentialKey(serverID: server.id, installationID: server.installationID)
-        if let session = self.session(for: server) { await session.signOut() }
+        if let session = sessions[key] ?? self.session(for: server) {
+            session.cancelPendingSignIn()
+            await session.signOut()
+        }
         try? credentials.deleteRefreshToken(for: key)
         sessions[key] = nil
         cachedService = nil
@@ -559,7 +575,8 @@ final class WatchModel {
     private func discardCredential(serverID: UUID, installationID: UUID) {
         let key = NativeCredentialKey(serverID: serverID, installationID: installationID)
         if let session = sessions.removeValue(forKey: key) {
-            Task { await session.signOut() }
+            session.cancelPendingSignIn()
+            Task { await session.discard() }
         }
         try? credentials.deleteRefreshToken(for: key)
         snapshots?.delete(serverID: serverID)

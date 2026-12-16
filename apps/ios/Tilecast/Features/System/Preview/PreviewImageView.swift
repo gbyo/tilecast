@@ -23,7 +23,10 @@ struct PreviewImageView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UIScrollView {
-        let scrollView = UIScrollView()
+        let scrollView = LayoutScrollView()
+        scrollView.onLayout = { [weak coordinator = context.coordinator] view in
+            coordinator?.layout(in: view, resetZoom: false)
+        }
         scrollView.minimumZoomScale = 1
         scrollView.maximumZoomScale = 6
         scrollView.bouncesZoom = true
@@ -75,6 +78,15 @@ struct PreviewImageView: UIViewRepresentable {
 
     static func dismantleUIView(_ scrollView: UIScrollView, coordinator: Coordinator) {
         coordinator.resetAnalysis()
+    }
+
+    private final class LayoutScrollView: UIScrollView {
+        var onLayout: ((UIScrollView) -> Void)?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            onLayout?(self)
+        }
     }
 
     @MainActor
