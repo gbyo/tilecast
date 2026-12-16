@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import TilecastOperations
+import TilecastCore
 
 /// Keeps one Live Activity for each running Player update deployment of the
 /// connected server. The app updates them from the Server's deployment
@@ -12,15 +13,17 @@ final class PlayerUpdateActivities {
     /// How long a finished deployment stays on the Lock Screen.
     static let finishedDismissal: TimeInterval = 15 * 60
 
-    func refresh(using service: any OperationsService, serverID: UUID, installationID: UUID, now: Date = .now) async {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    func refresh(using service: any OperationsService, serverID: UUID, installationID: UUID, now: Date = .now,
+                 isCurrent: @MainActor () -> Bool) async {
+        guard isCurrent(), ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let current = Activity<PlayerUpdateActivityAttributes>.activities
         // An activity of a server that is no longer connected cannot be
         // updated; end it rather than leave old numbers up.
         for activity in current where activity.attributes.serverID != serverID || activity.attributes.installationID != installationID {
+            guard isCurrent() else { return }
             await activity.end(nil, dismissalPolicy: .immediate)
         }
-        guard let fleet = try? await service.fleet() else { return }
+        guard isCurrent(), let fleet = try? await service.fleet(), isCurrent() else { return }
         let running = fleet.operations.deployments.filter { !$0.terminal }
         var shown = Set<String>()
         for activity in current where activity.attributes.serverID == serverID && activity.attributes.installationID == installationID {
@@ -31,6 +34,7 @@ final class PlayerUpdateActivities {
             } else {
                 deployment = try? await service.deployment(id: activity.attributes.deploymentID)
             }
+            guard isCurrent() else { return }
             guard let deployment else {
                 await activity.end(nil, dismissalPolicy: .immediate)
                 continue
@@ -44,6 +48,7 @@ final class PlayerUpdateActivities {
             }
         }
         for deployment in running where !shown.contains(deployment.id) {
+            guard isCurrent() else { return }
             let attributes = PlayerUpdateActivityAttributes(
                 serverID: serverID, installationID: installationID, deploymentID: deployment.id,
                 deploymentName: deployment.name, versionName: deployment.versionName
@@ -53,6 +58,15 @@ final class PlayerUpdateActivities {
                 attributes: attributes,
                 content: ActivityContent(state: state, staleDate: now.addingTimeInterval(PlayerUpdateProgress.staleAfter))
             )
+        }
+    }
+
+    /// Ends activities whose installation is no longer the signed-in scope.
+    func endOutside(scope: NativeCredentialKey?) async {
+        for activity in Activity<PlayerUpdateActivityAttributes>.activities {
+            if activity.attributes.serverID != scope?.serverID || activity.attributes.installationID != scope?.installationID {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
         }
     }
 
