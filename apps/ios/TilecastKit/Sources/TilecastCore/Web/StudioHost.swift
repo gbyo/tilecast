@@ -1,4 +1,5 @@
 import Foundation
+import TilecastAPI
 import Observation
 import WebKit
 
@@ -281,6 +282,28 @@ public final class StudioHost {
             }
             connection = .connected(page)
             page.start()
+        }
+    }
+
+    /// Check only after Studio is ready and the verified installation has a
+    /// native credential. Permission and transport failures are advisory:
+    /// ordinary users, offline servers and older APIs continue normally.
+    public func serverUpdateRecommendation(appVersion: String) async -> ServerUpdateRecommendation? {
+        guard let page, page.phase == .ready, !page.signInRequired,
+              let auth = nativeAuth, let profile = directory.server(withID: page.serverID),
+              await auth.hasCredential, !Task.isCancelled,
+              page === self.page, auth === nativeAuth else { return nil }
+        do {
+            let output = try await auth.makeClient().systemStatus()
+            guard case .ok(let ok) = output, case .json(let body) = ok.body,
+                  !Task.isCancelled, page === self.page, auth === nativeAuth,
+                  !page.signInRequired, !page.isClosed else { return nil }
+            return ServerUpdateRecommendation(serverID: profile.id,
+                                              installationID: profile.installationID,
+                                              serverVersion: body.data.tilecastVersion,
+                                              appVersion: appVersion)
+        } catch {
+            return nil
         }
     }
 
