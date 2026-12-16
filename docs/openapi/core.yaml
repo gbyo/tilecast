@@ -9708,6 +9708,8 @@ paths:
         "200":
           description: Current Layout preview JPEG
           content:
+            image/jpeg:
+              schema: { type: string, format: binary }
             application/octet-stream:
               schema: { type: string, format: binary }
         "404": { description: Layout or preview image not found }

@@ -32464,6 +32464,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
+          "image/jpeg": string;
           "application/octet-stream": string;
         };
       };

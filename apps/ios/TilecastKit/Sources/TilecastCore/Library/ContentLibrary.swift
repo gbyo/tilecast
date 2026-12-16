@@ -92,7 +92,10 @@ public struct ContentLibrary: Sendable {
         let output: Operations.PublishPlaylist.Output
         do {
             output = try await client.publishPlaylist(path: .init(id: id), body: .json(.init(expectedDraftRevision: Int(draftRevision))))
-        } catch { throw LibraryError(thrown: error) }
+        } catch {
+            if let outcome = Self.publishOutcome(answeredBy: error) { return outcome }
+            throw LibraryError(thrown: error)
+        }
         switch output {
         case .created: return .published
         case .accepted: return .submittedForReview
@@ -100,6 +103,18 @@ public struct ContentLibrary: Sendable {
         case .forbidden: throw .forbidden
         case .conflict: throw .conflict
         case .undocumented(let status, _): throw LibraryError(status: status)
+        }
+    }
+
+    /// The Server answered the publish, and only its body could not be
+    /// read. The status says what happened, and the app never reads the
+    /// body, so the publish is not reported as a failure: sending it again
+    /// would publish a newer draft.
+    static func publishOutcome(answeredBy error: any Error) -> PublishOutcome? {
+        switch (error as? ClientError)?.response?.status {
+        case .created: .published
+        case .accepted: .submittedForReview
+        default: nil
         }
     }
 
@@ -145,7 +160,10 @@ public struct ContentLibrary: Sendable {
         let output: Operations.PublishLayout.Output
         do {
             output = try await client.publishLayout(path: .init(id: id), body: .json(.init(expectedDraftRevision: Int(draftRevision))))
-        } catch { throw LibraryError(thrown: error) }
+        } catch {
+            if let outcome = Self.publishOutcome(answeredBy: error) { return outcome }
+            throw LibraryError(thrown: error)
+        }
         switch output {
         case .created: return .published
         case .accepted: return .submittedForReview
@@ -170,7 +188,9 @@ public struct ContentLibrary: Sendable {
         do {
             switch try await client.getLayoutPreviewImage(path: .init(id: id)) {
             case .ok(let ok):
-                guard case .binary(let body) = ok.body else { throw LibraryError.unexpectedResponse }
+                let body: HTTPBody = switch ok.body {
+                case .jpeg(let body), .binary(let body): body
+                }
                 return try await Data(collecting: body, upTo: Self.previewLimit)
             case .notFound: return nil
             case .undocumented(let status, _): throw LibraryError(status: status)

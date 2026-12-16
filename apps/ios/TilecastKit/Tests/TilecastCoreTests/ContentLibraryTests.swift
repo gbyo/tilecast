@@ -102,6 +102,13 @@ extension StubbedHTTPTests {
             #expect(!schedule.enabled)
         }
 
+        @Test func readsTheLayoutPreviewJPEG() async throws {
+            StubProtocol.answer("/api/v1/layouts/\(playlistID)/preview-image",
+                                .init(status: 200, headers: ["Content-Type": "image/jpeg"], body: "jpeg"))
+            let library = try await library()
+            #expect(try await library.layoutPreview(id: playlistID) == Data("jpeg".utf8))
+        }
+
         @Test func mapsRefusals() async throws {
             StubProtocol.answer("/api/v1/layouts/\(playlistID)", .init(status: 404, body: #"{"error":{"code":"not_found","message":"no"}}"#))
             StubProtocol.answer("/api/v1/layouts/\(playlistID)/preview-image", .init(status: 404, body: #"{"error":{"code":"not_found","message":"no"}}"#))

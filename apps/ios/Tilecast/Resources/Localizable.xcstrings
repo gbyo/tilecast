@@ -3302,6 +3302,348 @@
         "es": { "stringUnit": { "state": "translated", "value": "Widgets y sitios web" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Виджеты и веб-сайты" } }
       }
+    },
+    "All Day": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Todo el día" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Весь день" } }
+      }
+    },
+    "An extension package manages this playlist. Change it through the package.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Un paquete de extensión administra esta lista de reproducción. Cámbiela desde el paquete." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Этим плейлистом управляет пакет расширения. Изменяйте его через пакет." } }
+      }
+    },
+    "Canvas": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Lienzo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Холст" } }
+      }
+    },
+    "Content It Uses": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Contenido que usa" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Используемый контент" } }
+      }
+    },
+    "Create a Layout in Studio to arrange zones on a screen.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cree un diseño en Studio para organizar zonas en una pantalla." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Создайте макет в Studio, чтобы разместить зоны на экране." } }
+      }
+    },
+    "Create a playlist in Studio to order media for your screens.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cree una lista de reproducción en Studio para ordenar el contenido multimedia de sus pantallas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Создайте плейлист в Studio, чтобы упорядочить медиа для экранов." } }
+      }
+    },
+    "Create a schedule in Studio to choose what plays and when.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cree una programación en Studio para elegir qué se reproduce y cuándo." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Создайте расписание в Studio, чтобы выбрать, что и когда воспроизводится." } }
+      }
+    },
+    "Display Control": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Control de la pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Управление дисплеем" } }
+      }
+    },
+    "Draft only": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Solo borrador" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Только черновик" } }
+      }
+    },
+    "Duplicate": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Duplicar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дублировать" } }
+      }
+    },
+    "Edit in Studio": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Editar en Studio" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Изменить в Studio" } }
+      }
+    },
+    "Ends": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Termina" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Окончание" } }
+      }
+    },
+    "Every Day": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Todos los días" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Каждый день" } }
+      }
+    },
+    "Items": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Elementos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Элементы" } }
+      }
+    },
+    "Items in a fixed order": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Elementos en un orden fijo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Элементы в заданном порядке" } }
+      }
+    },
+    "Its screens stop playing it and fall back to what else is scheduled for them.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Sus pantallas dejan de reproducirla y vuelven a lo demás que tengan programado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Его экраны перестают его воспроизводить и переходят к другому запланированному контенту." } }
+      }
+    },
+    "Layouts": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Diseños" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Макеты" } }
+      }
+    },
+    "Media with chosen tags": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Contenido multimedia con las etiquetas elegidas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Медиа с выбранными тегами" } }
+      }
+    },
+    "Mute Display": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Silenciar la pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отключить звук дисплея" } }
+      }
+    },
+    "No Layouts": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No hay diseños" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет макетов" } }
+      }
+    },
+    "No Playlists": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No hay listas de reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет плейлистов" } }
+      }
+    },
+    "No Schedules": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No hay programaciones" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет расписаний" } }
+      }
+    },
+    "No screen, schedule, or campaign plays it.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ninguna pantalla, programación ni campaña lo reproduce." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Его не воспроизводит ни один экран, расписание или кампания." } }
+      }
+    },
+    "Not Published": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No publicado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не опубликовано" } }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Desactivada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выключено" } }
+      }
+    },
+    "On": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Activada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Включено" } }
+      }
+    },
+    "One Time": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Una vez" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Однократно" } }
+      }
+    },
+    "Played By": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reproducido por" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Воспроизводится на" } }
+      }
+    },
+    "Priority": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Prioridad" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Приоритет" } }
+      }
+    },
+    "Publish": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Publicar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Опубликовать" } }
+      }
+    },
+    "Publish this draft?": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "¿Publicar este borrador?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Опубликовать этот черновик?" } }
+      }
+    },
+    "Published": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Publicado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Опубликовано" } }
+      }
+    },
+    "Published.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Publicado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Опубликовано." } }
+      }
+    },
+    "Schedules": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Programaciones" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Расписания" } }
+      }
+    },
+    "Screens that play it change to this version. If your organization reviews changes, the draft is submitted for review instead.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Las pantallas que lo reproducen cambian a esta versión. Si su organización revisa los cambios, el borrador se envía a revisión." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экраны, которые его воспроизводят, переходят на эту версию. Если в вашей организации изменения проверяются, черновик отправляется на проверку." } }
+      }
+    },
+    "Search Layouts": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar diseños" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поиск макетов" } }
+      }
+    },
+    "Search playlists": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar listas de reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поиск плейлистов" } }
+      }
+    },
+    "Search schedules": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar programaciones" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поиск расписаний" } }
+      }
+    },
+    "Set Brightness to %lld": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ajustar el brillo a %lld" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Установить яркость %lld" } }
+      }
+    },
+    "Set Volume to %lld": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ajustar el volumen a %lld" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Установить громкость %lld" } }
+      }
+    },
+    "Source": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Origen" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Источник" } }
+      }
+    },
+    "Starts": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Empieza" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Начало" } }
+      }
+    },
+    "Submitted for review.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Enviado a revisión." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отправлено на проверку." } }
+      }
+    },
+    "Switch Input to %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cambiar la entrada a %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Переключить вход на %@" } }
+      }
+    },
+    "The draft changed since it was read. Check it and try again.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El borrador cambió desde que se leyó. Revíselo e inténtelo de nuevo." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Черновик изменился после загрузки. Проверьте его и повторите попытку." } }
+      }
+    },
+    "The item changed since it was read. Check it and try again.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El elemento cambió desde que se leyó. Revíselo e inténtelo de nuevo." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Элемент изменился после загрузки. Проверьте его и повторите попытку." } }
+      }
+    },
+    "There are no unpublished changes.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No hay cambios sin publicar." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет неопубликованных изменений." } }
+      }
+    },
+    "This playlist has no items.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esta lista de reproducción no tiene elementos." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В этом плейлисте нет элементов." } }
+      }
+    },
+    "This schedule has no screens.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esta programación no tiene pantallas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В этом расписании нет экранов." } }
+      }
+    },
+    "Time Zone": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Zona horaria" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Часовой пояс" } }
+      }
+    },
+    "Turn Off": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Desactivar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выключить" } }
+      }
+    },
+    "Turn On": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Activar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Включить" } }
+      }
+    },
+    "Turn off this schedule?": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "¿Desactivar esta programación?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выключить это расписание?" } }
+      }
+    },
+    "Unmute Display": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Activar el sonido de la pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Включить звук дисплея" } }
+      }
+    },
+    "Unpublished Changes": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cambios sin publicar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Неопубликованные изменения" } }
+      }
+    },
+    "Used in Layouts": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Usado en diseños" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Используется в макетах" } }
+      }
+    },
+    "When": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cuándo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Когда" } }
+      }
     }
   },
   "version": "1.0"
