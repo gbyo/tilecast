@@ -277,3 +277,26 @@ struct UnreachableChannel: RelayChannel {
         #expect(store.selectedServerID == nil)
     }
 }
+
+
+@Test func largeWatchReplyChunksStayWithinImmediateMessageLimit() throws {
+    let original = Data(repeating: 0xAB, count: 500 * 1024)
+    let reply = try WatchMessage.relayResponse(original).encoded()
+    #expect(reply.count > 65_536)
+    let id = UUID()
+    var received = Data()
+    while received.count < original.count {
+        let chunk = try #require(WatchReplyChunk(id: id, data: original, offset: received.count))
+        let encoded = try WatchMessage.replyChunk(chunk).encoded()
+        #expect(encoded.count < 65_536)
+        guard case .replyChunk(let decoded) = try WatchMessage(data: encoded) else {
+            Issue.record("Expected a reply chunk")
+            return
+        }
+        #expect(decoded.isValid(id: id, offset: received.count, total: original.count))
+        #expect(!decoded.isValid(id: UUID(), offset: received.count, total: original.count))
+        received.append(decoded.bytes)
+    }
+    #expect(received == original)
+    #expect(WatchReplyChunk(id: id, data: Data(repeating: 0, count: WatchReplyChunk.maximumBytes + 1), offset: 0) == nil)
+}
