@@ -21,6 +21,70 @@ public typealias OperationsPermissions = Components.Schemas.OperationsPermission
 public typealias PreviewMetadata = Components.Schemas.ScreenPreviewMetadata
 /// The preview block of a screen detail.
 public typealias ScreenPreview = ScreenDetail.PreviewPayload
+public typealias GroupDetail = Components.Schemas.OperationsGroupDetail
+public typealias GroupAction = Components.Schemas.OperationsGroupAction
+public typealias GroupCommand = Components.Schemas.OperationsGroupCommand
+public typealias DeploymentScreen = DeploymentProgress.ScreensPayloadPayload
+
+/// What the Server did for each member when it took a group action. A
+/// queued member's command has not run yet.
+public struct GroupCommandOutcome: Codable, Hashable, Sendable {
+    public struct Member: Codable, Hashable, Sendable, Identifiable {
+        public enum State: String, Codable, Sendable {
+            case queued, skipped, failed
+            /// A state from a newer Server. Never shown as queued.
+            case unknown
+        }
+
+        public var screenID: String
+        public var name: String
+        public var state: State
+        /// The Server's reason code for a skipped or failed member.
+        public var reason: String?
+        public var commandID: String?
+
+        public var id: String { screenID }
+
+        public init(screenID: String, name: String, state: State, reason: String?, commandID: String?) {
+            self.screenID = screenID
+            self.name = name
+            self.state = state
+            self.reason = reason
+            self.commandID = commandID
+        }
+    }
+
+    public var groupID: String
+    public var commandType: String
+    public var idempotencyKey: String
+    public var members: [Member]
+
+    public init(groupID: String, commandType: String, idempotencyKey: String, members: [Member]) {
+        self.groupID = groupID
+        self.commandType = commandType
+        self.idempotencyKey = idempotencyKey
+        self.members = members
+    }
+
+    public var queued: [Member] { members.filter { $0.state == .queued } }
+}
+
+/// One group action: the command, the member set the person confirmed, and
+/// the key that makes a repeated request safe.
+public struct GroupCommandRequest: Codable, Hashable, Sendable {
+    public var groupID: String
+    public var commandType: String
+    /// The action's fingerprint from the group projection.
+    public var fingerprint: String
+    public var idempotencyKey: String
+
+    public init(groupID: String, commandType: String, fingerprint: String, idempotencyKey: String) {
+        self.groupID = groupID
+        self.commandType = commandType
+        self.fingerprint = fingerprint
+        self.idempotencyKey = idempotencyKey
+    }
+}
 
 /// The screen list and the Display Groups the caller can reach.
 public struct ScreenList: Codable, Hashable, Sendable {

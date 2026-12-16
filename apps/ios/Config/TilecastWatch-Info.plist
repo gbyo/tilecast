@@ -15,5 +15,16 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSUserActivityTypes</key>
+	<!-- Handoff activities. StudioActivity.activityTypes lists the same
+	     types, and a package test checks that the lists agree. -->
+	<array>
+		<string>org.tilecast.activity.fleet</string>
+		<string>org.tilecast.activity.screen</string>
+		<string>org.tilecast.activity.group</string>
+		<string>org.tilecast.activity.incidents</string>
+		<string>org.tilecast.activity.deployment</string>
+		<string>org.tilecast.activity.studio</string>
+	</array>
 </dict>
 </plist>

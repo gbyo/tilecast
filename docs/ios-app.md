@@ -581,6 +581,15 @@ The path is valid when it is an ordinary same-origin Studio path: it starts with
 4. The app sends the path with `navigation/open-path`, and React Router navigates. Unsaved-change blockers apply. The app never loads the page URL for a link. Studio validates the path again and refuses the authentication paths.
 5. A link expires after five minutes. Switching to another server, removing the server, and signing out also end it. Studio retries a delivery that its router did not accept for a short time, because Studio can report ready before its router listens.
 
+### Handoff
+
+The app publishes the Studio page that it shows as an `org.tilecast.activity.studio` user activity, so that a Mac with the same Apple Account can open the page in its browser. It also continues the activities of Tilecast for Apple Watch. `StudioHandoff` in `Tilecast/App/` does both, and `StudioActivity` in `TilecastClient` makes each activity. The full contract is in [Tilecast for Apple Watch](watchos-app.md#handoff).
+
+- The app publishes an activity only while the page is ready and signed in. The path is the current navigation path that Studio reports, and it must pass the deep-link path validation. The app does not make Studio paths.
+- `webpageURL` is the path on the address of the active server, which the app verified. No associated domain is necessary. `userInfo` holds only the installation ID and the path. Search, public indexing, and prediction are off.
+- A continued activity becomes a `DeepLink` with its installation ID and path, and goes to `StudioHost.open(_:)`. All deep-link rules apply. A continued activity opens a page and never starts an action.
+- Sign-out, a server switch, and the end of the page end the activity.
+
 ### File exports
 
 Studio can offer `systemFileExport`-aware download controls for settings JSON, backup archives, Activity CSV exports, and cached Android and Windows Player packages in Add screen. A browser keeps its normal download behavior. Older hosts without file export show instructions to sign in to the same Server in a browser to download Player packages. The page fetches the same-origin attachment using its existing web session (no redirects); settings JSON can be created directly within Studio. Only the explicitly requested file bytes cross the bridge. When a release manager opens Manage player downloads from Add screen, `presentation/navigate` closes the sheet and opens the release library in the main Studio page.

@@ -32,12 +32,14 @@ public struct RelayRequest: Codable, Sendable {
         case fleet
         case screens
         case screen(id: String)
+        case group(id: String)
         case content(search: String?)
         case activity
         case deployment(id: String)
         case renewPreview(screenID: String, forceCapture: Bool)
         case previewImage(screenID: String, maxWidth: Int)
         case sendCommand(screenID: String, commandType: String, idempotencyKey: String)
+        case sendGroupCommand(GroupCommandRequest)
         case showNow(ShowNowRequest)
         case endQuickPresent(id: String)
         case endTakeover(id: String)
@@ -61,11 +63,13 @@ public enum RelayResponse: Codable, Sendable {
     case fleet(FleetStatus)
     case screens(ScreenList)
     case screen(ScreenDetail)
+    case group(GroupDetail)
     case content([ContentItem])
     case activity(ActivityFeed)
     case deployment(DeploymentProgress)
     case previewImage(PreviewImage)
     case queued(QueuedCommand)
+    case groupQueued(GroupCommandOutcome)
     case done
     case failed(OperationsError)
 }
@@ -105,6 +109,11 @@ public struct RelayedOperationsService: OperationsService {
         return value
     }
 
+    public func group(id: String) async throws(OperationsError) -> GroupDetail {
+        guard case .group(let value) = try await relay(.group(id: id)) else { throw .unexpectedResponse }
+        return value
+    }
+
     public func content(search: String?) async throws(OperationsError) -> [ContentItem] {
         guard case .content(let value) = try await relay(.content(search: search)) else { throw .unexpectedResponse }
         return value
@@ -135,6 +144,11 @@ public struct RelayedOperationsService: OperationsService {
         guard case .queued(let value) = try await relay(.sendCommand(screenID: screenID, commandType: commandType, idempotencyKey: idempotencyKey)) else {
             throw .unexpectedResponse
         }
+        return value
+    }
+
+    public func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome {
+        guard case .groupQueued(let value) = try await relay(.sendGroupCommand(request)) else { throw .unexpectedResponse }
         return value
     }
 
@@ -218,6 +232,7 @@ public struct RelayResponder: Sendable {
             case .fleet: return .fleet(try await service.fleet())
             case .screens: return .screens(try await service.screens())
             case .screen(let id): return .screen(try await service.screen(id: id))
+            case .group(let id): return .group(try await service.group(id: id))
             case .content(let search): return .content(try await service.content(search: search))
             case .activity: return .activity(try await service.activity())
             case .deployment(let id): return .deployment(try await service.deployment(id: id))
@@ -228,6 +243,8 @@ public struct RelayResponder: Sendable {
                 return .previewImage(try await service.previewImage(screenID: screenID, maxWidth: maxWidth))
             case .sendCommand(let screenID, let type, let key):
                 return .queued(try await service.sendCommand(screenID: screenID, commandType: type, idempotencyKey: key))
+            case .sendGroupCommand(let request):
+                return .groupQueued(try await service.sendGroupCommand(request))
             case .showNow(let request):
                 try await service.showNow(request)
                 return .done

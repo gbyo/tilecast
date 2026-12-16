@@ -34,9 +34,8 @@ struct ServersView: View {
 
             if let server = model.selectedServer, server.signedIn {
                 Section {
-                    switch model.access {
-                    case .independent:
-                        Label("Connected directly", systemImage: "applewatch.radiowaves.left.and.right")
+                    accessLabel
+                    if model.independentServers.contains(server.id) {
                         Button("Disconnect This Watch", role: .destructive) {
                             Task {
                                 working = true
@@ -45,15 +44,18 @@ struct ServersView: View {
                             }
                         }
                         .disabled(working)
-                    case .iPhone, .unavailable:
-                        Label(model.access == .iPhone ? "Through your iPhone" : "Not connected",
-                              systemImage: model.access == .iPhone ? "iphone" : "wifi.slash")
+                    } else {
                         Button {
                             Task { await connect() }
                         } label: {
                             if working { ProgressView() } else { Text("Connect Directly") }
                         }
                         .disabled(working || !model.phoneReachable)
+                        if !model.phoneReachable {
+                            Text("Connecting directly needs your iPhone nearby once.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 } header: {
                     Text("This Watch")
@@ -68,13 +70,31 @@ struct ServersView: View {
         .navigationTitle("Servers")
     }
 
+    /// How the last request reached the Server, not whether a credential
+    /// exists.
+    @ViewBuilder
+    private var accessLabel: some View {
+        switch model.access {
+        case .independent:
+            ToneLabel(text: "Connected directly", symbol: "applewatch.radiowaves.left.and.right", tone: .healthy)
+        case .iPhone:
+            ToneLabel(text: model.independentServers.contains(model.selectedServerID ?? UUID())
+                      ? "Through your iPhone; the direct connection didn't answer" : "Through your iPhone",
+                      symbol: "iphone", tone: .healthy)
+        case .unavailable:
+            ToneLabel(text: "Can't reach the Server", symbol: "wifi.exclamationmark", tone: .critical)
+        case .unknown:
+            ToneLabel(text: "Not checked yet", symbol: "questionmark.circle", tone: .neutral)
+        }
+    }
+
     private func connect() async {
         working = true
         defer { working = false }
         do {
             try await model.connectIndependently()
             error = nil
-            await model.refresh()
+            await model.refresh(force: true)
         } catch {
             self.error = error
         }

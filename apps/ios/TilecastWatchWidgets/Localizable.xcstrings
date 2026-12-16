@@ -33,6 +33,54 @@
         }
       }
     },
+    "%@: %lld of %lld online": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld de %3$lld en línea"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: в сети %2$lld из %3$lld"
+          }
+        }
+      }
+    },
+    "%@: %lld/%lld online": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld/%3$lld en línea"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: в сети %2$lld/%3$lld"
+          }
+        }
+      }
+    },
+    "%@: stale": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: desactualizado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: устарело"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "es": {
@@ -205,18 +253,18 @@
         }
       }
     },
-    "%lld/%lld": {
+    "%lld/%lld online": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld/%2$lld"
+            "value": "%1$lld/%2$lld en línea"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld/%2$lld"
+            "value": "В сети %1$lld/%2$lld"
           }
         }
       }
@@ -237,6 +285,38 @@
         }
       }
     },
+    "%lld/%lld · %lld attention": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld · %3$lld atención"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld · внимание: %3$lld"
+          }
+        }
+      }
+    },
+    "Add a favorite group in Tilecast": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade un grupo favorito en Tilecast"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте избранную группу в Tilecast"
+          }
+        }
+      }
+    },
     "Add a favorite in Tilecast": {
       "localizations": {
         "es": {
@@ -249,22 +329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Добавьте экран в избранное в Tilecast"
-          }
-        }
-      }
-    },
-    "All good": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo bien"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Всё в порядке"
           }
         }
       }
@@ -285,18 +349,50 @@
         }
       }
     },
-    "Choose a favorite screen to show.": {
+    "Choose a Display Group to show.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elija la pantalla favorita que se mostrará."
+            "value": "Elige un grupo de pantallas para mostrar."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выберите избранный экран для показа."
+            "value": "Выберите группу экранов для показа."
+          }
+        }
+      }
+    },
+    "Choose a screen to show.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una pantalla para mostrar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите экран для показа."
+          }
+        }
+      }
+    },
+    "Choose the Tilecast installation to show.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige la instalación de Tilecast que quieres mostrar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите установку Tilecast для показа."
           }
         }
       }
@@ -317,6 +413,38 @@
         }
       }
     },
+    "Display Group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupo de pantallas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа экранов"
+          }
+        }
+      }
+    },
+    "Display Group Health": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado del grupo de pantallas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние группы экранов"
+          }
+        }
+      }
+    },
     "Fleet Health": {
       "localizations": {
         "es": {
@@ -329,6 +457,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Состояние экранов"
+          }
+        }
+      }
+    },
+    "Group not in the summary": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo no está en el resumen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группы нет в сводке"
+          }
+        }
+      }
+    },
+    "How many screens of one Display Group are online.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuántas pantallas de un grupo están en línea."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сколько экранов одной группы в сети."
+          }
+        }
+      }
+    },
+    "Installation": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalación"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установка"
           }
         }
       }
@@ -409,6 +585,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Откройте Tilecast"
+          }
+        }
+      }
+    },
+    "Open Tilecast for current problems.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Tilecast para ver los problemas actuales."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте Tilecast, чтобы увидеть текущие проблемы."
+          }
+        }
+      }
+    },
+    "Open Tilecast for the current state.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Tilecast para ver el estado actual."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте Tilecast, чтобы увидеть текущее состояние."
           }
         }
       }
@@ -509,6 +717,38 @@
         }
       }
     },
+    "Select Display Group": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleccionar grupo de pantallas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать группу экранов"
+          }
+        }
+      }
+    },
+    "Select Installation": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleccionar instalación"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать установку"
+          }
+        }
+      }
+    },
     "Select Screen": {
       "localizations": {
         "es": {
@@ -573,34 +813,34 @@
         }
       }
     },
-    "The status of one favorite screen.": {
+    "The status of one screen.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El estado de una pantalla favorita."
+            "value": "El estado de una pantalla."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Состояние одного избранного экрана."
+            "value": "Состояние одного экрана."
           }
         }
       }
     },
-    "Tilecast: stale %@": {
+    "Tilecast: stale since %@": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tilecast: sin actualizar %@"
+            "value": "Tilecast: desactualizado desde %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tilecast: устарело %@"
+            "value": "Tilecast: устарело с %@"
           }
         }
       }
@@ -633,22 +873,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обновлено %@"
-          }
-        }
-      }
-    },
-    "stale": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sin actualizar"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "устарело"
           }
         }
       }
