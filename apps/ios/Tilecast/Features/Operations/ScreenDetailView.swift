@@ -173,7 +173,7 @@ struct ScreenDetailView: View {
 
     /// Opens a Studio presentation at the path the Server gave.
     private func open(_ presentation: ResourcePresentation, title: String) async {
-        if !(await host.openPresentation(path: presentation.path, title: title)) { presentationFailed = true }
+        if !(await host.openPresentation(path: presentation.path, title: title, serverID: store.serverID, installationID: store.installationID)) { presentationFailed = true }
     }
 
     private func presentationAction(_ id: String, title: LocalizedStringResource, systemImage: String,
