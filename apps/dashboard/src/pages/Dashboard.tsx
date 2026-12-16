@@ -24,6 +24,7 @@ import {
 } from "@/navigation/studioNavigation";
 import { useNativeNavigation } from "@/native-host/useNativeNavigation";
 import { useNativeHost } from "@/native-host/NativeHostProvider";
+import { useNativeFullPageCapture } from "@/native-host/useNativeFullPageCapture";
 import { useCurrentResource } from "@/navigation/useBreadcrumbs";
 import {
   isImmersiveEditorRoute,
@@ -233,6 +234,7 @@ function StudioChrome({
   const signOut = () => void auth.logout();
   const { t } = useTranslation("navigation");
   const viewport = useStudioViewport(editorRoute);
+  useNativeFullPageCapture(routes, location.pathname, viewport);
 
   return (
     <SidebarProvider
@@ -316,6 +318,7 @@ function StudioPageLoading() {
     <div
       role="status"
       aria-label={t("a11y.loading")}
+      data-slot="studio-page-loading"
       className="grid min-w-0 gap-5"
     >
       <div className="grid gap-2">

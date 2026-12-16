@@ -38,7 +38,8 @@
         "nativeMediaIntake": true,
         "systemMap": true,
         "deepLinks": true,
-        "presentationWorkflows": true
+        "presentationWorkflows": true,
+        "fullPageCapture": true
       },
       "message": {
         "version": 1,
@@ -51,7 +52,8 @@
             "nativeMediaIntake": true,
             "systemMap": true,
             "deepLinks": true,
-            "presentationWorkflows": true
+            "presentationWorkflows": true,
+            "fullPageCapture": true
           }
         }
       }
@@ -2085,6 +2087,7 @@
             "nativeMediaIntake": true,
             "deepLinks": true,
             "resourceContext": true,
+            "fullPageCapture": true,
             "presentationWorkflows": true
           }
         }
@@ -2096,7 +2099,8 @@
         "systemMap": true,
         "nativeMediaIntake": true,
         "deepLinks": true,
-        "presentationWorkflows": true
+        "presentationWorkflows": true,
+        "fullPageCapture": true
       }
     },
     {
@@ -2189,6 +2193,7 @@
             "nativeMediaIntake": false,
             "deepLinks": false,
             "resourceContext": false,
+            "fullPageCapture": false,
             "presentationWorkflows": true
           }
         }
@@ -3943,6 +3948,325 @@
         "version": 1,
         "type": "system/map-dismissed",
         "payload": { "mapId": "fleet-screens" }
+      }
+    },
+    {
+      "name": "capture/prepared ready",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "capturePreparedReady",
+      "capture": {
+        "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+        "outcome": "ready",
+        "width": 393,
+        "height": 4210.5,
+        "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+      },
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared refused",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "capturePreparedRefused",
+      "capture": {
+        "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+        "outcome": "refused",
+        "reason": "too-large"
+      },
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+          "outcome": "refused",
+          "reason": "too-large"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared refused for a reason the host does not know",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "capture": {
+        "captureId": "cap-1",
+        "outcome": "refused",
+        "reason": "unsupported"
+      },
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "refused",
+          "reason": "obscured"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared ready without a visible rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 2000
+        }
+      }
+    },
+    {
+      "name": "capture/prepared ready with a reason",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 },
+          "reason": "too-large"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared refused without a reason",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": { "captureId": "cap-1", "outcome": "refused" }
+      }
+    },
+    {
+      "name": "capture/prepared refused with a document size",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "refused",
+          "reason": "busy",
+          "height": 2000
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with an unknown outcome",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "partial",
+          "reason": "busy"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared taller than the limit",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 14401,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with an empty document",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 0,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a visible rect below the document",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 1500,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a visible rect wider than the document",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 320,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a negative visible rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": -4, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with an unexpected property",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 },
+          "html": "<main></main>"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a capture id outside the pattern",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "Capture 1",
+          "outcome": "refused",
+          "reason": "busy"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared sent to Studio",
+      "direction": "nativeToFrontend",
+      "outcome": "unknownType",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "refused",
+          "reason": "busy"
+        }
+      }
+    },
+    {
+      "name": "capture/prepare",
+      "direction": "nativeToFrontend",
+      "outcome": "accept",
+      "encodes": "capturePrepare",
+      "message": {
+        "version": 1,
+        "type": "capture/prepare",
+        "payload": { "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e" }
+      }
+    },
+    {
+      "name": "capture/end",
+      "direction": "nativeToFrontend",
+      "outcome": "accept",
+      "encodes": "captureEnd",
+      "message": {
+        "version": 1,
+        "type": "capture/end",
+        "payload": { "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e" }
+      }
+    },
+    {
+      "name": "capture/prepare without a capture id",
+      "direction": "nativeToFrontend",
+      "outcome": "malformed",
+      "message": { "version": 1, "type": "capture/prepare", "payload": {} }
+    },
+    {
+      "name": "capture/prepare with an unexpected property",
+      "direction": "nativeToFrontend",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepare",
+        "payload": { "captureId": "cap-1", "region": "contents" }
+      }
+    },
+    {
+      "name": "capture/end with a capture id outside the pattern",
+      "direction": "nativeToFrontend",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/end",
+        "payload": { "captureId": "-cap" }
+      }
+    },
+    {
+      "name": "capture/prepare sent to the host",
+      "direction": "frontendToNative",
+      "outcome": "unknownType",
+      "message": {
+        "version": 1,
+        "type": "capture/prepare",
+        "payload": { "captureId": "cap-1" }
       }
     }
   ],

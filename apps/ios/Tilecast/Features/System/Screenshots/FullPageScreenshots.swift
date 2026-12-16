@@ -1,0 +1,74 @@
+import SwiftUI
+import TilecastCore
+import UIKit
+
+/// The screenshot editor's Full Page option for the Studio pages that offer
+/// one: Fleet, a Screen, Activity, Diagnostics, and Player updates.
+///
+/// The system asks the scene's screenshot service for a PDF after the
+/// person takes a screenshot. Studio lays the page out as one document and
+/// WebKit draws it from the existing page, so the PDF is the page itself,
+/// with selectable text. Any other page, a page under a presentation, or a
+/// capture that fails answers nil, and the editor offers only the screen.
+struct FullPageScreenshots: ViewModifier {
+    @Environment(StudioHost.self) private var host
+
+    func body(content: Content) -> some View {
+        content.background(ScreenshotServiceInstaller(host: host).accessibilityHidden(true))
+    }
+}
+
+/// Sets the scene's screenshot service delegate once the view is in a
+/// window. The service holds its delegate weakly; SwiftUI keeps the
+/// coordinator alive for as long as the view.
+private struct ScreenshotServiceInstaller: UIViewRepresentable {
+    let host: StudioHost
+
+    func makeCoordinator() -> FullPageScreenshotProvider {
+        FullPageScreenshotProvider(host: host)
+    }
+
+    func makeUIView(context: Context) -> SceneProbe {
+        let view = SceneProbe()
+        view.provider = context.coordinator
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: SceneProbe, context: Context) {
+        context.coordinator.host = host
+    }
+
+    final class SceneProbe: UIView {
+        weak var provider: FullPageScreenshotProvider?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let provider, let service = window?.windowScene?.screenshotService else { return }
+            service.delegate = provider
+        }
+    }
+}
+
+@MainActor
+final class FullPageScreenshotProvider: NSObject, UIScreenshotServiceDelegate {
+    var host: StudioHost
+    private var capture: Task<Void, Never>?
+
+    init(host: StudioHost) {
+        self.host = host
+    }
+
+    func screenshotService(
+        _ screenshotService: UIScreenshotService,
+        generatePDFRepresentationWithCompletion completionHandler: @escaping (Data?, Int, CGRect) -> Void
+    ) {
+        // A new screenshot supersedes one still being drawn.
+        capture?.cancel()
+        let host = host
+        capture = Task {
+            let document = await host.captureFullPage()
+            completionHandler(document?.pdf, document?.pageIndex ?? 0, document?.visibleRect ?? .zero)
+        }
+    }
+}
