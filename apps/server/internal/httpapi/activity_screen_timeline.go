@@ -55,6 +55,24 @@ type screenCurrentStatus struct {
 	// screen cannot read as healthy on one page and impaired on another.
 	Health       string `json:"health"`
 	HealthReason string `json:"healthReason"`
+	// The manifest the Player last reported as active and as preparing.
+	ActiveManifestVersion  *int64 `json:"activeManifestVersion,omitempty"`
+	PendingManifestVersion *int64 `json:"pendingManifestVersion,omitempty"`
+	// The open root presentation session: which presentation the Player
+	// reports on screen, not only that something plays.
+	PresentationSession *screenPresentationEvidence `json:"presentationSession,omitempty"`
+}
+
+// The identity of the open root `presentation` session. The Player keeps one
+// root session while a later manifest preserves the same presentation, so
+// manifestVersion is the version at which this presentation started.
+type screenPresentationEvidence struct {
+	PresentationType string    `json:"presentationType"`
+	PresentationID   string    `json:"presentationId"`
+	StartedAt        time.Time `json:"startedAt"`
+	ManifestVersion  *int64    `json:"manifestVersion,omitempty"`
+	Trigger          string    `json:"trigger,omitempty"`
+	TakeoverID       string    `json:"takeoverId,omitempty"`
 }
 
 // The domains the timeline can be filtered by. `state` and `incidents` are
@@ -147,14 +165,17 @@ func (s *server) screenCurrentStatus(r *http.Request, screenID uuid.UUID) screen
 		SELECT s.last_heartbeat_at,s.player_version,
 		       p.screen_id IS NOT NULL,COALESCE(p.playback_state,''),COALESCE(p.last_playback_error,''),
 		       COALESCE(p.safe_mode,FALSE),COALESCE(p.playback_disabled,FALSE),COALESCE(p.foreground_state,''),
-		       p.cache_used_bytes,p.cache_limit_bytes,p.active_manifest_version,COALESCE(p.last_sync_error,'')
+		       p.cache_used_bytes,p.cache_limit_bytes,p.active_manifest_version,COALESCE(p.last_sync_error,''),
+		       p.pending_manifest_version
 		FROM screens s LEFT JOIN screen_player_status p ON p.screen_id=s.id
 		WHERE s.id=$1`, screenID).Scan(
 		&status.LastHeartbeatAt, &status.PlayerVersion,
 		&signals.HasStatus, &signals.PlaybackState, &signals.PlaybackError,
 		&signals.SafeMode, &signals.PlaybackDisable, &signals.ForegroundState,
-		&signals.CacheUsedBytes, &signals.CacheLimitBytes, &signals.ActiveManifest, &signals.SyncError)
+		&signals.CacheUsedBytes, &signals.CacheLimitBytes, &signals.ActiveManifest, &signals.SyncError,
+		&status.PendingManifestVersion)
 	signals.LastHeartbeatAt = status.LastHeartbeatAt
+	status.ActiveManifestVersion = signals.ActiveManifest
 	// The same classifier the fleet-health section uses, so the two pages
 	// cannot disagree about whether this screen is healthy.
 	status.Health, status.HealthReason = classifyFleetScreen(time.Now().UTC(), signals)
@@ -163,6 +184,17 @@ func (s *server) screenCurrentStatus(r *http.Request, screenID uuid.UUID) screen
 		SELECT COALESCE(NULLIF(presentation_name,''),COALESCE(presentation_id,''))
 		FROM playback_sessions WHERE screen_id=$1 AND session_type='presentation' AND ended_at IS NULL
 		ORDER BY started_at DESC LIMIT 1`, screenID).Scan(&status.CurrentPresentation)
+	var session screenPresentationEvidence
+	if err := s.db.QueryRow(r.Context(), `
+		SELECT COALESCE(presentation_type,''),COALESCE(presentation_id,''),started_at,manifest_version,
+		       COALESCE(trigger_context,''),COALESCE(takeover_id,'')
+		FROM playback_sessions
+		WHERE screen_id=$1 AND session_type='presentation' AND ended_at IS NULL AND COALESCE(presentation_id,'')<>''
+		ORDER BY started_at DESC,id DESC LIMIT 1`, screenID).Scan(
+		&session.PresentationType, &session.PresentationID, &session.StartedAt, &session.ManifestVersion,
+		&session.Trigger, &session.TakeoverID); err == nil {
+		status.PresentationSession = &session
+	}
 	_ = s.db.QueryRow(r.Context(), `
 		SELECT COALESCE(NULLIF(content_name,''),COALESCE(content_id,''))
 		FROM playback_sessions WHERE screen_id=$1 AND session_type<>'presentation' AND ended_at IS NULL

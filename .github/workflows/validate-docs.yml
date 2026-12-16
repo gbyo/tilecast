@@ -28,15 +28,17 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
-            mapfile -d '' -t doc_files < <(git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- '*.md' '*.mdx')
+            git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- '*.md' '*.mdx' > "$RUNNER_TEMP/doc-files"
+            mapfile -d '' -t doc_files < "$RUNNER_TEMP/doc-files"
             if [ "${#doc_files[@]}" -eq 0 ]; then
               echo "No changed documents to format-check."
               exit 0
             fi
             npx prettier --check --ignore-unknown -- "${doc_files[@]}"
           else
-            mapfile -t doc_files < <(rg --files -g '*.md' -g '*.mdx' docs wiki apps packages plugins deploy | sort)
-            doc_files+=(README.md apps/docs)
+            git ls-files -z -- '*.md' '*.mdx' > "$RUNNER_TEMP/doc-files"
+            mapfile -d '' -t doc_files < "$RUNNER_TEMP/doc-files"
+            doc_files+=(apps/docs)
             npx prettier --check "${doc_files[@]}"
           fi
       - name: Check the docs site

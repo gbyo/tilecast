@@ -131,9 +131,12 @@ function LaunchLink({
 /** The same form and one-time launch link used in the guided Add screen flow. */
 export function BrowserPlayerSetup({
   onOpenScreen,
+  onCreated,
   onBack,
 }: {
   onOpenScreen: (id: string) => void;
+  /** Called with the new screen's ID. The launch secret stays here. */
+  onCreated?: (screenId: string) => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation("screens");
@@ -156,6 +159,7 @@ export function BrowserPlayerSetup({
       ),
     onSuccess(value) {
       setLaunch(value);
+      onCreated?.(value.screenId);
       void client.invalidateQueries({ queryKey: screenKeys.all });
     },
   });
@@ -173,9 +177,6 @@ export function BrowserPlayerSetup({
     >
       <p className="text-sm text-muted-foreground">{t("browser.createBody")}</p>
       <PairingDetailsForm form={form} locations={locations.data?.items ?? []} />
-      <Alert>
-        <AlertDescription>{t("browser.experimentalNote")}</AlertDescription>
-      </Alert>
       <PlayerCompatibilityHelp profile="browser" />
       {location.protocol !== "https:" && (
         <Alert>

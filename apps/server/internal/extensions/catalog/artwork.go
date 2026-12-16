@@ -405,6 +405,12 @@ func (c *artworkCache) fetch(ctx context.Context, src string) (Artwork, error) {
 	}, nil
 }
 
+// FetchArtwork fetches and checks one image a validated listing names. Every
+// artwork rule applies. The public website's catalog tool uses it.
+func FetchArtwork(ctx context.Context, src string) (Artwork, error) {
+	return newArtworkCache().get(ctx, src)
+}
+
 // SetArtworkTransport replaces the artwork fetch transport. Tests use it
 // to serve images without the network; production keeps the guarded
 // default. Address validation still applies to every URL.

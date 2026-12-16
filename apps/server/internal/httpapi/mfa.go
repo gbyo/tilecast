@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 )
 
@@ -192,8 +194,10 @@ func (s *server) listFactors(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
-// reverifyPassword guards the destructive security operations. Removing a
-// factor from a borrowed session should not be possible with the cookie alone.
+// reverifyPassword guards the security operations that a borrowed session
+// must not be able to perform with the cookie alone: removing a factor, and
+// adding one. A factor added from a stolen session would let the thief sign
+// in again after that session is revoked.
 func (s *server) reverifyPassword(w http.ResponseWriter, r *http.Request, password string) bool {
 	session := r.Context().Value(sessionContextKey).(auth.Session)
 	if s.auth.VerifyCurrentPassword(r.Context(), session.User.ID, password) {
@@ -213,14 +217,21 @@ func (s *server) beginTOTPEnrollment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"provisioningUri": uri, "secret": secret}})
 }
 
-type codeRequest struct {
-	Code string `json:"code"`
+type confirmTOTPRequest struct {
+	Code     string `json:"code"`
+	Password string `json:"password"`
 }
 
+// confirmTOTPEnrollment is the step that makes the authenticator a factor, so
+// the password is checked here. Starting enrollment only stores an unconfirmed
+// secret, which signs nobody in.
 func (s *server) confirmTOTPEnrollment(w http.ResponseWriter, r *http.Request) {
-	var body codeRequest
+	var body confirmTOTPRequest
 	if err := decodeJSON(w, r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if !s.reverifyPassword(w, r, body.Password) {
 		return
 	}
 	session := r.Context().Value(sessionContextKey).(auth.Session)
@@ -270,7 +281,19 @@ func (s *server) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"codes": codes}})
 }
 
+// beginPasskeyRegistration checks the password before it issues the
+// registration challenge. The finishing request carries the raw WebAuthn
+// credential instead of a JSON body, and it is accepted only with a challenge
+// from this step for the same user, so the check cannot be skipped.
 func (s *server) beginPasskeyRegistration(w http.ResponseWriter, r *http.Request) {
+	var body passwordRequest
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if !s.reverifyPassword(w, r, body.Password) {
+		return
+	}
 	session := r.Context().Value(sessionContextKey).(auth.Session)
 	creation, token, err := s.auth.BeginPasskeyRegistration(r.Context(), session.User)
 	if err != nil {
@@ -368,6 +391,12 @@ func (s *server) resetUserFactors(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actor := principal.User
+	// Removing your own factors needs your password, which this
+	// administrative reset does not ask for.
+	if actor.ID == id {
+		writeError(w, http.StatusForbidden, "cannot_reset_own_security", "Remove your own sign-in methods from your account security settings.")
+		return
+	}
 	target, err := s.userRole(r, id)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "user_not_found", "That user does not exist.")
@@ -380,7 +409,21 @@ func (s *server) resetUserFactors(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "insufficient_role", "Only an Owner may reset sign-in security for an Owner or Administrator.")
 		return
 	}
-	if err := s.auth.ResetFactors(r.Context(), id, &actor.ID); err != nil {
+	// The reach check runs while the reset holds the account row, so an
+	// access change made meanwhile either waits for the reset or is seen here.
+	err = s.auth.ResetFactorsChecked(r.Context(), id, &actor.ID, func(_ context.Context, tx pgx.Tx) error {
+		refusal, err := s.accountOutsideReach(r, tx, principal, id)
+		if err == nil && refusal != nil {
+			return refusal
+		}
+		return err
+	})
+	var refusal *accountRefusal
+	switch {
+	case errors.As(err, &refusal):
+		writeError(w, http.StatusForbidden, refusal.code, refusal.message)
+		return
+	case err != nil:
 		s.internalError(w, r, err)
 		return
 	}

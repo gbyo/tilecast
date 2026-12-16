@@ -328,6 +328,7 @@ function AuthenticatorStep({ onDone }: { onDone: () => void }) {
   const csrfToken = auth?.csrfToken ?? "";
   const refresh = useSecurityRefresh();
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
 
   // The secret is requested as the step opens: a guided flow should not make
   // the user press "Set up" before there is anything to scan.
@@ -341,9 +342,12 @@ function AuthenticatorStep({ onDone }: { onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Adding a factor re-verifies the password, like every other change to
+  // sign-in security, so a borrowed session cannot enroll its own.
   const confirm = useMutation({
-    mutationFn: () => api.confirmTotpEnrollment(code, csrfToken),
+    mutationFn: () => api.confirmTotpEnrollment(code, password, csrfToken),
     onSuccess: () => {
+      setPassword("");
       refresh();
       onDone();
     },
@@ -377,7 +381,7 @@ function AuthenticatorStep({ onDone }: { onDone: () => void }) {
               className="grid gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (/^\d{6}$/.test(code)) confirm.mutate();
+                if (/^\d{6}$/.test(code) && password) confirm.mutate();
               }}
             >
               <Field>
@@ -402,10 +406,19 @@ function AuthenticatorStep({ onDone }: { onDone: () => void }) {
                   </InputOTPGroup>
                 </InputOTP>
               </Field>
+              <FormField
+                id="enroll-totp-password"
+                label={t("enrollment.password.label")}
+                hint={t("enrollment.password.hint")}
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
               <LoadingButton
                 type="submit"
                 loading={confirm.isPending}
-                disabled={code.length !== 6}
+                disabled={code.length !== 6 || password.length === 0}
               >
                 {t("enrollment.authenticator.submit")}
               </LoadingButton>
@@ -537,12 +550,17 @@ function PasskeyStep({
   const { t } = useTranslation(["auth", "common"]);
   const csrfToken = auth?.csrfToken ?? "";
   const refresh = useSecurityRefresh();
+  const [password, setPassword] = useState("");
 
   // No name is asked for. The user already answered a system prompt to get
   // here; the authenticator tells us what it is, and it can be renamed later.
+  // The server starts registration only after it re-verifies the password.
   const register = useMutation({
     mutationFn: async () => {
-      const ceremony = await api.passkeyRegistrationOptions(csrfToken);
+      const ceremony = await api.passkeyRegistrationOptions(
+        password,
+        csrfToken,
+      );
       const credential = (await navigator.credentials.create({
         publicKey: toCreationOptions(ceremony.options),
       })) as PublicKeyCredential | null;
@@ -554,6 +572,7 @@ function PasskeyStep({
       );
     },
     onSuccess: () => {
+      setPassword("");
       refresh();
       onDone();
     },
@@ -570,17 +589,36 @@ function PasskeyStep({
         isPasskeyCancellation(register.error) ? null : register.error,
         t,
       )}
-      <Actions>
-        <LoadingButton
-          loading={register.isPending}
-          onClick={() => register.mutate()}
-        >
-          {t("enrollment.passkey.submit")}
-        </LoadingButton>
-        <Button variant="ghost" onClick={onSkip}>
-          {t("enrollment.passkey.skip")}
-        </Button>
-      </Actions>
+      <form
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (password) register.mutate();
+        }}
+      >
+        <FormField
+          id="enroll-passkey-password"
+          label={t("enrollment.password.label")}
+          hint={t("enrollment.password.hint")}
+          type="password"
+          autoComplete="current-password"
+          autoFocus
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <Actions>
+          <LoadingButton
+            type="submit"
+            loading={register.isPending}
+            disabled={password.length === 0}
+          >
+            {t("enrollment.passkey.submit")}
+          </LoadingButton>
+          <Button variant="ghost" type="button" onClick={onSkip}>
+            {t("enrollment.passkey.skip")}
+          </Button>
+        </Actions>
+      </form>
     </>
   );
 }

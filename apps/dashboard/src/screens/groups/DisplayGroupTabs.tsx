@@ -8,7 +8,7 @@ import {
   TabsTrigger,
 } from "../../components/ui/tabs";
 import { PlayerPolicyEditor } from "../../settings/PlayerPolicyEditor";
-import { DiscardChangesDialog } from "./DiscardChangesDialog";
+import { useDiscardChanges } from "./useDiscardChanges";
 import { DisplayGroupDisplay } from "./DisplayGroupDisplay";
 import { DisplayGroupOverview } from "./DisplayGroupOverview";
 import { DisplayGroupPlayback } from "./DisplayGroupPlayback";
@@ -36,9 +36,19 @@ export function DisplayGroupTabs({
   onAddScreens: () => void;
 }) {
   const { t } = useTranslation("screens");
-  const navigation = useDisplayGroupTabNavigation();
+  const { confirmDiscard, dialog: discardDialog } = useDiscardChanges();
+  const navigation = useDisplayGroupTabNavigation((section) =>
+    section === "policy"
+      ? confirmDiscard(
+          t("groups.detail.discardTitle"),
+          t("groups.detail.discardBody"),
+        )
+      : confirmDiscard(
+          t("groups.detail.discardWallTitle"),
+          t("groups.detail.discardWallBody"),
+        ),
+  );
   const { tab, selectTab } = navigation;
-  const policyDirty = navigation.promptSection === "policy";
 
   return (
     <>
@@ -124,21 +134,7 @@ export function DisplayGroupTabs({
         )}
       </Tabs>
 
-      <DiscardChangesDialog
-        open={navigation.promptSection !== null}
-        title={
-          policyDirty
-            ? t("groups.detail.discardTitle")
-            : t("groups.detail.discardWallTitle")
-        }
-        description={
-          policyDirty
-            ? t("groups.detail.discardBody")
-            : t("groups.detail.discardWallBody")
-        }
-        onKeepEditing={navigation.keepEditing}
-        onDiscard={navigation.discard}
-      />
+      {discardDialog}
     </>
   );
 }

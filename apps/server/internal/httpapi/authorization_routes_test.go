@@ -18,17 +18,22 @@ import (
 func TestScreenRoutesDeclareObjectAuthorization(t *testing.T) {
 	s := productionServerForRoutes()
 	s.registeredObjectRules = map[string]bool{}
-	var router http.Handler
+	// The preview and login-background routers serve in front of the main
+	// router, so their routes are walked too.
+	stub := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	var routers []http.Handler
 	func() {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				t.Fatalf("building the router: %v", recovered)
 			}
 		}()
-		router = s.routes()
+		routers = []http.Handler{s.routes(), s.previewRoutes(stub), s.loginBackgroundRoutes(stub)}
 	}()
 	served := map[string]bool{}
-	walkChiRoutes(t, router, served)
+	for _, router := range routers {
+		walkChiRoutes(t, router, served)
+	}
 	for route := range served {
 		method, pattern, _ := strings.Cut(route, " ")
 		if inScreenDomain(pattern) {

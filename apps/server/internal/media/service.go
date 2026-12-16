@@ -97,13 +97,15 @@ func (s *Service) SetDataSourceProviders(providers ...plugin.DataSourceProvider)
 }
 
 // contributedProvider returns the plugin contribution for a provider id, if
-// one is registered.
+// a bundled plugin registered one or an installed package publishes it.
 func (s *Service) contributedProvider(id string) (plugin.DataSourceProvider, bool) {
 	if s == nil {
 		return nil, false
 	}
-	provider, ok := s.contributed[id]
-	return provider, ok
+	if provider, ok := s.contributed[id]; ok {
+		return provider, true
+	}
+	return s.packageFeed(id)
 }
 
 // externallyManaged reports whether a provider is authored through its own
@@ -757,22 +759,35 @@ func (s *Service) cancelUpload(ctx context.Context, id, userID uuid.UUID) (key s
 	return key, true, nil
 }
 
-// uploadCancelledCleanupPending marks a cancelled session whose temporary file
-// has not been removed yet. The cleanup worker and a repeated cancellation both
-// retry the removal until it succeeds.
+// uploadCancelledCleanupPending marks a cancelled session whose temporary or
+// journaled final file has not been removed yet. Both cleanup paths retry it.
 const uploadCancelledCleanupPending = "upload_cancelled_cleanup_pending"
 
-// removeCancelledUpload deletes a cancelled session's temporary file, then clears
-// the marker. A failed delete leaves the marker in place for a later retry.
+// removeCancelledUpload removes both possible locations of an unregistered
+// upload. Cancellation has already acquired the finalizer's lock and committed
+// a terminal state, so its journal cannot acquire a new final key.
 func (s *Service) removeCancelledUpload(ctx context.Context, id uuid.UUID, key string) error {
+	var finalKey *string
+	err := s.db.QueryRow(ctx, `SELECT final_storage_key FROM upload_sessions WHERE id=$1 AND status='cancelled' AND failure_code=$2`, id, uploadCancelledCleanupPending).Scan(&finalKey)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
 	if err := s.storage.Delete(key); err != nil {
 		return err
 	}
-	_, err := s.db.Exec(ctx, `UPDATE upload_sessions SET failure_code=NULL WHERE id=$1 AND status='cancelled' AND failure_code=$2`, id, uploadCancelledCleanupPending)
+	if finalKey != nil && *finalKey != "" && *finalKey != key {
+		if err := s.storage.Delete(*finalKey); err != nil {
+			return err
+		}
+	}
+	_, err = s.db.Exec(ctx, `UPDATE upload_sessions SET failure_code=NULL WHERE id=$1 AND status='cancelled' AND failure_code=$2`, id, uploadCancelledCleanupPending)
 	return err
 }
 
-// retryCancelledCleanup removes temporary files of cancelled uploads whose first
+// retryCancelledCleanup removes files of cancelled uploads whose first
 // removal failed. Cleanup runs periodically so an orphan is not kept indefinitely.
 func (s *Service) retryCancelledCleanup(ctx context.Context) error {
 	rows, err := s.db.Query(ctx, `SELECT id,temporary_storage_key FROM upload_sessions WHERE status='cancelled' AND failure_code=$1 ORDER BY created_at LIMIT 32`, uploadCancelledCleanupPending)
@@ -930,7 +945,7 @@ func (s *Service) variants(ctx context.Context, assetID uuid.UUID) ([]Variant, e
 // playlistUsage names the playlists containing an asset. Only the detail read calls this; the
 // list read keeps its cheap count so a paged response does not grow a second per-row query.
 func (s *Service) playlistUsage(ctx context.Context, assetID uuid.UUID) ([]PlaylistUsage, error) {
-	rows, err := s.db.Query(ctx, `SELECT p.id,p.name FROM playlists p JOIN playlist_items i ON i.playlist_id=p.id WHERE i.asset_id=$1 AND p.deleted_at IS NULL GROUP BY p.id,p.name ORDER BY lower(p.name),p.id`, assetID)
+	rows, err := s.db.Query(ctx, `SELECT p.id,p.name,p.source_type='static' FROM playlists p JOIN playlist_items i ON i.playlist_id=p.id WHERE i.asset_id=$1 AND p.deleted_at IS NULL GROUP BY p.id,p.name,p.source_type ORDER BY lower(p.name),p.id`, assetID)
 	if err != nil {
 		return nil, err
 	}
@@ -938,7 +953,7 @@ func (s *Service) playlistUsage(ctx context.Context, assetID uuid.UUID) ([]Playl
 	result := []PlaylistUsage{}
 	for rows.Next() {
 		var usage PlaylistUsage
-		if err = rows.Scan(&usage.ID, &usage.Name); err != nil {
+		if err = rows.Scan(&usage.ID, &usage.Name, &usage.Plays); err != nil {
 			return nil, err
 		}
 		result = append(result, usage)
@@ -947,7 +962,7 @@ func (s *Service) playlistUsage(ctx context.Context, assetID uuid.UUID) ([]Playl
 }
 
 func (s *Service) layoutUsage(ctx context.Context, assetID uuid.UUID) ([]LayoutUsage, error) {
-	rows, err := s.db.Query(ctx, `SELECT l.id,l.name,bool_or(l.published_revision_id IS NOT NULL) FROM layouts l WHERE l.deleted_at IS NULL AND (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset')) OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset'))) GROUP BY l.id,l.name ORDER BY lower(l.name),l.id`, assetID)
+	rows, err := s.db.Query(ctx, `SELECT l.id,l.name,bool_or(l.published_revision_id IS NOT NULL),EXISTS(SELECT 1 FROM layout_revision_dependencies d WHERE d.revision_id=l.published_revision_id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset')) FROM layouts l WHERE l.deleted_at IS NULL AND (EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset')) OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id WHERE r.layout_id=l.id AND d.dependency_id=$1 AND d.dependency_type IN('widget','asset'))) GROUP BY l.id,l.name,l.published_revision_id ORDER BY lower(l.name),l.id`, assetID)
 	if err != nil {
 		return nil, err
 	}
@@ -955,7 +970,7 @@ func (s *Service) layoutUsage(ctx context.Context, assetID uuid.UUID) ([]LayoutU
 	result := []LayoutUsage{}
 	for rows.Next() {
 		var usage LayoutUsage
-		if err = rows.Scan(&usage.ID, &usage.Name, &usage.Published); err != nil {
+		if err = rows.Scan(&usage.ID, &usage.Name, &usage.Published, &usage.Plays); err != nil {
 			return nil, err
 		}
 		result = append(result, usage)

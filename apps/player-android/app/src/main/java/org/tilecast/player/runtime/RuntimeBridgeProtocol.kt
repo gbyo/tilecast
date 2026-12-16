@@ -1,8 +1,11 @@
 package org.tilecast.player.runtime
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -62,11 +65,18 @@ object RuntimeBridgeProtocol {
         "widget-shown", "widget-alive", "widget-empty",
         "layout-shown", "layout-alive", "layout-zone-rendered",
         "layout-zone-declared", "layout-zone-rotating",
-        "website-loaded", "website-alive", "surface-shown",
+        "website-loaded", "website-unverifiable", "website-alive", "surface-shown",
     )
 
     sealed interface RuntimeReport {
-        data class Ready(val contractVersion: Int, val runtimeVersion: String) : RuntimeReport
+        /** [support] is the Runtime's own `RuntimeSupportV1`, or null when the
+         * Runtime sent none. A malformed support report refuses the whole
+         * `ready`, as the Edge and Windows hosts do. */
+        data class Ready(
+            val contractVersion: Int,
+            val runtimeVersion: String,
+            val support: ReportedSupport? = null,
+        ) : RuntimeReport
         data class PresentationResult(val activationId: String?, val outcome: String) : RuntimeReport
         data class Evidence(val activationId: String?, val itemId: String?, val kind: String, val zoneId: String?) : RuntimeReport
         data class PlaybackError(val activationId: String?, val itemId: String?, val message: String) : RuntimeReport
@@ -85,7 +95,11 @@ object RuntimeBridgeProtocol {
                 if (version != CONTRACT_VERSION) return null
                 val runtimeVersion = obj["runtimeVersion"]?.jsonPrimitive?.contentOrNull
                     ?.take(64)?.takeIf { it.isNotBlank() } ?: return null
-                RuntimeReport.Ready(version, runtimeVersion)
+                val support = when (val value = obj["support"]) {
+                    null, JsonNull -> null
+                    else -> parseSupport(value) ?: return null
+                }
+                RuntimeReport.Ready(version, runtimeVersion, support)
             }
             "presentation.accepted", "presentation.rejected", "presentation-result" -> {
                 val outcome = when (obj["type"]?.jsonPrimitive?.contentOrNull) {
@@ -117,6 +131,52 @@ object RuntimeBridgeProtocol {
             }
             else -> null
         }
+    }
+
+    /**
+     * The live support the shared Runtime reports with `ready`. Each
+     * namespace has at most [MAX_SUPPORT_ENTRIES] entries and every version
+     * is a positive uint32, as the Runtime host contract requires.
+     */
+    data class ReportedSupport(
+        val presentationSchemas: Set<Long>,
+        val declarativeCapabilities: Map<String, Long>,
+        val widgetComponents: Map<String, Long>,
+    )
+
+    const val MAX_SUPPORT_ENTRIES = 256
+    private const val MAX_UINT32 = 4_294_967_295L
+    private const val MAX_CAPABILITY_NAME = 128
+
+    /** Parses one `RuntimeSupportV1`. Returns null for anything outside the contract. */
+    fun parseSupport(value: JsonElement): ReportedSupport? {
+        val obj = value as? JsonObject ?: return null
+        val schemaList = obj["presentationSchemas"] as? JsonArray ?: return null
+        if (schemaList.size > MAX_SUPPORT_ENTRIES) return null
+        val schemas = schemaList.map { uint32(it) ?: return null }
+        if (schemas.toSet().size != schemas.size) return null
+        val declarative = capabilityTable(obj["declarativeCapabilities"]) ?: return null
+        val widgets = capabilityTable(obj["widgetComponents"]) ?: return null
+        return ReportedSupport(schemas.toSet(), declarative, widgets)
+    }
+
+    private fun capabilityTable(value: JsonElement?): Map<String, Long>? {
+        val obj = value as? JsonObject ?: return null
+        if (obj.size > MAX_SUPPORT_ENTRIES) return null
+        return obj.entries.associate { (name, version) ->
+            if (!capabilityName(name)) return null
+            name to (uint32(version) ?: return null)
+        }
+    }
+
+    private fun capabilityName(name: String): Boolean =
+        name.isNotEmpty() && name.length <= MAX_CAPABILITY_NAME &&
+            name.all { it in 'a'..'z' || it in '0'..'9' || it == '.' || it == '_' || it == '-' }
+
+    private fun uint32(value: JsonElement): Long? {
+        val primitive = value as? JsonPrimitive ?: return null
+        if (primitive.isString) return null
+        return primitive.longOrNull?.takeIf { it in 1..MAX_UINT32 }
     }
 
     private fun activationOf(obj: JsonObject): String? {
@@ -153,16 +213,14 @@ object RuntimeBridgeProtocol {
             contractVersion:$CONTRACT_VERSION,
             info:{host:"android",hostVersion:"unknown",engine:"android-webview",engineVersion:"unknown"},
             capabilities:{remoteWeb:null,synchronizedPlayback:false,setup:false,discovery:false,
-              // Verified sandbox frames are intercepted from the
-              // activation's frame grants; the runtime keeps its default
-              // iframe-sandbox attribute on top of the served headers.
-              externalFrames:true},
+              // The default endpoint has no grant interceptor.
+              externalFrames:false},
             subscribe:function(listener){
               if(typeof listener!=="function")throw new TypeError("listener must be a function");
               return function(){};
             },
             ready:function(ready){
-              post({type:"ready",contractVersion:$CONTRACT_VERSION,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64)});
+              post({type:"ready",contractVersion:$CONTRACT_VERSION,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64),support:(ready&&ready.support&&typeof ready.support==="object")?ready.support:null});
             },
             presentationResult:function(result){
               post({type:"presentation-result",activation:(result&&result.activation)||null,outcome:result&&result.outcome});
@@ -195,8 +253,6 @@ object RuntimeBridgeProtocol {
         "synchronizedPlayback" to false,
         "setup" to false,
         "discovery" to false,
-        // Mirrors the bootstrap: verified sandbox frames are intercepted
-        // from the activation's frame grants.
-        "externalFrames" to true,
+        "externalFrames" to false,
     )
 }

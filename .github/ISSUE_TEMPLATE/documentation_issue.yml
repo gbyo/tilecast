@@ -8,7 +8,7 @@ body:
     attributes:
       label: Documentation location
       description: Link the page, file, or heading. If documentation is missing entirely, describe where you expected to find it.
-      placeholder: "Example: https://tilecast.org/docs/... or apps/docs/src/content/docs/..."
+      placeholder: "Example: https://tilecast.org/getting-started/ or apps/docs/src/content/docs/getting-started.mdx"
     validations:
       required: true
   - type: dropdown

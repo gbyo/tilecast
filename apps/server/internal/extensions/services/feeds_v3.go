@@ -10,8 +10,10 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
 
-// feeds.publish@1 of bundled plugins. The plugin identity the host bound
-// selects the feeds; an input names a feed of this plugin only.
+// feeds.publish@1 of bundled plugins and installed packages. The identity the
+// host bound selects the feeds; an input names a feed of this owner only. A
+// package publication also carries the activation the guest runs under, which
+// the feed owner checks inside the publication transaction.
 
 // Feed failure codes.
 const (
@@ -28,23 +30,38 @@ type feedPublishInput struct {
 	Connections map[string]uuid.UUID      `json:"connections"`
 }
 
+// feedOwner answers the owner a feed call publishes for.
+func (d *Dispatcher) feedOwner(call Call) (string, *plugins.ActivationBinding, *CallError) {
+	owner := hostOwner(call)
+	if d.deps.Plugins == nil || owner == "" {
+		return "", nil, &CallError{Code: ErrCodeUnavailable, Message: "Feeds are unavailable."}
+	}
+	if call.PackageID == "" {
+		return owner, nil, nil
+	}
+	return owner, &plugins.ActivationBinding{Digest: call.PackageDigest, Epoch: call.ExecutionEpoch}, nil
+}
+
 func (d *Dispatcher) feedPublish(ctx context.Context, call Call) (any, *Denial, *CallError) {
 	var input feedPublishInput
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if failure := d.pluginReady(call); failure != nil {
+	owner, activation, failure := d.feedOwner(call)
+	if failure != nil {
 		return nil, nil, failure
 	}
 	if input.Records == nil {
 		return nil, nil, invalidInput("a publication carries the complete record set; send records: [] to empty it")
 	}
-	published, err := d.deps.Plugins.PublishFeed(ctx, call.PluginID, plugins.FeedPublication{Feed: input.Feed, Instance: input.Instance,
-		Replaces: input.Replaces, Records: input.Records, ValidUntil: input.ValidUntil, Connections: input.Connections})
+	published, err := d.deps.Plugins.PublishFeed(ctx, owner, plugins.FeedPublication{Feed: input.Feed, Instance: input.Instance,
+		Replaces: input.Replaces, Records: input.Records, ValidUntil: input.ValidUntil, Connections: input.Connections, Activation: activation})
 	var conflict *plugins.FeedConflictError
 	switch {
 	case err == nil:
 		return published, nil, nil
+	case errors.Is(err, plugins.ErrActivationChanged):
+		return nil, &Denial{Kind: DenialMissingGrant, Message: "package activation changed"}, nil
 	case errors.As(err, &conflict):
 		return nil, nil, &CallError{Code: ErrCodeFeedConflict, Message: "Another publication changed the dataset. Read the current revision and publish again."}
 	case errors.Is(err, plugins.ErrFeedTooLarge):
@@ -67,10 +84,11 @@ func (d *Dispatcher) feedRevision(ctx context.Context, call Call) (any, *Denial,
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	if failure := d.pluginReady(call); failure != nil {
+	owner, activation, failure := d.feedOwner(call)
+	if failure != nil {
 		return nil, nil, failure
 	}
-	revision, err := d.deps.Plugins.FeedRevision(ctx, call.PluginID, input.Feed, input.Instance)
+	revision, err := d.deps.Plugins.FeedRevision(ctx, owner, input.Feed, input.Instance, activation)
 	switch {
 	case err == nil:
 		return map[string]int64{"revision": revision}, nil, nil

@@ -2,8 +2,8 @@
 # Assembles the directory served at tilecast://runtime/ into DEST.
 #
 # The trusted runtime is the shared Tilecast Player Runtime
-# (packages/player-runtime), the same built artifact the Electron player
-# serves (docs/tilecast-edge.md §10.2). It is copied unchanged and verified
+# (packages/player-runtime), shared across native hosts
+# (docs/tilecast-edge.md §10.2). It is copied unchanged and verified
 # against its own manifest; the WPE host adapter (web/tilecast-bridge.js) is
 # added beside it and injected by the host, never loaded by the page.
 # Build the runtime first: npm run build --workspace @tilecast/player-runtime.

@@ -7,6 +7,8 @@ Tilecast Server runs on a host you control with Docker Engine and Docker Compose
 
 import { FileTree, Steps } from "@astrojs/starlight/components";
 
+[Try the demo](/demo/) to explore Studio with simulated screens before you install Tilecast.
+
 ## Before you start
 
 - This page installs Tilecast Container, the Docker Compose installation method. [Choose an installation method](../setup/installation-methods/) compares it with Tilecast Managed and shows current availability.
@@ -22,6 +24,8 @@ For a new installation, run the following on the server with Docker Engine, Dock
 ```sh
 curl -fsSL https://tilecast.org/install-container.sh -o tilecast-install.sh && bash tilecast-install.sh
 ```
+
+The default address works only on this computer. For a separate display, [choose a reachable address](#choose-a-server-address) before you press Enter. Keep access restricted until you create the first Owner account.
 
 On an interactive terminal, the installer asks for the address Studio and Players will use, generates a random database password, saves the Compose configuration in `~/tilecast`, pulls the published Stable image, and starts Tilecast Server with PostgreSQL. It waits for the services to become healthy and prints the address to open in your browser.
 
@@ -64,7 +68,13 @@ bash tilecast-install.sh --version "$VERSION" --digest "$DIGEST"
 
 The digest authenticates the image bytes against the verified attestation. The site download still uses HTTPS to deliver the installer itself. To use Compose from an independently trusted source, use the repository checkout procedure below and set `TILECAST_VERSION` to `$VERSION@$DIGEST` yourself. Verify each replacement digest before changing the pin during an upgrade, and replace the whole value.
 
-Open the reported address and create your first Owner account. Keep access restricted until you have created that account. Save the private `.env` file with your deployment secrets.
+### Create the Owner account
+
+Open the reported address. Enter the organization name, your name, a username and a password of at least 12 characters. Review the details and select **Create installation**. Save the private `.env` file with your deployment secrets. [Continue to the first display](../getting-started/).
+
+### If startup fails
+
+If the installer created `compose.yml` and `.env`, keep both files. Check the service status and logs locally using the commands the installer prints. Fix the reported error and retry from that directory with `docker compose -p tilecast up -d --wait --wait-timeout 180 server postgres`. Keep the logs and secrets private.
 
 If the installer reports that it cannot acquire the installer lock, check whether an installation is already running. Wait for it to finish. If an interrupted install left a lock, confirm no installer or Compose startup is still running, and inspect `docker inspect tilecast-install-lock`. Only if it is the stopped installer lock (label `org.tilecast.installer-lock=true`), remove it with `docker rm -v tilecast-install-lock`. If a deployment or data volumes already exist, use the [update instructions](../administration/server-updates/) instead of rerunning the installer.
 
@@ -98,7 +108,7 @@ If you prefer to manage the Compose configuration yourself, or need a different 
    docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml up -d
    ```
 
-5. Open `TILECAST_PUBLIC_URL` in a browser. On first visit, enter the organization name and create the first Owner account.
+5. Open `TILECAST_PUBLIC_URL` in a browser. On first visit, enter the organization name and create the first Owner account. Setup defaults to this browser's time zone (or UTC if detection fails). You can choose a different time zone on the review step and change it later in **Settings** > **General**.
 
 </Steps>
 

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
-import { restoreLocalActivation } from "./restore";
+import { checkActiveResources, restoreLocalActivation } from "./restore";
 import { openDatabase } from "./storage/database";
 import { IndexedObjects } from "./storage/index";
 import {
@@ -53,7 +53,7 @@ async function committed() {
   return { database, memory, store, activation };
 }
 
-async function committedWithFrame() {
+async function committedWithFrame(kind: "frames" | "pluginFrames" = "frames") {
   const frameBody = "<!doctype html><html><body>score</body></html>";
   const frameDigest = createHash("sha256").update(frameBody).digest("hex");
   const database = await openDatabase(new IDBFactory());
@@ -81,7 +81,7 @@ async function committedWithFrame() {
         mimeType: "video/mp4",
       },
     ],
-    frames: [
+    [kind]: [
       {
         digest: frameDigest,
         size: frameBody.length,
@@ -98,7 +98,10 @@ async function committedWithFrame() {
     },
     plugins: { type: "plugins", plugins: [], clockOffsetMs: 0 },
   });
-  const frameUri = activation.presentation.projection!.widgetFrames![0]!.uri;
+  const frameUri =
+    kind === "frames"
+      ? activation.presentation.projection!.widgetFrames![0]!.uri
+      : activation.plugins.pluginFrames![0]!.uri;
   return {
     database,
     memory,
@@ -177,6 +180,23 @@ describe("offline restoration of the last committed activation", () => {
       await activeGrant(h.database, h.activation.plugins.media![0]!.uri),
     ).toBeUndefined();
   });
+
+  it.each(["frames", "pluginFrames"] as const)(
+    "revokes all grants when %s are evicted during playback",
+    async (kind) => {
+      const h = await committedWithFrame(kind);
+      const intact = () =>
+        checkActiveResources(h.database, h.store(), h.activation);
+      const mediaUri = h.activation.plugins.media![0]!.uri;
+      expect(await intact()).toBe(true);
+      expect(await activeGrant(h.database, h.frameUri)).toBeDefined();
+      expect(await activeGrant(h.database, mediaUri)).toBeDefined();
+      h.memory.bytes.delete(h.frameDigest);
+      expect(await intact()).toBe(false);
+      expect(await activeGrant(h.database, h.frameUri)).toBeUndefined();
+      expect(await activeGrant(h.database, mediaUri)).toBeUndefined();
+    },
+  );
 
   it("rehashes committed frames before their grants authorize reads", async () => {
     const h = await committedWithFrame();

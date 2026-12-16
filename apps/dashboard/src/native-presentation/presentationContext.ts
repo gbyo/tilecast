@@ -7,8 +7,13 @@ import {
 } from "react";
 import type {
   PresentationHeader,
+  PresentationInput,
   PresentationSize,
 } from "@/native-host/protocol";
+import type {
+  PresentationResultType,
+  PresentationResultValue,
+} from "./presentationResults";
 
 /**
  * What a route below /__native/modal can ask of the native presentation that
@@ -17,6 +22,22 @@ import type {
  */
 export type NativePresentation = {
   presentationId: string;
+  /**
+   * The bounded input the caller sent, relayed unchanged by the host. Treat
+   * it as untrusted: validate it before use.
+   */
+  input: PresentationInput | null;
+  /** The result the caller awaits, or null when it awaits none. */
+  resultType: PresentationResultType | null;
+  /**
+   * Returns the result and ends the presentation. Resolves false when the
+   * caller awaits another result, the value does not validate, a result was
+   * already returned, or the host refused it; the sheet then stays open.
+   */
+  complete<Type extends PresentationResultType>(
+    type: Type,
+    value: PresentationResultValue<Type>,
+  ): Promise<boolean>;
   /** Replaces the native chrome. A header is always a complete snapshot. */
   update(chrome: PresentationChrome): void;
   /** Dismisses the native sheet. */
@@ -71,12 +92,18 @@ export function usePresentationChrome(
           ...(header?.actions ?? []),
           ...(header?.menu ?? []),
         ].find((item) => item.id === actionId);
-        // Older hosts may not render the optional state, and an action
-        // already in flight can arrive after Studio disabled it.
-        if (actionId === "back" && header?.navigation === "back") {
+        // Navigation actions are not in the action list. The app reports
+        // cancel only for a presentation that is not dismissible, so Studio
+        // decides, for example by asking before it discards changes.
+        if (
+          (actionId === "back" || actionId === "cancel") &&
+          header?.navigation === actionId
+        ) {
           onAction?.(actionId);
           return;
         }
+        // Older hosts may not render the optional state, and an action
+        // already in flight can arrive after Studio disabled it.
         if (action && !action.disabled && !action.busy) {
           onAction?.(actionId);
         }

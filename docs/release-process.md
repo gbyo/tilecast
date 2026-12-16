@@ -43,7 +43,9 @@ whose signed channel disagrees with its GitHub kind.
 ## Versions and update ordering
 
 A coordinated version is `X.Y.Z` or `X.Y.Z-beta.N`, from `0.26.0` on. `N` is a
-number from 1 to 98 with no leading zero. Any other suffix is refused.
+number from 1 to 98 with no leading zero. Any other suffix is refused. `X`,
+`Y`, and `Z` also have no leading zero. For example, `0.026.0` is refused,
+because it would get the same code as `0.26.0`.
 
 Every platform compares one number, the update version code. The code is:
 
@@ -68,8 +70,9 @@ to the next Beta or the next Stable release. No code is above `2100000000`,
 which is the Android `versionCode` limit. The largest major version is
 therefore `20`.
 
-The server, Tilecast Edge, the Windows Player, the Android build, and the
-release scripts each implement this rule. All of them run one corpus,
+The server, shared native Rust crate `crates/player-release` (used by Edge,
+Windows, and macOS), the Android build, and the release scripts each implement
+this rule. All of them run one corpus,
 `packages/player-contracts/fixtures/release-versions.json`. Change the rule in
 all of them and in the corpus in one change.
 
@@ -477,16 +480,16 @@ plan. Development images from `server-image.yml` are not attested.
 amd64 and arm64, their SBOMs, and the stamped bootstrap installer, and attests
 each file. `release.yml` calls it as the `managed` job when
 `deploy/managed/readiness.json` says that releases build Tilecast Managed.
-`scripts/release/managed_readiness.py` is the only reader of that file.
+`scripts/release/managed_readiness.py` validates that file; the public site also consumes it.
 
-| Stage           | Effect on a coordinated release                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `development`   | The release does not build Managed.                                                                                                |
-| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.  |
-| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
-| `enabled`       | One qualified release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
+| Stage           | Effect on a coordinated release                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `development`   | The release does not build Managed.                                                                                                          |
+| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.            |
+| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded.           |
+| `enabled`       | One maintainer-approved release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
 
-The current stage is `release`. `scripts/release/contract.json` lists
+The current stage is `enabled`. `scripts/release/contract.json` lists
 the files as the `managed-amd64`, `managed-arm64`, and `managed-installer`
 components. `release_assemble.py` makes them required only from the `release`
 stage. `managed_release.py` verifies the package metadata, the SBOMs, and the
@@ -513,14 +516,13 @@ fails the gate. The `docs-accessibility` gate needs passing `Documentation`,
 `Studio browser validation`, and `Studio accessibility` checks.
 
 Only a maintainer moves the stage. A move to `enabled` also adds the launch
-record. The current evidence is in
+record. A qualified launch requires a passing gate report. An explicit `maintainer-approved` decision records the reason, supported platforms, approving maintainer and qualification record instead; it does not pass or change any qualification gate. The current evidence is in
 [`tilecast-managed-phase7-qualification.md`](tilecast-managed-phase7-qualification.md).
 
 In the `release` stage, the optional `earlyAccess` record pins an immutable
 Stable installer by version and SHA-256. The website offers that installer
 separately at `/install-managed-preview.sh` for test hosts. The production
-bootstrap and the recommendation for production installations still require
-a passing launch gate report. Remove the early-access record when the stage
+bootstrap requires an approved launch record. Remove the early-access record when the stage
 changes to `enabled`.
 
 ## Server image aliases

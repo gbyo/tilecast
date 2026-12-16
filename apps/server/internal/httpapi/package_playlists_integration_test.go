@@ -69,7 +69,7 @@ func TestPackagePlaylistsAPI(t *testing.T) {
 			t.Fatalf("empty list = %d %v", status, body)
 		}
 
-		raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packages", "package-samples", "repository-status", "tilecast.package.json"))
+		raw, err := os.ReadFile(filepath.Join("..", "extensions", "wasm", "testdata", "repository-status-1.0.0", "tilecast.package.json"))
 		if err != nil {
 			t.Fatal(err)
 		}

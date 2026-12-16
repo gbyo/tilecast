@@ -321,6 +321,12 @@ func TestCloudflareTunnelRendersAContainedConnector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got := project.Services[ServiceServer].Environment["TILECAST_TRUSTED_PROXY_SERVICE"]; got == nil || *got != ServiceTunnel {
+		t.Fatalf("server trusted proxy service = %v", got)
+	}
+	if _, ok := project.Services[ServiceServer].Environment["TILECAST_TRUSTED_PROXIES"]; ok {
+		t.Fatal("server trusts an entire network instead of the connector")
+	}
 	connector := project.Services[ServiceTunnel]
 	if len(connector.Ports) > 0 || len(connector.Volumes) > 0 || len(connector.Environment) > 0 || connector.Privileged || connector.NetworkMode != "" {
 		t.Fatalf("connector = %+v", connector)

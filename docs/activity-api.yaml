@@ -396,5 +396,14 @@ components:
         sourceCachedAt: { type: string, format: date-time }
         sourceRevision: { type: string }
         snapshotHash: { type: string }
-        metadata: { type: object, additionalProperties: true }
+        metadata:
+          type: object
+          additionalProperties: true
+          properties:
+            presentationEvidence:
+              type: string
+              enum: [unverifiable]
+              description: >-
+                On a content session's end event: the Player attempted the content but saw only a frame
+                load, which also fires for an error page or a refused frame. Any other value is dropped.
         priority: { type: integer, minimum: 0, maximum: 9 }

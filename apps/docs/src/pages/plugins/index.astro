@@ -1,0 +1,39 @@
+---
+import CatalogLayout from "../../layouts/CatalogLayout.astro";
+import CatalogHeading from "../../components/CatalogHeading.astro";
+import { PluginDirectory } from "../../catalog/PluginDirectory";
+import { pluginCard } from "../../catalog/catalog.ts";
+import { publicCatalog } from "../../catalog/public-catalog.ts";
+import { directorySchema, structuredDataHead } from "../../seo.mjs";
+
+const { plugins } = publicCatalog;
+const description =
+  "Browse plugins for Tilecast digital signage: the ones included with Tilecast and community plugins from the Marketplace.";
+---
+
+<CatalogLayout
+  title="Plugins"
+  pageTitle="Digital signage plugins"
+  description={description}
+  head={[
+    structuredDataHead(
+      directorySchema({
+        name: "Tilecast plugins",
+        description,
+        path: "/plugins/",
+        items: plugins.map(({ detail, path }) => ({ name: detail.name, path })),
+      }),
+    ),
+  ]}
+>
+  <CatalogHeading
+    title="Plugins"
+    links={[
+      { label: "Install a plugin", href: "/operations/plugins/" },
+      { label: "List yours", href: "/operations/marketplace/#get-a-package-listed" },
+    ]}
+  >
+    Add features and integrations to Tilecast. Some plugins come with Tilecast; others are community packages from the Marketplace.
+  </CatalogHeading>
+  <PluginDirectory client:load plugins={plugins.map(pluginCard)} />
+</CatalogLayout>

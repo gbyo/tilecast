@@ -1,0 +1,123 @@
+[
+  {
+    "name": "overnight weekly across the autumn clock change, interrupted by a one-time schedule",
+    "from": "2026-10-31T20:00:00Z",
+    "fallbackPlaylistId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "schedules": [
+      {
+        "id": "00000000-0000-0000-0000-000000000021",
+        "playlistId": "00000000-0000-0000-0000-000000000031",
+        "type": "weekly",
+        "timezone": "America/New_York",
+        "priority": 0,
+        "specificity": 0,
+        "enabled": true,
+        "dailyStart": "22:00",
+        "dailyEnd": "02:00",
+        "daysOfWeek": [6]
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000022",
+        "playlistId": "00000000-0000-0000-0000-000000000032",
+        "type": "one_time",
+        "timezone": "UTC",
+        "priority": 500,
+        "specificity": 0,
+        "enabled": true,
+        "oneTimeStart": "2026-11-01T04:00:00Z",
+        "oneTimeEnd": "2026-11-01T05:00:00Z"
+      }
+    ],
+    "segments": [
+      {
+        "start": "2026-10-31T20:00:00Z",
+        "end": "2026-11-01T02:00:00Z",
+        "playlistId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      },
+      {
+        "start": "2026-11-01T02:00:00Z",
+        "end": "2026-11-01T04:00:00Z",
+        "scheduleId": "00000000-0000-0000-0000-000000000021",
+        "playlistId": "00000000-0000-0000-0000-000000000031"
+      },
+      {
+        "start": "2026-11-01T04:00:00Z",
+        "end": "2026-11-01T05:00:00Z",
+        "scheduleId": "00000000-0000-0000-0000-000000000022",
+        "playlistId": "00000000-0000-0000-0000-000000000032"
+      },
+      {
+        "start": "2026-11-01T05:00:00Z",
+        "end": "2026-11-01T07:00:00Z",
+        "scheduleId": "00000000-0000-0000-0000-000000000021",
+        "playlistId": "00000000-0000-0000-0000-000000000031"
+      },
+      {
+        "start": "2026-11-01T07:00:00Z",
+        "end": "2026-11-01T20:00:00Z",
+        "playlistId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      }
+    ]
+  },
+  {
+    "name": "weekday mornings in London across midnight UTC",
+    "from": "2026-07-09T18:00:00Z",
+    "fallbackPlaylistId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "schedules": [
+      {
+        "id": "00000000-0000-0000-0000-000000000024",
+        "playlistId": "00000000-0000-0000-0000-000000000034",
+        "type": "weekly",
+        "timezone": "Europe/London",
+        "priority": 10,
+        "specificity": 0,
+        "enabled": true,
+        "dailyStart": "07:30",
+        "dailyEnd": "09:15",
+        "daysOfWeek": [1, 2, 3, 4, 5]
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000025",
+        "playlistId": "00000000-0000-0000-0000-000000000035",
+        "type": "weekly",
+        "timezone": "Europe/London",
+        "priority": 10,
+        "specificity": 1,
+        "enabled": true,
+        "dailyStart": "08:00",
+        "dailyEnd": "08:30",
+        "daysOfWeek": [5]
+      }
+    ],
+    "segments": [
+      {
+        "start": "2026-07-09T18:00:00Z",
+        "end": "2026-07-10T06:30:00Z",
+        "playlistId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      },
+      {
+        "start": "2026-07-10T06:30:00Z",
+        "end": "2026-07-10T07:00:00Z",
+        "scheduleId": "00000000-0000-0000-0000-000000000024",
+        "playlistId": "00000000-0000-0000-0000-000000000034"
+      },
+      {
+        "start": "2026-07-10T07:00:00Z",
+        "end": "2026-07-10T07:30:00Z",
+        "scheduleId": "00000000-0000-0000-0000-000000000025",
+        "playlistId": "00000000-0000-0000-0000-000000000035"
+      },
+      {
+        "start": "2026-07-10T07:30:00Z",
+        "end": "2026-07-10T08:15:00Z",
+        "scheduleId": "00000000-0000-0000-0000-000000000024",
+        "playlistId": "00000000-0000-0000-0000-000000000034"
+      },
+      {
+        "start": "2026-07-10T08:15:00Z",
+        "end": "2026-07-10T18:00:00Z",
+        "playlistId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      }
+    ]
+  }
+]

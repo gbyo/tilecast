@@ -354,6 +354,20 @@ export function duplicateWidget(id: string, csrfToken: string): Promise<Asset> {
   });
 }
 
+/**
+ * An ordinary Widget made from the legacy managed Widget of a package whose
+ * feed took over its data. The legacy Widget does not change.
+ */
+export function createEditableWidgetCopy(
+  id: string,
+  csrfToken: string,
+): Promise<Asset> {
+  return apiPost("/api/v1/widgets/{id}/editable-copy", {
+    params: { path: { id } },
+    csrfToken,
+  });
+}
+
 /** Wire shapes of data sources from the generated contract. */
 export type WireDataSource = components["schemas"]["DataSource"];
 export type WireDataSourceDetail = components["schemas"]["DataSourceDetail"];
@@ -626,14 +640,20 @@ export function createUpload(
     folderId?: string | null;
   },
   csrfToken: string,
+  signal?: AbortSignal,
 ): Promise<UploadSession> {
-  return apiPost("/api/v1/uploads", { body: input, csrfToken });
+  return apiPost("/api/v1/uploads", { body: input, csrfToken, signal });
 }
 
-export function completeUpload(id: string, csrfToken: string): Promise<Asset> {
+export function completeUpload(
+  id: string,
+  csrfToken: string,
+  signal?: AbortSignal,
+): Promise<Asset> {
   return apiPost("/api/v1/uploads/{id}/complete", {
     params: { path: { id } },
     csrfToken,
+    signal,
   });
 }
 

@@ -164,3 +164,33 @@ func TestCanActivateRejectsOneTimeWindowsOutsideTheirDateBounds(t *testing.T) {
 		t.Fatal("weekly schedules are always eligible")
 	}
 }
+
+// A single-digit hour passes Validate, so the engine must compare clock times,
+// not strings: "17:00" sorts before "9:00" as text.
+func TestSingleDigitHourIsNotOvernight(t *testing.T) {
+	start, end := "9:00", "17:00"
+	s := Schedule{ID: uuid.New(), PlaylistID: uuid.New(), Type: Weekly, Timezone: "UTC", Enabled: true, DailyStart: &start, DailyEnd: &end, DaysOfWeek: []int{1}}
+	if err := Validate(s); err != nil {
+		t.Fatal(err)
+	}
+	monday := time.Date(2026, 7, 13, 0, 0, 0, 0, time.UTC)
+	wantStart, wantEnd := monday.Add(9*time.Hour), monday.Add(17*time.Hour)
+	active, ok := ActiveAt(s, monday.Add(12*time.Hour))
+	if !ok || !active.Start.Equal(wantStart) || !active.End.Equal(wantEnd) {
+		t.Fatalf("active at noon = %v %v-%v, want %v-%v", ok, active.Start, active.End, wantStart, wantEnd)
+	}
+	if _, ok = ActiveAt(s, monday.Add(20*time.Hour)); ok {
+		t.Fatal("9:00-17:00 was active at 20:00, as if it ended the next day")
+	}
+	next, ok := NextInterval(s, monday)
+	if !ok || !next.Start.Equal(wantStart) || !next.End.Equal(wantEnd) {
+		t.Fatalf("next interval = %v %v-%v, want %v-%v", ok, next.Start, next.End, wantStart, wantEnd)
+	}
+	// A real overnight window keeps ending the next day.
+	lateStart, earlyEnd := "22:00", "6:00"
+	overnight := s
+	overnight.DailyStart, overnight.DailyEnd = &lateStart, &earlyEnd
+	if active, ok = ActiveAt(overnight, monday.Add(23*time.Hour)); !ok || !active.End.Equal(monday.Add(30*time.Hour)) {
+		t.Fatalf("overnight active = %v until %v, want until Tuesday 06:00", ok, active.End)
+	}
+}

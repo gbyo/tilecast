@@ -18,6 +18,10 @@ state. On Android 10 and later, window PixelCopy waits for a new committed
 frame. Older releases draw the current view tree and copy visible video surfaces
 where the platform supports it.
 
+Watch Live H.264 uses MediaCodec with an input surface. Kotlin probes the
+encoders and runs the encoder thread. Core selects the profiles and validates
+every access unit. See the Android encoder section of `live-streaming.md`.
+
 Kotlin calls `PlayerCoreHost.startDrivers` to open the host and start the
 Core drivers. Core keeps the pairing session and enrollment. The Keystore
 keeps the device credential. The file `player-core/pairing.json` keeps the
@@ -51,10 +55,26 @@ server; the server-link driver reuses the same coordinator.
 Core owns manifest identity, validation, and verified preparation.
 The Android host contributes its packaged renderer profile: the
 declarative presentation capabilities from the shared contracts
-generator, the widget capabilities from `widgetctl`, presentation
-schemas 1 and 2, and the packaged feature set. Components with
-schema 3 or unknown capabilities, bundled web widgets, the brand
-bug plugin, and malformed sync or span geometry are incompatible.
+generator, the Widget components and component presentation schemas
+(2 and 3) from `widgetctl`, baseline schema 1, and the packaged
+feature set. Unknown capabilities, executable external Widgets (see
+[Capability definitions](#capability-definitions)), bundled web
+widgets, and malformed sync or span geometry are incompatible. Player
+Core skips retired plugins in cached manifests and rejects unknown
+plugin kinds.
+
+Schema 3 needs nothing from the Android host beyond advertising it.
+The verified manifest reaches the Runtime projector unchanged, so the
+declared `empty` policy arrives intact. The shared Runtime skips an
+empty `skip-eligible` fullscreen Widget, pauses an all-empty playlist
+for one lap, and leaves synchronized groups and Layout zones on their
+timelines. Its `widget-empty` evidence becomes the Core Activity
+`empty_content` outcome, as on Edge and Windows. The
+`widget-empty-policy` conformance fixture runs these cases on the
+emulator against the Chromium reference, and `widget-catalog` renders
+every bundled Widget there. The
+[qualification record](qualification/android-widget-schema-3.md) lists
+what ran on which host and what has not run on a device.
 The one-shot `syncManifest` reconciles the target, prepares its
 verified content, and pins the pending manifest; the instrumented
 `ManifestSyncDeviceTest` proves prepare-once, conditional refetch,
@@ -109,14 +129,17 @@ tests:
 bash scripts/ci/cargo-player-android.sh test
 ```
 
-The device test `PlayerCoreHostDeviceTest` starts the host on an emulator
-and checks the status snapshot. Extended validation runs it in the Core host
-boot job every night. PR validation does not run it, so run it yourself before
-you merge a change to the Core host:
+Extended validation runs `CoreHostQualification` nightly on an API 34 emulator. It includes the MediaCodec H.264 Watch Live test and the production WebView host and byte-range tests. The H.264 test skips if no encoder passes the probe; a skipped encoder test does not qualify H.264 on physical devices.
+The suite starts the native host and tests enrollment, reconnect, commands,
+storage, offline activation, renderer recovery, Activity, preview and Watch Live.
+The artifact includes the OS fingerprint and WebView version.
+`WidgetFrameDeviceTest` needs a build with external Widget execution.
+Run that test separately for frame qualification. Use a disposable emulator
+for the Core suite because the tests clear local Player state.
 
 ```sh
 cd apps/player-android
-./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.PlayerCoreHostDeviceTest"
+./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.CoreHostQualification"
 ```
 
 Every bundled native library must keep 16 KB page-size compatibility. CI
@@ -306,23 +329,60 @@ update retains the previous grants. A successful update replaces only plugin
 grants and keeps media and Widget grants. Plugin responses deny all passive
 loads. The native message listener accepts only the main Runtime frame, and
 the host bootstrap runs only in the entry document. Child navigation cannot
-enter the trusted Runtime tree. Android does not report
-`plugin.external-runtime@1` and does not set `externalPluginFrames` in its
-Runtime host. Qualification on a physical device must pass first. See
+enter the trusted Runtime tree. Android reports `plugin.external-runtime@1`
+and its Runtime host sets `externalPluginFrames`. See
 [external Player plugins](external-player-plugins.md) for the shared contract,
-the support matrix, and the qualification gates.
+the support matrix, and the hardware runs that remain.
 
 `apps/player-android/renderer-profile.json` is the one definition of what the
-Android renderer host provides: renderer features, presentation schemas, and
-the `web.remote` and `widget.external-runtime` capabilities. The player
-contracts generator turns it into `native/src/renderer_profile.rs` and
-`RendererProfile.gen.kt`. Declarative presentation capabilities and Widget
-components keep their existing generated sources.
+Android renderer host provides: renderer features, the baseline presentation
+schema, and the `web.remote`, `widget.external-runtime`, and
+`plugin.external-runtime` capabilities. The
+player contracts generator turns it into `native/src/renderer_profile.rs` and
+`RendererProfile.gen.kt`. Declarative presentation capabilities, Widget
+components, and component presentation schemas keep their existing generated
+sources; the generator refuses a component schema list in the profile.
+
+`externalWidgetRuntime` is the external Widget frame ABI, and
+`externalPluginRuntime` is the external Plugin surface ABI. Each entry has
+only a name and a version. Nothing in the profile gates them. Android reports
+schema 3 and `widget.external-runtime@2` where its WebView proves the
+component runtime, and `plugin.external-runtime@1` where the trusted Runtime
+runs. A host that cannot keep the contract must not announce the ABI.
+
+The shared extension security corpus runs on Android through
+`ExtensionSecurityCorpusTest` and `conformance/run-security.sh`. Attach one
+device or emulator, build the shared Runtime, and run:
+
+```sh
+node packages/player-runtime/conformance/security.mjs --engine android --out /tmp/security
+```
+
+Device tests reach host stubs and the canary at 127.0.0.1 through
+`adb reverse`. The merged manifest takes its `networkSecurityConfig` from the
+`rustls-platform-verifier` AAR. Its base config refuses cleartext and overrides
+`android:usesCleartextTraffic`. `app/src/debug/res/xml/network_security_config.xml`
+is a copy of that file with loopback added. Update it whenever the verifier
+version changes. Release builds use the library's file. There, cleartext from
+WebView and the platform HTTP stack reaches only the verifier's revocation
+hosts. Player Core's own Server connections are unaffected, because they do
+not use the platform stack.
+
+The run fails if the device cannot reach the canary through `adb reverse`, if
+a vector reaches the canary, or if a weakened control does not leak. Extended
+validation runs it on an API 34 phone emulator and an API 34 Android TV
+emulator. The TV image is 32-bit x86, so that run adds the x86 Player Core with
+`-PtilecastEmulatorAbis=x86`. Release builds never set that property.
 
 The native crate prepares manifests against `profile::packaged()`. The live
-renderer advertises `RendererReadyReport` after its WebView proves support.
-Both are built from the definitions above, so a manifest that preparation
-accepts is a manifest the live renderer advertises. Two tests enforce this:
+renderer sends `RendererReadyReport` after its WebView proves support. That
+report is the shared Runtime's own support report, kept inside a host ceiling:
+the Runtime decides what it can render, and the host removes what its WebView
+did not prove (the trusted Runtime, the Widget component probe, and the
+external Widget runtime qualification). The ceiling and the packaged profile
+are built from the definitions above, so the live renderer never advertises
+more than preparation accepts. A Runtime that sends no support report gets
+the ceiling itself. Two tests enforce this:
 `packaged_profile_equals_the_live_report_contract` in `manifest_host.rs` and
 `RendererReadyReportTest`. Both rebuild the expected report from
 `renderer-profile.json`. Change a capability in the definitions, then run

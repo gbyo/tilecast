@@ -22,6 +22,8 @@ export interface HostSurfaceState {
   surfaceId: string;
   target: RemoteWebRenderTargetV1 | null;
   loaded: boolean;
+  /** The last load was a frame load the host could not verify. */
+  unverifiable: boolean;
   streamReady: boolean;
   failed: string | null;
 }
@@ -70,7 +72,10 @@ export class RemoteWebPort {
     }
     const state = this.states.get(event.surfaceId);
     if (!state) return;
-    if (event.kind === "loaded") state.loaded = true;
+    if (event.kind === "loaded") {
+      state.loaded = true;
+      state.unverifiable = event.presentation === "unverifiable";
+    }
     if (event.kind === "stream-ready") state.streamReady = true;
     if (
       event.kind === "failed" ||
@@ -109,6 +114,7 @@ export class RemoteWebPort {
       surfaceId,
       target: null,
       loaded: false,
+      unverifiable: false,
       streamReady: false,
       failed: null,
     };
@@ -155,7 +161,8 @@ export class RemoteWebPort {
    * While held, host-layer surfaces stay hidden even when shown: they draw
    * above the runtime document, so nothing in it (the startup layer) could
    * cover them. Releasing shows the ones that were shown meanwhile.
-   * `media-uri` surfaces draw inside the document and are never held.
+   * `media-uri` and `frame-uri` surfaces draw inside the document and are
+   * never held.
    */
   holdHostLayers(held: boolean): void {
     if (this.held === held) return;
@@ -169,7 +176,9 @@ export class RemoteWebPort {
   }
 
   private hides(state: HostSurfaceState): boolean {
-    return this.held && state.target?.kind !== "media-uri";
+    // An unknown target may still be a host layer.
+    const kind = state.target?.kind;
+    return this.held && kind !== "media-uri" && kind !== "frame-uri";
   }
 
   setMuted(surfaceId: string, muted: boolean): void {

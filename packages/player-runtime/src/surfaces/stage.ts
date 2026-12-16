@@ -15,7 +15,7 @@
  */
 import type { EvidenceKind, RuntimeCapabilitiesV1 } from "../host/contract";
 import type { RuntimeClock } from "../clock/scheduler";
-import type { StageEntry } from "../engine/model";
+import { contentKey, widgetComponent, type StageEntry } from "../engine/model";
 import { PlaybackDiagnostics } from "../engine/diagnostics";
 import type { SurfaceEvent } from "../engine/presentation-machine";
 import type { SyncPosition } from "../engine/timeline";
@@ -39,7 +39,6 @@ import { resolveWebsiteClockUrl } from "../remote-web/url-template";
 import type { RuntimeItem } from "../host/contract";
 import { WidgetSurface } from "./widget-surface";
 import { ComponentWidgetSurface } from "./component-widget-surface";
-import { widgetComponent } from "../engine/model";
 import type { RuntimeWidgetHost } from "../widgets/host";
 
 interface Layer {
@@ -48,6 +47,8 @@ interface Layer {
   el: HTMLDivElement;
   surface: MediaSurface | null;
   mount: number | null;
+  /** The content of a surface that can show Data Source values. */
+  content: string | null;
   restarts: number;
   /** Bumped at every fill, so delayed cleanup can tell a refilled layer. */
   fill: number;
@@ -95,6 +96,7 @@ export class Stage {
       el: layerA,
       surface: null,
       mount: null,
+      content: null,
       restarts: 0,
       fill: 0,
     };
@@ -103,6 +105,7 @@ export class Stage {
       el: layerB,
       surface: null,
       mount: null,
+      content: null,
       restarts: 0,
       fill: 0,
     };
@@ -141,6 +144,20 @@ export class Stage {
     this.transition?.cancel();
     this.transition = null;
     for (const layer of [this.front, this.back]) {
+      layer.el.classList.remove("visible");
+      this.empty(layer);
+    }
+  }
+
+  /**
+   * Data has expired: release every surface that shows data and is not in the
+   * current content. Nothing is kept on screen in its place.
+   */
+  expire(current: ReadonlySet<string>): void {
+    for (const layer of [this.front, this.back]) {
+      if (layer.content === null || current.has(layer.content)) continue;
+      this.transition?.cancel();
+      this.transition = null;
       layer.el.classList.remove("visible");
       this.empty(layer);
     }
@@ -246,6 +263,10 @@ export class Stage {
     this.fillSequence += 1;
     layer.fill = this.fillSequence;
     layer.mount = entry.mount;
+    layer.content =
+      entry.item.kind === "image" || entry.item.kind === "video"
+        ? null
+        : contentKey(entry.item);
     layer.restarts = entry.restarts;
     const sink = this.sink(entry.mount);
     let surface: MediaSurface;
@@ -287,6 +308,7 @@ export class Stage {
             type: "SURFACE_READY",
             mount: entry.mount,
             ...(readiness?.empty === true ? { empty: true } : {}),
+            ...(readiness?.unverifiable === true ? { unverifiable: true } : {}),
           });
         }
       },
@@ -385,6 +407,7 @@ export class Stage {
     layer.surface?.dispose();
     layer.surface = null;
     layer.mount = null;
+    layer.content = null;
     layer.el.replaceChildren();
   }
 
@@ -486,7 +509,12 @@ export class Stage {
       evidence,
       websiteFailed: (reason, fallback) =>
         send({ type: "WEBSITE_FAILED", mount, reason, fallback }),
-      websiteRecovered: () => send({ type: "WEBSITE_RECOVERED", mount }),
+      websiteRecovered: (unverifiable) =>
+        send({
+          type: "WEBSITE_RECOVERED",
+          mount,
+          ...(unverifiable === true ? { unverifiable: true } : {}),
+        }),
       fallbackShown: () => send({ type: "FALLBACK_SHOWN", mount }),
       zoneFailed: (zoneId, message) =>
         send({ type: "ZONE_FAILED", mount, zoneId, message }),

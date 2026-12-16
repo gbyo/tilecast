@@ -39,7 +39,10 @@ if (typeof window !== "undefined") {
   }
 }
 
-if (typeof window !== "undefined" && !window.matchMedia) {
+// jsdom 31.2 evaluates media queries against its fixed 1024px viewport, which
+// is below Studio's off-canvas navigation boundary. Tests start from a
+// viewport where no query matches; a test that needs a match stubs its own.
+if (typeof window !== "undefined") {
   window.matchMedia = (query: string) => ({
     matches: false,
     media: query,

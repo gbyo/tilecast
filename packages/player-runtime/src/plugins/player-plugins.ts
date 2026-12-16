@@ -35,6 +35,8 @@ export interface PlayerPluginsOptions {
   /** Present only when the host carries plugin events in both directions. */
   pluginEvents?: PlayerEventsOptions["send"] | undefined;
   externalPluginFrames?: boolean;
+  /** Where the frame sandbox comes from; see RuntimeHostCapabilitiesV1. */
+  externalFrameSandbox?: "attribute" | "response";
   document?: Document;
 }
 
@@ -63,6 +65,9 @@ export class PlayerPlugins {
       animationScale: options.animationScale,
       reducedMotion: options.reducedMotion,
       externalPluginFrames: options.externalPluginFrames === true,
+      ...(options.externalFrameSandbox
+        ? { externalFrameSandbox: options.externalFrameSandbox }
+        : {}),
       mediaUrl: options.mediaUrl,
       stage: options.stage,
       diagnostic: options.diagnostic,

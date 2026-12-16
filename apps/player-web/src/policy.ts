@@ -6,7 +6,11 @@ import {
   type ActiveHoursState,
   type OutsideActiveHoursPresentation,
 } from "@tilecast/player-active-hours";
-import type { SelectionFacts } from "@tilecast/player-runtime/projection";
+import {
+  statusSurface,
+  type SelectionFacts,
+} from "@tilecast/player-runtime/projection";
+import type { RuntimePresentation } from "@tilecast/player-runtime/host-contract";
 import type { ActivationPolicy } from "./storage/activation";
 
 /**
@@ -30,7 +34,13 @@ const POWER_KEYS = [
   "outsideActiveHoursText",
   "outsideActiveHoursWakeAnimation",
 ];
-const BRANDING_KEYS = ["footerText", "textColor"];
+const BRANDING_KEYS = [
+  "footerText",
+  "textColor",
+  "backgroundColor",
+  "disabledTitle",
+  "disabledMessage",
+];
 
 const pick = (source: unknown, keys: string[]): Record<string, unknown> => {
   const record = (source ?? {}) as Record<string, unknown>;
@@ -96,4 +106,20 @@ export function decideRest(
     presentation,
     reevaluateInMs: hours.msUntilTransition,
   };
+}
+
+/**
+ * What a Screen whose playback an operator disabled shows, or undefined
+ * when it plays. As on native Players, the flag outlasts a restart and a
+ * Takeover or a Quick Present still shows.
+ */
+export function disabledPresentation(
+  policy: ActivationPolicy | undefined,
+  disabled: boolean,
+): RuntimePresentation | undefined {
+  if (!disabled || overridesActiveHours(policy?.selection?.source)) return;
+  return statusSurface(
+    "disabled",
+    policy ? { branding: policy.branding } : undefined,
+  );
 }

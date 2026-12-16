@@ -9,14 +9,11 @@ const wpeBridge = import.meta.glob<string>(
   "../../../../apps/edge/renderer-wpe/web/tilecast-bridge.js",
   { query: "?raw", import: "default", eager: true },
 );
-// Hosts that must not announce the plugin ABI yet.
-const gatedHosts = import.meta.glob<string>(
+// Native hosts that announce the plugin ABI.
+const nativeHosts = import.meta.glob<string>(
   [
-    "../../../../apps/player-windows/src/**/*.rs",
-    "../../../../crates/webview-host/src/**/*.rs",
-    "../../../../apps/player-android/app/src/main/**/*.kt",
-    "../../../../apps/player-android/app/src/main/**/*.java",
-    "../../../../apps/player-android/native/src/**/*.rs",
+    "../../../../crates/webview-host/src/presentation.rs",
+    "../../../../apps/player-android/app/src/main/java/org/tilecast/player/runtime/HostChannel.kt",
   ],
   { query: "?raw", import: "default", eager: true },
 );
@@ -53,21 +50,18 @@ it("announces the plugin ABI version the native hosts report, only when the brid
   expect(bridge).toMatch(/^\s*externalPluginFrames: true,$/m);
 });
 
-it("keeps Windows and Android plugin execution gated until they are qualified", () => {
-  // Their generic frame routing exists, but neither host may announce the
-  // plugin ABI before its real WebView qualification passes. Edit this test
-  // only together with that qualification and the support matrix in
-  // docs/external-player-plugins.md.
-  const forbidden = [
-    "externalPluginFrames",
-    "EXTERNAL_PLUGIN_RUNTIME_CAPABILITY",
-    "EXTERNAL_PLUGIN_RUNTIME_VERSION",
-    "plugin.external-runtime",
-  ];
-  const entries = Object.entries(gatedHosts);
-  expect(entries.length).toBeGreaterThan(20);
-  const offenders = entries
-    .filter(([, text]) => forbidden.some((token) => text.includes(token)))
-    .map(([path]) => path);
-  expect(offenders).toEqual([]);
+it("announces the plugin ABI from every native host that serves verified plugin frames", () => {
+  // Windows sets it in its Runtime host capabilities and Android in its
+  // install script. Edge sets it in the packaged WPE bridge (tested above).
+  const needle = /externalPluginFrames\s*(:|")/;
+  const windows = Object.entries(nativeHosts).filter(([path]) =>
+    path.endsWith("webview-host/src/presentation.rs"),
+  );
+  const android = Object.entries(nativeHosts).filter(([path]) =>
+    path.endsWith("runtime/HostChannel.kt"),
+  );
+  expect(windows).toHaveLength(1);
+  expect(android).toHaveLength(1);
+  for (const [path, text] of [...windows, ...android])
+    expect(text, path).toMatch(needle);
 });

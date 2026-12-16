@@ -1,6 +1,13 @@
-import { isValidElement } from "react";
-import type { RouteObject } from "react-router";
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { isValidElement, type ReactElement } from "react";
+import {
+  createMemoryRouter,
+  RouterProvider,
+  type RouteObject,
+} from "react-router";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import type { PluginManifestInput } from "@tilecast/plugin-sdk/manifest";
 import { studioRoutes } from "../App";
 import {
@@ -16,6 +23,8 @@ import {
   pluginStandaloneRouteObjects,
 } from "./routes";
 import { collectSecondaryNavItems } from "./secondaryNav";
+
+afterEach(cleanup);
 
 const manifest = (id: string, route?: string, additionalRoutes?: string[]) => ({
   apiVersion: 2 as const,
@@ -252,8 +261,74 @@ describe("Studio plugin discovery", () => {
     expect(isValidElement(top[0]?.element)).toBe(true);
     const app = pluginStandaloneRouteObjects({ topLevel: false }, plugins);
     expect(app.map((route) => route.path)).toEqual(["/tally-inbox"]);
-    // No gate means no wrapper element.
+    // No gate means no wrapper element inside the Studio chrome.
     expect(app[0]?.element).toBeUndefined();
+  });
+
+  it("requires plugins.use for in-chrome routes and bounds top-level ones", () => {
+    const plugins = discoverSample(
+      "sample_tally",
+      "/plugins/sample-tally",
+      ["/tally", "/tally-inbox"],
+      [
+        {
+          path: "/tally",
+          gate: "none",
+          topLevel: true,
+          children: [{ index: true, element: <p>Tally</p> }],
+        },
+        {
+          path: "/tally-inbox",
+          gate: "none",
+          topLevel: false,
+          children: [{ index: true, element: <p>Inbox</p> }],
+        },
+      ],
+    );
+    const [inChrome] = pluginStandaloneRouteObjects(
+      { topLevel: false },
+      plugins,
+    );
+    expect(inChrome?.handle).toMatchObject({
+      pluginStandaloneRoute: "sample_tally",
+      capabilities: ["plugins.use"],
+    });
+    const [top] = pluginStandaloneRouteObjects({ topLevel: true }, plugins);
+    expect(top?.handle).not.toHaveProperty("capabilities");
+    expect(isValidElement(top?.element)).toBe(true);
+    expect((top?.element as ReactElement).type).toBeInstanceOf(Function);
+  });
+
+  it("recovers from a standalone child crash on back navigation", async () => {
+    function Crash(): never {
+      throw new Error("test portal crash");
+    }
+    const plugins = discoverSample(
+      "sample_tally",
+      "/plugins/sample-tally",
+      ["/tally"],
+      [
+        {
+          path: "/tally",
+          gate: "none",
+          topLevel: true,
+          children: [
+            { index: true, element: <p>Tally list</p> },
+            { path: "broken", element: <Crash /> },
+          ],
+        },
+      ],
+    );
+    const router = createMemoryRouter(
+      pluginStandaloneRouteObjects({ topLevel: true }, plugins),
+      { initialEntries: ["/tally", "/tally/broken"], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(await screen.findByText("Tally list")).toBeInTheDocument();
   });
 
   it("refuses standalone routes that collide or escape their declaration", () => {

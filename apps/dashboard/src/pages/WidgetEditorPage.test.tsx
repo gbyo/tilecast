@@ -494,9 +494,16 @@ describe("Widget editor route", () => {
       mockEditorApi({
         asset: textWidget({
           playlistUsage: 1,
-          playlistsUsing: [{ id: "playlist-1", name: "Cafeteria loop" }],
+          playlistsUsing: [
+            { id: "playlist-1", name: "Cafeteria loop", plays: true },
+          ],
           layoutUsage: [
-            { id: "layout-1", name: "Lobby Board", published: true },
+            {
+              id: "layout-1",
+              name: "Lobby Board",
+              published: true,
+              plays: true,
+            },
           ],
         }),
       });
@@ -516,7 +523,9 @@ describe("Widget editor route", () => {
     it("refuses to delete a Widget that is in use", async () => {
       mockEditorApi({
         asset: textWidget({
-          layoutUsage: [{ id: "layout-1", name: "Lobby", published: false }],
+          layoutUsage: [
+            { id: "layout-1", name: "Lobby", published: false, plays: false },
+          ],
         }),
       });
       const remove = vi.spyOn(api, "deleteAsset");

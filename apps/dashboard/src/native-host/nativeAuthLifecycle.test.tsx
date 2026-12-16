@@ -165,6 +165,7 @@ describe("native auth lifecycle", () => {
         capabilities: {
           authLifecycle: true,
           nativePresentations: true,
+          presentationWorkflows: true,
           nativeMediaIntake: true,
           deepLinks: true,
           nativeAlerts: true,

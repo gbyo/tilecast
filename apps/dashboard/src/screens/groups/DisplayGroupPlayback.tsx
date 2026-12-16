@@ -89,11 +89,16 @@ function usePresentationOptions(manageable: boolean) {
         label: t("groups.detail.layoutsGroup"),
         items: layoutOptions,
       },
-      {
-        value: "packages",
-        label: t("groups.detail.packagePlaylistsGroup"),
-        items: packageOptions,
-      },
+      // Legacy managed presentations, listed only while one remains.
+      ...(packageOptions.length > 0
+        ? [
+            {
+              value: "packages",
+              label: t("groups.detail.packagePlaylistsGroup"),
+              items: packageOptions,
+            },
+          ]
+        : []),
     ];
   }, [layouts.data, noneOption, packagePlaylists.data, playlists.data, t]);
   const allOptions = useMemo(

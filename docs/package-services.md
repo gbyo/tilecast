@@ -46,10 +46,10 @@ service identities and versions. It is the one Server service vocabulary. A
 bundled [Plugin Manifest API 3](plugin-api-v3.md#service-client) plugin calls the
 same operations through a generated, typed Go client in the plugin SDK. Each
 capability lists its callers: `package`, `bundled`, or both.
-`secrets.read@1`, `timers.schedule@1`, `timers.cancel@1`,
-`feeds.publish@1`, and `instances.read@1` are for bundled plugins only.
-`storage.kv@1`, `settings.read@1`, and `http.fetch@1` serve packages and
-bundled plugins. See [Settings and connections](#settings-and-connections). See
+`secrets.read@1`, `timers.schedule@1`, `timers.cancel@1`, and
+`instances.read@1` are for bundled plugins only.
+`storage.kv@1`, `settings.read@1`, `http.fetch@1`, and `feeds.publish@1`
+serve packages and bundled plugins. See [Settings and connections](#settings-and-connections). See
 [Plugin storage and timers](plugin-storage.md),
 [Plugin feeds](plugin-feeds.md), and
 [Installed plugin parity](plugin-installed-parity.md) for the reason of each
@@ -84,12 +84,20 @@ direct matching account scope. Version 1 keeps its original contract.
 See [External Player plugins](external-player-plugins.md#targets).
 
 Manage services mutate through canonical domain services.
+`feeds.publish@1` publishes the records of a feed that the package manifest
+declares. `publish` replaces every record and names the revision it replaces;
+`revision` reads the current one. Operators show the feed in their own Widgets.
+Use it for new packages. See [Plugin feeds](plugin-feeds.md#installed-packages).
 `managed-presentations.manage@1` owns one data source, one widget, and
 one playlist per package: `ensure` creates the set or returns the
 existing set unchanged,
 `update-data` refreshes the payload, `get` reads the IDs. An operator
 assigns the managed playlist to screens and Display Groups and approves
-it under Content Review, but cannot change it. See [Managed playlist assignment](packages.md#managed-playlist-assignment). For a manual
+it under Content Review, but cannot change it. See [Managed playlist assignment](packages.md#managed-playlist-assignment).
+The service is kept for installed packages only: a new package publishes a
+feed. When a later version of the package hands the presentation to a feed,
+`ensure` and `update-data` answer a conflict and `get` still reads the IDs.
+See [Legacy managed presentations](packages.md#legacy-managed-presentations). For a manual
 Data Source (`manual_records` or `manual_object`), the Server projects the
 written configuration into the typed payload that the Player reads. It
 replaces the `cachedPayload` of the guest. A changed `update-data` write
@@ -128,9 +136,10 @@ for example `screens.read@1/list`. Tokens cap at 128 bytes.
 Each operation has its own transport bounds in the registry
 (`Operation.Limits`). The default is 32 KiB of input and 64 KiB of answer.
 A bundled-only operation asks for more only when its domain needs it. A
-package operation uses the default, with two exceptions: `storage.kv@1` carries
-the 64 KiB value that the `kv_set` import already accepts, and
-`http.fetch@1/request` uses its own bounds. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
+package operation uses the default, with three exceptions: `storage.kv@1` carries
+the 64 KiB value that the `kv_set` import already accepts,
+`http.fetch@1/request` uses its own bounds, and `feeds.publish@1/publish`
+carries one publication. `http.fetch@1/request` holds a 1 MiB body and a 16 MiB body in
 base64; see [Plugin connections](plugin-connections.md#transport-limits). A
 package connection limits a response to 1 MiB, so a package answer is
 smaller.
@@ -243,13 +252,19 @@ module builds and sends `http.fetch@1` requests with secret headers. The
 Repository Status sample (`packages/package-samples/repository-status`)
 uses both: it reads three GitHub REST API resources for each selected
 repository with an access token that it never reads, keeps each answer with
-its ETag in `storage.kv@1`, and publishes a table through
-`managed-presentations.manage@1`. `TestRepositoryStatusPackageEndToEnd`
-installs it through the real verifier and installer, runs its job against a
-test GitHub endpoint, and then updates, rolls back, and removes it.
+its ETag in `storage.kv@1`, and publishes the rows to its feed through
+`feeds.publish@1`. Its version 1.0.0 wrote them through
+`managed-presentations.manage@1`; the Server suite keeps that release in
+`apps/server/internal/extensions/wasm/testdata/repository-status-1.0.0`.
+`TestRepositoryStatusPackageEndToEnd` installs 1.0.0 through the real
+verifier and installer, runs its job against a test GitHub endpoint, and
+then updates, rolls back, and removes it.
+`TestRepositoryStatusUpdateAdoptsTheManagedTable` updates 1.0.0 to the
+current sample, which takes over the managed table, and runs the feed job.
 
 The starter template (`packages/package-template`) is the smallest
-complete package to copy into a new repository. See its README.
+complete package to copy into a new repository. Its guest publishes the
+notices of its settings to a feed through `feeds.publish@1`. See its README.
 Official external package repositories commit source, manifests, and
 lockfiles. Their CI builds the runtime files and includes them in the
 published OCI artifact. The committed modules in this repository are test

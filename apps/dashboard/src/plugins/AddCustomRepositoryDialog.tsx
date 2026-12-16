@@ -9,7 +9,7 @@ import { Button } from "../components/ui/button";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { Spinner } from "../components/ui/spinner";
-import { ResponsiveDialog } from "./detail/ResponsiveDialog";
+import { AdaptiveWorkflow } from "@/native-presentation/AdaptiveWorkflow";
 import { InstallReview } from "./InstallReview";
 import { usePackageLifecycle } from "./pluginCatalog";
 
@@ -74,7 +74,8 @@ export function AddCustomRepositoryDialog({
   };
 
   return (
-    <ResponsiveDialog
+    <AdaptiveWorkflow
+      focusBody
       embedded={embedded}
       title={t("store.add.title")}
       description={t("store.add.description")}
@@ -161,6 +162,6 @@ export function AddCustomRepositoryDialog({
           </Alert>
         )}
       </div>
-    </ResponsiveDialog>
+    </AdaptiveWorkflow>
   );
 }

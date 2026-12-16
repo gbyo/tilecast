@@ -25,8 +25,8 @@ import org.tilecast.player.security.KeystoreCredentialStore
 /**
  * Qualifies Core configuration upgrades on-device: accept revision 7,
  * upgrade to revision 8 and prove the installed projection follows,
- * then prove a stale revision 7 is refused with its reason and the
- * installed revision 8 stays in force.
+ * then prove the lower revision 7 of a Server restored from a backup
+ * replaces revision 8.
  */
 class ConfigUpgradeDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -189,7 +189,7 @@ class ConfigUpgradeDeviceTest {
     private fun installedRevision(): JSONObject =
         JSONObject(File(context.filesDir, "player-core/installed-config.json").readText())
 
-    @Test fun configUpgradeAppliesAndStaleRefuses() = runBlocking {
+    @Test fun configUpgradeAppliesAndRestoredRevisionApplies() = runBlocking {
         CoreTestFixtures.resetCoreFiles(context)
         val stub = StubServer()
         stub.start()
@@ -228,12 +228,16 @@ class ConfigUpgradeDeviceTest {
             host.refreshStatus()
             assertEquals(8L, (host.state.value as? CoreHostState.Ready)?.status?.configRevision)
 
-            // A stale revision is refused with its reason; 8 stays live.
+            // A restored Server answers with a lower revision; it replaces 8.
             stub.revision = 7
-            val stale = host.syncConfig()
-            assertTrue("stale sync: $stale", stale.ok && stale.outcome == "refused")
-            assertEquals("config_revision_stale", stale.reason)
-            assertEquals(8, installedRevision().getLong("configRevision"))
+            val restored = host.syncConfig()
+            assertTrue(
+                "restored sync: $restored",
+                restored.ok && restored.revision == 7L &&
+                    (restored.outcome == "accepted" || restored.outcome == "unchanged"),
+            )
+            assertEquals(7, installedRevision().getLong("configRevision"))
+            assertEquals("beta", installedRevision().getJSONObject("platform").getJSONObject("updates").getString("channel"))
         } finally {
             host.stop()
             stub.stop()

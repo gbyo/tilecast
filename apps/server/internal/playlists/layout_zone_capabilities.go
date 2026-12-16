@@ -18,6 +18,7 @@ func layoutPlaylistWidgets(ctx context.Context, q presentationQuery, playlistIDs
   UNION SELECT 'layout',unnest($2::uuid[])
   UNION SELECT next.kind,next.id FROM refs ref CROSS JOIN LATERAL (
    SELECT 'layout'::text AS kind,i.layout_id AS id FROM playlist_items i
+   JOIN playlists ip ON ip.id=i.playlist_id AND ip.source_type='static'
    WHERE ref.kind='playlist' AND i.playlist_id=ref.id AND i.layout_id IS NOT NULL
    UNION SELECT 'playlist'::text,d.dependency_id FROM layouts l
    JOIN `+layoutgraph.VisibleDependencies+` d ON d.revision_id=l.published_revision_id AND d.dependency_type='playlist'
@@ -25,6 +26,7 @@ func layoutPlaylistWidgets(ctx context.Context, q presentationQuery, playlistIDs
   ) next
  ) SELECT DISTINCT w.asset_id FROM refs r JOIN layouts l ON r.kind='layout' AND l.id=r.id
  JOIN `+layoutgraph.VisibleDependencies+` d ON d.revision_id=l.published_revision_id AND d.dependency_type='playlist'
+ JOIN playlists ip ON ip.id=d.dependency_id AND ip.source_type='static'
  JOIN playlist_items i ON i.playlist_id=d.dependency_id JOIN widgets w ON w.asset_id=i.asset_id`, playlistIDs, layoutIDs)
 	if err != nil {
 		return nil, err

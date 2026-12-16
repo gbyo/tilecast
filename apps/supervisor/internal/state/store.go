@@ -507,6 +507,13 @@ const (
 	// RecordBootstrapRecovery is the authorization of a first-run restore:
 	// the hash and expiry of the recovery session token, never the token.
 	RecordBootstrapRecovery = "bootstrap-recovery"
+	// RecordCloudflareOperation is the durable state of an automatic
+	// Cloudflare setup that has not finished: the identities of the
+	// resources it created, never a credential.
+	RecordCloudflareOperation = "cloudflare-operation"
+	// RecordCloudflareResult is the outcome of the last automatic
+	// Cloudflare setup and the resources that remain from it.
+	RecordCloudflareResult = "cloudflare-result"
 )
 
 var records = map[string]bool{
@@ -514,6 +521,7 @@ var records = map[string]bool{
 	RecordSupervisorUpdate: true, RecordBackupDestination: true, RecordBackupRoots: true, RecordBackupStatus: true,
 	RecordAdoptionTransaction: true, RecordAdoptionHistory: true, RecordDetachTransaction: true,
 	RecordRecoveryTransaction: true, RecordRecoveryHistory: true, RecordBootstrapRecovery: true, RecordLocalRestore: true,
+	RecordCloudflareOperation: true, RecordCloudflareResult: true,
 }
 
 // ErrExists answers the creation of a record that exists.

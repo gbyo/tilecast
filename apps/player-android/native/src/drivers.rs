@@ -71,6 +71,7 @@ pub struct ServerLinkDeps {
     pub renderer_snapshot: Arc<Mutex<crate::renderer::RendererSnapshot>>,
     pub signals: Arc<LinkSignals>,
     pub resume: Arc<Mutex<crate::resume::ResumeState>>,
+    pub live_encoders: Arc<crate::live_stream::LiveEncoders>,
 }
 
 #[derive(Debug)]
@@ -245,6 +246,7 @@ impl Drivers {
                     link.renderer_broker,
                     clock.clone(),
                     Arc::clone(&signals.live_outbox),
+                    link.live_encoders,
                 )),
                 engine: link.renderer_engine,
                 clock,

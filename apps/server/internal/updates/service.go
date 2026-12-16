@@ -83,8 +83,9 @@ const (
 var digestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 // edgeVersionPattern mirrors edge_release::manifest::is_version_name. Windows
-// version names share the shape.
-var edgeVersionPattern = regexp.MustCompile(`^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(-[0-9A-Za-z.]+)?$`)
+// version names share the shape. A core part has no leading zero, so 0.026.0
+// cannot take the version code of 0.26.0.
+var edgeVersionPattern = regexp.MustCompile(`^(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})(-[0-9A-Za-z.]+)?$`)
 
 // EnvelopeArchitectures are the architectures an architecture-specific release
 // (Tilecast Edge, Windows Player) is built for, in `uname -m` spelling.

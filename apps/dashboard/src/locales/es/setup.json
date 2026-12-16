@@ -1,0 +1,205 @@
+{
+  "wizard": {
+    "loading": "Cargando la configuración…",
+    "steps": {
+      "check": "Comprobación del sistema",
+      "network": "Red",
+      "screen": "Pantalla",
+      "content": "Contenido",
+      "playback": "Reproducción"
+    },
+    "content": {
+      "title": "Elija qué mostrar",
+      "description": "Suba fotos o vídeos, elija contenido publicado o muestre una imagen de prueba durante cinco minutos."
+    },
+    "playback": {
+      "title": "Comprobar la reproducción",
+      "description": "Cada etapa se completa cuando el servidor o el Player la notifica."
+    }
+  },
+  "target": {
+    "label": "Pantalla de la configuración",
+    "choose": "Elija la pantalla que quiere configurar",
+    "use": "Usar esta pantalla",
+    "change": "Cambiar",
+    "addAnother": "Añadir otra pantalla",
+    "suggested": "Es la única pantalla. La configuración la usa cuando continúe.",
+    "missing": "La pantalla elegida para la configuración se eliminó o se archivó. Elija otra pantalla o añada una.",
+    "revoked": "La pantalla elegida para la configuración ya no tiene credencial de Player. Vuelva a emparejar el dispositivo o elija otra pantalla.",
+    "disabled": "La pantalla elegida para la configuración está deshabilitada. Habilítela en su página o elija otra pantalla."
+  },
+  "screen": {
+    "enrollmentWaiting": "Aprobada. Esperando a que el Player termine de conectarse. La aprobación caduca a las {{time}}.",
+    "enrollmentChecking": "Aprobada. Esperando a que el Player termine de conectarse.",
+    "enrollmentExpired": "El Player no terminó de conectarse antes de que caducara la aprobación. En el dispositivo, inicie de nuevo el emparejamiento para mostrar un código nuevo.",
+    "pairAgain": "Emparejar de nuevo",
+    "connected": "El Player está conectado.",
+    "stoppedReporting": "El Player contactó con el servidor por última vez a las {{time}}. Compruebe que el dispositivo está encendido y conectado a la red.",
+    "neverReported": "El Player no ha contactado con el servidor desde que se aprobó. Compruebe que el dispositivo está encendido y puede llegar a este servidor."
+  },
+  "content": {
+    "target": "El contenido va a",
+    "current": "{{name}} está configurado para reproducirse en esta pantalla.",
+    "optionsLabel": "Qué mostrar",
+    "options": {
+      "upload": {
+        "title": "Subir fotos o vídeos",
+        "body": "Crea y publica una lista de reproducción."
+      },
+      "existing": {
+        "title": "Elegir contenido publicado",
+        "body": "Una lista de reproducción o un Layout de la biblioteca."
+      },
+      "test": {
+        "title": "Probar la pantalla",
+        "body": "Una imagen de prueba durante cinco minutos."
+      }
+    },
+    "existingBody": "Solo se puede reproducir contenido publicado. Los borradores no cambian.",
+    "chooseExisting": "Elegir contenido",
+    "pickerDescription": "Será el contenido predeterminado de {{screen}}.",
+    "needScreen": "Primero elija o añada una pantalla.",
+    "noPermission": "Su rol no puede asignar contenido a pantallas. Pídalo a un propietario o administrador.",
+    "skip": "Omitir por ahora"
+  },
+  "publish": {
+    "title": "Subir y publicar",
+    "description": "Suba fotos o vídeos, ordénelos y publíquelos como contenido predeterminado de {{screen}}.",
+    "descriptionGeneric": "Suba fotos o vídeos, ordénelos y publíquelos como contenido predeterminado de esta pantalla.",
+    "openFromScreen": "Subir y publicar",
+    "order": "Orden de la lista de reproducción",
+    "moveUp": "Subir {{name}}",
+    "moveDown": "Bajar {{name}}",
+    "leaveOut": "Quitar {{name}} de la lista de reproducción",
+    "itemProcessing": "Procesando",
+    "itemFailed": "No se pudo procesar",
+    "nameLabel": "Nombre de la lista de reproducción",
+    "defaultName": "Lista de reproducción de {{screen}}",
+    "durationNote": "Las fotos se muestran durante la duración predeterminada de la lista. Los vídeos se reproducen hasta el final. Puede cambiar ambas cosas en el editor de listas.",
+    "waitingForMedia": "Esperando a que terminen de procesarse los archivos subidos.",
+    "publishAndShow": "Publicar y mostrar en {{screen}}",
+    "submitAndShow": "Enviar a revisión",
+    "failed": "La lista de reproducción no se publicó",
+    "inReviewTitle": "Enviada a revisión",
+    "inReviewBody": "{{name}} se reproducirá cuando un revisor la publique. Todavía no está asignada.",
+    "stillInReview": "Sigue pendiente de revisión.",
+    "checkReview": "Comprobar de nuevo y asignar",
+    "openReview": "Abrir revisión"
+  },
+  "test": {
+    "body": "Muestra una imagen de prueba en esta pantalla durante {{minutes}} minutos; después la pantalla vuelve a su contenido. Las asignaciones y las programaciones no cambian, y la pantalla no se enciende.",
+    "start": "Mostrar imagen de prueba en {{screen}}",
+    "preparing": "Preparando la imagen de prueba…",
+    "failed": "La prueba no se inició",
+    "running": "La imagen de prueba se muestra hasta las {{time}}.",
+    "runningUntilStopped": "La imagen de prueba se muestra hasta que la detenga.",
+    "stop": "Detener la prueba",
+    "noFolder": "Su rol solo puede subir archivos a carpetas y no hay ninguna disponible. Pida una carpeta a un propietario o administrador.",
+    "assetName": "Prueba de pantalla – {{screen}}",
+    "assetDescription": "Imagen de prueba creada por la configuración guiada. Puede eliminarla.",
+    "patternTitle": "Esta pantalla funciona",
+    "patternResolution": "{{width}} × {{height}}",
+    "patternSafeArea": "Áreas seguras: 90 % y 80 %",
+    "removeOffer": "Quitar la imagen de prueba",
+    "removeConfirm": "¿Eliminar la imagen de prueba de la biblioteca multimedia?",
+    "remove": "Eliminar la imagen de prueba"
+  },
+  "verify": {
+    "label": "Etapas de la reproducción",
+    "target": "Comprobando",
+    "content": "el contenido",
+    "announce": "{{stage}}: {{state}}",
+    "state": {
+      "done": "completada",
+      "active": "en curso",
+      "waiting": "en espera",
+      "problem": "requiere atención",
+      "unavailable": "sin notificar"
+    },
+    "stages": {
+      "approved": "Pantalla aprobada",
+      "enrolled": "Player inscrito",
+      "reporting": "Player conectado",
+      "content": "Contenido definido para esta pantalla",
+      "synchronized": "Contenido recibido por el Player",
+      "activated": "Contenido activado",
+      "playing": "El Player notifica que lo reproduce"
+    },
+    "reasons": {
+      "choose": "Elija contenido para esta pantalla.",
+      "test_ended": "La prueba terminó. Iníciela de nuevo o elija contenido.",
+      "superseded_takeover": "En esta pantalla se muestra una toma de control.",
+      "superseded_schedule": "Ahora una programación selecciona otro contenido.",
+      "superseded_assignment": "El contenido predeterminado de la pantalla cambió.",
+      "superseded_quick_present": "Se muestra otra sesión de Quick Present.",
+      "not_selected": "El servidor no selecciona ahora este contenido para la pantalla.",
+      "enrollment_pending": "Esperando a que el Player termine de conectarse.",
+      "revoked": "Se revocó la credencial del Player.",
+      "disabled": "La pantalla está deshabilitada.",
+      "stopped_reporting": "El Player dejó de notificar. Compruebe la alimentación y la red del dispositivo.",
+      "never_reported": "El Player no ha contactado con el servidor.",
+      "not_received": "El Player aún no ha recibido el contenido nuevo.",
+      "downloading": "El Player está descargando el contenido.",
+      "sync_error": "El Player notificó un error de sincronización.",
+      "activation_failed": "El Player recibió el contenido pero no pudo activarlo y mantuvo el contenido anterior.",
+      "playback_disabled": "La reproducción está desactivada para esta pantalla.",
+      "no_activity": "Su rol no puede leer la actividad, así que no se muestran los informes de reproducción.",
+      "other_presentation": "El Player notifica otro contenido. Esperando a que cambie.",
+      "not_reported": "El Player activó el contenido pero no ha notificado la reproducción. Mire la pantalla.",
+      "not_expected": "El Player notifica que ahora no debe reproducirse nada, por ejemplo fuera del horario activo.",
+      "safe_mode": "El Player está en modo seguro.",
+      "playback_error": "El Player notificó un error de reproducción.",
+      "not_in_foreground": "Tilecast Player no está en primer plano en el dispositivo.",
+      "storage_pressure": "El dispositivo tiene poco almacenamiento.",
+      "unknown": "Esperando al Player."
+    },
+    "progress": "{{downloaded}} de {{required}}",
+    "verifiedTitle": "Reproducción confirmada",
+    "verifiedBody": "El Player notifica {{name}} en {{screen}}.",
+    "confirmedTitle": "Confirmado en la pantalla",
+    "confirmedBody": "Usted confirmó que el contenido está en la pantalla. El Player no lo notificó.",
+    "physicalBody": "Si ve el contenido en la pantalla, puede confirmarlo aquí. Se registra como su confirmación, no como un informe del Player.",
+    "physicalConfirm": "Lo veo en la pantalla",
+    "chooseContent": "Elegir contenido",
+    "preview": "Abrir vista previa",
+    "previewNote": "La vista previa muestra el contenido en Studio. No muestra lo que muestra la pantalla.",
+    "finish": "Finalizar la configuración"
+  },
+  "diagnostics": {
+    "toggle": "Detalles para soporte",
+    "body": "Lo que notificaron el servidor y el Player. No contiene códigos, contraseñas, credenciales ni enlaces. Studio no lo envía a ningún sitio.",
+    "summaryLabel": "Resumen de la configuración",
+    "copy": "Copiar resumen",
+    "copied": "Resumen copiado",
+    "copyFailed": "No se pudo copiar. Seleccione el texto y cópielo.",
+    "openScreen": "Abrir el diagnóstico de la pantalla"
+  },
+  "guide": {
+    "description": "Los mismos pasos que la configuración guiada. Cada paso continúa donde lo dejó.",
+    "optional": "Opcional",
+    "review": "Revisar",
+    "continue": "Continuar",
+    "open": "Abrir",
+    "showing": "{{name}} está configurado para reproducirse.",
+    "confirmedByPerson": "Una persona lo confirmó en la pantalla.",
+    "rows": {
+      "check": "Tilecast Server está en funcionamiento.",
+      "network": "Compruebe cómo llegan las pantallas y los teléfonos a Tilecast.",
+      "screen": "Empareje una pantalla y elíjala para la configuración.",
+      "content": "Suba archivos, elija contenido o pruebe la pantalla.",
+      "playback": "Confirme que el Player lo reproduce."
+    },
+    "unattendedTitle": "Antes de dejarlo funcionando",
+    "unattendedBody": "Configure copias de seguridad, alertas por correo y acceso remoto, y revise la lista de preparación para producción.",
+    "systemSettings": "Ajustes del sistema"
+  },
+  "settings": {
+    "title": "Configuración guiada",
+    "description": "Vuelve a abrir los pasos de configuración. No se restablece nada.",
+    "open": "Abrir la configuración guiada",
+    "reported": "Un Player notificó la primera reproducción.",
+    "confirmed": "Una persona confirmó la primera reproducción en la pantalla.",
+    "finished": "La configuración se finalizó sin un informe de reproducción.",
+    "notFinished": "La configuración no ha terminado."
+  }
+}

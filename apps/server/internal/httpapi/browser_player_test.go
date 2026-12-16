@@ -82,13 +82,16 @@ func TestBrowserCookiesAreSelectedBySlot(t *testing.T) {
 func TestBrowserSessionsCannotEnterPlatformOrAdminRoutes(t *testing.T) {
 	for _, path := range []string{
 		"/api/v1/screens", "/api/v1/auth/status", "/api/v1/player/presentation-network",
-		"/api/v1/player/updates/release/artifact", "/api/v1/player/live-stream-session",
+		"/api/v1/player/updates/release/artifact",
 	} {
 		if browserPlayerRoute(path) {
 			t.Fatalf("browser cookie permitted privileged route %s", path)
 		}
 	}
-	for _, path := range []string{"/api/v1/player/manifest", "/api/v1/player/activity-events", "/api/v1/player/assets/a/variants/v"} {
+	for _, path := range []string{
+		"/api/v1/player/manifest", "/api/v1/player/activity-events", "/api/v1/player/assets/a/variants/v",
+		"/api/v1/player/preview-session", "/api/v1/player/preview", "/api/v1/player/live-stream-session",
+	} {
 		if !browserPlayerRoute(path) {
 			t.Fatalf("browser cookie rejected shared route %s", path)
 		}

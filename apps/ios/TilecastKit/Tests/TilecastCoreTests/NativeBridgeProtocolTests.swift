@@ -33,6 +33,9 @@ func foundationJSON(_ data: Data) throws -> Any {
         let chrome: [String: Any]?
         let headerActionIDs: [String]?
         let headerMenuIDs: [String]?
+        let headerPrimaryActionIDs: [String]?
+        let headerNavigation: String?
+        let completeValue: [String: Any]?
         /// Present with a string, or with `NSNull` for a value the app does not know.
         let hapticFeedback: Any?
         let share: [String: Any]?
@@ -62,6 +65,9 @@ func foundationJSON(_ data: Data) throws -> Any {
                 chrome: entry["chrome"] as? [String: Any],
                 headerActionIDs: entry["headerActionIds"] as? [String],
                 headerMenuIDs: entry["headerMenuIds"] as? [String],
+                headerPrimaryActionIDs: entry["headerPrimaryActionIds"] as? [String],
+                headerNavigation: entry["headerNavigation"] as? String,
+                completeValue: entry["completeValue"] as? [String: Any],
                 hapticFeedback: entry["hapticFeedback"],
                 share: entry["share"] as? [String: Any],
                 mediaIntake: entry["mediaIntake"] as? [String: Any],
@@ -110,6 +116,7 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(capabilities.nativeMediaIntake == (expected["nativeMediaIntake"] ?? false))
             #expect(capabilities.systemMap == (expected["systemMap"] ?? false))
             #expect(capabilities.deepLinks == (expected["deepLinks"] ?? false))
+            #expect(capabilities.presentationWorkflows == (expected["presentationWorkflows"] ?? false))
         }
         if let expected = entry.hapticFeedback {
             guard case .accept(.systemHaptic(let feedback), _) = decoded else {
@@ -148,6 +155,15 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(presentation.size.rawValue == expected["size"] as? String)
             #expect(presentation.isDismissible == expected["dismissible"] as? Bool)
             #expect(presentation.header.actions.isEmpty && presentation.header.menu.isEmpty)
+            #expect(presentation.resultType == expected["resultType"] as? String)
+            #expect(presentation.input == expected["input"].flatMap { JSONValue(foundation: $0) })
+        }
+        if let expected = entry.completeValue {
+            guard case .accept(.presentationComplete(_, let value), _) = decoded else {
+                Issue.record("\(entry.name) should decode as presentation/complete")
+                return
+            }
+            #expect(value.json == JSONValue(foundation: expected))
         }
         if let expected = entry.chrome {
             guard case .accept(.navigationChrome(let chrome), _) = decoded else {
@@ -184,6 +200,17 @@ func foundationJSON(_ data: Data) throws -> Any {
             }
             #expect(header.actions.map(\.id) == actions)
             #expect(header.menu.map(\.id) == entry.headerMenuIDs)
+            if let primary = entry.headerPrimaryActionIDs {
+                #expect(header.actions.filter { $0.role == .primary }.map(\.id) == primary)
+            }
+            if let navigation = entry.headerNavigation {
+                let expected: PresentationHeader.Navigation = switch navigation {
+                case "back": .back
+                case "cancel": .cancel
+                default: .close
+                }
+                #expect(header.navigation == expected)
+            }
         }
     }
 
@@ -212,6 +239,26 @@ func foundationJSON(_ data: Data) throws -> Any {
         case "presentationEnded": NativeBridgeProtocol.presentationEnded(
             presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e"
         )
+        case "presentationEndedCompleted": NativeBridgeProtocol.presentationEnded(
+            presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            outcome: .completed(resultType: "playlist-selection", value: .object([
+                "kind": .string("playlist"), "id": .string("6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e"),
+            ]))
+        )
+        case "presentationEndedFailed": NativeBridgeProtocol.presentationEnded(
+            presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            outcome: .failed
+        )
+        case "presentationShowForResult": NativeBridgeProtocol.presentationShow(
+            presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            path: "/__native/modal/playlist-picker",
+            input: .object([
+                "kinds": .array([.string("playlist"), .string("layout")]),
+                "selectedId": .string("6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e"),
+            ]),
+            resultType: "playlist-selection"
+        )
+        case "unavailableBusyReply": NativeBridgeProtocol.reply(id: nil, error: .unavailable, reason: .busy)
         case "navigationBack": NativeBridgeProtocol.navigationBack()
         case "alertAction": NativeBridgeProtocol.alertAction(
             alertID: "a-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",

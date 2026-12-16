@@ -458,6 +458,8 @@
     },
     "openDetails": "Abrir detalhes",
     "inProgress": "Em andamento",
+    "unverified": "Não verificado",
+    "unverifiedDescription": "O player tentou exibir este conteúdo, mas não conseguiu confirmar que ele foi exibido.",
     "openRecordDetails": "Detalhes abertos para reprodução {{screen}}",
     "emptyFilteredTitle": "Nenhuma reprodução corresponde aos filtros atuais",
     "emptyNoneTitle": "Nenhuma reprodução confirmada encontrada",
@@ -864,6 +866,9 @@
     "pairDetail_many": "Solicitações de emparelhamento {{count}} pendentes"
   },
   "firstRun": {
+    "checkDisplay": "Verifique a tela e abra-a no Studio para ver o diagnóstico.",
+    "waiting": "Aguardando este reprodutor confirmar a reprodução.",
+    "readiness": "Verificar a inicialização, os backups e a recuperação",
     "title": "Comece a usar o Tilecast",
     "description": "Conecte sua primeira tela e comece a reproduzir conteúdo.",
     "dismiss": "Ocultar guia de configuração",

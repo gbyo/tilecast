@@ -19,7 +19,7 @@
  * answered (docs/tilecast-edge-remote-web-threat-review.md §16). */
 static const char *const RENDERER_FEATURES[] = {
   "status-surfaces-v1", "image",           "video",           "render-tree-v1", "layout-v1", "synchronized-playback-v1",
-  "span-viewport-v1",   "plugin.brand_bug",   "plugin.countdown_bar", "plugin.alert_ticker",
+  "span-viewport-v1", "plugin.countdown_bar", "plugin.alert_ticker",
   NULL,
 };
 

@@ -3,7 +3,6 @@ package httpapi
 import (
 	"log/slog"
 	"net/http"
-	"net/netip"
 	"strconv"
 	"sync"
 	"time"
@@ -108,10 +107,9 @@ func (s *server) operationsRateLimit(next http.Handler) http.Handler {
 
 func (s *server) rateLimit(limiter *rateLimiter, includeUser bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := r.RemoteAddr
-		if addrPort, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
-			key = addrPort.Addr().String()
-		}
+		// Behind a configured proxy each client gets its own count, so one
+		// visitor cannot use up the limit for the whole installation.
+		key := s.clientAddress(r)
 		if includeUser {
 			if principal, ok := principalOf(r); ok {
 				key += ":" + principal.User.ID.String()

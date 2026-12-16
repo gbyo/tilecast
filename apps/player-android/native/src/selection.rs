@@ -57,40 +57,13 @@ impl ManifestError {
     }
 }
 
-/// A precise reason a presentation cannot run on this renderer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Incompatibility {
-    SynchronizedPlayback,
-    SpanViewport,
-    Plugin(String),
-    WidgetCapability(String),
-    ContentType(String),
-    Requirement(String),
-}
+/// A precise reason a presentation cannot run on this renderer (shared
+/// with every native host).
+pub use player_core::ManifestIncompatibility as Incompatibility;
 
-impl Incompatibility {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::SynchronizedPlayback => "presentation_incompatible_synchronized_playback",
-            Self::SpanViewport => "presentation_incompatible_span",
-            Self::Plugin(_) => "presentation_incompatible_plugin",
-            Self::WidgetCapability(_) => "presentation_incompatible_widget_capability",
-            Self::ContentType(_) => "presentation_incompatible_content_type",
-            Self::Requirement(_) => "presentation_incompatible_requirement",
-        }
-    }
-}
-
-/// A synchronized group's timeline for one presentation (the reference
-/// player's `enrichSynchronizedPresentation`): every member places the
-/// same items on the same anchor with the same effective durations.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GroupTiming {
-    pub group_id: String,
-    /// Corrected Unix milliseconds.
-    pub anchor_ms: i64,
-    pub durations_ms: Vec<u64>,
-}
+/// A synchronized group's timeline for one presentation (shared with every
+/// native host).
+pub use player_core::GroupTiming;
 
 /// What the renderer shows and why.
 #[derive(Debug, Clone)]
@@ -143,60 +116,15 @@ pub(crate) struct PresentationKey {
 const MAX_PROJECTION_BYTES: usize = 3 * 1024 * 1024;
 
 const LAYOUT_ITEM_PREFIX: &str = "layout-";
-const MAX_SPAN_EDGE: u64 = 65_536;
 
-fn availability_window(value: &Value) -> Result<(Option<i64>, Option<i64>), ManifestError> {
-    let parse = |key: &str| -> Result<Option<i64>, ManifestError> {
-        match value.get(key) {
-            None | Some(Value::Null) => Ok(None),
-            Some(Value::String(text)) => player_types::Timestamp::parse(text)
-                .map(|value| Some(value.unix_millis()))
-                .map_err(|_| ManifestError::Structure),
-            _ => Err(ManifestError::Structure),
-        }
-    };
-    let from = parse("availableFrom")?;
-    let until = parse("expiresAt")?;
-    if from.zip(until).is_some_and(|(from, until)| from >= until) {
-        return Err(ManifestError::Structure);
-    }
-    Ok((from, until))
-}
+use player_core::manifest_playlists as playlists_of;
 
 fn available_at(value: &Value, now_ms: i64) -> Result<bool, ManifestError> {
-    let (from, until) = availability_window(value)?;
-    Ok(from.is_none_or(|from| now_ms >= from) && until.is_none_or(|until| now_ms < until))
-}
-
-fn playlists_of(document: &Value) -> impl Iterator<Item = &Value> {
-    ["playlist", "directFallbackPlaylist"]
-        .into_iter()
-        .filter_map(|key| document.get(key).filter(|value| !value.is_null()))
-        .chain(document.get("playlists").and_then(Value::as_array).into_iter().flatten())
+    player_core::available_at(value, now_ms).map_err(|_| ManifestError::Structure)
 }
 
 fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<i64>, ManifestError> {
-    let mut next = None;
-    let mut observe = |value: &Value| -> Result<(), ManifestError> {
-        let (from, until) = availability_window(value)?;
-        for boundary in [from, until].into_iter().flatten().filter(|at| *at > now_ms) {
-            next = Some(next.map_or(boundary, |current: i64| current.min(boundary)));
-        }
-        Ok(())
-    };
-    if let Some(assets) = document.get("assets").and_then(Value::as_array) {
-        for asset in assets {
-            observe(asset)?;
-        }
-    }
-    for playlist in playlists_of(document) {
-        if let Some(items) = playlist.get("items").and_then(Value::as_array) {
-            for item in items {
-                observe(item)?;
-            }
-        }
-    }
-    Ok(next)
+    player_core::next_availability_transition(document, now_ms).map_err(|_| ManifestError::Structure)
 }
 
 fn is_remote_url(url: &str) -> bool {
@@ -210,38 +138,7 @@ fn is_remote_url(url: &str) -> bool {
         && !authority.starts_with(':')
 }
 
-/// This screen's panel of a Span canvas, in the runtime's
-/// `RuntimeViewport` shape. Both objects must be present and the panel
-/// must lie inside the canvas; the server validates the same geometry.
-fn span_viewport(document: &Value) -> Result<Option<Value>, Incompatibility> {
-    let present = |key: &str| document.get(key).filter(|value| !value.is_null());
-    let (canvas, viewport) = match (present("canvas"), present("viewport")) {
-        (None, None) => return Ok(None),
-        (Some(canvas), Some(viewport)) => (canvas, viewport),
-        _ => return Err(Incompatibility::SpanViewport),
-    };
-    let field = |value: &Value, key: &str, max: u64| {
-        value.get(key).and_then(Value::as_u64).filter(|n| *n <= max).ok_or(Incompatibility::SpanViewport)
-    };
-    let (canvas_width, canvas_height) =
-        (field(canvas, "width", MAX_SPAN_EDGE)?, field(canvas, "height", MAX_SPAN_EDGE)?);
-    let (x, y) = (field(viewport, "x", MAX_SPAN_EDGE)?, field(viewport, "y", MAX_SPAN_EDGE)?);
-    let (width, height) = (field(viewport, "width", MAX_SPAN_EDGE)?, field(viewport, "height", MAX_SPAN_EDGE)?);
-    let rotation = field(viewport, "rotation", 270)?;
-    let order = field(viewport, "order", 1_024)?;
-    if width == 0 || height == 0 || x + width > canvas_width || y + height > canvas_height || rotation % 90 != 0 {
-        return Err(Incompatibility::SpanViewport);
-    }
-    let mut out = serde_json::json!({"x": x, "y": y, "width": width, "height": height, "rotation": rotation,
-        "order": order, "canvasWidth": canvas_width, "canvasHeight": canvas_height});
-    for key in ["bezelLeft", "bezelTop", "bezelRight", "bezelBottom"] {
-        if let Some(value) = viewport.get(key).filter(|value| !value.is_null()) {
-            out[key] =
-                serde_json::json!(value.as_u64().filter(|n| *n <= MAX_SPAN_EDGE).ok_or(Incompatibility::SpanViewport)?);
-        }
-    }
-    Ok(Some(out))
-}
+use player_core::span_viewport;
 
 fn fallback_duration_ms(asset_type: &str, default_image_ms: u64) -> Option<u64> {
     match asset_type {
@@ -541,7 +438,7 @@ pub fn presentation_with(
         (Some(value), None) | (None, Some(value)) => Some(value),
         (None, None) => None,
     };
-    let (plugins, plugin_aliases, plugin_content) = plugins(candidate, now_ms)?;
+    let (plugins, plugin_aliases, plugin_content) = plugins(candidate)?;
     let frames = frame_refs(candidate)?;
     let finish =
         |document: Value, mut content: Vec<ActivationContent>, projection: Option<Value>, selection: Selection| {
@@ -738,64 +635,35 @@ fn group_timing(
     items: &[Value],
     source: &[Value],
 ) -> Option<GroupTiming> {
-    let group = candidate.document.get("syncGroup").filter(|group| !group.is_null())?;
-    let group_id = group.get("id")?.as_str()?.to_owned();
-    let epoch = player_types::Timestamp::parse(group.get("playbackEpoch")?.as_str()?).ok()?.unix_millis();
-    if items.is_empty() {
-        return None;
-    }
-    let anchor_ms = match selection.source {
-        Source::Takeover | Source::QuickPresent | Source::Schedule => selection.playback_anchor_ms.unwrap_or(epoch),
-        Source::Direct | Source::None => epoch,
-    };
-    let durations_ms = items
-        .iter()
-        .map(|built| {
-            let item = source
-                .iter()
-                .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
-            effective_duration_ms(candidate, built, item)
-        })
-        .collect();
-    Some(GroupTiming { group_id, anchor_ms, durations_ms })
+    player_core::group_timing(&candidate.document, selection, || {
+        items
+            .iter()
+            .map(|built| {
+                let item = source
+                    .iter()
+                    .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
+                effective_duration_ms(candidate, built, item)
+            })
+            .collect()
+    })
 }
 
 /// The reference player's `effectiveDurationMs`: only the manifest
 /// carries an authored duration; a video otherwise runs its trimmed
 /// length, other interactive kinds 30 s, anything else 10 s.
+/// The reference player's effective duration, from the shared rule.
 fn effective_duration_ms(candidate: &NativeManifest, built: &Value, item: Option<&Value>) -> u64 {
-    let kind = built.get("kind").and_then(Value::as_str).unwrap_or("");
-    let authored = item.and_then(|item| item.get("durationMs")).and_then(Value::as_u64).filter(|ms| *ms > 0);
-    let explicit =
-        if kind == "video" { authored } else { authored.or(built.get("durationMs").and_then(Value::as_u64)) };
-    if let Some(ms) = explicit.filter(|ms| *ms > 0) {
-        return ms;
-    }
-    match kind {
-        "website" | "widget" | "layout" | "youtube" => 30_000,
-        "video" => {
-            let offset = |key: &str| item.and_then(|item| item.get(key)).and_then(Value::as_u64);
-            let start =
-                offset("videoStartOffsetMs").or(built.get("videoStartOffsetMs").and_then(Value::as_u64)).unwrap_or(0);
-            let asset_seconds = item
-                .and_then(|item| {
-                    let asset = find_asset(
-                        &candidate.assets,
-                        item.get("assetId")?.as_str()?,
-                        item.get("variantId")?.as_str()?,
-                    )?;
-                    asset_value(&candidate.document, asset)?.get("durationSeconds")?.as_f64()
-                })
-                .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
-                .map(|seconds| (seconds * 1_000.0).round() as u64);
-            match offset("videoEndOffsetMs").or(built.get("videoEndOffsetMs").and_then(Value::as_u64)).or(asset_seconds)
-            {
-                Some(end) => end.saturating_sub(start).max(1),
-                None => 10_000,
-            }
-        }
-        _ => 10_000,
-    }
+    let asset_seconds = item.and_then(|item| {
+        let asset = find_asset(&candidate.assets, item.get("assetId")?.as_str()?, item.get("variantId")?.as_str()?)?;
+        asset_value(&candidate.document, asset)?.get("durationSeconds")?.as_f64()
+    });
+    let timing = player_core::ProjectedItemTiming {
+        kind: built.get("kind").and_then(Value::as_str).unwrap_or(""),
+        duration_ms: built.get("durationMs").and_then(Value::as_u64),
+        video_start_offset_ms: built.get("videoStartOffsetMs").and_then(Value::as_u64),
+        video_end_offset_ms: built.get("videoEndOffsetMs").and_then(Value::as_u64),
+    };
+    player_core::effective_duration_ms(timing, item, asset_seconds)
 }
 
 /// The manifest subset the trusted runtime's `renderWidget` and
@@ -848,10 +716,7 @@ fn projection(
 
 /// Supported built-in plugins, their media aliases and content.
 #[allow(clippy::type_complexity)]
-fn plugins(
-    candidate: &NativeManifest,
-    now_ms: i64,
-) -> Result<(Vec<Value>, Vec<Value>, Vec<ActivationContent>), ManifestError> {
+fn plugins(candidate: &NativeManifest) -> Result<(Vec<Value>, Vec<Value>, Vec<ActivationContent>), ManifestError> {
     let mut plugins = Vec::new();
     let mut aliases = Vec::new();
     let mut content = Vec::new();
@@ -872,22 +737,11 @@ fn plugins(
             continue;
         }
         let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("");
+        if player_core::is_retired_plugin(kind) {
+            continue;
+        }
         if !crate::manifest_host::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
             return Err(ManifestError::Incompatible(Incompatibility::Plugin(kind.chars().take(32).collect())));
-        }
-        if kind == "brand_bug"
-            && let Some(config) = plugin.get("config")
-            && let (Some(asset_id), Some(variant_id)) = (
-                config.get("imageAssetId").and_then(Value::as_str),
-                config.get("imageVariantId").and_then(Value::as_str),
-            )
-        {
-            let asset = find_asset(&candidate.assets, asset_id, variant_id).ok_or(ManifestError::Reference)?;
-            aliases.push(media_alias(asset));
-            let _ = now_ms;
-            if !content.iter().any(|existing: &ActivationContent| existing.digest == asset.digest) {
-                content.push(content_ref(asset)?);
-            }
         }
         plugins.push(plugin.clone());
     }
@@ -1340,7 +1194,7 @@ mod tests {
         value["schemaVersion"] = serde_json::json!(20);
         value["plugins"] = serde_json::json!([entry.clone()]);
         let candidate = parse(value).expect("external member");
-        let (forwarded, aliases, content) = plugins(&candidate, 1_000).expect("external channel");
+        let (forwarded, aliases, content) = plugins(&candidate).expect("external channel");
         assert_eq!(forwarded, vec![entry]);
         assert_eq!(candidate.required_frames.len(), 1);
         assert_eq!(candidate.required_frames[0].kind, player_types::frames::FrameKind::ExternalPlugin);
@@ -1358,7 +1212,7 @@ mod tests {
         value["schemaVersion"] = serde_json::json!(21);
         value["plugins"] = serde_json::json!([entry.clone()]);
         let candidate = parse(value).expect("v2 state member");
-        let (forwarded, aliases, content) = plugins(&candidate, 1_000).expect("state channel");
+        let (forwarded, aliases, content) = plugins(&candidate).expect("state channel");
         assert_eq!(forwarded, vec![entry]);
         assert!(aliases.is_empty() && content.is_empty());
         let connected = player_core::ConnectedRendererProfile(crate::manifest_host::profile::packaged().0);
@@ -1378,7 +1232,7 @@ mod tests {
         value["schemaVersion"] = serde_json::json!(21);
         value["plugins"] = serde_json::json!([entry.clone()]);
         let candidate = parse(value.clone()).expect("v2 state member");
-        let (forwarded, aliases, content) = plugins(&candidate, 1_000).expect("state channel");
+        let (forwarded, aliases, content) = plugins(&candidate).expect("state channel");
         assert_eq!(forwarded, vec![entry.clone()]);
         assert_eq!(aliases.len(), 1);
         assert_eq!(aliases[0]["assetId"], ASSET);
@@ -1435,18 +1289,22 @@ mod tests {
     }
 
     #[test]
-    fn brand_bug_is_rejected_without_a_surface() {
+    fn unknown_plugin_is_rejected_without_a_surface() {
         let mut value = manifest();
-        value["plugins"] = serde_json::json!([{"id": ITEM, "type": "brand_bug", "version": 1, "config": {}}]);
+        value["plugins"] = serde_json::json!([{"id": ITEM, "type": "unknown_plugin", "version": 1, "config": {}}]);
         let candidate = parse(value).expect("fixture parses");
         assert_eq!(
             presentation_with(&candidate, 1_000, &AndroidPlayerConfig::default()).expect_err("plugin"),
-            ManifestError::Incompatible(Incompatibility::Plugin("brand_bug".to_owned()))
+            ManifestError::Incompatible(Incompatibility::Plugin("unknown_plugin".to_owned()))
         );
         // The countdown bar the Android runtime implements passes through.
         let mut value = manifest();
-        value["plugins"] = serde_json::json!([{"id": ITEM, "type": "countdown_bar", "version": 1, "config": {}}]);
+        value["plugins"] = serde_json::json!([
+            {"id": "old", "type": "brand_bug", "version": 1, "config": {}},
+            {"id": ITEM, "type": "countdown_bar", "version": 1, "config": {}}
+        ]);
         let resolved = project(value, 1_000).expect("playing");
+        assert_eq!(resolved.plugins[0]["type"], "countdown_bar");
         assert_eq!(resolved.plugins.len(), 1);
     }
 

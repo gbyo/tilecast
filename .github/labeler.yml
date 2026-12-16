@@ -16,6 +16,8 @@ studio:
       - any-glob-to-any-file:
           - "apps/dashboard/**"
           - "packages/design-tokens/**"
+          - "packages/catalog/**"
+          - "packages/ui/**"
 
 "android player":
   - changed-files:
@@ -24,10 +26,6 @@ studio:
 "ios app":
   - changed-files:
       - any-glob-to-any-file: "apps/ios/**"
-
-"linux player":
-  - changed-files:
-      - any-glob-to-any-file: "apps/player-linux/**"
 
 docker:
   - changed-files:

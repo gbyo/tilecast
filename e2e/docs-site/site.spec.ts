@@ -23,6 +23,10 @@ for (const theme of ["light", "dark"] as const) {
       "/news/archive/",
       "/news/signage-without-strings/",
       "/download/",
+      "/plugins/",
+      "/plugins/emergency_alerts/",
+      "/widgets/",
+      "/widgets/clock/",
     ]) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
@@ -300,6 +304,11 @@ test("advisor offers both installation methods and changes the guide when the an
   await expect(advisor.locator("[data-question=platform]")).toBeVisible();
   await advisor.locator("[data-continue]").click();
   const result = advisor.locator("[data-result]");
+  await expect(
+    result.getByRole("link", {
+      name: "Start here · Install Tilecast Container",
+    }),
+  ).toHaveAttribute("href", "/installation/");
   await expect(
     result.getByRole("link", {
       name: "Install Tilecast Container",

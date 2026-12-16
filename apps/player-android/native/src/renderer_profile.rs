@@ -20,9 +20,6 @@ pub const RENDERER_FEATURES: &[&str] = &[
 /// Presentation schemas every supported WebView applies.
 pub const BASELINE_PRESENTATION_SCHEMAS: &[u32] = &[1];
 
-/// Presentation schemas added once the Widget component runtime proves itself.
-pub const COMPONENT_PRESENTATION_SCHEMAS: &[u32] = &[2];
-
 /// The declarative capability the remote web host provides.
 pub const WEB_REMOTE_CAPABILITY: &str = "web.remote";
 pub const WEB_REMOTE_VERSION: u32 = 3;
@@ -30,3 +27,7 @@ pub const WEB_REMOTE_VERSION: u32 = 3;
 /// The Widget frame execution ABI capability every downloaded Widget uses.
 pub const EXTERNAL_WIDGET_RUNTIME_CAPABILITY: &str = "widget.external-runtime";
 pub const EXTERNAL_WIDGET_RUNTIME_VERSION: u32 = 2;
+
+/// The Plugin surface ABI capability.
+pub const EXTERNAL_PLUGIN_RUNTIME_CAPABILITY: &str = "plugin.external-runtime";
+pub const EXTERNAL_PLUGIN_RUNTIME_VERSION: u32 = 1;

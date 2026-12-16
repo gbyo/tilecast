@@ -564,12 +564,13 @@ func (b *builder) organizationSettings(values map[string]any) error {
 func heartbeatFor(device Device, manifestVersion *int64) devices.Heartbeat {
 	uptime := int64(3 * 24 * 60 * 60)
 	storage := int64(18) << 30
+	webRuntime := 2
 	heartbeat := devices.Heartbeat{
 		ScreenWidth: device.Width, ScreenHeight: device.Height, PlayerVersion: device.PlayerVersion,
 		UptimeSeconds: &uptime, AvailableStorageBytes: &storage, PlaybackState: "playing",
 		PresentationSchemaVersions:     []int{1},
 		NativePresentationCapabilities: presentationCapabilities,
-		WebRuntimeVersion:              2,
+		WebRuntimeVersion:              &webRuntime,
 		WebBundleLimitBytes:            20 << 20,
 		ActiveManifestVersion:          manifestVersion,
 	}
@@ -588,7 +589,8 @@ func heartbeatFor(device Device, manifestVersion *int64) devices.Heartbeat {
 		heartbeat.PlayerFamily, heartbeat.PlayerArchitecture = device.Family, device.Architecture
 		heartbeat.PresentationSchemaVersions = edgePresentationSchemas
 		heartbeat.NativePresentationCapabilities = edgeProfile
-		heartbeat.WebRuntimeVersion = edgeWebRuntimeVersion
+		edgeWebRuntime := edgeWebRuntimeVersion
+		heartbeat.WebRuntimeVersion = &edgeWebRuntime
 		heartbeat.WebBundleLimitBytes = 0
 		safeMode := false
 		heartbeat.SafeMode = &safeMode

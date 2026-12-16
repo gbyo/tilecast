@@ -120,6 +120,9 @@ function testPresentation(overrides: Partial<NativePresentation> = {}) {
     navigate: vi.fn(),
     onAction: () => () => {},
     requestFullSize: vi.fn(),
+    input: null,
+    resultType: null,
+    complete: vi.fn(() => Promise.resolve(false)),
     ...overrides,
   };
 }
@@ -182,7 +185,7 @@ describe("PairScreenPresentation", () => {
     await user.click(screen.getByRole("button", { name: "Find player" }));
     await screen.findByRole("heading", { name: "Review this player" });
     await user.click(screen.getByRole("button", { name: "Approve and pair" }));
-    await screen.findByRole("heading", { name: "“Lobby Display” paired" });
+    await screen.findByRole("heading", { name: "“Lobby Display” approved" });
 
     await user.click(screen.getByRole("button", { name: "Open screen" }));
     expect(presentation.navigate).toHaveBeenCalledWith("/screens/screen-9");

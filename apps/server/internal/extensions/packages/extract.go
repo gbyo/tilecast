@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 
+	packagelayout "github.com/tilecast/tilecast/packages/package-sdk/go/layout"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 	externalplugin "github.com/tilecast/tilecast/packages/package-sdk/go/plugin"
 )
@@ -22,8 +23,14 @@ import (
 // but a hostile author can still ship a validly-signed gzip bomb, so
 // every dimension has a ceiling.
 const (
-	// MaxExtractedFiles caps entries across all content blobs.
+	// MaxExtractedFiles caps entries across all content blobs. Directory
+	// headers count too: they cost an inode and almost no archive bytes.
 	MaxExtractedFiles = 4096
+	// MaxEntryPathDepth caps the components of one entry path, which
+	// bounds the directories one header can create.
+	MaxEntryPathDepth = packagelayout.MaxEntryPathDepth
+	// MaxEntryPathBytes caps the length of one entry name.
+	MaxEntryPathBytes = packagelayout.MaxEntryPathBytes
 	// MaxExtractedBytes caps total uncompressed content.
 	MaxExtractedBytes = 1 << 30
 	// MaxExtractedFileBytes caps one extracted file.
@@ -112,6 +119,9 @@ func extractBlob(blob *os.File, destDir string, seen map[string]bool, files *int
 		}
 		switch header.Typeflag {
 		case tar.TypeDir:
+			if err := countEntry(header.Name, files); err != nil {
+				return err
+			}
 			if err := extractDir(destDir, header.Name); err != nil {
 				return err
 			}
@@ -146,6 +156,19 @@ func cleanEntry(destDir, name string) (string, error) {
 	return joined, nil
 }
 
+// countEntry applies the entry-count and path-shape ceilings that every
+// header shares, directories included.
+func countEntry(name string, files *int) error {
+	if err := packagelayout.ValidateEntryPathBounds(name); err != nil {
+		return err
+	}
+	if *files >= MaxExtractedFiles {
+		return fmt.Errorf("package content: exceeds %d files", MaxExtractedFiles)
+	}
+	*files++
+	return nil
+}
+
 func extractDir(destDir, name string) error {
 	path, err := cleanEntry(destDir, name)
 	if err != nil {
@@ -165,8 +188,8 @@ func extractFile(reader *tar.Reader, destDir string, header *tar.Header, seen ma
 	if seen[path] {
 		return fmt.Errorf("package content: duplicate file %q", header.Name)
 	}
-	if *files >= MaxExtractedFiles {
-		return fmt.Errorf("package content: exceeds %d files", MaxExtractedFiles)
+	if err := countEntry(header.Name, files); err != nil {
+		return err
 	}
 	if header.Size < 0 || header.Size > MaxExtractedFileBytes {
 		return fmt.Errorf("package content: file %q exceeds %d bytes", header.Name, MaxExtractedFileBytes)
@@ -175,7 +198,6 @@ func extractFile(reader *tar.Reader, destDir string, header *tar.Header, seen ma
 		return fmt.Errorf("package content: exceeds %d bytes total", MaxExtractedBytes)
 	}
 	seen[path] = true
-	*files++
 	*total += header.Size
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("package content: %w", err)

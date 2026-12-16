@@ -10,6 +10,10 @@ Tilecast packages. Listings are reviewed as changes to the
 [Marketplace catalog on GitHub](https://github.com/gbyo/tilecast/blob/main/marketplace/catalog.json),
 so every addition and update has a visible history.
 
+The [plugin directory](/plugins/) shows Marketplace packages together with the
+plugins that come with Tilecast. Each has a page with its screenshots, what it
+adds, and what it can do.
+
 A Marketplace listing tells Tilecast where a package comes from and which
 immutable OCI digest it refers to. **Listing is not a security audit.** Package
 signatures establish provenance and integrity; downloaded executable
@@ -54,7 +58,8 @@ for the exact rules.
 ## Get a package listed
 
 Marketplace submissions are ordinary pull requests that add or update listing
-metadata in `marketplace/catalog.json`. A listing identifies the publisher,
+metadata in `marketplace/catalog.json`. A listed package also gets a page in
+the [plugin directory](/plugins/) on this website. A listing identifies the publisher,
 repository, supported Tilecast versions, package registry, and immutable
 package digest. It can also include a longer plain-text description for the
 plugin's page, an icon, and screenshots with a short description of each.

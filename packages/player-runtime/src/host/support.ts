@@ -1,6 +1,6 @@
 import type { RuntimeSupportV1 } from "./contract";
 import { SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES } from "../compat/projection/presentation-capabilities.gen";
-import { COMPONENT_PRESENTATION_SCHEMA_VERSION } from "../widgets/capabilities.gen";
+import { COMPONENT_PRESENTATION_SCHEMAS } from "../widgets/capabilities.gen";
 import {
   PLAYER_PLUGIN_HOST_CAPABILITY,
   PLAYER_PLUGIN_HOST_VERSION,
@@ -24,7 +24,7 @@ export function runtimeSupport(
   playerServices: Readonly<Record<string, number>> | null = null,
 ): RuntimeSupportV1 {
   return {
-    presentationSchemas: [1, 2, COMPONENT_PRESENTATION_SCHEMA_VERSION],
+    presentationSchemas: [1, ...COMPONENT_PRESENTATION_SCHEMAS],
     declarativeCapabilities: {
       ...SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES,
       ...(remoteWeb ? { "web.remote": 3 } : {}),

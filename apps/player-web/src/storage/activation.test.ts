@@ -4,6 +4,7 @@ import { openDatabase, read, write } from "./database";
 import {
   activeGrant,
   commitActivation,
+  commitPluginRefresh,
   loadActivation,
   type ActivationFrameResource,
   type PreparedActivation,
@@ -166,6 +167,147 @@ describe("atomic browser activation and frame grants", () => {
       kind: "frame",
       generation: 1,
     });
+    database.close();
+  });
+});
+
+const pluginFrame = "e".repeat(64);
+const pluginFrameResource = (
+  frameDigest = pluginFrame,
+): ActivationFrameResource => ({
+  digest: frameDigest,
+  size: 10,
+  mimeType: "text/html",
+  packageId: "acme.presence",
+  packageDigest: "sha256:" + "f".repeat(64),
+  frameDigest,
+});
+
+describe("external Plugin frame grants", () => {
+  async function prepared() {
+    const database = await openDatabase(new IDBFactory());
+    await write(database, "objects", digest, object(digest));
+    for (const key of [frame, pluginFrame, other])
+      await write(database, "objects", key, {
+        ...object(key),
+        mimeType: "text/html",
+      });
+    const pending = activation();
+    pending.frames = [frameResource()];
+    pending.pluginFrames = [pluginFrameResource()];
+    const committed = await commitActivation(database, pending);
+    return { database, committed };
+  }
+
+  it("mints Plugin frame grants apart from media and Widget frame grants", async () => {
+    const { database, committed } = await prepared();
+    const [binding] = committed.plugins.pluginFrames!;
+    expect(binding).toMatchObject({
+      packageId: "acme.presence",
+      frameDigest: pluginFrame,
+    });
+    expect(binding!.uri).toMatch(/^\/player\/plugin-frame\/1\/[a-f0-9-]{36}$/);
+    expect(await activeGrant(database, binding!.uri)).toMatchObject({
+      kind: "plugin-frame",
+      digest: pluginFrame,
+    });
+    const widgetUri = committed.presentation.projection!.widgetFrames![0]!.uri;
+    expect(widgetUri).not.toBe(binding!.uri);
+    expect(
+      (await read<VerifiedObject>(database, "objects", pluginFrame))?.pins,
+    ).toEqual(["active:slot"]);
+    database.close();
+  });
+
+  it("refreshes only the plugin snapshot and keeps an unchanged frame's grant", async () => {
+    const { database, committed } = await prepared();
+    const kept = committed.plugins.pluginFrames![0]!.uri;
+    const mediaUri = committed.plugins.media![0]!.uri;
+    const widgetUri = committed.presentation.projection!.widgetFrames![0]!.uri;
+    const refreshed = await commitPluginRefresh(
+      database,
+      committed,
+      [pluginFrameResource(), pluginFrameResource(other)],
+      (bindings) => ({
+        type: "plugins",
+        plugins: [],
+        clockOffsetMs: 5,
+        media: committed.plugins.media!,
+        pluginFrames: bindings,
+      }),
+    );
+    expect(refreshed.activationId).toBe(committed.activationId);
+    expect(refreshed.generation).toBe(committed.generation);
+    expect(refreshed.presentation).toEqual(committed.presentation);
+    const uris = refreshed.plugins.pluginFrames!.map((binding) => binding.uri);
+    // The unchanged frame keeps its URI, so the Runtime keeps the frame.
+    expect(uris[0]).toBe(kept);
+    expect(uris[1]).not.toBe(kept);
+    expect(await activeGrant(database, uris[1]!)).toMatchObject({
+      kind: "plugin-frame",
+      digest: other,
+    });
+    // Presentation grants are untouched.
+    expect(await activeGrant(database, mediaUri)).toMatchObject({
+      kind: "media",
+    });
+    expect(await activeGrant(database, widgetUri)).toMatchObject({
+      kind: "frame",
+    });
+    expect(
+      (await read<VerifiedObject>(database, "objects", other))?.pins,
+    ).toEqual(["active:slot"]);
+    expect(
+      (await loadActivation(database, "slot"))?.plugins.clockOffsetMs,
+    ).toBe(5);
+
+    // Removal revokes the frame's grant and unpins it.
+    const removed = await commitPluginRefresh(database, refreshed, [], () => ({
+      type: "plugins",
+      plugins: [],
+      clockOffsetMs: 5,
+      media: committed.plugins.media!,
+    }));
+    expect(removed.plugins.pluginFrames).toBeUndefined();
+    for (const uri of uris)
+      expect(await activeGrant(database, uri)).toBeUndefined();
+    expect(await activeGrant(database, mediaUri)).toMatchObject({
+      kind: "media",
+    });
+    expect(
+      (await read<VerifiedObject>(database, "objects", pluginFrame))?.pins,
+    ).toEqual([]);
+    database.close();
+  });
+
+  it("changes nothing when the active activation moved or a frame is unprepared", async () => {
+    const { database, committed } = await prepared();
+    const kept = committed.plugins.pluginFrames![0]!.uri;
+    const message = () => ({
+      type: "plugins" as const,
+      plugins: [],
+      clockOffsetMs: 0,
+    });
+    await expect(
+      commitPluginRefresh(
+        database,
+        { ...committed, activationId: "stale" },
+        [],
+        message,
+      ),
+    ).rejects.toThrow("changed");
+    await expect(
+      commitPluginRefresh(
+        database,
+        committed,
+        [pluginFrameResource("9".repeat(64))],
+        message,
+      ),
+    ).rejects.toThrow("unprepared frame");
+    expect(await activeGrant(database, kept)).toMatchObject({
+      kind: "plugin-frame",
+    });
+    expect(await loadActivation(database, "slot")).toEqual(committed);
     database.close();
   });
 });

@@ -251,12 +251,16 @@ describe("Ticker element", () => {
     expect(root.querySelector(".ticker")?.getAttribute("data-direction")).toBe(
       "left",
     );
-    expect(root.querySelector(".ticker")?.getAttribute("style")).toContain(
-      "--tc-ticker-seconds:40s",
-    );
-    expect(root.querySelector(".ticker")?.getAttribute("style")).toContain(
-      "--tc-ticker-text-scale:1",
-    );
+    expect(
+      root
+        .querySelector<HTMLElement>(".ticker")
+        ?.style.getPropertyValue("--tc-ticker-seconds"),
+    ).toBe("40s");
+    expect(
+      root
+        .querySelector<HTMLElement>(".ticker")
+        ?.style.getPropertyValue("--tc-ticker-text-scale"),
+    ).toBe("1");
     expect(test.states).toEqual([{ state: "ready" }]);
     test.dispose();
   });
@@ -266,9 +270,11 @@ describe("Ticker element", () => {
       { textScale: 175 },
       documentWith([...records]),
     );
-    expect(root.querySelector(".ticker")?.getAttribute("style")).toContain(
-      "--tc-ticker-text-scale:1.75",
-    );
+    expect(
+      root
+        .querySelector<HTMLElement>(".ticker")
+        ?.style.getPropertyValue("--tc-ticker-text-scale"),
+    ).toBe("1.75");
     expect(root.querySelector(".label")).not.toBeNull();
     expect(root.querySelectorAll(".item")).toHaveLength(4);
     test.dispose();
@@ -282,9 +288,11 @@ describe("Ticker element", () => {
     expect(root.querySelector(".ticker")?.getAttribute("data-direction")).toBe(
       "right",
     );
-    expect(root.querySelector(".ticker")?.getAttribute("style")).toContain(
-      "--tc-ticker-seconds:25s",
-    );
+    expect(
+      root
+        .querySelector<HTMLElement>(".ticker")
+        ?.style.getPropertyValue("--tc-ticker-seconds"),
+    ).toBe("25s");
     expect(root.querySelector(".label")).toBeNull();
     test.dispose();
   });

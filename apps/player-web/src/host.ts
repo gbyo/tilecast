@@ -33,9 +33,7 @@ export function runtimeHost(callbacks: {
     info: callbacks.info,
     capabilities: {
       remoteWeb: callbacks.remoteWeb ? "host-view" : null,
-      // Browser Player does not produce the shared timeline anchors, so it
-      // does not claim synchronized playback.
-      synchronizedPlayback: false,
+      synchronizedPlayback: true,
       setup: false,
       discovery: false,
       // The frame route is served by the controlling service worker,
@@ -53,6 +51,20 @@ export function runtimeHost(callbacks: {
       // response carries the sandbox directive instead. See
       // docs/records/widget-sandbox-spike.md.
       externalFrameSandbox: "response",
+      // External Plugin surface frames use the same worker route family
+      // (/player/plugin-frame/) with the stricter Plugin response policy,
+      // and the same live controller condition.
+      get externalPluginFrames(): boolean {
+        return (
+          typeof navigator !== "undefined" &&
+          !!navigator.serviceWorker?.controller
+        );
+      },
+      // The worker never controls a sandboxed frame, so the frame's own
+      // media requests would bypass it. The Runtime reads each grant
+      // through the worker instead and the frame loads the bytes from an
+      // object URL of its own document.
+      externalFrameMedia: "blob",
       // The resolver forwards every manifest plugin entry, including Plugin
       // API v2 plugin_state, and grants the media those entries declare.
       pluginState: true,
@@ -73,10 +85,28 @@ export function runtimeHost(callbacks: {
   };
   return {
     host,
-    send(message: HostMessageV1) {
+    send(input: HostMessageV1) {
+      const message = absolutePluginFrames(input);
       if (message.type === "presentation") presentation = message;
       if (message.type === "plugins") plugins = message;
       for (const listener of listeners) listener(message);
     },
+  };
+}
+
+/**
+ * Plugin frame grants are stored as worker route paths. The shared Runtime
+ * accepts only absolute frame URIs, so the host resolves them against this
+ * page, whose origin the worker serves.
+ */
+function absolutePluginFrames(message: HostMessageV1): HostMessageV1 {
+  if (message.type !== "plugins" || !message.pluginFrames?.length)
+    return message;
+  return {
+    ...message,
+    pluginFrames: message.pluginFrames.map((binding) => ({
+      ...binding,
+      uri: new URL(binding.uri, globalThis.location.href).href,
+    })),
   };
 }

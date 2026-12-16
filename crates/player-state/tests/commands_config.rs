@@ -215,6 +215,41 @@ fn configuration_moves_only_forward_and_keeps_the_previous_document() {
 }
 
 #[test]
+fn an_answer_replaces_only_the_document_it_was_fetched_against() {
+    let (_dir, path) = temp_db();
+    let binding = binding();
+    let db = StateDb::open(&path, OpenOptions::default()).expect("open");
+    let current = || {
+        let bind = binding.clone();
+        db.run_blocking(move |c| config::get_for(c, ConfigStage::Current, &bind)).expect("read").unwrap()
+    };
+    let answer = |against: &config::StoredConfig, revision: i64, marker: &str| {
+        let (bind, against, document) =
+            (binding.clone(), against.clone(), json!({"configRevision": revision, "m": marker}));
+        db.run_blocking(move |c| {
+            let against = config::FetchedAgainst { revision: against.revision, document: &against.document };
+            config::accept_answer(c, &bind, against, 1, revision, Some("\"e\""), &document, now())
+        })
+        .expect("accept")
+    };
+    let bind = binding.clone();
+    let document = json!({"configRevision": 5, "m": "five"});
+    db.run_blocking(move |c| config::accept(c, &bind, 1, 5, None, &document, now())).expect("accept");
+    let five = current();
+    assert_eq!(answer(&five, 3, "restored"), AcceptOutcome::Accepted);
+    assert_eq!((current().revision, current().document["m"].clone()), (3, json!("restored")));
+    // An answer fetched against the replaced document must be newer.
+    assert_eq!(answer(&five, 2, "late"), AcceptOutcome::NotNewer { current_revision: 3 });
+    assert_eq!(answer(&five, 4, "late-newer"), AcceptOutcome::Accepted);
+    let four = current();
+    assert_eq!(answer(&four, 4, "same-revision"), AcceptOutcome::Accepted);
+    assert_eq!(current().document["m"], "same-revision");
+    let bind = binding.clone();
+    let previous = db.run_blocking(move |c| config::get_for(c, ConfigStage::Previous, &bind)).expect("read").unwrap();
+    assert_eq!(previous.document["m"], "late-newer");
+}
+
+#[test]
 fn configuration_outcomes_are_recorded_in_place() {
     let (_dir, path) = temp_db();
     let db = StateDb::open(&path, OpenOptions::default()).expect("open");

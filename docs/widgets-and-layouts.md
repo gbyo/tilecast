@@ -175,7 +175,7 @@ Tilecast does not fetch thumbnails or scrape Canva pages.
 Canva keeps the existing online-only placeholder, 30-second load timeout, periodic reload, and 60-second warm lifecycle.
 Shared Runtime, Android, Edge, and Windows profiles report `web.remote@2` for existing periodic reload support.
 Older version-1 Players require an update.
-Browser Player has no remote website surface and cannot play Canva.
+Browser Player plays Canva as a Website surface with the Browser limits in `website-content.md`. Canva on Browser Player is not qualified.
 Legacy Linux Electron reports version 2.
 Native hosts load remote content in isolated views; Studio uses an iframe.
 Provider restrictions can produce different results on each surface.
@@ -241,7 +241,7 @@ Custom text primitives may bind directly to a Data Source field using a safe typ
 
 ## Date-aware structured content
 
-Date-aware Data Sources store a mapped date field, a fixed or safely detected format, an IANA timezone, a selection mode (today, tomorrow, next available date, current week, custom range), whether past records are excluded, and explicit no-match behavior. The manifest carries the bounded dataset and policy once. The Player evaluates the active record locally, uses timezone calendar rules across DST, and reevaluates at startup and on local date changes, DST transitions, reboot, sleep recovery, timezone changes, and clock corrections — without requiring a new Layout, Widget revision, or manifest. It never assumes a day is 24 hours and never reuses yesterday's record unless `last_known_good` is explicitly configured. `current_week` follows the organization's configured or locale-derived first day. Automatic date parsing leaves ambiguous slash dates as text; select an explicit format to choose month-first or day-first order. Studio can preview a Data Source with a selected date.
+Date-aware Data Sources store a mapped date field, a fixed or safely detected format, an IANA timezone, a selection mode (today, tomorrow, next available date, current week, custom range), whether past records are excluded, and explicit no-match behavior. The manifest carries the bounded dataset and policy once; a structured Source's maximum item count applies to the selected records. The Player evaluates the active record locally, uses timezone calendar rules across DST, and reevaluates at startup and on local date changes, DST transitions, reboot, sleep recovery, timezone changes, and clock corrections — without requiring a new Layout, Widget revision, or manifest. It never assumes a day is 24 hours and never reuses yesterday's record unless `last_known_good` is explicitly configured. `current_week` follows the organization's configured or locale-derived first day. Automatic date parsing leaves ambiguous slash dates as text; select an explicit format to choose month-first or day-first order. Studio can preview a Data Source with a selected date.
 
 Temporal Widget selection is distinct from date selection. A declarative binding or repeated region may identify typed start and end fields and request the current, next, upcoming, or current-or-next records. The Player evaluates those windows from its clock and sorts future records by their start instant. The `relative-countdown` typed format compares a selected datetime with that same Player clock, so a Schedule Board can move from “Starts in” to “Ends in” and advance its upcoming cards without receiving a new manifest. Records without a valid end instant cannot be considered current, but they can still be selected as upcoming.
 

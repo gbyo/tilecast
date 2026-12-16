@@ -163,6 +163,29 @@ detail page with a placeholder. A listing with no screenshots has no
 screenshot section on that page.
 Custom repositories have no artwork. Their entries use the generic icon.
 
+### Public website
+
+The website at tilecast.org lists included plugins, marketplace listings, and
+Widgets at `/plugins/` and `/widgets/`. A listing page has the address
+`/plugins/<package-id>/`. The build reads only files in this repository:
+
+- `marketplace/catalog.json`.
+- The manifests and store listings of included plugins and Widgets.
+- `apps/docs/src/catalog/released.json`, which names the plugins and Widgets
+  that a Stable release contains. The website omits all others.
+- `apps/docs/src/catalog/marketplace/`, the verified package snapshot.
+
+The `tilecast-public-catalog` command writes the snapshot. It resolves each
+listing with the install pipeline of the server, and it verifies the release
+provenance, the pinned digest, and each nested definition. It applies the
+artwork rules above and saves each image, so the website serves the image
+itself. It does not run package code. If the command cannot verify a package,
+it keeps the previous record only when the digest is the same. The website
+uses a record only when its digest matches the catalog.
+
+The website has no connection to an installation. It cannot show a custom
+repository, and it cannot install a package.
+
 ## Fetching and caching
 
 The Server owns marketplace fetching. Studio never contacts the catalog

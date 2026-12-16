@@ -13,16 +13,7 @@ import { SettingControl } from "./SettingControl";
 import { descriptionFor, enumLabel, titleFor } from "./settingDisplay";
 import { normalizeSettingValues } from "./settingValues";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import {
@@ -142,7 +133,7 @@ export function PlayerPolicyEditor({
   const [priority, setPriority] = useState(0);
   const [search, setSearch] = useState("");
   const [overriddenOnly, setOverriddenOnly] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const initializedRevision = useRef<number | null>(null);
 
@@ -330,7 +321,17 @@ export function PlayerPolicyEditor({
               variant="destructive"
               size="sm"
               disabled={!overrideCount || reset.isPending}
-              onClick={() => setConfirmReset(true)}
+              onClick={() => {
+                void confirm({
+                  title: t("policies.resetTitle"),
+                  body: t("policies.resetDescription"),
+                  action: t("policies.resetAll"),
+                  cancel: t("policies.keepOverrides"),
+                  destructive: true,
+                }).then((confirmed) => {
+                  if (confirmed) reset.mutate();
+                });
+              }}
             >
               {t("policies.resetAll")}
             </Button>
@@ -347,27 +348,15 @@ export function PlayerPolicyEditor({
           </>
         )}
       </div>
-      <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("policies.resetTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("policies.resetDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("policies.keepOverrides")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={reset.isPending}
-              onClick={() => reset.mutate()}
-            >
-              {reset.isPending
-                ? t("policies.resetting")
-                : t("policies.resetAll")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
+      {reset.isError && (
+        <Alert variant="destructive">
+          <AlertTitle>{t("policies.resetErrorTitle")}</AlertTitle>
+          <AlertDescription>
+            {t("policies.saveErrorDescription")}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {save.isError && (
         <Alert variant="destructive">

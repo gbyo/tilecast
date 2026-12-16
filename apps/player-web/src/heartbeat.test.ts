@@ -22,7 +22,38 @@ it("reports the Runtime's capability names exactly as the contract defines them"
     "widget.tilecast.clock": 2,
   });
   expect(payload.presentationSchemaVersions).toEqual([1, 2, 3]);
+  expect(payload.webRuntimeVersion).toBe(0);
   expect(payload.uptimeSeconds).toBe(12);
+});
+
+it("reports remote web support in the field the server reads", () => {
+  const payload = heartbeatPayload({
+    screenWidth: 1280,
+    screenHeight: 720,
+    hostVersion: "0.1.0",
+    uptimeSeconds: 1,
+    playing: true,
+    support: {
+      ...support,
+      declarativeCapabilities: { "content.text": 1, "web.remote": 3 },
+    },
+  });
+  expect(payload.webRuntimeVersion).toBe(3);
+});
+
+it("omits the presentation report until the Runtime is ready", () => {
+  const payload = heartbeatPayload({
+    screenWidth: 1280,
+    screenHeight: 720,
+    hostVersion: "0.1.0",
+    uptimeSeconds: 1,
+    playing: false,
+    support: undefined,
+  });
+  // An empty table here would replace the last full report on the server.
+  expect(payload).not.toHaveProperty("presentationSchemaVersions");
+  expect(payload).not.toHaveProperty("nativePresentationCapabilities");
+  expect(payload).not.toHaveProperty("webRuntimeVersion");
 });
 
 it("repeats the server's selection and omits what it does not know", () => {
@@ -135,4 +166,27 @@ it("carries the generic capability report when the caller sends one", () => {
   expect(
     heartbeatPayload({ ...base, capabilities: {} }).playerCapabilities,
   ).toEqual({});
+});
+
+it("reports a disabled screen as disabled unless an override plays", () => {
+  const base = {
+    screenWidth: 1280,
+    screenHeight: 720,
+    hostVersion: "0.1.0",
+    uptimeSeconds: 1,
+    support,
+    playbackDisabled: true,
+  };
+  const held = heartbeatPayload({ ...base, playing: false });
+  expect(held).toMatchObject({
+    playbackState: "disabled",
+    playbackDisabled: true,
+  });
+  // A Takeover or Quick Present still plays on a disabled Screen.
+  expect(heartbeatPayload({ ...base, playing: true }).playbackState).toBe(
+    "playing",
+  );
+  expect(
+    heartbeatPayload({ ...base, playing: false, resting: true }).playbackState,
+  ).toBe("sleep");
 });

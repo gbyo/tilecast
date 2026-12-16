@@ -8,7 +8,7 @@ Supervisor. The decision record is
 Release verification is in
 [`tilecast-managed-release-trust.md`](tilecast-managed-release-trust.md).
 
-Status: Release readiness (qualification pending). The Supervisor, its state, its management protocol,
+Status: Publicly available (maintainer-approved launch; full qualification pending). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
 The production TUF root and the signed 1.6.0 release inventory exist.
@@ -23,9 +23,7 @@ Container, and restore onto a fresh host. See
 [Managed adoption and recovery](tilecast-managed-adoption.md) and
 [Phase 6 qualification](tilecast-managed-phase6-qualification.md).
 Tilecast 1.6.0 includes signed Managed packages and both Server image
-architectures. The public early-access installer uses the pinned release
-on test hosts. Production installation requires the launch gate report,
-including Linux host and reboot qualification.
+architectures. The public installer uses the pinned release on approved hosts. The maintainer approved availability before the remaining release qualification was completed. See [Phase 7 qualification](tilecast-managed-phase7-qualification.md) for the outstanding scenarios.
 
 ## Components
 
@@ -229,12 +227,19 @@ The asserted identity is for attribution, not authorization at the host.
 
 The setup code is checked before the Owner enters account details.
 Verification does not consume the code. The transaction that creates the
-first Owner checks the code again. The existing Container flow does not
-require it. After setup, Managed Owners see system checks, first-screen
-pairing, and a finish step. They can leave the steps and return from the
-Studio dashboard. The organization setting `onboarding.state` persists
-`pending`, `completed`, or `dismissed`. Step position is local to the
-browser tab.
+first Owner checks the code again. Container skips the setup code.
+After account creation, both methods check the Server, database and
+media storage. Managed also checks the Supervisor and release verification.
+The network step lists Studio and Player addresses separately on Managed.
+It asks one question: Studio on this network only, or also away from the
+site. The second answer opens the network wizard in the step. There, the
+wizard shows only the remote modes and keeps the current local access.
+Automatic Cloudflare setup is first when the installation reports the
+`network-cloudflare` operation. If not, Cloudflare Tunnel is first. A change
+in progress or a running automatic setup shows its progress and its
+confirmation in the step. Container shows the configured public URL and has
+no host controls. The Owner can add a screen or resume from
+Overview. See [guided setup state](settings.md).
 
 Settings → System shows the actual installation method and service health,
 release verification, storage, resource use, configuration ownership,
@@ -498,6 +503,133 @@ only the tunnel ID in the desired state, and stores the token as the secret
 `tunnel_token`. A label with a truncated hash of the token makes Compose
 recreate the connector when the token changes.
 
+### Automatic Cloudflare setup
+
+The Supervisor can create the tunnel, its route, and the DNS record. The
+Owner gives it a temporary Cloudflare API token. Setup uses the same
+connector, secret, network change, route check, confirmation, and rollback
+as manual setup. No Tilecast service takes part, and no process runs after
+setup.
+
+#### Authorization
+
+The token needs these permissions. Configuration Rules are optional.
+
+| Permission                         | Use                                                             |
+| ---------------------------------- | --------------------------------------------------------------- |
+| Account, Cloudflare Tunnel, Edit   | Create, configure, read, and delete the tunnel. Read its token. |
+| Zone, Zone, Read                   | List the active domains.                                        |
+| Zone, DNS, Edit                    | Find conflicts, and create and delete the CNAME record.         |
+| Zone, Config Rules, Edit, optional | Add and delete one Configuration Rule for package frames.       |
+
+Studio links to the Cloudflare page that creates an account-owned token
+with the permissions filled in, by permission group ID. The page for a
+user-owned token accepts only short permission keys. There is no key for
+tunnels, so the Owner adds that permission on the page. The Owner limits
+the token to one account and the Tilecast domain, and sets an expiry.
+
+The Supervisor never asks for a global API key or for permission to create
+tokens. It lists the active zones. It verifies a user token at
+`/user/tokens/verify` and an account token at
+`/accounts/{id}/tokens/verify`. A zone whose account refuses a tunnel list
+is marked not usable.
+
+The token is accepted on three paths:
+
+- Studio over HTTPS or a loopback address. The Server refuses
+  `POST /system/managed/network/cloudflare/authorization` with
+  `insecure_transport` unless the `Origin` header is `https`, or `http` with
+  a loopback host, and the request is not cross-site. Studio shows the
+  token field only when `window.isSecureContext` is true. On plain LAN HTTP
+  it shows the two other paths.
+- Studio through an SSH tunnel to the recovery port, at
+  `http://127.0.0.1:<recoveryPort>/settings/system/network?setup=cloudflare`.
+- `sudo tilecast-admin network cloudflare authorize` on the host. The
+  command reads the token without echo, or the first line of
+  `--token-file`. Studio sees the authorization in the network view and
+  continues with its ID.
+
+The Supervisor holds one authorization in memory for at most 30 minutes,
+and not after the token expires.
+One setup consumes it. A new authorization replaces an unused one. The
+token is never written to the state file, a secret, a job, a log, an audit
+event, or a response. `tilecast-admin network cloudflare forget` discards
+it.
+
+#### Provisioning
+
+`internal/cloudflare` is the API client. It has a fixed origin
+(`https://api.cloudflare.com/client/v4`), a 20-second timeout per request,
+a 2 MiB response limit, and no redirects. It retries `GET`, `PUT`, and
+`DELETE` after 429 and 5xx answers at most two times, and only when
+`Retry-After` is 10 seconds or less. It never retries `POST`. It accepts
+only 32-character hexadecimal and UUID identifiers in paths. Studio cannot
+send a path or a method to it.
+
+The plan does not change anything. It checks the token permissions, the
+zone, and that no DNS record uses the name. It does not resolve the name,
+so that resolvers do not cache a negative answer. With the compatibility
+option, it sends the rule with `dry_run`.
+
+The job then does these steps. Before each Cloudflare call it writes the
+resource as `unknown` to the record `cloudflare-operation`. After the
+answer it writes `created` and the ID.
+
+1. Check again that no DNS record uses the name.
+2. Create a remotely managed tunnel named
+   `tilecast-<hostname with dashes>-<operation>`.
+3. Set its ingress: the hostname to `http://server:8080`, then
+   `http_status:404`.
+4. Create a proxied CNAME record to `<tunnel>.cfargotunnel.com`. Its comment
+   is `Tilecast remote access <operation>`.
+5. Optional: add one `set_config` rule to the `http_config_settings`
+   entry point of the zone. The rule matches the hostname and
+   `/api/v1/player/packages/*/frame`. It turns off Rocket Loader, RUM,
+   Zaraz, email obfuscation, automatic HTTPS rewrites, and Cloudflare
+   Fonts. The Supervisor adds a rule to the entry point and does not
+   replace it. It creates the entry point only when the zone has none. A
+   quota or permission refusal is a warning; setup continues without the
+   rule.
+6. Read the connector token and check that it names the tunnel.
+7. Start the network change with the connector token. The phase is
+   `applying`, and the record holds the transaction ID.
+
+When the network change commits, the operation is `committed` and the
+Supervisor discards the API token. The connector token stays as the
+secret `tunnel_token`.
+
+#### Cleanup
+
+When a step fails, the Owner cancels, the route check fails, or the
+confirmation expires, the Supervisor removes what this operation created,
+in reverse order. It removes a resource only when it still has the form
+setup gave it:
+
+- the rule has its reference and expression;
+- the DNS record is a CNAME to the tunnel with the comment of the
+  operation;
+- the tunnel has the name of the operation.
+
+A resource that changed is `kept`. A resource in the state `unknown` is
+found by the comment or the name. The tunnel is deleted after the
+connector stops: its connections are removed first, and the delete is
+tried three times.
+
+Without the API token, for example after a restart, the operation is
+`cleanup-required` with `authorization_needed`. A failed delete gives
+`cleanup_failed`. Studio then asks for a new authorization and calls
+`/cleanup`, or the Owner removes the resources in Cloudflare and calls
+`/dismiss`. Only one operation can exist. A new setup waits until it is
+resolved.
+
+At startup, `RecoverCloudflare` runs after `RecoverNetwork`:
+
+| Phase at restart           | Result                                                                  |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `provisioning`, `cleaning` | `cleanup-required`, code `interrupted`.                                 |
+| `applying`                 | Waits for the network transaction while its record exists.              |
+| `applying`, no record      | `committed` when the network result committed, else `cleanup-required`. |
+
 ### External proxy
 
 The administrator's proxy forwards the public hostname to the upstream
@@ -708,6 +840,8 @@ stdout and progress to stderr. `--json` renders data as JSON.
 | `network interfaces`                                                        | Host interfaces and the recommended local address.                                                                                            |
 | `network cancel`                                                            | Undo a network change that waits for confirmation.                                                                                            |
 | `network reset [--address A] [--port P]` or `network reset --loopback-only` | Turn off remote access, remove the tunnel token, and keep or set one local address, or keep only the recovery binding. Asks for confirmation. |
+| `network cloudflare authorize [--token-file F]`                             | Read a Cloudflare API token without echo, verify it, and keep it in memory for automatic setup.                                               |
+| `network cloudflare forget`                                                 | Discard the Cloudflare authorization.                                                                                                         |
 | `adopt discover`                                                            | List Container installations on the host and what blocks their adoption. Changes nothing.                                                     |
 | `adopt plan [project]`                                                      | Show the adoption plan, its acknowledgements, and its fingerprint. Changes nothing.                                                           |
 | `adopt apply [project] --fingerprint F`                                     | Adopt with the reviewed plan. `--acknowledge ID` for each required acknowledgement.                                                           |

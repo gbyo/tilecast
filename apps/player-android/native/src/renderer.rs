@@ -421,130 +421,22 @@ pub(crate) fn projection_metadata(
     presentation: &serde_json::Value,
     projection: Option<&serde_json::Value>,
 ) -> Result<RendererMetadata, ActivateError> {
-    let mut requirements = Vec::new();
-    let mut push = |requirement: RendererRequirement| {
-        if !requirements.contains(&requirement) {
-            requirements.push(requirement);
-        }
-        if requirements.len() > player_core::MAX_RENDERER_REQUIREMENTS {
-            return Err(ActivateError::Requirements);
-        }
-        Ok(())
-    };
+    // The same requirement rules as every native host.
+    let requirements = player_core::presentation_requirements(
+        presentation,
+        projection.and_then(|projection| projection.get("manifest")),
+    )
+    .map_err(|_| ActivateError::Requirements)?;
     let items = presentation.get("items").and_then(serde_json::Value::as_array);
-    let mut expectations = HashMap::new();
-    // Every surface needs the status vocabulary; playing items add their
-    // kind's features exactly as the Edge reference host requires them.
-    push(RendererRequirement::Feature(ShortToken::new("status-surfaces-v1").expect("literal")))?;
-    for item in items.into_iter().flatten() {
-        let kind = item.get("kind").and_then(serde_json::Value::as_str).unwrap_or("");
-        let features: &[&str] = match kind {
-            "image" => &["image"],
-            "video" => &["video"],
-            "website" => &["website", "remote-web-v1"],
-            "widget" => &["render-tree-v1"],
-            "layout" => &["layout-v1"],
-            "youtube" => &["youtube", "remote-web-v1"],
-            _ => &[],
-        };
-        for feature in features.iter().copied() {
-            push(RendererRequirement::Feature(ShortToken::new(feature).expect("literal")))?;
-        }
-        if let Some(id) = item.get("id").and_then(serde_json::Value::as_str).and_then(|id| SafeText::new(id).ok()) {
-            expectations.insert(id, expectation_for(kind));
-        }
-    }
-    if presentation.get("synchronized").and_then(serde_json::Value::as_bool).is_some_and(|sync| sync) {
-        push(RendererRequirement::Feature(ShortToken::new("synchronized-playback-v1").expect("literal")))?;
-    }
-    if let Some(manifest) = projection.and_then(|projection| projection.get("manifest")) {
-        let widgets: Vec<&serde_json::Value> =
-            manifest.get("widgets").and_then(serde_json::Value::as_array).into_iter().flatten().collect();
-        let layouts: Vec<&serde_json::Value> =
-            manifest.get("layouts").and_then(serde_json::Value::as_array).into_iter().flatten().collect();
-        // A web or YouTube Widget still travels as a reference; what it
-        // needs from the renderer is recorded here, explicitly, so the
-        // renderer never infers it from provider names. Only Widgets the
-        // playing items actually reference count: directly, or through a
-        // referenced Layout's placements.
-        let mut referenced: Vec<&str> = Vec::new();
-        for item in items.into_iter().flatten() {
-            if let Some(id) =
-                item.get("widget").and_then(|widget| widget.get("widgetAssetId")).and_then(serde_json::Value::as_str)
-            {
-                referenced.push(id);
-            }
-            if let Some(id) =
-                item.get("layout").and_then(|layout| layout.get("layoutId")).and_then(serde_json::Value::as_str)
-            {
-                let placements = layouts
-                    .iter()
-                    .find(|layout| layout.get("id").and_then(serde_json::Value::as_str) == Some(id))
-                    .and_then(|layout| layout.get("document"))
-                    .and_then(|document| document.get("placements"))
-                    .and_then(serde_json::Value::as_array);
-                for placement in placements.into_iter().flatten() {
-                    if placement.get("type").and_then(serde_json::Value::as_str) == Some("widget")
-                        && let Some(id) = placement.get("widgetId").and_then(serde_json::Value::as_str)
-                    {
-                        referenced.push(id);
-                    }
-                }
-            }
-        }
-        for widget in widgets.iter().filter(|widget| {
-            widget.get("assetId").and_then(serde_json::Value::as_str).is_some_and(|id| referenced.contains(&id))
-        }) {
-            let remote = widget.get("provider").and_then(serde_json::Value::as_str) == Some("youtube")
-                || widget
-                    .get("presentation")
-                    .and_then(|presentation| presentation.get("kind"))
-                    .and_then(serde_json::Value::as_str)
-                    == Some("web");
-            if !remote {
-                continue;
-            }
-            push(RendererRequirement::Feature(ShortToken::new("remote-web-v1").expect("literal")))?;
-            let feature = if widget.get("provider").and_then(serde_json::Value::as_str) == Some("youtube") {
-                "youtube"
-            } else {
-                "website"
-            };
-            push(RendererRequirement::Feature(ShortToken::new(feature).expect("literal")))?;
-        }
-        let presentations =
-            widgets.iter().filter_map(|widget| widget.get("presentation").filter(|value| !value.is_null()));
-        let layouts = manifest
-            .get("layouts")
-            .and_then(serde_json::Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|layout| layout.get("document"));
-        for presentation in presentations.chain(layouts) {
-            let version = presentation
-                .get("schemaVersion")
-                .and_then(serde_json::Value::as_u64)
-                .and_then(|version| u32::try_from(version).ok())
-                .filter(|version| *version > 0)
-                .ok_or(ActivateError::Requirements)?;
-            push(RendererRequirement::PresentationSchema(version))?;
-            if let Some(required) = presentation.get("requiredCapabilities") {
-                for (name, version) in required.as_object().ok_or(ActivateError::Requirements)? {
-                    let name = ShortToken::new(name).map_err(|_| ActivateError::Requirements)?;
-                    let version = version
-                        .as_u64()
-                        .and_then(|version| u32::try_from(version).ok())
-                        .filter(|version| *version > 0)
-                        .ok_or(ActivateError::Requirements)?;
-                    push(if name.as_str().starts_with("widget.") {
-                        RendererRequirement::WidgetComponent { name, version }
-                    } else {
-                        RendererRequirement::Declarative { name, version }
-                    })?;
-                }
-            }
-        }
-    }
+    let expectations: HashMap<_, _> = items
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            let kind = item.get("kind").and_then(serde_json::Value::as_str).unwrap_or("");
+            let id = item.get("id").and_then(serde_json::Value::as_str).and_then(|id| SafeText::new(id).ok())?;
+            Some((id, expectation_for(kind)))
+        })
+        .collect();
     let state = presentation.get("state").and_then(serde_json::Value::as_str).unwrap_or("");
     let playing = state == "playing" && items.is_some_and(|items| !items.is_empty());
     // Core validates the shape again at activation; an oversized
@@ -647,6 +539,14 @@ pub struct AndroidRendererPort {
 impl AndroidRendererPort {
     pub fn new(platform: Arc<dyn RendererPlatform>, cas: ContentStore) -> Self {
         Self { platform, cas, grants: Arc::new(Mutex::new(None)), pending_plugin_frames: Arc::new(Mutex::new(None)) }
+    }
+
+    /// One Watch Live encoder control (`start`, `keyframe`, `stop`) for
+    /// the Kotlin encoder. Carries sizes, rates and a codec name only.
+    pub fn live_encoder_request(&self, control: &serde_json::Value) -> Result<(), RendererPortError> {
+        let mut envelope = control.clone();
+        envelope["op"] = serde_json::json!("live_encoder");
+        self.platform.request(&envelope.to_string())
     }
 
     /// Authorizes verified CAS objects for a generation. Every digest
@@ -1076,6 +976,11 @@ pub struct PresentationEngine {
     /// will ever connect, so capability advertisement is empty rather
     /// than the fresh-process fallback.
     unsupported_runtime: bool,
+    /// The last ready report any connection proved. A recreated or
+    /// reconnecting WebView keeps it until its own ready report replaces
+    /// it, so routine recovery never withdraws and then announces
+    /// capabilities again. Renderer health is reported on its own.
+    proven: Option<ConnectedRendererProfile>,
     host_fault: Option<String>,
     /// First-party native plugin contributions this build compiles in. It
     /// reads what the renderer receives, so a native part and its Shared
@@ -1154,6 +1059,7 @@ impl PresentationEngine {
             item_boundary,
             last_activation_at: None,
             unsupported_runtime: false,
+            proven: None,
             host_fault: None,
             // Android provides no native plugin services yet, so a
             // contribution that requires one stays unsupported.
@@ -1186,14 +1092,17 @@ impl PresentationEngine {
     }
 
     /// The support heartbeat and preparation-time compatibility checks
-    /// advertise: the live connection's ready report, empty when the
-    /// runtime is unsupported, or `None` before any renderer proves
-    /// itself (callers use the fresh-process fallback then).
+    /// advertise: the last ready report inside the installed release,
+    /// kept while a renderer restarts or reconnects; empty when the
+    /// runtime is unsupported and no connection proved more; or `None`
+    /// before any renderer proves itself (callers use the fresh-process
+    /// fallback then). Activation still checks the live connection.
     pub fn advertised_support(&self) -> Option<ConnectedRendererProfile> {
-        if self.unsupported_runtime && self.link.as_ref().is_none_or(|link| link.ready.is_none()) {
+        let live = self.link.as_ref().and_then(|link| link.ready.as_ref());
+        if self.unsupported_runtime && live.is_none() {
             return Some(ConnectedRendererProfile(player_core::RendererSupport::default()));
         }
-        self.link.as_ref().and_then(|link| link.ready.clone())
+        live.or(self.proven.as_ref()).map(|proven| proven.within(&crate::manifest_host::profile::packaged()))
     }
 
     /// The corrected server clock offset the selection driver last
@@ -1635,6 +1544,7 @@ impl PresentationEngine {
         if let Some(link) = self.link.as_mut().filter(|link| link.connection == connection) {
             link.ready = Some(profile.clone());
         }
+        self.proven = Some(profile.clone());
         self.host_fault = None;
         self.native.ready(connection, profile);
         self.clear_website_data_at_start();
@@ -1999,6 +1909,7 @@ pub fn evidence_kind(kind: &str) -> Option<ProgressEvidence> {
         "layout-zone-declared" => Some(ProgressEvidence::LayoutZoneDeclared),
         "layout-zone-rotating" => Some(ProgressEvidence::LayoutZoneRotating),
         "website-loaded" => Some(ProgressEvidence::WebsiteLoaded),
+        "website-unverifiable" => Some(ProgressEvidence::WebsiteUnverifiable),
         "website-alive" => Some(ProgressEvidence::WebsiteAlive),
         "surface-shown" => Some(ProgressEvidence::SurfaceShown),
         _ => None,
@@ -2124,6 +2035,25 @@ impl player_core::PreviewHost for AndroidPreviewHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Item kinds owe what the shared progress corpus says.
+    #[test]
+    fn item_expectations_match_the_shared_progress_corpus() {
+        let corpus: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../packages/player-contracts/fixtures/progress-evidence.json"))
+                .expect("progress corpus JSON");
+        let expectations = corpus["itemExpectations"].as_object().expect("itemExpectations object");
+        for (kind, owed) in expectations {
+            let expected = match owed.as_str().expect("expectation name") {
+                "still" => Expectation::Still,
+                "video" => Expectation::Video,
+                "website" => Expectation::Website,
+                "layout" => Expectation::Layout,
+                other => panic!("unexpected expectation {other}"),
+            };
+            assert_eq!(expectation_for(kind), expected, "{kind}");
+        }
+    }
     use player_cas::{IngestMeta, LruByDomain, StorePolicy};
     use player_core::PreviewHost as _;
     use player_state::repo::cas::{Domain, SourceKind};

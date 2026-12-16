@@ -121,7 +121,7 @@ describe("PlaylistPicker", () => {
       screen.getByText("Browser Player content limitations"),
     ).toBeVisible();
     expect(
-      screen.getByText(/does not support Websites or YouTube/),
+      screen.getByText(/refuses a custom user agent or scroll position/),
     ).toBeVisible();
     expect(confirm).not.toHaveBeenCalled();
   });
@@ -400,6 +400,8 @@ describe("PlaylistPicker", () => {
       packageId: "example.repository-status",
       packageName: "Repository Status",
       packageVersion: "1.0.0",
+      widgetId: "00000000-0000-4000-8000-0000000000aa",
+      adopted: false,
     };
     const packages = vi
       .spyOn(api, "packagePlaylists")
@@ -436,6 +438,8 @@ describe("PlaylistPicker", () => {
         packageId: "example.fleet",
         packageName: "Fleet Monitor",
         packageVersion: "1.0.0",
+        widgetId: "00000000-0000-4000-8000-0000000000aa",
+        adopted: false,
       },
     ]);
     const detail = vi.spyOn(api, "playlist").mockResolvedValue(managed);

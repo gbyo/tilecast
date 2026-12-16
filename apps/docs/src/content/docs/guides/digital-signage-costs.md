@@ -29,4 +29,5 @@ A self-hosted Tilecast deployment has no required cloud service fee or per-displ
 Set aside time for software updates, reviewing backups and replacing failed hardware. A low-cost installation that requires daily visits to recover playback can cost more to operate than a more suitable Player.
 
 - [Plan self-hosted signage](../self-hosted-digital-signage/).
+- [Calculate your costs](../../tools/digital-signage-cost-calculator/).
 - [Choose a Player](../choose-a-signage-player/).

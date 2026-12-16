@@ -114,7 +114,7 @@ The body has this shape:
     "transition": "opened",
     "screenId": "...",
     "screenName": "Cafeteria",
-    "studioPath": "/activity/incidents"
+    "studioPath": "/activity?tab=incidents"
   }
 }
 ```

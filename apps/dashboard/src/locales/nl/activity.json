@@ -443,6 +443,8 @@
     },
     "openDetails": "Details openen",
     "inProgress": "In uitvoering",
+    "unverified": "Niet geverifieerd",
+    "unverifiedDescription": "De speler probeerde deze inhoud te tonen, maar kon niet bevestigen dat die werd weergegeven.",
     "openRecordDetails": "Details openen voor afspelen van {{screen}}",
     "emptyFilteredTitle": "Geen enkele weergave komt overeen met de huidige filters",
     "emptyNoneTitle": "Geen bevestigde weergave gevonden",
@@ -816,6 +818,9 @@
     "pairDetail_other": "{{count}}-koppelingsverzoeken in behandeling"
   },
   "firstRun": {
+    "checkDisplay": "Controleer het scherm en open het in Studio voor diagnostiek.",
+    "waiting": "Wachten tot deze speler bevestigt dat de inhoud wordt afgespeeld.",
+    "readiness": "Opstarten, back-ups en herstel controleren",
     "title": "Aan de slag met Tilecast",
     "description": "Verbind je eerste scherm en speel content af.",
     "dismiss": "Installatiegids verbergen",

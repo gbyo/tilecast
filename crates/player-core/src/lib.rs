@@ -1,4 +1,5 @@
 //! Shared native Player behavior. Hosts supply services and platform handlers.
+mod activation_requirements;
 mod activity;
 mod activity_driver;
 mod capture;
@@ -7,9 +8,11 @@ mod configuration;
 mod display;
 mod live_outbox;
 mod live_stream;
+mod manifest_compatibility;
 mod manifest_content;
 mod manifest_report;
 mod manifest_resources;
+mod manifest_timing;
 mod manifest_worker;
 mod manifests;
 mod native_configuration;
@@ -39,6 +42,7 @@ mod supervisor;
 mod telemetry;
 pub mod watch_live;
 
+pub use activation_requirements::{InvalidRendererRequirements, presentation_requirements};
 pub use activity::{
     Clocks as ActivityClocks, Event as ActivityEvent, ItemInfo as ActivityItem, Persisted as PersistedActivity,
     PresentationContext as ActivityPresentationContext, Presented as ActivityPresented,
@@ -60,6 +64,10 @@ pub use display::{
 };
 pub use live_outbox::{LiveOutbox, MAX_QUEUED_BYTES, MAX_QUEUED_CHUNKS, Offer, OutboxItem};
 pub use live_stream::{Degradation, LiveFrame, LiveStreamApi, LiveStreamHost, drive_live_stream};
+pub use manifest_compatibility::{
+    CompatibilityProfiles, MAX_SPAN_EDGE, ManifestIncompatibility, is_retired_plugin, manifest_incompatibilities,
+    manifest_playlists, span_viewport, widget_capability_requirement,
+};
 pub use manifest_content::{
     MANIFEST_PIN_PREFIX, ManifestOriginSources, ManifestPreparationError, ManifestSourcePlan, PreparedContent,
     manifest_pin_holder, stream_claims,
@@ -68,6 +76,10 @@ pub use manifest_report::ManifestReport;
 pub use manifest_resources::{
     AssetPolicy, ManifestAsset, ManifestBundle, ManifestFrame, NATIVE_MANIFEST_SCHEMAS, NativeManifest,
     NativeManifestError, StreamClaim, StreamReason, is_external_runtime_plugin,
+};
+pub use manifest_timing::{
+    DEFAULT_MEDIA_ITEM_MS, DEFAULT_REFERENCE_ITEM_MS, GroupTiming, InvalidAvailability, ProjectedItemTiming, SyncGroup,
+    availability_window, available_at, effective_duration_ms, group_timing, next_availability_transition, sync_group,
 };
 pub use manifest_worker::{
     ManifestFailureKind, ManifestPreparationCoordinator, ManifestPreparationStatus, ManifestWorkerFailure,
@@ -134,11 +146,13 @@ pub use renderer_port::{
 };
 pub use renderer_profile::{
     ConnectedRendererProfile, PackagedRendererProfile, RendererProfileError, RendererProfileMismatch,
-    RendererRequirement, RendererSupport,
+    RendererRequirement, RendererSupport, WEB_REMOTE_CAPABILITY,
 };
 pub use renderer_resources::{ObjectBinding, ResourceError, RuntimePayload};
 pub use renderer_tracking::{RendererProgressDecision, RendererTracker, SemanticRendererProgress};
-pub use schedule::{DisplayPolicy, ScheduleError, Selection, Source, resolve, resolve_display_policy};
+pub use schedule::{
+    DisplayPolicy, ScheduleError, Selection, Source, resolve, resolve_display_policy, validate_schedules,
+};
 pub use server_driver::{
     SERVER_CONTACT_INTERVAL, SERVER_IDLE_INTERVAL, SERVER_MANIFEST_INTERVAL, SERVER_SOCKET_LIVENESS_TIMEOUT,
     ServerLinkHost, ServerLinkServices, ServerLinkSignals,
@@ -153,7 +167,7 @@ use supervisor::{SupervisorState, is_meaningful};
 pub use telemetry::{TELEMETRY_INTERVAL, TelemetryGauges, TelemetryHost, TelemetryTick};
 pub use watch_live::{
     DowngradeMonitor, EncodedChunkSink, EncodedVideoChunk, EncoderConfig, EncoderSample, LiveEncoder,
-    fit_encoder_dimensions,
+    ensure_parameter_sets, fit_encoder_dimensions, is_baseline_keyframe,
 };
 
 use player_state::StateDb;

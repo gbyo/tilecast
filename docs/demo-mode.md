@@ -6,6 +6,93 @@ Demo Mode runs the real server, the real Studio bundle, the real PostgreSQL sche
 
 Demo Mode is not a mock API, a second backend, or a way to evaluate production security. Do not use it for an installation that holds real data.
 
+## Public browser demo
+
+The [public demo](https://tilecast.org/demo/) uses a separate Studio build.
+The Server Demo Mode commands below still use PostgreSQL and the real API.
+
+### Build and test
+
+Run `npm ci` at the repository root. Run the following commands from that directory.
+
+| Command                                              | Result                                                                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run demo:dev --workspace @tilecast/dashboard`   | Build a static copy and serve it at `http://127.0.0.1:4174/demo/`. Run the command again after a change.  |
+| `npm run demo:build --workspace @tilecast/dashboard` | Write only the demo to `apps/dashboard/.cache/pages/demo/`.                                               |
+| `npm run demo:test --workspace @tilecast/dashboard`  | Check the fixture, API responses, state changes, and playback selection.                                  |
+| `npm run docs:build`                                 | Build the site, add the demo, and check links, navigation, redirects, and SEO.                            |
+| `npx playwright install chromium firefox webkit`     | Install the test browsers.                                                                                |
+| `npm run demo:e2e --workspace @tilecast/dashboard`   | Serve the combined artifact with Python on loopback port 4197. Check the browser and the HTTP access log. |
+| `npm run build`                                      | Build ordinary Studio and check that the output excludes the demo worker and backend.                     |
+
+### Refresh the fixture
+
+Install Go, PostgreSQL tools (`initdb` and `pg_ctl`), curl, FFmpeg, and ffprobe.
+Run `npm run demo:export --workspace @tilecast/dashboard` as a non-root user.
+The exporter starts a temporary PostgreSQL cluster on a private socket.
+It starts a new Server on loopback with the Go `ninety-six` scenario.
+It reads the authenticated API and removes the temporary installation on exit.
+
+Review the diff of `apps/dashboard/demo/seed.json` before you commit it.
+Keep the scenario ID, API version, stable entity references, and relative dates.
+Exclude credentials, installation identity, and private settings.
+The exporter checks references and image hashes. The build copies the approved
+showcase JPEG files, two font families, their licenses, and the credits.
+The original files stay in `apps/server/internal/demo/showcase`.
+
+Use the generated OpenAPI types in `apps/dashboard/src/public-demo`.
+When a response changes, update its handler and check its schema against
+`docs/openapi.yaml` in `backend.test.ts`. Run both demo test commands.
+Keep the Server integration tests separate.
+
+### Simulation limits
+
+The demo starts with an Owner session. It supports local media, static Playlists,
+Layouts, Clock and Text Widgets, manual records, Display Groups, and simulated screens.
+A screen shows Quick Present first, then an active schedule, then its default.
+Weekly and one-time schedules use the Studio time zone functions.
+Studio renders the visible preview from the latest published content.
+The simulation assumes immediate activation. Activity describes simulated changes.
+It supplies no hardware measurements or proof of play.
+
+Use an installation for pairing, live streams, remote commands, accounts,
+security settings, external integrations, plugin installation, campaigns,
+review workflows, and revision history. Unsupported requests return an error.
+The demo cannot transcode media. Use PNG, JPEG, WebP, MP4, or WebM files
+that the browser can decode. The limits are 32 MiB per file and 96 MiB of uploads.
+
+### Storage and isolation
+
+Use sample data only. The demo shares the website origin.
+It stores changes and media in IndexedDB under `tilecast.public-demo.installation`.
+A change to the fixture digest or storage format replaces the saved sample.
+Increase the format version in `storage.ts` for an incompatible change.
+If IndexedDB is unavailable, the demo keeps changes in memory until reload.
+If a write exceeds the quota, the previous state stays intact.
+After another tab saves changes, reload before you edit.
+**Reset demo** restores the sample, removes uploads and demo preferences,
+and reloads Studio to discard query data and previews.
+
+Only the dedicated Vite entry starts MSW. It checks the worker scope and build
+before it loads Studio. Hash routes keep every document request under `/demo/`.
+The pinned worker at `/demo/mockServiceWorker.js` has scope `/demo/`.
+The worker handles API requests locally. Its network fallback permits static
+files from the build list. There is no Server proxy.
+The HTML policy blocks external resources, frames, and form submissions.
+The demo accepts no uploaded HTML or third-party Widget frames.
+GitHub Pages sets the HTTP cache and framing headers. The demo checks for a
+top-level window and requests worker updates without the HTTP cache.
+These controls do not provide a separate security origin.
+
+### Publication
+
+After Astro generates the site and search index, `include-demo.mjs` copies
+the staged build to `apps/docs/dist/demo/`. SEO processing skips this directory.
+The existing `docs-pages.yml` workflow adds the signed Managed metadata
+to the same artifact. Obtain maintainer approval before you merge to
+`main` or run a production deployment. Use the website quality workflow
+to test a pull request without publication.
+
 ## Commands
 
 Run these commands from the repository root. They need Docker.

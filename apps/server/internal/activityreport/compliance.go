@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 )
 
 // Expected playback is what should have been on a screen, recorded when the
@@ -208,6 +209,9 @@ func (r *Reports) screenWasOffline(ctx context.Context, screenID uuid.UUID, star
 type ComplianceFilter struct {
 	Screen   *uuid.UUID
 	Schedule string
+	// Access narrows the windows to screens within an account's screen
+	// access. Nil reads the whole installation.
+	Access *authz.ScreenAccess
 }
 
 // ComplianceTotals are the report-wide compliance facts. The meanings are
@@ -294,6 +298,11 @@ func complianceWhere(filter ComplianceFilter, window Window) (string, []any) {
 	if filter.Schedule != "" {
 		args = append(args, filter.Schedule)
 		clauses = append(clauses, "w.schedule_id = $"+strconv.Itoa(len(args)))
+	}
+	if filter.Access != nil && !filter.Access.All {
+		args = append(args, filter.Access.UserID)
+		clauses = append(clauses, "EXISTS(SELECT 1 FROM screens scope_s WHERE scope_s.id=w.screen_id AND "+
+			filter.Access.ScreenSQL("scope_s", "$"+strconv.Itoa(len(args)))+")")
 	}
 	return strings.Join(clauses, " AND "), args
 }

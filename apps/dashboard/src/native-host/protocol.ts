@@ -33,6 +33,12 @@ export type NativeCapabilities = {
   deepLinks: boolean;
   /** The host shows a native alert for alert/present, on either page. */
   nativeAlerts: boolean;
+  /**
+   * The host relays a presentation's input and result, reports how a
+   * presentation ended, renders primary actions and the cancel navigation,
+   * and refuses an open with reason busy while another presentation shows.
+   */
+  presentationWorkflows?: boolean;
 };
 
 export const noNativeCapabilities: NativeCapabilities = {
@@ -63,6 +69,7 @@ export type FrontendCapabilities = {
   systemMap?: boolean;
   deepLinks?: boolean;
   nativeAlerts?: boolean;
+  presentationWorkflows?: boolean;
 };
 
 /**
@@ -77,6 +84,7 @@ export const studioCapabilities: FrontendCapabilities = {
   systemMap: true,
   deepLinks: true,
   nativeAlerts: true,
+  presentationWorkflows: true,
 };
 
 /** The one presentation route root a host knows. Studio owns its children. */
@@ -91,6 +99,11 @@ export type PresentationAction = {
   icon: string;
   disabled?: boolean;
   busy?: boolean;
+  /**
+   * primary is the confirming action of the step, such as Save, Add, or
+   * Done. A host without presentationWorkflows shows it as an icon action.
+   */
+  role?: "primary";
 };
 
 export type PresentationMenuItem = {
@@ -105,13 +118,25 @@ export type PresentationMenuItem = {
 export type PresentationHeader = {
   title: string;
   subtitle?: string;
-  /** close dismisses; back reports the action id "back". */
-  navigation?: "close" | "back";
+  /**
+   * close dismisses; back reports the action id "back". cancel dismisses a
+   * dismissible presentation and otherwise reports the action id "cancel".
+   * Send cancel only to a host that offers presentationWorkflows.
+   */
+  navigation?: "close" | "back" | "cancel";
   navigationLabel?: string;
   menuLabel?: string;
   actions?: PresentationAction[];
   menu?: PresentationMenuItem[];
 };
+
+/** Bounded and opaque to the host. Never a credential or a secret. */
+export type PresentationInput = Record<string, unknown>;
+/** Bounded and opaque to the host. Studio validates it on both pages. */
+export type PresentationResultValue = Record<string, unknown>;
+
+export const MAX_PRESENTATION_INPUT_BYTES = 16_384;
+export const MAX_PRESENTATION_RESULT_BYTES = 32_768;
 
 export type PresentationOpenPayload = {
   presentationId: string;
@@ -120,6 +145,20 @@ export type PresentationOpenPayload = {
   subtitle?: string;
   size?: PresentationSize;
   dismissible?: boolean;
+  /** Needs presentationWorkflows on both sides. */
+  input?: PresentationInput;
+  /** The result type the caller awaits. Needs presentationWorkflows. */
+  result?: string;
+};
+
+/** How a presentation ended. A value Studio does not know reads as cancelled. */
+export type PresentationOutcome = "completed" | "cancelled" | "failed";
+
+export type PresentationEndedPayload = {
+  presentationId: string;
+  outcome: PresentationOutcome;
+  resultType?: string;
+  value?: PresentationResultValue;
 };
 
 export type PresentationUpdatePayload = {
@@ -274,6 +313,11 @@ export type FrontendToNativePayloads = {
   "presentation/close": { presentationId: string };
   /** Dismiss, then navigate the main Studio page to path. */
   "presentation/navigate": { presentationId: string; path: string };
+  /** Return the result of the active presentation and end it. */
+  "presentation/complete": {
+    presentationId: string;
+    value: PresentationResultValue;
+  };
   /** Either page: standard system feedback for a meaningful state change. */
   "system/haptic": { feedback: HapticFeedback };
   /** Either page: the system share sheet for normal user-visible content. */
@@ -307,13 +351,18 @@ export type NativeToFrontendPayloads = {
   /** Main page: a presentation asked Studio to navigate here. */
   "navigation/open-path": { path: string };
   /** Presentation page: show this route for this presentation. */
-  "presentation/show": { presentationId: string; path: string };
+  "presentation/show": {
+    presentationId: string;
+    path: string;
+    input?: PresentationInput;
+    result?: string;
+  };
   /** Presentation page: the user chose a header action. */
   "presentation/action": { presentationId: string; actionId: string };
   /** Presentation page: the native sheet went away. */
   "presentation/dismissed": { presentationId: string };
   /** Main page: a presentation ended, so what it changed may be stale. */
-  "presentation/ended": { presentationId: string };
+  "presentation/ended": PresentationEndedPayload;
   /** Main page: native media intake finished. Studio refetches its media. */
   "system/media-intake-completed": MediaIntakeCompletedPayload;
   /** Either page: the outcome of a system/scan-qr this page requested. */
@@ -343,7 +392,12 @@ export type NativeReply =
   | {
       ok: false;
       id?: string;
-      error: { code: NativeErrorCode; supportedVersions?: number[] };
+      error: {
+        code: NativeErrorCode;
+        supportedVersions?: number[];
+        /** busy: another presentation shows. */
+        reason?: string;
+      };
     };
 
 export type NativeErrorCode =
@@ -382,6 +436,30 @@ function onlyKeys(value: JsonObject, allowed: readonly string[]) {
 
 function isBoundedString(value: unknown, max: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= max;
+}
+
+const resultTypePattern = /^[a-z][a-z0-9.-]*$/;
+const tokenPattern = /^[a-z][a-z0-9-]*$/;
+
+function isToken(value: unknown): value is string {
+  return isBoundedString(value, 32) && tokenPattern.test(value);
+}
+
+export function isResultType(value: unknown): value is string {
+  return isBoundedString(value, 64) && resultTypePattern.test(value);
+}
+
+/** A JSON object of at most max bytes as UTF-8 JSON. */
+export function isBoundedObject(
+  value: unknown,
+  max: number,
+): value is Record<string, unknown> {
+  if (!isObject(value)) return false;
+  try {
+    return new TextEncoder().encode(JSON.stringify(value)).length <= max;
+  } catch {
+    return false;
+  }
 }
 
 export function isDestinationId(value: unknown): value is string {
@@ -691,7 +769,10 @@ export function decodeNativeMessage(
     case "presentation/show":
       if (
         !isOpaqueId(payload.presentationId) ||
-        !isPresentationPath(payload.path)
+        !isPresentationPath(payload.path) ||
+        (payload.input !== undefined &&
+          !isBoundedObject(payload.input, MAX_PRESENTATION_INPUT_BYTES)) ||
+        (payload.result !== undefined && !isResultType(payload.result))
       ) {
         return { outcome: "malformed" };
       }
@@ -703,6 +784,8 @@ export function decodeNativeMessage(
           payload: {
             presentationId: payload.presentationId,
             path: payload.path,
+            ...(payload.input !== undefined ? { input: payload.input } : {}),
+            ...(payload.result !== undefined ? { result: payload.result } : {}),
           },
         },
       };
@@ -818,8 +901,37 @@ export function decodeNativeMessage(
         },
       };
     }
+    case "presentation/ended": {
+      const { presentationId, outcome, resultType, value } = payload;
+      if (
+        !isOpaqueId(presentationId) ||
+        (outcome !== undefined && !isToken(outcome)) ||
+        (resultType !== undefined && !isResultType(resultType)) ||
+        (value !== undefined &&
+          (resultType === undefined ||
+            !isBoundedObject(value, MAX_PRESENTATION_RESULT_BYTES)))
+      ) {
+        return { outcome: "malformed" };
+      }
+      // A host before presentation workflows names no outcome, and a newer
+      // host may name one this Studio does not know: neither has a result.
+      const known: PresentationOutcome =
+        outcome === "completed" || outcome === "failed" ? outcome : "cancelled";
+      const completed = known === "completed" && value !== undefined;
+      return {
+        outcome: "accept",
+        message: {
+          type,
+          ...withId,
+          payload: {
+            presentationId,
+            outcome: known,
+            ...(completed ? { resultType, value } : {}),
+          },
+        },
+      };
+    }
     case "presentation/dismissed":
-    case "presentation/ended":
       if (!isOpaqueId(payload.presentationId)) return { outcome: "malformed" };
       return {
         outcome: "accept",
@@ -853,8 +965,11 @@ export function decodeNativeReply(value: unknown): Decoded<NativeReply> {
   if (ok !== false || payload !== undefined || !isObject(error)) {
     return { outcome: "malformed" };
   }
-  const { code, supportedVersions } = error;
+  const { code, supportedVersions, reason } = error;
   if (typeof code !== "string" || !errorCodes.has(code)) {
+    return { outcome: "malformed" };
+  }
+  if (reason !== undefined && !isToken(reason)) {
     return { outcome: "malformed" };
   }
   if (
@@ -878,6 +993,7 @@ export function decodeNativeReply(value: unknown): Decoded<NativeReply> {
         ...(supportedVersions
           ? { supportedVersions: supportedVersions as number[] }
           : {}),
+        ...(reason !== undefined ? { reason } : {}),
       },
     },
   };
@@ -919,6 +1035,9 @@ export function decodeHostConfig(
       nativeMediaIntake: capabilities.nativeMediaIntake === true,
       deepLinks: capabilities.deepLinks === true,
       nativeAlerts: capabilities.nativeAlerts === true,
+      ...(capabilities.presentationWorkflows === true
+        ? { presentationWorkflows: true }
+        : {}),
     },
   };
 }

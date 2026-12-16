@@ -67,10 +67,11 @@ import (
 
 func main() {
 	if len(os.Args) > 1 {
-		switch os.Args[1] {
-		case "backup", "restore", "mfa", "maintenance":
+		if cliCommands[os.Args[1]] {
 			runCLI(os.Args[1], os.Args[2:])
 			return
+		}
+		switch os.Args[1] {
 		case "serve":
 			// Fall through to the server below.
 		case "help", "-h", "--help":
@@ -207,7 +208,7 @@ func serve() {
 		logger.Warn("unsigned extension packages are disabled on release builds", "flag", "TILECAST_ALLOW_UNSIGNED_EXTENSIONS")
 		allowUnsigned = false
 	}
-	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities)}
+	installerOptions := []installer.Option{installer.WithReserved(reservedIdentities), installer.WithFeeds(pluginService), installer.WithAdoptionTargets(playlistService)}
 	if allowUnsigned {
 		installerOptions = append(installerOptions, installer.WithUnsignedDevelopmentAllowed())
 	}
@@ -296,6 +297,9 @@ func serve() {
 	playlistService.SetPackagePayloads(contributionService)
 	pluginService.SetContentDefinitions(contentDefinitions)
 	managedPresentationService.SetContentDefinitions(contentDefinitions)
+	if err := pluginService.MaterializeInstalledFeeds(ctx); err != nil {
+		fail("plugin feeds failed to materialize", err)
+	}
 	layoutService := layouts.NewService(db)
 	layoutService.SetContentDefinitions(contentDefinitions)
 	layoutService.SetNotifier(deviceService)
@@ -410,6 +414,7 @@ func serve() {
 	// during downtime.
 	playlistService.SetApprovalGate(approvalService)
 	layoutService.SetApprovalGate(approvalService.GateTx)
+	presentationService.SetWidgetReviewGate(approvalService)
 	if err := approvalService.ReconcileScheduled(ctx); err != nil {
 		logger.Error("scheduled publication startup reconciliation failed", "error", err)
 	}
@@ -542,6 +547,7 @@ func serve() {
 		Auth:                 authService,
 		PublicURL:            cfg.PublicURL,
 		TrustedProxies:       cfg.TrustedProxies,
+		TrustedProxyService:  cfg.TrustedProxyService,
 		LocalPlayerURL:       cfg.LocalPlayerURL,
 		WebAuthn:             cfg.WebAuthn,
 		Devices:              deviceService,
@@ -745,6 +751,9 @@ func releaseReservedIdentities(release *contentdefs.Catalog) func(kind, id strin
 		case "dataSource":
 			if _, ok := release.DataSource(id); ok {
 				return "release data source " + id, true
+			}
+			if owner, ok := plugins.BundledFeedOwner(id); ok {
+				return "release plugin " + owner, true
 			}
 		}
 		return "", false

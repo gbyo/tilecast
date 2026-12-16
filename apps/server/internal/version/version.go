@@ -16,6 +16,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
 
 // Release channels. Tilecast Server has three: Stable for normal self-hosted
@@ -77,22 +79,24 @@ func CurrentBuild() Build {
 }
 
 // releaseTagPattern matches the only accepted release tag shape: vX.Y.Z for
-// Stable and vX.Y.Z-beta.N for Beta. packages/player-contracts/fixtures/
-// release-versions.json is the corpus for which versions the unified release
-// accepts; scripts/release/release_version.py applies the same rule.
-var releaseTagPattern = regexp.MustCompile(`^v([0-9]+)\.([0-9]+)\.([0-9]+)(?:-beta\.([1-9][0-9]?))?$`)
+// Stable and vX.Y.Z-beta.N for Beta, with no leading zero in a number.
+// ParseReleaseTag then applies the release version rule of updates.VersionCode,
+// so it accepts exactly the tags scripts/release/release_version.py accepts.
+// packages/player-contracts/fixtures/release-versions.json is the corpus for
+// which versions the unified release accepts.
+var releaseTagPattern = regexp.MustCompile(`^v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-beta\.[1-9][0-9]?)?)$`)
 
 // ParseReleaseTag validates a coordinated release tag and returns its version
 // and channel. Keep it in step with the tag check in
-// .github/workflows/release.yml.
+// .github/workflows/release.yml (release_version.py tag).
 func ParseReleaseTag(tag string) (versionName, channel string, err error) {
 	matches := releaseTagPattern.FindStringSubmatch(tag)
 	if matches == nil {
-		return "", "", fmt.Errorf("release tag must use v<major>.<minor>.<patch> or v<major>.<minor>.<patch>-beta.<n>")
+		return "", "", fmt.Errorf("release tag must use v<major>.<minor>.<patch> or v<major>.<minor>.<patch>-beta.<n>, with no leading zero in a number")
 	}
-	versionName = fmt.Sprintf("%s.%s.%s", matches[1], matches[2], matches[3])
-	if matches[4] == "" {
-		return versionName, ChannelStable, nil
+	versionName = matches[1]
+	if _, ok := updates.VersionCode(versionName); !ok || !updates.IsUnifiedVersion(versionName) {
+		return "", "", fmt.Errorf("%s is not a coordinated release version: it must be 0.26.0 or later, with a beta number from 1 to 98 for a Beta, and below 21.0.0", tag)
 	}
-	return versionName + "-beta." + matches[4], ChannelBeta, nil
+	return versionName, updates.VersionChannel(versionName), nil
 }

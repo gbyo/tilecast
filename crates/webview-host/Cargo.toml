@@ -11,6 +11,7 @@ rust-version.workspace = true
 player-core.workspace = true
 player-cas.workspace = true
 player-client.workspace = true
+player-release.workspace = true
 player-state.workspace = true
 player-types.workspace = true
 plugin-native-registry = { path = "../../packages/plugin-native-registry" }

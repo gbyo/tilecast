@@ -53,6 +53,7 @@ export type FixtureStep =
 export interface WidgetAssertion {
   type: string;
   textIncludes?: string[];
+  textExcludes?: string[];
   /** Computed styles of elements inside the Widget's shadow root. */
   styles?: { selector: string; property: string; value: string }[];
 }
@@ -142,7 +143,17 @@ function substituteMedia(
  */
 const cspViolations: string[] = [];
 document.addEventListener("securitypolicyviolation", (event) => {
-  cspViolations.push(`${event.effectiveDirective} ${event.blockedURI}`);
+  // The sample and source name the offending markup, so a failure says
+  // which Widget broke the policy rather than only that one did.
+  const where = [
+    event.sample,
+    event.sourceFile && `${event.sourceFile}:${event.lineNumber}`,
+  ]
+    .filter(Boolean)
+    .join(" at ");
+  cspViolations.push(
+    `${event.effectiveDirective} ${event.blockedURI}${where ? ` (${where})` : ""}`,
+  );
 });
 
 const nextFrame = () =>
@@ -253,6 +264,9 @@ async function assertWidgets(expected: WidgetAssertion[]): Promise<void> {
     const text = (shadow.textContent ?? "").replace(/\s+/g, " ");
     for (const part of want.textIncludes ?? []) {
       if (!text.includes(part)) fail(`${where} text lacks "${part}": ${text}`);
+    }
+    for (const part of want.textExcludes ?? []) {
+      if (text.includes(part)) fail(`${where} text still has "${part}"`);
     }
     for (const check of want.styles ?? []) {
       const target = shadow.querySelector(check.selector);

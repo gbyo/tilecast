@@ -127,7 +127,8 @@ Manifest API 3 pages. See [Extension packages](packages.md#settings-and-connecti
 | `instances.read@1`                                                               | Bundled only          | Deferred. A package declares no instances. Share it when a package needs declared instances.                                                |
 | `secrets.read@1`                                                                 | Bundled only          | Intentional. An untrusted guest never reads a raw secret.                                                                                   |
 | `timers.schedule@1`, `timers.cancel@1`                                           | Bundled only          | Deferred. A package has declared background jobs and no timer callback export.                                                              |
-| `events.publish@1`, `feeds.publish@1`                                            | Bundled only          | Deferred. No package needs them yet.                                                                                                        |
+| `feeds.publish@1`                                                                | Shared                | A package has organization datasets of scalar fields, with a `validUntil` at most 72 hours ahead. `installer/feeds_integration_test.go`.    |
+| `events.publish@1`                                                               | Bundled only          | Deferred. No package needs it yet.                                                                                                          |
 
 | Callback                                      | Callers      | Reason                                                             |
 | --------------------------------------------- | ------------ | ------------------------------------------------------------------ |

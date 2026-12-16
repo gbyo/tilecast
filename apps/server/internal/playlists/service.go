@@ -637,6 +637,14 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 	return s.GetDraft(ctx, created.ID)
 }
 
+// LiveOverrideTargetSQL is the predicate "this presentation_overrides row
+// targets a screen that is still in the fleet, or a Display Group". An
+// override that a screen archive left open before archives stopped them
+// plays nowhere and cannot be stopped, so it is not a use.
+func LiveOverrideTargetSQL(alias string) string {
+	return `NOT EXISTS(SELECT 1 FROM screens s WHERE ` + alias + `.target_type='screen' AND s.id=` + alias + `.target_id AND (s.archived_at IS NOT NULL OR s.deleted_at IS NOT NULL))`
+}
+
 // UsesInTx counts the uses that keep a playlist from being deleted. Every
 // path that projects a playlist into a manifest counts: a screen or Display
 // Group assignment, a schedule, a Layout, a takeover that can still play,
@@ -649,7 +657,7 @@ func UsesInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (int, error) {
 		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
 		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
 		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
-		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
+		(SELECT count(*) FROM presentation_overrides o WHERE o.content_type='playlist' AND o.content_id=$1 AND o.stopped_at IS NULL AND (o.expires_at IS NULL OR o.expires_at>now()) AND `+LiveOverrideTargetSQL("o")+`)+
 		(SELECT count(*) FROM layout_draft_dependencies d JOIN layouts l ON l.id=d.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)+
 		(SELECT count(*) FROM layout_revision_dependencies d JOIN layout_revisions r ON r.id=d.revision_id JOIN layouts l ON l.id=r.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)`, id).Scan(&uses)
 	return uses, err
@@ -729,7 +737,10 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 	if input.LayoutID != nil {
 		input = normalizeItemDefaults(input, "layout")
 		var published bool
-		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL`, *input.LayoutID).Scan(&published)
+		// Layout deletion explicitly takes FOR UPDATE. KEY SHARE fences it
+		// without blocking non-key draft/publication writes that may themselves
+		// hold a playlist dependency lock.
+		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR KEY SHARE`, *input.LayoutID).Scan(&published)
 		if errors.Is(err, pgx.ErrNoRows) || !published {
 			return input, assetInfo{}, errors.New("Layout must be published before it can be added")
 		}
@@ -966,13 +977,15 @@ func (s *Service) AddItem(ctx context.Context, playlistID, userID uuid.UUID, inp
 	if err = ensureDraftTx(ctx, tx, playlistID); err != nil {
 		return Playlist{}, err
 	}
-	var position int
-	if err = tx.QueryRow(ctx, `SELECT COALESCE(max(position)+1,0) FROM playlist_draft_items WHERE playlist_id=$1`, playlistID).Scan(&position); err != nil {
-		return Playlist{}, err
-	}
+	// Bump the draft first: the update locks its row, so a concurrent add
+	// waits here and reads the position after this one commits.
 	var draftRevision int64
 	err = tx.QueryRow(ctx, `UPDATE playlist_drafts SET revision=revision+1,updated_by=$2,updated_at=now() WHERE playlist_id=$1 RETURNING revision`, playlistID, userID).Scan(&draftRevision)
 	if err != nil {
+		return Playlist{}, err
+	}
+	var position int
+	if err = tx.QueryRow(ctx, `SELECT COALESCE(max(position)+1,0) FROM playlist_draft_items WHERE playlist_id=$1`, playlistID).Scan(&position); err != nil {
 		return Playlist{}, err
 	}
 	var assetID any = input.AssetID
@@ -1319,7 +1332,7 @@ func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, pl
 	}
 	if layoutID != nil {
 		var exists bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL)`, layoutID).Scan(&exists); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL FOR SHARE)`, layoutID).Scan(&exists); err != nil {
 			return Assignment{}, err
 		}
 		if !exists {
@@ -1477,7 +1490,7 @@ func (s *Service) AssignGroupPresentation(ctx context.Context, groupID uuid.UUID
 	if playlistID != nil {
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN playlists p ON p.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND p.id=$2 AND p.deleted_at IS NULL)`, groupID, playlistID).Scan(&valid)
 	} else {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN layouts l ON l.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND l.id=$2 AND l.deleted_at IS NULL AND l.published_revision_id IS NOT NULL)`, groupID, layoutID).Scan(&valid)
+		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN layouts l ON l.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND l.id=$2 AND l.deleted_at IS NULL AND l.published_revision_id IS NOT NULL FOR SHARE OF l)`, groupID, layoutID).Scan(&valid)
 	}
 	if err != nil {
 		return err
@@ -2496,6 +2509,11 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			if projectionErr != nil {
 				return Manifest{}, "", fmt.Errorf("%w: Data Source cannot be projected to v13: %v", ErrConflict, projectionErr)
 			}
+			// A Player that cannot enforce the expiry offline gets the dataset
+			// without values. Its other content keeps playing.
+			if playerCapabilities.Native[dataExpiryCapability] < 1 && s.sourceRequiresExpiry(manifest.DataSources[index].Provider) {
+				withholdDocument(document)
+			}
 			manifest.DataSources[index].DataDocument = document
 			manifest.DataSources[index].Configuration = nil
 		}
@@ -3181,6 +3199,9 @@ func (s *Service) projectDataSource(ctx context.Context, manifest *Manifest, ins
 		var err error
 		if manifest.SchemaVersion >= 12 {
 			projected, err = s.sources.PlayerTypedDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
+			if err == nil && manifest.SchemaVersion == 12 {
+				projected, err = legacyTypedRecordData(projected, time.Now())
+			}
 		} else {
 			projected, err = s.sources.PlayerDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
 		}

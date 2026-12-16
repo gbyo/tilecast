@@ -69,7 +69,10 @@ describe("package manifest schema", () => {
       ),
     );
     const manifest = parsePackageManifest(sample);
-    expect(manifest.apiVersion).toBe(5);
+    expect(manifest.apiVersion).toBe(6);
+    expect(manifest.contributions).toEqual([]);
+    expect(manifest.feeds?.map((feed) => feed.id)).toEqual(["repositories"]);
+    expect(manifest.migrations?.managedPresentation?.feed).toBe("repositories");
     expect(manifest.capabilities?.connections?.[0]?.hosts).toEqual([
       "api.github.com",
     ]);

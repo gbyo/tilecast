@@ -124,11 +124,17 @@ type LayoutUsage struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	Published bool      `json:"published"`
+	// Plays says whether the published revision contains the asset. A draft
+	// or an older revision can name it while the published one does not.
+	Plays bool `json:"plays"`
 }
 
 type PlaylistUsage struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
+	// Plays says whether playback uses the item. A tag playlist keeps its
+	// manual items for a switch back, but plays only the matching media.
+	Plays bool `json:"plays"`
 }
 
 type ContentFolder struct {
@@ -231,15 +237,21 @@ type TypedRecord struct {
 }
 
 type TypedRecordData struct {
-	Fields          []DataSourceField `json:"fields"`
-	Records         []TypedRecord     `json:"records"`
-	CachedAt        *time.Time        `json:"cachedAt,omitempty"`
-	StaleAt         *time.Time        `json:"staleAt,omitempty"`
-	UsingCachedData bool              `json:"usingCachedData"`
-	Unavailable     bool              `json:"unavailable"`
-	DateSelection   *DateSelection    `json:"dateSelection,omitempty"`
-	DateField       string            `json:"dateField,omitempty"`
-	Attribution     string            `json:"attribution,omitempty"`
+	Fields   []DataSourceField `json:"fields"`
+	Records  []TypedRecord     `json:"records"`
+	CachedAt *time.Time        `json:"cachedAt,omitempty"`
+	StaleAt  *time.Time        `json:"staleAt,omitempty"`
+	// ExpiresAt is the time after which no Player shows the values, even one
+	// that cannot reach the Server. StaleAt only says the data is old.
+	ExpiresAt       *time.Time     `json:"expiresAt,omitempty"`
+	UsingCachedData bool           `json:"usingCachedData"`
+	Unavailable     bool           `json:"unavailable"`
+	DateSelection   *DateSelection `json:"dateSelection,omitempty"`
+	DateField       string         `json:"dateField,omitempty"`
+	// MaxItems is how many records the Player keeps after date-aware selection.
+	// Only Player projections of a date-aware structured Source set it.
+	MaxItems    int    `json:"maxItems,omitempty"`
+	Attribution string `json:"attribution,omitempty"`
 }
 
 // TypedDatasetPayload is the cached provider-neutral boundary used by live
@@ -690,11 +702,14 @@ type StructuredPreparedData struct {
 }
 
 type StructuredPlayerConfig struct {
-	Presentation  string                 `json:"presentation"`
-	Fields        StructuredFields       `json:"fields"`
-	EmptyState    string                 `json:"emptyState"`
-	DateSelection DateSelection          `json:"dateSelection"`
-	Data          StructuredPreparedData `json:"data"`
+	Presentation  string           `json:"presentation"`
+	Fields        StructuredFields `json:"fields"`
+	EmptyState    string           `json:"emptyState"`
+	DateSelection DateSelection    `json:"dateSelection"`
+	// MaxItems is how many records the Player keeps after date-aware selection.
+	// Only the manifest projection of a date-aware Source sets it.
+	MaxItems int                    `json:"maxItems,omitempty"`
+	Data     StructuredPreparedData `json:"data"`
 }
 
 type StructuredPreview struct {

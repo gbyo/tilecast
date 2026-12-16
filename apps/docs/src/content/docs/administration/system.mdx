@@ -127,7 +127,8 @@ An Owner chooses one of these setups:
 | ---------------------------- | ------------------------------------------------------------------------------------------------- |
 | Local network only           | Studio and screens are all at one site. Nothing is reachable from the Internet.                   |
 | Local screens, remote Studio | Staff need Studio from anywhere, and screens at the site must keep working during an outage.      |
-| Cloudflare Tunnel            | You have a domain in Cloudflare and don't want to open router ports.                              |
+| Automatic Cloudflare setup   | You have a domain in Cloudflare. Tilecast creates the tunnel and DNS record. No router ports.     |
+| Cloudflare Tunnel            | You created a tunnel in Cloudflare yourself and have its connector token.                         |
 | HTTPS with your domain       | You control a domain's DNS and can forward ports 80 and 443 to the Tilecast host.                 |
 | Your reverse proxy           | You already run Caddy, nginx, Traefik, Apache, or another proxy. Tilecast shows example settings. |
 
@@ -137,6 +138,55 @@ and select **Keep this address**. If nobody confirms, Tilecast puts the
 previous settings back. Screens, accounts, and content are not changed.
 Passkeys belong to an address, so people who use them add new ones at the
 new address.
+
+### Automatic Cloudflare setup
+
+When you set up remote access, Studio recommends **Automatic Cloudflare
+setup**. You need a domain that is active in your Cloudflare account.
+
+1. Create a temporary Cloudflare API token. **Create account token** opens
+   Cloudflare with the permissions filled in: Cloudflare Tunnel Edit, Zone
+   Read, and DNS Edit. Select the compatibility option first if you use
+   package Widgets; it adds Config Rules Edit. Limit the token to your
+   account and your Tilecast domain, and set an expiry.
+2. Paste the token and select **Verify token**.
+3. Choose the domain and a name, for example `signage`. Tilecast never
+   replaces an existing DNS record, so a name in use is refused.
+4. Choose whether screens at this site keep using the local network or use
+   the public name too.
+5. Review the tunnel, route, DNS record, and optional rule. Select
+   **Start setup**.
+6. When the resources are ready, open the new HTTPS address within 10
+   minutes, sign in, and select **Keep this address**.
+
+After confirmation, Tilecast discards the API token and keeps only the
+tunnel's connector token. Revoke the API token in Cloudflare. If setup
+fails, is cancelled, or is not confirmed, Tilecast removes what it created,
+unless somebody changed it in Cloudflare. If the token is no longer
+available for the cleanup, Studio asks you for a new one, or you can remove
+the resources in Cloudflare and select **I removed them in Cloudflare**.
+
+Studio accepts the token only over HTTPS or on the host itself. On a new
+installation that Studio reaches over plain HTTP on the local network, use
+one of these instead:
+
+```sh title="Authorize on the host"
+sudo tilecast-admin network cloudflare authorize
+```
+
+```sh title="Or open Studio through an SSH tunnel"
+ssh -L 8080:127.0.0.1:8080 <user>@<host>
+```
+
+With the SSH tunnel, open
+`http://127.0.0.1:8080/settings/system/network?setup=cloudflare`.
+
+If first-run setup sent you to the Network page, select **Continue setup**
+at the new address to return to it. See
+[Set up Tilecast with Cloudflare Tunnel](../../setup/cloudflare-tunnel/)
+for the limits of a tunnel.
+
+### Undo a network change
 
 If no address works after a change, run one of these on the host:
 

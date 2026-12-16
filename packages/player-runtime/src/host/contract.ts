@@ -34,8 +34,9 @@ export type RemoteWebMechanism =
   /**
    * An isolated host-owned web surface behind the typed `remoteWeb` members.
    * The host returns a render target: a media URI the runtime composites
-   * itself (WPE), or a host layer the runtime positions (a future native
-   * view). Behavior follows the target, never the host's name.
+   * itself (WPE), a host layer the runtime positions (a native view), or
+   * a same-origin frame document the runtime places in its own layout (a
+   * browser). Behavior follows the target, never the host's name.
    */
   | "host-view";
 
@@ -93,6 +94,14 @@ export interface RuntimeCapabilitiesV1 {
    * `attribute`.
    */
   readonly externalFrameSandbox?: "attribute" | "response";
+  /**
+   * How a served frame receives its granted media. `blob`: the Runtime
+   * reads each granted URI in its own document and the frame mints an
+   * object URL for the bytes, for hosts whose media route an opaque frame
+   * cannot reach (a browser service worker never controls a sandboxed
+   * document). Absent means `uri`: the frame loads the granted URI.
+   */
+  readonly externalFrameMedia?: "uri" | "blob";
   /**
    * The animated logo for the "Bouncing logo" display. Absent, or any value
    * the runtime does not know, means `"cast"`.
@@ -228,10 +237,17 @@ export interface RemoteWebSurfaceSpecV1 {
  *   - `media-uri`: an opaque URI the runtime puts in a <video> of its own
  *     DOM, so Layout clipping, transitions and preview capture apply;
  *   - `host-layer`: the host shows its own view at the viewport the runtime
- *     sends. No host needs to imitate another host's frame transport.
+ *     sends;
+ *   - `frame-uri`: a same-origin, single-use path the runtime opens in an
+ *     <iframe> of its own DOM, so Layout clipping, transforms and
+ *     transitions apply. The host's document behind the path enforces the
+ *     remote web boundary; the runtime never reads or scripts it.
+ * No host needs to imitate another host's frame transport.
  */
 export type RemoteWebRenderTargetV1 =
-  { kind: "media-uri"; uri: string } | { kind: "host-layer" };
+  | { kind: "media-uri"; uri: string }
+  | { kind: "host-layer" }
+  | { kind: "frame-uri"; uri: string };
 
 export type RemoteWebCreateResultV1 =
   { ok: true; target: RemoteWebRenderTargetV1 } | { ok: false; code: string };
@@ -257,6 +273,14 @@ export interface RemoteWebEventV1 {
   kind: RemoteWebEventKindV1;
   /** A stable reason token for failures. */
   code?: string;
+  /**
+   * With `loaded`: what the host observed. A host that saw the main frame's
+   * navigation succeed (no network, TLS or HTTP error, nothing refused)
+   * omits it or sends `verified`. A host that sees only a frame's `load`
+   * event, which also fires for an error page and for a page that refused
+   * to be framed, sends `unverifiable`: the page was attempted, not proven.
+   */
+  presentation?: "verified" | "unverifiable";
 }
 
 /**
@@ -761,6 +785,11 @@ export const EVIDENCE_KINDS = [
   "layout-zone-declared",
   "layout-zone-rotating",
   "website-loaded",
+  /**
+   * A website was attempted and its frame loaded, but the host cannot tell a
+   * rendered page from an error page or a refusal. Not progress.
+   */
+  "website-unverifiable",
   "website-alive",
   "surface-shown",
 ] as const;

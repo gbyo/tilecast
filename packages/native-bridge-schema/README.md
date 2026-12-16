@@ -56,6 +56,16 @@ The alert messages (`alert/present`, `alert/cancel`, and `alert/action`) need th
 
 The presentation messages (`presentation/*` and `navigation/open-path`) need the `nativePresentations` capability on both sides. Presentation paths are in the reserved `/__native/modal` tree. A host knows only that root. See `docs/ios-app.md`.
 
+Result-bearing presentations need the `presentationWorkflows` capability on both sides:
+
+- `presentation/open` may carry `input`, a JSON object of at most 16384 UTF-8 bytes, and `result`, a result type token. The host relays both unchanged in `presentation/show`. A host refuses them from a Studio that did not report the capability.
+- `presentation/complete` is a presentation-page message with `presentationId` and `value`, a JSON object of at most 32768 UTF-8 bytes. The host accepts one result, and only for the active presentation that asked for a result and whose content is ready. Then the host dismisses the sheet.
+- `presentation/ended` carries `outcome`: `completed`, `cancelled`, or `failed`. Only `completed` carries `resultType` and `value`. Studio reads an unknown outcome as `cancelled`.
+- A header action with `role: "primary"` is the confirming action of the step. Header `navigation: "cancel"` dismisses a dismissible presentation. Otherwise the host reports the action id `cancel`, so Studio can ask before it discards changes.
+- An error reply may carry a `reason` token. `busy` means that another presentation shows or is leaving. Studio then shows nothing of its own.
+
+Input and results carry identifiers and options only. They never carry a credential, a password, a secret, a session value, or script. Both sides validate the shape, and Studio validates each value against the schema for its result type.
+
 ## System messages
 
 Studio and the host negotiate a capability for each system feature.

@@ -45,20 +45,24 @@ function UserMenuItems({ user, onSignOut, disabled = false }: UserMenuProps) {
           <span className="block truncate text-xs">{user.username}</span>
         </DropdownMenuLabel>
       </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem render={<Link to="/forms" />}>
-        <ClipboardList aria-hidden="true" />
-        {t("userMenu.myForms")}
-      </DropdownMenuItem>
-      <DropdownMenuItem render={<Link to="/account/preferences" />}>
-        <UserRound aria-hidden="true" />
-        {t("userMenu.myAccount")}
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={onSignOut} disabled={disabled}>
-        <LogOut aria-hidden="true" />
-        {t("userMenu.signOut")}
-      </DropdownMenuItem>
+      {!__PUBLIC_DEMO__ && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem render={<Link to="/forms" />}>
+            <ClipboardList aria-hidden="true" />
+            {t("userMenu.myForms")}
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link to="/account/preferences" />}>
+            <UserRound aria-hidden="true" />
+            {t("userMenu.myAccount")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={onSignOut} disabled={disabled}>
+            <LogOut aria-hidden="true" />
+            {t("userMenu.signOut")}
+          </DropdownMenuItem>
+        </>
+      )}
     </>
   );
 }

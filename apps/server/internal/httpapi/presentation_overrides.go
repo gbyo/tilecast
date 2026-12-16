@@ -6,8 +6,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
+	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
 )
 
@@ -98,7 +100,22 @@ func (s *server) createPresentationOverride(w http.ResponseWriter, r *http.Reque
 		AfterAction: body.AfterAction,
 		WakeDisplay: body.WakeDisplay,
 		CreatedBy:   user.ID,
+		Authority:   principal,
 	})
+	if errors.Is(err, approvals.ErrNotApproved) && !errors.Is(err, playlists.ErrPresentationNotReady) {
+		writeError(w, http.StatusConflict, "content_not_approved", "Content review applies to you, so a Widget cannot be shown on its own. Show an approved Playlist or Layout that contains it.")
+		return
+	}
+	if errors.Is(err, playlists.ErrPresentationNotReady) || errors.Is(err, playlists.ErrConflict) {
+		// The reason names nested playlists, Layouts, and Widgets. A caller
+		// that cannot read playlists and Layouts gets the outcome without them.
+		if !principal.Can(auth.CapPlaylistRead) || !principal.Can(auth.CapLayoutRead) {
+			writeRedactedPresentationRefusal(w, err)
+			return
+		}
+		s.writePlaylistError(w, r, err)
+		return
+	}
 	if errors.Is(err, presentations.ErrConflict) {
 		writeError(w, http.StatusConflict, "presentation_conflict", "An AirPlay presentation or another Quick Present session is active on one or more selected displays.")
 		return
@@ -154,4 +171,18 @@ func (s *server) stopPresentationOverride(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": item})
+}
+
+// writeRedactedPresentationRefusal answers a readiness or compatibility
+// refusal with the outcome writePlaylistError would give, approval first,
+// but without the names of the nested content the reason carries.
+func writeRedactedPresentationRefusal(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, approvals.ErrNotApproved):
+		writeError(w, http.StatusConflict, "content_not_approved", "This content includes something that is waiting for approval. Ask a reviewer to check it under Content review.")
+	case errors.Is(err, playlists.ErrPresentationNotReady):
+		writeError(w, http.StatusUnprocessableEntity, "presentation_not_ready", "This content is not ready to play. Ask someone who can open its playlists and Layouts to check it.")
+	default:
+		writeError(w, http.StatusConflict, "playlist_conflict", "One or more selected displays cannot play this content. Ask someone who can open its playlists and Layouts to check it.")
+	}
 }

@@ -17,14 +17,14 @@ import {
   packageHasSettings,
   packageRoute,
 } from "../packageHostModel";
-import { DetailSection } from "./DetailSections";
+import { DetailSection } from "@tilecast/catalog/plugins";
 
 const actionsClass = "w-full sm:w-auto [&>a]:w-full sm:[&>a]:w-auto";
 
 /**
- * Links to the settings and connections of an installed package that
- * declares them (manifest version 5). Tilecast stores both; the package
- * reads its settings and sends requests through its connections.
+ * Links to the settings and connections of an installed package that declares
+ * them. Tilecast stores both; the package reads its settings and sends
+ * requests through its connections.
  */
 export function PackageConfiguration({
   installedPackage,

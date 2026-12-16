@@ -256,8 +256,10 @@ type Prober struct {
 	Results        map[string]supervisor.IdentityResult
 	Errors         map[string]error
 	Lookups        map[string][]netip.Addr
-	Taken          []string
-	Requests       []supervisor.IdentityRequest
+	// LookupHosts are the names Lookup was asked for, in order.
+	LookupHosts []string
+	Taken       []string
+	Requests    []supervisor.IdentityRequest
 }
 
 // Set scripts the answer for a dial address or origin.
@@ -302,6 +304,7 @@ func (p *Prober) Identity(_ context.Context, request supervisor.IdentityRequest)
 func (p *Prober) Lookup(_ context.Context, host string) ([]netip.Addr, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.LookupHosts = append(p.LookupHosts, host)
 	if addresses, ok := p.Lookups[host]; ok {
 		return addresses, nil
 	}

@@ -42,7 +42,7 @@ object RuntimeSupportAssessment {
     fun schemasFor(support: RuntimeSupport): List<Int> =
         if (!support.trustedRuntimeSupported) emptyList()
         else if (support.componentRuntimeSupported) {
-            RendererProfile.BASELINE_PRESENTATION_SCHEMAS + RendererProfile.COMPONENT_PRESENTATION_SCHEMAS
+            RendererProfile.BASELINE_PRESENTATION_SCHEMAS + WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS
         } else {
             RendererProfile.BASELINE_PRESENTATION_SCHEMAS
         }

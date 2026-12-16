@@ -33,7 +33,7 @@ import {
   usePluginStore,
 } from "../plugins/pluginCatalog";
 import { PluginIcon } from "../plugins/PluginIcon";
-import { StoreProvenanceBadge } from "../plugins/StoreProvenance";
+import { PluginSourceBadge } from "@tilecast/catalog/plugins";
 import { canManage } from "../plugins/shared";
 
 /**
@@ -207,7 +207,7 @@ function InstalledPackageRow({ entry }: { entry: PluginStoreEntry }) {
         <ItemDescription>{external.description}</ItemDescription>
       </ItemContent>
       <ItemFooter className="justify-start gap-2 text-sm text-muted-foreground">
-        <StoreProvenanceBadge source={entry.source} />
+        <PluginSourceBadge source={entry.source} />
         <span className="tabular-nums">
           {t("store.detail.version", {
             version: external.installedVersion ?? external.version,
@@ -247,7 +247,7 @@ function InstalledPlugin({ entry }: { entry: PluginStoreEntry }) {
         )}
       </ItemActions>
       <ItemFooter className="justify-start gap-2 text-sm text-muted-foreground">
-        <StoreProvenanceBadge source={entry.source} />
+        <PluginSourceBadge source={entry.source} />
         <span className="tabular-nums">{instanceSummary(plugin)}</span>
         <span aria-hidden="true">·</span>
         <Badge
