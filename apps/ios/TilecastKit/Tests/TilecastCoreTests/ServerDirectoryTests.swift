@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 func address(_ string: String) -> ServerAddress {

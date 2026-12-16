@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// A picked item that writes its bytes into staging when it is materialized.

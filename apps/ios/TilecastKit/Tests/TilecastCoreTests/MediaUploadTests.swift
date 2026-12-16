@@ -3,6 +3,7 @@ import HTTPTypes
 import OpenAPIRuntime
 import Testing
 import TilecastAPI
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// A Tilecast server's resumable upload endpoints, with the rules that
