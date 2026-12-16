@@ -76,6 +76,7 @@ public struct DirectOperationsService: OperationsService {
         switch output {
         case .ok(let ok): return try json { try ok.body.json.data }
         case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
         case .notFound: throw .notFound
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
@@ -86,6 +87,7 @@ public struct DirectOperationsService: OperationsService {
         switch output {
         case .ok(let ok): return try json { try ok.body.json.data }
         case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
         case .notFound: throw .notFound
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
@@ -122,6 +124,7 @@ public struct DirectOperationsService: OperationsService {
         switch output {
         case .ok(let ok): return try json { try ok.body.json.data.deployment }
         case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
         case .notFound: throw .notFound
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
@@ -135,6 +138,7 @@ public struct DirectOperationsService: OperationsService {
         case .ok: return
         case .badRequest: throw .invalid
         case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
     }
@@ -156,6 +160,7 @@ public struct DirectOperationsService: OperationsService {
             // screen detail already carries.
             return PreviewImage(data: data, contentType: "image/jpeg", capturedAt: nil)
         case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
         case .notFound: throw .notFound
         case .conflict: throw .conflict
         case .unprocessableContent: throw .invalid
@@ -216,6 +221,7 @@ public struct DirectOperationsService: OperationsService {
         case .forbidden: throw .forbidden
         case .notFound: throw .notFound
         case .conflict: throw .conflict
+        case .tooManyRequests: throw .rateLimited
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
     }
