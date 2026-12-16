@@ -280,6 +280,10 @@
               "description": "The host offers a full-page screenshot of the main page. It sends capture/prepare and capture/end only to a Studio that reported fullPageCapture. Main page only.",
               "type": "boolean"
             },
+            "nativeMediaDrop": {
+              "description": "The host can receive media dropped from other apps onto a drop zone Studio arms with system/media-drop-target, and upload it with its own credential. Offered with nativeMediaIntake. Studio arms a target only while system/media-intake-status reports available.",
+              "type": "boolean"
+            },
             "presentationWorkflows": {
               "description": "The host relays a bounded presentation input and result, sends presentation/ended with an outcome, renders primary header actions and the cancel navigation, and replies unavailable with reason busy while another presentation shows. Both contexts.",
               "type": "boolean"
@@ -589,7 +593,8 @@
                 "system/map-present",
                 "system/map-dismiss",
                 "presentation/complete",
-                "capture/prepared"
+                "capture/prepared",
+                "system/media-drop-target"
               ]
             }
           }
@@ -738,6 +743,17 @@
           "then": {
             "properties": {
               "payload": { "$ref": "#/$defs/systemMediaIntakePayload" }
+            }
+          }
+        },
+        {
+          "description": "Either attached page. Sent when a drag from another app enters a Studio drop zone, only when the host offered nativeMediaDrop and reported media intake available. The reply is ok when the host placed its drop target over the rect.",
+          "if": {
+            "properties": { "type": { "const": "system/media-drop-target" } }
+          },
+          "then": {
+            "properties": {
+              "payload": { "$ref": "#/$defs/systemMediaDropTargetPayload" }
             }
           }
         },
@@ -1143,6 +1159,38 @@
           "items": { "$ref": "#/$defs/mediaIntakeKind" }
         },
         "multiple": { "type": "boolean" }
+      }
+    },
+    "dropZoneRect": {
+      "description": "A drop zone's visible part, in CSS pixels from the top left corner of the page's viewport.",
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 8192 },
+        "y": { "type": "number", "minimum": 0, "maximum": 8192 },
+        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 8192 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 8192 }
+      }
+    },
+    "systemMediaDropTargetPayload": {
+      "description": "Arms the host's drop target over one Studio drop zone while a drag from another app is over it. The host takes the drop, copies the items at once, and uploads them as a media intake for requestId into folderId, then sends system/media-intake-completed. Studio does not handle a drop the host armed for. The host removes the target when the drag leaves it or ends, or after a few seconds without a drag. No file data, path, or credential crosses the bridge.",
+      "type": "object",
+      "required": ["requestId", "rect"],
+      "additionalProperties": false,
+      "properties": {
+        "requestId": { "$ref": "#/$defs/presentationId" },
+        "accept": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/mediaIntakeKind" }
+        },
+        "folderId": {
+          "description": "The Media folder Studio chose for the upload. Absent only where the account may upload to the library root.",
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "rect": { "$ref": "#/$defs/dropZoneRect" }
       }
     },
     "mediaIntakeCompletedPayload": {

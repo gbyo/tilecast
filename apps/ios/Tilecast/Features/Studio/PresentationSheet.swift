@@ -93,6 +93,7 @@ struct PresentationSheet: View {
                     .webViewBackForwardNavigationGestures(.disabled)
                     .webViewLinkPreviews(.disabled)
                     .findNavigator(isPresented: findPresented)
+                    .overlay(alignment: .topLeading) { MediaDropTargetOverlay(coordinator: host.mediaIntake, context: .presentation) }
                     .id(ObjectIdentifier(page))
                     .ignoresSafeArea(edges: .bottom)
                     .accessibilityHidden(coordinator.contentState != .ready)

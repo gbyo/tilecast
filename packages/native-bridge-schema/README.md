@@ -75,6 +75,15 @@ A host that offers `fullPageCapture` (main page only) may ask a Studio that repo
 - The host replies `ok` to `capture/prepared` only while that capture waits for it. It sends `capture/end` for every capture it began, even one Studio refused. Studio restores its layout on its own after a short time, so a host that goes away never leaves the page expanded.
 - Studio decides which pages offer a capture. A page that may show a secret never does.
 
+### Media drop targets
+
+A host that offers `nativeMediaDrop`, alongside `nativeMediaIntake`, takes media that a person drags in from another app onto a Studio drop zone. When a drag that carries files from outside the page enters the zone, Studio sends `system/media-drop-target` with an opaque `requestId`, media kind hints, the optional `folderId` it chose, and `rect`: the zone's visible part in CSS pixels from the viewport's top left (no side over 8192). It sends nothing while `system/media-intake-status` reports the host unavailable.
+
+- The host replies `ok` when it placed its own drop target over that rect. The drop then lands on the host's target, not the page, and the host uploads the items as one media intake for `requestId` into `folderId`. A drop delivered to the page itself uses the browser uploader; a stale acknowledgement cannot suppress it.
+- The host removes the target when the drag leaves it, when the drag ends, or after a few seconds without the drag reaching it. Studio arms it again on the next `dragenter` with a fresh request ID.
+- The result arrives as `system/media-intake-completed` for that `requestId`. An abandoned target reports `cancelled` with `uploadedCount: 0` while the originating document is still current; an accepted drop reports only its eventual intake result.
+- No file data, path, or credential crosses the bridge, and `folderId` is a UUID or absent, never a path or a name.
+
 The alert messages (`alert/present`, `alert/cancel`, and `alert/action`) need the `nativeAlerts` capability on both sides. Either page can present an alert, and the host reports the choice to the page that asked.
 
 `navigation/chrome` tells the host when the page is a drill-in, with a title and the name of the page back leads to. The host then shows a native navigation bar, and its back button sends `navigation/back`. Neither message carries a path. A host that answers `unknown_type` to `navigation/chrome` leaves Studio with its own breadcrumbs.

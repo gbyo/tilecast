@@ -362,6 +362,12 @@ describe("messages Studio sends", () => {
       accept: ["image", "video"],
       multiple: true,
     }),
+    mediaDropTarget: frontendMessage("system/media-drop-target", {
+      requestId: "md-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
+      accept: ["image", "video"],
+      folderId: "0f8fad5b-d9cb-469f-a165-70867728950e",
+      rect: { x: 16, y: 240, width: 361, height: 180 },
+    }),
     scanQr: frontendMessage("system/scan-qr", {
       requestId: "qr-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
     }),

@@ -500,16 +500,17 @@ Milestone 8A adds four system integrations. Each one uses the system's own inter
 
 Each integration is a separate capability in the `config/get` reply, so an older app and an older Studio keep working. A capability that is absent or not `true` is unavailable. A browser has no host: Studio sends nothing and keeps its web behavior.
 
-| Capability          | Pages              | Studio reports in `frontend/ready` | Purpose                                                         |
-| ------------------- | ------------------ | ---------------------------------- | --------------------------------------------------------------- |
-| `systemHaptics`     | main, presentation | not needed                         | Standard system feedback for a semantic type                    |
-| `systemShare`       | main, presentation | not needed                         | The system share sheet                                          |
-| `systemQrScanner`   | main, presentation | not needed                         | One QR scan with the system camera. Studio handles the result   |
-| `systemMap`         | main               | `systemMap`                        | Present bounded geographic points with the platform map UI      |
-| `nativeMediaIntake` | main               | `nativeMediaIntake`                | System pickers and a native upload. Studio handles the result   |
-| `deepLinks`         | main               | `deepLinks`                        | The app delivers a validated path from a deep link              |
-| `resourceContext`   | main               | not needed                         | Studio names the resource a page shows, for system integrations |
-| `fullPageCapture`   | main               | `fullPageCapture`                  | Studio lays a qualified page out for a full-page screenshot     |
+| Capability          | Pages              | Studio reports in `frontend/ready` | Purpose                                                                |
+| ------------------- | ------------------ | ---------------------------------- | ---------------------------------------------------------------------- |
+| `systemHaptics`     | main, presentation | not needed                         | Standard system feedback for a semantic type                           |
+| `systemShare`       | main, presentation | not needed                         | The system share sheet                                                 |
+| `systemQrScanner`   | main, presentation | not needed                         | One QR scan with the system camera. Studio handles the result          |
+| `systemMap`         | main               | `systemMap`                        | Present bounded geographic points with the platform map UI             |
+| `nativeMediaIntake` | main               | `nativeMediaIntake`                | System pickers and a native upload. Studio handles the result          |
+| `deepLinks`         | main               | `deepLinks`                        | The app delivers a validated path from a deep link                     |
+| `resourceContext`   | main               | not needed                         | Studio names the resource a page shows, for system integrations        |
+| `fullPageCapture`   | main               | `fullPageCapture`                  | Studio lays a qualified page out for a full-page screenshot            |
+| `nativeMediaDrop`   | main, presentation | `nativeMediaIntake`                | Media dropped from other apps on a Studio drop zone, uploaded natively |
 
 No credential, cookie, CSRF token, Keychain value, file byte, or OAuth token crosses the bridge in either direction.
 
@@ -713,6 +714,23 @@ On a Screen's page, when the app holds a native credential for the server, a **S
 - **Live Text** is a toggle. Turning it on recognizes text in the current image with VisionKit's `ImageAnalyzer`, on the device, through an `ImageAnalysisInteraction` on the image view. A new image or turning it off cancels recognition still running. The interaction offers text selection only: data detectors, links, and QR codes are not offered, so nothing recognized opens on its own. Recognized text is never stored or uploaded. The toggle is hidden where `ImageAnalyzer.isSupported` is false.
 - **Markup** and **Share…** stage the image the sheet shows, then open Quick Look or the share sheet. The person chooses explicitly; the app saves nothing on its own.
 - Images stay in memory. The Watch keeps its own smaller viewer.
+
+### Drag and drop
+
+#### Dropping media into Studio
+
+Dragging photos or videos from another app (Photos, Files, Safari, or a second app in Split View) onto Studio's **Upload media** zone uploads them natively, into the folder Studio chose, the same way **Choose files** does. There is no full-screen overlay: the rest of the page keeps WebKit's own drag and drop.
+
+1. When a drag that carries files from outside the page enters the zone, Studio sends `system/media-drop-target` with the zone's visible rect, the media kinds, and the destination folder. Studio sends it only when the host offered `nativeMediaDrop` and reported intake available, and only when the zone has a destination: an account with restricted content access must have chosen a writable folder, so a drop never falls back to the library root.
+2. The app places its own drop target exactly over that rect (`MediaDropTargetOverlay`, a SwiftUI `DropDelegate` on the page that asked). The drag lands on either the overlay or the page, never both. If the page actually receives a drop, it uses its browser uploader rather than suppressing it based on an earlier native acknowledgement.
+3. On the drop, the app takes every image and movie item at once. Each item loads through the same `PickedMedia` `Transferable` the Photos picker uses, which copies the other app's file into a protected staging inbox immediately, because the other app promises it only for the length of the drop. `MediaIntakeCoordinator` then stages every item and uploads them as one intake, with the checkpoints and background continuation of any intake, and reports to Studio's request.
+4. The target goes away when the drag leaves it or ends, after eight seconds without the drag reaching it, when a presentation closes, and on a server switch or sign-out. An abandoned target reports a cancelled intake with no uploads to the originating document while it is still current. Studio negotiates a new request on re-entry, even before the cancellation arrives.
+
+Items of other types are not accepted by the app's target. When the host cannot take a drop (no native credential, or an older app), Studio keeps its own drop handling, which uploads through the browser path.
+
+#### Dragging out of the app
+
+On a page with the native navigation bar, the title is the page's `navigationDocument`: it drags out, and shares from the title menu, as the page's browser address on the verified server. The address comes from the [resource context](#resource-context) that Studio reported, so it carries no credential, cookie, token, or page content, and opening it elsewhere asks for that browser's own sign-in. WebKit's own drags of links and selected text from the page are unchanged.
 
 ### Native media intake
 
@@ -971,6 +989,7 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
 - Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
 - Live Text needs a device where VisionKit text recognition is supported. It has not been checked on a physical device.
+- Drops from other apps have not been checked on a physical iPad. The drop target's position comes from Studio's viewport coordinates and assumes the web view's content is not inset.
 - Continued background uploads depend on iOS accepting each `BGContinuedProcessingTask`, and have not been checked on a physical device. Package tests cover the checkpoint, resume, and expiry logic with a stand-in for the system task.
 - A full-page screenshot draws images that were on screen or loaded. A Fleet preview thumbnail that was never scrolled into view shows its placeholder. Content in a horizontally scrolling table stays clipped at the page width.
 - On-device search lists only resources that the person opened on this device. A resource that was deleted or whose access changed elsewhere stays in search until its entry expires or the person opens it.

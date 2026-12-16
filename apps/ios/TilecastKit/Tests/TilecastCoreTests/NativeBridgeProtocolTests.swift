@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import TilecastClient
@@ -41,6 +42,7 @@ func foundationJSON(_ data: Data) throws -> Any {
         let hapticFeedback: Any?
         let share: [String: Any]?
         let mediaIntake: [String: Any]?
+        let mediaDropTarget: [String: Any]?
         let qrScan: [String: Any]?
         /// Present with an object, or with `NSNull` for a state without a resource.
         let resource: Any?
@@ -75,6 +77,7 @@ func foundationJSON(_ data: Data) throws -> Any {
                 hapticFeedback: entry["hapticFeedback"],
                 share: entry["share"] as? [String: Any],
                 mediaIntake: entry["mediaIntake"] as? [String: Any],
+                mediaDropTarget: entry["mediaDropTarget"] as? [String: Any],
                 qrScan: entry["qrScan"] as? [String: Any],
                 resource: entry["resource"],
                 capture: entry["capture"] as? [String: Any],
@@ -186,6 +189,18 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(request.requestID == expected["requestId"] as? String)
             #expect(request.kinds.map(\.rawValue) == expected["kinds"] as? [String])
             #expect(request.allowsMultiple == expected["multiple"] as? Bool)
+        }
+        if let expected = entry.mediaDropTarget {
+            guard case .accept(.mediaDropTarget(let target), _) = decoded else {
+                Issue.record("\(entry.name) should decode as system/media-drop-target")
+                return
+            }
+            #expect(target.request.requestID == expected["requestId"] as? String)
+            #expect(target.request.kinds.map(\.rawValue) == expected["kinds"] as? [String])
+            #expect(target.request.folderID?.uuidString.lowercased() == expected["folderId"] as? String)
+            #expect(target.request.allowsMultiple)
+            let rect = expected["rect"] as? [String: Double] ?? [:]
+            #expect(target.rect == CGRect(x: rect["x"] ?? -1, y: rect["y"] ?? -1, width: rect["width"] ?? -1, height: rect["height"] ?? -1))
         }
         if let expected = entry.presentation {
             guard case .accept(.presentationOpen(let presentation), _) = decoded else {
