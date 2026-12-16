@@ -16,6 +16,7 @@ import {
   isStudioPath,
   studioCapabilities,
   validateSystemMap,
+  validateCapturePrepared,
   validateResourceContext,
   validateSystemShare,
 } from "./protocol";
@@ -156,6 +157,18 @@ describe("system messages Studio sends", () => {
       }
     },
   );
+
+  // Studio sends a capture answer only in the shape the host accepts.
+  it.each(
+    sends("capture/prepared").map((entry) => [entry.name, entry] as const),
+  )("capture/prepared: %s", (_, entry) => {
+    const validated = validateCapturePrepared(payloadOf(entry));
+    if (entry.outcome === "accept") {
+      expect(validated).toEqual(payloadOf(entry));
+    } else {
+      expect(validated).toBeNull();
+    }
+  });
 
   // Studio sends a resource only when the host would accept it, so a
   // malformed resource never costs the host its navigation state.
@@ -401,6 +414,22 @@ describe("messages Studio sends", () => {
     }),
   };
   const encoded = cases.filter((entry) => entry.studioEncodes !== undefined);
+  // Studio's capture answers, checked as it sends them.
+  goldens.capturePreparedReady = frontendMessage(
+    "capture/prepared",
+    validateCapturePrepared({
+      captureId: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+      outcome: "ready",
+      width: 393,
+      height: 4210.5,
+      visibleRect: { x: 0, y: 1180, width: 393, height: 852 },
+    })!,
+  );
+  goldens.capturePreparedRefused = frontendMessage("capture/prepared", {
+    captureId: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+    outcome: "refused",
+    reason: "too-large",
+  });
   it.each(encoded.map((entry) => [entry.name, entry] as const))(
     "encodes like the corpus: %s",
     (_, entry) => {

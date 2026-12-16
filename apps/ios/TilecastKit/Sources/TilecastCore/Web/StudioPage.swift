@@ -86,6 +86,8 @@ public final class StudioPage {
     public let presentations: PresentationCoordinator
     /// Where WebKit's find navigator shows, if anywhere.
     public let find = FindOnPage()
+    /// Full-page screenshots of this page, drawn by WebKit from this page.
+    public let fullPageCapture: FullPageCapture
     /// The alert Studio asked for, in either of its pages.
     public let alerts = NativeAlertCenter()
     /// The QR scan Studio asked for, in either of its pages.
@@ -148,6 +150,11 @@ public final class StudioPage {
             PresentationPage(address: address, dataStore: dataStore, applicationName: applicationName, policy: policy, system: system)
         }
         bridge.attach(to: webPage)
+        let page = webPage
+        fullPageCapture = FullPageCapture(bridge: bridge) { [weak page] in
+            guard let page else { throw CancellationError() }
+            return try await page.exported(as: .pdf(region: .contents))
+        }
         presentations.onPresentationChange = { [weak find] in find?.presentationChanged(to: $0) }
         sink.handler = { [weak self] in self?.handle($0) }
         bridge.onReadinessChange = { [weak self] in self?.nativeReadinessChanged() }

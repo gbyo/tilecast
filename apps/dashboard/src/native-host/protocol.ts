@@ -36,6 +36,11 @@ export type NativeCapabilities = {
    * as Handoff, Quick Notes, and on-device search.
    */
   resourceContext?: boolean;
+  /**
+   * The host offers a full-page screenshot of the main page: it sends
+   * capture/prepare and capture/end.
+   */
+  fullPageCapture?: boolean;
   /** The host shows a native alert for alert/present, on either page. */
   nativeAlerts: boolean;
   /**
@@ -75,6 +80,8 @@ export type FrontendCapabilities = {
   deepLinks?: boolean;
   nativeAlerts?: boolean;
   presentationWorkflows?: boolean;
+  /** Studio lays a qualified page out for a host's full-page capture. */
+  fullPageCapture?: boolean;
 };
 
 /**
@@ -90,6 +97,7 @@ export const studioCapabilities: FrontendCapabilities = {
   deepLinks: true,
   nativeAlerts: true,
   presentationWorkflows: true,
+  fullPageCapture: true,
 };
 
 /** The one presentation route root a host knows. Studio owns its children. */
@@ -319,6 +327,33 @@ export type NavigationStatePayload = {
 };
 
 /** Messages Studio sends, keyed by type. */
+/**
+ * The tallest document, in CSS pixels, that a full-page capture may have:
+ * the largest PDF page that readers display reliably. Studio refuses a
+ * taller page rather than send a cut-off document.
+ */
+export const MAX_CAPTURE_LENGTH = 14_400;
+
+export type CaptureRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** Why Studio cannot lay a page out for a capture now. */
+export type CaptureRefusal = "unsupported" | "not-ready" | "too-large" | "busy";
+
+export type CapturePreparedPayload =
+  | {
+      captureId: string;
+      outcome: "ready";
+      width: number;
+      height: number;
+      visibleRect: CaptureRect;
+    }
+  | { captureId: string; outcome: "refused"; reason: string };
+
 export type FrontendToNativePayloads = {
   "config/get": Record<string, never>;
   "frontend/ready": { capabilities?: FrontendCapabilities };
@@ -360,6 +395,8 @@ export type FrontendToNativePayloads = {
   "alert/cancel": { alertId: string };
   /** Main page: describe the native navigation bar for this page. */
   "navigation/chrome": NavigationChromePayload;
+  /** Main page: the answer to the host's capture/prepare. */
+  "capture/prepared": CapturePreparedPayload;
 };
 
 export type FrontendToNativeType = keyof FrontendToNativePayloads;
@@ -396,6 +433,10 @@ export type NativeToFrontendPayloads = {
   "alert/action": { alertId: string; actionId: string };
   /** Main page: the user tapped the native back button. */
   "navigation/back": Record<string, never>;
+  /** Main page: lay the whole page out for a full-page screenshot. */
+  "capture/prepare": { captureId: string };
+  /** Main page: the host finished with the capture. Restore the layout. */
+  "capture/end": { captureId: string };
 };
 
 export type NativeToFrontendType = keyof NativeToFrontendPayloads;
@@ -734,6 +775,71 @@ export function validateResourceContext(
   return named ? { type, id, title } : null;
 }
 
+function isCaptureLength(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= MAX_CAPTURE_LENGTH
+  );
+}
+
+function isCaptureOffset(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+/**
+ * The capture/prepared payload as a host accepts it, or null. Studio checks
+ * what it sends with the same rules, so a host never receives a visible
+ * rect outside the document it describes.
+ */
+export function validateCapturePrepared(
+  value: unknown,
+): CapturePreparedPayload | null {
+  if (!isObject(value) || !isOpaqueId(value.captureId)) return null;
+  const { captureId, outcome } = value;
+  if (outcome === "refused") {
+    if (!onlyKeys(value, ["captureId", "outcome", "reason"])) return null;
+    if (!isToken(value.reason)) return null;
+    return { captureId, outcome, reason: value.reason };
+  }
+  if (outcome !== "ready") return null;
+  const { width, height, visibleRect: rect } = value;
+  if (
+    !onlyKeys(value, [
+      "captureId",
+      "outcome",
+      "width",
+      "height",
+      "visibleRect",
+    ]) ||
+    !isCaptureLength(width) ||
+    !isCaptureLength(height) ||
+    !isObject(rect) ||
+    !onlyKeys(rect, ["x", "y", "width", "height"]) ||
+    !isCaptureOffset(rect.x) ||
+    !isCaptureOffset(rect.y) ||
+    !isCaptureLength(rect.width) ||
+    !isCaptureLength(rect.height) ||
+    rect.x + rect.width > width ||
+    rect.y + rect.height > height
+  ) {
+    return null;
+  }
+  return {
+    captureId,
+    outcome,
+    width,
+    height,
+    visibleRect: {
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+    },
+  };
+}
+
 export function validateSystemShare(value: unknown): SystemSharePayload | null {
   if (!isObject(value)) return null;
   const { title, text, url } = value;
@@ -996,6 +1102,15 @@ export function decodeNativeMessage(
         },
       };
     }
+    case "capture/prepare":
+    case "capture/end":
+      if (!onlyKeys(payload, ["captureId"]) || !isOpaqueId(payload.captureId)) {
+        return { outcome: "malformed" };
+      }
+      return {
+        outcome: "accept",
+        message: { type, ...withId, payload: { captureId: payload.captureId } },
+      };
     case "presentation/dismissed":
       if (!isOpaqueId(payload.presentationId)) return { outcome: "malformed" };
       return {
@@ -1105,6 +1220,9 @@ export function decodeHostConfig(
       nativeAlerts: capabilities.nativeAlerts === true,
       ...(capabilities.presentationWorkflows === true
         ? { presentationWorkflows: true }
+        : {}),
+      ...(capabilities.fullPageCapture === true
+        ? { fullPageCapture: true }
         : {}),
     },
   };

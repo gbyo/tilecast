@@ -59,6 +59,21 @@ A host that offers `resourceContext` (main page only) receives `navigation/state
 - The resource belongs to the path in the same message. A host refuses, as `malformed`, a resource without a path, an `id` that is not one whole path segment, a property the contract does not list, or a title that contains a Tilecast credential prefix. Studio applies the same rules and leaves out a resource that would fail them, so a bad resource never costs the host its navigation state.
 - It carries no resource contents, HTML, URL, or credential.
 
+### Full-page capture
+
+A host that offers `fullPageCapture` (main page only) may ask a Studio that reported `fullPageCapture` in `frontend/ready` to lay its page out for a full-page screenshot. The host draws the document itself; no page content crosses the bridge.
+
+| Type               | Direction        | Payload                                                                         |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------- |
+| `capture/prepare`  | native to Studio | `captureId`                                                                     |
+| `capture/prepared` | Studio to native | `captureId`, `outcome`, and either `width`, `height`, `visibleRect` or `reason` |
+| `capture/end`      | native to Studio | `captureId`                                                                     |
+
+- `ready` means the whole document now lays out in one flow, with no clipped scroll container, until `capture/end`. Sizes are CSS pixels; `visibleRect` is the part that was on screen, from the document's top left, and lies inside the document. No size exceeds 14400.
+- `refused` carries a reason token: `unsupported`, `not-ready`, `too-large`, or `busy`. A host reads an unknown reason as `unsupported`.
+- The host replies `ok` to `capture/prepared` only while that capture waits for it. It sends `capture/end` for every capture it began, even one Studio refused. Studio restores its layout on its own after a short time, so a host that goes away never leaves the page expanded.
+- Studio decides which pages offer a capture. A page that may show a secret never does.
+
 The alert messages (`alert/present`, `alert/cancel`, and `alert/action`) need the `nativeAlerts` capability on both sides. Either page can present an alert, and the host reports the choice to the page that asked.
 
 `navigation/chrome` tells the host when the page is a drill-in, with a title and the name of the page back leads to. The host then shows a native navigation bar, and its back button sends `navigation/back`. Neither message carries a path. A host that answers `unknown_type` to `navigation/chrome` leaves Studio with its own breadcrumbs.
