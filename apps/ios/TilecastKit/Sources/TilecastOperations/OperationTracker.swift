@@ -9,6 +9,13 @@ public struct TrackedOperation: Identifiable, Equatable, Sendable {
         case screen(id: String, name: String)
         case group(id: String, name: String)
 
+        fileprivate func sameIdentity(as other: Self) -> Bool {
+            switch (self, other) {
+            case (.screen(let a, _), .screen(let b, _)), (.group(let a, _), .group(let b, _)): a == b
+            default: false
+            }
+        }
+
         public var name: String {
             switch self {
             case .screen(_, let name), .group(_, let name): name
@@ -19,6 +26,13 @@ public struct TrackedOperation: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case command(type: String)
         case showNow(contentID: String, contentName: String)
+
+        fileprivate func sameIdentity(as other: Self) -> Bool {
+            switch (self, other) {
+            case (.command(let a), .command(let b)), (.showNow(let a, _), .showNow(let b, _)): a == b
+            default: false
+            }
+        }
     }
 
     /// One screen the action reached.
@@ -140,7 +154,10 @@ public final class OperationTracker {
 
     /// The unfinished operation of this kind on this target, if any.
     public func inProgress(target: TrackedOperation.Target, kind: TrackedOperation.Kind, serverID: UUID) -> TrackedOperation? {
-        operations.first { $0.serverID == serverID && $0.target == target && $0.kind == kind && !$0.phase.isFinal }
+        operations.first {
+            $0.serverID == serverID && $0.target.sameIdentity(as: target)
+                && $0.kind.sameIdentity(as: kind) && !$0.phase.isFinal
+        }
     }
 
     // MARK: Starting
@@ -271,6 +288,10 @@ public final class OperationTracker {
 
     private func insert(_ operation: TrackedOperation) {
         operations.insert(operation, at: 0)
+        trimHistory()
+    }
+
+    private func trimHistory() {
         var finished = 0
         operations.removeAll { item in
             guard item.phase.isFinal else { return false }
@@ -282,7 +303,10 @@ public final class OperationTracker {
     private func update(_ id: UUID, _ change: (inout TrackedOperation) -> Void) {
         guard let index = operations.firstIndex(where: { $0.id == id }) else { return }
         change(&operations[index])
-        if operations[index].phase.isFinal { tasks[id] = nil }
+        if operations[index].phase.isFinal {
+            tasks[id] = nil
+            trimHistory()
+        }
     }
 
     /// Polls until every queued member is final or the timeout passes. A
