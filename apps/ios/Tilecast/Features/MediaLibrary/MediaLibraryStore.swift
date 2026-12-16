@@ -16,9 +16,9 @@ final class MediaLibraryStore {
     private(set) var hasMore = false
     private(set) var loaded = false
     private(set) var isLoading = false
-    private(set) var error: MediaLibraryError?
+    private(set) var error: LibraryError?
     private(set) var folders: [MediaFolder] = []
-    private(set) var capabilities: Set<String> = []
+    let access: AccountAccess
 
     /// What the library shows. Changing it reads the first page again.
     var query = MediaQuery() {
@@ -36,8 +36,9 @@ final class MediaLibraryStore {
     @ObservationIgnored private let thumbnails = NSCache<NSString, UIImage>()
     @ObservationIgnored private var thumbnailLoads: [String: Task<UIImage?, Never>] = [:]
 
-    init(session: @escaping @MainActor () async -> NativeAuthSession?) {
+    init(session: @escaping @MainActor () async -> NativeAuthSession?, access: AccountAccess) {
         self.session = session
+        self.access = access
         thumbnails.countLimit = 400
     }
 
@@ -45,7 +46,7 @@ final class MediaLibraryStore {
         await session().map { MediaLibrary(session: $0) }
     }
 
-    func can(_ capability: String) -> Bool { capabilities.contains(capability) }
+    func can(_ capability: String) -> Bool { access.can(capability) }
 
     /// Whether the account may rename or archive this kind of item. Media and
     /// Widgets have their own capabilities, as on the Server routes.
@@ -63,27 +64,27 @@ final class MediaLibraryStore {
         let generation = generation
         isLoading = true
         defer { if generation == self.generation { isLoading = false } }
-        guard let library = await library() else {
+        guard let session = await session() else {
             if generation == self.generation { error = .unauthenticated }
             return
         }
+        let library = MediaLibrary(session: session)
+        Task { [access] in await access.refresh(session) }
         do {
             async let first = library.list(query)
             async let folders = try? library.folders()
-            async let access = try? library.access()
-            let (page, folderList, accessValue) = try await (first, folders, access)
+            let (page, folderList) = try await (first, folders)
             guard generation == self.generation else { return }
             items = page.items
             total = page.total
             hasMore = page.hasMore
             self.page = page.page
             if let folderList { self.folders = folderList }
-            if let accessValue { capabilities = Set(accessValue.capabilities) }
             error = nil
             loaded = true
         } catch {
             guard generation == self.generation else { return }
-            self.error = error as? MediaLibraryError ?? .unavailable
+            self.error = error as? LibraryError ?? .unavailable
         }
     }
 
@@ -92,7 +93,7 @@ final class MediaLibraryStore {
         let generation = generation
         isLoading = true
         defer { if generation == self.generation { isLoading = false } }
-        do throws(MediaLibraryError) {
+        do throws(LibraryError) {
             let next = try await library.list(query, page: page + 1)
             guard generation == self.generation else { return }
             let known = Set(items.map(\.id))
@@ -134,33 +135,33 @@ final class MediaLibraryStore {
         for asset in items where asset.processingStatus == .ready { thumbnails.removeObject(forKey: key(asset)) }
     }
 
-    func asset(_ id: String) async throws(MediaLibraryError) -> MediaAsset {
+    func asset(_ id: String) async throws(LibraryError) -> MediaAsset {
         guard let library = await library() else { throw .unauthenticated }
         let asset = try await library.asset(id: id)
         replace(asset)
         return asset
     }
 
-    func rename(_ id: String, name: String, description: String) async throws(MediaLibraryError) -> MediaAsset {
+    func rename(_ id: String, name: String, description: String) async throws(LibraryError) -> MediaAsset {
         guard let library = await library() else { throw .unauthenticated }
         let asset = try await library.rename(id: id, name: name, description: description)
         replace(asset)
         return asset
     }
 
-    func archive(_ ids: [String]) async throws(MediaLibraryError) {
+    func archive(_ ids: [String]) async throws(LibraryError) {
         guard let library = await library() else { throw .unauthenticated }
         _ = try await library.archive(ids: ids)
         await reload()
     }
 
-    func restore(_ ids: [String]) async throws(MediaLibraryError) {
+    func restore(_ ids: [String]) async throws(LibraryError) {
         guard let library = await library() else { throw .unauthenticated }
         _ = try await library.restore(ids: ids)
         await reload()
     }
 
-    func retry(_ id: String) async throws(MediaLibraryError) {
+    func retry(_ id: String) async throws(LibraryError) {
         guard let library = await library() else { throw .unauthenticated }
         replace(try await library.retry(id: id))
     }
@@ -213,24 +214,8 @@ final class MediaLibraryStore {
         page = 0
         error = nil
         folders = []
-        capabilities = []
         thumbnails.removeAllObjects()
         thumbnailLoads.values.forEach { $0.cancel() }
         thumbnailLoads = [:]
-    }
-}
-
-extension MediaLibraryError {
-    /// What the person can do about the failure.
-    var message: LocalizedStringResource {
-        switch self {
-        case .unauthenticated: "Sign in again to continue."
-        case .forbidden: "Your account can't do this."
-        case .notFound: "This is no longer available."
-        case .inUse: "A playlist or Layout still uses this item. Remove it there first."
-        case .invalid: "The Server refused this request."
-        case .unavailable: "The Server can't be reached."
-        case .unexpectedResponse: "The Server sent an answer this app doesn't understand."
-        }
     }
 }
