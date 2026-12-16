@@ -1,6 +1,10 @@
 import Foundation
 import OpenAPIRuntime
+#if os(watchOS)
+import TilecastAPIWatch
+#else
 import TilecastAPI
+#endif
 
 public enum NativeAuthError: Error, Equatable, Sendable {
     /// No native credential: it was never issued, the user signed out, or

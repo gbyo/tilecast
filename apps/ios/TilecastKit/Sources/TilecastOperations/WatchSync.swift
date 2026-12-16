@@ -1,12 +1,11 @@
 import Foundation
-import TilecastAPI
 import TilecastClient
 
 /// What the iPhone tells the Watch about its servers, in the
 /// WatchConnectivity application context. It carries no credential: the
 /// Watch gets its own grant through `WatchDelegation`.
 public struct WatchContext: Codable, Equatable, Sendable {
-    public struct Server: Codable, Equatable, Sendable, Identifiable {
+    public struct Server: Codable, Hashable, Sendable, Identifiable {
         public var id: UUID
         public var installationID: UUID
         public var name: String

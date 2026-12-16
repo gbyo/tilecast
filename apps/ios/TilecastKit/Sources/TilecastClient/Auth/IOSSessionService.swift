@@ -1,6 +1,10 @@
 import Foundation
 import OpenAPIRuntime
+#if os(watchOS)
+import TilecastAPIWatch
+#else
 import TilecastAPI
+#endif
 
 /// A native OAuth credential as the server issued it. Only the refresh
 /// token is ever persisted, and only in the Keychain. Descriptions redact

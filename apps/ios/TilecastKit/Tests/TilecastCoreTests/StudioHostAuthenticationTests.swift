@@ -383,3 +383,47 @@ import WebKit
         #expect(!StudioHost.cookie(studioCookie(host: "video.example.com"), belongsTo: server))
     }
 }
+
+/// The native session that answers Apple Watch for a server Studio may not
+/// have open.
+@MainActor
+@Suite struct StudioHostNativeSessionTests {
+    let base = StudioHostAuthenticationTests()
+
+    @Test func reusesTheSessionThatStudioUses() async throws {
+        let profile = try base.addServer("a.example.org")
+        let host = base.makeHost()
+        await host.activate(profile.id)
+        let page = try await base.signIn(host)
+        let session = await host.nativeSession(forServer: profile.id, installationID: profile.installationID)
+        #expect(session != nil)
+        #expect(session === host.nativeAuth, "one session per credential keeps one rotation")
+        #expect(host.hasNativeCredential(forServer: profile.id))
+        page.close()
+    }
+
+    @Test func verifiesTheInstallationBeforeUsingAStoredCredential() async throws {
+        let profile = try base.addServer("b.example.org")
+        let key = NativeCredentialKey(profile: profile)
+        try base.credentials.setRefreshToken("tcr_stored", for: key)
+        let host = base.makeHost()
+
+        base.client.answers[profile.address.description] = .success(identity("someone else"))
+        #expect(await host.nativeSession(forServer: profile.id, installationID: profile.installationID) == nil)
+        #expect(base.servers["b.example.org"].refreshCalls.isEmpty, "the credential went nowhere")
+
+        base.client.answers[profile.address.description] = .success(InstallationIdentity(installationID: profile.installationID, organizationName: "B"))
+        #expect(await host.nativeSession(forServer: profile.id, installationID: profile.installationID) != nil)
+        #expect(await host.nativeSession(forServer: profile.id, installationID: UUID()) == nil, "another installation gets nothing")
+    }
+
+    @Test func aSignedOutOrUnknownServerHasNoSession() async throws {
+        let profile = try base.addServer("c.example.org")
+        try base.credentials.setRefreshToken("tcr_stored", for: NativeCredentialKey(profile: profile))
+        base.directory.recordSignOut(profile.id)
+        let host = base.makeHost()
+        #expect(await host.nativeSession(forServer: profile.id, installationID: profile.installationID) == nil)
+        #expect(!host.hasNativeCredential(forServer: profile.id))
+        #expect(await host.nativeSession(forServer: UUID(), installationID: profile.installationID) == nil)
+    }
+}

@@ -13,7 +13,10 @@ import PackageDescription
 //   navigation policy, the native bridge). It re-exports TilecastClient.
 //
 // TilecastAPI is generated at build time from docs/openapi.yaml by the
-// Swift OpenAPI Generator plugin. Package.resolved pins every dependency.
+// Swift OpenAPI Generator plugin. TilecastAPIWatch is the same client for
+// watchOS (see its source file for why). TilecastClient re-exports the one
+// for the platform, so other code imports TilecastClient only.
+// Package.resolved pins every dependency.
 let package = Package(
     name: "TilecastKit",
     // macOS is listed only so `swift test` can run these tests on a Mac
@@ -39,9 +42,15 @@ let package = Package(
             plugins: [.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")]
         ),
         .target(
+            name: "TilecastAPIWatch",
+            dependencies: [.product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")],
+            plugins: [.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")]
+        ),
+        .target(
             name: "TilecastClient",
             dependencies: [
-                "TilecastAPI",
+                .target(name: "TilecastAPI", condition: .when(platforms: [.iOS, .macOS])),
+                .target(name: "TilecastAPIWatch", condition: .when(platforms: [.watchOS])),
                 .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
@@ -51,7 +60,6 @@ let package = Package(
             name: "TilecastOperations",
             dependencies: [
                 "TilecastClient",
-                "TilecastAPI",
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
             ]
         ),
