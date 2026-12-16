@@ -772,7 +772,49 @@ describe("companion worker", () => {
       ]);
     });
 
-    it("asks again when the page claims a grant too late", async () => {
+    it("serializes simultaneous tab handshakes without losing grants", async () => {
+      await background.grantOrigin(ORIGIN);
+      let release!: (stream: string) => void;
+      let started!: () => void;
+      const acquiring = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      const first = background.withWorkerState((state) =>
+        handshake(state, "c1", () => {
+          started();
+          return new Promise<string>((resolve) => {
+            release = resolve;
+          });
+        }),
+      );
+      await acquiring;
+      const second = background.withWorkerState((state) =>
+        background.handleBridgeMessage(
+          state,
+          PLAYER_URL,
+          8,
+          {
+            connectionId: "c2",
+            message: {
+              source: "tilecast-companion",
+              kind: "companion-handshake",
+              protocol: 1,
+              connectionId: "c2",
+              player: "tilecast-browser-player",
+              hostVersion: "1.0",
+            },
+          },
+          async () => STREAM,
+        ),
+      );
+      release(STREAM);
+      await Promise.all([first, second]);
+      const state = await background.loadState();
+      expect(state.connections.map((entry) => entry.tabId)).toEqual([7, 8]);
+      expect(state.capture.grants.map((entry) => entry.tabId)).toEqual([7, 8]);
+    });
+
+    it("returns a replacement stream in the original expired claim", async () => {
       await background.grantOrigin(ORIGIN);
       let streams = 0;
       const streamFor = async () => {
@@ -804,11 +846,13 @@ describe("companion worker", () => {
         async () => undefined,
       );
       expect(claimed).toMatchObject({
-        message: { result: { success: false, code: "capture_grant_expired" } },
+        message: {
+          result: { success: true, code: "granted", data: { streamId: STREAM } },
+        },
       });
       expect(streams).toBe(2);
       expect((await background.loadState()).capture.grants).toMatchObject([
-        { connectionId: "c1", attempt: 2, streamId: STREAM },
+        { connectionId: "c1", attempt: 2, streamId: undefined },
       ]);
     });
   });
