@@ -285,24 +285,78 @@ struct MediaLibraryView: View {
 struct MediaThumbnail: View {
     let asset: MediaAsset
     let store: MediaLibraryStore
-    @State private var image: UIImage?
+    @State private var result: MediaLibraryStore.Thumbnail?
 
     var body: some View {
         ZStack {
             Rectangle().fill(.quaternary)
-            if let image = image ?? store.cachedThumbnail(asset) {
+            if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: MediaKindStyle(asset).symbol)
-                    .font(.title)
-                    .foregroundStyle(.secondary)
+                placeholder
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if asset.archivedAt != nil {
+                Image(systemName: "archivebox.fill")
+                    .font(.caption2)
+                    .padding(4)
+                    .background(.ultraThinMaterial, in: .circle)
+                    .padding(4)
+                    .accessibilityLabel(Text("Archived"))
             }
         }
         .clipped()
-        .accessibilityHidden(true)
-        .task(id: "\(asset.id)|\(asset.updatedAt.timeIntervalSince1970)") {
-            guard asset.processingStatus == .ready || asset._type == .widget else { return }
-            image = await store.thumbnail(asset)
+        .task(id: "\(asset.id)|\(asset.updatedAt.timeIntervalSince1970)") { await load() }
+    }
+
+    private var image: UIImage? {
+        if case .image(let image) = result { return image }
+        return store.cachedThumbnail(asset)
+    }
+
+    /// What stands in for the image, by why there is none.
+    @ViewBuilder private var placeholder: some View {
+        let kind = Image(systemName: MediaKindStyle(asset).symbol).font(.title).foregroundStyle(.secondary)
+        if asset.processingStatus == .failed {
+            Image(systemName: "exclamationmark.triangle").font(.title2).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        } else if asset.isProcessing {
+            ProgressView().accessibilityHidden(true)
+        } else {
+            switch result {
+            case .forbidden:
+                Image(systemName: "lock").font(.title2).foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("Thumbnail not available to your account"))
+            case .failed:
+                VStack(spacing: 4) {
+                    kind
+                    Image(systemName: "arrow.clockwise").font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityLabel(Text("Thumbnail couldn't be loaded"))
+            case nil where MediaLibraryStore.hasThumbnail(asset):
+                kind.opacity(0.5).accessibilityHidden(true)
+            default:
+                kind.accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Reads the thumbnail while the item is visible. A failed read is
+    /// tried again after a pause, a few times.
+    private func load() async {
+        result = nil
+        guard !asset.isProcessing, asset.processingStatus != .failed else { return }
+        for attempt in 0..<3 {
+            if attempt > 0 {
+                try? await Task.sleep(for: MediaLibraryStore.thumbnailRetryInterval)
+                guard !Task.isCancelled else { return }
+            }
+            let next = await store.thumbnail(asset)
+            guard !Task.isCancelled else { return }
+            result = next
+            if case .failed = next { continue }
+            return
         }
     }
 }

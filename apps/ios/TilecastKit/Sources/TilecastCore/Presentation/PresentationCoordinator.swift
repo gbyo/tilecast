@@ -57,6 +57,15 @@ public final class PresentationCoordinator {
     @ObservationIgnored private var visibleSheetID: String?
     /// A presentation that waits for the previous sheet to go away.
     @ObservationIgnored private var queued: NativePresentation?
+    /// A presentation a native surface opened while the main page was not
+    /// ready yet. Its sheet shows the loader until Studio negotiates.
+    @ObservationIgnored private var awaitingMainPage: NativePresentation?
+    /// Presentations a native surface opened. No Studio page waits for
+    /// their end, so it is reported to the app instead.
+    @ObservationIgnored private var nativeOrigin: Set<String> = []
+    /// A presentation a native surface opened ended. Native views read
+    /// again, because the presentation may have changed something.
+    @ObservationIgnored public var onNativePresentationEnded: (@MainActor (String) -> Void)?
     @ObservationIgnored private var leavingFallback: Task<Void, Never>?
     /// The main document that opened the presentation. A result never
     /// reaches another document.
@@ -94,6 +103,11 @@ public final class PresentationCoordinator {
     }
 
     private func mainStudioChanged() {
+        if let waiting = awaitingMainPage, presentation?.id == waiting.id, mainStudioSupportsPresentations {
+            awaitingMainPage = nil
+            begin(waiting)
+            return
+        }
         if canPrewarm {
             prewarm()
         } else if presentation == nil {
@@ -142,6 +156,30 @@ public final class PresentationCoordinator {
         }
         begin(request)
         return .accepted
+    }
+
+    /// Opens a presentation that a native surface asked for, at a path the
+    /// Server reported, for example Watch Live from a native screen. The
+    /// sheet shows at once with its loader. When the main page has not
+    /// negotiated presentations yet, the request waits for it: the host
+    /// starts the page, and the readiness limit still applies. Returns false
+    /// when another presentation shows or the path is not a presentation.
+    @discardableResult
+    public func openFromNative(path: String, title: String) -> Bool {
+        guard !isClosed, PresentationPaths.isPresentationPath(path),
+              presentation == nil, queued == nil, visibleSheetID == nil else { return false }
+        let request = NativePresentation(id: "native-\(UUID().uuidString)", path: path,
+                                         header: PresentationHeader(title: title, navigation: .close))
+        nativeOrigin.insert(request.id)
+        if mainStudioSupportsPresentations {
+            begin(request)
+        } else {
+            awaitingMainPage = request
+            presentation = request
+            contentState = .loading
+            startReadinessTimeout(for: request.id)
+        }
+        return true
     }
 
     private func begin(_ request: NativePresentation) {
@@ -324,10 +362,16 @@ public final class PresentationCoordinator {
                 self.sheetLeft()
             }
         }
-        // The presentation had its own query cache, so whatever it saved is
-        // stale in the main page until Studio refetches. This is generic: the
-        // app never knows what a presentation changed.
-        relayEnded(ended.id, outcome: outcome)
+        if awaitingMainPage?.id == ended.id { awaitingMainPage = nil }
+        if nativeOrigin.remove(ended.id) != nil {
+            // No Studio page opened it, so no Studio page waits for its end.
+            onNativePresentationEnded?(ended.id)
+        } else {
+            // The presentation had its own query cache, so whatever it saved
+            // is stale in the main page until Studio refetches. This is
+            // generic: the app never knows what a presentation changed.
+            relayEnded(ended.id, outcome: outcome)
+        }
         // An alert the presentation asked for goes with it.
         alerts.withdraw(context: .presentation)
         // So does its scan: a result must never reach a newer presentation.
@@ -345,6 +389,12 @@ public final class PresentationCoordinator {
     /// Rebuilds the page after a failure. The main page is untouched.
     public func retry() {
         guard let presentation else { return }
+        if awaitingMainPage?.id == presentation.id {
+            // Still waiting for the main page: wait again.
+            contentState = .loading
+            startReadinessTimeout(for: presentation.id)
+            return
+        }
         discardPage()
         contentState = .loading
         startReadinessTimeout(for: presentation.id)
@@ -363,6 +413,8 @@ public final class PresentationCoordinator {
     public func discard() {
         presentation = nil
         queued = nil
+        awaitingMainPage = nil
+        nativeOrigin.removeAll()
         openingDocument = nil
         readinessTimeout?.cancel()
         contentState = .loading

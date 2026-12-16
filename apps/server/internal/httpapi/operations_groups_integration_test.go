@@ -55,6 +55,16 @@ func TestOperationsGroupProjectionAndCommands(t *testing.T) {
 		if summary["total"] != float64(2) || summary["online"] != float64(0) || summary["attention"] != float64(2) {
 			t.Fatalf("summary = %v", summary)
 		}
+		presentations, _ := data["presentations"].([]any)
+		if len(presentations) != 1 || presentations[0].(map[string]any)["id"] != "show_now" ||
+			presentations[0].(map[string]any)["path"] != "/__native/modal/quick-present/group/"+group.String() {
+			t.Fatalf("group presentations = %v", data["presentations"])
+		}
+		for _, raw := range data["screens"].([]any) {
+			if _, ok := raw.(map[string]any)["preview"].(map[string]any); !ok {
+				t.Fatalf("member row without preview: %v", raw)
+			}
+		}
 		actions := map[string]map[string]any{}
 		for _, raw := range data["actions"].([]any) {
 			action := raw.(map[string]any)

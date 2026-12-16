@@ -22,6 +22,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/opstatus"
 	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
+	"github.com/tilecast/tilecast/apps/server/internal/previews"
 )
 
 // Operational status projections for native clients: the Apple Watch app,
@@ -584,6 +585,29 @@ type opsScreenRow struct {
 	SyncGroupID    *uuid.UUID                 `json:"syncGroupId,omitempty"`
 	SyncGroupName  *string                    `json:"syncGroupName,omitempty"`
 	Attention      []opstatus.AttentionReason `json:"attention"`
+	// Preview is the latest screenshot's state, so a screen grid shows
+	// capture times without reading each screen.
+	Preview *opsPreview `json:"preview,omitempty"`
+}
+
+// opsRowFor builds one screen row from the reads a screen list shares.
+func opsRowFor(screen devices.Screen, current map[uuid.UUID]activityreport.CurrentScreen,
+	reasons map[uuid.UUID][]opstatus.AttentionReason, previewMetadata map[uuid.UUID]previews.Metadata) opsScreenRow {
+	row := opsScreenRow{
+		ID: screen.ID, Name: screen.Name, Location: screen.Location, LocationID: screen.LocationID,
+		Status: string(screen.Status), Playback: opsPlayback(current, screen.ID), LastContactAt: screen.LastContactAt,
+		NowPlayingName: screen.NowPlayingName, NowPlayingType: screen.NowPlayingType,
+		SyncGroupID: screen.SyncGroupID, SyncGroupName: screen.SyncGroupName, Attention: reasons[screen.ID],
+	}
+	if row.Attention == nil {
+		row.Attention = []opstatus.AttentionReason{}
+	}
+	metadata, ok := previewMetadata[screen.ID]
+	if !ok {
+		metadata = previews.Metadata{ScreenID: screen.ID, Status: "unavailable"}
+	}
+	row.Preview = opsPreviewFrom(screen, metadata)
+	return row
 }
 
 type opsGroupRow struct {
@@ -621,20 +645,20 @@ func (s *server) operationsScreens(w http.ResponseWriter, r *http.Request) {
 	for _, item := range opstatus.Attention(attentionScreens(screens), incidents) {
 		reasons[item.ScreenID] = item.Reasons
 	}
+	ids := make([]uuid.UUID, 0, len(screens))
+	for _, screen := range screens {
+		ids = append(ids, screen.ID)
+	}
+	previewMetadata, err := s.previewService().ListMetadata(ctx, ids)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	rows := make([]opsScreenRow, 0, len(screens))
 	visible := map[uuid.UUID]bool{}
 	for _, screen := range screens {
 		visible[screen.ID] = true
-		row := opsScreenRow{
-			ID: screen.ID, Name: screen.Name, Location: screen.Location, LocationID: screen.LocationID,
-			Status: string(screen.Status), Playback: opsPlayback(current, screen.ID), LastContactAt: screen.LastContactAt,
-			NowPlayingName: screen.NowPlayingName, NowPlayingType: screen.NowPlayingType,
-			SyncGroupID: screen.SyncGroupID, SyncGroupName: screen.SyncGroupName, Attention: reasons[screen.ID],
-		}
-		if row.Attention == nil {
-			row.Attention = []opstatus.AttentionReason{}
-		}
-		rows = append(rows, row)
+		rows = append(rows, opsRowFor(screen, current, reasons, previewMetadata))
 	}
 	groups, err := s.opsGroups(ctx, principal, visible)
 	if err != nil {
@@ -770,24 +794,13 @@ type opsScreenDetail struct {
 	} `json:"upcoming"`
 	DefaultContent *opsAssignedContent `json:"defaultContent,omitempty"`
 	Overrides      []opsOverride       `json:"overrides"`
-	Preview        *struct {
-		Status         string     `json:"status"`
-		ImageAvailable bool       `json:"imageAvailable"`
-		CapturedAt     *time.Time `json:"capturedAt,omitempty"`
-		Width          int        `json:"width,omitempty"`
-		Height         int        `json:"height,omitempty"`
-		FailureStatus  string     `json:"failureStatus,omitempty"`
-		// Protected is true when the Player withheld the image because
-		// the content on screen is sensitive.
-		Protected bool `json:"protected"`
-		// CaptureAvailable says whether a capture request can reach the
-		// Player now. CaptureReason names why not.
-		CaptureAvailable bool   `json:"captureAvailable"`
-		CaptureReason    string `json:"captureReason,omitempty"`
-	} `json:"preview,omitempty"`
-	Incidents []opsIncident `json:"incidents"`
-	Actions   []opsAction   `json:"actions"`
-	Commands  []opsCommand  `json:"commands"`
+	Preview        *opsPreview         `json:"preview,omitempty"`
+	// Presentations are the Studio presentations a native client may open
+	// for this screen, such as Watch Live.
+	Presentations []opsPresentation `json:"presentations"`
+	Incidents     []opsIncident     `json:"incidents"`
+	Actions       []opsAction       `json:"actions"`
+	Commands      []opsCommand      `json:"commands"`
 }
 
 // The operational quick actions a native client may offer, in display order.
@@ -902,6 +915,7 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	detail.Presentations = opsScreenPresentations(screen, detail.Preview, detail.Permissions, principal.GrantsScope("write"))
 	if detail.Permissions.ReadActivity {
 		incidents, err := s.opsIncidents(ctx, access, &id, opsIncidentLimit)
 		if err != nil {
@@ -1037,29 +1051,82 @@ func (s *server) opsScreenOverrides(ctx context.Context, principal auth.Principa
 	return nil
 }
 
+// opsPreview is a screen's screenshot state, the same in the screen list
+// and the screen detail.
+type opsPreview struct {
+	Status         string     `json:"status"`
+	ImageAvailable bool       `json:"imageAvailable"`
+	CapturedAt     *time.Time `json:"capturedAt,omitempty"`
+	Width          int        `json:"width,omitempty"`
+	Height         int        `json:"height,omitempty"`
+	FailureStatus  string     `json:"failureStatus,omitempty"`
+	// Protected is true when the Player withheld the image because the
+	// content on screen is sensitive.
+	Protected bool `json:"protected"`
+	// CaptureAvailable says whether a capture request can reach the Player
+	// now. CaptureReason names why not.
+	CaptureAvailable bool   `json:"captureAvailable"`
+	CaptureReason    string `json:"captureReason,omitempty"`
+}
+
+func opsPreviewFrom(screen devices.Screen, metadata previews.Metadata) *opsPreview {
+	preview := &opsPreview{
+		Status: metadata.Status, ImageAvailable: metadata.ImageAvailable, CapturedAt: metadata.CapturedAt,
+		Width: metadata.Width, Height: metadata.Height, FailureStatus: metadata.CaptureFailureStatus,
+		Protected: strings.HasPrefix(metadata.CaptureFailureStatus, "sensitive_"),
+	}
+	preview.CaptureReason = opsCaptureReason(screen, metadata.CaptureFailureStatus)
+	preview.CaptureAvailable = preview.CaptureReason == ""
+	return preview
+}
+
 func (s *server) opsScreenPreview(ctx context.Context, screen devices.Screen, detail *opsScreenDetail) error {
 	metadata, err := s.previewService().GetMetadata(ctx, screen.ID)
 	if err != nil {
 		return err
 	}
-	detail.Preview = &struct {
-		Status           string     `json:"status"`
-		ImageAvailable   bool       `json:"imageAvailable"`
-		CapturedAt       *time.Time `json:"capturedAt,omitempty"`
-		Width            int        `json:"width,omitempty"`
-		Height           int        `json:"height,omitempty"`
-		FailureStatus    string     `json:"failureStatus,omitempty"`
-		Protected        bool       `json:"protected"`
-		CaptureAvailable bool       `json:"captureAvailable"`
-		CaptureReason    string     `json:"captureReason,omitempty"`
-	}{
-		Status: metadata.Status, ImageAvailable: metadata.ImageAvailable, CapturedAt: metadata.CapturedAt,
-		Width: metadata.Width, Height: metadata.Height, FailureStatus: metadata.CaptureFailureStatus,
-		Protected: strings.HasPrefix(metadata.CaptureFailureStatus, "sensitive_"),
-	}
-	detail.Preview.CaptureReason = opsCaptureReason(screen, metadata.CaptureFailureStatus)
-	detail.Preview.CaptureAvailable = detail.Preview.CaptureReason == ""
+	detail.Preview = opsPreviewFrom(screen, metadata)
 	return nil
+}
+
+// opsPresentation is a Studio presentation that a native client may open
+// in a native sheet. The Server names its path, so a native client never
+// builds a Studio route, and reports whether it can work now.
+type opsPresentation struct {
+	ID        string `json:"id"`
+	Path      string `json:"path"`
+	Available bool   `json:"available"`
+	Reason    string `json:"reason,omitempty"`
+}
+
+// The presentation identifiers. A client ignores an identifier it does not
+// know.
+const (
+	opsPresentationWatchLive = "watch_live"
+	opsPresentationShowNow   = "show_now"
+)
+
+// opsScreenPresentations reports Watch Live and Show Now for one screen.
+// Watch Live follows the capture rule, because a stream needs a connected
+// Player that may capture, and the stream routes need write scope. Show Now
+// needs the assignment permission; the Server applies Takeover precedence
+// when it starts.
+func opsScreenPresentations(screen devices.Screen, preview *opsPreview, permissions opsPermissions, write bool) []opsPresentation {
+	live := opsPresentation{ID: opsPresentationWatchLive, Path: opstatus.StudioLiveStreamPath(screen.ID)}
+	switch {
+	case !write:
+		live.Reason = "permission_denied"
+	case preview != nil && preview.CaptureReason != "":
+		live.Reason = preview.CaptureReason
+	}
+	live.Available = live.Reason == ""
+	presentations := []opsPresentation{live}
+	if permissions.AssignContent {
+		presentations = append(presentations, opsPresentation{
+			ID: opsPresentationShowNow, Path: opstatus.StudioQuickPresentScreenPath(screen.ID), Available: true,
+		})
+	}
+	return presentations
 }
 
 // opsCaptureReason says why a capture request cannot reach the Player now,

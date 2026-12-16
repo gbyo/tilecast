@@ -19,6 +19,8 @@ public protocol OperationsService: Sendable {
 
     /// Starts or renews the screenshot lease of a visible preview.
     func renewPreview(screenID: String, forceCapture: Bool) async throws(OperationsError)
+    /// The screenshot state of one screen, without the rest of its detail.
+    func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview
     func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage
 
     /// Queues one Player command. The answer means only that the Server
@@ -35,6 +37,22 @@ public protocol OperationsService: Sendable {
     func endTakeover(id: String) async throws(OperationsError)
     func setDefaultContent(_ request: DefaultContentRequest) async throws(OperationsError)
     func acknowledgeIncident(id: String) async throws(OperationsError)
+}
+
+extension OperationsService {
+    /// Reads the screen detail and keeps its preview block. A relayed
+    /// service and an older Server use this.
+    public func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview {
+        try await screen(id: screenID).preview ?? ScreenPreview(status: "unavailable", imageAvailable: false)
+    }
+}
+
+extension ScreenPreview {
+    /// Whether the Player withheld the image because the content is
+    /// protected. An unknown sensitive status counts as protected.
+    public var isProtected: Bool {
+        protected == true || failureStatus?.hasPrefix("sensitive_") == true
+    }
 }
 
 /// Calls the Server directly with a bearer credential.
@@ -143,13 +161,49 @@ public struct DirectOperationsService: OperationsService {
         }
     }
 
+    /// Reads the small preview metadata endpoint. Its schema is closed, so
+    /// an answer from a newer Server that this client cannot decode falls
+    /// back to the screen detail, whose schema is open.
+    public func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview {
+        let output: Operations.GetScreenPreview.Output
+        do {
+            output = try await call { try await client.getScreenPreview(path: .init(id: screenID)) }
+        } catch .unexpectedResponse {
+            return try await screen(id: screenID).preview ?? ScreenPreview(status: "unavailable", imageAvailable: false)
+        }
+        switch output {
+        case .ok(let ok):
+            let metadata: PreviewMetadata
+            do {
+                metadata = try ok.body.json.data
+            } catch {
+                return try await screen(id: screenID).preview ?? ScreenPreview(status: "unavailable", imageAvailable: false)
+            }
+            let failure = metadata.captureFailureStatus.flatMap { $0.isEmpty ? nil : $0 }
+            return ScreenPreview(
+                status: metadata.status.rawValue, imageAvailable: metadata.imageAvailable, capturedAt: metadata.capturedAt,
+                width: metadata.width, height: metadata.height, failureStatus: failure,
+                protected: failure?.hasPrefix("sensitive_") == true
+            )
+        case .unauthorized: throw .unauthenticated
+        case .forbidden: throw .forbidden
+        case .undocumented(let status, _): throw OperationsError(status: status)
+        }
+    }
+
     public func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage {
         let output = try await call {
             try await client.getScreenPreviewImage(path: .init(id: screenID), query: .init(maxWidth: maxWidth))
         }
         switch output {
         case .ok(let ok):
-            guard case .binary(let body) = ok.body else { throw .unexpectedResponse }
+            // The Server sends the stored JPEG or WebP, or a scaled JPEG.
+            // Each declared type is its own case; every one is image bytes.
+            let (body, contentType): (HTTPBody, String) = switch ok.body {
+            case .jpeg(let body): (body, "image/jpeg")
+            case .imageWebp(let body): (body, "image/webp")
+            case .binary(let body): (body, "application/octet-stream")
+            }
             let data: Data
             do {
                 data = try await Data(collecting: body, upTo: 600 * 1024)
@@ -158,7 +212,7 @@ public struct DirectOperationsService: OperationsService {
             }
             // The capture time comes from the preview metadata, which the
             // screen detail already carries.
-            return PreviewImage(data: data, contentType: "image/jpeg", capturedAt: nil)
+            return PreviewImage(data: data, contentType: contentType, capturedAt: nil)
         case .unauthorized: throw .unauthenticated
         case .forbidden: throw .forbidden
         case .notFound: throw .notFound

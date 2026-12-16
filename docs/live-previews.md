@@ -47,6 +47,8 @@ Native Player Core's capture timeout circuit breaker now makes a single guarded 
 
 A native client follows the Studio lease rules. It renews the lease only while the preview is visible and stops when the preview leaves the screen. It shows the capture time with the image. A refreshed screenshot is a still image, not a live stream.
 
+The operations projections carry the preview state, so a client can show many screens without a metadata read for each one. Each row of `GET /api/v1/operations/screens`, each member of `GET /api/v1/operations/groups/{id}`, and `GET /api/v1/operations/screens/{id}` have a `preview` object: `status`, `imageAvailable`, `capturedAt`, `width`, `height`, `failureStatus`, `protected`, `captureAvailable`, and `captureReason`. The values come from the same classification as `GET /api/v1/screens/{id}/preview`. The iOS app uses them for its Fleet grid; see [Screen previews](ios-app.md#screen-previews).
+
 ### Paired player
 
 - `GET /api/v1/player/preview-session` returns the active lease, capture interval, and manual-capture signal.

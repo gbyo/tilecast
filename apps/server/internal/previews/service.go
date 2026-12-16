@@ -260,6 +260,14 @@ func (s *Service) GetMetadata(ctx context.Context, screenID uuid.UUID) (Metadata
 	if err != nil {
 		return Metadata{}, fmt.Errorf("read screen preview metadata: %w", err)
 	}
+	s.classify(&result, leaseExpiresAt, capturedAt, imageAvailable)
+	return result, nil
+}
+
+// classify fills the status, the lease, the capture time, and whether the
+// stored image may be served. GetMetadata and ListMetadata share it, so a
+// list never shows an image that the single read would withhold.
+func (s *Service) classify(result *Metadata, leaseExpiresAt time.Time, capturedAt *time.Time, imageAvailable bool) {
 	result.LeaseExpiresAt = &leaseExpiresAt
 	result.CapturedAt = capturedAt
 	result.ImageAvailable = imageAvailable && previewImageVisible(result.CaptureFailureStatus)
@@ -274,6 +282,43 @@ func (s *Service) GetMetadata(ctx context.Context, screenID uuid.UUID) (Metadata
 		result.Status = "loading"
 	default:
 		result.Status = "unavailable"
+	}
+}
+
+// ListMetadata reads the preview metadata of many screens in one query, for
+// a screen list. A screen without a preview row has no entry; the caller
+// treats it as unavailable. The caller has already limited ids to the
+// screens it may read.
+func (s *Service) ListMetadata(ctx context.Context, screenIDs []uuid.UUID) (map[uuid.UUID]Metadata, error) {
+	result := make(map[uuid.UUID]Metadata, len(screenIDs))
+	if len(screenIDs) == 0 {
+		return result, nil
+	}
+	rows, err := s.db.Query(ctx, `
+		SELECT preview.screen_id,preview.lease_expires_at,preview.captured_at,preview.player_version,
+			preview.width,preview.height,preview.file_size,preview.failure_status,(preview.image_data IS NOT NULL),preview.updated_at
+		FROM screen_previews preview
+		JOIN screens ON screens.id=preview.screen_id
+		JOIN organization_settings ON organization_settings.singleton=TRUE AND organization_settings.id=screens.organization_id
+		WHERE preview.screen_id=ANY($1)`, screenIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list screen preview metadata: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var item Metadata
+		var leaseExpiresAt time.Time
+		var capturedAt *time.Time
+		var imageAvailable bool
+		if err := rows.Scan(&item.ScreenID, &leaseExpiresAt, &capturedAt, &item.PlayerVersion,
+			&item.Width, &item.Height, &item.FileSize, &item.CaptureFailureStatus, &imageAvailable, &item.UpdatedAt); err != nil {
+			return nil, fmt.Errorf("read screen preview metadata: %w", err)
+		}
+		s.classify(&item, leaseExpiresAt, capturedAt, imageAvailable)
+		result[item.ScreenID] = item
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list screen preview metadata: %w", err)
 	}
 	return result, nil
 }
