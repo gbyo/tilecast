@@ -1,19 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button";
 
-export function SettingsActionBar({
-  dirty,
-  saving,
-  success,
-  error,
-  onCancel,
-  onSave,
-  onReload,
-  unsavedTitle,
-  description,
-  cancelLabel,
-  saveLabel,
-}: {
+type SettingsActionBarProps = {
   dirty: boolean;
   saving: boolean;
   success?: string;
@@ -25,11 +13,73 @@ export function SettingsActionBar({
   description?: string | null;
   cancelLabel?: string;
   saveLabel?: string;
-}) {
+};
+
+function SettingsActionStatus({
+  dirty,
+  success,
+  error,
+  unsavedTitle,
+  description,
+}: Pick<
+  SettingsActionBarProps,
+  "dirty" | "success" | "error" | "unsavedTitle" | "description"
+>) {
   const { t } = useTranslation(["settings", "common"]);
-  if (!dirty && !success && !error) return null;
+  if (!dirty) {
+    return success ? (
+      <strong className="text-sm font-semibold">{success}</strong>
+    ) : (
+      <strong className="text-sm text-destructive">{error}</strong>
+    );
+  }
+
   const detail =
     description === undefined ? t("actionBar.unsavedDescription") : description;
+
+  return (
+    <>
+      <strong className="text-sm font-semibold">
+        {unsavedTitle ?? t("actionBar.unsavedTitle")}
+      </strong>
+      {detail && <span className="text-sm text-muted-foreground">{detail}</span>}
+      {error && <span className="text-sm text-destructive">{error}</span>}
+    </>
+  );
+}
+
+function SettingsSaveActions({
+  saving,
+  onCancel,
+  onSave,
+  cancelLabel,
+  saveLabel,
+}: Pick<
+  SettingsActionBarProps,
+  "saving" | "onCancel" | "onSave" | "cancelLabel" | "saveLabel"
+>) {
+  const { t } = useTranslation(["settings", "common"]);
+  const label = saving
+    ? t("common:actions.saving")
+    : (saveLabel ?? t("common:actions.saveChanges"));
+
+  return (
+    <>
+      <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>
+        {cancelLabel ?? t("common:actions.cancel")}
+      </Button>
+      <Button type="button" variant="default" disabled={saving} onClick={onSave}>
+        {label}
+      </Button>
+    </>
+  );
+}
+
+export function SettingsActionBar(props: SettingsActionBarProps) {
+  const { dirty, success, error, onReload } = props;
+  const { t } = useTranslation(["settings", "common"]);
+  if (!dirty && !success && !error) return null;
+
   return (
     <div
       data-slot="settings-save-bar"
@@ -37,21 +87,7 @@ export function SettingsActionBar({
       aria-live="polite"
     >
       <div className="grid min-w-0 flex-1 gap-1 wrap-anywhere">
-        {dirty ? (
-          <>
-            <strong className="text-sm font-semibold">
-              {unsavedTitle ?? t("actionBar.unsavedTitle")}
-            </strong>
-            {detail && (
-              <span className="text-sm text-muted-foreground">{detail}</span>
-            )}
-            {error && <span className="text-sm text-destructive">{error}</span>}
-          </>
-        ) : success ? (
-          <strong className="text-sm font-semibold">{success}</strong>
-        ) : (
-          <strong className="text-sm text-destructive">{error}</strong>
-        )}
+        <SettingsActionStatus {...props} />
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 max-sm:basis-full">
         {error && onReload && (
@@ -59,28 +95,7 @@ export function SettingsActionBar({
             {t("actionBar.reload")}
           </Button>
         )}
-        {dirty && (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={saving}
-              onClick={onCancel}
-            >
-              {cancelLabel ?? t("common:actions.cancel")}
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              disabled={saving}
-              onClick={onSave}
-            >
-              {saving
-                ? t("common:actions.saving")
-                : (saveLabel ?? t("common:actions.saveChanges"))}
-            </Button>
-          </>
-        )}
+        {dirty && <SettingsSaveActions {...props} />}
       </div>
     </div>
   );

@@ -198,14 +198,14 @@ test("upload, publish, assign, interrupt, resume, reload and reset", async ({
     page.getByText("Visitor playlist", { exact: true }).first(),
   ).toBeVisible();
   await button(page, "Reset demo").click();
-  const confirmation = page.getByRole("alertdialog");
-  await expect(confirmation).toBeVisible();
-  await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+  const dlg = page.getByRole("alertdialog");
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(
     page.getByText("Visitor playlist", { exact: true }).first(),
   ).toBeVisible();
   await button(page, "Reset demo").click();
-  await confirmation.getByRole("button", { name: "Reset demo", exact: true }).click();
+  await dlg.getByRole("button", { name: "Reset demo", exact: true }).click();
   await expect(page.getByText("Visitor playlist", { exact: true })).toHaveCount(
     0,
   );
