@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Fail when a string the app compiles is missing from a String Catalog.
+"""Fail when a string a target compiles is missing from its String Catalog.
 
 Xcode extracts every localizable literal into .stringsdata files during a
-build. This compares those keys with the app's catalogs and requires a
+build. This compares those keys with each target's catalogs and requires a
 translation for every shipped language, mirroring Studio's locale parity
-test. Usage: check-localization.py <DerivedData path>
+test. The iOS app, the Watch app, and both widget extensions are checked.
+Usage: check-localization.py <DerivedData path>
 """
 import glob
 import json
@@ -13,12 +14,26 @@ import sys
 
 LANGUAGES = ["es", "ru"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CATALOGS = {"Localizable": "Tilecast/Resources/Localizable.xcstrings"}
+TARGETS = {
+    "Tilecast": {"Localizable": "Tilecast/Resources/Localizable.xcstrings"},
+    "TilecastWatch": {"Localizable": "TilecastWatch/Resources/Localizable.xcstrings"},
+    "TilecastWatchWidgets": {"Localizable": "TilecastWatchWidgets/Localizable.xcstrings"},
+    "TilecastWidgets": {"Localizable": "TilecastWidgets/Localizable.xcstrings"},
+}
 
 
-def extracted_keys(derived_data):
+def translated(localization):
+    """A string unit, or plural or device variations whose every form is translated."""
+    if "variations" in localization:
+        forms = [form for kind in localization["variations"].values() for form in kind.values()]
+        return bool(forms) and all(translated(form) for form in forms)
+    unit = localization.get("stringUnit", {})
+    return unit.get("state") == "translated" and bool(unit.get("value"))
+
+
+def extracted_keys(derived_data, target):
     pattern = os.path.join(
-        derived_data, "Build/Intermediates.noindex/Tilecast.build/*/Tilecast.build/**/*.stringsdata"
+        derived_data, f"Build/Intermediates.noindex/Tilecast.build/*/{target}.build/**/*.stringsdata"
     )
     keys = {}
     for path in glob.glob(pattern, recursive=True):
@@ -31,27 +46,30 @@ def extracted_keys(derived_data):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    keys = extracted_keys(sys.argv[1])
-    if not keys:
-        sys.exit("No .stringsdata found. Build the Tilecast target with SWIFT_EMIT_LOC_STRINGS first.")
     problems = []
-    for table, used in sorted(keys.items()):
-        if table not in CATALOGS:
-            problems.append(f"{table}: no String Catalog for this table")
+    total = 0
+    for target, catalogs in TARGETS.items():
+        keys = extracted_keys(sys.argv[1], target)
+        if not keys:
+            problems.append(f"{target}: no .stringsdata found. Build it with SWIFT_EMIT_LOC_STRINGS first.")
             continue
-        strings = json.load(open(os.path.join(ROOT, CATALOGS[table])))["strings"]
-        for key in sorted(used):
-            localizations = strings.get(key, {}).get("localizations", {})
-            for language in LANGUAGES:
-                value = localizations.get(language, {}).get("stringUnit", {})
-                if value.get("state") != "translated" or not value.get("value"):
-                    problems.append(f"{table}: {language} missing {key!r}")
-        for key in sorted(set(strings) - used):
-            problems.append(f"{table}: unused key {key!r}")
+        total += sum(map(len, keys.values()))
+        for table, used in sorted(keys.items()):
+            if table not in catalogs:
+                problems.append(f"{target} {table}: no String Catalog for this table")
+                continue
+            strings = json.load(open(os.path.join(ROOT, catalogs[table])))["strings"]
+            for key in sorted(used):
+                localizations = strings.get(key, {}).get("localizations", {})
+                for language in LANGUAGES:
+                    if not translated(localizations.get(language, {})):
+                        problems.append(f"{target} {table}: {language} missing {key!r}")
+            for key in sorted(set(strings) - used):
+                problems.append(f"{target} {table}: unused key {key!r}")
     if problems:
         print("\n".join(problems))
         sys.exit(1)
-    print(f"Localization complete: {sum(map(len, keys.values()))} keys in {', '.join(['en', *LANGUAGES])}.")
+    print(f"Localization complete: {total} keys in {', '.join(['en', *LANGUAGES])} across {len(TARGETS)} targets.")
 
 
 if __name__ == "__main__":

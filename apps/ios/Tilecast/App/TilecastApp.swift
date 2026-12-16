@@ -3,12 +3,16 @@ import TilecastCore
 
 @main
 struct TilecastApp: App {
-    @State private var host = StudioHost.live()
+    @State private var host: StudioHost
+    @State private var operations: OperationalRefresh
     @State private var feedback = SystemFeedback()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Typography.applyAppearance()
+        let host = StudioHost.live()
+        _host = State(initialValue: host)
+        _operations = State(initialValue: OperationalRefresh(host: host))
     }
 
     var body: some Scene {
@@ -26,6 +30,7 @@ struct TilecastApp: App {
                     host.system.scanQR = { await SystemQRScanner.scan($0) }
                     host.system.chooseFiles = { await SystemFileInputPicker.choose(allowsMultiple: $0) }
                     await host.start()
+                    operations.start()
                 }
                 // A link that brings the person back into a configured
                 // installation. The OAuth callback is the sign-in session's
@@ -33,7 +38,12 @@ struct TilecastApp: App {
                 .onOpenURL { url in Task { await host.open(url) } }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { host.recordState() }
+            if phase == .active {
+                operations.appBecameActive()
+            } else {
+                host.recordState()
+                operations.appLeftForeground()
+            }
         }
     }
 }
