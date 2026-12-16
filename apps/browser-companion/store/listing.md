@@ -32,19 +32,18 @@ build, then run `npm run store:assets --workspace @tilecast/browser-companion`.
 **Description:**
 
 ```text
-The Tilecast Browser Companion is an optional extension for displays that run Tilecast Browser Player. It lets the player tab send its own picture to your self-hosted Tilecast Server, so Tilecast Studio can show live previews, snapshot history, and Watch Live for that Screen.
+The Tilecast Browser Companion adds live previews, snapshot history, and Watch Live to Tilecast Browser Player. With capture on, the player tab sends a picture of itself to your Tilecast Server, and Tilecast Studio shows it for that Screen.
 
-How it works
-1. Open the Browser Player page on the display.
-2. Open the Companion from the toolbar and select Connect this player. Approve the browser's permission prompt for that one Tilecast address.
-3. Reload the player page.
-4. Select Turn on capture while the player tab is in front.
+Set it up on the display
+1. Open the Browser Player page.
+2. Open the Companion from the toolbar and select Connect this player.
+3. Approve the browser's permission prompt for your Tilecast address.
+4. Reload the player page.
+5. With the player tab in front, open the Companion and select Turn on capture.
 
-Capture shows the player tab only: never other tabs, other windows, or the browser's own controls. It stops when the page reloads or navigates, the tab closes, the browser restarts, or you turn it off. Studio can't turn capture on remotely.
+Capture stops when the player page reloads or navigates, the tab closes, or the browser restarts. Turn it on again from the toolbar on the display.
 
-The Companion runs only on the /player/ pages of the Tilecast addresses you approve. It collects no data, uses no analytics, and sends nothing to the Tilecast project. Images and streams go only to your own Tilecast Server, over the player's existing connection.
-
-Browser Player works without the Companion. Removing it never stops playback.
+The Companion works on the /player/ pages of the Tilecast addresses you connect. Images and streams go to your Tilecast Server over the player's connection. To remove an address, open the Companion and select Disconnect.
 
 Tilecast is open-source, self-hosted digital signage: https://tilecast.org
 ```
