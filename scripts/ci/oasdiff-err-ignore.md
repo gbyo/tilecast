@@ -173,5 +173,5 @@ GET /api/v1/schedules/{id} the response property `data/daysOfWeek` became option
 PATCH /api/v1/schedules/{id} the response property `data/daysOfWeek` became optional for the status `200`: spec correction; one-time schedules omit weekdays in actual Server responses.
 POST /api/v1/schedules/{id}/enable the response property `data/daysOfWeek` became optional for the status `200`: spec correction; one-time schedules omit weekdays in actual Server responses.
 POST /api/v1/schedules/{id}/disable the response property `data/daysOfWeek` became optional for the status `200`: spec correction; one-time schedules omit weekdays in actual Server responses.
-GET /api/v1/schedules/preview the response property `data/winningSchedule/daysOfWeek` became optional for the status `200`: spec correction; one-time schedules omit weekdays in actual Server responses.
-GET /api/v1/schedules/preview the response property `data/applicableSchedules/items/daysOfWeek` became optional for the status `200`: spec correction; one-time schedules omit weekdays in actual Server responses.
+POST /api/v1/schedules/preview the response property `data/winningSchedule/daysOfWeek` became optional for the status `200`: spec correction; one-time schedules omit weekdays in actual Server responses.
+POST /api/v1/schedules/preview the response property `data/applicableSchedules/items/daysOfWeek` became optional for the status `200`: spec correction; one-time schedules omit weekdays in actual Server responses.
