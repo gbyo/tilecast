@@ -40,7 +40,7 @@ func catalogPayload(_ ids: [String], primary: Set<String> = []) -> [String: Any]
                     "nativeNavigation": .bool(true), "authLifecycle": .bool(true), "nativePresentations": .bool(true),
                     "systemShare": .bool(true), "systemHaptics": .bool(true), "systemQrScanner": .bool(false),
                     "systemMap": .bool(true), "nativeMediaIntake": .bool(true), "deepLinks": .bool(true),
-                    "nativeAlerts": .bool(true),
+                    "resourceContext": .bool(true), "nativeAlerts": .bool(true),
                     "presentationWorkflows": .bool(true),
                 ]),
             ]),
