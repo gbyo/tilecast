@@ -1,0 +1,61 @@
+---
+interface Props {
+  status: "supported" | "conditional" | "unavailable";
+  decorative?: boolean;
+}
+
+const { status, decorative = false } = Astro.props;
+const labels = {
+  supported: "Supported",
+  conditional: "Conditional",
+  unavailable: "Unavailable or not applicable",
+};
+const label = labels[status];
+---
+
+<svg
+  class:list={["capability-status", status]}
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  width="20"
+  height="20"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role={decorative ? undefined : "img"}
+  aria-label={decorative ? undefined : label}
+  aria-hidden={decorative ? "true" : undefined}
+  focusable="false"
+>
+  {!decorative && <title>{label}</title>}
+  {status === "supported" && <path d="m5 12 4 4L19 6" />}
+  {status === "conditional" && (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v4m0 4h.01" />
+    </>
+  )}
+  {status === "unavailable" && <path d="M6 12h12" />}
+</svg>
+
+<style>
+  .capability-status {
+    display: inline-block;
+    vertical-align: middle;
+    flex: none;
+  }
+
+  .supported {
+    color: var(--sl-color-green-high, var(--sl-color-text));
+  }
+
+  .conditional {
+    color: var(--sl-color-orange-high, var(--sl-color-text));
+  }
+
+  .unavailable {
+    color: var(--sl-color-gray-3);
+  }
+</style>
