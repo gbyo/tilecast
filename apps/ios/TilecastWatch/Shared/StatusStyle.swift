@@ -110,3 +110,18 @@ struct StatusLabel: View {
         Label { Text(style.label) } icon: { Image(systemName: style.symbol).foregroundStyle(style.color) }
     }
 }
+
+/// A label above its value. Content names are often long, and on a small
+/// watch a side-by-side row breaks them across three lines.
+struct StackedValue: View {
+    let label: LocalizedStringKey
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(value)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

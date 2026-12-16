@@ -86,7 +86,7 @@ struct ShowNowView: View {
                     NavigationLink {
                         ContentPicker(selection: $content).navigationTitle("Content")
                     } label: {
-                        LabeledContent("Content") { Text(content?.name ?? String(localized: "Choose")) }
+                        StackedValue(label: "Content", value: content?.name ?? String(localized: "Choose"))
                     }
                     Picker("Duration", selection: $duration) {
                         ForEach(ShowNowRequest.durations, id: \.self) { minutes in
@@ -167,12 +167,12 @@ struct DefaultContentView: View {
                     Text("Default content plays when no schedule, Show Now, or Takeover applies. The change stays until someone changes it again.")
                         .font(.footnote)
                     if let current {
-                        LabeledContent("Now", value: current)
+                        StackedValue(label: "Now", value: current)
                     }
                     NavigationLink {
                         ContentPicker(selection: $content).navigationTitle("Content")
                     } label: {
-                        LabeledContent("New") { Text(content?.name ?? String(localized: "Choose")) }
+                        StackedValue(label: "New", value: content?.name ?? String(localized: "Choose"))
                     }
                 }
                 if let error {
