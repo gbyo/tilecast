@@ -9,7 +9,10 @@ import { api } from "./api/client";
 import { Toaster } from "./components/ui/toast";
 import { StudioRoutesProvider } from "./navigation/studioRoutes";
 import { useBreadcrumbs } from "./navigation/useBreadcrumbs";
-import { formatStudioTitle, useDocumentTitle } from "./navigation/documentTitle";
+import {
+  formatStudioTitle,
+  useDocumentTitle,
+} from "./navigation/documentTitle";
 import type { StudioNavigationMetadata } from "./navigation/studioNavigation";
 import { NativeHostProvider } from "./native-host/NativeHostProvider";
 import { NativeAuthLifecycle } from "./native-host/useNativeAuthLifecycle";
@@ -456,7 +459,10 @@ const applicationRoutes: RouteObject[] = [
             element: <WidgetEditorPage />,
             handle: {
               breadcrumb: "Create widget",
-              breadcrumbKey: { ns: "content", key: "picker.dialog.createWidget" },
+              breadcrumbKey: {
+                ns: "content",
+                key: "picker.dialog.createWidget",
+              },
               capabilities: ["widget.edit"],
             },
           },
@@ -465,7 +471,10 @@ const applicationRoutes: RouteObject[] = [
             element: <WidgetEditorPage />,
             handle: {
               breadcrumb: "Create widget",
-              breadcrumbKey: { ns: "content", key: "picker.dialog.createWidget" },
+              breadcrumbKey: {
+                ns: "content",
+                key: "picker.dialog.createWidget",
+              },
               immersiveEditor: true,
               capabilities: ["widget.edit"],
             },

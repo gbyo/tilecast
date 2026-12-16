@@ -18,7 +18,10 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { formatStudioTitle, useDocumentTitle } from "../navigation/documentTitle";
+import {
+  formatStudioTitle,
+  useDocumentTitle,
+} from "../navigation/documentTitle";
 import { Navigate, useLocation, useParams } from "react-router";
 import { api } from "../api/client";
 import { apiErrorMessage } from "../i18n";

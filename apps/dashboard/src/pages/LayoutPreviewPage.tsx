@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { layoutQueries } from "../data/layouts";
 import { useState } from "react";
-import { formatStudioTitle, useDocumentTitle } from "../navigation/documentTitle";
+import {
+  formatStudioTitle,
+  useDocumentTitle,
+} from "../navigation/documentTitle";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";

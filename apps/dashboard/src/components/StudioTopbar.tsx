@@ -15,11 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect, useState, type ComponentType } from "react";
-import {
-  useLocation,
-  useNavigate,
-  type RouteObject,
-} from "react-router";
+import { useLocation, useNavigate, type RouteObject } from "react-router";
 import {
   requirementMet,
   useCapabilities,
@@ -32,10 +28,7 @@ import { api } from "../api/client";
 import type { PluginSummary, Screen, ScreenStatus, User } from "../api/types";
 import { hasStudioRoute, pluginsQueryKey } from "../plugins/pluginCatalog";
 import { useNotifications } from "../notifications/useNotifications";
-import {
-  studioRouteHandle,
-  useStudioRoutes,
-} from "../navigation/studioRoutes";
+import { studioRouteHandle, useStudioRoutes } from "../navigation/studioRoutes";
 import {
   Command,
   CommandDialog,
@@ -51,7 +44,10 @@ import { TopbarUserMenu } from "./studio/NavUser";
 import { MediaUploadDialog } from "./content-picker/MediaUploadDialog";
 import { installCommandPaletteFocus } from "../commandPaletteFocus";
 import { useBreadcrumbs } from "../navigation/useBreadcrumbs";
-import { formatStudioTitle, useDocumentTitle } from "../navigation/documentTitle";
+import {
+  formatStudioTitle,
+  useDocumentTitle,
+} from "../navigation/documentTitle";
 
 // Command categories are translation keys into palette.groups. Display names
 // are resolved with t() at render in groupCommandResults.
