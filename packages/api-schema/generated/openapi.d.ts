@@ -7374,6 +7374,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/operations/groups/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Display Group's operational detail for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the Display Group. Returns the group's member health and playback counts, its members, Quick Present sessions that target it, and the group actions the caller can take, with the number of members each action reaches.
+     */
+    get: operations["getOperationsGroup"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/groups/{id}/commands": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a command to the members of a Display Group
+     * @description Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+     */
+    post: operations["createOperationsGroupCommand"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/operations/deployments/{id}": {
     parameters: {
       query?: never;
@@ -7385,7 +7429,7 @@ export interface paths {
     };
     /**
      * Read Player update deployment progress for native clients
-     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts for the screens within the caller's screen access. Player update Live Activities read this projection.
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts and target states for the screens within the caller's screen access. Player update Live Activities read this projection.
      */
     get: operations["getOperationsDeployment"];
     put?: never;
@@ -15959,6 +16003,8 @@ export interface components {
       /** Format: date-time */
       acknowledgedAt?: string;
       acknowledgedBy?: string;
+      /** @description A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves. */
+      studioPath?: string;
     };
     /** @description One reason a screen needs attention, from the attention rule that Studio Overview uses. The shared corpus is packages/api-schema/operations/fleet-attention.json. */
     OperationsAttentionReason: {
@@ -16027,12 +16073,27 @@ export interface components {
       blocked: number;
       /** Format: int64 */
       cancelled: number;
+      /** @description The Studio page for Player updates. Absent when the caller does not have system.manage, which that page requires. */
+      studioPath?: string;
+      /** @description Each target screen's update state, failed and blocked first, at most 100. Only the single-deployment projection returns it. */
+      screens?: {
+        /** Format: uuid */
+        screenId: string;
+        name: string;
+        /** @description The screen update state, for example pending, downloading, installing, succeeded, already_current, failed, waiting_for_permission, waiting_for_user, incompatible, or cancelled. */
+        state: string;
+        /** Format: date-time */
+        updatedAt: string;
+        safeError?: string;
+      }[];
     };
     OperationsFleet: {
       /** Format: date-time */
       generatedAt: string;
       installationId: string;
       installationName: string;
+      /** @description A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves. */
+      studioPath?: string;
       permissions: components["schemas"]["OperationsPermissions"];
       /** @description Screens within the caller's screen access. online counts live Player connections in the presence hub. */
       screens: {
@@ -16104,6 +16165,60 @@ export interface components {
       /** @description Members within the caller's screen access. */
       screenIds: string[];
     };
+    OperationsGroupAction: {
+      id: string;
+      commandType: string;
+      available: boolean;
+      /** @description Why the action is unavailable: permission_denied or no_eligible_screens. */
+      reason?: string;
+      /** @description The members that would receive the command. */
+      eligible: number;
+      total: number;
+      /** @description Identifies the members and their eligibility. The command request sends it back, and the Server refuses it when the group changed. */
+      fingerprint: string;
+    };
+    OperationsGroupCommand: components["schemas"]["OperationsCommand"] & {
+      /** Format: uuid */
+      screenId: string;
+      screenName: string;
+    };
+    OperationsGroupDetail: {
+      /** Format: date-time */
+      generatedAt: string;
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string;
+      displayMode: string;
+      studioPath: string;
+      permissions: components["schemas"]["OperationsPermissions"];
+      summary: {
+        total: number;
+        online: number;
+        attention: number;
+        byStatus: {
+          [key: string]: number;
+        };
+        byPlayback: {
+          [key: string]: number;
+        };
+        /** @description Members that show a Takeover now. A group Quick Present does not displace it on those screens. */
+        takeoverScreens: number;
+      };
+      /** @description The group's assigned content. */
+      defaultContent?: {
+        type: string;
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+      /** @description Quick Present sessions that target the group. */
+      overrides: components["schemas"]["OperationsOverride"][];
+      screens: components["schemas"]["OperationsScreenRow"][];
+      actions: components["schemas"]["OperationsGroupAction"][];
+      /** @description Member commands from the last fifteen minutes, newest first, at most 200. */
+      commands: components["schemas"]["OperationsGroupCommand"][];
+    };
     OperationsSession: {
       type: string;
       id: string;
@@ -16173,6 +16288,8 @@ export interface components {
       name: string;
       location: string;
       roomName: string;
+      /** @description A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves. */
+      studioPath?: string;
       status: string;
       enabled: boolean;
       /** Format: date-time */
@@ -16231,6 +16348,12 @@ export interface components {
         width?: number;
         height?: number;
         failureStatus?: string;
+        /** @description True when the Player withheld the image because the content on screen is protected. */
+        protected?: boolean;
+        /** @description Whether a capture request can reach the Player now. A capture still fails when the Player reports a reason in failureStatus. */
+        captureAvailable?: boolean;
+        /** @description Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected. */
+        captureReason?: string;
       };
       incidents: components["schemas"]["OperationsIncident"][];
       actions: components["schemas"]["OperationsAction"][];
@@ -38591,6 +38714,146 @@ export interface operations {
       };
       /** @description Missing capability or scope */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOperationsGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Display Group detail */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OperationsGroupDetail"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown Display Group, or a group outside the caller's screen access */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createOperationsGroupCommand: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          type:
+            | "identify_screen"
+            | "sync_now"
+            | "reload_playback"
+            | "display_power_on"
+            | "display_power_off";
+          fingerprint: string;
+          /** Format: uuid */
+          idempotencyKey: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Commands queued. queued counts commands the Server accepted, not commands the Players ran. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: uuid */
+              groupId: string;
+              commandType: string;
+              /** Format: uuid */
+              idempotencyKey: string;
+              total: number;
+              queued: number;
+              failed: number;
+              skipped: number;
+              results: {
+                /** Format: uuid */
+                screenId: string;
+                name: string;
+                /** @description queued, skipped, or failed. */
+                state: string;
+                /** @description For skipped: screen_archived, screen_disabled, no_active_credential, unsupported_by_player, or unsupported_by_display. For failed: command_limit_reached, unsupported_by_player, command_idempotency_conflict, or screen_not_found. */
+                reason?: string;
+                /** Format: uuid */
+                commandId?: string;
+              }[];
+            };
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown Display Group, or a group outside the caller's screen access */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The group's members or their eligibility changed since the projection */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unsupported group action */
+      422: {
         headers: {
           [name: string]: unknown;
         };
