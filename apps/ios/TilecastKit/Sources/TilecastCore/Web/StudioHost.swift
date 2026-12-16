@@ -655,8 +655,10 @@ public final class StudioHost {
     /// path is not a presentation path, no server is connected, or another
     /// presentation shows.
     @discardableResult
-    public func openPresentation(path: String, title: String) async -> Bool {
+    public func openPresentation(path: String, title: String, serverID: UUID, installationID: UUID) async -> Bool {
         guard case .connected(let page) = connection, page === self.page,
+              page.serverID == serverID, let profile = directory.activeServer,
+              profile.id == serverID, profile.installationID == installationID, profile.signedOutAt == nil,
               PresentationPaths.isPresentationPath(path), !page.isClosed else { return false }
         // Native navigation can be active for hours without a Studio cookie.
         // Establish the cookie before a cold WebKit boot, otherwise the main
