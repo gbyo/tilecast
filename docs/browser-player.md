@@ -428,7 +428,7 @@ A new binding discards the queue.
 ## Capture
 
 Previews and Watch Live read the presented pixels of the Player tab only.
-A person must turn capture on in the Browser Companion popup on that computer, each time the page loads ([Browser Companion architecture](browser-companion.md)).
+Capture starts automatically when Chrome permits it, but can stop after three automatic grant attempts. A person must open the Companion popup on that tab one time, because Chrome gives a tab stream only after a person invokes the extension. The Companion continues capture after a same-origin reload. After the tab closes or the browser restarts, a person must open the popup again ([Browser Companion architecture](browser-companion.md)).
 The stream is video only. It never includes browser chrome, another tab, or audio.
 
 The capture gate sees each message that the Host sends to the Runtime, before the Runtime shows it.
@@ -440,7 +440,7 @@ The capture source records when each frame was taken, from the `captureTime` tha
 After a protected state ends, the Player reads a frame only when it was taken after that end and the settle time of one second is over.
 A stream that was requested after that end also qualifies, because no frame is older than the request that opened its stream.
 The arrival time of a frame proves nothing, because a stalled capture pipeline can deliver an old frame late.
-A browser that reports no capture time therefore captures nothing after a protected state until the person turns capture on again.
+A browser that reports no capture time therefore captures nothing after a protected state until the person disconnects and reconnects the Companion to obtain a newer stream.
 Before the source has a frame, it proves nothing and the Player waits.
 
 Each capture keeps the authority of the moment the Player read the pixels: the gate epoch and the stream generation.
@@ -455,7 +455,7 @@ The Host ends capture and tells the Companion why when:
 - the Server refuses its session (`session_ended`);
 - the page stops.
 
-A new grant then needs the person again.
+A new grant after a binding replacement or session termination needs the person again. A same-origin reload is an exception: the new document's handshake attempts to obtain a new grant automatically.
 Stills are at most 960x540 and 500 KiB. See [Live streaming](live-streaming.md) for Watch Live.
 
 ## Origin and extensions

@@ -56,11 +56,10 @@ type FrameCallbackVideo = HTMLVideoElement & {
  * The presented pixels of this Player tab, while the operator allows it.
  *
  * Capture starts only when the Companion describes `capture.tab` to this
- * page, which happens after someone turns capture on in the Companion
- * popup on this computer. It stops when the capability disappears (capture
- * turned off, origin disconnected, Companion disabled or gone), when the
- * browser ends the track, or when the page goes away. The source never
- * restarts capture by itself: a new grant needs the user again.
+ * page, after the user invokes the Companion on this computer. It stops
+ * when the capability disappears, the browser ends the track, or the page
+ * goes away. The Companion can issue replacement grants automatically,
+ * within its retry limit and Chrome's permission rules.
  */
 export class TabCaptureSource {
   private current: CaptureSourceState = "off";

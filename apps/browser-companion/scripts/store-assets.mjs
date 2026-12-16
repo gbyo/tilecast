@@ -79,12 +79,17 @@ function chromeStub({ connected }) {
 
 async function popupShot(browser, state) {
   const page = await browser.newPage({
-    viewport: { width: 320, height: 400 },
+    viewport: { width: 340, height: 400 },
     deviceScaleFactor: 2,
   });
   await page.route(`${POPUP_HOST}/**`, (route) => {
     const file = new URL(route.request().url()).pathname.slice(1);
-    const type = extname(file) === ".js" ? "text/javascript" : "text/html";
+    const type =
+      {
+        ".js": "text/javascript",
+        ".css": "text/css",
+        ".png": "image/png",
+      }[extname(file)] ?? "text/html";
     return route.fulfill({
       contentType: type,
       body: readFileSync(join(root, "dist", file)),
@@ -93,15 +98,14 @@ async function popupShot(browser, state) {
   await page.addInitScript(chromeStub(state));
   await page.goto(`${POPUP_HOST}/popup.html`);
   await page.waitForFunction(
-    () => document.getElementById("status")?.textContent !== "Loading.",
+    (step) =>
+      document.getElementById(step)?.getAttribute("data-state") ===
+      (step === "step-capture" ? "done" : "current"),
+    state.connected ? "step-capture" : "step-connect",
   );
-  if (state.connected)
-    await page.waitForFunction(
-      () => !document.getElementById("capture")?.hidden,
-    );
   const height = await page.evaluate(() => document.body.scrollHeight);
   const png = await page.screenshot({
-    clip: { x: 0, y: 0, width: 320, height },
+    clip: { x: 0, y: 0, width: 340, height },
   });
   await page.close();
   return png;
@@ -135,7 +139,7 @@ function screenshotHtml(before, after) {
   <p class="lead">Previews, snapshots, and Watch Live for Tilecast Browser Player.</p>
   <div class="steps">
     <figure><figcaption><span>1</span>Connect one Tilecast address</figcaption><img src="${image(before)}" alt=""></figure>
-    <figure><figcaption><span>2</span>Turn on capture on the player tab</figcaption><img src="${image(after)}" alt=""></figure>
+    <figure><figcaption><span>2</span>Capture starts and stays on</figcaption><img src="${image(after)}" alt=""></figure>
   </div>
 </main></body></html>`;
 }
