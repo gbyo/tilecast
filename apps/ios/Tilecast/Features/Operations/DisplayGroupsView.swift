@@ -200,9 +200,6 @@ struct GroupDetailView: View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
                 ResourcePrimaryActions(actions: actions, ids: Self.primaryActionIDs, targets: [detail], runner: runner)
-                ResourceActionMenuRow(actions: actions.filter { !Self.primaryActionIDs.contains($0.id) },
-                                      targets: [detail], runner: runner)
-                    .controlSize(.small)
             }
             .padding(.vertical, 4)
         }
