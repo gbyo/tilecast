@@ -1,0 +1,9 @@
+// The Player update Live Activity. Xcode embeds it in Tilecast.app.
+PRODUCT_NAME = TilecastWidgets
+PRODUCT_BUNDLE_IDENTIFIER = $(TILECAST_BUNDLE_ID).widgets
+INFOPLIST_FILE = Config/TilecastWidgets-Info.plist
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = Tilecast
+SKIP_INSTALL = YES
+APPLICATION_EXTENSION_API_ONLY = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks

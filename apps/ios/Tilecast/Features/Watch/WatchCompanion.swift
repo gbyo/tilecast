@@ -1,0 +1,154 @@
+import Foundation
+import TilecastCore
+import TilecastOperations
+import WatchConnectivity
+
+/// The iPhone end of WatchConnectivity. It tells the Watch which servers
+/// this iPhone has, answers relayed operational requests with the same
+/// native session that Studio uses, and asks the Server for a delegated
+/// Watch grant. It never sends a credential to the Watch.
+@MainActor
+final class WatchCompanion: NSObject {
+    private let host: StudioHost
+    private let session: WCSession?
+    private let defaults: UserDefaults
+    private var snapshots: [UUID: FleetSnapshot] = [:]
+    private var lastSent: WatchContext?
+
+    private static let favoritesKey = "watch.favorites"
+
+    init(host: StudioHost, defaults: UserDefaults = .standard) {
+        self.host = host
+        self.defaults = defaults
+        session = WCSession.isSupported() ? WCSession.default : nil
+        super.init()
+    }
+
+    func activate() {
+        session?.delegate = self
+        session?.activate()
+    }
+
+    var favorites: [UUID: [String]] {
+        get {
+            defaults.data(forKey: Self.favoritesKey).flatMap { try? JSONDecoder().decode([UUID: [String]].self, from: $0) } ?? [:]
+        }
+        set {
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.favoritesKey)
+        }
+    }
+
+    /// The servers this iPhone shares, with no address the iPhone has not
+    /// verified and no secret.
+    func context() -> WatchContext {
+        let servers = host.directory.servers.map { profile in
+            WatchContext.Server(
+                id: profile.id, installationID: profile.installationID, name: profile.displayName,
+                url: profile.address.url, signedIn: host.hasNativeCredential(forServer: profile.id)
+            )
+        }
+        let known = Set(servers.map(\.id))
+        let favorites = self.favorites.filter { known.contains($0.key) }
+        let snapshots = self.snapshots.values.filter { snapshot in
+            servers.contains { $0.id == snapshot.serverID && $0.installationID == snapshot.installationID && $0.signedIn }
+        }
+        return WatchContext(servers: servers, selectedServerID: host.directory.activeServerID, favorites: favorites, snapshots: snapshots)
+    }
+
+    /// Sends the current context when it changed. When a complication is
+    /// active, the update also goes as a complication transfer, which the
+    /// system delivers with priority within its daily budget.
+    func publish() {
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        let context = context()
+        guard context != lastSent, let payload = try? context.encoded() else { return }
+        do {
+            try session.updateApplicationContext(payload)
+            lastSent = context
+        } catch {
+            return
+        }
+        if session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0 {
+            session.transferCurrentComplicationUserInfo(payload)
+        }
+    }
+
+    /// Reads the active server's summary for the Watch's complications.
+    func refreshSnapshot(using service: any OperationsService, serverID: UUID, installationID: UUID) async {
+        guard let fleet = try? await service.fleet() else { return }
+        let screens = try? await service.screens()
+        snapshots[serverID] = FleetSnapshot(serverID: serverID, installationID: installationID, fleet: fleet, screens: screens,
+                                            favoriteIDs: favorites[serverID] ?? [])
+        publish()
+    }
+
+    fileprivate func answer(_ data: Data) async -> Data {
+        let failure = { (error: OperationsError) in (try? WatchMessage.failed(error).encoded()) ?? Data() }
+        guard let message = try? WatchMessage(data: data) else { return failure(.unexpectedResponse) }
+        switch message {
+        case .relay(let request):
+            let host = host
+            let responder = RelayResponder { serverID, installationID in
+                await host.nativeSession(forServer: serverID, installationID: installationID).map { DirectOperationsService(session: $0) }
+            }
+            let reply = await responder.respond(to: request)
+            return (try? WatchMessage.relayResponse(reply).encoded()) ?? failure(.unexpectedResponse)
+        case .delegationRequest(let serverID, let installationID, let challenge):
+            guard let native = await host.nativeSession(forServer: serverID, installationID: installationID) else {
+                return failure(.unauthenticated)
+            }
+            do {
+                let grant = try await WatchDelegationClient(session: native).delegate(codeChallenge: challenge)
+                return (try? WatchMessage.delegationCode(code: grant.code, expiresAt: grant.expiresAt).encoded()) ?? failure(.unexpectedResponse)
+            } catch {
+                return failure(error)
+            }
+        case .delegationCode, .relayResponse, .failed:
+            return failure(.unexpectedResponse)
+        }
+    }
+
+    fileprivate func receive(favorites update: FavoritesUpdate) {
+        guard host.directory.server(withID: update.serverID) != nil else { return }
+        var all = favorites
+        all[update.serverID] = Array(update.screenIDs.prefix(50))
+        favorites = all
+    }
+}
+
+/// Carries a reply handler that WatchConnectivity calls once.
+nonisolated private struct Reply: @unchecked Sendable {
+    let send: (Data) -> Void
+}
+
+extension WatchCompanion: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
+        Task { @MainActor in self.publish() }
+    }
+
+    nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+
+    nonisolated func sessionDidDeactivate(_ session: WCSession) {
+        // A newly paired Watch: activate again so it gets the context.
+        session.activate()
+    }
+
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in
+            self.lastSent = nil
+            self.publish()
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data, replyHandler: @escaping (Data) -> Void) {
+        let reply = Reply(send: replyHandler)
+        Task { @MainActor in
+            reply.send(await self.answer(messageData))
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let update = FavoritesUpdate(userInfo: userInfo) else { return }
+        Task { @MainActor in self.receive(favorites: update) }
+    }
+}

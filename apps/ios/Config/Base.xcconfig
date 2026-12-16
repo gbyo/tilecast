@@ -2,6 +2,7 @@
 // settings minimal; change them here.
 
 IPHONEOS_DEPLOYMENT_TARGET = 26.0
+WATCHOS_DEPLOYMENT_TARGET = 26.0
 TARGETED_DEVICE_FAMILY = 1,2
 SDKROOT = iphoneos
 SUPPORTED_PLATFORMS = iphoneos iphonesimulator
@@ -17,6 +18,8 @@ DEAD_CODE_STRIPPING = YES
 MARKETING_VERSION = 0.2.0
 CURRENT_PROJECT_VERSION = 1
 TILECAST_BUNDLE_ID = org.tilecast.app
+// Shared by the Watch app and its widget extension, on the Watch only.
+TILECAST_WATCH_APP_GROUP = group.$(TILECAST_BUNDLE_ID).watch
 
 // Signing: simulator builds need nothing. For a device, copy
 // Local.xcconfig.example to Local.xcconfig and set your team.
