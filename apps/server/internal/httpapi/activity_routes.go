@@ -119,7 +119,9 @@ func (s *server) activityRoutes(next http.Handler) http.Handler {
 				if route.screen {
 					handler = s.activityScreenGuard(route, handler)
 				}
-				handler = s.requireUser(s.requireCapability(route.capability)(s.requireScope(scope)(handler)))
+				// These routes are served before the main router, so they apply
+				// the dashboard group's enrollment and audit gates themselves.
+				handler = s.requireUser(s.requireEnrollment(s.withAuditContext(s.requireCapability(route.capability)(s.requireScope(scope)(handler)))))
 			}
 			handler.ServeHTTP(w, r)
 			return

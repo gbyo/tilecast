@@ -350,22 +350,22 @@ func (e BackupJobKind) Valid() bool {
 
 // Defines values for BrowserPlayerStatusBrowserName.
 const (
-	Chrome   BrowserPlayerStatusBrowserName = "chrome"
-	Chromium BrowserPlayerStatusBrowserName = "chromium"
-	Edge     BrowserPlayerStatusBrowserName = "edge"
-	Other    BrowserPlayerStatusBrowserName = "other"
+	BrowserPlayerStatusBrowserNameChrome   BrowserPlayerStatusBrowserName = "chrome"
+	BrowserPlayerStatusBrowserNameChromium BrowserPlayerStatusBrowserName = "chromium"
+	BrowserPlayerStatusBrowserNameEdge     BrowserPlayerStatusBrowserName = "edge"
+	BrowserPlayerStatusBrowserNameOther    BrowserPlayerStatusBrowserName = "other"
 )
 
 // Valid indicates whether the value is a known member of the BrowserPlayerStatusBrowserName enum.
 func (e BrowserPlayerStatusBrowserName) Valid() bool {
 	switch e {
-	case Chrome:
+	case BrowserPlayerStatusBrowserNameChrome:
 		return true
-	case Chromium:
+	case BrowserPlayerStatusBrowserNameChromium:
 		return true
-	case Edge:
+	case BrowserPlayerStatusBrowserNameEdge:
 		return true
-	case Other:
+	case BrowserPlayerStatusBrowserNameOther:
 		return true
 	default:
 		return false
@@ -1796,16 +1796,16 @@ func (e IncidentType) Valid() bool {
 
 // Defines values for InstallableEdgeReleaseArchitecture.
 const (
-	Aarch64 InstallableEdgeReleaseArchitecture = "aarch64"
-	X8664   InstallableEdgeReleaseArchitecture = "x86_64"
+	InstallableEdgeReleaseArchitectureAarch64 InstallableEdgeReleaseArchitecture = "aarch64"
+	InstallableEdgeReleaseArchitectureX8664   InstallableEdgeReleaseArchitecture = "x86_64"
 )
 
 // Valid indicates whether the value is a known member of the InstallableEdgeReleaseArchitecture enum.
 func (e InstallableEdgeReleaseArchitecture) Valid() bool {
 	switch e {
-	case Aarch64:
+	case InstallableEdgeReleaseArchitectureAarch64:
 		return true
-	case X8664:
+	case InstallableEdgeReleaseArchitectureX8664:
 		return true
 	default:
 		return false
@@ -2484,6 +2484,255 @@ func (e ManagedBackupDestinationType) Valid() bool {
 	}
 }
 
+// Defines values for ManagedCloudflareAuthorizationKind.
+const (
+	ManagedCloudflareAuthorizationKindAccount ManagedCloudflareAuthorizationKind = "account"
+	ManagedCloudflareAuthorizationKindUser    ManagedCloudflareAuthorizationKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareAuthorizationKind enum.
+func (e ManagedCloudflareAuthorizationKind) Valid() bool {
+	switch e {
+	case ManagedCloudflareAuthorizationKindAccount:
+		return true
+	case ManagedCloudflareAuthorizationKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareAuthorizationSource.
+const (
+	ManagedCloudflareAuthorizationSourceHost   ManagedCloudflareAuthorizationSource = "host"
+	ManagedCloudflareAuthorizationSourceStudio ManagedCloudflareAuthorizationSource = "studio"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareAuthorizationSource enum.
+func (e ManagedCloudflareAuthorizationSource) Valid() bool {
+	switch e {
+	case ManagedCloudflareAuthorizationSourceHost:
+		return true
+	case ManagedCloudflareAuthorizationSourceStudio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareAuthorizationSummaryKind.
+const (
+	ManagedCloudflareAuthorizationSummaryKindAccount ManagedCloudflareAuthorizationSummaryKind = "account"
+	ManagedCloudflareAuthorizationSummaryKindUser    ManagedCloudflareAuthorizationSummaryKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareAuthorizationSummaryKind enum.
+func (e ManagedCloudflareAuthorizationSummaryKind) Valid() bool {
+	switch e {
+	case ManagedCloudflareAuthorizationSummaryKindAccount:
+		return true
+	case ManagedCloudflareAuthorizationSummaryKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareAuthorizationSummarySource.
+const (
+	ManagedCloudflareAuthorizationSummarySourceHost   ManagedCloudflareAuthorizationSummarySource = "host"
+	ManagedCloudflareAuthorizationSummarySourceStudio ManagedCloudflareAuthorizationSummarySource = "studio"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareAuthorizationSummarySource enum.
+func (e ManagedCloudflareAuthorizationSummarySource) Valid() bool {
+	switch e {
+	case ManagedCloudflareAuthorizationSummarySourceHost:
+		return true
+	case ManagedCloudflareAuthorizationSummarySourceStudio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareHostnameCode.
+const (
+	CurrentHostname ManagedCloudflareHostnameCode = "current_hostname"
+	DnsRecordExists ManagedCloudflareHostnameCode = "dns_record_exists"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareHostnameCode enum.
+func (e ManagedCloudflareHostnameCode) Valid() bool {
+	switch e {
+	case CurrentHostname:
+		return true
+	case DnsRecordExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareOperationCleanupCode.
+const (
+	AuthorizationNeeded ManagedCloudflareOperationCleanupCode = "authorization_needed"
+	CleanupFailed       ManagedCloudflareOperationCleanupCode = "cleanup_failed"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareOperationCleanupCode enum.
+func (e ManagedCloudflareOperationCleanupCode) Valid() bool {
+	switch e {
+	case AuthorizationNeeded:
+		return true
+	case CleanupFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareOperationDisplays.
+const (
+	ManagedCloudflareOperationDisplaysLocal  ManagedCloudflareOperationDisplays = "local"
+	ManagedCloudflareOperationDisplaysRemote ManagedCloudflareOperationDisplays = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareOperationDisplays enum.
+func (e ManagedCloudflareOperationDisplays) Valid() bool {
+	switch e {
+	case ManagedCloudflareOperationDisplaysLocal:
+		return true
+	case ManagedCloudflareOperationDisplaysRemote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareOperationPhase.
+const (
+	ManagedCloudflareOperationPhaseApplying        ManagedCloudflareOperationPhase = "applying"
+	ManagedCloudflareOperationPhaseCleaning        ManagedCloudflareOperationPhase = "cleaning"
+	ManagedCloudflareOperationPhaseCleanupRequired ManagedCloudflareOperationPhase = "cleanup-required"
+	ManagedCloudflareOperationPhaseCommitted       ManagedCloudflareOperationPhase = "committed"
+	ManagedCloudflareOperationPhaseDismissed       ManagedCloudflareOperationPhase = "dismissed"
+	ManagedCloudflareOperationPhaseFailed          ManagedCloudflareOperationPhase = "failed"
+	ManagedCloudflareOperationPhaseProvisioning    ManagedCloudflareOperationPhase = "provisioning"
+	ManagedCloudflareOperationPhaseRolledBack      ManagedCloudflareOperationPhase = "rolled-back"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareOperationPhase enum.
+func (e ManagedCloudflareOperationPhase) Valid() bool {
+	switch e {
+	case ManagedCloudflareOperationPhaseApplying:
+		return true
+	case ManagedCloudflareOperationPhaseCleaning:
+		return true
+	case ManagedCloudflareOperationPhaseCleanupRequired:
+		return true
+	case ManagedCloudflareOperationPhaseCommitted:
+		return true
+	case ManagedCloudflareOperationPhaseDismissed:
+		return true
+	case ManagedCloudflareOperationPhaseFailed:
+		return true
+	case ManagedCloudflareOperationPhaseProvisioning:
+		return true
+	case ManagedCloudflareOperationPhaseRolledBack:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareResourceKind.
+const (
+	ManagedCloudflareResourceKindConfigurationRule ManagedCloudflareResourceKind = "configuration-rule"
+	ManagedCloudflareResourceKindDnsRecord         ManagedCloudflareResourceKind = "dns-record"
+	ManagedCloudflareResourceKindTunnel            ManagedCloudflareResourceKind = "tunnel"
+	ManagedCloudflareResourceKindTunnelRoute       ManagedCloudflareResourceKind = "tunnel-route"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareResourceKind enum.
+func (e ManagedCloudflareResourceKind) Valid() bool {
+	switch e {
+	case ManagedCloudflareResourceKindConfigurationRule:
+		return true
+	case ManagedCloudflareResourceKindDnsRecord:
+		return true
+	case ManagedCloudflareResourceKindTunnel:
+		return true
+	case ManagedCloudflareResourceKindTunnelRoute:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareResourceState.
+const (
+	ManagedCloudflareResourceStateCreated ManagedCloudflareResourceState = "created"
+	ManagedCloudflareResourceStateGone    ManagedCloudflareResourceState = "gone"
+	ManagedCloudflareResourceStateKept    ManagedCloudflareResourceState = "kept"
+	ManagedCloudflareResourceStatePlanned ManagedCloudflareResourceState = "planned"
+	ManagedCloudflareResourceStateRemoved ManagedCloudflareResourceState = "removed"
+	ManagedCloudflareResourceStateUnknown ManagedCloudflareResourceState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareResourceState enum.
+func (e ManagedCloudflareResourceState) Valid() bool {
+	switch e {
+	case ManagedCloudflareResourceStateCreated:
+		return true
+	case ManagedCloudflareResourceStateGone:
+		return true
+	case ManagedCloudflareResourceStateKept:
+		return true
+	case ManagedCloudflareResourceStatePlanned:
+		return true
+	case ManagedCloudflareResourceStateRemoved:
+		return true
+	case ManagedCloudflareResourceStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareSetupRequestDisplays.
+const (
+	ManagedCloudflareSetupRequestDisplaysLocal  ManagedCloudflareSetupRequestDisplays = "local"
+	ManagedCloudflareSetupRequestDisplaysRemote ManagedCloudflareSetupRequestDisplays = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareSetupRequestDisplays enum.
+func (e ManagedCloudflareSetupRequestDisplays) Valid() bool {
+	switch e {
+	case ManagedCloudflareSetupRequestDisplaysLocal:
+		return true
+	case ManagedCloudflareSetupRequestDisplaysRemote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManagedCloudflareZoneReason.
+const (
+	TunnelPermission ManagedCloudflareZoneReason = "tunnel_permission"
+)
+
+// Valid indicates whether the value is a known member of the ManagedCloudflareZoneReason enum.
+func (e ManagedCloudflareZoneReason) Valid() bool {
+	switch e {
+	case TunnelPermission:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ManagedDiagnosticsChecksStatus.
 const (
 	ManagedDiagnosticsChecksStatusFail ManagedDiagnosticsChecksStatus = "fail"
@@ -2732,19 +2981,19 @@ func (e ManagedIssueSeverity) Valid() bool {
 
 // Defines values for ManagedJobRequester.
 const (
-	LocalAdministrator ManagedJobRequester = "local-administrator"
-	Studio             ManagedJobRequester = "studio"
-	Supervisor         ManagedJobRequester = "supervisor"
+	ManagedJobRequesterLocalAdministrator ManagedJobRequester = "local-administrator"
+	ManagedJobRequesterStudio             ManagedJobRequester = "studio"
+	ManagedJobRequesterSupervisor         ManagedJobRequester = "supervisor"
 )
 
 // Valid indicates whether the value is a known member of the ManagedJobRequester enum.
 func (e ManagedJobRequester) Valid() bool {
 	switch e {
-	case LocalAdministrator:
+	case ManagedJobRequesterLocalAdministrator:
 		return true
-	case Studio:
+	case ManagedJobRequesterStudio:
 		return true
-	case Supervisor:
+	case ManagedJobRequesterSupervisor:
 		return true
 	default:
 		return false
@@ -3677,13 +3926,13 @@ func (e PackageConnectionReviewMethods) Valid() bool {
 
 // Defines values for PackageInUseErrorErrorCode.
 const (
-	PackageInUseErrorErrorCodePackageInUse PackageInUseErrorErrorCode = "package_in_use"
+	PackageInUse PackageInUseErrorErrorCode = "package_in_use"
 )
 
 // Valid indicates whether the value is a known member of the PackageInUseErrorErrorCode enum.
 func (e PackageInUseErrorErrorCode) Valid() bool {
 	switch e {
-	case PackageInUseErrorErrorCodePackageInUse:
+	case PackageInUse:
 		return true
 	default:
 		return false
@@ -3708,24 +3957,6 @@ func (e PackageJobKind) Valid() bool {
 	}
 }
 
-// Defines values for PackageRollbackConflictErrorErrorCode.
-const (
-	PackageRollbackConflictErrorErrorCodeNoRollback   PackageRollbackConflictErrorErrorCode = "no_rollback"
-	PackageRollbackConflictErrorErrorCodePackageInUse PackageRollbackConflictErrorErrorCode = "package_in_use"
-)
-
-// Valid indicates whether the value is a known member of the PackageRollbackConflictErrorErrorCode enum.
-func (e PackageRollbackConflictErrorErrorCode) Valid() bool {
-	switch e {
-	case PackageRollbackConflictErrorErrorCodeNoRollback:
-		return true
-	case PackageRollbackConflictErrorErrorCodePackageInUse:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PackageSettingsDocumentScope.
 const (
 	PackageSettingsDocumentScopeOrganization PackageSettingsDocumentScope = "organization"
@@ -3735,33 +3966,6 @@ const (
 func (e PackageSettingsDocumentScope) Valid() bool {
 	switch e {
 	case PackageSettingsDocumentScopeOrganization:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PackageUpdateConflictErrorErrorCode.
-const (
-	PackageUpdateConflictErrorErrorCodeContributionCollision PackageUpdateConflictErrorErrorCode = "contribution_collision"
-	PackageUpdateConflictErrorErrorCodePackageInUse          PackageUpdateConflictErrorErrorCode = "package_in_use"
-	PackageUpdateConflictErrorErrorCodePackageMismatch       PackageUpdateConflictErrorErrorCode = "package_mismatch"
-	PackageUpdateConflictErrorErrorCodeSourceConflict        PackageUpdateConflictErrorErrorCode = "source_conflict"
-	PackageUpdateConflictErrorErrorCodeUpdateCheckExpired    PackageUpdateConflictErrorErrorCode = "update_check_expired"
-)
-
-// Valid indicates whether the value is a known member of the PackageUpdateConflictErrorErrorCode enum.
-func (e PackageUpdateConflictErrorErrorCode) Valid() bool {
-	switch e {
-	case PackageUpdateConflictErrorErrorCodeContributionCollision:
-		return true
-	case PackageUpdateConflictErrorErrorCodePackageInUse:
-		return true
-	case PackageUpdateConflictErrorErrorCodePackageMismatch:
-		return true
-	case PackageUpdateConflictErrorErrorCodeSourceConflict:
-		return true
-	case PackageUpdateConflictErrorErrorCodeUpdateCheckExpired:
 		return true
 	default:
 		return false
@@ -3921,45 +4125,6 @@ func (e PlaybackPlanCandidateStatus) Valid() bool {
 	}
 }
 
-// Defines values for PlaybackPlanCapabilitiesReason.
-const (
-	PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilitiesReason = "manifest_v13_capabilities_not_reported"
-	PlaybackPlanCapabilitiesReasonNoSelectedContent                  PlaybackPlanCapabilitiesReason = "no_selected_content"
-	PlaybackPlanCapabilitiesReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilitiesReason = "no_widget_presentation_requirements"
-	PlaybackPlanCapabilitiesReasonPlayerCapabilitiesNotReported      PlaybackPlanCapabilitiesReason = "player_capabilities_not_reported"
-	PlaybackPlanCapabilitiesReasonPresentationRequirementsInvalid    PlaybackPlanCapabilitiesReason = "presentation_requirements_invalid"
-	PlaybackPlanCapabilitiesReasonReportedRequirementsSupported      PlaybackPlanCapabilitiesReason = "reported_requirements_supported"
-	PlaybackPlanCapabilitiesReasonSelectedContentNotFound            PlaybackPlanCapabilitiesReason = "selected_content_not_found"
-	PlaybackPlanCapabilitiesReasonSelectedContentNotPublished        PlaybackPlanCapabilitiesReason = "selected_content_not_published"
-	PlaybackPlanCapabilitiesReasonWidgetRequirementsUnsupported      PlaybackPlanCapabilitiesReason = "widget_requirements_unsupported"
-)
-
-// Valid indicates whether the value is a known member of the PlaybackPlanCapabilitiesReason enum.
-func (e PlaybackPlanCapabilitiesReason) Valid() bool {
-	switch e {
-	case PlaybackPlanCapabilitiesReasonManifestV13CapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilitiesReasonNoSelectedContent:
-		return true
-	case PlaybackPlanCapabilitiesReasonNoWidgetPresentationRequirements:
-		return true
-	case PlaybackPlanCapabilitiesReasonPlayerCapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilitiesReasonPresentationRequirementsInvalid:
-		return true
-	case PlaybackPlanCapabilitiesReasonReportedRequirementsSupported:
-		return true
-	case PlaybackPlanCapabilitiesReasonSelectedContentNotFound:
-		return true
-	case PlaybackPlanCapabilitiesReasonSelectedContentNotPublished:
-		return true
-	case PlaybackPlanCapabilitiesReasonWidgetRequirementsUnsupported:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PlaybackPlanCapabilitiesStatus.
 const (
 	PlaybackPlanCapabilitiesStatusBlocked       PlaybackPlanCapabilitiesStatus = "blocked"
@@ -3981,33 +4146,6 @@ func (e PlaybackPlanCapabilitiesStatus) Valid() bool {
 	case PlaybackPlanCapabilitiesStatusUnavailable:
 		return true
 	case PlaybackPlanCapabilitiesStatusUnknown:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PlaybackPlanCapabilityEvidenceReason.
-const (
-	PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported PlaybackPlanCapabilityEvidenceReason = "manifest_v13_capabilities_not_reported"
-	PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements   PlaybackPlanCapabilityEvidenceReason = "no_widget_presentation_requirements"
-	PlaybackPlanCapabilityEvidenceReasonPlayerCapabilitiesNotReported      PlaybackPlanCapabilityEvidenceReason = "player_capabilities_not_reported"
-	PlaybackPlanCapabilityEvidenceReasonReportedRequirementsSupported      PlaybackPlanCapabilityEvidenceReason = "reported_requirements_supported"
-	PlaybackPlanCapabilityEvidenceReasonWidgetRequirementsUnsupported      PlaybackPlanCapabilityEvidenceReason = "widget_requirements_unsupported"
-)
-
-// Valid indicates whether the value is a known member of the PlaybackPlanCapabilityEvidenceReason enum.
-func (e PlaybackPlanCapabilityEvidenceReason) Valid() bool {
-	switch e {
-	case PlaybackPlanCapabilityEvidenceReasonManifestV13CapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonNoWidgetPresentationRequirements:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonPlayerCapabilitiesNotReported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonReportedRequirementsSupported:
-		return true
-	case PlaybackPlanCapabilityEvidenceReasonWidgetRequirementsUnsupported:
 		return true
 	default:
 		return false
@@ -4181,25 +4319,25 @@ func (e PlaybackPlanSynchronizationStatus) Valid() bool {
 
 // Defines values for PlaybackPlanWidgetCapabilitiesReason.
 const (
-	PlaybackPlanWidgetCapabilitiesReasonComponentCapabilitiesNotReported    PlaybackPlanWidgetCapabilitiesReason = "component_capabilities_not_reported"
-	PlaybackPlanWidgetCapabilitiesReasonNoPresentationRequirements          PlaybackPlanWidgetCapabilitiesReason = "no_presentation_requirements"
-	PlaybackPlanWidgetCapabilitiesReasonPlayerCapabilitiesNotReported       PlaybackPlanWidgetCapabilitiesReason = "player_capabilities_not_reported"
-	PlaybackPlanWidgetCapabilitiesReasonPresentationRequirementsUnsupported PlaybackPlanWidgetCapabilitiesReason = "presentation_requirements_unsupported"
-	PlaybackPlanWidgetCapabilitiesReasonReportedRequirementsSupported       PlaybackPlanWidgetCapabilitiesReason = "reported_requirements_supported"
+	ComponentCapabilitiesNotReported    PlaybackPlanWidgetCapabilitiesReason = "component_capabilities_not_reported"
+	NoPresentationRequirements          PlaybackPlanWidgetCapabilitiesReason = "no_presentation_requirements"
+	PlayerCapabilitiesNotReported       PlaybackPlanWidgetCapabilitiesReason = "player_capabilities_not_reported"
+	PresentationRequirementsUnsupported PlaybackPlanWidgetCapabilitiesReason = "presentation_requirements_unsupported"
+	ReportedRequirementsSupported       PlaybackPlanWidgetCapabilitiesReason = "reported_requirements_supported"
 )
 
 // Valid indicates whether the value is a known member of the PlaybackPlanWidgetCapabilitiesReason enum.
 func (e PlaybackPlanWidgetCapabilitiesReason) Valid() bool {
 	switch e {
-	case PlaybackPlanWidgetCapabilitiesReasonComponentCapabilitiesNotReported:
+	case ComponentCapabilitiesNotReported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonNoPresentationRequirements:
+	case NoPresentationRequirements:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonPlayerCapabilitiesNotReported:
+	case PlayerCapabilitiesNotReported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonPresentationRequirementsUnsupported:
+	case PresentationRequirementsUnsupported:
 		return true
-	case PlaybackPlanWidgetCapabilitiesReasonReportedRequirementsSupported:
+	case ReportedRequirementsSupported:
 		return true
 	default:
 		return false
@@ -5403,6 +5541,21 @@ func (e PresentationOverrideInputTargetType) Valid() bool {
 	}
 }
 
+// Defines values for ProofOfPlayRecordPresentationEvidence.
+const (
+	Unverifiable ProofOfPlayRecordPresentationEvidence = "unverifiable"
+)
+
+// Valid indicates whether the value is a known member of the ProofOfPlayRecordPresentationEvidence enum.
+func (e ProofOfPlayRecordPresentationEvidence) Valid() bool {
+	switch e {
+	case Unverifiable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProofResult.
 const (
 	ProofResultCompleted ProofResult = "completed"
@@ -6264,6 +6417,33 @@ func (e SettingsImportPreviewValid) Valid() bool {
 	}
 }
 
+// Defines values for SetupPreparationState.
+const (
+	SetupPreparationStateFailed      SetupPreparationState = "failed"
+	SetupPreparationStateIdle        SetupPreparationState = "idle"
+	SetupPreparationStatePreparing   SetupPreparationState = "preparing"
+	SetupPreparationStateReady       SetupPreparationState = "ready"
+	SetupPreparationStateUnavailable SetupPreparationState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the SetupPreparationState enum.
+func (e SetupPreparationState) Valid() bool {
+	switch e {
+	case SetupPreparationStateFailed:
+		return true
+	case SetupPreparationStateIdle:
+		return true
+	case SetupPreparationStatePreparing:
+		return true
+	case SetupPreparationStateReady:
+		return true
+	case SetupPreparationStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SpanGeometryInputDisplayMode.
 const (
 	SpanGeometryInputDisplayModeMirror SpanGeometryInputDisplayMode = "mirror"
@@ -6398,16 +6578,16 @@ func (e StorageReportCategoriesStatus) Valid() bool {
 
 // Defines values for StorageReportFilesystemsId.
 const (
-	Data StorageReportFilesystemsId = "data"
-	Host StorageReportFilesystemsId = "host"
+	StorageReportFilesystemsIdData StorageReportFilesystemsId = "data"
+	StorageReportFilesystemsIdHost StorageReportFilesystemsId = "host"
 )
 
 // Valid indicates whether the value is a known member of the StorageReportFilesystemsId enum.
 func (e StorageReportFilesystemsId) Valid() bool {
 	switch e {
-	case Data:
+	case StorageReportFilesystemsIdData:
 		return true
-	case Host:
+	case StorageReportFilesystemsIdHost:
 		return true
 	default:
 		return false
@@ -7604,16 +7784,100 @@ func (e SearchFontCatalogParamsCategory) Valid() bool {
 
 // Defines values for PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily.
 const (
-	Android PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "android"
-	Windows PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "windows"
+	PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyAndroid PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "android"
+	PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyWindows PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "windows"
 )
 
 // Valid indicates whether the value is a known member of the PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily enum.
 func (e PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily) Valid() bool {
 	switch e {
-	case Android:
+	case PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyAndroid:
 		return true
-	case Windows:
+	case PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyWindows:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetupPlayerPreparationParamsPlayerFamily.
+const (
+	SetupPlayerPreparationParamsPlayerFamilyAndroid SetupPlayerPreparationParamsPlayerFamily = "android"
+	SetupPlayerPreparationParamsPlayerFamilyEdge    SetupPlayerPreparationParamsPlayerFamily = "edge"
+	SetupPlayerPreparationParamsPlayerFamilyWindows SetupPlayerPreparationParamsPlayerFamily = "windows"
+)
+
+// Valid indicates whether the value is a known member of the SetupPlayerPreparationParamsPlayerFamily enum.
+func (e SetupPlayerPreparationParamsPlayerFamily) Valid() bool {
+	switch e {
+	case SetupPlayerPreparationParamsPlayerFamilyAndroid:
+		return true
+	case SetupPlayerPreparationParamsPlayerFamilyEdge:
+		return true
+	case SetupPlayerPreparationParamsPlayerFamilyWindows:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetupPlayerPreparationParamsArchitecture.
+const (
+	SetupPlayerPreparationParamsArchitectureAarch64 SetupPlayerPreparationParamsArchitecture = "aarch64"
+	SetupPlayerPreparationParamsArchitectureEmpty   SetupPlayerPreparationParamsArchitecture = ""
+	SetupPlayerPreparationParamsArchitectureX8664   SetupPlayerPreparationParamsArchitecture = "x86_64"
+)
+
+// Valid indicates whether the value is a known member of the SetupPlayerPreparationParamsArchitecture enum.
+func (e SetupPlayerPreparationParamsArchitecture) Valid() bool {
+	switch e {
+	case SetupPlayerPreparationParamsArchitectureAarch64:
+		return true
+	case SetupPlayerPreparationParamsArchitectureEmpty:
+		return true
+	case SetupPlayerPreparationParamsArchitectureX8664:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrepareSetupPlayerJSONBodyArchitecture.
+const (
+	PrepareSetupPlayerJSONBodyArchitectureAarch64 PrepareSetupPlayerJSONBodyArchitecture = "aarch64"
+	PrepareSetupPlayerJSONBodyArchitectureEmpty   PrepareSetupPlayerJSONBodyArchitecture = ""
+	PrepareSetupPlayerJSONBodyArchitectureX8664   PrepareSetupPlayerJSONBodyArchitecture = "x86_64"
+)
+
+// Valid indicates whether the value is a known member of the PrepareSetupPlayerJSONBodyArchitecture enum.
+func (e PrepareSetupPlayerJSONBodyArchitecture) Valid() bool {
+	switch e {
+	case PrepareSetupPlayerJSONBodyArchitectureAarch64:
+		return true
+	case PrepareSetupPlayerJSONBodyArchitectureEmpty:
+		return true
+	case PrepareSetupPlayerJSONBodyArchitectureX8664:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrepareSetupPlayerJSONBodyPlayerFamily.
+const (
+	PrepareSetupPlayerJSONBodyPlayerFamilyAndroid PrepareSetupPlayerJSONBodyPlayerFamily = "android"
+	PrepareSetupPlayerJSONBodyPlayerFamilyEdge    PrepareSetupPlayerJSONBodyPlayerFamily = "edge"
+	PrepareSetupPlayerJSONBodyPlayerFamilyWindows PrepareSetupPlayerJSONBodyPlayerFamily = "windows"
+)
+
+// Valid indicates whether the value is a known member of the PrepareSetupPlayerJSONBodyPlayerFamily enum.
+func (e PrepareSetupPlayerJSONBodyPlayerFamily) Valid() bool {
+	switch e {
+	case PrepareSetupPlayerJSONBodyPlayerFamilyAndroid:
+		return true
+	case PrepareSetupPlayerJSONBodyPlayerFamilyEdge:
+		return true
+	case PrepareSetupPlayerJSONBodyPlayerFamilyWindows:
 		return true
 	default:
 		return false
@@ -8248,9 +8512,12 @@ type AssetCreator struct {
 
 // AssetLayoutUsage defines model for AssetLayoutUsage.
 type AssetLayoutUsage struct {
-	Id        openapi_types.UUID `json:"id"`
-	Name      string             `json:"name"`
-	Published bool               `json:"published"`
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// Plays Whether the published revision contains the asset. A draft or an older revision can name it while the published one does not.
+	Plays     bool `json:"plays"`
+	Published bool `json:"published"`
 }
 
 // AssetList defines model for AssetList.
@@ -8265,6 +8532,9 @@ type AssetList struct {
 type AssetPlaylistUsage struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
+
+	// Plays Whether playback uses the item. A tag playlist keeps its manual items but plays only the media that match its tags.
+	Plays bool `json:"plays"`
 }
 
 // AssetStatus defines model for AssetStatus.
@@ -8370,6 +8640,9 @@ type AuthUser struct {
 type AuthenticatorCodeRequest struct {
 	// Code The six-digit authenticator code.
 	Code string `json:"code"`
+
+	// Password The account password, reverified so a borrowed session cannot add a factor on its own.
+	Password string `json:"password"`
 }
 
 // BackupArchive defines model for BackupArchive.
@@ -10373,9 +10646,10 @@ type GitHubInstallReview struct {
 	} `json:"contributions"`
 
 	// Digest Pinned artifact digest as sha256 colon hex.
-	Digest           string  `json:"digest"`
-	Installed        bool    `json:"installed"`
-	InstalledVersion *string `json:"installedVersion,omitempty"`
+	Digest           string         `json:"digest"`
+	Feeds            *[]PackageFeed `json:"feeds,omitempty"`
+	Installed        bool           `json:"installed"`
+	InstalledVersion *string        `json:"installedVersion,omitempty"`
 
 	// Manifest The human-readable face of an installed or resolved package manifest.
 	Manifest      PackageManifestSummary `json:"manifest"`
@@ -10712,6 +10986,7 @@ type InstalledPackage struct {
 
 	// Digest Pinned artifact digest as sha256 colon hex.
 	Digest      string              `json:"digest"`
+	Feeds       *[]PackageFeed      `json:"feeds,omitempty"`
 	HasRollback bool                `json:"hasRollback"`
 	InstalledAt time.Time           `json:"installedAt"`
 	InstalledBy *openapi_types.UUID `json:"installedBy"`
@@ -11184,6 +11459,196 @@ type ManagedBackupDestination struct {
 // ManagedBackupDestinationType defines model for ManagedBackupDestination.Type.
 type ManagedBackupDestinationType string
 
+// ManagedCloudflareAuthorization defines model for ManagedCloudflareAuthorization.
+type ManagedCloudflareAuthorization struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// ExpiresAt When the Supervisor discards the token, at most 30 minutes after it was entered.
+	ExpiresAt time.Time `json:"expiresAt"`
+	Id        string    `json:"id"`
+
+	// Kind Whether the token belongs to a user or to an account.
+	Kind ManagedCloudflareAuthorizationKind `json:"kind"`
+
+	// Source Where the token was entered; host is tilecast-admin on the host.
+	Source         ManagedCloudflareAuthorizationSource `json:"source"`
+	TokenExpiresAt *time.Time                           `json:"tokenExpiresAt,omitempty"`
+
+	// Truncated The token can read more domains than Tilecast lists.
+	Truncated bool                    `json:"truncated"`
+	Zones     []ManagedCloudflareZone `json:"zones"`
+}
+
+// ManagedCloudflareAuthorizationKind Whether the token belongs to a user or to an account.
+type ManagedCloudflareAuthorizationKind string
+
+// ManagedCloudflareAuthorizationSource Where the token was entered; host is tilecast-admin on the host.
+type ManagedCloudflareAuthorizationSource string
+
+// ManagedCloudflareAuthorizationSummary defines model for ManagedCloudflareAuthorizationSummary.
+type ManagedCloudflareAuthorizationSummary struct {
+	ExpiresAt time.Time                                   `json:"expiresAt"`
+	Id        string                                      `json:"id"`
+	Kind      ManagedCloudflareAuthorizationSummaryKind   `json:"kind"`
+	Source    ManagedCloudflareAuthorizationSummarySource `json:"source"`
+}
+
+// ManagedCloudflareAuthorizationSummaryKind defines model for ManagedCloudflareAuthorizationSummary.Kind.
+type ManagedCloudflareAuthorizationSummaryKind string
+
+// ManagedCloudflareAuthorizationSummarySource defines model for ManagedCloudflareAuthorizationSummary.Source.
+type ManagedCloudflareAuthorizationSummarySource string
+
+// ManagedCloudflareAuthorizeRequest defines model for ManagedCloudflareAuthorizeRequest.
+type ManagedCloudflareAuthorizeRequest struct {
+	// Token A temporary Cloudflare API token. Never returned, logged, or stored on disk.
+	Token *string `json:"token,omitempty"`
+}
+
+// ManagedCloudflareHostname defines model for ManagedCloudflareHostname.
+type ManagedCloudflareHostname struct {
+	Available   bool                           `json:"available"`
+	Code        *ManagedCloudflareHostnameCode `json:"code,omitempty"`
+	Hostname    string                         `json:"hostname"`
+	RecordTypes *[]string                      `json:"recordTypes,omitempty"`
+}
+
+// ManagedCloudflareHostnameCode defines model for ManagedCloudflareHostname.Code.
+type ManagedCloudflareHostnameCode string
+
+// ManagedCloudflareHostnameRequest defines model for ManagedCloudflareHostnameRequest.
+type ManagedCloudflareHostnameRequest struct {
+	AuthorizationId string `json:"authorizationId"`
+
+	// Label One DNS label under the domain, for example signage.
+	Label  string `json:"label"`
+	ZoneId string `json:"zoneId"`
+}
+
+// ManagedCloudflareOperation defines model for ManagedCloudflareOperation.
+type ManagedCloudflareOperation struct {
+	AccountId string `json:"accountId"`
+	Actor     *struct {
+		AssertedBy *string `json:"assertedBy,omitempty"`
+		Id         *string `json:"id,omitempty"`
+		Kind       *string `json:"kind,omitempty"`
+		Name       *string `json:"name,omitempty"`
+	} `json:"actor,omitempty"`
+	CleanupCode   *ManagedCloudflareOperationCleanupCode `json:"cleanupCode,omitempty"`
+	Code          *string                                `json:"code,omitempty"`
+	Compatibility bool                                   `json:"compatibility"`
+	CreatedAt     time.Time                              `json:"createdAt"`
+	Displays      ManagedCloudflareOperationDisplays     `json:"displays"`
+	Dns           ManagedCloudflareResource              `json:"dns"`
+	Hostname      string                                 `json:"hostname"`
+	Id            string                                 `json:"id"`
+	JobId         string                                 `json:"jobId"`
+	Message       *string                                `json:"message,omitempty"`
+	Phase         ManagedCloudflareOperationPhase        `json:"phase"`
+	Route         ManagedCloudflareResource              `json:"route"`
+	Rule          *ManagedCloudflareResource             `json:"rule,omitempty"`
+	TransactionId *string                                `json:"transactionId,omitempty"`
+	Tunnel        ManagedCloudflareResource              `json:"tunnel"`
+	UpdatedAt     time.Time                              `json:"updatedAt"`
+	Warnings      *[]ManagedNetworkCheck                 `json:"warnings,omitempty"`
+	ZoneId        string                                 `json:"zoneId"`
+	ZoneName      string                                 `json:"zoneName"`
+}
+
+// ManagedCloudflareOperationCleanupCode defines model for ManagedCloudflareOperation.CleanupCode.
+type ManagedCloudflareOperationCleanupCode string
+
+// ManagedCloudflareOperationDisplays defines model for ManagedCloudflareOperation.Displays.
+type ManagedCloudflareOperationDisplays string
+
+// ManagedCloudflareOperationPhase defines model for ManagedCloudflareOperation.Phase.
+type ManagedCloudflareOperationPhase string
+
+// ManagedCloudflareOperationRequest defines model for ManagedCloudflareOperationRequest.
+type ManagedCloudflareOperationRequest struct {
+	// AuthorizationId Required for cleanup.
+	AuthorizationId *string `json:"authorizationId,omitempty"`
+	Id              string  `json:"id"`
+}
+
+// ManagedCloudflarePlan defines model for ManagedCloudflarePlan.
+type ManagedCloudflarePlan struct {
+	Checks    []ManagedNetworkCheck       `json:"checks"`
+	Hostname  string                      `json:"hostname"`
+	Network   ManagedNetworkPlan          `json:"network"`
+	Ready     bool                        `json:"ready"`
+	Resources []ManagedCloudflareResource `json:"resources"`
+	Zone      ManagedCloudflareZone       `json:"zone"`
+}
+
+// ManagedCloudflareResource defines model for ManagedCloudflareResource.
+type ManagedCloudflareResource struct {
+	Id   *string                       `json:"id,omitempty"`
+	Kind ManagedCloudflareResourceKind `json:"kind"`
+	Name string                        `json:"name"`
+
+	// State unknown means Cloudflare may have created it without answering; kept means it was changed in Cloudflare and was not removed.
+	State  ManagedCloudflareResourceState `json:"state"`
+	Target *string                        `json:"target,omitempty"`
+}
+
+// ManagedCloudflareResourceKind defines model for ManagedCloudflareResource.Kind.
+type ManagedCloudflareResourceKind string
+
+// ManagedCloudflareResourceState unknown means Cloudflare may have created it without answering; kept means it was changed in Cloudflare and was not removed.
+type ManagedCloudflareResourceState string
+
+// ManagedCloudflareSetupRequest defines model for ManagedCloudflareSetupRequest.
+type ManagedCloudflareSetupRequest struct {
+	AcknowledgePasskeys *bool  `json:"acknowledgePasskeys,omitempty"`
+	AuthorizationId     string `json:"authorizationId"`
+
+	// Compatibility Add one Configuration Rule for package frames on this hostname. Needs Zone Configuration Rules edit permission.
+	Compatibility *bool `json:"compatibility,omitempty"`
+	Confirm       *bool `json:"confirm,omitempty"`
+	Discovery     struct {
+		Enabled   bool    `json:"enabled"`
+		Interface *string `json:"interface,omitempty"`
+	} `json:"discovery"`
+
+	// Displays local keeps the local address for screens on this network; remote sends every screen to the public address.
+	Displays ManagedCloudflareSetupRequestDisplays `json:"displays"`
+	Label    string                                `json:"label"`
+	Local    struct {
+		Address  *string `json:"address,omitempty"`
+		Enabled  bool    `json:"enabled"`
+		Hostname *string `json:"hostname,omitempty"`
+		Port     *int    `json:"port,omitempty"`
+	} `json:"local"`
+	Revision int    `json:"revision"`
+	ZoneId   string `json:"zoneId"`
+}
+
+// ManagedCloudflareSetupRequestDisplays local keeps the local address for screens on this network; remote sends every screen to the public address.
+type ManagedCloudflareSetupRequestDisplays string
+
+// ManagedCloudflareStatus defines model for ManagedCloudflareStatus.
+type ManagedCloudflareStatus struct {
+	Authorization *ManagedCloudflareAuthorizationSummary `json:"authorization,omitempty"`
+	Operation     *ManagedCloudflareOperation            `json:"operation,omitempty"`
+	Result        *ManagedCloudflareOperation            `json:"result,omitempty"`
+}
+
+// ManagedCloudflareZone defines model for ManagedCloudflareZone.
+type ManagedCloudflareZone struct {
+	AccountId   string                       `json:"accountId"`
+	AccountName string                       `json:"accountName"`
+	Id          string                       `json:"id"`
+	Name        string                       `json:"name"`
+	Reason      *ManagedCloudflareZoneReason `json:"reason,omitempty"`
+
+	// Usable False when the token cannot manage tunnels in the account of the domain.
+	Usable bool `json:"usable"`
+}
+
+// ManagedCloudflareZoneReason defines model for ManagedCloudflareZone.Reason.
+type ManagedCloudflareZoneReason string
+
 // ManagedConfirmRequest defines model for ManagedConfirmRequest.
 type ManagedConfirmRequest struct {
 	Confirm bool `json:"confirm"`
@@ -11520,7 +11985,8 @@ type ManagedNetworkView struct {
 		NotAfter  *time.Time                         `json:"notAfter,omitempty"`
 		State     ManagedNetworkViewCertificateState `json:"state"`
 	} `json:"certificate,omitempty"`
-	Discovery struct {
+	Cloudflare *ManagedCloudflareStatus `json:"cloudflare,omitempty"`
+	Discovery  struct {
 		BaseUrl   *string                          `json:"baseUrl,omitempty"`
 		Detail    *string                          `json:"detail,omitempty"`
 		Interface *string                          `json:"interface,omitempty"`
@@ -12447,6 +12913,28 @@ type OAuthTokens struct {
 // OAuthTokensTokenType defines model for OAuthTokens.TokenType.
 type OAuthTokensTokenType string
 
+// PackageAdoptionPlan What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
+type PackageAdoptionPlan struct {
+	// Blocked Screens whose Player cannot remove the feed's data when it expires. A plan with any cannot be applied.
+	Blocked    []string                `json:"blocked"`
+	DataSource PackageAdoptionResource `json:"dataSource"`
+
+	// Feed The feed that takes the data.
+	Feed      string                  `json:"feed"`
+	FeedTitle string                  `json:"feedTitle"`
+	Playlist  PackageAdoptionResource `json:"playlist"`
+
+	// Uses Places that show the legacy Playlist or Widget.
+	Uses   int                     `json:"uses"`
+	Widget PackageAdoptionResource `json:"widget"`
+}
+
+// PackageAdoptionResource defines model for PackageAdoptionResource.
+type PackageAdoptionResource struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // PackageCapabilities Bounded capabilities the package requests. Every entry is a request the host reviews before installation; nothing here grants itself.
 type PackageCapabilities struct {
 	// Background Package-owned background jobs the host runs.
@@ -12506,6 +12994,24 @@ type PackageContribution struct {
 	Path string `json:"path"`
 }
 
+// PackageFeed One Data Source that a manifest version 6 package publishes.
+type PackageFeed struct {
+	Description            *string `json:"description,omitempty"`
+	ExpectedRefreshSeconds int     `json:"expectedRefreshSeconds"`
+	Fields                 []struct {
+		Key   string `json:"key"`
+		Label string `json:"label"`
+
+		// Type The Player Data Document type.
+		Type string `json:"type"`
+	} `json:"fields"`
+	Id string `json:"id"`
+
+	// Provider The Data Source provider, <package id>.<feed id>.
+	Provider string `json:"provider"`
+	Title    string `json:"title"`
+}
+
 // PackageInUseDetails The package and the contributed content that blocks the operation.
 type PackageInUseDetails struct {
 	PackageId string `json:"packageId"`
@@ -12561,26 +13067,28 @@ type PackageManifestSummary struct {
 
 // PackagePlaylist The managed playlist of one installed extension package. Operators assign it; only the package changes it, and package removal deletes it.
 type PackagePlaylist struct {
+	// Adopted A feed of the package took over the data. The playlist and Widget stay read-only; POST /api/v1/widgets/{id}/editable-copy makes an ordinary copy of the Widget.
+	Adopted        bool               `json:"adopted"`
 	Name           string             `json:"name"`
 	PackageId      string             `json:"packageId"`
 	PackageName    string             `json:"packageName"`
 	PackageVersion string             `json:"packageVersion"`
 	PlaylistId     openapi_types.UUID `json:"playlistId"`
+
+	// WidgetId The managed Widget the playlist shows.
+	WidgetId openapi_types.UUID `json:"widgetId"`
 }
 
 // PackageRollbackConflictError A 409 from restoring the previous package activation. Only package_in_use carries details, listing the content the rollback would strand.
 type PackageRollbackConflictError struct {
 	Error struct {
-		Code PackageRollbackConflictErrorErrorCode `json:"code"`
+		Code string `json:"code"`
 
 		// Details The package and the contributed content that blocks the operation.
 		Details *PackageInUseDetails `json:"details,omitempty"`
 		Message string               `json:"message"`
 	} `json:"error"`
 }
-
-// PackageRollbackConflictErrorErrorCode defines model for PackageRollbackConflictError.Error.Code.
-type PackageRollbackConflictErrorErrorCode string
 
 // PackageSettings Organization settings fields of a manifest version 5 package, in the package profile of the shared configuration schema (packages/config-schema).
 type PackageSettings struct {
@@ -12625,7 +13133,9 @@ type PackageSourceBinding struct {
 
 // PackageUpdateCheck The latest artifact for an installed package, resolved without activating anything. latest is present when available.
 type PackageUpdateCheck struct {
-	Available bool `json:"available"`
+	// Adoption What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
+	Adoption  *PackageAdoptionPlan `json:"adoption,omitempty"`
+	Available bool                 `json:"available"`
 
 	// Installed One installed extension package with its contributions and, for custom packages, the repository binding.
 	Installed   InstalledPackage `json:"installed"`
@@ -12636,19 +13146,30 @@ type PackageUpdateCheck struct {
 	UpToDate bool                 `json:"upToDate"`
 }
 
-// PackageUpdateConflictError A 409 from applying a package update. Only package_in_use carries details, listing the content the update would strand.
-type PackageUpdateConflictError struct {
-	Error struct {
-		Code PackageUpdateConflictErrorErrorCode `json:"code"`
-
-		// Details The package and the contributed content that blocks the operation.
-		Details *PackageInUseDetails `json:"details,omitempty"`
-		Message string               `json:"message"`
-	} `json:"error"`
+// PackageUpdateConflictDetails The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
+type PackageUpdateConflictDetails struct {
+	// Adoption What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
+	Adoption  *PackageAdoptionPlan `json:"adoption,omitempty"`
+	PackageId string               `json:"packageId"`
+	Reason    *string              `json:"reason,omitempty"`
+	Resources []struct {
+		Count      int    `json:"count"`
+		Kind       string `json:"kind"`
+		Label      string `json:"label"`
+		Resolution string `json:"resolution"`
+	} `json:"resources"`
 }
 
-// PackageUpdateConflictErrorErrorCode defines model for PackageUpdateConflictError.Error.Code.
-type PackageUpdateConflictErrorErrorCode string
+// PackageUpdateConflictError A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict.
+type PackageUpdateConflictError struct {
+	Error struct {
+		Code string `json:"code"`
+
+		// Details The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused.
+		Details *PackageUpdateConflictDetails `json:"details,omitempty"`
+		Message string                        `json:"message"`
+	} `json:"error"`
+}
 
 // PairingRequest defines model for PairingRequest.
 type PairingRequest struct {
@@ -12739,7 +13260,7 @@ type PasskeySummary struct {
 
 // PasswordConfirmation defines model for PasswordConfirmation.
 type PasswordConfirmation struct {
-	// Password The account password, reverified so a borrowed session cannot weaken sign-in security on its own.
+	// Password The account password, reverified so a borrowed session cannot change sign-in security on its own.
 	Password string `json:"password"`
 }
 
@@ -12830,12 +13351,9 @@ type PlaybackPlanCandidateStatus string
 type PlaybackPlanCapabilities struct {
 	// Evidence Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence.
 	Evidence *PlaybackPlanCapabilityEvidence `json:"evidence,omitempty"`
-	Reason   PlaybackPlanCapabilitiesReason  `json:"reason"`
+	Reason   string                          `json:"reason"`
 	Status   PlaybackPlanCapabilitiesStatus  `json:"status"`
 }
-
-// PlaybackPlanCapabilitiesReason defines model for PlaybackPlanCapabilities.Reason.
-type PlaybackPlanCapabilitiesReason string
 
 // PlaybackPlanCapabilitiesStatus defines model for PlaybackPlanCapabilities.Status.
 type PlaybackPlanCapabilitiesStatus string
@@ -12843,7 +13361,7 @@ type PlaybackPlanCapabilitiesStatus string
 // PlaybackPlanCapabilityEvidence Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence.
 type PlaybackPlanCapabilityEvidence struct {
 	NativeCapabilities  map[string]int                       `json:"nativeCapabilities"`
-	Reason              PlaybackPlanCapabilityEvidenceReason `json:"reason"`
+	Reason              string                               `json:"reason"`
 	Reported            bool                                 `json:"reported"`
 	RequiresManifestV13 bool                                 `json:"requiresManifestV13"`
 	SchemaVersions      []int                                `json:"schemaVersions"`
@@ -12852,9 +13370,6 @@ type PlaybackPlanCapabilityEvidence struct {
 	WebRuntimeVersion   int                                  `json:"webRuntimeVersion"`
 	Widgets             []PlaybackPlanWidgetCapabilities     `json:"widgets"`
 }
-
-// PlaybackPlanCapabilityEvidenceReason defines model for PlaybackPlanCapabilityEvidence.Reason.
-type PlaybackPlanCapabilityEvidenceReason string
 
 // PlaybackPlanCapabilityEvidenceStatus defines model for PlaybackPlanCapabilityEvidence.Status.
 type PlaybackPlanCapabilityEvidenceStatus string
@@ -12870,6 +13385,9 @@ type PlaybackPlanCurrent struct {
 
 	// Synchronization Latest reported manifest synchronization; not content readiness or proof of playback.
 	Synchronization PlaybackPlanSynchronization `json:"synchronization"`
+
+	// Upcoming Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 24 hours after evaluation, for the same manifest version. A schedule with more boundaries than the Server evaluates on one request gets a shorter forecast that ends at the last evaluated boundary.
+	Upcoming *[]PlaybackAgendaSegment `json:"upcoming,omitempty"`
 }
 
 // PlaybackPlanError defines model for PlaybackPlanError.
@@ -12932,8 +13450,11 @@ type PlaybackPlanSelection struct {
 	ContentType PlaybackPlanSelectionContentType `json:"contentType"`
 
 	// Name Current selected content name; absent for a missing resource.
-	Name   *string                     `json:"name,omitempty"`
-	Reason PlaybackPlanSelectionReason `json:"reason"`
+	Name *string `json:"name,omitempty"`
+
+	// PlaybackAnchor Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
+	PlaybackAnchor *time.Time                  `json:"playbackAnchor,omitempty"`
+	Reason         PlaybackPlanSelectionReason `json:"reason"`
 
 	// Revision Current playlist or published Layout revision; absent for assets, missing resources, and unpublished Layouts.
 	Revision *int64 `json:"revision,omitempty"`
@@ -13854,15 +14375,21 @@ type PluginEventReview struct {
 
 // PluginFeedDataset defines model for PluginFeedDataset.
 type PluginFeedDataset struct {
-	Feed        string `json:"feed"`
-	FeedVersion int    `json:"feedVersion"`
+	// FailedAt When Tilecast refused the latest publication.
+	FailedAt *time.Time `json:"failedAt,omitempty"`
+
+	// FailureCode The stable code of the refused publication.
+	FailureCode *string `json:"failureCode,omitempty"`
+	Feed        string  `json:"feed"`
+	FeedVersion int     `json:"feedVersion"`
 
 	// Id The dataset ID, which is also its Data Source ID.
-	Id          openapi_types.UUID  `json:"id"`
-	ImageIssues int                 `json:"imageIssues"`
-	InstanceId  *openapi_types.UUID `json:"instanceId,omitempty"`
-	Name        string              `json:"name"`
-	Overrides   int                 `json:"overrides"`
+	Id           openapi_types.UUID  `json:"id"`
+	ImageIssues  int                 `json:"imageIssues"`
+	InstanceId   *openapi_types.UUID `json:"instanceId,omitempty"`
+	LayoutsUsing int                 `json:"layoutsUsing"`
+	Name         string              `json:"name"`
+	Overrides    int                 `json:"overrides"`
 
 	// Provider <plugin id>.<feed id>
 	Provider    string     `json:"provider"`
@@ -13871,7 +14398,10 @@ type PluginFeedDataset struct {
 	Revision    int        `json:"revision"`
 
 	// Stale No publication for twice the feed's expected refresh interval.
-	Stale        bool       `json:"stale"`
+	Stale bool `json:"stale"`
+
+	// State pending before the first publication, healthy or empty after a publication with or without records, stale when the feed is late, expired after validUntil, and failed when Tilecast refused the latest publication.
+	State        string     `json:"state"`
 	Title        string     `json:"title"`
 	ValidUntil   *time.Time `json:"validUntil,omitempty"`
 	WidgetsUsing int        `json:"widgetsUsing"`
@@ -14606,36 +15136,42 @@ type ProofOfPlayRecord struct {
 	ContentType      *string `json:"contentType,omitempty"`
 
 	// Details Allowlisted event metadata, filtered for the caller's role. Sensitive values stay server-side.
-	Details              map[string]interface{} `json:"details"`
-	EndedAt              *time.Time             `json:"endedAt,omitempty"`
-	ExpectedDurationMs   *int64                 `json:"expectedDurationMs,omitempty"`
-	FailureCode          *string                `json:"failureCode,omitempty"`
-	GroupId              *openapi_types.UUID    `json:"groupId,omitempty"`
-	GroupName            *string                `json:"groupName,omitempty"`
-	Id                   openapi_types.UUID     `json:"id"`
-	LayoutPlacementId    *string                `json:"layoutPlacementId,omitempty"`
-	ManifestVersion      *int64                 `json:"manifestVersion,omitempty"`
-	PlaylistItemId       *string                `json:"playlistItemId,omitempty"`
-	PresentationId       *string                `json:"presentationId,omitempty"`
-	PresentationName     *string                `json:"presentationName,omitempty"`
-	PresentationRevision *string                `json:"presentationRevision,omitempty"`
-	PresentationType     *string                `json:"presentationType,omitempty"`
-	Result               ProofResult            `json:"result"`
-	ScheduleId           *string                `json:"scheduleId,omitempty"`
-	ScreenId             openapi_types.UUID     `json:"screenId"`
-	ScreenName           string                 `json:"screenName"`
-	SelectedRecordId     *string                `json:"selectedRecordId,omitempty"`
-	SelectionDate        *time.Time             `json:"selectionDate,omitempty"`
-	SessionType          ProofSessionType       `json:"sessionType"`
-	SnapshotHash         *string                `json:"snapshotHash,omitempty"`
-	SourceCachedAt       *time.Time             `json:"sourceCachedAt,omitempty"`
-	SourceId             *string                `json:"sourceId,omitempty"`
-	SourceRevision       *string                `json:"sourceRevision,omitempty"`
-	StartedAt            time.Time              `json:"startedAt"`
-	TakeoverId           *string                `json:"takeoverId,omitempty"`
-	TerminalReason       *ProofTerminalReason   `json:"terminalReason,omitempty"`
-	Trigger              *string                `json:"trigger,omitempty"`
+	Details            map[string]interface{} `json:"details"`
+	EndedAt            *time.Time             `json:"endedAt,omitempty"`
+	ExpectedDurationMs *int64                 `json:"expectedDurationMs,omitempty"`
+	FailureCode        *string                `json:"failureCode,omitempty"`
+	GroupId            *openapi_types.UUID    `json:"groupId,omitempty"`
+	GroupName          *string                `json:"groupName,omitempty"`
+	Id                 openapi_types.UUID     `json:"id"`
+	LayoutPlacementId  *string                `json:"layoutPlacementId,omitempty"`
+	ManifestVersion    *int64                 `json:"manifestVersion,omitempty"`
+	PlaylistItemId     *string                `json:"playlistItemId,omitempty"`
+
+	// PresentationEvidence Present when the Player attempted the content but could not verify it rendered: it saw only a frame load, which also fires for an error page or a page that refused to be framed. Absent for verified presentation and for Players that predate the field. A known failure is a failed result, never this.
+	PresentationEvidence *ProofOfPlayRecordPresentationEvidence `json:"presentationEvidence,omitempty"`
+	PresentationId       *string                                `json:"presentationId,omitempty"`
+	PresentationName     *string                                `json:"presentationName,omitempty"`
+	PresentationRevision *string                                `json:"presentationRevision,omitempty"`
+	PresentationType     *string                                `json:"presentationType,omitempty"`
+	Result               ProofResult                            `json:"result"`
+	ScheduleId           *string                                `json:"scheduleId,omitempty"`
+	ScreenId             openapi_types.UUID                     `json:"screenId"`
+	ScreenName           string                                 `json:"screenName"`
+	SelectedRecordId     *string                                `json:"selectedRecordId,omitempty"`
+	SelectionDate        *time.Time                             `json:"selectionDate,omitempty"`
+	SessionType          ProofSessionType                       `json:"sessionType"`
+	SnapshotHash         *string                                `json:"snapshotHash,omitempty"`
+	SourceCachedAt       *time.Time                             `json:"sourceCachedAt,omitempty"`
+	SourceId             *string                                `json:"sourceId,omitempty"`
+	SourceRevision       *string                                `json:"sourceRevision,omitempty"`
+	StartedAt            time.Time                              `json:"startedAt"`
+	TakeoverId           *string                                `json:"takeoverId,omitempty"`
+	TerminalReason       *ProofTerminalReason                   `json:"terminalReason,omitempty"`
+	Trigger              *string                                `json:"trigger,omitempty"`
 }
+
+// ProofOfPlayRecordPresentationEvidence Present when the Player attempted the content but could not verify it rendered: it saw only a frame load, which also fires for an error page or a page that refused to be framed. Absent for verified presentation and for Players that predate the field. A known failure is a failed result, never this.
+type ProofOfPlayRecordPresentationEvidence string
 
 // ProofResult defines model for ProofResult.
 type ProofResult string
@@ -15447,6 +15983,16 @@ type ScreenPresentationNetworkInput struct {
 	PresentationNetworkId openapi_types.UUID `json:"presentationNetworkId"`
 }
 
+// ScreenPresentationSession The open root presentation session that the Player reports. The Player keeps one root session while a later manifest preserves the same presentation, so manifestVersion is the version at which this presentation started, not necessarily the active manifest.
+type ScreenPresentationSession struct {
+	ManifestVersion  *int64    `json:"manifestVersion,omitempty"`
+	PresentationId   string    `json:"presentationId"`
+	PresentationType string    `json:"presentationType"`
+	StartedAt        time.Time `json:"startedAt"`
+	TakeoverId       *string   `json:"takeoverId,omitempty"`
+	Trigger          *string   `json:"trigger,omitempty"`
+}
+
 // ScreenPreviewMetadata defines model for ScreenPreviewMetadata.
 type ScreenPreviewMetadata struct {
 	CaptureFailureStatus *string                     `json:"captureFailureStatus,omitempty"`
@@ -15554,6 +16100,8 @@ type ScreenTimelineEntry struct {
 
 // ScreenTimelineStatus defines model for ScreenTimelineStatus.
 type ScreenTimelineStatus struct {
+	// ActiveManifestVersion The manifest version the Player last reported as active.
+	ActiveManifestVersion  *int64              `json:"activeManifestVersion,omitempty"`
 	CurrentIncident        *string             `json:"currentIncident,omitempty"`
 	CurrentIncidentId      *openapi_types.UUID `json:"currentIncidentId,omitempty"`
 	CurrentItem            *string             `json:"currentItem,omitempty"`
@@ -15563,7 +16111,13 @@ type ScreenTimelineStatus struct {
 	LastHealthyPlayback    *time.Time          `json:"lastHealthyPlayback,omitempty"`
 	LastHeartbeatAt        *time.Time          `json:"lastHeartbeatAt,omitempty"`
 	LastManifestActivation *time.Time          `json:"lastManifestActivation,omitempty"`
-	PlayerVersion          *string             `json:"playerVersion,omitempty"`
+
+	// PendingManifestVersion The manifest version the Player last reported as preparing.
+	PendingManifestVersion *int64  `json:"pendingManifestVersion,omitempty"`
+	PlayerVersion          *string `json:"playerVersion,omitempty"`
+
+	// PresentationSession The open root presentation session that the Player reports. The Player keeps one root session while a later manifest preserves the same presentation, so manifestVersion is the version at which this presentation started, not necessarily the active manifest.
+	PresentationSession *ScreenPresentationSession `json:"presentationSession,omitempty"`
 }
 
 // SecurityStatus defines model for SecurityStatus.
@@ -15706,6 +16260,20 @@ type SettingsUpdate struct {
 	Values   map[string]interface{} `json:"values"`
 }
 
+// SetupPreparation defines model for SetupPreparation.
+type SetupPreparation struct {
+	DownloadedBytes int64               `json:"downloadedBytes"`
+	ReleaseId       *openapi_types.UUID `json:"releaseId,omitempty"`
+	SizeBytes       int64               `json:"sizeBytes"`
+
+	// State ready: a verified Stable Player is cached. preparing: the Server is downloading it. idle: a release is listed but no download started. failed: the last download or verification failed. unavailable: no Stable release is listed, for example on an offline installation.
+	State       SetupPreparationState `json:"state"`
+	VersionName *string               `json:"versionName,omitempty"`
+}
+
+// SetupPreparationState ready: a verified Stable Player is cached. preparing: the Server is downloading it. idle: a release is listed but no download started. failed: the last download or verification failed. unavailable: no Stable release is listed, for example on an offline installation.
+type SetupPreparationState string
+
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	OrganizationName string `json:"organizationName"`
@@ -15714,7 +16282,10 @@ type SetupRequest struct {
 
 	// SetupCode The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true.
 	SetupCode *string `json:"setupCode,omitempty"`
-	Username  string  `json:"username"`
+
+	// Timezone Canonical IANA timezone for the organization default, such as America/Chicago. Studio sends the browser timezone. When omitted, the organization starts with UTC.
+	Timezone *string `json:"timezone,omitempty"`
+	Username string  `json:"username"`
 }
 
 // SnapshotUsage defines model for SnapshotUsage.
@@ -17446,6 +18017,33 @@ type InstallableEdgeAssetParams struct {
 // PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily defines parameters for PlayerSetupOptions.
 type PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily string
 
+// SetupPlayerPreparationParams defines parameters for SetupPlayerPreparation.
+type SetupPlayerPreparationParams struct {
+	PlayerFamily SetupPlayerPreparationParamsPlayerFamily `form:"playerFamily" json:"playerFamily"`
+
+	// Architecture Empty for Android; x86_64 or aarch64 for Windows and Edge.
+	Architecture *SetupPlayerPreparationParamsArchitecture `form:"architecture,omitempty" json:"architecture,omitempty"`
+}
+
+// SetupPlayerPreparationParamsPlayerFamily defines parameters for SetupPlayerPreparation.
+type SetupPlayerPreparationParamsPlayerFamily string
+
+// SetupPlayerPreparationParamsArchitecture defines parameters for SetupPlayerPreparation.
+type SetupPlayerPreparationParamsArchitecture string
+
+// PrepareSetupPlayerJSONBody defines parameters for PrepareSetupPlayer.
+type PrepareSetupPlayerJSONBody struct {
+	// Architecture Empty for Android; x86_64 or aarch64 for Windows and Edge.
+	Architecture *PrepareSetupPlayerJSONBodyArchitecture `json:"architecture,omitempty"`
+	PlayerFamily PrepareSetupPlayerJSONBodyPlayerFamily  `json:"playerFamily"`
+}
+
+// PrepareSetupPlayerJSONBodyArchitecture defines parameters for PrepareSetupPlayer.
+type PrepareSetupPlayerJSONBodyArchitecture string
+
+// PrepareSetupPlayerJSONBodyPlayerFamily defines parameters for PrepareSetupPlayer.
+type PrepareSetupPlayerJSONBodyPlayerFamily string
+
 // CreateIntegrationTokenJSONBody defines parameters for CreateIntegrationToken.
 type CreateIntegrationTokenJSONBody struct {
 	DataSourceIds *[]openapi_types.UUID `json:"dataSourceIds,omitempty"`
@@ -17751,6 +18349,9 @@ type PackageStudioBridgeJSONBody struct {
 
 // ApplyPackageUpdateJSONBody defines parameters for ApplyPackageUpdate.
 type ApplyPackageUpdateJSONBody struct {
+	// AdoptLegacy Confirms the adoption that the update check described.
+	AdoptLegacy *bool `json:"adoptLegacy,omitempty"`
+
 	// Digest Pinned artifact digest as sha256 colon hex.
 	Digest string `json:"digest"`
 }
@@ -18749,6 +19350,46 @@ type ChangeManagedNetworkParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// ForgetManagedCloudflareParams defines parameters for ForgetManagedCloudflare.
+type ForgetManagedCloudflareParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// AuthorizeManagedCloudflareParams defines parameters for AuthorizeManagedCloudflare.
+type AuthorizeManagedCloudflareParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CancelManagedCloudflareParams defines parameters for CancelManagedCloudflare.
+type CancelManagedCloudflareParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CleanupManagedCloudflareParams defines parameters for CleanupManagedCloudflare.
+type CleanupManagedCloudflareParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// DismissManagedCloudflareParams defines parameters for DismissManagedCloudflare.
+type DismissManagedCloudflareParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// CheckManagedCloudflareHostnameParams defines parameters for CheckManagedCloudflareHostname.
+type CheckManagedCloudflareHostnameParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// PlanManagedCloudflareParams defines parameters for PlanManagedCloudflare.
+type PlanManagedCloudflareParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ProvisionManagedCloudflareParams defines parameters for ProvisionManagedCloudflare.
+type ProvisionManagedCloudflareParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // PlanManagedNetworkParams defines parameters for PlanManagedNetwork.
 type PlanManagedNetworkParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -19004,6 +19645,12 @@ type CompileWidgetPreviewJSONBody struct {
 	Provider WidgetProvider `json:"provider"`
 }
 
+// CreateEditableWidgetCopyParams defines parameters for CreateEditableWidgetCopy.
+type CreateEditableWidgetCopyParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
 // UpdateWidgetPreviewImageParams defines parameters for UpdateWidgetPreviewImage.
 type UpdateWidgetPreviewImageParams struct {
 	// RenderedUpdatedAt The Widget asset `updatedAt` the image was rendered from. When present and the Widget has changed since, the server refuses the image with 409 `widget_preview_stale`. Omit it to store unconditionally.
@@ -19187,6 +19834,9 @@ type UploadFontMultipartRequestBody UploadFontMultipartBody
 // CreateFormJSONRequestBody defines body for CreateForm for application/json ContentType.
 type CreateFormJSONRequestBody CreateFormJSONBody
 
+// PrepareSetupPlayerJSONRequestBody defines body for PrepareSetupPlayer for application/json ContentType.
+type PrepareSetupPlayerJSONRequestBody PrepareSetupPlayerJSONBody
+
 // CreateIntegrationTokenJSONRequestBody defines body for CreateIntegrationToken for application/json ContentType.
 type CreateIntegrationTokenJSONRequestBody CreateIntegrationTokenJSONBody
 
@@ -19219,6 +19869,9 @@ type UpdatePreferencesJSONRequestBody = SettingsUpdate
 
 // RegisterPasskeyJSONRequestBody defines body for RegisterPasskey for application/json ContentType.
 type RegisterPasskeyJSONRequestBody = WebAuthnCredential
+
+// PasskeyRegistrationOptionsJSONRequestBody defines body for PasskeyRegistrationOptions for application/json ContentType.
+type PasskeyRegistrationOptionsJSONRequestBody = PasswordConfirmation
 
 // RenamePasskeyJSONRequestBody defines body for RenamePasskey for application/json ContentType.
 type RenamePasskeyJSONRequestBody = PasskeyRenameRequest
@@ -19537,6 +20190,27 @@ type UpdateManagedEmailJSONRequestBody = ManagedEmailUpdate
 
 // ChangeManagedNetworkJSONRequestBody defines body for ChangeManagedNetwork for application/json ContentType.
 type ChangeManagedNetworkJSONRequestBody = ManagedNetworkRequest
+
+// AuthorizeManagedCloudflareJSONRequestBody defines body for AuthorizeManagedCloudflare for application/json ContentType.
+type AuthorizeManagedCloudflareJSONRequestBody = ManagedCloudflareAuthorizeRequest
+
+// CancelManagedCloudflareJSONRequestBody defines body for CancelManagedCloudflare for application/json ContentType.
+type CancelManagedCloudflareJSONRequestBody = ManagedCloudflareOperationRequest
+
+// CleanupManagedCloudflareJSONRequestBody defines body for CleanupManagedCloudflare for application/json ContentType.
+type CleanupManagedCloudflareJSONRequestBody = ManagedCloudflareOperationRequest
+
+// DismissManagedCloudflareJSONRequestBody defines body for DismissManagedCloudflare for application/json ContentType.
+type DismissManagedCloudflareJSONRequestBody = ManagedCloudflareOperationRequest
+
+// CheckManagedCloudflareHostnameJSONRequestBody defines body for CheckManagedCloudflareHostname for application/json ContentType.
+type CheckManagedCloudflareHostnameJSONRequestBody = ManagedCloudflareHostnameRequest
+
+// PlanManagedCloudflareJSONRequestBody defines body for PlanManagedCloudflare for application/json ContentType.
+type PlanManagedCloudflareJSONRequestBody = ManagedCloudflareSetupRequest
+
+// ProvisionManagedCloudflareJSONRequestBody defines body for ProvisionManagedCloudflare for application/json ContentType.
+type ProvisionManagedCloudflareJSONRequestBody = ManagedCloudflareSetupRequest
 
 // PlanManagedNetworkJSONRequestBody defines body for PlanManagedNetwork for application/json ContentType.
 type PlanManagedNetworkJSONRequestBody = ManagedNetworkRequest
@@ -21700,6 +22374,23 @@ type ClientInterface interface {
 	// Read the canonical Server URL and stable, verified cached Android and Windows Player releases. Requires screen.pair. Edge uses its signed provisioning endpoints.
 	PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SetupPlayerPreparation performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+	//
+	// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+	SetupPlayerPreparation(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PrepareSetupPlayerWithBody performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	PrepareSetupPlayerWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PrepareSetupPlayer performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	PrepareSetupPlayer(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DownloadPresentationNetworkHelper performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
 	// Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -21937,10 +22628,17 @@ type ClientInterface interface {
 	// The passkey is named from the authenticator's AAGUID; no name is accepted here. Use the rename endpoint to change it.
 	RegisterPasskey(ctx context.Context, params *RegisterPasskeyParams, body RegisterPasskeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// PasskeyRegistrationOptionsWithBody performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Passkey registration options. Requires an enrolled dashboard session.
-	PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+	PasskeyRegistrationOptionsWithBody(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+	PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RenamePasskeyWithBody performs a PATCH /api/v1/me/security/passkeys/{id} (the `RenamePasskey` operationId) request,
 	// with any type of body and a specified content type.
@@ -21997,19 +22695,19 @@ type ClientInterface interface {
 
 	// BeginAuthenticatorEnrollment performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 	//
-	// Begin authenticator enrollment. Requires an enrolled dashboard session.
+	// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 	BeginAuthenticatorEnrollment(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ConfirmAuthenticatorEnrollmentWithBody performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	ConfirmAuthenticatorEnrollmentWithBody(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ConfirmAuthenticatorEnrollment performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	ConfirmAuthenticatorEnrollment(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RemoveAuthenticatorWithBody performs a POST /api/v1/me/security/totp/remove (the `RemoveAuthenticator` operationId) request,
@@ -22110,13 +22808,13 @@ type ClientInterface interface {
 	// CreateIOSStudioSessionWithBody performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 	CreateIOSStudioSessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateIOSStudioSession performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 	CreateIOSStudioSession(ctx context.Context, body CreateIOSStudioSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RevokeOAuthCredentialWithBody performs a POST /api/v1/oauth/revoke (the `RevokeOAuthCredential` operationId) request,
@@ -22134,13 +22832,13 @@ type ClientInterface interface {
 	// IssueOAuthTokensWithBody performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 	IssueOAuthTokensWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// IssueOAuthTokens performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 	IssueOAuthTokens(ctx context.Context, body IssueOAuthTokensJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPackagePlaylists performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
@@ -22226,7 +22924,7 @@ type ClientInterface interface {
 
 	// PreviewPackageWidgetFrame performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 	//
-	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 	PreviewPackageWidgetFrame(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PackageWidgetGalleryImage performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview (the `PackageWidgetGalleryImage` operationId) request.
@@ -22397,7 +23095,7 @@ type ClientInterface interface {
 
 	// GetBrowserPlayerSelection performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 	//
-	// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+	// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 	GetBrowserPlayerSelection(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetBrowserPlayerSession performs a GET /api/v1/player/browser/session (the `GetBrowserPlayerSession` operationId) request.
@@ -23044,7 +23742,7 @@ type ClientInterface interface {
 
 	// ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 	//
-	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 	ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetPluginFeedOverrideWithBody performs a PUT /api/v1/plugins/{pluginId}/feeds/{datasetId}/overrides (the `SetPluginFeedOverride` operationId) request,
@@ -24206,6 +24904,100 @@ type ClientInterface interface {
 	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
 	ChangeManagedNetwork(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ForgetManagedCloudflare performs a DELETE /api/v1/system/managed/network/cloudflare/authorization (the `ForgetManagedCloudflare` operationId) request.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Discards the authorization the Supervisor holds. Revoke the token in Cloudflare as well.
+	ForgetManagedCloudflare(ctx context.Context, params *ForgetManagedCloudflareParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetManagedCloudflareAuthorization performs a GET /api/v1/system/managed/network/cloudflare/authorization (the `GetManagedCloudflareAuthorization` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The Cloudflare authorization that the Supervisor holds in memory, with the active domains the API token can read and whether each can be used. Never returns the token.
+	GetManagedCloudflareAuthorization(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AuthorizeManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+	AuthorizeManagedCloudflareWithBody(ctx context.Context, params *AuthorizeManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AuthorizeManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+	AuthorizeManagedCloudflare(ctx context.Context, params *AuthorizeManagedCloudflareParams, body AuthorizeManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+	CancelManagedCloudflareWithBody(ctx context.Context, params *CancelManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CancelManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+	CancelManagedCloudflare(ctx context.Context, params *CancelManagedCloudflareParams, body CancelManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CleanupManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+	CleanupManagedCloudflareWithBody(ctx context.Context, params *CleanupManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CleanupManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+	CleanupManagedCloudflare(ctx context.Context, params *CleanupManagedCloudflareParams, body CleanupManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DismissManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+	DismissManagedCloudflareWithBody(ctx context.Context, params *DismissManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DismissManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+	DismissManagedCloudflare(ctx context.Context, params *DismissManagedCloudflareParams, body DismissManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckManagedCloudflareHostnameWithBody performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+	CheckManagedCloudflareHostnameWithBody(ctx context.Context, params *CheckManagedCloudflareHostnameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckManagedCloudflareHostname performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+	CheckManagedCloudflareHostname(ctx context.Context, params *CheckManagedCloudflareHostnameParams, body CheckManagedCloudflareHostnameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedCloudflareWithBody(ctx context.Context, params *PlanManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PlanManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedCloudflare(ctx context.Context, params *PlanManagedCloudflareParams, body PlanManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProvisionManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+	ProvisionManagedCloudflareWithBody(ctx context.Context, params *ProvisionManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ProvisionManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+	ProvisionManagedCloudflare(ctx context.Context, params *ProvisionManagedCloudflareParams, body ProvisionManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetManagedNetworkInterfaces performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
 	//
 	// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
@@ -24725,7 +25517,7 @@ type ClientInterface interface {
 
 	// ResetUserSecurity performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 	//
-	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 	ResetUserSecurity(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateWidgetWithBody performs a POST /api/v1/widgets (the `CreateWidget` operationId) request,
@@ -24768,6 +25560,11 @@ type ClientInterface interface {
 	//
 	// Duplicate widget. Requires an authenticated dashboard user.
 	DuplicateWidget(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateEditableWidgetCopy performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+	//
+	// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+	CreateEditableWidgetCopy(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateWidgetPreviewImageWithBody performs a PUT /api/v1/widgets/{id}/preview-image (the `UpdateWidgetPreviewImage` operationId) request,
 	// with any type of body and a specified content type.
@@ -27939,6 +28736,53 @@ func (c *Client) PlayerSetupOptions(ctx context.Context, reqEditors ...RequestEd
 	return c.Client.Do(req)
 }
 
+// SetupPlayerPreparation performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+//
+// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+func (c *Client) SetupPlayerPreparation(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetupPlayerPreparationRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PrepareSetupPlayerWithBody performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+// with any type of body and a specified content type.
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+func (c *Client) PrepareSetupPlayerWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPrepareSetupPlayerRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PrepareSetupPlayer performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+func (c *Client) PrepareSetupPlayer(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPrepareSetupPlayerRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // DownloadPresentationNetworkHelper performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 //
 // Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -28606,11 +29450,28 @@ func (c *Client) RegisterPasskey(ctx context.Context, params *RegisterPasskeyPar
 	return c.Client.Do(req)
 }
 
-// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// PasskeyRegistrationOptionsWithBody performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+// with any type of body and a specified content type.
 //
-// Passkey registration options. Requires an enrolled dashboard session.
-func (c *Client) PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPasskeyRegistrationOptionsRequest(c.Server, params)
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+func (c *Client) PasskeyRegistrationOptionsWithBody(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeyRegistrationOptionsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PasskeyRegistrationOptions performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+func (c *Client) PasskeyRegistrationOptions(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeyRegistrationOptionsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28766,7 +29627,7 @@ func (c *Client) GenerateRecoveryCodes(ctx context.Context, params *GenerateReco
 
 // BeginAuthenticatorEnrollment performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 //
-// Begin authenticator enrollment. Requires an enrolled dashboard session.
+// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 func (c *Client) BeginAuthenticatorEnrollment(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBeginAuthenticatorEnrollmentRequest(c.Server, params)
 	if err != nil {
@@ -28782,7 +29643,7 @@ func (c *Client) BeginAuthenticatorEnrollment(ctx context.Context, params *Begin
 // ConfirmAuthenticatorEnrollmentWithBody performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 // with any type of body and a specified content type.
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 func (c *Client) ConfirmAuthenticatorEnrollmentWithBody(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfirmAuthenticatorEnrollmentRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -28798,7 +29659,7 @@ func (c *Client) ConfirmAuthenticatorEnrollmentWithBody(ctx context.Context, par
 // ConfirmAuthenticatorEnrollment performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 func (c *Client) ConfirmAuthenticatorEnrollment(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfirmAuthenticatorEnrollmentRequest(c.Server, params, body)
 	if err != nil {
@@ -29079,7 +29940,7 @@ func (c *Client) DenyOAuthRequest(ctx context.Context, params *DenyOAuthRequestP
 // CreateIOSStudioSessionWithBody performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request,
 // with any type of body and a specified content type.
 //
-// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 func (c *Client) CreateIOSStudioSessionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateIOSStudioSessionRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -29095,7 +29956,7 @@ func (c *Client) CreateIOSStudioSessionWithBody(ctx context.Context, contentType
 // CreateIOSStudioSession performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 func (c *Client) CreateIOSStudioSession(ctx context.Context, body CreateIOSStudioSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateIOSStudioSessionRequest(c.Server, body)
 	if err != nil {
@@ -29143,7 +30004,7 @@ func (c *Client) RevokeOAuthCredential(ctx context.Context, body RevokeOAuthCred
 // IssueOAuthTokensWithBody performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request,
 // with any type of body and a specified content type.
 //
-// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 func (c *Client) IssueOAuthTokensWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssueOAuthTokensRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -29159,7 +30020,7 @@ func (c *Client) IssueOAuthTokensWithBody(ctx context.Context, contentType strin
 // IssueOAuthTokens performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 func (c *Client) IssueOAuthTokens(ctx context.Context, body IssueOAuthTokensJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssueOAuthTokensRequest(c.Server, body)
 	if err != nil {
@@ -29405,7 +30266,7 @@ func (c *Client) CheckPackageUpdate(ctx context.Context, packageId PackageID, pa
 
 // PreviewPackageWidgetFrame performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 //
-// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 func (c *Client) PreviewPackageWidgetFrame(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewPackageWidgetFrameRequest(c.Server, packageId, widgetId)
 	if err != nil {
@@ -29846,7 +30707,7 @@ func (c *Client) RenewBrowserPlayerSession(ctx context.Context, body RenewBrowse
 
 // GetBrowserPlayerSelection performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 //
-// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 func (c *Client) GetBrowserPlayerSelection(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetBrowserPlayerSelectionRequest(c.Server)
 	if err != nil {
@@ -31613,7 +32474,7 @@ func (c *Client) RetryPluginDelivery(ctx context.Context, pluginId PluginID, del
 
 // ListPluginFeeds performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 //
-// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 func (c *Client) ListPluginFeeds(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListPluginFeedsRequest(c.Server, pluginId)
 	if err != nil {
@@ -34735,6 +35596,260 @@ func (c *Client) ChangeManagedNetwork(ctx context.Context, params *ChangeManaged
 	return c.Client.Do(req)
 }
 
+// ForgetManagedCloudflare performs a DELETE /api/v1/system/managed/network/cloudflare/authorization (the `ForgetManagedCloudflare` operationId) request.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Discards the authorization the Supervisor holds. Revoke the token in Cloudflare as well.
+func (c *Client) ForgetManagedCloudflare(ctx context.Context, params *ForgetManagedCloudflareParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewForgetManagedCloudflareRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetManagedCloudflareAuthorization performs a GET /api/v1/system/managed/network/cloudflare/authorization (the `GetManagedCloudflareAuthorization` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The Cloudflare authorization that the Supervisor holds in memory, with the active domains the API token can read and whether each can be used. Never returns the token.
+func (c *Client) GetManagedCloudflareAuthorization(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetManagedCloudflareAuthorizationRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AuthorizeManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+func (c *Client) AuthorizeManagedCloudflareWithBody(ctx context.Context, params *AuthorizeManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuthorizeManagedCloudflareRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AuthorizeManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+func (c *Client) AuthorizeManagedCloudflare(ctx context.Context, params *AuthorizeManagedCloudflareParams, body AuthorizeManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuthorizeManagedCloudflareRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+func (c *Client) CancelManagedCloudflareWithBody(ctx context.Context, params *CancelManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelManagedCloudflareRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CancelManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+func (c *Client) CancelManagedCloudflare(ctx context.Context, params *CancelManagedCloudflareParams, body CancelManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCancelManagedCloudflareRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CleanupManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+func (c *Client) CleanupManagedCloudflareWithBody(ctx context.Context, params *CleanupManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCleanupManagedCloudflareRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CleanupManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+func (c *Client) CleanupManagedCloudflare(ctx context.Context, params *CleanupManagedCloudflareParams, body CleanupManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCleanupManagedCloudflareRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DismissManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+func (c *Client) DismissManagedCloudflareWithBody(ctx context.Context, params *DismissManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDismissManagedCloudflareRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DismissManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+func (c *Client) DismissManagedCloudflare(ctx context.Context, params *DismissManagedCloudflareParams, body DismissManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDismissManagedCloudflareRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckManagedCloudflareHostnameWithBody performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+func (c *Client) CheckManagedCloudflareHostnameWithBody(ctx context.Context, params *CheckManagedCloudflareHostnameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckManagedCloudflareHostnameRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckManagedCloudflareHostname performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+func (c *Client) CheckManagedCloudflareHostname(ctx context.Context, params *CheckManagedCloudflareHostnameParams, body CheckManagedCloudflareHostnameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckManagedCloudflareHostnameRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *Client) PlanManagedCloudflareWithBody(ctx context.Context, params *PlanManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedCloudflareRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PlanManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *Client) PlanManagedCloudflare(ctx context.Context, params *PlanManagedCloudflareParams, body PlanManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPlanManagedCloudflareRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ProvisionManagedCloudflareWithBody performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+func (c *Client) ProvisionManagedCloudflareWithBody(ctx context.Context, params *ProvisionManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProvisionManagedCloudflareRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ProvisionManagedCloudflare performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+func (c *Client) ProvisionManagedCloudflare(ctx context.Context, params *ProvisionManagedCloudflareParams, body ProvisionManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProvisionManagedCloudflareRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetManagedNetworkInterfaces performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
 //
 // Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
@@ -36054,7 +37169,7 @@ func (c *Client) PutUserScreenScopes(ctx context.Context, id openapi_types.UUID,
 
 // ResetUserSecurity performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 //
-// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 func (c *Client) ResetUserSecurity(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResetUserSecurityRequest(c.Server, id, params)
 	if err != nil {
@@ -36168,6 +37283,21 @@ func (c *Client) UpdateWidget(ctx context.Context, id ResourceID, body UpdateWid
 // Duplicate widget. Requires an authenticated dashboard user.
 func (c *Client) DuplicateWidget(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDuplicateWidgetRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateEditableWidgetCopy performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+//
+// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+func (c *Client) CreateEditableWidgetCopy(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateEditableWidgetCopyRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -44430,6 +45560,108 @@ func NewPlayerSetupOptionsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewSetupPlayerPreparationRequest constructs an http.Request for the SetupPlayerPreparation method
+func NewSetupPlayerPreparationRequest(server string, params *SetupPlayerPreparationParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/prepare")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "playerFamily", params.PlayerFamily, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Architecture != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "architecture", *params.Architecture, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPrepareSetupPlayerRequest calls the generic PrepareSetupPlayer builder with application/json body
+func NewPrepareSetupPlayerRequest(server string, body PrepareSetupPlayerJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPrepareSetupPlayerRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPrepareSetupPlayerRequestWithBody constructs an http.Request for the PrepareSetupPlayer method, with any body, and a specified content type
+func NewPrepareSetupPlayerRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/install/prepare")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewDownloadPresentationNetworkHelperRequest constructs an http.Request for the DownloadPresentationNetworkHelper method
 func NewDownloadPresentationNetworkHelperRequest(server string) (*http.Request, error) {
 	var err error
@@ -45849,8 +47081,19 @@ func NewRegisterPasskeyRequestWithBody(server string, params *RegisterPasskeyPar
 	return req, nil
 }
 
-// NewPasskeyRegistrationOptionsRequest constructs an http.Request for the PasskeyRegistrationOptions method
-func NewPasskeyRegistrationOptionsRequest(server string, params *PasskeyRegistrationOptionsParams) (*http.Request, error) {
+// NewPasskeyRegistrationOptionsRequest calls the generic PasskeyRegistrationOptions builder with application/json body
+func NewPasskeyRegistrationOptionsRequest(server string, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeyRegistrationOptionsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPasskeyRegistrationOptionsRequestWithBody constructs an http.Request for the PasskeyRegistrationOptions method, with any body, and a specified content type
+func NewPasskeyRegistrationOptionsRequestWithBody(server string, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -45868,10 +47111,12 @@ func NewPasskeyRegistrationOptionsRequest(server string, params *PasskeyRegistra
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -58700,6 +59945,444 @@ func NewChangeManagedNetworkRequestWithBody(server string, params *ChangeManaged
 	return req, nil
 }
 
+// NewForgetManagedCloudflareRequest constructs an http.Request for the ForgetManagedCloudflare method
+func NewForgetManagedCloudflareRequest(server string, params *ForgetManagedCloudflareParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/authorization")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetManagedCloudflareAuthorizationRequest constructs an http.Request for the GetManagedCloudflareAuthorization method
+func NewGetManagedCloudflareAuthorizationRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/authorization")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAuthorizeManagedCloudflareRequest calls the generic AuthorizeManagedCloudflare builder with application/json body
+func NewAuthorizeManagedCloudflareRequest(server string, params *AuthorizeManagedCloudflareParams, body AuthorizeManagedCloudflareJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAuthorizeManagedCloudflareRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewAuthorizeManagedCloudflareRequestWithBody constructs an http.Request for the AuthorizeManagedCloudflare method, with any body, and a specified content type
+func NewAuthorizeManagedCloudflareRequestWithBody(server string, params *AuthorizeManagedCloudflareParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/authorization")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCancelManagedCloudflareRequest calls the generic CancelManagedCloudflare builder with application/json body
+func NewCancelManagedCloudflareRequest(server string, params *CancelManagedCloudflareParams, body CancelManagedCloudflareJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCancelManagedCloudflareRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCancelManagedCloudflareRequestWithBody constructs an http.Request for the CancelManagedCloudflare method, with any body, and a specified content type
+func NewCancelManagedCloudflareRequestWithBody(server string, params *CancelManagedCloudflareParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/cancel")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCleanupManagedCloudflareRequest calls the generic CleanupManagedCloudflare builder with application/json body
+func NewCleanupManagedCloudflareRequest(server string, params *CleanupManagedCloudflareParams, body CleanupManagedCloudflareJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCleanupManagedCloudflareRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCleanupManagedCloudflareRequestWithBody constructs an http.Request for the CleanupManagedCloudflare method, with any body, and a specified content type
+func NewCleanupManagedCloudflareRequestWithBody(server string, params *CleanupManagedCloudflareParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/cleanup")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewDismissManagedCloudflareRequest calls the generic DismissManagedCloudflare builder with application/json body
+func NewDismissManagedCloudflareRequest(server string, params *DismissManagedCloudflareParams, body DismissManagedCloudflareJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDismissManagedCloudflareRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewDismissManagedCloudflareRequestWithBody constructs an http.Request for the DismissManagedCloudflare method, with any body, and a specified content type
+func NewDismissManagedCloudflareRequestWithBody(server string, params *DismissManagedCloudflareParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/dismiss")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewCheckManagedCloudflareHostnameRequest calls the generic CheckManagedCloudflareHostname builder with application/json body
+func NewCheckManagedCloudflareHostnameRequest(server string, params *CheckManagedCloudflareHostnameParams, body CheckManagedCloudflareHostnameJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCheckManagedCloudflareHostnameRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCheckManagedCloudflareHostnameRequestWithBody constructs an http.Request for the CheckManagedCloudflareHostname method, with any body, and a specified content type
+func NewCheckManagedCloudflareHostnameRequestWithBody(server string, params *CheckManagedCloudflareHostnameParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/hostname")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewPlanManagedCloudflareRequest calls the generic PlanManagedCloudflare builder with application/json body
+func NewPlanManagedCloudflareRequest(server string, params *PlanManagedCloudflareParams, body PlanManagedCloudflareJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPlanManagedCloudflareRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewPlanManagedCloudflareRequestWithBody constructs an http.Request for the PlanManagedCloudflare method, with any body, and a specified content type
+func NewPlanManagedCloudflareRequestWithBody(server string, params *PlanManagedCloudflareParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/plan")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewProvisionManagedCloudflareRequest calls the generic ProvisionManagedCloudflare builder with application/json body
+func NewProvisionManagedCloudflareRequest(server string, params *ProvisionManagedCloudflareParams, body ProvisionManagedCloudflareJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewProvisionManagedCloudflareRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewProvisionManagedCloudflareRequestWithBody constructs an http.Request for the ProvisionManagedCloudflare method, with any body, and a specified content type
+func NewProvisionManagedCloudflareRequestWithBody(server string, params *ProvisionManagedCloudflareParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/system/managed/network/cloudflare/provision")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewGetManagedNetworkInterfacesRequest constructs an http.Request for the GetManagedNetworkInterfaces method
 func NewGetManagedNetworkInterfacesRequest(server string) (*http.Request, error) {
 	var err error
@@ -61258,6 +62941,55 @@ func NewDuplicateWidgetRequest(server string, id ResourceID) (*http.Request, err
 	return req, nil
 }
 
+// NewCreateEditableWidgetCopyRequest constructs an http.Request for the CreateEditableWidgetCopy method
+func NewCreateEditableWidgetCopyRequest(server string, id ResourceID, params *CreateEditableWidgetCopyParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/widgets/%s/editable-copy", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewUpdateWidgetPreviewImageRequestWithBody constructs an http.Request for the UpdateWidgetPreviewImage method, with any body, and a specified content type
 func NewUpdateWidgetPreviewImageRequestWithBody(server string, id ResourceID, params *UpdateWidgetPreviewImageParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
@@ -63031,6 +64763,27 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	PlayerSetupOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PlayerSetupOptionsResponse, error)
 
+	// SetupPlayerPreparationWithResponse performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+	//
+	// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetupPlayerPreparationWithResponse(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*SetupPlayerPreparationResponse, error)
+
+	// PrepareSetupPlayerWithBodyWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PrepareSetupPlayerWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error)
+
+	// PrepareSetupPlayerWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+	PrepareSetupPlayerWithResponse(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error)
+
 	// DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 	//
 	// Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -63332,12 +65085,19 @@ type ClientWithResponsesInterface interface {
 	// The passkey is named from the authenticator's AAGUID; no name is accepted here. Use the rename endpoint to change it.
 	RegisterPasskeyWithResponse(ctx context.Context, params *RegisterPasskeyParams, body RegisterPasskeyJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterPasskeyResponse, error)
 
-	// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// PasskeyRegistrationOptionsWithBodyWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Passkey registration options. Requires an enrolled dashboard session.
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error)
+	PasskeyRegistrationOptionsWithBodyWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error)
+
+	// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+	PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error)
 
 	// RenamePasskeyWithBodyWithResponse performs a PATCH /api/v1/me/security/passkeys/{id} (the `RenamePasskey` operationId) request,
 	// with any type of body and a specified content type.
@@ -63404,7 +65164,7 @@ type ClientWithResponsesInterface interface {
 
 	// BeginAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 	//
-	// Begin authenticator enrollment. Requires an enrolled dashboard session.
+	// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	BeginAuthenticatorEnrollmentWithResponse(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*BeginAuthenticatorEnrollmentResponse, error)
@@ -63412,7 +65172,7 @@ type ClientWithResponsesInterface interface {
 	// ConfirmAuthenticatorEnrollmentWithBodyWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ConfirmAuthenticatorEnrollmentWithBodyWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error)
@@ -63420,7 +65180,7 @@ type ClientWithResponsesInterface interface {
 	// ConfirmAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+	// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 	ConfirmAuthenticatorEnrollmentWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error)
 
 	// RemoveAuthenticatorWithBodyWithResponse performs a POST /api/v1/me/security/totp/remove (the `RemoveAuthenticator` operationId) request,
@@ -63545,7 +65305,7 @@ type ClientWithResponsesInterface interface {
 	// CreateIOSStudioSessionWithBodyWithResponse performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateIOSStudioSessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateIOSStudioSessionResponse, error)
@@ -63553,7 +65313,7 @@ type ClientWithResponsesInterface interface {
 	// CreateIOSStudioSessionWithResponse performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+	// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 	CreateIOSStudioSessionWithResponse(ctx context.Context, body CreateIOSStudioSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateIOSStudioSessionResponse, error)
 
 	// RevokeOAuthCredentialWithBodyWithResponse performs a POST /api/v1/oauth/revoke (the `RevokeOAuthCredential` operationId) request,
@@ -63573,7 +65333,7 @@ type ClientWithResponsesInterface interface {
 	// IssueOAuthTokensWithBodyWithResponse performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	IssueOAuthTokensWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*IssueOAuthTokensResponse, error)
@@ -63581,7 +65341,7 @@ type ClientWithResponsesInterface interface {
 	// IssueOAuthTokensWithResponse performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+	// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 	IssueOAuthTokensWithResponse(ctx context.Context, body IssueOAuthTokensJSONRequestBody, reqEditors ...RequestEditorFn) (*IssueOAuthTokensResponse, error)
 
 	// ListPackagePlaylistsWithResponse performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
@@ -63691,7 +65451,7 @@ type ClientWithResponsesInterface interface {
 
 	// PreviewPackageWidgetFrameWithResponse performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 	//
-	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+	// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PreviewPackageWidgetFrameWithResponse(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*PreviewPackageWidgetFrameResponse, error)
@@ -63896,7 +65656,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetBrowserPlayerSelectionWithResponse performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 	//
-	// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+	// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetBrowserPlayerSelectionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBrowserPlayerSelectionResponse, error)
@@ -64709,7 +66469,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 	//
-	// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+	// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error)
@@ -66135,6 +67895,118 @@ type ClientWithResponsesInterface interface {
 	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts a network change in a Supervisor job. The job keeps a recovery record, applies the new configuration, verifies the real routes and the installation identity, and waits for confirmation from the new Studio origin when the address moves. It restores the previous configuration on any failure or when confirmation does not arrive in time. A change that disables the passkeys of the acting Owner without another second factor is refused (owner_recovery_required).
 	ChangeManagedNetworkWithResponse(ctx context.Context, params *ChangeManagedNetworkParams, body ChangeManagedNetworkJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeManagedNetworkResponse, error)
 
+	// ForgetManagedCloudflareWithResponse performs a DELETE /api/v1/system/managed/network/cloudflare/authorization (the `ForgetManagedCloudflare` operationId) request.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Discards the authorization the Supervisor holds. Revoke the token in Cloudflare as well.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ForgetManagedCloudflareWithResponse(ctx context.Context, params *ForgetManagedCloudflareParams, reqEditors ...RequestEditorFn) (*ForgetManagedCloudflareResponse, error)
+
+	// GetManagedCloudflareAuthorizationWithResponse performs a GET /api/v1/system/managed/network/cloudflare/authorization (the `GetManagedCloudflareAuthorization` operationId) request.
+	//
+	// Owner only, with system.manage and a Studio session. The Cloudflare authorization that the Supervisor holds in memory, with the active domains the API token can read and whether each can be used. Never returns the token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetManagedCloudflareAuthorizationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedCloudflareAuthorizationResponse, error)
+
+	// AuthorizeManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	AuthorizeManagedCloudflareWithBodyWithResponse(ctx context.Context, params *AuthorizeManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuthorizeManagedCloudflareResponse, error)
+
+	// AuthorizeManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+	AuthorizeManagedCloudflareWithResponse(ctx context.Context, params *AuthorizeManagedCloudflareParams, body AuthorizeManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*AuthorizeManagedCloudflareResponse, error)
+
+	// CancelManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CancelManagedCloudflareWithBodyWithResponse(ctx context.Context, params *CancelManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelManagedCloudflareResponse, error)
+
+	// CancelManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+	CancelManagedCloudflareWithResponse(ctx context.Context, params *CancelManagedCloudflareParams, body CancelManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelManagedCloudflareResponse, error)
+
+	// CleanupManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CleanupManagedCloudflareWithBodyWithResponse(ctx context.Context, params *CleanupManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CleanupManagedCloudflareResponse, error)
+
+	// CleanupManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+	CleanupManagedCloudflareWithResponse(ctx context.Context, params *CleanupManagedCloudflareParams, body CleanupManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*CleanupManagedCloudflareResponse, error)
+
+	// DismissManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DismissManagedCloudflareWithBodyWithResponse(ctx context.Context, params *DismissManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DismissManagedCloudflareResponse, error)
+
+	// DismissManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+	DismissManagedCloudflareWithResponse(ctx context.Context, params *DismissManagedCloudflareParams, body DismissManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*DismissManagedCloudflareResponse, error)
+
+	// CheckManagedCloudflareHostnameWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CheckManagedCloudflareHostnameWithBodyWithResponse(ctx context.Context, params *CheckManagedCloudflareHostnameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckManagedCloudflareHostnameResponse, error)
+
+	// CheckManagedCloudflareHostnameWithResponse performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+	CheckManagedCloudflareHostnameWithResponse(ctx context.Context, params *CheckManagedCloudflareHostnameParams, body CheckManagedCloudflareHostnameJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckManagedCloudflareHostnameResponse, error)
+
+	// PlanManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PlanManagedCloudflareWithBodyWithResponse(ctx context.Context, params *PlanManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedCloudflareResponse, error)
+
+	// PlanManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+	PlanManagedCloudflareWithResponse(ctx context.Context, params *PlanManagedCloudflareParams, body PlanManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedCloudflareResponse, error)
+
+	// ProvisionManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ProvisionManagedCloudflareWithBodyWithResponse(ctx context.Context, params *ProvisionManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProvisionManagedCloudflareResponse, error)
+
+	// ProvisionManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+	ProvisionManagedCloudflareWithResponse(ctx context.Context, params *ProvisionManagedCloudflareParams, body ProvisionManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*ProvisionManagedCloudflareResponse, error)
+
 	// GetManagedNetworkInterfacesWithResponse performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
 	//
 	// Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
@@ -66752,7 +68624,7 @@ type ClientWithResponsesInterface interface {
 
 	// ResetUserSecurityWithResponse performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 	//
-	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+	// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ResetUserSecurityWithResponse(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*ResetUserSecurityResponse, error)
@@ -66805,6 +68677,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DuplicateWidgetWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*DuplicateWidgetResponse, error)
+
+	// CreateEditableWidgetCopyWithResponse performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+	//
+	// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateEditableWidgetCopyWithResponse(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*CreateEditableWidgetCopyResponse, error)
 
 	// UpdateWidgetPreviewImageWithBodyWithResponse performs a PUT /api/v1/widgets/{id}/preview-image (the `UpdateWidgetPreviewImage` operationId) request,
 	// with any type of body and a specified content type.
@@ -73368,6 +75247,96 @@ func (r PlayerSetupOptionsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PlayerSetupOptionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetupPlayerPreparationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data SetupPreparation `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetupPlayerPreparationResponse) GetJSON200() *struct {
+	Data SetupPreparation `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetupPlayerPreparationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetupPlayerPreparationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetupPlayerPreparationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetupPlayerPreparationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PrepareSetupPlayerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data SetupPreparation `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PrepareSetupPlayerResponse) GetJSON200() *struct {
+	Data SetupPreparation `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PrepareSetupPlayerResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PrepareSetupPlayerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PrepareSetupPlayerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PrepareSetupPlayerResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -87039,6 +89008,429 @@ func (r ChangeManagedNetworkResponse) ContentType() string {
 	return ""
 }
 
+type ForgetManagedCloudflareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Forgotten bool `json:"forgotten"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ForgetManagedCloudflareResponse) GetJSON200() *struct {
+	Data struct {
+		Forgotten bool `json:"forgotten"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ForgetManagedCloudflareResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ForgetManagedCloudflareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ForgetManagedCloudflareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ForgetManagedCloudflareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetManagedCloudflareAuthorizationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedCloudflareAuthorization `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetManagedCloudflareAuthorizationResponse) GetJSON200() *struct {
+	Data ManagedCloudflareAuthorization `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetManagedCloudflareAuthorizationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetManagedCloudflareAuthorizationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetManagedCloudflareAuthorizationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetManagedCloudflareAuthorizationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AuthorizeManagedCloudflareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedCloudflareAuthorization `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AuthorizeManagedCloudflareResponse) GetJSON200() *struct {
+	Data ManagedCloudflareAuthorization `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r AuthorizeManagedCloudflareResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AuthorizeManagedCloudflareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AuthorizeManagedCloudflareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AuthorizeManagedCloudflareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CancelManagedCloudflareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Id string `json:"id"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CancelManagedCloudflareResponse) GetJSON200() *struct {
+	Data struct {
+		Id string `json:"id"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r CancelManagedCloudflareResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CancelManagedCloudflareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CancelManagedCloudflareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CancelManagedCloudflareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CleanupManagedCloudflareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CleanupManagedCloudflareResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r CleanupManagedCloudflareResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CleanupManagedCloudflareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CleanupManagedCloudflareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CleanupManagedCloudflareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DismissManagedCloudflareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Id string `json:"id"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DismissManagedCloudflareResponse) GetJSON200() *struct {
+	Data struct {
+		Id string `json:"id"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DismissManagedCloudflareResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DismissManagedCloudflareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DismissManagedCloudflareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DismissManagedCloudflareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CheckManagedCloudflareHostnameResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data ManagedCloudflareHostname `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CheckManagedCloudflareHostnameResponse) GetJSON200() *struct {
+	Data ManagedCloudflareHostname `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r CheckManagedCloudflareHostnameResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CheckManagedCloudflareHostnameResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CheckManagedCloudflareHostnameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CheckManagedCloudflareHostnameResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PlanManagedCloudflareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Passkeys ManagedPasskeyImpact  `json:"passkeys"`
+			Plan     ManagedCloudflarePlan `json:"plan"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PlanManagedCloudflareResponse) GetJSON200() *struct {
+	Data struct {
+		Passkeys ManagedPasskeyImpact  `json:"passkeys"`
+		Plan     ManagedCloudflarePlan `json:"plan"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PlanManagedCloudflareResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PlanManagedCloudflareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PlanManagedCloudflareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PlanManagedCloudflareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ProvisionManagedCloudflareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Data ManagedJob `json:"data"`
+	}
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r ProvisionManagedCloudflareResponse) GetJSON202() *struct {
+	Data ManagedJob `json:"data"`
+} {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r ProvisionManagedCloudflareResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ProvisionManagedCloudflareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ProvisionManagedCloudflareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ProvisionManagedCloudflareResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetManagedNetworkInterfacesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -89748,6 +92140,51 @@ func (r DuplicateWidgetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DuplicateWidgetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateEditableWidgetCopyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data Asset `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateEditableWidgetCopyResponse) GetJSON201() *struct {
+	Data Asset `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateEditableWidgetCopyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateEditableWidgetCopyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateEditableWidgetCopyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateEditableWidgetCopyResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -92665,6 +95102,45 @@ func (c *ClientWithResponses) PlayerSetupOptionsWithResponse(ctx context.Context
 	return ParsePlayerSetupOptionsResponse(rsp)
 }
 
+// SetupPlayerPreparationWithResponse performs a GET /api/v1/install/prepare (the `SetupPlayerPreparation` operationId) request.
+//
+// Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetupPlayerPreparationWithResponse(ctx context.Context, params *SetupPlayerPreparationParams, reqEditors ...RequestEditorFn) (*SetupPlayerPreparationResponse, error) {
+	rsp, err := c.SetupPlayerPreparation(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetupPlayerPreparationResponse(rsp)
+}
+
+// PrepareSetupPlayerWithBodyWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request,
+// with any type of body and a specified content type.
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PrepareSetupPlayerWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error) {
+	rsp, err := c.PrepareSetupPlayerWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePrepareSetupPlayerResponse(rsp)
+}
+
+// PrepareSetupPlayerWithResponse performs a POST /api/v1/install/prepare (the `PrepareSetupPlayer` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases.
+func (c *ClientWithResponses) PrepareSetupPlayerWithResponse(ctx context.Context, body PrepareSetupPlayerJSONRequestBody, reqEditors ...RequestEditorFn) (*PrepareSetupPlayerResponse, error) {
+	rsp, err := c.PrepareSetupPlayer(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePrepareSetupPlayerResponse(rsp)
+}
+
 // DownloadPresentationNetworkHelperWithResponse performs a GET /api/v1/install/presentation-network/helper (the `DownloadPresentationNetworkHelper` operationId) request.
 //
 // Public. Download the root-owned Presentation Network helper script with its SHA-256 ETag.
@@ -93224,13 +95700,26 @@ func (c *ClientWithResponses) RegisterPasskeyWithResponse(ctx context.Context, p
 	return ParseRegisterPasskeyResponse(rsp)
 }
 
-// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// PasskeyRegistrationOptionsWithBodyWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request,
+// with any type of body and a specified content type.
 //
-// Passkey registration options. Requires an enrolled dashboard session.
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error) {
-	rsp, err := c.PasskeyRegistrationOptions(ctx, params, reqEditors...)
+func (c *ClientWithResponses) PasskeyRegistrationOptionsWithBodyWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error) {
+	rsp, err := c.PasskeyRegistrationOptionsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeyRegistrationOptionsResponse(rsp)
+}
+
+// PasskeyRegistrationOptionsWithResponse performs a POST /api/v1/me/security/passkeys/options (the `PasskeyRegistrationOptions` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns.
+func (c *ClientWithResponses) PasskeyRegistrationOptionsWithResponse(ctx context.Context, params *PasskeyRegistrationOptionsParams, body PasskeyRegistrationOptionsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeyRegistrationOptionsResponse, error) {
+	rsp, err := c.PasskeyRegistrationOptions(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -93356,7 +95845,7 @@ func (c *ClientWithResponses) GenerateRecoveryCodesWithResponse(ctx context.Cont
 
 // BeginAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp (the `BeginAuthenticatorEnrollment` operationId) request.
 //
-// Begin authenticator enrollment. Requires an enrolled dashboard session.
+// Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) BeginAuthenticatorEnrollmentWithResponse(ctx context.Context, params *BeginAuthenticatorEnrollmentParams, reqEditors ...RequestEditorFn) (*BeginAuthenticatorEnrollmentResponse, error) {
@@ -93370,7 +95859,7 @@ func (c *ClientWithResponses) BeginAuthenticatorEnrollmentWithResponse(ctx conte
 // ConfirmAuthenticatorEnrollmentWithBodyWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request,
 // with any type of body and a specified content type.
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ConfirmAuthenticatorEnrollmentWithBodyWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error) {
@@ -93384,7 +95873,7 @@ func (c *ClientWithResponses) ConfirmAuthenticatorEnrollmentWithBodyWithResponse
 // ConfirmAuthenticatorEnrollmentWithResponse performs a POST /api/v1/me/security/totp/confirm (the `ConfirmAuthenticatorEnrollment` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Confirm authenticator enrollment. Requires an enrolled dashboard session.
+// Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body.
 func (c *ClientWithResponses) ConfirmAuthenticatorEnrollmentWithResponse(ctx context.Context, params *ConfirmAuthenticatorEnrollmentParams, body ConfirmAuthenticatorEnrollmentJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfirmAuthenticatorEnrollmentResponse, error) {
 	rsp, err := c.ConfirmAuthenticatorEnrollment(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -93617,7 +96106,7 @@ func (c *ClientWithResponses) DenyOAuthRequestWithResponse(ctx context.Context, 
 // CreateIOSStudioSessionWithBodyWithResponse performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request,
 // with any type of body and a specified content type.
 //
-// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateIOSStudioSessionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateIOSStudioSessionResponse, error) {
@@ -93631,7 +96120,7 @@ func (c *ClientWithResponses) CreateIOSStudioSessionWithBodyWithResponse(ctx con
 // CreateIOSStudioSessionWithResponse performs a POST /api/v1/oauth/ios-session (the `CreateIOSStudioSession` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
+// Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view.
 func (c *ClientWithResponses) CreateIOSStudioSessionWithResponse(ctx context.Context, body CreateIOSStudioSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateIOSStudioSessionResponse, error) {
 	rsp, err := c.CreateIOSStudioSession(ctx, body, reqEditors...)
 	if err != nil {
@@ -93669,7 +96158,7 @@ func (c *ClientWithResponses) RevokeOAuthCredentialWithResponse(ctx context.Cont
 // IssueOAuthTokensWithBodyWithResponse performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request,
 // with any type of body and a specified content type.
 //
-// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) IssueOAuthTokensWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*IssueOAuthTokensResponse, error) {
@@ -93683,7 +96172,7 @@ func (c *ClientWithResponses) IssueOAuthTokensWithBodyWithResponse(ctx context.C
 // IssueOAuthTokensWithResponse performs a POST /api/v1/oauth/token (the `IssueOAuthTokens` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
+// Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant.
 func (c *ClientWithResponses) IssueOAuthTokensWithResponse(ctx context.Context, body IssueOAuthTokensJSONRequestBody, reqEditors ...RequestEditorFn) (*IssueOAuthTokensResponse, error) {
 	rsp, err := c.IssueOAuthTokens(ctx, body, reqEditors...)
 	if err != nil {
@@ -93889,7 +96378,7 @@ func (c *ClientWithResponses) CheckPackageUpdateWithResponse(ctx context.Context
 
 // PreviewPackageWidgetFrameWithResponse performs a GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame (the `PreviewPackageWidgetFrame` operationId) request.
 //
-// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404.
+// Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PreviewPackageWidgetFrameWithResponse(ctx context.Context, packageId PackageID, widgetId string, reqEditors ...RequestEditorFn) (*PreviewPackageWidgetFrameResponse, error) {
@@ -94256,7 +96745,7 @@ func (c *ClientWithResponses) RenewBrowserPlayerSessionWithResponse(ctx context.
 
 // GetBrowserPlayerSelectionWithResponse performs a GET /api/v1/player/browser/selection (the `GetBrowserPlayerSelection` operationId) request.
 //
-// Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser.
+// Read the current selection and optional upcoming Server decisions for this session's own Screen.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetBrowserPlayerSelectionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBrowserPlayerSelectionResponse, error) {
@@ -95741,7 +98230,7 @@ func (c *ClientWithResponses) RetryPluginDeliveryWithResponse(ctx context.Contex
 
 // ListPluginFeedsWithResponse performs a GET /api/v1/plugins/{pluginId}/feeds (the `ListPluginFeeds` operationId) request.
 //
-// Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
+// Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListPluginFeedsWithResponse(ctx context.Context, pluginId PluginID, reqEditors ...RequestEditorFn) (*ListPluginFeedsResponse, error) {
@@ -98343,6 +100832,214 @@ func (c *ClientWithResponses) ChangeManagedNetworkWithResponse(ctx context.Conte
 	return ParseChangeManagedNetworkResponse(rsp)
 }
 
+// ForgetManagedCloudflareWithResponse performs a DELETE /api/v1/system/managed/network/cloudflare/authorization (the `ForgetManagedCloudflare` operationId) request.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Discards the authorization the Supervisor holds. Revoke the token in Cloudflare as well.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ForgetManagedCloudflareWithResponse(ctx context.Context, params *ForgetManagedCloudflareParams, reqEditors ...RequestEditorFn) (*ForgetManagedCloudflareResponse, error) {
+	rsp, err := c.ForgetManagedCloudflare(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseForgetManagedCloudflareResponse(rsp)
+}
+
+// GetManagedCloudflareAuthorizationWithResponse performs a GET /api/v1/system/managed/network/cloudflare/authorization (the `GetManagedCloudflareAuthorization` operationId) request.
+//
+// Owner only, with system.manage and a Studio session. The Cloudflare authorization that the Supervisor holds in memory, with the active domains the API token can read and whether each can be used. Never returns the token.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetManagedCloudflareAuthorizationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetManagedCloudflareAuthorizationResponse, error) {
+	rsp, err := c.GetManagedCloudflareAuthorization(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetManagedCloudflareAuthorizationResponse(rsp)
+}
+
+// AuthorizeManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) AuthorizeManagedCloudflareWithBodyWithResponse(ctx context.Context, params *AuthorizeManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuthorizeManagedCloudflareResponse, error) {
+	rsp, err := c.AuthorizeManagedCloudflareWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuthorizeManagedCloudflareResponse(rsp)
+}
+
+// AuthorizeManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/authorization (the `AuthorizeManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host.
+func (c *ClientWithResponses) AuthorizeManagedCloudflareWithResponse(ctx context.Context, params *AuthorizeManagedCloudflareParams, body AuthorizeManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*AuthorizeManagedCloudflareResponse, error) {
+	rsp, err := c.AuthorizeManagedCloudflare(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuthorizeManagedCloudflareResponse(rsp)
+}
+
+// CancelManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CancelManagedCloudflareWithBodyWithResponse(ctx context.Context, params *CancelManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CancelManagedCloudflareResponse, error) {
+	rsp, err := c.CancelManagedCloudflareWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelManagedCloudflareResponse(rsp)
+}
+
+// CancelManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cancel (the `CancelManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings.
+func (c *ClientWithResponses) CancelManagedCloudflareWithResponse(ctx context.Context, params *CancelManagedCloudflareParams, body CancelManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelManagedCloudflareResponse, error) {
+	rsp, err := c.CancelManagedCloudflare(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCancelManagedCloudflareResponse(rsp)
+}
+
+// CleanupManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CleanupManagedCloudflareWithBodyWithResponse(ctx context.Context, params *CleanupManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CleanupManagedCloudflareResponse, error) {
+	rsp, err := c.CleanupManagedCloudflareWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCleanupManagedCloudflareResponse(rsp)
+}
+
+// CleanupManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/cleanup (the `CleanupManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported.
+func (c *ClientWithResponses) CleanupManagedCloudflareWithResponse(ctx context.Context, params *CleanupManagedCloudflareParams, body CleanupManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*CleanupManagedCloudflareResponse, error) {
+	rsp, err := c.CleanupManagedCloudflare(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCleanupManagedCloudflareResponse(rsp)
+}
+
+// DismissManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DismissManagedCloudflareWithBodyWithResponse(ctx context.Context, params *DismissManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DismissManagedCloudflareResponse, error) {
+	rsp, err := c.DismissManagedCloudflareWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDismissManagedCloudflareResponse(rsp)
+}
+
+// DismissManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/dismiss (the `DismissManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources.
+func (c *ClientWithResponses) DismissManagedCloudflareWithResponse(ctx context.Context, params *DismissManagedCloudflareParams, body DismissManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*DismissManagedCloudflareResponse, error) {
+	rsp, err := c.DismissManagedCloudflare(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDismissManagedCloudflareResponse(rsp)
+}
+
+// CheckManagedCloudflareHostnameWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CheckManagedCloudflareHostnameWithBodyWithResponse(ctx context.Context, params *CheckManagedCloudflareHostnameParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckManagedCloudflareHostnameResponse, error) {
+	rsp, err := c.CheckManagedCloudflareHostnameWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckManagedCloudflareHostnameResponse(rsp)
+}
+
+// CheckManagedCloudflareHostnameWithResponse performs a POST /api/v1/system/managed/network/cloudflare/hostname (the `CheckManagedCloudflareHostname` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record.
+func (c *ClientWithResponses) CheckManagedCloudflareHostnameWithResponse(ctx context.Context, params *CheckManagedCloudflareHostnameParams, body CheckManagedCloudflareHostnameJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckManagedCloudflareHostnameResponse, error) {
+	rsp, err := c.CheckManagedCloudflareHostname(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckManagedCloudflareHostnameResponse(rsp)
+}
+
+// PlanManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PlanManagedCloudflareWithBodyWithResponse(ctx context.Context, params *PlanManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PlanManagedCloudflareResponse, error) {
+	rsp, err := c.PlanManagedCloudflareWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedCloudflareResponse(rsp)
+}
+
+// PlanManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/plan (the `PlanManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys.
+func (c *ClientWithResponses) PlanManagedCloudflareWithResponse(ctx context.Context, params *PlanManagedCloudflareParams, body PlanManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*PlanManagedCloudflareResponse, error) {
+	rsp, err := c.PlanManagedCloudflare(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePlanManagedCloudflareResponse(rsp)
+}
+
+// ProvisionManagedCloudflareWithBodyWithResponse performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request,
+// with any type of body and a specified content type.
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ProvisionManagedCloudflareWithBodyWithResponse(ctx context.Context, params *ProvisionManagedCloudflareParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProvisionManagedCloudflareResponse, error) {
+	rsp, err := c.ProvisionManagedCloudflareWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProvisionManagedCloudflareResponse(rsp)
+}
+
+// ProvisionManagedCloudflareWithResponse performs a POST /api/v1/system/managed/network/cloudflare/provision (the `ProvisionManagedCloudflare` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once.
+func (c *ClientWithResponses) ProvisionManagedCloudflareWithResponse(ctx context.Context, params *ProvisionManagedCloudflareParams, body ProvisionManagedCloudflareJSONRequestBody, reqEditors ...RequestEditorFn) (*ProvisionManagedCloudflareResponse, error) {
+	rsp, err := c.ProvisionManagedCloudflare(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProvisionManagedCloudflareResponse(rsp)
+}
+
 // GetManagedNetworkInterfacesWithResponse performs a GET /api/v1/system/managed/network/interfaces (the `GetManagedNetworkInterfaces` operationId) request.
 //
 // Owner only, with system.manage and a Studio session. The host interfaces and addresses, which of them can serve plain HTTP on the local network, and the recommended local address. Container bridges, loopback, and other internal interfaces are marked excluded; VPN interfaces need an explicit choice.
@@ -99440,7 +102137,7 @@ func (c *ClientWithResponses) PutUserScreenScopesWithResponse(ctx context.Contex
 
 // ResetUserSecurityWithResponse performs a POST /api/v1/users/{id}/security/reset (the `ResetUserSecurity` operationId) request.
 //
-// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry.
+// Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ResetUserSecurityWithResponse(ctx context.Context, id openapi_types.UUID, params *ResetUserSecurityParams, reqEditors ...RequestEditorFn) (*ResetUserSecurityResponse, error) {
@@ -99540,6 +102237,19 @@ func (c *ClientWithResponses) DuplicateWidgetWithResponse(ctx context.Context, i
 		return nil, err
 	}
 	return ParseDuplicateWidgetResponse(rsp)
+}
+
+// CreateEditableWidgetCopyWithResponse performs a POST /api/v1/widgets/{id}/editable-copy (the `CreateEditableWidgetCopy` operationId) request.
+//
+// Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateEditableWidgetCopyWithResponse(ctx context.Context, id ResourceID, params *CreateEditableWidgetCopyParams, reqEditors ...RequestEditorFn) (*CreateEditableWidgetCopyResponse, error) {
+	rsp, err := c.CreateEditableWidgetCopy(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateEditableWidgetCopyResponse(rsp)
 }
 
 // UpdateWidgetPreviewImageWithBodyWithResponse performs a PUT /api/v1/widgets/{id}/preview-image (the `UpdateWidgetPreviewImage` operationId) request,
@@ -103862,6 +106572,80 @@ func ParsePlayerSetupOptionsResponse(rsp *http.Response) (*PlayerSetupOptionsRes
 	return response, nil
 }
 
+// ParseSetupPlayerPreparationResponse parses an HTTP response from a SetupPlayerPreparationWithResponse call
+func ParseSetupPlayerPreparationResponse(rsp *http.Response) (*SetupPlayerPreparationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetupPlayerPreparationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data SetupPreparation `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePrepareSetupPlayerResponse parses an HTTP response from a PrepareSetupPlayerWithResponse call
+func ParsePrepareSetupPlayerResponse(rsp *http.Response) (*PrepareSetupPlayerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PrepareSetupPlayerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data SetupPreparation `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseDownloadPresentationNetworkHelperResponse parses an HTTP response from a DownloadPresentationNetworkHelperWithResponse call
 func ParseDownloadPresentationNetworkHelperResponse(rsp *http.Response) (*DownloadPresentationNetworkHelperResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -104779,6 +107563,9 @@ func ParsePasskeyRegistrationOptionsResponse(rsp *http.Response) (*PasskeyRegist
 		}
 		response.JSON200 = &dest
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	case rsp.StatusCode == 409:
 		break // No content-type
 
@@ -104973,6 +107760,9 @@ func ParseConfirmAuthenticatorEnrollmentResponse(rsp *http.Response) (*ConfirmAu
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
 		break // No content-type
 
 	case rsp.StatusCode == 404:
@@ -109792,6 +112582,9 @@ func ParseCreatePresentationOverrideResponse(rsp *http.Response) (*CreatePresent
 	case rsp.StatusCode == 401:
 		break // No content-type
 
+	case rsp.StatusCode == 404:
+		break // No content-type
+
 	case rsp.StatusCode == 409:
 		break // No content-type
 
@@ -113867,6 +116660,414 @@ func ParseChangeManagedNetworkResponse(rsp *http.Response) (*ChangeManagedNetwor
 	return response, nil
 }
 
+// ParseForgetManagedCloudflareResponse parses an HTTP response from a ForgetManagedCloudflareWithResponse call
+func ParseForgetManagedCloudflareResponse(rsp *http.Response) (*ForgetManagedCloudflareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ForgetManagedCloudflareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Forgotten bool `json:"forgotten"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetManagedCloudflareAuthorizationResponse parses an HTTP response from a GetManagedCloudflareAuthorizationWithResponse call
+func ParseGetManagedCloudflareAuthorizationResponse(rsp *http.Response) (*GetManagedCloudflareAuthorizationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetManagedCloudflareAuthorizationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedCloudflareAuthorization `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseAuthorizeManagedCloudflareResponse parses an HTTP response from a AuthorizeManagedCloudflareWithResponse call
+func ParseAuthorizeManagedCloudflareResponse(rsp *http.Response) (*AuthorizeManagedCloudflareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AuthorizeManagedCloudflareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedCloudflareAuthorization `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCancelManagedCloudflareResponse parses an HTTP response from a CancelManagedCloudflareWithResponse call
+func ParseCancelManagedCloudflareResponse(rsp *http.Response) (*CancelManagedCloudflareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CancelManagedCloudflareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Id string `json:"id"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCleanupManagedCloudflareResponse parses an HTTP response from a CleanupManagedCloudflareWithResponse call
+func ParseCleanupManagedCloudflareResponse(rsp *http.Response) (*CleanupManagedCloudflareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CleanupManagedCloudflareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDismissManagedCloudflareResponse parses an HTTP response from a DismissManagedCloudflareWithResponse call
+func ParseDismissManagedCloudflareResponse(rsp *http.Response) (*DismissManagedCloudflareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DismissManagedCloudflareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Id string `json:"id"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCheckManagedCloudflareHostnameResponse parses an HTTP response from a CheckManagedCloudflareHostnameWithResponse call
+func ParseCheckManagedCloudflareHostnameResponse(rsp *http.Response) (*CheckManagedCloudflareHostnameResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CheckManagedCloudflareHostnameResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data ManagedCloudflareHostname `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePlanManagedCloudflareResponse parses an HTTP response from a PlanManagedCloudflareWithResponse call
+func ParsePlanManagedCloudflareResponse(rsp *http.Response) (*PlanManagedCloudflareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PlanManagedCloudflareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Passkeys ManagedPasskeyImpact  `json:"passkeys"`
+				Plan     ManagedCloudflarePlan `json:"plan"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseProvisionManagedCloudflareResponse parses an HTTP response from a ProvisionManagedCloudflareWithResponse call
+func ParseProvisionManagedCloudflareResponse(rsp *http.Response) (*ProvisionManagedCloudflareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ProvisionManagedCloudflareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Data ManagedJob `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	case rsp.StatusCode == 502:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseGetManagedNetworkInterfacesResponse parses an HTTP response from a GetManagedNetworkInterfacesWithResponse call
 func ParseGetManagedNetworkInterfacesResponse(rsp *http.Response) (*GetManagedNetworkInterfacesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -115816,6 +119017,9 @@ func ParsePutUserContentAccessResponse(rsp *http.Response) (*PutUserContentAcces
 	case rsp.StatusCode == 404:
 		break // No content-type
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	case rsp.StatusCode == 422:
 		break // No content-type
 
@@ -115910,6 +119114,9 @@ func ParsePutUserScreenScopesResponse(rsp *http.Response) (*PutUserScreenScopesR
 		break // No content-type
 
 	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case rsp.StatusCode == 422:
@@ -116056,6 +119263,46 @@ func ParseDuplicateWidgetResponse(rsp *http.Response) (*DuplicateWidgetResponse,
 		response.JSON201 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateEditableWidgetCopyResponse parses an HTTP response from a CreateEditableWidgetCopyWithResponse call
+func ParseCreateEditableWidgetCopyResponse(rsp *http.Response) (*CreateEditableWidgetCopyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateEditableWidgetCopyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data Asset `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	}

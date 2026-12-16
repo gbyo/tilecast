@@ -89,7 +89,8 @@ test("Browser Host imports only the shared resolver surface from the projection 
 
 test("Browser Host never claims a native or privileged capability", () => {
   const bridge = text("apps/player-web/src/host.ts");
-  assert.match(bridge, /synchronizedPlayback:\s*false/);
+  // Synchronized playback follows the shared Runtime timeline and Server
+  // anchors; it is not a native capability, so the Browser Host may claim it.
   assert.match(bridge, /setup:\s*false/);
   assert.match(bridge, /discovery:\s*false/);
   for (const path of hostCode)
@@ -129,9 +130,13 @@ test("Browser Host never selects behavior by browser or platform name", () => {
     ),
   );
   assert.ok(behavior.length >= 8);
+  // A Website's configured user agent is content, not the browser's: the
+  // remote web planner reads that one field only to refuse it.
+  const withoutWebsiteField = (path) =>
+    text(path).replaceAll("content.userAgent", "");
   for (const path of behavior)
     assert.doesNotMatch(
-      text(path),
+      withoutWebsiteField(path),
       /browserName|userAgent|navigator\.platform|\bplatform\s*[=!]==?|["']browser["']\s*[=!]==?|[=!]==?\s*["']browser["']/,
       `${path}: behavior follows capabilities, never a browser or platform name`,
     );
@@ -139,7 +144,7 @@ test("Browser Host never selects behavior by browser or platform name", () => {
     (value) => !/\/(?:diagnostics|player)\.ts$/.test(value),
   ))
     assert.doesNotMatch(
-      text(path),
+      withoutWebsiteField(path),
       /\buserAgent\b|userAgentData/,
       `${path}: only diagnostics reads the user agent`,
     );
@@ -211,14 +216,18 @@ test("Browser Host offers no arbitrary-script or generic command bridge", () => 
       `${path}: no generic script or command escape hatch`,
     );
   // Every command is a typed server command type from the generated matrix.
+  // A page can clear its own media cache, test itself, load itself again
+  // and keep an operator's disable for its binding; it cannot reach the
+  // device, the display, native updates, another origin's website storage
+  // or the native renderer and recovery machinery.
   const matrix = JSON.parse(text("apps/player-web/capabilities.json"));
   const native = [
     /^display_/,
     /^install_/,
     /^power_assist_/,
-    /^(?:clear_media_cache|clear_website_data|disable_playback|enable_playback)$/,
-    /^(?:restart_player_process|restart_activity|recreate_renderer|recreate_playback_session)$/,
-    /^(?:exit_safe_mode|retry_player_recovery|run_player_self_test|resynchronize_player)$/,
+    /^clear_website_data$/,
+    /^(?:restart_activity|recreate_renderer|recreate_playback_session)$/,
+    /^(?:exit_safe_mode|retry_player_recovery)$/,
     /airplay|presentation_network|autostart/,
   ];
   for (const { type } of matrix.commands.supported)

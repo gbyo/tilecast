@@ -266,7 +266,7 @@ describe("PairScreenFlow new screen approval", () => {
     await user.click(screen.getByRole("button", { name: "Approve and pair" }));
 
     expect(
-      await screen.findByRole("heading", { name: "“Lobby Display” paired" }),
+      await screen.findByRole("heading", { name: "“Lobby Display” approved" }),
     ).toBeInTheDocument();
     expect(approve).toHaveBeenCalledWith(
       "pairing-1",
@@ -327,7 +327,7 @@ describe("PairScreenFlow credential repair", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "“Lobby Display” paired" }),
+      await screen.findByRole("heading", { name: "“Lobby Display” approved" }),
     ).toBeInTheDocument();
     expect(approve).toHaveBeenCalledWith(
       "pairing-1",
@@ -391,7 +391,7 @@ describe("PairScreenFlow hardware replacement", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "“Lobby Display” paired" }),
+      await screen.findByRole("heading", { name: "“Lobby Display” approved" }),
     ).toBeInTheDocument();
     expect(approve).toHaveBeenCalledWith(
       "pairing-1",

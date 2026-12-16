@@ -39,6 +39,7 @@ import {
   fieldRef,
   optionalBoolean,
   type HourCycle,
+  cssProps,
 } from "@tilecast/widget-kit";
 
 export const AGENDA_STYLES = ["agenda", "now-next", "schedule-board"] as const;
@@ -1040,11 +1041,10 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
                 (event) =>
                   html`<article
                     class="schedule-card"
-                    style=${
-                      this.config.cardBackground
-                        ? `background-color:${this.config.cardBackground}`
-                        : ""
-                    }
+                    style=${cssProps({
+                      "background-color":
+                        this.config.cardBackground || undefined,
+                    })}
                   >
                     <div class="schedule-card-title">
                       ${this.titleFor(event, data)}

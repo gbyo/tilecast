@@ -51,6 +51,10 @@ func TestManagedPlaylistsFollowThePackageLifecycle(t *testing.T) {
 	managedPresentation("acme.unknown")
 
 	got := list()
+	if len(got) == 1 {
+		// The Widget ID is the random one managedPresentation stored.
+		got[0].WidgetID = uuid.Nil
+	}
 	want := ManagedPlaylist{PlaylistID: playlist, Name: "Scores", PackageID: "acme.athletics", PackageName: "Athletics", PackageVersion: "2.4.1"}
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("managed playlists = %+v, want [%+v]", got, want)

@@ -52,6 +52,18 @@
     "title": "Filtros"
   },
   "demo": {
+    "stop": "Parar apresentação",
+    "interactive": "Demonstração interativa",
+    "local": "As telas e a atividade são simuladas. As alterações ficam neste navegador.",
+    "temporary": "Telas simuladas. As alterações se perdem ao recarregar.",
+    "install": "Instalar Tilecast",
+    "reset": "Redefinir demonstração",
+    "confirmReset": "Excluir os arquivos locais e restaurar os exemplos?",
+    "add": "Adicionar tela simulada",
+    "simulated": "Tela simulada",
+    "retry": "Recarregue a demonstração e tente novamente.",
+    "limits": "PNG, JPEG, WebP, MP4 ou WebM · 32 MiB por arquivo · 96 MiB no total · Sem transcodificação",
+    "unavailable": "Permita os service workers e recarregue a demonstração por HTTPS ou localhost.",
     "title": "Modo de demonstração",
     "description": "Esta instalação contém dados de exemplo e pode ser redefinida automaticamente.",
     "badge": "Demonstração"
@@ -148,7 +160,7 @@
     },
     "browserContent": {
       "title": "Limitações de conteúdo do Player web",
-      "body": "O Player web não oferece suporte a sites nem YouTube. Revise a apresentação publicada antes de atribuí-la."
+      "body": "O Player web reproduz sites e YouTube no Chrome e no Microsoft Edge, mas recusa um agente de usuário personalizado ou uma posição de rolagem. Teste a apresentação publicada no navegador antes de atribuí-la."
     }
   }
 }

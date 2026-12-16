@@ -138,7 +138,7 @@ jobs:
           fi
       - name: Test Reporter
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: Dashboard tests (shard ${{ matrix.shard }}/2)
           path: apps/dashboard/test-results/vitest-${{ matrix.shard }}.xml
@@ -236,13 +236,14 @@ jobs:
       - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
       - run: npm run build --workspace @tilecast/dashboard
       - run: npx playwright install --with-deps chromium
-      # The Server checks for FFmpeg and FFprobe when it starts, although
-      # the suite uploads no media.
       - name: Install FFmpeg for the real Server
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: npx playwright test -c e2e/accessibility/playwright.config.ts
+      - name: Check fresh Container and Managed installations
+        run: |
+          TILECAST_A11Y_CONTAINER=1 npx playwright test -c e2e/accessibility/playwright.config.ts
+          npx playwright test -c e2e/accessibility/playwright.config.ts
         env:
           TILECAST_A11Y_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable
       - if: failure()
@@ -252,4 +253,5 @@ jobs:
           path: |
             e2e/accessibility/playwright-report
             e2e/accessibility/test-results
+            !e2e/accessibility/test-results/owner.json
           retention-days: 7

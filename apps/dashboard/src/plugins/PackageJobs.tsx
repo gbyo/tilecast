@@ -12,14 +12,13 @@ import {
   ItemTitle,
 } from "../components/ui/item";
 import { Skeleton } from "../components/ui/skeleton";
-import { ItemRow } from "./detail/CapabilityItems";
-import { DetailSection } from "./detail/DetailSections";
-import { jobName } from "./detail/detailView";
 import {
-  formatCadence,
+  DetailSection,
   formatSecondsCadence,
-  formatRelativeTime,
-} from "./detail/format";
+  ItemRow,
+} from "@tilecast/catalog/plugins";
+import { jobName } from "./detail/detailView";
+import { formatCadence, formatRelativeTime } from "./detail/format";
 
 const maxErrorChars = 160;
 

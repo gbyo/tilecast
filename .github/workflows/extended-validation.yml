@@ -8,7 +8,8 @@ name: Extended validation
 # Pull requests run the fast, deterministic checks in pr-validation.yml.
 on:
   schedule:
-    # 22:17 in Chicago during daylight time. The Studio visual suite also
+    # 22:17 in Chicago during daylight time. Edge and Windows have their own
+    # staggered nightly workflows. The Studio visual suite also
     # skips itself when the demo clock is inside a seeded schedule window.
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -31,6 +32,9 @@ jobs:
     with:
       smoke: false
       visual: true
+
+  browser_player:
+    uses: ./.github/workflows/validate-player-web.yml
 
   android_emulator:
     uses: ./.github/workflows/ci-android.yml

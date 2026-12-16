@@ -1,0 +1,91 @@
+{
+  "$comment": "Watch Live H.264 degradation policy and vectors. Player Core (crates/player-core watch_live.rs DowngradeMonitor) and the Browser Player (apps/player-web/src/capture/downgrade.ts) run this file in tests. Each scenario starts with the warm-up, which is never judged, then feeds whole windows. A window lists the access units delivered (chunks), the frame-slot timing samples, the late samples among them, and the transport resyncs. Degradation needs badWindows consecutive unsustainable windows; a good window resets the count. The monitor never recommends an upgrade.",
+  "warmUpMs": 3000,
+  "windowMs": 5000,
+  "badWindows": 2,
+  "maxResyncs": 2,
+  "policies": {
+    "standard": { "minFpsRatio": 0.6, "maxLateRatio": 0.3 },
+    "highFrameRate": { "minFpsRatio": 0.8, "maxLateRatio": 0.2 }
+  },
+  "profilePolicies": {
+    "h264-720p30": "highFrameRate",
+    "h264-720p15": "standard",
+    "h264-540p15": "standard",
+    "h264-540p10": "standard"
+  },
+  "scenarios": [
+    {
+      "name": "a sustained profile never degrades",
+      "profile": "h264-720p15",
+      "windows": [
+        { "chunks": 75, "samples": 75, "late": 0, "resyncs": 0 },
+        { "chunks": 75, "samples": 75, "late": 0, "resyncs": 0 },
+        { "chunks": 75, "samples": 75, "late": 0, "resyncs": 0 }
+      ],
+      "verdicts": ["sustainable", "sustainable", "sustainable"]
+    },
+    {
+      "name": "one bad window then a good one resets the count",
+      "profile": "h264-720p15",
+      "windows": [
+        { "chunks": 30, "samples": 30, "late": 0, "resyncs": 0 },
+        { "chunks": 75, "samples": 75, "late": 0, "resyncs": 0 },
+        { "chunks": 30, "samples": 30, "late": 0, "resyncs": 0 }
+      ],
+      "verdicts": [
+        "unsustainable:output_fps",
+        "sustainable",
+        "unsustainable:output_fps"
+      ]
+    },
+    {
+      "name": "two bad windows in a row degrade",
+      "profile": "h264-540p15",
+      "windows": [
+        { "chunks": 30, "samples": 30, "late": 0, "resyncs": 0 },
+        { "chunks": 30, "samples": 30, "late": 0, "resyncs": 0 }
+      ],
+      "verdicts": ["unsustainable:output_fps", "degrade:output_fps"]
+    },
+    {
+      "name": "a 30 FPS stream stuck near 20 FPS degrades",
+      "profile": "h264-720p30",
+      "windows": [
+        { "chunks": 100, "samples": 100, "late": 0, "resyncs": 0 },
+        { "chunks": 100, "samples": 100, "late": 0, "resyncs": 0 }
+      ],
+      "verdicts": ["unsustainable:output_fps", "degrade:output_fps"]
+    },
+    {
+      "name": "a 30 FPS stream at 24 FPS holds",
+      "profile": "h264-720p30",
+      "windows": [{ "chunks": 120, "samples": 150, "late": 30, "resyncs": 0 }],
+      "verdicts": ["sustainable"]
+    },
+    {
+      "name": "transport resyncs are unsustainable",
+      "profile": "h264-540p15",
+      "windows": [
+        { "chunks": 75, "samples": 75, "late": 0, "resyncs": 2 },
+        { "chunks": 75, "samples": 75, "late": 0, "resyncs": 2 }
+      ],
+      "verdicts": ["unsustainable:transport_resync", "degrade:transport_resync"]
+    },
+    {
+      "name": "late frames are unsustainable",
+      "profile": "h264-540p15",
+      "windows": [
+        { "chunks": 75, "samples": 75, "late": 30, "resyncs": 0 },
+        { "chunks": 75, "samples": 75, "late": 30, "resyncs": 0 }
+      ],
+      "verdicts": ["unsustainable:frame_deadline", "degrade:frame_deadline"]
+    },
+    {
+      "name": "output rate is judged before resyncs and late frames",
+      "profile": "h264-540p10",
+      "windows": [{ "chunks": 20, "samples": 50, "late": 40, "resyncs": 5 }],
+      "verdicts": ["unsustainable:output_fps"]
+    }
+  ]
+}

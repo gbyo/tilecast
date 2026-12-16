@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { MoreHorizontal, RefreshCw, Rocket, Upload } from "lucide-react";
+import { RefreshCw, Rocket } from "lucide-react";
 import { api } from "../../api/client";
 import type {
   PlayerRelease,
@@ -29,12 +29,7 @@ import {
 } from "../../native-presentation/openNativePresentation";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "../../components/ui/dropdown-menu";
+import { ActionMenuButton } from "../../components/studio/ActionMenu";
 import {
   Tabs,
   TabsList,
@@ -452,37 +447,37 @@ function PlayerUpdateActions({
         </Button>
       )}
       {owner && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t("updates.console.more")}
-              />
-            }
-          >
-            <MoreHorizontal aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {(family === "all" ? families : [family]).map((uploadFamily) => (
-              <DropdownMenuItem
-                key={uploadFamily}
-                onClick={() => onUpload(uploadFamily)}
-              >
-                <Upload aria-hidden="true" />
-                {family === "all"
-                  ? t("updates.panel.uploadTitle", {
-                      platform: familyLabel(uploadFamily, t),
-                    })
-                  : t("updates.panel.uploadRelease")}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuItem onClick={onConfigure}>
-              {t("updates.console.configureSource")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionMenuButton
+          label={t("updates.console.more")}
+          variant="ghost"
+          actions={[
+            {
+              actions: (family === "all" ? families : [family]).map(
+                (uploadFamily) => ({
+                  id: `upload-${uploadFamily}`,
+                  label:
+                    family === "all"
+                      ? t("updates.panel.uploadTitle", {
+                          platform: familyLabel(uploadFamily, t),
+                        })
+                      : t("updates.panel.uploadRelease"),
+                  icon: "upload",
+                  onSelect: () => onUpload(uploadFamily),
+                }),
+              ),
+            },
+            {
+              actions: [
+                {
+                  id: "configure",
+                  label: t("updates.console.configureSource"),
+                  icon: "settings",
+                  onSelect: onConfigure,
+                },
+              ],
+            },
+          ]}
+        />
       )}
     </div>
   );

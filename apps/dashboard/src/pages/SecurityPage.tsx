@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../api/client";
 import type { Passkey, SecurityStatus } from "../api/types";
@@ -73,9 +73,9 @@ export function SecurityPage() {
 
 /**
  * Sign-in methods as compact Item rows. Multi-element flows (the
- * authenticator QR/code step, passkey rename) expand inline beneath their
- * row; anything that needs a password confirmation or shows secrets once
- * interrupts in a Dialog instead.
+ * authenticator QR, code, and password step, passkey rename) expand inline
+ * beneath their row; any other password confirmation, and anything that
+ * shows secrets once, interrupts in a Dialog instead.
  *
  * The five areas share one tab strip so a single task never requires
  * scanning the other four. Panels stay mounted so in-progress flows and
@@ -168,18 +168,26 @@ function AuthenticatorBlock({ status }: { status: SecurityStatus }) {
   const refresh = useSecurityRefresh();
   const [enrolling, setEnrolling] = useState(false);
   const [code, setCode] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [removing, setRemoving] = useState(false);
   const [password, setPassword] = useState("");
+  // Demo Mode signs visitors in without a password, and adding a factor asks
+  // for one, so setup is not offered there.
+  const demo = Boolean(auth?.demoMode);
 
   const begin = useMutation({
     mutationFn: () => api.beginTotpEnrollment(csrfToken),
     onSuccess: () => setEnrolling(true),
   });
+  // Adding a factor needs the password just as removing one does, so a
+  // borrowed session cannot add its own authenticator.
   const confirm = useMutation({
-    mutationFn: () => api.confirmTotpEnrollment(code, csrfToken),
+    mutationFn: () =>
+      api.confirmTotpEnrollment(code, confirmPassword, csrfToken),
     onSuccess: () => {
       setEnrolling(false);
       setCode("");
+      setConfirmPassword("");
       refresh();
     },
   });
@@ -203,7 +211,7 @@ function AuthenticatorBlock({ status }: { status: SecurityStatus }) {
             <Button variant="destructive" onClick={() => setRemoving(true)}>
               {t("common:actions.remove")}
             </Button>
-          ) : (
+          ) : demo ? null : (
             <Button
               variant="default"
               disabled={begin.isPending}
@@ -235,6 +243,11 @@ function AuthenticatorBlock({ status }: { status: SecurityStatus }) {
           </ItemContent>
         </Item>
       </ItemGroup>
+      {demo && !status.totpEnrolled && (
+        <Alert>
+          <AlertDescription>{t("security.demoNoNewFactor")}</AlertDescription>
+        </Alert>
+      )}
       {errorNotice(
         begin.error ?? confirm.error ?? remove.error,
         t("security.errors.requestFailed"),
@@ -272,16 +285,34 @@ function AuthenticatorBlock({ status }: { status: SecurityStatus }) {
                 </InputOTPGroup>
               </InputOTP>
             </div>
+            <FormField
+              id="totp-confirm-password"
+              label={t("security.passwordDialog.passwordLabel")}
+              type="password"
+              autoComplete="current-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+            />
             <div className="flex gap-2">
               <Button
                 variant="default"
-                disabled={confirm.isPending || code.length !== 6}
+                disabled={
+                  confirm.isPending ||
+                  code.length !== 6 ||
+                  confirmPassword.length === 0
+                }
                 onClick={() => confirm.mutate()}
               >
                 {confirm.isPending && <Spinner aria-hidden="true" />}
                 {t("common:actions.confirm")}
               </Button>
-              <Button variant="ghost" onClick={() => setEnrolling(false)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setEnrolling(false);
+                  setConfirmPassword("");
+                }}
+              >
                 {t("common:actions.cancel")}
               </Button>
             </div>
@@ -317,7 +348,13 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
   const [name, setName] = useState("");
   const [removing, setRemoving] = useState<Passkey>();
   const [password, setPassword] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [addPassword, setAddPassword] = useState("");
+  // Cancel stops a registration already under way: it aborts the browser
+  // prompt and keeps a credential the browser already made from being saved.
+  const addAbort = useRef<AbortController | null>(null);
   const supported = passkeysSupported();
+  const demo = Boolean(auth?.demoMode);
 
   // Once the list settles, tell the user's passkey provider which credentials
   // are still valid here, so anything removed in Studio stops being offered.
@@ -331,12 +368,20 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
 
   // No name is asked for. The user already answered a system prompt to get
   // here; the authenticator tells us what it is, and it can be renamed later.
+  // The password is asked for first: the server will not start registration
+  // without it, so a borrowed session cannot add its own passkey.
   const register = useMutation({
-    mutationFn: async () => {
-      const ceremony = await api.passkeyRegistrationOptions(csrfToken);
+    mutationFn: async (signal: AbortSignal) => {
+      const ceremony = await api.passkeyRegistrationOptions(
+        addPassword,
+        csrfToken,
+      );
+      signal.throwIfAborted();
       const credential = (await navigator.credentials.create({
         publicKey: toCreationOptions(ceremony.options),
+        signal,
       })) as PublicKeyCredential | null;
+      signal.throwIfAborted();
       if (!credential) throw new Error(t("security.passkeys.notCreated"));
       return api.registerPasskey(
         ceremony.challengeToken,
@@ -344,7 +389,11 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
         csrfToken,
       );
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      setAdding(false);
+      setAddPassword("");
+      refresh();
+    },
   });
   const rename = useMutation({
     mutationFn: () => {
@@ -377,13 +426,9 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
         description={t("security.passkeys.description")}
         actions={
           status.passkeysAvailable &&
-          supported && (
-            <Button
-              variant="default"
-              disabled={register.isPending}
-              onClick={() => register.mutate()}
-            >
-              {register.isPending && <Spinner aria-hidden="true" />}
+          supported &&
+          !demo && (
+            <Button variant="default" onClick={() => setAdding(true)}>
               {t("security.passkeys.add")}
             </Button>
           )
@@ -404,9 +449,10 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
           </AlertDescription>
         </Alert>
       )}
-      {errorNotice(
-        isPasskeyCancellation(register.error) ? null : register.error,
-        t("security.errors.requestFailed"),
+      {status.passkeysAvailable && supported && demo && (
+        <Alert>
+          <AlertDescription>{t("security.demoNoNewFactor")}</AlertDescription>
+        </Alert>
       )}
       {errorNotice(rename.error, t("security.errors.requestFailed"))}
       {errorNotice(remove.error, t("security.errors.requestFailed"))}
@@ -486,6 +532,34 @@ function PasskeyBlock({ status }: { status: SecurityStatus }) {
           </div>
         </div>
       )}
+
+      <PasswordDialog
+        open={adding}
+        onOpenChange={(open) => {
+          setAdding(open);
+          if (!open) {
+            addAbort.current?.abort(
+              new DOMException("Passkey registration cancelled", "AbortError"),
+            );
+            addAbort.current = null;
+            setAddPassword("");
+            register.reset();
+          }
+        }}
+        title={t("security.passkeys.add")}
+        description={t("security.passkeys.addDescription")}
+        inputId="passkey-add"
+        password={addPassword}
+        onPasswordChange={setAddPassword}
+        pending={register.isPending}
+        error={isPasskeyCancellation(register.error) ? null : register.error}
+        confirmLabel={t("security.passkeys.add")}
+        onConfirm={() => {
+          const controller = new AbortController();
+          addAbort.current = controller;
+          register.mutate(controller.signal);
+        }}
+      />
 
       <PasswordDialog
         open={Boolean(removing)}
@@ -625,8 +699,8 @@ function RecoveryCodeBlock({ status }: { status: SecurityStatus }) {
 /**
  * Destructive and secret-issuing confirmations interrupt in a Dialog so the
  * password prompt cannot be scrolled past or submitted twice from two open
- * inline forms. Removing a factor or regenerating codes always requires the
- * account password in addition to the session.
+ * inline forms. Adding a passkey, removing a factor, or regenerating codes
+ * always requires the account password in addition to the session.
  */
 function PasswordDialog({
   open,

@@ -119,6 +119,10 @@ pub struct Resources<'a> {
     pub media: &'a Mutex<MediaRegistry>,
     pub cas: &'a player_cas::ContentStore,
     pub session: uuid::Uuid,
+    /// Conformance only: capability → the weakened response policy served
+    /// for that frame instead of the production policy. A product window
+    /// passes `None`.
+    pub control_frame_policies: Option<&'a std::collections::HashMap<String, String>>,
 }
 
 /// Answers one custom-scheme request. CAS opens are bounded metadata work
@@ -145,7 +149,8 @@ pub async fn answer(resources: Resources<'_>, request: Request<'_>, now_ms: i64)
             // Media capabilities presented here resolve to nothing: grant
             // usage is pinned at mint time.
             let grant = lock().resolve_frame(resources.session, &widget.capability, now_ms).cloned();
-            serve_frame(resources.cas, grant, request.range).await
+            let control = resources.control_frame_policies.and_then(|policies| policies.get(&widget.capability));
+            serve_frame(resources.cas, grant, request.range, control.map(String::as_str)).await
         }
         None => Response::not_found(),
     };
@@ -214,8 +219,15 @@ async fn serve_grant(cas: &player_cas::ContentStore, grant: Option<MediaGrant>, 
 
 /// Serves one resolved frame grant: whole documents only, confined by the
 /// shared frame sandbox policy. Any `Range` answers `416` because a partial
-/// frame can never execute.
-async fn serve_frame(cas: &player_cas::ContentStore, grant: Option<MediaGrant>, range: Option<&str>) -> Response {
+/// frame can never execute. A conformance window may name a weakened
+/// policy for a control frame; one that could break out of its header line
+/// answers `404`.
+async fn serve_frame(
+    cas: &player_cas::ContentStore,
+    grant: Option<MediaGrant>,
+    range: Option<&str>,
+    control_policy: Option<&str>,
+) -> Response {
     let Some(grant) = grant else {
         return Response::not_found();
     };
@@ -230,7 +242,13 @@ async fn serve_frame(cas: &player_cas::ContentStore, grant: Option<MediaGrant>, 
     let Some(file) = open_granted(cas, &grant).await else {
         return Response::not_found();
     };
-    let headers = crate::schemes::frame_headers(grant.size_bytes, kind);
+    let headers = match control_policy {
+        None => crate::schemes::frame_headers(grant.size_bytes, kind),
+        Some(policy) => match crate::schemes::control_frame_headers(grant.size_bytes, policy) {
+            Some(headers) => headers,
+            None => return Response::not_found(),
+        },
+    };
     let body = if grant.size_bytes == 0 { Body::Empty } else { Body::File { file, offset: 0, len: grant.size_bytes } };
     Response { status: 200, reason: "OK", headers, body }
 }
@@ -283,7 +301,13 @@ mod tests {
 
     impl Fixture {
         fn resources(&self) -> Resources<'_> {
-            Resources { runtime: &self.runtime, media: &self.media, cas: &self.cas, session: self.session }
+            Resources {
+                runtime: &self.runtime,
+                media: &self.media,
+                cas: &self.cas,
+                session: self.session,
+                control_frame_policies: None,
+            }
         }
 
         async fn get(&self, url: &str, range: Option<&str>) -> Response {

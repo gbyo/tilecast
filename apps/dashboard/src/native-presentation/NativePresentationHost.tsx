@@ -15,6 +15,7 @@ import { useNativeHost } from "@/native-host/NativeHostProvider";
 import {
   isStudioPath,
   PRESENTATION_ROOT,
+  type PresentationInput,
   type PresentationUpdatePayload,
 } from "@/native-host/protocol";
 import { studioTheme } from "@/pages/Dashboard";
@@ -22,6 +23,17 @@ import {
   NativePresentationContext,
   type NativePresentation,
 } from "./presentationContext";
+import {
+  isPresentationResultType,
+  parsePresentationResult,
+} from "./presentationResults";
+
+type ActivePresentation = {
+  id: string;
+  input: PresentationInput | null;
+  /** The result type the caller awaits, when Studio knows it. */
+  resultType: string | null;
+};
 
 /**
  * The shell-less Studio frontend that a native host keeps in its
@@ -43,8 +55,10 @@ export function NativePresentationHost({ routes }: { routes: RouteObject[] }) {
   const host = useNativeHost();
   const auth = useAuth();
   const navigate = useNavigate();
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<ActivePresentation | null>(null);
   const activeRef = useRef<string | null>(null);
+  // The presentation that already returned its result.
+  const completedRef = useRef<string | null>(null);
   const actionHandlers = useRef(new Set<(actionId: string) => void>());
   // A dialog inside the presentation grew the sheet. It stays full until
   // the presentation ends: shrinking a sheet in use is never clearly safe.
@@ -70,12 +84,16 @@ export function NativePresentationHost({ routes }: { routes: RouteObject[] }) {
     if (!enabled) return;
     const offShow = host.subscribe(
       "presentation/show",
-      ({ presentationId, path }) => {
+      ({ presentationId, path, input, result }) => {
         // Only Studio's own presentation routes; a host never picks one.
         if (!matchRoutes(tree, path.split(/[?#]/, 1)[0] ?? "")) return false;
         activeRef.current = presentationId;
         grown.current = false;
-        setActive(presentationId);
+        setActive({
+          id: presentationId,
+          input: input ?? null,
+          resultType: result ?? null,
+        });
         void navigate(path, { replace: true });
         return true;
       },
@@ -113,25 +131,50 @@ export function NativePresentationHost({ routes }: { routes: RouteObject[] }) {
 
   const presentation = useMemo<NativePresentation | null>(() => {
     if (!active) return null;
+    const presentationId = active.id;
     const update = (
       payload: Omit<PresentationUpdatePayload, "presentationId">,
     ) =>
       void host.send("presentation/update", {
-        presentationId: active,
+        presentationId,
         ...payload,
       });
     return {
-      presentationId: active,
+      presentationId,
+      input: active.input,
+      resultType: isPresentationResultType(active.resultType)
+        ? active.resultType
+        : null,
+      complete: async (type, value) => {
+        // Only the result the caller asked for, once, and only while this
+        // presentation is the active one.
+        const parsed = parsePresentationResult(type, value);
+        if (
+          completedRef.current === presentationId ||
+          active.resultType !== type ||
+          !parsed ||
+          activeRef.current !== presentationId
+        ) {
+          return false;
+        }
+        completedRef.current = presentationId;
+        const reply = await host.send("presentation/complete", {
+          presentationId,
+          value: parsed,
+        });
+        if (reply?.ok === true) return true;
+        completedRef.current = null;
+        return false;
+      },
       update: (chrome) =>
         update(
           grown.current && chrome.size ? { ...chrome, size: "full" } : chrome,
         ),
-      close: () =>
-        void host.send("presentation/close", { presentationId: active }),
+      close: () => void host.send("presentation/close", { presentationId }),
       navigate: (path) => {
         if (isStudioPath(path)) {
           void host.send("presentation/navigate", {
-            presentationId: active,
+            presentationId,
             path,
           });
         }

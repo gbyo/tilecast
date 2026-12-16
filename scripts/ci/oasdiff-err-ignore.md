@@ -151,3 +151,7 @@ PUT /api/v1/alerts/nws/rules/{id} added the new path request parameter `id`: spe
 DELETE /api/v1/alerts/nws/rules/{id} added the new path request parameter `id`: spec correction. The path always had the `id` parameter; the host-generated operation declares it on the operation instead of the path item.
 
 DELETE /api/v1/alerts/nws/rules/{id} removed the success response with the status `200`: deliberate compatibility change of the Plugin Model V3 legacy migration. The host deletes an instance with `204 No Content`, as for every Plugin Manifest API 3 plugin.
+
+POST /api/v1/me/security/totp/confirm added the new required request property `password`: deliberate security change. Confirming an authenticator app adds a sign-in factor, so the Server now asks for the account password first, as it already does before removing a factor; a stolen session alone can no longer plant a factor. A caller without it receives 403. Studio, the only caller, sends the password in the same change.
+
+POST /api/v1/me/security/passkeys/options added required request body: deliberate security change. Starting a passkey registration adds a sign-in factor, so the Server now asks for the account password before it issues the challenge; a stolen session alone can no longer plant a passkey. Studio, the only caller, sends the password in the same change.

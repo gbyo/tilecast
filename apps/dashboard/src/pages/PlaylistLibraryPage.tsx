@@ -69,7 +69,6 @@ import { PlaylistCreateDialog } from "../components/playlist-editor/PlaylistCrea
 import { hasCapability } from "../auth/capabilities";
 import {
   ManagedPresentation,
-  ManagedPresentationLoading,
   ManagedPresentationError,
 } from "../components/ManagedPresentation";
 
@@ -494,33 +493,26 @@ export function PlaylistLibraryPage() {
         </ToggleGroup>
       </FilterBar>
 
-      {showManaged &&
-        (managed.isLoading ||
-          managed.isError ||
-          managedPresentations.length > 0) && (
-          <section className="grid gap-3">
-            <div className="grid gap-1">
-              <h2 className="text-lg font-semibold">
-                {tContent("picker.playlist.managedTitle")}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {tContent("picker.playlist.managedDescription")}
-              </p>
-            </div>
-            {managed.isLoading && <ManagedPresentationLoading />}
-            {managed.isError && (
-              <ManagedPresentationError retry={() => void managed.refetch()} />
-            )}
-            <ItemGroup>
-              {managedPresentations.map((item) => (
-                <ManagedPresentation
-                  key={item.playlistId}
-                  presentation={item}
-                />
-              ))}
-            </ItemGroup>
-          </section>
-        )}
+      {showManaged && (managed.isError || managedPresentations.length > 0) && (
+        <section className="grid gap-3">
+          <div className="grid gap-1">
+            <h2 className="text-lg font-semibold">
+              {tContent("picker.playlist.managedTitle")}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {tContent("picker.playlist.managedDescription")}
+            </p>
+          </div>
+          {managed.isError && (
+            <ManagedPresentationError retry={() => void managed.refetch()} />
+          )}
+          <ItemGroup>
+            {managedPresentations.map((item) => (
+              <ManagedPresentation key={item.playlistId} presentation={item} />
+            ))}
+          </ItemGroup>
+        </section>
+      )}
       {query.isError && (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -547,7 +539,8 @@ export function PlaylistLibraryPage() {
         </div>
       )}
 
-      {query.isLoading ? (
+      {query.isLoading ||
+      (showManaged && managed.isLoading && allPlaylists.length === 0) ? (
         <div className="grid gap-2">
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />

@@ -12,6 +12,12 @@
  * - page → bridge:   {source, kind:"companion-invoke", protocol, connectionId, id, operation, input}
  * - bridge → page:   {source, kind:"companion-result", protocol, connectionId, id, result}
  * - either → either: {source, kind:"companion-bye", protocol, connectionId}
+ *
+ * A result may carry `data`: a small map of string values that the
+ * operation defines (the tab-capture grant returns its stream ID here).
+ * The service worker may also send an unsolicited described message to
+ * the page when a capability changes; the page treats it like any other
+ * described answer.
  */
 
 export const COMPANION_SOURCE = "tilecast-companion";
@@ -26,10 +32,14 @@ export const MAX_INPUT_BYTES = 4 * 1024;
 export const MAX_RESULT_TEXT = 240;
 /** Identifiers: connection, request, capability, provider. */
 export const MAX_ID_LENGTH = 128;
+/** Result data: at most this many entries, each value this long. */
+export const MAX_RESULT_DATA_ENTRIES = 8;
+export const MAX_RESULT_DATA_VALUE = 512;
 
 const ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 const OPERATION_PATTERN = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/;
 const PROVIDER_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+const DATA_KEY_PATTERN = /^[a-z][A-Za-z0-9]{0,31}$/;
 
 export interface CompanionCapabilities {
   [capability: string]: { version: number; provider: string };
@@ -39,6 +49,7 @@ export interface CompanionResult {
   success: boolean;
   code: string;
   message?: string;
+  data?: Record<string, string>;
 }
 
 export type CompanionMessage =
@@ -117,19 +128,36 @@ function validCapabilities(value: unknown): value is CompanionCapabilities {
   );
 }
 
+function validData(value: unknown): value is Record<string, string> {
+  if (!isRecord(value)) return false;
+  const entries = Object.entries(value);
+  return (
+    entries.length >= 1 &&
+    entries.length <= MAX_RESULT_DATA_ENTRIES &&
+    entries.every(
+      ([key, entry]) =>
+        DATA_KEY_PATTERN.test(key) &&
+        typeof entry === "string" &&
+        entry.length <= MAX_RESULT_DATA_VALUE,
+    )
+  );
+}
+
+const RESULT_KEYS = new Set(["success", "code", "message", "data"]);
+
 function validResult(value: unknown): value is CompanionResult {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   if (
-    keys.length < 2 ||
-    keys.length > 3 ||
     !keys.includes("success") ||
-    !keys.includes("code")
+    !keys.includes("code") ||
+    keys.some((key) => !RESULT_KEYS.has(key))
   ) {
     return false;
   }
   if (typeof value.success !== "boolean") return false;
   if (typeof value.code !== "string" || value.code.length > 80) return false;
+  if (value.data !== undefined && !validData(value.data)) return false;
   return (
     value.message === undefined ||
     (typeof value.message === "string" &&

@@ -25,5 +25,6 @@ Measure available upload capacity at the server and download capacity at remote 
 
 Keep downloaded fallback content prepared for outages and choose a publishing window that leaves time to recover from a failed transfer.
 
+- [Calculate transfer times and monthly data](../../tools/digital-signage-bandwidth-calculator/).
 - [Connect multiple locations](../multi-site-signage/).
 - [Check network readiness](../../setup/network-readiness/).

@@ -75,7 +75,10 @@ const server = spawn(join(work, "tilecast-server"), [], {
     TILECAST_UPDATE_ROOT: join(work, "data/updates"),
     TILECAST_BACKUP_ROOT: join(work, "data/backups"),
     TILECAST_SECRETS_KEY_FILE: join(work, "data/secrets/kek.json"),
-    TILECAST_SETUP_CODE_FILE: join(work, "setup-code.json"),
+    TILECAST_SETUP_CODE_FILE:
+      process.env.TILECAST_A11Y_CONTAINER === "1"
+        ? ""
+        : join(work, "setup-code.json"),
     TILECAST_MOSAIC_DISABLED: "true",
     TILECAST_FONT_CATALOG_ENABLED: "false",
     TILECAST_FFMPEG_PATH: tool("ffmpeg"),

@@ -2,7 +2,13 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
@@ -51,5 +57,29 @@ describe("PlaylistLibraryPage loading", () => {
 
     expect(await screen.findByText("No playlists yet")).toBeInTheDocument();
     expect(playlists).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows no empty library while managed presentations are still loading", async () => {
+    vi.spyOn(api, "playlistPage").mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 100,
+    });
+    let finish: (items: []) => void = () => {};
+    vi.spyOn(api, "packagePlaylists").mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    renderPage();
+
+    await waitFor(() => expect(api.playlistPage).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText("No playlists yet")).not.toBeInTheDocument();
+
+    finish([]);
+    expect(await screen.findByText("No playlists yet")).toBeInTheDocument();
   });
 });

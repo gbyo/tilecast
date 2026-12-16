@@ -124,6 +124,7 @@ type NetworkView struct {
 	Certificate   *Certificate        `json:"certificate,omitempty"`
 	Transaction   *NetworkTransaction `json:"transaction,omitempty"`
 	LastResult    *NetworkTransaction `json:"lastResult,omitempty"`
+	Cloudflare    *CloudflareStatus   `json:"cloudflare,omitempty"`
 }
 
 // NetworkPlan is a validated proposal with host checks.

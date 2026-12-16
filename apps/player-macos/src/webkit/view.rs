@@ -666,8 +666,13 @@ async fn serve_task(
     range: Option<String>,
     from_runtime: bool,
 ) {
-    let resources =
-        webview_host::serve::Resources { runtime: &serve.runtime, media: &serve.media, cas: &serve.cas, session };
+    let resources = webview_host::serve::Resources {
+        runtime: &serve.runtime,
+        media: &serve.media,
+        cas: &serve.cas,
+        session,
+        control_frame_policies: None,
+    };
     let request = webview_host::serve::Request { url: &url, method: &method, range: range.as_deref(), from_runtime };
     let response = webview_host::serve::answer(resources, request, now_ms()).await;
     // Never the URL: a media capability is a bearer token.

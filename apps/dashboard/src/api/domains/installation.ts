@@ -6,7 +6,7 @@
  * calls these Server routes, which check the Owner role and CSRF.
  */
 import type { components } from "@tilecast/api-schema/generated/openapi";
-import { apiGet, apiPost, apiPut } from "../transport";
+import { apiDelete, apiGet, apiPost, apiPut } from "../transport";
 
 type Schemas = components["schemas"];
 export type InstallationStatus = Schemas["InstallationStatus"];
@@ -34,6 +34,13 @@ export type ManagedNetworkRequest = Schemas["ManagedNetworkRequest"];
 export type ManagedPasskeyImpact = Schemas["ManagedPasskeyImpact"];
 export type ManagedInterfaceReport = Schemas["ManagedInterfaceReport"];
 export type RemoteMode = ManagedNetwork["remote"]["mode"];
+export type CloudflareAuthorization = Schemas["ManagedCloudflareAuthorization"];
+export type CloudflareZone = Schemas["ManagedCloudflareZone"];
+export type CloudflareHostname = Schemas["ManagedCloudflareHostname"];
+export type CloudflareSetupRequest = Schemas["ManagedCloudflareSetupRequest"];
+export type CloudflarePlan = Schemas["ManagedCloudflarePlan"];
+export type CloudflareResource = Schemas["ManagedCloudflareResource"];
+export type CloudflareOperation = Schemas["ManagedCloudflareOperation"];
 export type ManagedUpdates = Schemas["ManagedUpdates"];
 export type ManagedUpdateCheck = Schemas["ManagedUpdateCheck"];
 export type ManagedUpdatePlan = Schemas["ManagedUpdatePlan"];
@@ -204,6 +211,98 @@ export async function cancelManagedNetwork(
   csrfToken: string,
 ): Promise<void> {
   await apiPost("/api/v1/system/managed/network/transaction/cancel", {
+    body: { id },
+    csrfToken,
+  });
+}
+
+/**
+ * Sends a Cloudflare API token to the Supervisor once. The Server accepts
+ * it only from HTTPS or a loopback address; it is never returned.
+ */
+export function authorizeCloudflare(
+  token: string,
+  csrfToken: string,
+): Promise<CloudflareAuthorization> {
+  return apiPost("/api/v1/system/managed/network/cloudflare/authorization", {
+    body: { token },
+    csrfToken,
+  });
+}
+
+export function getCloudflareAuthorization(options?: {
+  signal?: AbortSignal;
+}): Promise<CloudflareAuthorization> {
+  return apiGet(
+    "/api/v1/system/managed/network/cloudflare/authorization",
+    options,
+  );
+}
+
+export async function forgetCloudflare(csrfToken: string): Promise<void> {
+  await apiDelete("/api/v1/system/managed/network/cloudflare/authorization", {
+    csrfToken,
+  });
+}
+
+export function checkCloudflareHostname(
+  input: { authorizationId: string; zoneId: string; label: string },
+  csrfToken: string,
+): Promise<CloudflareHostname> {
+  return apiPost("/api/v1/system/managed/network/cloudflare/hostname", {
+    body: input,
+    csrfToken,
+  });
+}
+
+/** Lists what automatic setup creates and runs the checks. */
+export function planCloudflare(
+  input: CloudflareSetupRequest,
+  csrfToken: string,
+): Promise<{ plan: CloudflarePlan; passkeys: ManagedPasskeyImpact }> {
+  return apiPost("/api/v1/system/managed/network/cloudflare/plan", {
+    body: input,
+    csrfToken,
+  });
+}
+
+export function provisionCloudflare(
+  input: CloudflareSetupRequest,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/network/cloudflare/provision", {
+    body: { ...input, confirm: true },
+    csrfToken,
+  });
+}
+
+export async function cancelCloudflare(
+  id: string,
+  csrfToken: string,
+): Promise<void> {
+  await apiPost("/api/v1/system/managed/network/cloudflare/cancel", {
+    body: { id },
+    csrfToken,
+  });
+}
+
+/** Removes what an interrupted setup left, with a new authorization. */
+export function cleanupCloudflare(
+  id: string,
+  authorizationId: string,
+  csrfToken: string,
+): Promise<ManagedJob> {
+  return apiPost("/api/v1/system/managed/network/cloudflare/cleanup", {
+    body: { id, authorizationId },
+    csrfToken,
+  });
+}
+
+export async function dismissCloudflare(
+  id: string,
+  csrfToken: string,
+): Promise<void> {
+  await apiPost("/api/v1/system/managed/network/cloudflare/dismiss", {
     body: { id },
     csrfToken,
   });

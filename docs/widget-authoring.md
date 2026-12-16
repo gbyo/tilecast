@@ -364,6 +364,15 @@ mount. Edits compile locally with the component `configTemplate`. A
 configuration that does not compile keeps the last good render beside the
 problem.
 
+Studio and Storybook do not apply the Player Runtime CSP. On a Player the CSP
+is `style-src 'self'`, so a `style` attribute in a Widget template has no
+effect. Set dynamic values with `style=${cssProps({ ... })}` from
+`@tilecast/widget-kit`. Do not use Lit's `styleMap`: its first render writes
+the attribute. `widgetctl check` refuses other `style` bindings. The
+`widget-catalog` conformance fixture shows each `default` fixture under the
+CSP on every Player engine. See
+[Styling, theming and CSP](widgets-v2.md#9-styling-theming-and-csp).
+
 A web integration previews through the Server presentation compiler and a
 sandboxed frame. The frame is the same one that Studio uses for Playlist
 previews. A provider may supply a small preview adapter that answers what the
@@ -467,3 +476,29 @@ discovers its component from the bundled plugin directory. The gallery shows the
 owning plugin, and disables the type when the plugin is not installed. A plugin
 uses the same controls and hints as a core Widget. A plugin cannot add an
 editor, a save action, or a navigation rule.
+
+An installed package contributes Widgets to the same gallery. The gallery shows
+the name of the package. The page of the package lists its Widgets with a
+**Create Widget** action that opens the editor. No Widget, playlist, or Layout
+exists until an operator creates it.
+
+When the package publishes exactly one Data Source that the new Widget accepts,
+the editor connects that source. A `dataSource` parameter in the URL replaces
+this choice. With two or more sources, the author selects one. The editor shows
+that the records are shared and that the other settings apply to one Widget.
+
+### Direct use
+
+Every Widget in the library has two actions:
+
+- **Show now** starts a [Quick Present](quick-present.md) session with the Widget
+  and creates no playlist.
+- **Assign to screen** assigns a published playlist that contains the Widget to a
+  screen or a Display Group. Without one, it creates a visible one-item playlist
+  with a name that the operator can edit, publishes it or submits it for review,
+  and then assigns it.
+
+**Assign to screen** shows the content that it replaces. When a step fails,
+Studio keeps the playlist and continues from that step. It does not create a
+second playlist. A screen in a Display Group plays with its group, so Studio
+lists the group and not the screen.

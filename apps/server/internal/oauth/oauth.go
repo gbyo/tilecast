@@ -264,7 +264,10 @@ func (s *Service) Approve(ctx context.Context, userID uuid.UUID, req AuthorizeRe
 
 // Exchange swaps a single-use code plus PKCE verifier for tokens. The
 // DELETE ... RETURNING consumes the code atomically, so a concurrent
-// replay cannot redeem the same code twice.
+// replay cannot redeem the same code twice. Once the code is found it is
+// spent: a refusal for a revoked grant, another client, another redirect
+// URI, or a wrong verifier still commits the deletion, so a failed
+// attempt cannot be repeated against the same code (RFC 6749, 4.1.2).
 func (s *Service) Exchange(ctx context.Context, clientID, code, redirectURI, verifier string) (Tokens, uuid.UUID, error) {
 	if _, ok := DisplayNameForClient(clientID); !ok {
 		return Tokens{}, uuid.Nil, ErrUnknownClient
@@ -282,17 +285,23 @@ func (s *Service) Exchange(ctx context.Context, clientID, code, redirectURI, ver
 	if err != nil {
 		return Tokens{}, uuid.Nil, ErrCodeExpired
 	}
+	// refuse commits the code's deletion and reports cause unchanged. If
+	// the commit fails, the caller still sees cause.
+	refuse := func(cause error) (Tokens, uuid.UUID, error) {
+		_ = tx.Commit(ctx)
+		return Tokens{}, uuid.Nil, cause
+	}
 	if err := tx.QueryRow(ctx, `SELECT client_id FROM api_grants WHERE id=$1 AND kind='oauth' AND revoked_at IS NULL`, grantID).Scan(&storedClientID); err != nil {
-		return Tokens{}, uuid.Nil, ErrGrantRevoked
+		return refuse(ErrGrantRevoked)
 	}
 	if storedClientID != clientID {
-		return Tokens{}, uuid.Nil, ErrClientMismatch
+		return refuse(ErrClientMismatch)
 	}
 	if storedRedirect != redirectURI {
-		return Tokens{}, uuid.Nil, ErrRedirectMismatch
+		return refuse(ErrRedirectMismatch)
 	}
 	if !verifyChallenge(verifier, storedChallenge) {
-		return Tokens{}, uuid.Nil, ErrPKCEFailed
+		return refuse(ErrPKCEFailed)
 	}
 	tokens, _, err := s.issueTokens(ctx, tx, grantID)
 	if err != nil {

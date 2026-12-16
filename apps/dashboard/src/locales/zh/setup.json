@@ -1,0 +1,205 @@
+{
+  "wizard": {
+    "loading": "正在加载设置…",
+    "steps": {
+      "check": "系统检查",
+      "network": "网络",
+      "screen": "屏幕",
+      "content": "内容",
+      "playback": "播放"
+    },
+    "content": {
+      "title": "选择要显示的内容",
+      "description": "上传照片或视频、选择已发布的内容，或显示五分钟测试图像。"
+    },
+    "playback": {
+      "title": "检查播放",
+      "description": "服务器或 Player 报告后，每个阶段才会完成。"
+    }
+  },
+  "target": {
+    "label": "设置的屏幕",
+    "choose": "选择要设置的屏幕",
+    "use": "使用此屏幕",
+    "change": "更改",
+    "addAnother": "添加其他屏幕",
+    "suggested": "这是唯一的屏幕。继续后，设置将使用它。",
+    "missing": "为设置选择的屏幕已被删除或归档。请选择其他屏幕或添加一个。",
+    "revoked": "为设置选择的屏幕已没有 Player 凭据。请重新配对该设备或选择其他屏幕。",
+    "disabled": "为设置选择的屏幕已停用。请在其屏幕页面启用它，或选择其他屏幕。"
+  },
+  "screen": {
+    "enrollmentWaiting": "已批准。正在等待 Player 完成连接。批准将于 {{time}} 过期。",
+    "enrollmentChecking": "已批准。正在等待 Player 完成连接。",
+    "enrollmentExpired": "批准过期前 Player 未完成连接。请在设备上重新开始配对以显示新代码。",
+    "pairAgain": "重新配对",
+    "connected": "Player 已连接。",
+    "stoppedReporting": "Player 上次联系服务器的时间为 {{time}}。请检查设备是否开机并已连接网络。",
+    "neverReported": "自批准以来 Player 尚未联系服务器。请检查设备是否开机并能访问此服务器。"
+  },
+  "content": {
+    "target": "内容将发送到",
+    "current": "{{name}} 已设置在此屏幕上播放。",
+    "optionsLabel": "要显示的内容",
+    "options": {
+      "upload": {
+        "title": "上传照片或视频",
+        "body": "创建并发布播放列表。"
+      },
+      "existing": {
+        "title": "选择已发布的内容",
+        "body": "媒体库中的播放列表或 Layout。"
+      },
+      "test": {
+        "title": "测试屏幕",
+        "body": "显示五分钟测试图像。"
+      }
+    },
+    "existingBody": "只有已发布的内容可以播放。草稿保持不变。",
+    "chooseExisting": "选择内容",
+    "pickerDescription": "这将成为 {{screen}} 的默认内容。",
+    "needScreen": "请先选择或添加屏幕。",
+    "noPermission": "您的角色无法为屏幕分配内容。请联系所有者或管理员。",
+    "skip": "暂时跳过"
+  },
+  "publish": {
+    "title": "上传并发布",
+    "description": "上传照片或视频，排好顺序，然后将其发布为 {{screen}} 的默认内容。",
+    "descriptionGeneric": "上传照片或视频，排好顺序，然后将其发布为此屏幕的默认内容。",
+    "openFromScreen": "上传并发布",
+    "order": "播放列表顺序",
+    "moveUp": "上移 {{name}}",
+    "moveDown": "下移 {{name}}",
+    "leaveOut": "从播放列表中排除 {{name}}",
+    "itemProcessing": "正在处理",
+    "itemFailed": "无法处理",
+    "nameLabel": "播放列表名称",
+    "defaultName": "{{screen}} 播放列表",
+    "durationNote": "照片按播放列表的默认时长显示。视频播放到结束。两者都可以在播放列表编辑器中更改。",
+    "waitingForMedia": "正在等待上传的文件处理完成。",
+    "publishAndShow": "发布并在 {{screen}} 上显示",
+    "submitAndShow": "提交审核",
+    "failed": "播放列表未发布",
+    "inReviewTitle": "已提交审核",
+    "inReviewBody": "审核人员发布 {{name}} 后它才会播放。它尚未分配。",
+    "stillInReview": "仍在等待审核。",
+    "checkReview": "再次检查并分配",
+    "openReview": "打开审核"
+  },
+  "test": {
+    "body": "在此屏幕上显示测试图像 {{minutes}} 分钟，之后屏幕恢复原有内容。分配和日程不会改变，也不会打开显示器。",
+    "start": "在 {{screen}} 上显示测试图像",
+    "preparing": "正在准备测试图像…",
+    "failed": "测试未开始",
+    "running": "测试图像将显示到 {{time}}。",
+    "runningUntilStopped": "测试图像将一直显示，直到您停止。",
+    "stop": "停止测试",
+    "noFolder": "您的角色只能上传到文件夹，但没有可用的文件夹。请向所有者或管理员申请文件夹。",
+    "assetName": "屏幕测试 – {{screen}}",
+    "assetDescription": "由引导式设置创建的测试图像。您可以删除它。",
+    "patternTitle": "此屏幕工作正常",
+    "patternResolution": "{{width}} × {{height}}",
+    "patternSafeArea": "安全区域：90% 和 80%",
+    "removeOffer": "移除测试图像",
+    "removeConfirm": "要从媒体库中删除测试图像吗？",
+    "remove": "删除测试图像"
+  },
+  "verify": {
+    "label": "播放阶段",
+    "target": "正在检查",
+    "content": "内容",
+    "announce": "{{stage}}：{{state}}",
+    "state": {
+      "done": "已完成",
+      "active": "进行中",
+      "waiting": "等待中",
+      "problem": "需要处理",
+      "unavailable": "未报告"
+    },
+    "stages": {
+      "approved": "屏幕已批准",
+      "enrolled": "Player 已注册",
+      "reporting": "Player 已连接",
+      "content": "已为此屏幕设置内容",
+      "synchronized": "Player 已收到内容",
+      "activated": "内容已激活",
+      "playing": "Player 报告正在播放"
+    },
+    "reasons": {
+      "choose": "请为此屏幕选择内容。",
+      "test_ended": "测试已结束。请重新开始或选择内容。",
+      "superseded_takeover": "此屏幕正在显示接管内容。",
+      "superseded_schedule": "日程现在选择了其他内容。",
+      "superseded_assignment": "屏幕的默认内容已更改。",
+      "superseded_quick_present": "正在显示另一个 Quick Present 会话。",
+      "not_selected": "服务器现在没有为该屏幕选择此内容。",
+      "enrollment_pending": "正在等待 Player 完成连接。",
+      "revoked": "Player 凭据已被撤销。",
+      "disabled": "屏幕已停用。",
+      "stopped_reporting": "Player 已停止报告。请检查设备的电源和网络。",
+      "never_reported": "Player 尚未联系服务器。",
+      "not_received": "Player 尚未收到新内容。",
+      "downloading": "Player 正在下载内容。",
+      "sync_error": "Player 报告了同步错误。",
+      "activation_failed": "Player 已收到内容但无法激活，因此保留了之前的内容。",
+      "playback_disabled": "此屏幕的播放已关闭。",
+      "no_activity": "您的角色无法读取活动记录，因此不显示播放报告。",
+      "other_presentation": "Player 报告的是其他内容。正在等待切换。",
+      "not_reported": "Player 已激活内容但尚未报告播放。请查看显示器。",
+      "not_expected": "Player 报告现在无需播放任何内容，例如在活动时段之外。",
+      "safe_mode": "Player 处于安全模式。",
+      "playback_error": "Player 报告了播放错误。",
+      "not_in_foreground": "Tilecast Player 未在设备前台运行。",
+      "storage_pressure": "设备存储空间不足。",
+      "unknown": "正在等待 Player。"
+    },
+    "progress": "{{downloaded}} / {{required}}",
+    "verifiedTitle": "播放已确认",
+    "verifiedBody": "Player 报告 {{screen}} 正在播放 {{name}}。",
+    "confirmedTitle": "已在显示器上确认",
+    "confirmedBody": "您已确认内容显示在显示器上。Player 未报告此情况。",
+    "physicalBody": "如果您在显示器上看到了内容，可以在此确认。这会记录为您的确认，而不是 Player 的报告。",
+    "physicalConfirm": "我在显示器上看到了",
+    "chooseContent": "选择内容",
+    "preview": "打开预览",
+    "previewNote": "预览在 Studio 中显示内容，并不代表显示器上的画面。",
+    "finish": "完成设置"
+  },
+  "diagnostics": {
+    "toggle": "支持所需的详细信息",
+    "body": "服务器和 Player 报告的信息。其中不含代码、密码、凭据或链接。Studio 不会将其发送到任何地方。",
+    "summaryLabel": "设置摘要",
+    "copy": "复制摘要",
+    "copied": "已复制摘要",
+    "copyFailed": "无法复制。请选择文本并复制。",
+    "openScreen": "打开屏幕诊断"
+  },
+  "guide": {
+    "description": "与引导式设置相同的步骤。每个步骤都会从您上次停下的地方继续。",
+    "optional": "可选",
+    "review": "查看",
+    "continue": "继续",
+    "open": "打开",
+    "showing": "{{name}} 已设置为播放。",
+    "confirmedByPerson": "已由人员在显示器上确认。",
+    "rows": {
+      "check": "Tilecast Server 正在运行。",
+      "network": "检查屏幕和手机如何访问 Tilecast。",
+      "screen": "配对一个屏幕并选择它进行设置。",
+      "content": "上传媒体、选择内容或测试屏幕。",
+      "playback": "确认 Player 正在播放。"
+    },
+    "unattendedTitle": "无人值守运行之前",
+    "unattendedBody": "设置备份、电子邮件提醒和远程访问，并查看生产就绪清单。",
+    "systemSettings": "系统设置"
+  },
+  "settings": {
+    "title": "引导式设置",
+    "description": "重新打开设置步骤。不会重置任何内容。",
+    "open": "打开引导式设置",
+    "reported": "Player 已报告首次播放。",
+    "confirmed": "首次播放已由人员在显示器上确认。",
+    "finished": "设置已完成，但没有播放报告。",
+    "notFinished": "设置尚未完成。"
+  }
+}

@@ -50,6 +50,53 @@ func TestWidgetCapabilityEvidenceUsesValidationTarget(t *testing.T) {
 	}
 }
 
+// Manifest compilation sends an external Widget's executable frame when the
+// Player runs it, so validation and evidence choose the frame too, and the
+// component evidence describes the frame contract.
+func TestWidgetCapabilityEvidencePrefersTheExecutableFrame(t *testing.T) {
+	bundle := &WidgetPresentation{SchemaVersion: 3, RequiredCapabilities: map[string]int{"widget.example": 1, "widget.external-bundle": 1}}
+	frame := &WidgetPresentation{SchemaVersion: 3, RequiredCapabilities: map[string]int{"widget.external-runtime": 2}}
+	fallback := &WidgetPresentation{SchemaVersion: 1, RequiredCapabilities: map[string]int{"text.core": 1}}
+	requirement := presentationWidgetRequirement{AssetID: uuid.New(), Name: "Example", Component: bundle, Frame: frame, Presentation: fallback}
+	runsFrames := playerPresentationCapabilities{Reported: true, SchemaVersions: []int32{1, 3}, Native: map[string]int{"widget.external-runtime": 2, "text.core": 1}}
+	got := widgetCapabilityEvidence(requirement, runsFrames)
+	if got.Status != "supported" || got.SelectedRenderer != "component" || got.Component == nil || !reflect.DeepEqual(got.Component.Capabilities, frame.RequiredCapabilities) || got.Component.Supported == nil || !*got.Component.Supported {
+		t.Fatalf("frame evidence=%#v", got)
+	}
+	if target, _ := widgetCompatibilityTarget(requirement, runsFrames); target != frame {
+		t.Fatalf("target=%#v, want the frame", target)
+	}
+	noFrames := playerPresentationCapabilities{Reported: true, SchemaVersions: []int32{1, 3}, Native: map[string]int{"text.core": 1}}
+	got = widgetCapabilityEvidence(requirement, noFrames)
+	if got.Status != "supported" || got.SelectedRenderer != "compatibility" || !reflect.DeepEqual(got.Component.Capabilities, bundle.RequiredCapabilities) {
+		t.Fatalf("fallback evidence=%#v", got)
+	}
+	// A frame-only Widget with no compatibility presentation is reported
+	// against its frame, not dropped.
+	frameOnly := presentationWidgetRequirement{AssetID: uuid.New(), Name: "Frame only", Frame: frame}
+	if target, renderer := widgetCompatibilityTarget(frameOnly, noFrames); target != frame || renderer != "component" {
+		t.Fatalf("frame-only target=%#v renderer=%q", target, renderer)
+	}
+	if got = widgetCapabilityEvidence(frameOnly, playerPresentationCapabilities{}); got.Status != "blocked" || got.Reason != "component_capabilities_not_reported" {
+		t.Fatalf("frame-only unreported=%#v", got)
+	}
+}
+
+// An empty report is an explicit report of no support: content is blocked
+// with the reported reason, never treated as an unreported legacy Player.
+func TestCapabilityEvidenceExplicitEmptyReport(t *testing.T) {
+	component := &WidgetPresentation{SchemaVersion: 2, RequiredCapabilities: map[string]int{"widget.example": 2}}
+	fallback := &WidgetPresentation{SchemaVersion: 1, RequiredCapabilities: map[string]int{"text.core": 1}}
+	requirements := []presentationWidgetRequirement{{AssetID: uuid.New(), Name: "Example", Component: component, Presentation: fallback}}
+	report := capabilityEvidence(uuid.New(), requirements, false, playerPresentationCapabilities{Reported: true})
+	if !report.Reported || report.Status != "blocked" || report.Reason != "widget_requirements_unsupported" || report.Widgets[0].Reason != "presentation_requirements_unsupported" {
+		t.Fatalf("empty report=%#v", report)
+	}
+	if err := checkWidgetCompatibility(context.Background(), nil, uuid.New(), requirements[0], playerPresentationCapabilities{Reported: true}); err == nil {
+		t.Fatal("validation accepted a Widget for a Player that reported no support")
+	}
+}
+
 func TestCapabilityEvidenceUnreportedProfileAndImmutability(t *testing.T) {
 	component := &WidgetPresentation{SchemaVersion: 2, RequiredCapabilities: map[string]int{"widget.example": 2}}
 	fallback := &WidgetPresentation{SchemaVersion: 1, RequiredCapabilities: map[string]int{"text.core": 1}}

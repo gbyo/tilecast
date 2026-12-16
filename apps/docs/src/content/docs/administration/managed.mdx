@@ -13,7 +13,7 @@ Tilecast Managed runs Tilecast Server on a dedicated Debian or Ubuntu computer. 
 
 ## Requirements
 
-- Debian 12 or 13, or Ubuntu 22.04 or 24.04, with systemd on AMD64 or ARM64. Use a dedicated test host for early access. Check the supported platforms before a production installation.
+- Debian 12 or 13, or Ubuntu 22.04 or 24.04, with systemd on AMD64 or ARM64. Check the platform status above before installing.
 - At least 2 GB of memory and 10 GB of free space in `/var/lib`. Media and backups need more.
 - A computer that runs nothing else in Docker under the Compose project name `tilecast`.
 - Outbound HTTPS to `ghcr.io`, `github.com`, and `tilecast.org` during installation and updates.
@@ -57,7 +57,7 @@ Common options:
 
 Run `sudo bash install-managed.sh --help` for every option. If the installation stops, fix the problem it reports and run the same command again. It continues from where it stopped.
 
-For a test host with no Docker Engine, you can allow the installer to install Docker without prompting:
+For a host with no Docker Engine, you can allow the installer to install Docker without prompting:
 
 ```sh
 sudo bash install-managed.sh --install-docker --yes
@@ -71,7 +71,10 @@ The installer prints the address of Studio and a one-time **setup code**. The co
 
 1. Open the address in a browser on the same network.
 
-2. Enter the setup code, your organization name, and the Owner account.
+2. Select **Get started** and enter the setup code. If you’re moving an existing installation, select **Restore an existing installation** instead when available.
+3. Create the Owner account, name your organization and check the time zone for schedules.
+4. Review the system checks and network addresses. On the network step, keep **Only on this network**, or select **Also away from this site** to set up remote access without leaving setup. [Automatic Cloudflare setup](../system/#automatic-cloudflare-setup) is offered first because it needs no router changes. When it is not available, Cloudflare Tunnel is first. The other methods are under **Other ways**. If the Supervisor is unavailable, select **Retry** on the network step or set up remote access later in **Settings** > **System** > **Network**.
+5. [Add a display and verify playback](../../getting-started/).
 
 </Steps>
 
@@ -125,7 +128,7 @@ Archives stay on the host until you copy them somewhere else. Configure an off-s
 
 ## Move from Tilecast Container
 
-Back up your installation and copy its archive and keys off the host first. Test the adoption and recovery process with a separate installation during early access.
+Back up your installation and copy its archive and keys off the host first. Test the adoption and recovery process with a separate installation before moving a production installation.
 
 Run the Tilecast Managed installer on the host of a Tilecast Container installation. The installer finds the Compose project `tilecast` and asks whether to adopt it. Nothing changes until you accept the adoption plan.
 

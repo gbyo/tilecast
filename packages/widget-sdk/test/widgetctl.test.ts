@@ -18,6 +18,7 @@ import { widgetManifestSchema } from "../src/manifest.ts";
 import { galleryProblems } from "../tools/widgetctl/gallery.ts";
 import {
   authoringUiProblem,
+  INLINE_STYLE_ATTRIBUTE,
   pluginWidgetIdentities,
   scaffold,
 } from "../tools/widgetctl/main.ts";
@@ -301,6 +302,32 @@ describe("plugin Widget ledger", () => {
   });
 });
 
+describe("inline style attributes", () => {
+  // The Player Runtime CSP is style-src 'self': only CSSOM styles apply.
+  it("flags template style attributes", () => {
+    for (const source of [
+      'html`<div style="width:${w}%"></div>`',
+      "html`<div style=${`--n:${n}`}></div>`",
+      'html`<div\n  style="--a:1"></div>`',
+      // styleMap's first render writes the attribute string.
+      "html`<div style=${styleMap({ width: `${w}%` })}></div>`",
+    ]) {
+      expect(INLINE_STYLE_ATTRIBUTE.test(source), source).toBe(true);
+    }
+  });
+
+  it("accepts cssProps and data attributes", () => {
+    for (const source of [
+      "html`<div style=${cssProps({ width: `${w}%` })}></div>`",
+      'html`<div data-style="board"></div>`',
+      "html`<div data-style=${this.config.style}></div>`",
+      "el.style.setProperty('--n', '1')",
+    ]) {
+      expect(INLINE_STYLE_ATTRIBUTE.test(source), source).toBe(false);
+    }
+  });
+});
+
 describe("Android Widget capabilities", () => {
   it("generates the Android artifact from the same discovered manifests", async () => {
     const repo = discover(repoRoot());
@@ -313,7 +340,10 @@ describe("Android Widget capabilities", () => {
     const android = files.get(ANDROID_CAPABILITIES) ?? "";
     expect(android).toContain("package org.tilecast.player.runtime");
     expect(android).toContain("object WidgetComponentCapabilities");
-    expect(android).toContain("COMPONENT_PRESENTATION_SCHEMA_VERSION = 2");
+    expect(android).toContain("COMPONENT_PRESENTATION_SCHEMA_VERSION = 3");
+    expect(android).toContain(
+      "COMPONENT_PRESENTATION_SCHEMAS: List<Int> = listOf(2, 3)",
+    );
     expect(android).toContain('"widget.tilecast.clock" to 2');
     expect(stale(repo, files)).toEqual([]);
   });

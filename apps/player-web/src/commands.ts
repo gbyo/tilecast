@@ -31,7 +31,17 @@ export interface CommandResult {
   message: string;
 }
 
-export type CommandHandler = (command: PlayerCommand) => Promise<CommandResult>;
+/**
+ * A handler result. `afterReport` runs once the result is stored and the
+ * report was attempted, for a command whose effect ends this page.
+ */
+export interface CommandOutcome extends CommandResult {
+  afterReport?: () => void;
+}
+
+export type CommandHandler = (
+  command: PlayerCommand,
+) => Promise<CommandOutcome>;
 
 /** How many finished commands are remembered per Screen. */
 export const REMEMBERED_COMMANDS = 200;
@@ -170,7 +180,10 @@ export class CommandRunner {
     if (!handler && this.capabilities) {
       // A provider-backed command (for example a Companion display
       // operation) runs through the registry, with the same
-      // store-before-report durability as a static handler.
+      // store-before-run and store-before-report durability as a static
+      // handler: a reload while the provider works is reported as
+      // interrupted instead of invoking the provider a second time.
+      await this.store.put({ ...base, status: "running" });
       const routed = await this.capabilities.invokeCommand(
         command.type,
         command.payload,
@@ -195,7 +208,7 @@ export class CommandRunner {
     // Written before the handler runs: a restart in the middle is reported as
     // interrupted instead of running the command a second time.
     await this.store.put({ ...base, status: "running" });
-    let outcome: CommandResult;
+    let outcome: CommandOutcome;
     try {
       outcome = await handler(command);
     } catch (error) {
@@ -205,8 +218,15 @@ export class CommandRunner {
         error instanceof Error ? error.message : "The command failed.",
       );
     }
-    await this.store.put({ ...base, status: "done", result: outcome });
-    await this.report(command, outcome);
+    const { afterReport, ...result } = outcome;
+    await this.store.put({ ...base, status: "done", result });
+    try {
+      await this.report(command, result);
+    } finally {
+      // A stored result is reported again after a reload, so a failed
+      // report does not hold back the effect.
+      afterReport?.();
+    }
   }
 
   private async report(
@@ -246,9 +266,20 @@ export interface CommandControls {
   /** Asks the shared Runtime to restart the item on screen. */
   retryItem(): boolean;
   /** Asks the shared Runtime to advance. */
-  skipItem(): boolean;
+  skipItem(): "skipped" | "synchronized" | "not_ready";
   /** Shows the Screen name through the shared Runtime. */
   identify(durationSeconds: number): boolean;
+  /** Removes cached media that nothing pins. Returns the bytes released. */
+  clearMediaCache(): Promise<number>;
+  /** Checks each part of the Player, as `part:state` results. */
+  selfTest(): Promise<string[]>;
+  /** Loads the Player page again. */
+  restart(): void;
+  /**
+   * Stores whether an operator disabled playback, then applies it. False
+   * when this page has no binding to keep it for.
+   */
+  setPlaybackDisabled(disabled: boolean): Promise<boolean>;
 }
 
 const notReady = () =>
@@ -264,6 +295,35 @@ export function browserCommandHandlers(
         await controls.syncNow();
         return commandResult(true, "synchronized");
       },
+    ],
+    [
+      "resynchronize_player",
+      async () => {
+        await controls.syncNow();
+        return commandResult(true, "synchronized");
+      },
+    ],
+    [
+      "disable_playback",
+      async () =>
+        (await controls.setPlaybackDisabled(true))
+          ? commandResult(true, "playback_disabled")
+          : commandResult(
+              false,
+              "state_unavailable",
+              "The Player is not paired.",
+            ),
+    ],
+    [
+      "enable_playback",
+      async () =>
+        (await controls.setPlaybackDisabled(false))
+          ? commandResult(true, "playback_enabled")
+          : commandResult(
+              false,
+              "state_unavailable",
+              "The Player is not paired.",
+            ),
     ],
     [
       "reload_playback",
@@ -296,8 +356,48 @@ export function browserCommandHandlers(
     ],
     [
       "skip_current_item",
-      async () =>
-        controls.skipItem() ? commandResult(true, "skipped") : notReady(),
+      async () => {
+        const outcome = controls.skipItem();
+        if (outcome === "synchronized")
+          return commandResult(
+            false,
+            "unsupported_command",
+            "A Screen cannot skip independently during synchronized playback.",
+          );
+        return outcome === "skipped"
+          ? commandResult(true, "skipped")
+          : notReady();
+      },
+    ],
+    [
+      "clear_media_cache",
+      async () => {
+        const freed = await controls.clearMediaCache();
+        return commandResult(
+          true,
+          "cache_cleared",
+          `Released ${freed} bytes of unpinned media.`,
+        );
+      },
+    ],
+    [
+      "run_player_self_test",
+      async () => {
+        const results = await controls.selfTest();
+        const failed = results.some((result) => result.endsWith(":failed"));
+        return commandResult(
+          !failed,
+          failed ? "self_test_failed" : "self_test_passed",
+          results.join(" "),
+        );
+      },
+    ],
+    [
+      "restart_player_process",
+      async () => ({
+        ...commandResult(true, "restart_initiated"),
+        afterReport: () => controls.restart(),
+      }),
     ],
   ]);
 }

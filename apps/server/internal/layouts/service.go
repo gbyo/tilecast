@@ -381,7 +381,10 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 	defer tx.Rollback(ctx)
 	var raw []byte
 	var current int64
-	err = tx.QueryRow(ctx, `SELECT draft_document,draft_revision FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id).Scan(&raw, &current)
+	// Publishing changes the revision pointer, not the Layout identity.
+	// Keep the writer exclusive without blocking reference readers that
+	// only need to fence deletion (which uses FOR UPDATE).
+	err = tx.QueryRow(ctx, `SELECT draft_document,draft_revision FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR NO KEY UPDATE`, id).Scan(&raw, &current)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Revision{}, ErrNotFound
 	}

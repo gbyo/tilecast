@@ -18,6 +18,7 @@ var sharedRuntime = map[string]int{
 	"content.progress":            2,
 	"content.qr_code":             1,
 	"content.text":                1,
+	"data.expiry":                 1,
 	"environment.time":            1,
 	"format.typed":                2,
 	"layout.box":                  1,

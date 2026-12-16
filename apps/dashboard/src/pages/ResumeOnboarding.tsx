@@ -2,26 +2,38 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
+import { useAuth } from "../auth/AuthProvider";
 import { useCapabilities } from "../auth/capabilities";
 import { installationQueries } from "../data/installation";
 import { Button } from "../components/ui/button";
+import { createdHere } from "./onboardingHandoff";
 import { useOnboardingState } from "./onboardingState";
+import { setupInvites } from "./setupInvitation";
 
-/**
- * Offers the Owner of a Tilecast Managed installation the rest of the
- * guided setup until it is finished or dismissed. It never blocks Studio.
- */
+export function useSetupInvitation(enabled = true) {
+  const { isOwner } = useCapabilities();
+  const { status } = useAuth();
+  const installation = useQuery({
+    ...installationQueries.status(),
+    enabled: enabled && isOwner,
+  });
+  const onboarding = useOnboardingState(enabled && isOwner);
+  const invited =
+    isOwner &&
+    installation.isSuccess &&
+    setupInvites({
+      state: onboarding.state,
+      managed: installation.data.method === "managed",
+      createdInThisBrowser: createdHere(status?.user?.id),
+    });
+  return { invited, onboarding };
+}
+
 export function ResumeOnboarding() {
   const { t } = useTranslation("system");
   const navigate = useNavigate();
-  const { isOwner } = useCapabilities();
-  const installation = useQuery({
-    ...installationQueries.status(),
-    enabled: isOwner,
-  });
-  const managed = installation.data?.method === "managed";
-  const onboarding = useOnboardingState(isOwner && managed);
-  if (!isOwner || !managed || onboarding.state !== "pending") return null;
+  const { invited, onboarding } = useSetupInvitation();
+  if (!invited) return null;
   return (
     <section
       aria-labelledby="resume-onboarding-title"

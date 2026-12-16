@@ -7,7 +7,6 @@
     "apps/browser-companion",
     "apps/dashboard",
     "apps/docs",
-    "apps/player-linux",
     "apps/player-web",
     "packages/*"
   ],
@@ -21,16 +20,12 @@
     "docs:build": "npm run build --workspace @tilecast/docs",
     "docs:preview": "npm run preview --workspace @tilecast/docs --",
     "docs:screenshots": "playwright test -c e2e/docs-screenshots/playwright.config.ts",
-    "player:linux": "npm start --workspace @gibsonmb71/tilecast-player-linux",
-    "player:linux:build": "npm run build --workspace @gibsonmb71/tilecast-player-linux",
-    "player:linux:test": "npm test --workspace @gibsonmb71/tilecast-player-linux",
-    "helper:test": "python3 -m unittest discover -s apps/player-linux/helper",
-    "player-contracts:generate": "node scripts/generate-player-contracts.mjs && node scripts/generate-browser-capabilities.mjs",
+    "helper:test": "python3 -m unittest discover -s apps/server/tests",
+    "player-contracts:generate": "node scripts/generate-player-contracts.mjs && node scripts/generate-browser-capabilities.mjs && node scripts/generate-player-support-matrix.mjs",
     "ios:icons:generate": "node apps/ios/scripts/generate-navigation-icons.mjs",
     "android:branding:generate": "node apps/player-android/branding/generate-launcher-assets.mjs",
     "android:branding:check": "node apps/player-android/branding/generate-launcher-assets.mjs --check",
-    "player-contracts:check": "node scripts/generate-player-contracts.mjs --check && node scripts/generate-browser-capabilities.mjs --check",
-    "player:linux:dist": "npm run dist --workspace @gibsonmb71/tilecast-player-linux",
+    "player-contracts:check": "node scripts/generate-player-contracts.mjs --check && node scripts/generate-browser-capabilities.mjs --check && node scripts/generate-player-support-matrix.mjs --check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "npm run lint --workspace @tilecast/dashboard",
@@ -65,21 +60,20 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "^1.65.1",
-    "@redocly/cli": "2.84.0",
-    "@rrweb/record": "^2.3.1",
+    "@playwright/test": "^1.66.0",
+    "@redocly/cli": "2.90.0",
+    "@rrweb/record": "^2.4.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.2.0",
     "openapi-typescript": "7.13.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "sharp": "^0.35.5",
+    "vite": "^8.4.2",
     "yaml": "^2.9.1"
   },
   "overrides": {
     "httpsnippet": {
       "form-data": "4.0.6"
     }
-  },
-  "allowScripts": {
-    "electron@42.11.18": true
   }
 }

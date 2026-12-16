@@ -29,6 +29,14 @@ func (s *server) listScreenEvents(w http.ResponseWriter, r *http.Request) {
 	// views through a direct event query.
 	clauses := []string{"s.enabled = TRUE", "s.deleted_at IS NULL", "s.archived_at IS NULL", "e.occurred_at >= $1", "e.occurred_at < $2"}
 	args := []any{window.From, window.To}
+	access, ok := s.callerAccess(w, r)
+	if !ok {
+		return
+	}
+	if !access.All {
+		args = append(args, access.UserID)
+		clauses = append(clauses, access.ScreenSQL("s", "$"+strconv.Itoa(len(args))))
+	}
 	if err := appendActivityUUIDFilter(&clauses, &args, "e.screen_id = $%d", queryValue(r, "screen")); err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "activity_screen_invalid", err.Error())
 		return

@@ -3,7 +3,7 @@ title: Testing and CI
 description: Run Tilecast's application tests, review visual differences, and understand which CI checks a change selects.
 ---
 
-Tilecast combines fast unit and component tests with browser tests against a real Demo Mode installation. Platform suites test the Android Player, Electron, WPE, and Edge's systemd installation separately.
+Tilecast combines fast unit and component tests with browser tests against a real Demo Mode installation. Platform suites test the Android Player, Chromium, WPE, and Edge's systemd installation separately.
 
 ## Run application tests
 
@@ -22,7 +22,7 @@ The functional suite exercises authoring, publishing, settings, previews, manife
 
 Run `make dev` from the repository root to start local PostgreSQL, the Go server with reload, and the Vite dashboard. Press Ctrl-C to stop them. Run `make dev-down` to remove the stopped local database container and network; its volume remains. The first run downloads the pinned Go watcher. Install FFmpeg and FFprobe for media processing.
 
-Run `make quick` to test changed Studio, Player Runtime, Linux Player, Android, and Go packages. It also checks documentation and CI workflow contracts when those files change. The default comparison is `origin/main`; set `TILECAST_DEV_BASE` to compare another ref. `make watch-dashboard` and `make watch-linux` start Vitest watch mode. Run `make test` for the full dashboard, extension SDK, Player Runtime, Linux Player, Go, CLI, and helper unit suites. `make check` also runs Android unit tests and merge-grade checks.
+Run `make quick` to test changed Studio, Player Runtime, Android, and Go packages. It also checks documentation and CI workflow contracts when those files change. The default comparison is `origin/main`; set `TILECAST_DEV_BASE` to compare another ref. `make watch-dashboard` starts Vitest watch mode. Run `make test` for the full dashboard, extension SDK, Player Runtime, Go, CLI, and helper unit suites. `make check` also runs Android unit tests and merge-grade checks.
 
 ## Review screenshot changes
 
@@ -70,7 +70,7 @@ Run `npm run test:ci` to test the CI dependency graph. Inspect a branch's select
 node scripts/ci/affected.mjs --base origin/main --head HEAD
 ```
 
-The classifier follows package consumers. Studio changes select Studio and Demo Mode; an Edge installer change selects Rust and migration tests. Shared renderer changes select WPE and Electron conformance. Stacked PRs compare their actual base and head.
+The classifier follows package consumers. Studio changes select Studio and Demo Mode; an Edge installer change selects Rust and migration tests. Shared renderer changes select WPE and Chromium conformance. Stacked PRs compare their actual base and head.
 
 Ordinary settings, user, authentication, backup, and content administration HTTP changes select the server and production browser tests. Player endpoints and transport schemas select Player consumers; activity contracts also select parity tests. Change detection runs with Node alone. Workflow YAML assertions run in a separate CI contract job when CI infrastructure changes.
 
@@ -88,21 +88,19 @@ npm run architecture:scan --workspace @tilecast/dashboard -- --check --base orig
 
 Use the shared formatting, localized API-error, typed transport, and query factories when the check finds a regression. It leaves existing findings for deliberate migration. The [engineering test reference](https://github.com/gbyo/tilecast/blob/main/docs/testing.md#studio-architecture-checks) describes its scope and genuine transport exceptions.
 
-Linux Player changes always run the Player tests and TypeScript build. Pull requests also build and verify an AppImage when package metadata, build inputs, release or update code, installation code, packaged assets, dependencies, the shared Player Runtime, or CI contract files change. Linux Player changes on `main` run the full package contract. See the [exact Linux Player validation contract](https://github.com/gbyo/tilecast/blob/main/docs/testing.md#linux-player-validation).
-
 Server integration-test packages use separate temporary PostgreSQL databases, so Go can run the packages concurrently. `TEST_DATABASE_URL` must point to a disposable database and its role must be able to create and drop databases. The test harness removes each temporary database after the package exits.
 
 Dashboard formatting and lint, the production build, and two Vitest test shards run as parallel CI jobs. Each shard publishes a test report. CI merges shard coverage before it publishes the coverage summary.
 
-Dashboard CI installs the Dashboard workspace and root tools such as Prettier. Linux Player CI installs the Player workspace and its linked workspace dependencies. Both installs use the root `package-lock.json`; local full-workspace setup still uses `npm ci`.
+Dashboard CI installs the Dashboard workspace and root tools such as Prettier. The install uses the root `package-lock.json`; local full-workspace setup still uses `npm ci`.
 
-The stable aggregate checks are **Required PR validation**, **Required Edge validation**, and **Required Windows validation**. Each requires every selected job to pass. Full Edge runs continue on relevant main-branch changes, manual dispatch, and a twice-weekly schedule. A separate scheduled workflow runs Go's race detector against the server integration suite.
+The stable aggregate checks are **Required PR validation**, **Required Edge validation**, and **Required Windows validation**. Each requires every selected job to pass, and a pull request merges into `main` only when its branch is up to date with `main` and all three pass. Full Edge runs continue on relevant main-branch changes, manual dispatch, and a twice-weekly schedule. A separate scheduled workflow runs Go's race detector against the server integration suite.
 
 Dashboard and Server job summaries show each setup and validation step's duration and the job's elapsed time when the summary runs. Dashboard summaries list the slowest test files and test cases. Server summaries list the slowest Go test packages and test cases. These timings are informational and do not add a pass/fail threshold.
 
 ## Run tests for changed code
 
-Fetch `origin/main`, then ask Vitest to run tests related to changed files in Dashboard or Linux Player:
+Fetch `origin/main`, then ask Vitest to run tests related to changed files in Dashboard or Player Runtime:
 
 ```sh title="Run tests related to changes"
 git fetch origin main
@@ -111,7 +109,7 @@ git merge-base origin/main HEAD >/dev/null 2>&1 || {
   exit 1
 }
 npm test --workspace @tilecast/dashboard -- --changed=origin/main --passWithNoTests
-npm test --workspace @gibsonmb71/tilecast-player-linux -- --changed=origin/main --passWithNoTests
+npm test --workspace @tilecast/player-runtime -- --changed=origin/main --passWithNoTests
 ```
 
 The merge-base check stops if `origin/main` is missing or has no common history with your branch. Fetch a usable base or run the full suite in that case. `--passWithNoTests` lets documentation-only changes finish when Vitest finds no related tests. For Go, run the affected package from `apps/server`, such as `go test ./internal/devices`. Run each package when a change spans packages. These commands support local iteration; CI still runs the complete selected test suites.
@@ -177,5 +175,7 @@ Schedule create, update, and delete use `mutationOptions()` factories in the sam
 Run `npm run coverage` for Studio's terminal summary, HTML report, JSON summary, and LCOV file. Server and CLI CI jobs publish Go coverage profiles. Use the coverage report to find behaviors that need a test.
 
 ## Android CI caches
+
+Extended validation runs the [Core host device suite](https://github.com/gbyo/tilecast/blob/main/docs/android-development.md) on an API 34 emulator. Download `android-core-host-boot` for the instrumentation reports, OS build and WebView version. Use a disposable emulator for a local run because the suite clears Player state.
 
 The Android workflow caches Gradle dependencies and task outputs. It also runs its unit tests, lint, and debug APK assembly twice to confirm the configuration cache can be reused. Check the Gradle logs for `FROM-CACHE` task results and `Reusing configuration cache` when reviewing a workflow change. Treat timings from the current workflow run as evidence; old cold/warm timing snapshots are not maintained as a repository contract.

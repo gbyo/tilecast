@@ -197,6 +197,15 @@ func (a ScreenAccess) DeploymentSQL(idExpr, userParam string) string {
 	return a.policySQL(userParam, grantedScreenSetSQL("screen_update_states", "deployment_id", idExpr, userParam))
 }
 
+// IncidentSQL is the predicate "this incidents row is reachable": its
+// primary screen is reachable. The primary screen is the screen whose
+// evidence the incident shows. An incident without a primary screen, such
+// as a Data Source or playlist condition, has no anchor.
+func (a ScreenAccess) IncidentSQL(alias, userParam string) string {
+	return a.policySQL(userParam, `EXISTS(SELECT 1 FROM screens authz_is
+	       WHERE authz_is.id=`+alias+`.primary_screen_id AND `+grantedScreenSQL("authz_is", userParam)+`)`)
+}
+
 // locationGrantSQL: the location itself is granted.
 func locationGrantSQL(idExpr, userParam string) string {
 	return `EXISTS(SELECT 1 FROM user_screen_scopes authz_lg

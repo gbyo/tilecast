@@ -1,4 +1,4 @@
-//! Reference guest SDK for Tilecast Package API v3, v4, and v5.
+//! Reference guest SDK for Tilecast Package API v3 to v6.
 //!
 //! Guests call versioned Tilecast services through the `tilecast.call_v1`
 //! host import: one operation token, one JSON input, one JSON envelope
@@ -18,6 +18,7 @@ use std::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
+pub mod feeds;
 pub mod host_io;
 pub mod http;
 pub mod runtime_state;
@@ -148,7 +149,7 @@ fn invoke(operation: &str, input: &[u8]) -> Result<Vec<u8>, CallError> {
 /// Calls one operation and answers the raw envelope bytes, success or
 /// domain failure, under the operation's own transport bounds. Most
 /// operations use [`MAX_INPUT_BYTES`] and [`MAX_OUTPUT_BYTES`]; the
-/// [`storage`] operations carry larger values. Conformance fixtures use the
+/// [`storage`] and [`feeds`] operations carry larger values. Conformance fixtures use the
 /// raw envelope to compare answers byte for byte.
 pub fn call_envelope(operation: &str, input: &[u8], max_input: usize, max_output: usize) -> Result<Vec<u8>, CallError> {
     if input.len() > max_input {

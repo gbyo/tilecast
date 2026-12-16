@@ -74,7 +74,10 @@ import { PairScreenDialog } from "../pairing/PairScreenDialog";
 import { BrowserRecoveryPanel } from "../screens/browser/BrowserPlayerControls";
 import { BrowserCommandPanel } from "../screens/browser/BrowserCommandPanel";
 import { BrowserPlayerDiagnostics } from "../screens/browser/BrowserPlayerDiagnostics";
-import { screenRunsBrowserPlayer } from "../screens/commandApplicability";
+import {
+  screenRunsBrowserPlayer,
+  screenSupportsCommand,
+} from "../screens/commandApplicability";
 import { PendingPairings } from "../pairing/PendingPairings";
 import { useNativePairScreen } from "../pairing/useNativePairScreen";
 import { AirPlayPresentDialog } from "../components/AirPlayPresentDialog";
@@ -152,6 +155,7 @@ import {
   ScreenActivityPanel,
   ScreenActivitySummary,
 } from "../components/ScreenActivityPanel";
+import { SimulatedPreview } from "../public-demo/SimulatedPreview";
 import { LivePreviewPanel } from "../components/LivePreviewPanel";
 import { SnapshotHistoryPanel } from "../components/SnapshotHistoryPanel";
 import { AspectRatio } from "../components/ui/aspect-ratio";
@@ -161,12 +165,6 @@ import { Badge } from "../components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Button, buttonVariants } from "../components/ui/button";
 import { ButtonGroup } from "../components/ui/button-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu";
 import {
   Card,
   CardAction,
@@ -291,11 +289,9 @@ type ScreenCommandAction =
       createPayload: (value: string | number) => Record<string, unknown>;
     };
 
-const screenDetailTabs: readonly ScreenDetailTab[] = [
-  "overview",
-  "activity",
-  "settings",
-];
+const screenDetailTabs: readonly ScreenDetailTab[] = __PUBLIC_DEMO__
+  ? ["overview", "activity"]
+  : ["overview", "activity", "settings"];
 
 type ScreenDetailTabLabelKey =
   "detail.tabOverview" | "detail.tabActivity" | "detail.tabSettings";
@@ -349,6 +345,8 @@ export function normalizeScreenDetailTab(
     requestedTab === "content"
   )
     return "overview";
+  if (__PUBLIC_DEMO__)
+    return requestedTab === "activity" ? "activity" : "overview";
   if (requestedTab === "manage")
     return requestedSection === "settings" ? "settings" : "overview";
   if (requestedTab === "player-settings") return "settings";
@@ -2573,6 +2571,7 @@ export function ScreenGridCard({
     return () => observer.disconnect();
   }, []);
   const canRequestPreview =
+    !__PUBLIC_DEMO__ &&
     visible &&
     Boolean(csrfToken) &&
     screen.status !== "offline" &&
@@ -3243,7 +3242,7 @@ export function ScreenDetailPage() {
                 <Play aria-hidden="true" /> {t("detail.present")}
               </Button>
             )}
-            {canManageScreens(auth.status) && (
+            {!__PUBLIC_DEMO__ && canManageScreens(auth.status) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -3272,7 +3271,8 @@ export function ScreenDetailPage() {
                           },
                         ]
                       : []),
-                    ...(canAssignScreens(auth.status) &&
+                    ...(!__PUBLIC_DEMO__ &&
+                    canAssignScreens(auth.status) &&
                     screen.platform.toLowerCase() === "linux"
                       ? [
                           {
@@ -3508,15 +3508,8 @@ export function ScreenDetailPage() {
                 )}
 
               <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.75fr)]">
-                {screen.platform === "browser" ? (
-                  <Card size="sm">
-                    <CardHeader>
-                      <CardTitle>{t("browser.monitorTitle")}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-sm text-muted-foreground">
-                      {t("browser.captureUnsupported")}
-                    </CardContent>
-                  </Card>
+                {__PUBLIC_DEMO__ ? (
+                  <SimulatedPreview item={plan.data?.current?.selected} />
                 ) : (
                   <LivePreviewPanel
                     screenId={id}
@@ -3580,21 +3573,23 @@ export function ScreenDetailPage() {
                           ) ?? t("shared.notReported")
                         }
                       />
-                      <OverviewFact
-                        label={t("detail.factPlayerSettings")}
-                        value={
-                          <Link
-                            to="?tab=settings"
-                            className="underline underline-offset-4"
-                          >
-                            {t("detail.policyOverrides", {
-                              count: Object.keys(
-                                screenPolicy.data?.values ?? {},
-                              ).length,
-                            })}
-                          </Link>
-                        }
-                      />
+                      {!__PUBLIC_DEMO__ && (
+                        <OverviewFact
+                          label={t("detail.factPlayerSettings")}
+                          value={
+                            <Link
+                              to="?tab=settings"
+                              className="underline underline-offset-4"
+                            >
+                              {t("detail.policyOverrides", {
+                                count: Object.keys(
+                                  screenPolicy.data?.values ?? {},
+                                ).length,
+                              })}
+                            </Link>
+                          }
+                        />
+                      )}
                     </dl>
                   </CardContent>
                 </Card>
@@ -4518,18 +4513,22 @@ export function ScreenDetailPage() {
                                     "detail.cmdSelfTest",
                                   ],
                                 ] as const
-                              ).map(([type, labelKey]) => (
-                                <Button
-                                  variant="outline"
-                                  key={type}
-                                  disabled={command.isPending}
-                                  onClick={() =>
-                                    command.mutate({ type, payload: {} })
-                                  }
-                                >
-                                  {t(labelKey)}
-                                </Button>
-                              ))}
+                              )
+                                .filter(([type]) =>
+                                  screenSupportsCommand(screen, type),
+                                )
+                                .map(([type, labelKey]) => (
+                                  <Button
+                                    variant="outline"
+                                    key={type}
+                                    disabled={command.isPending}
+                                    onClick={() =>
+                                      command.mutate({ type, payload: {} })
+                                    }
+                                  >
+                                    {t(labelKey)}
+                                  </Button>
+                                ))}
                             </div>
                           </div>
                         </div>
@@ -4546,6 +4545,7 @@ export function ScreenDetailPage() {
                 canManageScreens(auth.status) && (
                   <div className="space-y-4">
                     <BrowserCommandPanel
+                      screen={screen}
                       pending={command.isPending}
                       onCommand={(type, payload) =>
                         command.mutate({ type, payload })
@@ -4603,78 +4603,72 @@ export function ScreenDetailPage() {
                       >
                         {t("detail.identify")}
                       </Button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={<Button variant="outline" />}
-                        >
-                          {t("common:a11y.more")}
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() =>
-                              requestScreenCommand({
-                                kind: "confirm",
-                                title: t("detail.clearCacheTitle"),
-                                description: t("detail.clearCacheBody"),
-                                confirmLabel: t("detail.clearCacheAction"),
-                                destructive: true,
-                                commandType: "clear_media_cache",
-                                payload: {},
-                              })
-                            }
-                          >
-                            {t("detail.clearCacheAction")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() =>
-                              requestScreenCommand({
-                                kind: "confirm",
-                                title: t("detail.clearSiteTitle"),
-                                description: t("detail.clearSiteBody"),
-                                confirmLabel: t("detail.clearSiteAction"),
-                                destructive: true,
-                                commandType: "clear_website_data",
-                                payload: {},
-                              })
-                            }
-                          >
-                            {t("detail.clearSiteAction")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant={
+                      <ActionMenuButton
+                        label={t("common:a11y.more")}
+                        actions={[
+                          {
+                            actions: [
+                              {
+                                id: "clear-cache",
+                                label: t("detail.clearCacheAction"),
+                                role: "destructive",
+                                onSelect: () =>
+                                  requestScreenCommand({
+                                    kind: "confirm",
+                                    title: t("detail.clearCacheTitle"),
+                                    description: t("detail.clearCacheBody"),
+                                    confirmLabel: t("detail.clearCacheAction"),
+                                    destructive: true,
+                                    commandType: "clear_media_cache",
+                                    payload: {},
+                                  }),
+                              },
+                              {
+                                id: "clear-site",
+                                label: t("detail.clearSiteAction"),
+                                role: "destructive",
+                                onSelect: () =>
+                                  requestScreenCommand({
+                                    kind: "confirm",
+                                    title: t("detail.clearSiteTitle"),
+                                    description: t("detail.clearSiteBody"),
+                                    confirmLabel: t("detail.clearSiteAction"),
+                                    destructive: true,
+                                    commandType: "clear_website_data",
+                                    payload: {},
+                                  }),
+                              },
                               assignment.data?.playbackDisabled
-                                ? "default"
-                                : "destructive"
-                            }
-                            onClick={() => {
-                              const disabling =
-                                !assignment.data?.playbackDisabled;
-                              if (!disabling) {
-                                command.mutate({
-                                  type: "enable_playback",
-                                  payload: {},
-                                });
-                              } else {
-                                requestScreenCommand({
-                                  kind: "confirm",
-                                  title: t("detail.disableTitle"),
-                                  description: t("detail.disableBody"),
-                                  confirmLabel: t("detail.disableAction"),
-                                  destructive: true,
-                                  commandType: "disable_playback",
-                                  payload: {},
-                                });
-                              }
-                            }}
-                          >
-                            {assignment.data?.playbackDisabled
-                              ? t("detail.enablePlayback")
-                              : t("detail.disableAction")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                                ? {
+                                    id: "enable-playback",
+                                    label: t("detail.enablePlayback"),
+                                    onSelect: () =>
+                                      command.mutate({
+                                        type: "enable_playback",
+                                        payload: {},
+                                      }),
+                                  }
+                                : {
+                                    id: "disable-playback",
+                                    label: t("detail.disableAction"),
+                                    role: "destructive",
+                                    onSelect: () =>
+                                      requestScreenCommand({
+                                        kind: "confirm",
+                                        title: t("detail.disableTitle"),
+                                        description: t("detail.disableBody"),
+                                        confirmLabel: t("detail.disableAction"),
+                                        destructive: true,
+                                        commandType: "disable_playback",
+                                        payload: {},
+                                      }),
+                                  },
+                            ],
+                          },
+                        ]}
+                      >
+                        {t("common:a11y.more")}
+                      </ActionMenuButton>
                     </div>
                     {command.isSuccess && (
                       <p className="text-sm text-muted-foreground">

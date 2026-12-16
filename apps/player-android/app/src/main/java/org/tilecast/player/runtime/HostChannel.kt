@@ -11,6 +11,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import org.tilecast.player.core.RendererProfile
 
 /** Typed page-to-native channel vocabulary for the Android runtime host.
  *
@@ -179,6 +180,7 @@ object HostChannel {
           contractVersion:1,
           info:{host:"android",hostVersion:"HOSTVERSION",engine:"android-webview",engineVersion:"ENGINEVERSION"},
           capabilities:{remoteWeb:"host-view",synchronizedPlayback:true,setup:false,discovery:false,
+            externalFrames:true,externalPluginFrames:true,
             // Plugin API v2: plugin_state arrives in the plugins message, and tcmedia://variant/
             // loads are authorized against the activation's media grants.
             pluginState:true,variantMedia:true},
@@ -189,7 +191,9 @@ object HostChannel {
             return function(){listeners.delete(listener);};
           },
           ready:function(ready){
-            postToNative({type:"ready",contractVersion:1,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64)});
+            // The Runtime's own support report crosses unchanged; native code
+            // validates it and keeps it inside what this host proved.
+            postToNative({type:"ready",contractVersion:1,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64),support:(ready&&ready.support&&typeof ready.support==="object")?ready.support:null});
             postToNative({type:"host-state",wantGeneration:-1});
             armEvents();
           },

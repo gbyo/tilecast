@@ -9,7 +9,7 @@ A weather Widget can provide visitors with the current conditions or a forecast 
 
 Create a Data Source using the **Weather** provider offered by your Tilecast version. Follow its setup checklist for location and connection details. Review the preview and verify that it represents the intended place.
 
-Create a compatible [Weather Widget](../../widgets/) and choose the appropriate source. Check the units and presentation options. If a fleet spans different climates or time zones, create separate sources and Widgets when needed.
+Create a compatible [Weather Widget](../../widgets/weather/) and choose the appropriate source. Check the units and presentation options. If a fleet spans different climates or time zones, create separate sources and Widgets when needed.
 
 ## Include the weather in a Layout
 

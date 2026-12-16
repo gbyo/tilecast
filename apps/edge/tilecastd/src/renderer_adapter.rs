@@ -88,66 +88,12 @@ pub(crate) fn metadata(
     projection: Option<&edge_protocol::ipc::event::ProjectionContext>,
 ) -> Result<RendererMetadata, edge_protocol::ipc::presentation::PresentationError> {
     use edge_protocol::ipc::presentation::PresentationError;
-    use player_core::RendererRequirement;
-    let mut requirements: Vec<_> = document
-        .required_features()
-        .into_iter()
-        .map(|feature| {
-            RendererRequirement::Feature(edge_protocol::bounded::ShortToken::new(feature).expect("contract feature"))
-        })
-        .collect();
-    // This is host projection metadata, not interpretation inside Core.
-    // Preserve the contract's separate declarative and component namespaces.
-    if let Some(projection) = projection {
-        let widgets = projection
-            .manifest
-            .get("widgets")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|widget| widget.get("presentation").filter(|value| !value.is_null()));
-        let layouts = projection
-            .manifest
-            .get("layouts")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|layout| layout.get("document"));
-        for presentation in widgets.chain(layouts) {
-            let version = presentation
-                .get("schemaVersion")
-                .and_then(Value::as_u64)
-                .and_then(|version| u32::try_from(version).ok())
-                .filter(|version| *version > 0)
-                .ok_or(PresentationError::InvalidRequirements)?;
-            let schema = RendererRequirement::PresentationSchema(version);
-            if !requirements.contains(&schema) {
-                requirements.push(schema);
-            }
-            if let Some(required) = presentation.get("requiredCapabilities") {
-                for (name, version) in required.as_object().ok_or(PresentationError::InvalidRequirements)? {
-                    let name = edge_protocol::bounded::ShortToken::new(name)
-                        .map_err(|_| PresentationError::InvalidRequirements)?;
-                    let version = version
-                        .as_u64()
-                        .and_then(|version| u32::try_from(version).ok())
-                        .filter(|version| *version > 0)
-                        .ok_or(PresentationError::InvalidRequirements)?;
-                    let requirement = if name.as_str().starts_with("widget.") {
-                        RendererRequirement::WidgetComponent { name, version }
-                    } else {
-                        RendererRequirement::Declarative { name, version }
-                    };
-                    if !requirements.contains(&requirement) {
-                        requirements.push(requirement);
-                    }
-                    if requirements.len() > player_core::MAX_RENDERER_REQUIREMENTS {
-                        return Err(PresentationError::InvalidRequirements);
-                    }
-                }
-            }
-        }
-    }
+    // The same requirement rules as every native host, from the document
+    // the Runtime receives and the projection manifest.
+    let presentation = serde_json::to_value(document).map_err(|_| PresentationError::InvalidRequirements)?;
+    let requirements =
+        player_core::presentation_requirements(&presentation, projection.map(|projection| &projection.manifest))
+            .map_err(|_| PresentationError::InvalidRequirements)?;
     let expectations = match document {
         PresentationDocument::Playing { items, .. } => {
             items.iter().rev().map(|item| (item.id.clone(), expectation_for(item.kind))).collect()
@@ -973,6 +919,29 @@ mod tests {
         assert_eq!(decoded.aliases, activation.extras.plugin_aliases);
         activation.content.clear();
         assert_eq!(prepare(&activation, 123), Err(RendererPortError::InvalidActivation));
+    }
+
+    /// The generated platform support matrix reads this snapshot. Set
+    /// TILECAST_UPDATE_PLAYER_SUPPORT=1 to record a deliberate change, then
+    /// run `npm run player-contracts:generate`.
+    #[test]
+    fn packaged_profile_matches_the_support_matrix_snapshot() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../packages/player-contracts/fixtures/packaged-renderer-profiles.json");
+        let mut snapshot: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("support snapshot")).expect("snapshot JSON");
+        let described = packaged_profile().describe();
+        if std::env::var_os("TILECAST_UPDATE_PLAYER_SUPPORT").is_some() {
+            snapshot.insert("edge".to_owned(), described);
+            let text = serde_json::to_string_pretty(&snapshot).expect("snapshot JSON");
+            std::fs::write(&path, text + "\n").expect("write support snapshot");
+            return;
+        }
+        assert_eq!(
+            snapshot.get("edge"),
+            Some(&described),
+            "the packaged profile changed: rerun with TILECAST_UPDATE_PLAYER_SUPPORT=1"
+        );
     }
 
     #[test]

@@ -5,15 +5,14 @@ repository. It builds, validates, tests, and publishes without a build of
 the Tilecast repository.
 
 The starter is **Notice Board**: an operator types short notices in the
-package's settings, and a background job shows them as a table on every
-screen. It uses:
+package's settings, and a background job publishes them as a feed. Operators
+show the feed in their own table Widgets. It uses:
 
-- a version 5 package manifest, `tilecast.package.json`
+- a version 6 package manifest, `tilecast.package.json`
 - organization settings that Tilecast stores and Studio edits
 - a WebAssembly guest, in `guest/`, built on the Tilecast guest SDK
-- a Data Source contribution, in `data-sources/notices/`
-- two explicit service grants: `settings.read@1` and
-  `managed-presentations.manage@1`
+- a feed, `notices`, with one text field
+- two explicit service grants: `settings.read@1` and `feeds.publish@1`
 - a background job, `publish`, every five minutes
 
 For a package that calls an authenticated API through a host-owned
@@ -45,8 +44,8 @@ connection, read the Repository Status sample in
 5. In `tilecast.package.json`, set your identity: `packageId` (it starts
    with your publisher ID), `publisher`, `repository`, `distribution.oci`
    (`ghcr.io/<owner>/<repository>`), `name`, `description`, and the
-   `tilecast.version` range of releases you test against. In
-   `guest/src/lib.rs`, set `DATA_SOURCE` to `<packageId>.notices`.
+   `tilecast.version` range of releases you test against. Feeds need
+   Tilecast 1.7.0 or later.
 6. Remove `runtime/notice_board.wasm` before your first commit. Tilecast's
    repository keeps this module as a test fixture. Your package builds it
    locally and in CI. Keep the source, manifests, and lockfiles in Git;
@@ -87,6 +86,9 @@ the network endpoints and the Sigstore check are test doubles.
   `capabilities.connections`, grant `http.fetch@1`, and add a `connection`
   and a `secret` setting. The guest names the secret in a request header;
   Tilecast adds the value. See Repository Status.
+- **Feed fields.** Add fields to the feed and set them on each record in
+  `guest/src/lib.rs`. Give each text field a `maxLength` that fits the
+  Widgets operators use. A changed field list needs a new feed `version`.
 - **A Widget or a Player contribution.** Add a contribution directory and
   list it under `contributions`. See the other samples in
   `packages/package-samples` and the package documentation.

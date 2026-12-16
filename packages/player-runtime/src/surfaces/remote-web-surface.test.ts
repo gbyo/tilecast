@@ -19,7 +19,11 @@ import {
 } from "../remote-web/spec";
 import { HostRemoteWebSurface } from "./remote-web-surface";
 import { Stage } from "./stage";
-import type { SurfaceEnvironment, SurfaceSink } from "./surface";
+import type {
+  SurfaceEnvironment,
+  SurfaceReadiness,
+  SurfaceSink,
+} from "./surface";
 
 const FALLBACK = "tcmedia://cap/" + "f".repeat(64);
 
@@ -181,10 +185,11 @@ interface Harness {
     websiteFailures: Array<{ reason: string; fallback: boolean }>;
     fallbackShownCount: number;
     recovered: number;
+    unverifiedRecoveries: number;
     failures: string[];
   };
   settled: () => string;
-  preparePromise: Promise<void>;
+  preparePromise: Promise<void | SurfaceReadiness>;
 }
 
 function harness(
@@ -204,6 +209,7 @@ function harness(
     websiteFailures: [] as Array<{ reason: string; fallback: boolean }>,
     fallbackShownCount: 0,
     recovered: 0,
+    unverifiedRecoveries: 0,
     failures: [] as string[],
     ended: () => undefined,
     failed: (message: string) => {
@@ -214,8 +220,9 @@ function harness(
     websiteFailed: (reason: string, fallback: boolean) => {
       sink.websiteFailures.push({ reason, fallback });
     },
-    websiteRecovered: () => {
+    websiteRecovered: (unverifiable?: boolean) => {
       sink.recovered += 1;
+      if (unverifiable === true) sink.unverifiedRecoveries += 1;
     },
     fallbackShown: () => {
       sink.fallbackShownCount += 1;
@@ -530,5 +537,133 @@ describe("Website failure policies", () => {
     expect(h.surface.element.querySelector("video")).not.toBeNull();
     expect(h.sink.websiteFailures).toEqual([]);
     await h.preparePromise;
+  });
+});
+
+describe("frame-uri targets", () => {
+  const frameTarget = () =>
+    Promise.resolve<RemoteWebCreateResultV1>({
+      ok: true,
+      target: {
+        kind: "frame-uri",
+        uri: "/player/remote-web/0123456789abcdef0123456789abcdef",
+      },
+    });
+  const keepWarm = (): RuntimeRemoteWebSpecV1 => {
+    const base = spec("last_success");
+    return {
+      ...base,
+      presentation: {
+        ...base.presentation,
+        lifecycle: "keep_warm",
+        warmSeconds: 60,
+      },
+    };
+  };
+
+  it("frames the host's document in its own layout and is ready once the host reports both", async () => {
+    const h = harness("placeholder", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(h);
+    const frame = h.surface.element.querySelector("iframe");
+    expect(frame?.getAttribute("src")).toBe(
+      "/player/remote-web/0123456789abcdef0123456789abcdef",
+    );
+    // The runtime never sandboxes or scripts the host document.
+    expect(frame?.hasAttribute("sandbox")).toBe(false);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    await flush();
+    expect(h.settled()).toBe("pending");
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    expect(h.settled()).toBe("resolved");
+  });
+
+  it("tells a frame load the host verified from one it could not", async () => {
+    const verified = harness("last_success", null, frameTarget);
+    await flush();
+    const first = surfaceIdOf(verified);
+    verified.port.receive({ surfaceId: first, kind: "stream-ready" });
+    verified.port.receive({ surfaceId: first, kind: "loaded" });
+    await expect(verified.preparePromise).resolves.toEqual({});
+
+    const attempted = harness("last_success", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(attempted);
+    attempted.port.receive({ surfaceId: id, kind: "stream-ready" });
+    attempted.port.receive({
+      surfaceId: id,
+      kind: "loaded",
+      presentation: "unverifiable",
+    });
+    await expect(attempted.preparePromise).resolves.toEqual({
+      unverifiable: true,
+    });
+    // A later reload that the host could not verify says so too.
+    attempted.surface.activate();
+    attempted.port.receive({
+      surfaceId: id,
+      kind: "loaded",
+      presentation: "unverifiable",
+    });
+    expect(attempted.sink.recovered).toBe(1);
+    expect(attempted.sink.unverifiedRecoveries).toBe(1);
+  });
+
+  it("never keeps a frame warm: its page lives in the element being disposed", async () => {
+    const h = harness("last_success", null, frameTarget, keepWarm());
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    h.surface.dispose();
+    expect(h.host.state.destroyed).toEqual([id]);
+    expect(h.port.describe()).toEqual({ live: 0, warm: 0 });
+  });
+
+  it("keeps the shown page when a later reload fails under last_success", async () => {
+    const h = harness("last_success", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    h.port.receive({ surfaceId: id, kind: "failed", code: "offline" });
+    expect(h.surface.element.querySelector("iframe")).not.toBeNull();
+    expect(h.sink.websiteFailures).toEqual([
+      { reason: "offline", fallback: true },
+    ]);
+  });
+
+  it("drops a page its host refused to navigate: the frame shows an error document", async () => {
+    const h = harness("last_success", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    h.port.receive({
+      surfaceId: id,
+      kind: "navigation-blocked",
+      code: "blocked_navigation",
+    });
+    expect(h.surface.element.querySelector("iframe")).toBeNull();
+    expect(h.sink.websiteFailures).toEqual([
+      { reason: "blocked_navigation", fallback: false },
+    ]);
+  });
+
+  it("is not held behind the startup layer: it draws inside the document", async () => {
+    const visible: Array<[string, boolean]> = [];
+    const h = harness("placeholder", null, frameTarget);
+    h.host.remoteWeb.setVisible = (surfaceId, value) => {
+      visible.push([surfaceId, value]);
+    };
+    h.port.holdHostLayers(true);
+    await flush();
+    const id = surfaceIdOf(h);
+    await h.surface.activate();
+    expect(visible).toContainEqual([id, true]);
   });
 });

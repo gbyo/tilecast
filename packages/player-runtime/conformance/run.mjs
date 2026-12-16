@@ -2,7 +2,7 @@
 /**
  * Runs the Player Runtime conformance fixtures on one engine.
  *
- *   node conformance/run.mjs --engine electron --out DIR [--only a,b]
+ *   node conformance/run.mjs --engine chromium --out DIR [--only a,b]
  *   node conformance/run.mjs --engine wpe --out DIR --wpe-runner BIN \
  *     --gst-plugin-dir DIR [--only a,b]
  *   node conformance/run.mjs --engine webview2 --out DIR --windows-runner BIN \
@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { fixtures as conformanceFixtures } from "./fixtures.mjs";
 import { perfScenarios } from "./perf.mjs";
 import { widgetPerfScenarios } from "./widget-perf.mjs";
-import { electronExecutable, engineFailure } from "./engine-process.mjs";
+import { engineFailure } from "./engine-process.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.join(here, "..");
@@ -51,14 +51,8 @@ const fixtures =
     : args.get("suite") === "widget-perf"
       ? widgetPerfScenarios()
       : conformanceFixtures;
-if (
-  !["electron", "electron-legacy", "wpe", "webview2", "android"].includes(
-    engine,
-  )
-) {
-  console.error(
-    "run: --engine electron|electron-legacy|wpe|webview2|android is required",
-  );
+if (!["chromium", "wpe", "webview2", "android"].includes(engine)) {
+  console.error("run: --engine chromium|wpe|webview2|android is required");
   process.exit(64);
 }
 
@@ -182,14 +176,6 @@ if (engine === "android") {
 } else {
   for (const fixture of fixtures) {
     if (only && !only.includes(fixture.name)) continue;
-    if (engine === "electron-legacy" && fixture.legacy === false) {
-      summary.push({
-        fixture: fixture.name,
-        status: "skipped",
-        reason: "not expressible through the legacy bridge",
-      });
-      continue;
-    }
     if (fixture.video && !video) {
       summary.push({
         fixture: fixture.name,
@@ -207,44 +193,21 @@ if (engine === "android") {
     );
     const started = Date.now();
     let child;
-    if (engine === "electron" || engine === "electron-legacy") {
-      const electron = electronExecutable(process.env.TILECAST_ELECTRON);
-      const runner = path.join(
-        repo,
-        "apps",
-        "player-linux",
-        "conformance",
-        "runner.cjs",
+    if (engine === "chromium") {
+      if (perf)
+        throw new Error("Chromium performance sampling is not implemented");
+      child = spawnSync(
+        process.execPath,
+        [
+          path.join(here, "chromium-runner.mjs"),
+          fixtureFile,
+          runtimeDir,
+          hostScript,
+          mediaDir,
+          dir,
+        ],
+        { env, stdio: "inherit" },
       );
-      const command = [
-        // Chromium refuses to start as root (CI containers) without this.
-        // Test harness only; the player never runs as root.
-        ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
-        runner,
-        "--fixture",
-        fixtureFile,
-        "--runtime-dir",
-        runtimeDir,
-        "--host-script",
-        hostScript,
-        "--cas-root",
-        path.join(mediaDir, "cas"),
-        "--out",
-        dir,
-        ...(engine === "electron-legacy"
-          ? ["--legacy-dir", path.resolve(args.get("legacy-dir") ?? "")]
-          : []),
-        ...(perf ? ["--perf"] : []),
-      ];
-      // Linux CI has no display: run under a virtual framebuffer when present.
-      const xvfb = process.platform === "linux" && !process.env.DISPLAY;
-      child = xvfb
-        ? spawnSync(
-            "xvfb-run",
-            ["-a", "-s", "-screen 0 1920x1080x24", electron, ...command],
-            { env, stdio: "inherit" },
-          )
-        : spawnSync(electron, command, { env, stdio: "inherit" });
     } else if (engine === "webview2") {
       const runner = args.get("windows-runner");
       if (!runner) {

@@ -297,14 +297,23 @@ android {
     }
 }
 
+// Emulator-only extra ABIs. The hosted Android TV system images are 32-bit
+// x86, while every shipped TV device is ARM. A test run may add x86 with
+// -PtilecastEmulatorAbis=x86; release builds never set it.
+val emulatorAbis: List<String> = providers.gradleProperty("tilecastEmulatorAbis").orNull
+    ?.split(",")?.map(String::trim)?.filter(String::isNotEmpty).orEmpty()
+    .onEach { abi -> require(abi == "x86") { "tilecastEmulatorAbis accepts only x86, got $abi" } }
+
 tasks.register<Exec>("buildNativeCore") {
     group = "tilecast"
     description = "Builds the Player Core native library for all Android ABIs."
     workingDir = repoRoot.asFile
     val outputDir = nativeJniLibs.get().asFile
+    inputs.property("emulatorAbis", emulatorAbis.joinToString(","))
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64",
+        *emulatorAbis.flatMap { listOf("-t", it) }.toTypedArray(),
         "-P", "23",
         "-o", outputDir.absolutePath,
         "build", "--release",

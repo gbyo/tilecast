@@ -13,18 +13,37 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  affected,
-  areas,
-  changedPaths,
-  linuxReleaseContractRequired,
-} from "./affected.mjs";
+import { affected, areas, changedPaths } from "./affected.mjs";
 
 const selected = (paths) =>
   Object.entries(affected(paths))
     .filter(([, value]) => value)
     .map(([key]) => key)
     .sort();
+test("the shared catalog packages and public catalog data select their consumers", () => {
+  for (const path of [
+    "packages/ui/src/button.tsx",
+    "packages/ui/theme.css",
+    "packages/catalog/src/plugin-card.tsx",
+  ]) {
+    const result = affected([path]);
+    assert.equal(result.dashboard, true, path);
+    assert.equal(result.docs, true, path);
+    assert.equal(result.android, false, path);
+    assert.equal(result.edge_rust, false, path);
+  }
+  for (const path of [
+    "marketplace/catalog.json",
+    "plugins/forms/tilecast.store.json",
+    "plugins/forms/store/icon.webp",
+    "plugins/forms/tilecast.plugin.json",
+    "widgets/clock/gallery/preview.webp",
+    "apps/server/internal/contentdefs/definitions/website.json",
+    "apps/dashboard/src/locales/en/plugins.json",
+  ])
+    assert.equal(affected([path]).docs, true, path);
+});
+
 test("root Rust inputs and shared crates select portable and Edge validation", () => {
   for (const path of [
     "Cargo.toml",
@@ -201,7 +220,7 @@ test("installer runs Rust and migration without Studio", () => {
     "edge_rust",
   ]);
 });
-test("runtime selects native renderers and Legacy validation, not migration", () => {
+test("runtime selects native renderers, not migration", () => {
   assert.deepEqual(selected(["packages/player-runtime/src/widgets/host.ts"]), [
     "browser_player",
     "container",
@@ -209,7 +228,6 @@ test("runtime selects native renderers and Legacy validation, not migration", ()
     "edge_conformance",
     "edge_runtime",
     "edge_wpe",
-    "linux",
     "runtime",
     "supervisor",
     "windows",
@@ -260,7 +278,6 @@ test("the Presentation Model selects Studio and production runtime consumers", (
       "edge_conformance",
       "edge_runtime",
       "edge_wpe",
-      "linux",
       "runtime",
       "supervisor",
       "windows",
@@ -274,7 +291,6 @@ test("the Presentation Model selects Studio and production runtime consumers", (
     "edge_conformance",
     "edge_runtime",
     "edge_wpe",
-    "linux",
     "runtime",
     "supervisor",
     "windows",
@@ -379,6 +395,23 @@ test("the native registry and the event fixture reach their consumers", () => {
   ]);
   for (const area of ["player_core", "plugins", "runtime", "windows"])
     assert.equal(events[area], true, area);
+});
+test("the support snapshot reaches every native host and the matrix", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/packaged-renderer-profiles.json",
+    "scripts/generate-player-support-matrix.mjs",
+  ]) {
+    const result = affected([path]);
+    for (const area of [
+      "player_core",
+      "edge_rust",
+      "windows",
+      "android",
+      "docs",
+      "ci",
+    ])
+      assert.equal(result[area], true, `${path}: ${area}`);
+  }
 });
 test("the shared ABI constant and WPE bridge select the Runtime lane", () => {
   for (const path of [
@@ -489,7 +522,6 @@ test("device APIs and manifest/config producers select player consumers", () => 
       "server",
       "android",
       "runtime",
-      "linux",
       "edge_rust",
       "edge_server",
       "edge_conformance",
@@ -573,7 +605,6 @@ test("player contract sources select every native consumer and their drift gate"
       "server",
       "android",
       "runtime",
-      "linux",
       "edge_rust",
       "edge_server",
       "edge_wpe",
@@ -593,7 +624,6 @@ test("the widget-frames fixture selects the protocol lane and the shared crates"
     "android",
     "runtime",
     "windows",
-    "linux",
     "edge_rust",
     "edge_server",
     "edge_wpe",
@@ -603,6 +633,14 @@ test("the widget-frames fixture selects the protocol lane and the shared crates"
     assert.equal(result[area], true, area);
   assert.equal(result.ios, false);
   assert.equal(result.docs, false);
+});
+test("the shared forecast timelines run every walker that reads them", () => {
+  const result = affected([
+    "packages/manifest-schema/schedule-forecast-fixtures.json",
+  ]);
+  for (const area of ["server", "player_core", "browser_player", "android"])
+    assert.equal(result[area], true, area);
+  assert.equal(result.dashboard, false);
 });
 test("shared schema contracts distinguish players from ordinary API consumers", () => {
   for (const path of [
@@ -683,73 +721,6 @@ test("full run and empty diff", () => {
     Object.fromEntries(areas.map((area) => [area, true])),
   );
   assert.deepEqual(selected([]), []);
-});
-test("Legacy-only host edits do not select native Edge jobs", () => {
-  const result = affected(["apps/player-linux/src/core/player.ts"]);
-  assert.equal(result.linux, true);
-  assert.equal(result.edge_runtime, false);
-  assert.equal(result.edge_conformance, false);
-  assert.equal(result.edge_activity, false);
-});
-test("Linux release contract is limited to package, update, and CI inputs", () => {
-  for (const path of [
-    "apps/player-linux/src/core/player.ts",
-    "apps/player-linux/src/core/player.test.ts",
-    "apps/player-linux/src/main/runtime-messages.ts",
-    "apps/player-linux/conformance/runner.cjs",
-    "apps/player-linux/README.md",
-    "packages/player-runtime/src/engine/player-machine.test.ts",
-    "packages/player-runtime/conformance/run.mjs",
-  ])
-    assert.equal(linuxReleaseContractRequired([path]), false, path);
-
-  for (const path of [
-    "apps/player-linux/package.json",
-    "apps/player-linux/electron-builder.config.cjs",
-    "apps/player-linux/src/assets/loading.png",
-    "apps/player-linux/src/core/self-update.ts",
-    "apps/player-linux/src/core/autostart.ts",
-    "apps/player-linux/src/core/identifiers.ts",
-    "packages/player-runtime/src/engine/player-machine.ts",
-    "scripts/build-linux-player-release.sh",
-    "scripts/verify-linux-player-release.mjs",
-    "package-lock.json",
-    ".github/workflows/validate-linux.yml",
-    "scripts/ci/affected.mjs",
-  ])
-    assert.equal(linuxReleaseContractRequired([path]), true, path);
-
-  assert.equal(linuxReleaseContractRequired([], { full: true }), true);
-  assert.equal(
-    linuxReleaseContractRequired(["packages/player-runtime/README.md"]),
-    false,
-  );
-});
-test("Linux release selection is exported for the workflow caller", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "tilecast-linux-output-"));
-  const output = join(cwd, "github-output");
-  const run = (path) =>
-    execFileSync(
-      process.execPath,
-      [
-        fileURLToPath(new URL("./affected.mjs", import.meta.url)),
-        path,
-        "--github-output",
-      ],
-      { env: { ...process.env, GITHUB_OUTPUT: output }, encoding: "utf8" },
-    );
-  try {
-    run("apps/player-linux/src/core/player.ts");
-    assert.match(
-      readFileSync(output, "utf8"),
-      /linux_release_contract=false\n/,
-    );
-    writeFileSync(output, "");
-    run("apps/player-linux/package.json");
-    assert.match(readFileSync(output, "utf8"), /linux_release_contract=true\n/);
-  } finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
 });
 test("main expands relevant Edge changes, while docs stay inexpensive", () => {
   assert.equal(
@@ -925,18 +896,17 @@ test("shared Player policy selects its consumers and the cross-player pin", () =
     "packages/player-activity/package.json",
   ]) {
     const result = affected([path]);
-    for (const area of ["linux", "browser_player", "edge_activity"])
+    for (const area of ["browser_player", "edge_activity"])
       assert.equal(result[area], true, `${path} ${area}`);
     assert.equal(result.android, false, path);
   }
   const hours = affected(["packages/player-active-hours/src/active-hours.ts"]);
-  assert.equal(hours.linux, true);
   assert.equal(hours.browser_player, true);
   assert.equal(hours.edge_activity, false);
   const fixture = affected([
     "packages/settings-schema/active-hours-fixtures.json",
   ]);
-  for (const area of ["player_core", "linux", "browser_player"])
+  for (const area of ["player_core", "browser_player"])
     assert.equal(fixture[area], true, area);
 });
 
@@ -977,4 +947,57 @@ test("the docs build consumes the server installer and canonical Compose file", 
     assert.equal(result.docs, true, path);
     assert.equal(result.container, true, path);
   }
+});
+
+test("the Studio preview security adapter selects the Browser Player lane", () => {
+  for (const path of [
+    "apps/server/internal/httpapi/preview_frame.go",
+    "apps/server/internal/httpapi/middleware.go",
+    "apps/dashboard/src/content/previewMedia.ts",
+    "apps/dashboard/src/content/WidgetPreviewHost.tsx",
+  ])
+    assert.ok(selected([path]).includes("browser_player"), path);
+  assert.ok(
+    !selected(["apps/server/internal/httpapi/media.go"]).includes(
+      "browser_player",
+    ),
+  );
+});
+
+test("the shared security host and corpus select the Windows lane", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/extension-security/probe.js",
+    "packages/player-runtime/conformance/security/security-host.ts",
+    "packages/player-runtime/conformance/security.mjs",
+    "packages/player-runtime/vite.security.config.ts",
+    "packages/player-runtime/src/plugins/external.ts",
+    "packages/player-runtime/src/widgets/host.ts",
+  ])
+    assert.ok(selected([path]).includes("windows"), path);
+});
+
+test("the progress evidence corpus selects every host that replays it", () => {
+  const lanes = selected([
+    "packages/player-contracts/fixtures/progress-evidence.json",
+  ]);
+  for (const lane of ["player_core", "windows", "android", "browser_player"])
+    assert.ok(lanes.includes(lane), lane);
+});
+
+test("the Watch Live degradation ladder selects Player Core and the Browser Player", () => {
+  const lanes = selected([
+    "packages/player-contracts/fixtures/watch-live-degradation.json",
+  ]);
+  for (const lane of ["player_core", "browser_player"])
+    assert.ok(lanes.includes(lane), lane);
+});
+
+test("the shared security host and corpus select the Android lane", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/extension-security/probe.js",
+    "packages/player-runtime/conformance/security/security-host.ts",
+    "packages/player-runtime/conformance/security.mjs",
+    "apps/player-android/conformance/run-security.sh",
+  ])
+    assert.ok(selected([path]).includes("android"), path);
 });

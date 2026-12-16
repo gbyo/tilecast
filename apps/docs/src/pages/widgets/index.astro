@@ -1,0 +1,39 @@
+---
+import CatalogLayout from "../../layouts/CatalogLayout.astro";
+import CatalogHeading from "../../components/CatalogHeading.astro";
+import { WidgetDirectory } from "../../catalog/WidgetDirectory";
+import { widgetListing } from "../../catalog/catalog.ts";
+import { publicCatalog } from "../../catalog/public-catalog.ts";
+import { directorySchema, structuredDataHead } from "../../seo.mjs";
+
+const { widgets } = publicCatalog;
+const description =
+  "Browse the Widgets you can put on a Tilecast screen: clocks, weather, menus, calendars, charts, news, and web dashboards.";
+---
+
+<CatalogLayout
+  title="Widgets"
+  pageTitle="Digital signage widgets"
+  description={description}
+  head={[
+    structuredDataHead(
+      directorySchema({
+        name: "Tilecast Widgets",
+        description,
+        path: "/widgets/",
+        items: widgets.map(({ definition, path }) => ({ name: definition.name, path })),
+      }),
+    ),
+  ]}
+>
+  <CatalogHeading
+    title="Widgets"
+    links={[
+      { label: "Create a Widget", href: "/studio/widgets/" },
+      { label: "Connect data", href: "/data-sources/" },
+    ]}
+  >
+    See what you can put on a screen. Previews show sample content.
+  </CatalogHeading>
+  <WidgetDirectory client:load widgets={widgets.map(widgetListing)} />
+</CatalogLayout>

@@ -186,6 +186,7 @@ export type SetupInput = {
   ownerName: string;
   username: string;
   password: string;
+  timezone?: string;
   setupCode?: string;
 };
 
@@ -1572,6 +1573,17 @@ export type PackageSettings = {
   organization: Record<string, unknown>[];
 };
 
+/** One Data Source that a manifest version 6 package publishes. */
+export type PackageFeed = {
+  id: string;
+  title: string;
+  description?: string;
+  /** The Data Source provider ID, `<package id>.<feed id>`. */
+  provider: string;
+  expectedRefreshSeconds: number;
+  fields: { key: string; label: string; type: string }[];
+};
+
 /** One declared package background job with the scheduler cursor. */
 export type PackageJob = {
   jobId: string;
@@ -1623,6 +1635,7 @@ export type InstalledPackage = {
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
   settings?: PackageSettings;
+  feeds?: PackageFeed[];
   source?: PackageSourceBinding;
 };
 
@@ -1656,6 +1669,7 @@ export type GitHubInstallReview = {
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
   settings?: PackageSettings;
+  feeds?: PackageFeed[];
   digest: string;
   registry: string;
   releaseTag: string;
@@ -1680,6 +1694,23 @@ export type PackageUpdateCheck = {
   upToDate: boolean;
   lastChecked: string;
   latest?: GitHubInstallReview;
+  /** What the update hands from the legacy managed presentation to a feed. */
+  adoption?: PackageAdoptionPlan;
+};
+
+/**
+ * The legacy managed presentation that an update hands to a feed. Applying
+ * the update needs the operator's confirmation; blocked names the screens
+ * whose Player cannot remove the feed's data when it expires.
+ */
+export type PackageAdoptionPlan = {
+  feed: string;
+  feedTitle: string;
+  dataSource: { id: string; name: string };
+  widget: { id: string; name: string };
+  playlist: { id: string; name: string };
+  uses: number;
+  blocked: string[];
 };
 
 export type PackageUpdateResult = {
@@ -2113,8 +2144,15 @@ export type Asset = {
   playlistUsage: number;
   // Identified playlists containing this asset. The list endpoint reports only the
   // playlistUsage count; the detail endpoint populates this so Studio can link through.
-  playlistsUsing?: { id: string; name: string }[];
-  layoutUsage: { id: string; name: string; published: boolean }[];
+  /** `plays`: playback uses the item; a tag playlist keeps it but does not. */
+  playlistsUsing?: { id: string; name: string; plays: boolean }[];
+  /** `plays`: the published revision contains the asset. */
+  layoutUsage: {
+    id: string;
+    name: string;
+    published: boolean;
+    plays: boolean;
+  }[];
   folderId?: string;
   tags: ContentTag[];
   collectionIds: string[];

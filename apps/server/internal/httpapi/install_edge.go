@@ -17,20 +17,6 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
 
-// edgeArchiveWriteTimeout bounds a stalled archive transfer, not its total duration.
-const edgeArchiveWriteTimeout = 30 * time.Second
-
-type edgeArchiveWriter struct {
-	http.ResponseWriter
-}
-
-func (w edgeArchiveWriter) Write(p []byte) (int, error) {
-	if err := http.NewResponseController(w.ResponseWriter).SetWriteDeadline(time.Now().Add(edgeArchiveWriteTimeout)); err != nil && !errors.Is(err, http.ErrNotSupported) {
-		return 0, err
-	}
-	return w.ResponseWriter.Write(p)
-}
-
 type edgeInstallRelease struct {
 	ID           uuid.UUID `json:"releaseId"`
 	Architecture string    `json:"architecture"`
@@ -178,7 +164,7 @@ func (s *server) installableEdgeAsset(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/zstd")
 		w.Header().Set("ETag", `"sha256-`+release.SHA256+`"`)
 		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
-		http.ServeContent(edgeArchiveWriter{w}, r, filename, time.Time{}, io.NewSectionReader(file, 0, release.SizeBytes))
+		http.ServeContent(w, r, filename, time.Time{}, io.NewSectionReader(file, 0, release.SizeBytes))
 	}
 }
 

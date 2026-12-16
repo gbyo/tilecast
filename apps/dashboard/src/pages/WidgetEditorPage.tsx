@@ -20,6 +20,7 @@ import {
 import { WidgetEditorSessionHost } from "@/components/content/widget-editor/WidgetEditorSessionHost";
 import { connectedConfiguration } from "@/content/widget-explorer/widgetDataFit";
 import { useConnectedSource } from "@/content/widget-explorer/useConnectedSource";
+import { usePackageSource } from "@/content/widget-explorer/usePackageSource";
 import { WidgetExplorer } from "@/content/widget-explorer/WidgetExplorer";
 import { contentQueries } from "@/data/content";
 import { apiErrorMessage } from "@/i18n";
@@ -47,10 +48,13 @@ export function WidgetEditorPage() {
   });
   const definitions = useQuery(contentQueries.definitions());
   // A new Widget may arrive with the Data Source it was chosen for. Without
-  // one, or when it cannot be read, the editor opens with none connected.
-  const connection = useConnectedSource(
-    providerParam ? (search.get("dataSource") ?? "") : "",
+  // one, a package's Widget starts with the data its package publishes. When
+  // neither can be read, the editor opens with none connected.
+  const chosenSource = providerParam ? search.get("dataSource") : "";
+  const published = usePackageSource(
+    chosenSource === null ? providerParam : undefined,
   );
+  const connection = useConnectedSource(chosenSource ?? published.id);
   const leave = () => void navigate(returnTo ?? "/widgets");
   const route = resolveWidgetEditorRoute({
     id,
@@ -115,7 +119,7 @@ export function WidgetEditorPage() {
         />
       );
     case "ready": {
-      if (!route.asset && connection.loading)
+      if (!route.asset && (connection.loading || published.loading))
         return <EditorSkeleton label={t("widgets.editor.loading")} />;
       return (
         <WidgetEditorSessionHost

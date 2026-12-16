@@ -124,6 +124,10 @@ function PlaylistItemBody({
     },
   });
   const busy = queued || update.isPending || remove.isPending;
+  // A text field keeps its draft until it loses focus. While one has focus the
+  // sheet cannot be swiped away, so the draft is never dropped unsaved.
+  const body = useRef<HTMLDivElement>(null);
+  const [typing, setTyping] = useState(false);
   const close = () => {
     if (!latest.current && !busy) presentation?.close();
   };
@@ -134,10 +138,17 @@ function PlaylistItemBody({
         navigation: "back",
         navigationLabel: t("common:actions.close"),
       },
-      dismissible: !busy,
+      dismissible: !busy && !typing,
     },
     (action) => {
-      if (action === "back") close();
+      if (action !== "back") return;
+      // Back arrives over the bridge, not as a click on the page, so a focused
+      // field has not saved its draft. Blurring it saves the draft first, and
+      // the sheet then stays open while that save is in flight.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && body.current?.contains(active))
+        active.blur();
+      close();
     },
   );
 
@@ -163,7 +174,18 @@ function PlaylistItemBody({
     });
   };
   return (
-    <div className="grid gap-5 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div
+      ref={body}
+      className="grid gap-5 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      onFocus={(event) =>
+        setTyping(
+          event.target.matches(
+            "input:not([type=checkbox]):not([type=radio]), textarea",
+          ),
+        )
+      }
+      onBlur={() => setTyping(false)}
+    >
       <PlaylistItemInspectorBody
         item={item}
         index={items.indexOf(item)}

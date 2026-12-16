@@ -1,27 +1,13 @@
 import type { CompatibilityProfile } from "../../guidance/PlayerCompatibilityHelp";
 import { GuidanceNotice } from "../../guidance/GuidanceNotice";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { CircleAlert, Ellipsis } from "lucide-react";
-import { api } from "../../api/client";
+import { CircleAlert } from "lucide-react";
 import type { PlaylistAssignment } from "../../api/types";
-import type { PackagePlaylist } from "../../api/domains/playlists";
-import type { PlaylistPickerChoice } from "../../components/content-picker/PlaylistPicker";
 import { PlaylistPicker } from "../../components/content-picker/PlaylistPicker";
 import { AssignmentErrorAlert } from "../../components/AssignmentErrorAlert";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../../components/ui/alert-dialog";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import {
@@ -32,12 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../../components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu";
+import { ActionMenuButton } from "../../components/studio/ActionMenu";
 import {
   Empty,
   EmptyContent,
@@ -55,12 +36,15 @@ import {
 } from "../../components/ui/item";
 import { Separator } from "../../components/ui/separator";
 import { Skeleton } from "../../components/ui/skeleton";
-import { Spinner } from "../../components/ui/spinner";
-import { toast } from "../../components/ui/toast";
-import { screenKeys } from "../../data/screens";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
+import { useCapabilities } from "../../auth/capabilities";
+import { QuickPublishDialog } from "../../setup/QuickPublishDialog";
 import {
-  defaultContent,
+  AssignmentScopeDialog,
+  useDefaultContentChange,
+  type DefaultContentChangeState,
+} from "./defaultContentChange";
+import {
   expectedNow,
   playbackFaults,
   type PlaybackPlan,
@@ -214,29 +198,6 @@ function ExpectedNowSection({
   );
 }
 
-type PendingChange =
-  | { kind: "assign"; choice: PlaylistPickerChoice }
-  | { kind: "assignPackage"; playlist: PackagePlaylist }
-  | { kind: "remove" };
-
-/** Writes one default-content change through the screen assignment routes. */
-function commitDefaultChange(
-  screenId: string,
-  change: PendingChange,
-  csrfToken: string,
-): Promise<PlaylistAssignment> {
-  if (change.kind === "remove") {
-    return api.unassignPlaylist(screenId, csrfToken);
-  }
-  if (change.kind === "assignPackage") {
-    return api.assignPlaylist(screenId, change.playlist.playlistId, csrfToken);
-  }
-  if (change.choice.kind === "layout") {
-    return api.assignLayout(screenId, change.choice.layout.id, csrfToken);
-  }
-  return api.assignPlaylist(screenId, change.choice.playlist.id, csrfToken);
-}
-
 function DefaultContentSection({
   screenId,
   screenName,
@@ -254,62 +215,21 @@ function DefaultContentSection({
   canManage: boolean;
   csrfToken: string;
 }) {
-  const { t } = useTranslation(["screens", "common"]);
-  const queryClient = useQueryClient();
+  const { t } = useTranslation(["screens", "common", "setup"]);
+  const { can } = useCapabilities();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pending, setPending] = useState<PendingChange | null>(null);
-  const content = defaultContent(assignment);
-  const group = content.state === "assigned" ? content.group : undefined;
-  const groupDetail = useQuery({
-    queryKey: ["screen-groups", group?.id ?? ""],
-    queryFn: () => api.screenGroup(group?.id ?? ""),
-    enabled: Boolean(group?.id),
+  const [publishOpen, setPublishOpen] = useState(false);
+  // Failures surface on the card itself, so any open picker or scope
+  // confirmation closes: the server message must stay visible.
+  const change = useDefaultContentChange({
+    screenId,
+    assignment,
+    csrfToken,
+    onAssigned: () => setPickerOpen(false),
+    onFailed: () => setPickerOpen(false),
   });
-  const memberCount = groupDetail.data?.membershipCount;
-
-  const commit = useMutation({
-    mutationFn: (change: PendingChange) =>
-      commitDefaultChange(screenId, change, csrfToken),
-    // Failures surface on the card itself, so any open picker or scope
-    // confirmation closes: the server message must stay visible, and the
-    // previous default stays selected until an explicit retry succeeds.
-    onError: () => {
-      setPending(null);
-      setPickerOpen(false);
-    },
-    onSuccess: async (updated) => {
-      toast.add({
-        title: t("playback.assignmentUpdated"),
-        type: "success",
-      });
-      setPending(null);
-      setPickerOpen(false);
-      queryClient.setQueryData(screenKeys.assignment(screenId), updated);
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: screenKeys.assignment(screenId),
-        }),
-        queryClient.invalidateQueries({ queryKey: screenKeys.list() }),
-        // Expected now, Default, and Next stay coherent: the prefix covers
-        // both the polling current-state key and specified-instant keys.
-        queryClient.invalidateQueries({
-          queryKey: [...screenKeys.detail(screenId), "playback-plan"],
-        }),
-      ]);
-    },
-  });
-
-  const requestChange = (change: PendingChange) => {
-    // Standalone screens commit immediately; a group-managed assignment needs
-    // an explicit scope confirmation because it updates every member screen.
-    if (!group) {
-      commit.mutate(change);
-      return;
-    }
-    setPending(change);
-  };
-
-  const confirmOpen = pending !== null && group != null;
+  const { content, group, commit } = change;
+  const requestChange = change.request;
 
   if (assignmentLoading && !assignment) {
     return (
@@ -336,86 +256,26 @@ function DefaultContentSection({
         {t("playback.defaultBody")}
       </p>
 
-      {assignment &&
-        canManage &&
-        content.state === "none" &&
-        assignment.relevantSchedules?.some(
-          (schedule) => schedule.presentationType !== "display_control",
-        ) && (
-          <div className="mt-3">
-            <GuidanceNotice id="fallback" warning />
-          </div>
-        )}
+      {canManage && fallsBackToSchedules(assignment, content) && (
+        <div className="mt-3">
+          <GuidanceNotice id="fallback" warning />
+        </div>
+      )}
       {content.state === "none" ? (
-        <Empty className="mt-3 gap-2 border border-dashed py-6">
-          <EmptyHeader>
-            <EmptyTitle className="text-sm">
-              {t("playback.noDefaultTitle")}
-            </EmptyTitle>
-            <EmptyDescription>{t("playback.noDefaultBody")}</EmptyDescription>
-          </EmptyHeader>
-          {canManage && (
-            <EmptyContent>
-              <Button size="sm" onClick={() => setPickerOpen(true)}>
-                {t("playback.chooseDefault")}
-              </Button>
-            </EmptyContent>
-          )}
-        </Empty>
+        <NoDefaultContent
+          canManage={canManage}
+          canPublish={can("playlist.edit") && can("media.upload")}
+          onChoose={() => setPickerOpen(true)}
+          onPublish={() => setPublishOpen(true)}
+        />
       ) : (
-        <ItemGroup className="mt-1">
-          <Item size="sm" className="px-0">
-            <ItemContent>
-              <ItemTitle className="line-clamp-none text-base [overflow-wrap:anywhere]">
-                {content.name ?? t("playback.missingContent")}
-              </ItemTitle>
-              <ItemDescription>
-                {t(`playbackPlan.types.${content.kind}`)}
-                {content.revision != null &&
-                  ` · ${t("playback.revision", { revision: content.revision })}`}
-              </ItemDescription>
-              {group && (
-                <ItemDescription>
-                  <Link
-                    to={`/groups/${group.id}`}
-                    className="underline underline-offset-4"
-                  >
-                    {group.name}
-                  </Link>
-                </ItemDescription>
-              )}
-            </ItemContent>
-            {canManage && (
-              <ItemActions className="min-w-0 flex-wrap items-center">
-                <Button
-                  size="sm"
-                  className="h-auto min-w-0 whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
-                  onClick={() => setPickerOpen(true)}
-                >
-                  {group
-                    ? t("playback.changeForGroup", { name: group.name })
-                    : t("playback.changeDefault")}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={<Button variant="ghost" size="icon-sm" />}
-                    aria-label={t("playback.moreDefaultActions")}
-                  >
-                    <Ellipsis aria-hidden="true" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => requestChange({ kind: "remove" })}
-                    >
-                      {t("playback.removeDefault")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </ItemActions>
-            )}
-          </Item>
-        </ItemGroup>
+        <AssignedDefaultContent
+          content={content}
+          group={group}
+          canManage={canManage}
+          onChange={() => setPickerOpen(true)}
+          onRemove={() => requestChange({ kind: "remove" })}
+        />
       )}
 
       <PlaylistPicker
@@ -439,54 +299,12 @@ function DefaultContentSection({
         }}
       />
 
-      <AlertDialog
-        open={confirmOpen}
-        onOpenChange={(open) => {
-          if (!open && !commit.isPending) setPending(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {pending?.kind === "remove"
-                ? t("playback.removeGroupTitle", { name: group?.name })
-                : t("playback.changeGroupTitle", { name: group?.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {typeof memberCount === "number"
-                ? t("playback.changeGroupBody", {
-                    count: memberCount,
-                    screen: screenName,
-                  })
-                : t("playback.changeGroupBodyUnknown", {
-                    screen: screenName,
-                  })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={commit.isPending}>
-              {t("common:actions.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant={pending?.kind === "remove" ? "destructive" : "default"}
-              disabled={commit.isPending}
-              onClick={(event) => {
-                event.preventDefault();
-                if (pending) commit.mutate(pending);
-              }}
-            >
-              {commit.isPending && <Spinner aria-hidden="true" />}
-              {pending?.kind === "remove"
-                ? typeof memberCount === "number"
-                  ? t("playback.removeGroupConfirm", { count: memberCount })
-                  : t("playback.removeDefault")
-                : typeof memberCount === "number"
-                  ? t("playback.changeGroupConfirm", { count: memberCount })
-                  : t("playback.changeDefault")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <AssignmentScopeDialog change={change} screenName={screenName} />
+      <QuickPublishDialog
+        open={publishOpen}
+        screenId={screenId}
+        onClose={() => setPublishOpen(false)}
+      />
 
       {commit.isError && (
         <AssignmentErrorAlert
@@ -496,6 +314,131 @@ function DefaultContentSection({
         />
       )}
     </section>
+  );
+}
+
+type DefaultContent = DefaultContentChangeState["content"];
+
+/** A schedule plays, but nothing covers the gaps between its windows. */
+function fallsBackToSchedules(
+  assignment: PlaylistAssignment | undefined,
+  content: DefaultContent,
+) {
+  return Boolean(
+    assignment &&
+    content.state === "none" &&
+    assignment.relevantSchedules?.some(
+      (schedule) => schedule.presentationType !== "display_control",
+    ),
+  );
+}
+
+function NoDefaultContent({
+  canManage,
+  canPublish,
+  onChoose,
+  onPublish,
+}: {
+  canManage: boolean;
+  canPublish: boolean;
+  onChoose: () => void;
+  onPublish: () => void;
+}) {
+  const { t } = useTranslation(["screens", "setup"]);
+  return (
+    <Empty className="mt-3 gap-2 border border-dashed py-6">
+      <EmptyHeader>
+        <EmptyTitle className="text-sm">
+          {t("playback.noDefaultTitle")}
+        </EmptyTitle>
+        <EmptyDescription>{t("playback.noDefaultBody")}</EmptyDescription>
+      </EmptyHeader>
+      {canManage && (
+        <EmptyContent className="flex-row flex-wrap justify-center">
+          <Button size="sm" onClick={onChoose}>
+            {t("playback.chooseDefault")}
+          </Button>
+          {canPublish && (
+            <Button size="sm" variant="outline" onClick={onPublish}>
+              {t("setup:publish.openFromScreen")}
+            </Button>
+          )}
+        </EmptyContent>
+      )}
+    </Empty>
+  );
+}
+
+function AssignedDefaultContent({
+  content,
+  group,
+  canManage,
+  onChange,
+  onRemove,
+}: {
+  content: Exclude<DefaultContent, { state: "none" }>;
+  group: DefaultContentChangeState["group"];
+  canManage: boolean;
+  onChange: () => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <ItemGroup className="mt-1">
+      <Item size="sm" className="px-0">
+        <ItemContent>
+          <ItemTitle className="line-clamp-none text-base [overflow-wrap:anywhere]">
+            {content.name ?? t("playback.missingContent")}
+          </ItemTitle>
+          <ItemDescription>
+            {t(`playbackPlan.types.${content.kind}`)}
+            {content.revision != null &&
+              ` · ${t("playback.revision", { revision: content.revision })}`}
+          </ItemDescription>
+          {group && (
+            <ItemDescription>
+              <Link
+                to={`/groups/${group.id}`}
+                className="underline underline-offset-4"
+              >
+                {group.name}
+              </Link>
+            </ItemDescription>
+          )}
+        </ItemContent>
+        {canManage && (
+          <ItemActions className="min-w-0 flex-wrap items-center">
+            <Button
+              size="sm"
+              className="h-auto min-w-0 whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
+              onClick={onChange}
+            >
+              {group
+                ? t("playback.changeForGroup", { name: group.name })
+                : t("playback.changeDefault")}
+            </Button>
+            <ActionMenuButton
+              label={t("playback.moreDefaultActions")}
+              variant="ghost"
+              size="icon-sm"
+              actions={[
+                {
+                  actions: [
+                    {
+                      id: "remove",
+                      label: t("playback.removeDefault"),
+                      icon: "remove",
+                      role: "destructive",
+                      onSelect: onRemove,
+                    },
+                  ],
+                },
+              ]}
+            />
+          </ItemActions>
+        )}
+      </Item>
+    </ItemGroup>
   );
 }
 

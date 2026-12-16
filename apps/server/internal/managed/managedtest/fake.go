@@ -122,6 +122,12 @@ func Job(id, kind, status string) map[string]any {
 	return job
 }
 
+// Identifiers of the Cloudflare defaults.
+const (
+	CloudflareZone          = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+	CloudflareAuthorization = "0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a8f"
+)
+
 // SetDefaults installs a healthy installation.
 func (f *Supervisor) SetDefaults() {
 	f.Respond("GET /v1/status", http.StatusOK, map[string]any{
@@ -170,6 +176,30 @@ func (f *Supervisor) SetDefaults() {
 	f.Respond("POST /v1/network/changes", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a7f", "network-change", "queued"))
 	f.Respond("POST /v1/network/transaction/confirm", http.StatusOK, map[string]any{"id": "tx"})
 	f.Respond("POST /v1/network/transaction/cancel", http.StatusOK, map[string]any{"id": "tx"})
+	zone := map[string]any{"id": CloudflareZone, "name": "example.org", "accountId": strings.Repeat("0a", 16), "accountName": "Example", "usable": true}
+	authorization := map[string]any{"id": CloudflareAuthorization, "kind": "user", "source": "studio", "createdAt": "2026-12-01T12:00:00Z", "expiresAt": "2026-12-01T12:30:00Z", "zones": []any{zone}, "truncated": false}
+	f.Respond("POST /v1/network/cloudflare/authorization", http.StatusOK, authorization)
+	f.Respond("GET /v1/network/cloudflare/authorization", http.StatusOK, authorization)
+	f.Respond("DELETE /v1/network/cloudflare/authorization", http.StatusOK, map[string]any{"forgotten": true})
+	f.Respond("POST /v1/network/cloudflare/hostname", http.StatusOK, map[string]any{"hostname": "signage.example.org", "available": true})
+	f.Respond("POST /v1/network/cloudflare/plan", http.StatusOK, map[string]any{
+		"hostname": "signage.example.org", "zone": zone, "ready": true, "checks": []any{},
+		"network": map[string]any{
+			"revision": 3, "network": map[string]any{"recoveryPort": 8080, "local": local, "remote": map[string]any{"mode": "cloudflare-tunnel", "hostname": "signage.example.org"}, "discovery": map[string]any{"enabled": true}},
+			"studioOrigin": "https://signage.example.org", "previousOrigin": "http://192.168.1.20:8080", "requiresConfirmation": true, "ready": true,
+			"playerOrigins": []map[string]any{{"kind": "local", "url": "http://192.168.1.20:8080"}, {"kind": "remote", "url": "https://signage.example.org"}},
+			"checks":        []any{},
+		},
+		"resources": []map[string]any{
+			{"kind": "tunnel", "name": "tilecast-signage-example-org", "state": "planned"},
+			{"kind": "tunnel-route", "name": "signage.example.org", "target": "http://server:8080", "state": "planned"},
+			{"kind": "dns-record", "name": "signage.example.org", "target": "CNAME", "state": "planned"},
+		},
+	})
+	f.Respond("POST /v1/network/cloudflare/provision", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a90", "cloudflare-provision", "queued"))
+	f.Respond("POST /v1/network/cloudflare/cancel", http.StatusOK, map[string]any{"id": "op"})
+	f.Respond("POST /v1/network/cloudflare/cleanup", http.StatusAccepted, Job("0193b6b2-7c8d-7e4f-9a1b-2c3d4e5f6a91", "cloudflare-cleanup", "queued"))
+	f.Respond("POST /v1/network/cloudflare/dismiss", http.StatusOK, map[string]any{"id": "op"})
 	available := map[string]any{
 		"version": "0.29.0", "channel": "stable", "releaseCommit": strings.Repeat("cd", 20), "serverCommit": strings.Repeat("cd", 20), "inheritedServer": false,
 		"notes":      map[string]any{"summary": "Faster media processing.", "url": "https://github.com/gbyo/tilecast/releases/tag/v0.29.0"},
@@ -222,7 +252,7 @@ func (f *Supervisor) serve(w http.ResponseWriter, r *http.Request) {
 		protocols, _ := body["protocols"].([]any)
 		for _, value := range protocols {
 			if value == float64(protocol) {
-				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings","network","network-interfaces","network-plan","network-change","network-confirm","network-cancel","updates","update-check","update-plan","update-install","update-policy","update-recover","supervisor-update","backup-offsite","backup-offsite-configure","backup-offsite-host-key","backup-offsite-copy","backup-offsite-check","backup-offsite-snapshots","backup-offsite-stage","backup-offsite-prune","backup-recovery-points","recovery-session","recovery-archives","recovery-installations","recovery-restore"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
+				fmt.Fprintf(w, `{"data":{"protocol":%d,"supervisorVersion":"0.28.0","installationId":"7d1f3c1e-5b7a-4c35-9a2b-1f0e2d3c4b5a","operations":["status","diagnostics","jobs","resources","logs","repair","restart","email-settings","network","network-interfaces","network-plan","network-change","network-confirm","network-cancel","network-cloudflare","updates","update-check","update-plan","update-install","update-policy","update-recover","supervisor-update","backup-offsite","backup-offsite-configure","backup-offsite-host-key","backup-offsite-copy","backup-offsite-check","backup-offsite-snapshots","backup-offsite-stage","backup-offsite-prune","backup-recovery-points","recovery-session","recovery-archives","recovery-installations","recovery-restore"],"managedSettings":["TILECAST_PUBLIC_URL","TILECAST_SMTP_HOST"],"editableSettings":["TILECAST_SMTP_HOST","TILECAST_SMTP_PORT","TILECAST_SMTP_USERNAME","TILECAST_SMTP_TLS","TILECAST_SMTP_ALLOW_INSECURE","TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH","TILECAST_SMTP_PASSWORD"]}}`, protocol)
 				return
 			}
 		}

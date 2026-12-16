@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       # Unit tests, lint, and the assembled APK gate pull requests. The two
-      # emulator runs each take about nine minutes and need KVM, so they run
+      # emulator runs need KVM and run
       # in Extended validation.
       validate:
         type: boolean
@@ -89,7 +89,7 @@ jobs:
         run: python3 apps/player-android/ci/check-native-alignment.py apps/player-android/app/build/outputs/apk/debug/app-debug.apk
       - name: Test Reporter
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: Android tests
           path: apps/player-android/app/build/test-results/testDebugUnitTest/*.xml
@@ -142,22 +142,16 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install "ndk;29.0.14206865"
-      - name: Build the shared runtime and Electron reference host
-        # The Linux Player workspace prebuilds Player Runtime, then emits the
-        # runtime-protocol module imported by the Electron conformance runner.
-        run: npm run build --workspace @gibsonmb71/tilecast-player-linux
-      - name: Build Electron image (reference engine)
-        uses: ./.github/actions/edge-images
-        with:
-          targets: electron
-      - name: Electron reference run
+      - name: Build the shared runtime
+        run: npm run build --workspace @tilecast/player-runtime
+      - name: Install Chromium and fixture media tools
         run: |
-          # Keep the shared output root owned by the runner. Docker writes only
-          # the Electron subdirectory; the emulator runner creates android/.
-          mkdir -p "$RUNNER_TEMP/conformance"
-          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/conformance:/results" \
-            tilecast-conformance-electron \
-            node /src/packages/player-runtime/conformance/run.mjs --engine electron --out /results
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Chromium reference run
+        run: |
+          node packages/player-runtime/conformance/run.mjs --engine chromium --out "$RUNNER_TEMP/conformance"
+          node -e 'if (!require(process.argv[1]).video) process.exit(1)' "$RUNNER_TEMP/conformance/chromium/media/media.json"
       # Required by android-emulator-runner: without KVM group permission the
       # action disables hardware acceleration and the emulator never boots
       # under software emulation before adb gives up.
@@ -212,11 +206,11 @@ jobs:
             adb shell wm size 1280x720
             adb shell wm density 160
             mkdir -p "$RUNNER_TEMP/conformance"
-            node packages/player-runtime/conformance/run.mjs --engine android --out "$RUNNER_TEMP/conformance" --media-dir "$RUNNER_TEMP/conformance/electron/media"
+            node packages/player-runtime/conformance/run.mjs --engine android --out "$RUNNER_TEMP/conformance" --media-dir "$RUNNER_TEMP/conformance/chromium/media"
       - name: Compare with the reference engine
         run: |
           node packages/player-runtime/conformance/compare.mjs \
-            --a "$RUNNER_TEMP/conformance/electron" --b "$RUNNER_TEMP/conformance/android" \
+            --a "$RUNNER_TEMP/conformance/chromium" --b "$RUNNER_TEMP/conformance/android" \
             --report "$RUNNER_TEMP/conformance/report"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
@@ -229,8 +223,99 @@ jobs:
             ${{ runner.temp }}/conformance/*/*/result.json
           if-no-files-found: ignore
 
+  # The shared external extension security corpus through the production
+  # Android WebView delivery path, on a phone and an Android TV image.
+  # Emulators prove the software containment; a physical TV device run
+  # remains a hardware qualification step.
+  extension-security:
+    name: Android extension security (${{ matrix.device }})
+    if: ${{ inputs.conformance }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: phone
+            target: google_apis
+            arch: x86_64
+            profile: Nexus 6
+          - device: tv
+            target: android-tv
+            arch: x86
+            profile: tv_1080p
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk*
+            target
+          key: player-android-rust-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-cargo-ndk-4.1.2
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+      - run: cargo ndk --version 2>/dev/null | grep -qx 'cargo-ndk 4.1.2' || cargo install cargo-ndk --version 4.1.2 --locked
+      - name: Restore pinned NDK
+        id: ndk-cache
+        uses: actions/cache@v6
+        with:
+          # Must match tilecastNdkVersion in app/build.gradle.kts.
+          path: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+          key: android-ndk-29.0.14206865
+      - name: Install pinned NDK
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "ndk;29.0.14206865"
+      - name: Build the shared runtime and the security host
+        run: npm run build --workspace @tilecast/player-runtime
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Shared extension security corpus on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          avd-name: tilecast-security-${{ matrix.device }}
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            adb shell getprop sys.boot_completed | grep -q 1
+            node packages/player-runtime/conformance/security.mjs --engine android --out "$RUNNER_TEMP/security"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: android-extension-security-${{ matrix.device }}
+          path: |
+            ${{ runner.temp }}/security/extension-security-*.json
+            ${{ runner.temp }}/security/android/**
+          if-no-files-found: ignore
+
   core-host-boot:
-    name: Android Core host boot
+    name: Android Core host qualification
+    timeout-minutes: 60
     if: ${{ inputs.host_boot }}
     runs-on: ubuntu-latest
     permissions:
@@ -302,10 +387,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Generated Android Core host AVD snapshot."
-      # Proves the APK containing the native host boots on an emulator and
-      # the host opens Core state on-device. The device test drives the
-      # host directly.
-      - name: Core host device test on emulator
+      - name: Core host device tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -321,15 +403,16 @@ jobs:
             adb shell getprop sys.boot_completed | grep -q 1
             # One line: the runner executes each script line in its own
             # shell, so a bare cd does not persist to the next line.
-            # One boot smoke, not the whole package: the qualification
-            # suite is long and runs before merge, not on every push.
-            cd apps/player-android && ./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.PlayerCoreHostDeviceTest" || { adb logcat -d -s TestRunner AndroidRuntime; exit 1; }
+            adb shell getprop ro.build.fingerprint > "$RUNNER_TEMP/android-core-engine.txt"
+            adb shell dumpsys webviewupdate | grep 'Current WebView package' >> "$RUNNER_TEMP/android-core-engine.txt"
+            cd apps/player-android && ./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=org.tilecast.player.core.CoreHostQualification" || { adb logcat -d -s TestRunner AndroidRuntime; exit 1; }
       - name: Keep Core host device test reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: android-core-host-boot
           path: |
+            ${{ runner.temp }}/android-core-engine.txt
             apps/player-android/app/build/outputs/androidTest-results/connected
             apps/player-android/app/build/reports/androidTests/connected
-          if-no-files-found: ignore
+          if-no-files-found: error

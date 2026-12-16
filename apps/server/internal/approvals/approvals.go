@@ -207,6 +207,18 @@ func (s *Service) gate(ctx context.Context, q Querier, contentType string, id uu
 	return errUnapproved(contentType)
 }
 
+// GateDirectWidgetTx refuses a Widget that would go to a screen on its own.
+// Review covers a Playlist or Layout revision, so a Widget shown without one
+// has nothing a reviewer could have approved. It applies to the actors whose
+// Playlists would need review. An unknown actor is one of them.
+func (s *Service) GateDirectWidgetTx(ctx context.Context, tx pgx.Tx, authority Authority) error {
+	policy := reviewPolicy(s.settings.OrganizationInTx(ctx, tx))
+	if policy == PolicyOff || authority != nil && !reviewRequiredFor(policy, authority, TypePlaylist) {
+		return nil
+	}
+	return fmt.Errorf("%w: a Widget cannot be shown on its own while content review applies to you", ErrNotApproved)
+}
+
 func errUnapproved(contentType string) error {
 	return fmt.Errorf("%w: this %s has not been approved at its current revision",
 		ErrNotApproved, contentType)

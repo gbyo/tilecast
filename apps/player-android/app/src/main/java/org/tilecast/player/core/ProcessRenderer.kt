@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.tilecast.player.BuildConfig
 
 /**
@@ -20,6 +21,13 @@ interface RendererPresentation {
     fun captureBlockReason(): String?
 
     suspend fun capture(maxWidth: Int, maxHeight: Int, maxBytes: Int): WebViewCoreRenderer.CapturedImage?
+
+    /**
+     * Captures the window inside the bounds under the same rules as [capture]
+     * and passes the frame to [draw] before it is released. [draw] must not
+     * keep the bitmap. False when nothing could be captured.
+     */
+    suspend fun drawCapture(maxWidth: Int, maxHeight: Int, draw: (android.graphics.Bitmap) -> Unit): Boolean
 }
 
 /**
@@ -89,8 +97,26 @@ object ProcessRenderer {
                 }
             },
             awaitCoreReady = { host.awaitReady() },
+            liveEncoders = org.tilecast.player.live.LiveEncoderManager(
+                frames = { maxWidth, maxHeight, draw ->
+                    val source = presentation
+                    source != null && source.captureBlockReason() == null && source.drawCapture(maxWidth, maxHeight, draw)
+                },
+                output = host.liveEncoderOutput,
+                blocked = { presentationCaptureBlockReason(presentation) },
+            ),
         )
         host.attachRendererAdapter(renderer)
+        // Until the probe reports, Core offers MJPEG only.
+        scope.launch {
+            host.awaitReady()
+            val plan = host.liveEncoderPlan() ?: return@launch
+            val result = withContext(Dispatchers.IO) {
+                runCatching { org.tilecast.player.live.LiveEncoderProbe.run(plan) }.getOrDefault("[]")
+            }
+            val profiles = host.recordLiveEncoderProbe(result)
+            AndroidRendererLog.event("live_encoder_profiles", mapOf("count" to profiles))
+        }
         AndroidRendererLog.event("renderer_owner_created", emptyMap())
         return renderer
     }

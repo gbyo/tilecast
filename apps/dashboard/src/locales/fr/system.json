@@ -321,7 +321,9 @@
       "adoption": "Intégration",
       "adoption-recover": "Récupération de l’intégration",
       "detach": "Retour à Tilecast Container",
-      "attach": "Retour à Tilecast Managed"
+      "attach": "Retour à Tilecast Managed",
+      "cloudflare-provision": "Configuration automatique de Cloudflare",
+      "cloudflare-cleanup": "Nettoyage Cloudflare"
     },
     "requester": {
       "studioUser": "{{name}} dans Studio",
@@ -384,7 +386,14 @@
       "starting": "Démarrage des services…",
       "committing": "Finalisation…",
       "rolling-back": "Restauration de l’état précédent…",
-      "exporting": "Écriture des fichiers Container…"
+      "exporting": "Écriture des fichiers Container…",
+      "cloudflare-check": "Vérification de Cloudflare…",
+      "cloudflare-tunnel": "Création du tunnel…",
+      "cloudflare-route": "Acheminement du nom public vers Tilecast…",
+      "cloudflare-dns": "Création de l’enregistrement DNS…",
+      "cloudflare-rules": "Ajout de la règle pour les cadres de paquets…",
+      "cloudflare-connector": "Installation du connecteur…",
+      "cloudflare-cleanup": "Suppression des ressources Cloudflare…"
     },
     "checkpoints": {
       "rendered": "Configuration préparée",
@@ -698,6 +707,11 @@
       "external-proxy": {
         "title": "Votre proxy inverse",
         "description": "Vous utilisez déjà Caddy, nginx, Traefik, Apache ou un autre proxy. Tilecast lui fournit une cible et vérifie le résultat."
+      },
+      "recommended": "Recommandé",
+      "automatic": {
+        "title": "Configuration automatique de Cloudflare",
+        "description": "Tilecast crée un tunnel Cloudflare, son nom public et l’enregistrement DNS avec un jeton d’API temporaire. Aucun port de routeur à ouvrir. Nécessite un domaine dans votre compte Cloudflare."
       }
     },
     "validation": {
@@ -720,6 +734,9 @@
       "chooseTitle": "Comment accéder à Tilecast ?",
       "detailsTitle": "Détails",
       "reviewTitle": "Vérifier et appliquer",
+      "guidedChooseTitle": "Choisissez comment le personnel accède à Studio",
+      "otherWays": "Autres méthodes",
+      "localKept": "Les écrans de ce site continuent d’utiliser {{origin}}.",
       "check": "Vérifier",
       "checking": "Vérification des adresses, des ports et du DNS…",
       "checkAgain": "Vérifier à nouveau",
@@ -795,6 +812,123 @@
       "passkeys_one": "Un compte utilise des clés d’accès. Les clés d’accès sont liées à une adresse ; elles cessent donc de fonctionner à la nouvelle. Cette personne se connecte avec son mot de passe et un autre facteur, puis ajoute une nouvelle clé d’accès.",
       "passkeys_many": "{{count}} comptes utilisent des clés d’accès. Les clés d’accès sont liées à une adresse ; elles cessent donc de fonctionner à la nouvelle. Ces personnes se connectent avec leur mot de passe et un autre facteur, puis ajoutent de nouvelles clés d’accès.",
       "passkeys_other": "{{count}} comptes utilisent des clés d’accès. Les clés d’accès sont liées à une adresse ; elles cessent donc de fonctionner à la nouvelle. Ces personnes se connectent avec leur mot de passe et un autre facteur, puis ajoutent de nouvelles clés d’accès."
+    },
+    "cloudflare": {
+      "steps": {
+        "authorize": "Autoriser Cloudflare",
+        "domain": "Choisir le nom public",
+        "screens": "Choisir comment les écrans se connectent",
+        "review": "Vérifier les ressources Cloudflare"
+      },
+      "authorizeIntro": "Créez un jeton d’API Cloudflare temporaire avec ces autorisations. Tilecast l’utilise uniquement pour cette configuration et le supprime lorsque vous confirmez la nouvelle adresse.",
+      "permissions": {
+        "tunnel": "Account · Cloudflare Tunnel · Edit",
+        "zone": "Zone · Zone · Read",
+        "dns": "Zone · DNS · Edit",
+        "rules": "Zone · Config Rules · Edit"
+      },
+      "restrict": "Sur la page Cloudflare, limitez le jeton à un compte et au domaine utilisé pour Tilecast, et fixez une date d’expiration. Révoquez-le dans Cloudflare une fois la configuration terminée.",
+      "compatibility": "Ajouter une règle de compatibilité pour les cadres de paquets",
+      "compatibilityHint": "Ajoute une Configuration Rule qui désactive Rocket Loader, l’injection de Web Analytics, Zaraz, l’obfuscation des adresses e-mail et la réécriture HTML pour les cadres de paquets de ce nom uniquement. Le jeton a alors aussi besoin de l’autorisation Config Rules. Les autres règles du domaine restent inchangées.",
+      "createAccountToken": "Créer un jeton de compte",
+      "createUserToken": "Créer plutôt un jeton utilisateur",
+      "userTokenHint": "La page du jeton de compte remplit toutes les autorisations. La page du jeton utilisateur ne peut pas remplir l’autorisation du tunnel ; ajoutez vous-même Account · Cloudflare Tunnel · Edit.",
+      "token": "Jeton d’API",
+      "tokenHint": "Tilecast conserve le jeton dans la mémoire de l’hôte pendant 30 minutes au plus. Il n’est jamais enregistré sur disque, journalisé ni affiché à nouveau.",
+      "verify": "Vérifier le jeton",
+      "hostReadyTitle": "Autorisé sur l’hôte",
+      "hostReady": "Un jeton a été vérifié avec tilecast-admin sur l’hôte. La configuration peut l’utiliser jusqu’à {{time}}.",
+      "useHost": "Continuer avec cette autorisation",
+      "insecureTitle": "Saisissez le jeton sur une connexion sécurisée",
+      "insecure": "Cette page utilise HTTP non chiffré : toute personne sur le réseau pourrait lire un jeton saisi ici. Autorisez sur l’hôte ou ouvrez Studio par un tunnel SSH.",
+      "hostOption": "Sur l’hôte, exécutez",
+      "sshOption": "Ou, sur votre ordinateur, exécutez",
+      "sshThen": "Puis ouvrez",
+      "waiting": "Cette page continue quand l’hôte dispose d’une autorisation.",
+      "zone": "Domaine",
+      "zoneHint": "Seuls les domaines actifs que le jeton peut lire sont affichés.",
+      "zoneUnusable": "{{name}} (sans autorisation de tunnel)",
+      "zoneUnusableHint": "Certains domaines sont dans un compte où le jeton ne peut pas gérer les tunnels. Ajoutez Account · Cloudflare Tunnel · Edit pour ce compte afin de les utiliser.",
+      "name": "Nom public",
+      "nameHint": "L’équipe ouvre Studio à ce nom. Tilecast ne remplace jamais un enregistrement DNS existant.",
+      "nameTaken": "{{hostname}} a déjà des enregistrements DNS ({{types}}). Choisissez un autre nom ou supprimez d’abord ces enregistrements dans Cloudflare.",
+      "label": {
+        "empty": "Saisissez un nom, par exemple signage.",
+        "format": "Utilisez des lettres minuscules, des chiffres et des tirets, sans points."
+      },
+      "truncated": "Le jeton peut lire plus de domaines que Tilecast n’en affiche. Limitez le jeton au domaine utilisé pour Tilecast.",
+      "checkName": "Vérifier le nom",
+      "displays": "Écrans",
+      "displayModes": {
+        "local": {
+          "title": "Les écrans de ce site utilisent le réseau local",
+          "description": "L’équipe utilise {{hostname}}. Les écrans de ce réseau gardent l’adresse locale et continuent la lecture pendant une coupure d’Internet."
+        },
+        "remote": {
+          "title": "Tous les écrans utilisent le nom public",
+          "description": "L’équipe et les écrans utilisent {{hostname}}. Rien n’est servi sur le réseau local."
+        }
+      },
+      "creates": "Tilecast crée ces ressources dans {{zone}}. Rien d’autre ne change dans votre compte Cloudflare.",
+      "resources": {
+        "tunnel": "Tunnel",
+        "tunnel-route": "Route du nom public",
+        "dns-record": "Enregistrement DNS",
+        "configuration-rule": "Configuration Rule"
+      },
+      "target": "Pointe vers {{target}}",
+      "states": {
+        "planned": "Non créé",
+        "unknown": "Peut avoir été créé",
+        "created": "Créé",
+        "removed": "Supprimé",
+        "gone": "Déjà supprimé",
+        "kept": "Modifié dans Cloudflare, conservé"
+      },
+      "confirmation": "Quand les ressources sont prêtes, ouvrez Studio à {{origin}} et confirmez dans les 10 minutes. Sans confirmation, Tilecast rétablit les réglages actuels et supprime ce qu’il a créé.",
+      "start": "Lancer la configuration",
+      "codes": {
+        "token_format": "Ce n’est pas un jeton d’API Cloudflare. Créez un jeton à partir du lien et copiez-le entièrement.",
+        "token_invalid": "Cloudflare n’a pas accepté le jeton. Vérifiez qu’il a été copié entièrement et qu’il n’a ni expiré ni été révoqué.",
+        "token_inactive": "Le jeton est désactivé ou expiré. Créez un nouveau jeton.",
+        "no_zones": "Le jeton ne peut lire aucun domaine actif. Ajoutez Zone · Zone · Read pour le domaine utilisé pour Tilecast.",
+        "permission_tunnel": "Le jeton ne peut pas gérer les tunnels de ce compte. Ajoutez Account · Cloudflare Tunnel · Edit.",
+        "permission_zone": "Le jeton ne peut pas lire ce domaine. Ajoutez Zone · Zone · Read.",
+        "permission_dns": "Le jeton ne peut pas modifier les enregistrements DNS de ce domaine. Ajoutez Zone · DNS · Edit.",
+        "permission_missing": "Il manque au jeton une autorisation nécessaire à cette étape. Comparez-le avec la liste de la première étape.",
+        "dns_record_exists": "Le nom a déjà un enregistrement DNS. Tilecast ne remplace jamais d’enregistrement ; choisissez un autre nom.",
+        "zone_unavailable": "Le domaine n’est pas actif dans Cloudflare ou le jeton ne peut pas le lire.",
+        "hostname_invalid": "Utilisez un seul nom sous le domaine, avec des lettres minuscules, des chiffres et des tirets.",
+        "rate_limited": "Cloudflare a demandé à Tilecast de ralentir. Attendez une minute et réessayez.",
+        "quota": "L’offre Cloudflare ou un quota n’autorise pas cette ressource.",
+        "conflict": "Une ressource Cloudflare du même nom existe. Tilecast ne la réutilise pas.",
+        "cloudflare_unavailable": "Cloudflare est injoignable. Vérifiez la connexion Internet de l’hôte et réessayez.",
+        "cancelled": "La configuration a été annulée.",
+        "interrupted": "Le Supervisor s’est arrêté pendant la configuration.",
+        "confirmation_expired": "La nouvelle adresse n’a pas été confirmée à temps."
+      },
+      "status": {
+        "runningTitle": "Configuration de {{hostname}}",
+        "running": "Tilecast crée les ressources Cloudflare. Laissez cette page ouverte.",
+        "cleaningTitle": "Suppression des ressources Cloudflare",
+        "cleaning": "Tilecast supprime les ressources créées par cette configuration.",
+        "cancel": "Annuler la configuration",
+        "cleanupTitle": "Des ressources Cloudflare doivent être nettoyées",
+        "stopped": "La configuration automatique ne s’est pas terminée.",
+        "cleanupAuthorization": "Le jeton de configuration n’est plus disponible. Autorisez de nouveau Cloudflare pour que Tilecast supprime ce qu’il a créé.",
+        "cleanupFailed": "Tilecast n’a pas pu supprimer toutes les ressources. Autorisez de nouveau Cloudflare et réessayez, ou supprimez-les dans Cloudflare.",
+        "remove": "Supprimer les ressources",
+        "dismiss": "Je les ai supprimées dans Cloudflare",
+        "dismissHint": "Tilecast supprime uniquement les ressources qu’il a créées et que personne n’a modifiées depuis. Une ressource marquée comme conservée reste dans Cloudflare."
+      },
+      "result": {
+        "committed": "L’accès à distance est prêt à {{hostname}}",
+        "revoke": "Tilecast a supprimé le jeton d’API et ne garde que le jeton du connecteur. Révoquez le jeton d’API dans Cloudflare.",
+        "rolledBack": "La configuration automatique a été annulée",
+        "dismissed": "La configuration automatique a été fermée",
+        "compatibility": "La règle pour les cadres de paquets n’a pas été ajoutée. Si les Widgets de paquets ne se chargent pas, désactivez Rocket Loader et Web Analytics pour ce nom dans Cloudflare.",
+        "kept": "Ces ressources restent dans Cloudflare :"
+      }
     }
   },
   "updates": {
@@ -1165,11 +1299,22 @@
     "saveFailed": "Impossible d’enregistrer la progression de la configuration.",
     "timezoneSaveFailed": "Impossible d’enregistrer le fuseau horaire sélectionné. Réessayez ou modifiez-le plus tard dans les paramètres généraux.",
     "network": {
+      "hostOnly": "Cette adresse fonctionne uniquement sur le serveur. Pour un autre écran, configurez une adresse réseau locale privée ou un proxy HTTPS.",
       "title": "Choisissez comment accéder à Tilecast",
       "description": "L’accès depuis le réseau local fonctionne déjà. Ajoutez un accès à distance si le personnel a besoin de Studio hors de ce site.",
       "loading": "Lecture de la configuration réseau…",
       "choices": "Vous pourrez le modifier plus tard dans Paramètres, Système, Réseau.",
-      "remote": "Configurer l’accès à distance",
+      "question": "Où le personnel utilisera-t-il Studio ?",
+      "reach": {
+        "local": {
+          "title": "Uniquement sur ce réseau",
+          "description": "Studio et les écrans utilisent l’adresse locale ci-dessus. Rien n’est accessible depuis Internet."
+        },
+        "remote": {
+          "title": "Aussi en dehors de ce site",
+          "description": "Les écrans d’ici continuent d’utiliser le réseau local. Le personnel ouvre Studio à une adresse publique."
+        }
+      },
       "keep": "Continuer"
     }
   },
@@ -1326,7 +1471,6 @@
         "label": "Limite de préchargement de l’installation (jours)",
         "hint": "L’organisation peut choisir une durée plus courte. Réduire cette limite peut réduire la préparation hors ligne."
       },
-
       "mediaWorkers": {
         "label": "Tâches de traitement multimédia",
         "hint": "Nombre de tâches simultanées. Un nombre élevé utilise plus de CPU et de mémoire."

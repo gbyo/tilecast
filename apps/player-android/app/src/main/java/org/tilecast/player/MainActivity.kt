@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
@@ -115,38 +116,62 @@ class MainActivity : ComponentActivity() {
         override fun captureBlockReason(): String? = previewCaptureBlockReason()
 
         override suspend fun capture(maxWidth: Int, maxHeight: Int, maxBytes: Int): WebViewCoreRenderer.CapturedImage? =
-            withContext(Dispatchers.Main.immediate) {
-                val view = renderer.view ?: return@withContext null
-                val epoch = captureEpoch
-                var detached = false
-                val listener = object : android.view.View.OnAttachStateChangeListener {
-                    override fun onViewAttachedToWindow(view: android.view.View) = Unit
-                    override fun onViewDetachedFromWindow(view: android.view.View) { detached = true }
-                }
-                fun allowed() = !detached && captureEpoch == epoch &&
-                    lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-                    previewCaptureBlockReason() == null && renderer.view === view &&
-                    view.isShown && view.rootView === window.decorView
-
-                if (!allowed()) return@withContext null
-                view.addOnAttachStateChangeListener(listener)
-                try {
-                    val captured = captureSource.capture(maxWidth, maxHeight, ::allowed) as? WindowCapture.Success
-                        ?: return@withContext null
-                    try {
-                        if (!allowed()) return@withContext null
-                        val encoded = withContext(Dispatchers.Default) {
-                            encodeCaptureFrame(captured.bitmap, maxBytes)
-                        } ?: return@withContext null
-                        if (!allowed()) return@withContext null
-                        WebViewCoreRenderer.CapturedImage(encoded.bytes, encoded.width, encoded.height)
-                    } finally {
-                        captured.bitmap.recycle()
-                    }
-                } finally {
-                    view.removeOnAttachStateChangeListener(listener)
-                }
+            withAllowedCapture(maxWidth, maxHeight) { bitmap, allowed ->
+                val encoded = withContext(Dispatchers.Default) {
+                    encodeCaptureFrame(bitmap, maxBytes)
+                } ?: return@withAllowedCapture null
+                if (!allowed()) return@withAllowedCapture null
+                WebViewCoreRenderer.CapturedImage(encoded.bytes, encoded.width, encoded.height)
             }
+
+        override suspend fun drawCapture(maxWidth: Int, maxHeight: Int, draw: (Bitmap) -> Unit): Boolean =
+            withAllowedCapture(maxWidth, maxHeight) { bitmap, allowed ->
+                if (allowed()) {
+                    draw(bitmap)
+                    true
+                } else {
+                    null
+                }
+            } ?: false
+    }
+
+    /**
+     * Runs [use] on one window capture taken under the screenshot rules: the
+     * Activity is started, nothing sensitive is shown, and the renderer view
+     * is still this window's. [use] gets a check that stays true only while
+     * those hold. The bitmap is recycled when [use] returns.
+     */
+    private suspend fun <T> withAllowedCapture(
+        maxWidth: Int,
+        maxHeight: Int,
+        use: suspend (Bitmap, () -> Boolean) -> T?,
+    ): T? = withContext(Dispatchers.Main.immediate) {
+        val view = renderer.view ?: return@withContext null
+        val epoch = captureEpoch
+        var detached = false
+        val listener = object : android.view.View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: android.view.View) = Unit
+            override fun onViewDetachedFromWindow(view: android.view.View) { detached = true }
+        }
+        fun allowed() = !detached && captureEpoch == epoch &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+            previewCaptureBlockReason() == null && renderer.view === view &&
+            view.isShown && view.rootView === window.decorView
+
+        if (!allowed()) return@withContext null
+        view.addOnAttachStateChangeListener(listener)
+        try {
+            val captured = captureSource.capture(maxWidth, maxHeight, ::allowed) as? WindowCapture.Success
+                ?: return@withContext null
+            try {
+                if (!allowed()) return@withContext null
+                use(captured.bitmap, ::allowed)
+            } finally {
+                captured.bitmap.recycle()
+            }
+        } finally {
+            view.removeOnAttachStateChangeListener(listener)
+        }
     }
     private var adminPrompt by mutableStateOf(false)
     @Volatile private var adminVisible = false

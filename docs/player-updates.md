@@ -288,6 +288,32 @@ the existing release library when the account has `player.releases`.
 Reports from a connected screen identify its current Player family.
 Migration acceptance remains in the local migrator's attempt record.
 
+## Setup downloads
+
+A new installation has an empty release cache. When the Add screen flow
+finds no cached Stable release for the selected device, and the account has
+`player.releases`, Studio sends `POST /api/v1/install/prepare` with
+`playerFamily` (`android`, `windows` or `edge`) and `architecture` (empty
+for Android, `x86_64` or `aarch64` otherwise). For Edge, Studio sends one
+request for each architecture, because the display computer has not
+reported its CPU.
+
+The Server does these steps:
+
+1. If a verified Stable release for the device is cached, it returns
+   `ready`.
+2. If no Stable release is listed, it reads the provider release list once.
+3. It starts the cache job for the newest listed Stable release and
+   returns `preparing`. The cache job is the job that **Prepare artifact**
+   starts, with the same signature, size, and hash checks.
+
+A repeated request while the download runs does not start a second
+download. `GET /api/v1/install/prepare` returns the same state and never
+starts a download; it requires `screen.pair`. The state `failed` reports a
+failed download or verification. The state `unavailable` reports that no
+Stable release is listed, for example when the Server has no Internet
+access. Studio then shows the installation guide.
+
 The public Linux provisioning API uses the release cache and the installation
 rate limit. Ask for `GET /api/v1/install/edge/latest/{architecture}` with
 `x86_64` or `aarch64`. The Server selects the latest cached and verified
@@ -375,7 +401,10 @@ The commands expire after seven days.
 Already-current screens receive no update command.
 Canary size is 1–50 and must leave targets for the next cohort.
 Studio disallows a canary selection that contains already-current screens.
-The server retains its existing canary rules.
+The server chooses canaries only among eligible screens, in screen ID order.
+Incompatible and already-current screens are never canaries.
+If the canary size is not smaller than the eligible count, the deployment rolls out to every target at once.
+The next cohort starts once every canary has installed, or, for a download-only rollout, once every canary has verified the download and reports ready.
 
 After creation, Studio closes the workflow and opens the new deployment.
 Players retrieve artifacts from their paired Tilecast Server.

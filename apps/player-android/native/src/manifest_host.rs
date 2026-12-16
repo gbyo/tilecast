@@ -6,8 +6,9 @@
 //! cannot: the Android packaged renderer profile and the renderer
 //! compatibility check over it. The shared Player Runtime is identical on
 //! every host, so the declarative and Widget component capabilities come
-//! from the same generated lists Edge uses; the renderer feature list and
-//! the component presentation schemas are Android's own.
+//! from the same generated lists Edge uses, and so do the component
+//! presentation schemas. Only the renderer feature list, the baseline
+//! schema, and the external execution gate are Android's own.
 //!
 //! [`AndroidManifestHost`] implements [`player_core::ManifestWorkerHost`]
 //! for the server-link driver. The one-shot [`AndroidManifestHost::prepare_target`]
@@ -21,7 +22,7 @@ use player_cas::ContentStore;
 use player_client::AuthenticatedServer;
 use player_core::{
     ConnectedRendererProfile, ManifestOriginSources, ManifestPreparationError, ManifestPrepared, ManifestWorkerFailure,
-    ManifestWorkerHost, NativeManifest, NativeManifestError, PlayerCore, RendererRequirement, RendererSupport,
+    ManifestWorkerHost, NativeManifest, NativeManifestError, PlayerCore, RendererSupport,
 };
 use player_state::repo::manifests::Target;
 use player_types::ScreenId;
@@ -49,16 +50,26 @@ pub mod profile {
     pub const FEATURES: &[&str] = crate::renderer_profile::RENDERER_FEATURES;
 
     /// Presentation schemas the Android host applies once the component
-    /// runtime proves itself: the baseline (declarative and web) plus the
-    /// first-class Widget component schema. Schema 3 (declared empty policy)
-    /// needs host-side empty-skip handling the Android Player has not
-    /// implemented yet.
+    /// runtime proves itself: the baseline (declarative and web) plus every
+    /// component schema the bundled runtime applies. The runtime owns the
+    /// schema 3 empty policy (skipping, the all-empty pause, `widget-empty`
+    /// evidence), exactly as on every other host.
     pub fn presentation_schemas() -> Vec<u32> {
         crate::renderer_profile::BASELINE_PRESENTATION_SCHEMAS
             .iter()
-            .chain(crate::renderer_profile::COMPONENT_PRESENTATION_SCHEMAS)
+            .chain(crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS)
             .copied()
             .collect()
+    }
+
+    /// The Widget frame execution ABI and its response policy are part of
+    /// the renderer host, so the packaged profile always offers it. Component
+    /// schemas do not imply it.
+    pub fn external_widget_runtime() -> (&'static str, u32) {
+        (
+            crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_CAPABILITY,
+            crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_VERSION,
+        )
     }
 
     /// Declarative capabilities the heartbeat reports: the shared
@@ -90,6 +101,12 @@ pub mod profile {
                         token(crate::renderer_profile::WEB_REMOTE_CAPABILITY),
                         WEB_RUNTIME_VERSION,
                     )))
+                    // The install script sets externalPluginFrames, so the
+                    // shared Runtime announces external Plugin surfaces.
+                    .chain(std::iter::once((
+                        token(crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY),
+                        crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_VERSION,
+                    )))
                     // The install script sets pluginState, so the shared
                     // Runtime hosts Plugin API v2 on a trusted WebView.
                     .chain(
@@ -100,12 +117,11 @@ pub mod profile {
                     .iter()
                     .map(|(name, version)| (token(name), *version))
                     // The frame execution ABI is one capability for every
-                    // downloaded Widget, not a discovered component: this
-                    // release confines served frames, so it offers it.
-                    .chain(std::iter::once((
-                        token(crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_CAPABILITY),
-                        crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_VERSION,
-                    )))
+                    // downloaded Widget, not a discovered component.
+                    .chain(std::iter::once({
+                        let (name, version) = external_widget_runtime();
+                        (token(name), version)
+                    }))
                     .collect(),
             )
             .expect("bounded installed runtime profile"),
@@ -120,42 +136,9 @@ pub use crate::widget_capabilities::{COMPONENT_PRESENTATION_SCHEMA, WIDGET_COMPO
 /// remote host, shown through the renderer's remote web surface.
 pub const WEB_RUNTIME_VERSION: u32 = crate::renderer_profile::WEB_REMOTE_VERSION;
 
-/// What the renderer cannot safely provide, and why.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Incompatibility {
-    SynchronizedPlayback,
-    SpanViewport,
-    Plugin(String),
-    WidgetCapability(String),
-    ContentType(String),
-    Requirement(String),
-}
-
-impl Incompatibility {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::SynchronizedPlayback => "presentation_incompatible_synchronized_playback",
-            Self::SpanViewport => "presentation_incompatible_span",
-            Self::Plugin(_) => "presentation_incompatible_plugin",
-            Self::WidgetCapability(_) => "presentation_incompatible_widget_capability",
-            Self::ContentType(_) => "presentation_incompatible_content_type",
-            Self::Requirement(_) => "presentation_incompatible_requirement",
-        }
-    }
-}
-
-impl std::fmt::Display for Incompatibility {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::SynchronizedPlayback => f.write_str("synchronized group playback is not supported by this renderer"),
-            Self::SpanViewport => f.write_str("the Span canvas or panel geometry is malformed"),
-            Self::Plugin(kind) => write!(f, "the {kind} plugin is not supported by this renderer"),
-            Self::WidgetCapability(name) => write!(f, "a widget needs renderer capability {name}"),
-            Self::ContentType(kind) => write!(f, "content type {kind} is not supported by this renderer"),
-            Self::Requirement(name) => write!(f, "the presentation requires {name}"),
-        }
-    }
-}
+/// What the renderer cannot safely provide, and why (shared with every
+/// native host; see `player_core::manifest_incompatibilities`).
+pub use player_core::ManifestIncompatibility as Incompatibility;
 
 #[derive(Debug, thiserror::Error, Clone, PartialEq, Eq)]
 pub enum ManifestError {
@@ -218,42 +201,6 @@ impl From<NativeManifestError> for ManifestError {
     }
 }
 
-fn playlists_of(document: &Value) -> impl Iterator<Item = &Value> {
-    ["playlist", "directFallbackPlaylist"]
-        .into_iter()
-        .filter_map(|key| document.get(key).filter(|value| !value.is_null()))
-        .chain(document.get("playlists").and_then(Value::as_array).into_iter().flatten())
-}
-
-/// This screen's panel of a Span canvas, or `None` for a Mirror screen.
-/// Both objects must be present and the panel must lie inside the canvas.
-fn span_viewport(document: &Value) -> Result<(), Incompatibility> {
-    const MAX_EDGE: u64 = 65_536;
-    let present = |key: &str| document.get(key).filter(|value| !value.is_null());
-    let (canvas, viewport) = match (present("canvas"), present("viewport")) {
-        (None, None) => return Ok(()),
-        (Some(canvas), Some(viewport)) => (canvas, viewport),
-        _ => return Err(Incompatibility::SpanViewport),
-    };
-    let field = |value: &Value, key: &str, max: u64| {
-        value.get(key).and_then(Value::as_u64).filter(|n| *n <= max).ok_or(Incompatibility::SpanViewport)
-    };
-    let (canvas_width, canvas_height) = (field(canvas, "width", MAX_EDGE)?, field(canvas, "height", MAX_EDGE)?);
-    let (x, y) = (field(viewport, "x", MAX_EDGE)?, field(viewport, "y", MAX_EDGE)?);
-    let (width, height) = (field(viewport, "width", MAX_EDGE)?, field(viewport, "height", MAX_EDGE)?);
-    let rotation = field(viewport, "rotation", 270)?;
-    field(viewport, "order", 1_024)?;
-    if width == 0 || height == 0 || x + width > canvas_width || y + height > canvas_height || rotation % 90 != 0 {
-        return Err(Incompatibility::SpanViewport);
-    }
-    for key in ["bezelLeft", "bezelTop", "bezelRight", "bezelBottom"] {
-        if let Some(value) = viewport.get(key).filter(|value| !value.is_null()) {
-            value.as_u64().filter(|n| *n <= MAX_EDGE).ok_or(Incompatibility::SpanViewport)?;
-        }
-    }
-    Ok(())
-}
-
 /// Manifest facts the heartbeat and status share: what the last
 /// successful preparation staged. Updated only on success, so a failed
 /// sync never clears the content the player still holds.
@@ -296,111 +243,11 @@ pub fn incompatibilities(
     assets: &[player_core::ManifestAsset],
     connected: &ConnectedRendererProfile,
 ) -> Vec<Incompatibility> {
-    if connected.presentation_schemas().is_empty() {
-        return vec![Incompatibility::Requirement("renderer support".to_owned())];
-    }
-    let packaged = profile::packaged();
-    let mut out = Vec::new();
-    let mut push = |reason: Incompatibility| {
-        if !out.contains(&reason) {
-            out.push(reason);
-        }
-    };
-    for widget in document.get("widgets").and_then(Value::as_array).into_iter().flatten() {
-        if let Some(presentation) = widget.get("presentation").filter(|value| !value.is_null()) {
-            match presentation.get("kind").and_then(Value::as_str) {
-                Some("native") => {}
-                // The runtime mounts the component; its required
-                // `widget.<type>` capability is checked below.
-                Some("component") => {}
-                // Only remote pages run in the Android remote host; a
-                // bundled web Widget needs a verified package runtime
-                // Android does not have.
-                Some("web")
-                    if presentation.get("web").and_then(|web| web.get("mode")).and_then(Value::as_str)
-                        == Some("remote") => {}
-                Some("web") => push(Incompatibility::Requirement("web bundle".to_owned())),
-                _ => push(Incompatibility::WidgetCapability("presentation kind".to_owned())),
-            }
-            if let Some(required) = presentation.get("requiredCapabilities").and_then(Value::as_object) {
-                for (name, version) in required {
-                    let requirement = version
-                        .as_u64()
-                        .and_then(|v| u32::try_from(v).ok())
-                        .filter(|v| *v > 0)
-                        .zip(ShortToken::new(name).ok())
-                        .map(|(version, name)| {
-                            if name.as_str().starts_with("widget.") {
-                                RendererRequirement::WidgetComponent { name, version }
-                            } else {
-                                RendererRequirement::Declarative { name, version }
-                            }
-                        });
-                    if requirement
-                        .as_ref()
-                        .is_none_or(|required| packaged.check_connected(connected, required).is_err())
-                    {
-                        push(Incompatibility::WidgetCapability(name.chars().take(64).collect()));
-                    }
-                }
-            }
-        }
-    }
-    let by_variant: BTreeMap<(uuid::Uuid, uuid::Uuid), &player_core::ManifestAsset> =
-        assets.iter().map(|asset| ((asset.asset_id, asset.variant_id), asset)).collect();
-    for playlist in playlists_of(document) {
-        for item in playlist.get("items").and_then(Value::as_array).into_iter().flatten() {
-            let kind = item.get("assetType").and_then(Value::as_str).unwrap_or("");
-            if item.get("layoutId").is_some_and(|id| !id.is_null()) || kind == "widget" {
-                continue;
-            }
-            match kind {
-                "website" => continue,
-                "image" | "video" => {}
-                other => push(Incompatibility::ContentType(other.chars().take(32).collect())),
-            }
-            let variant = item.get("variantId").and_then(Value::as_str).and_then(|v| v.parse().ok());
-            let asset = item.get("assetId").and_then(Value::as_str).and_then(|a| a.parse().ok());
-            let Some(asset) = asset.zip(variant).and_then(|key| by_variant.get(&key)) else { continue };
-            if !(asset.mime_type.starts_with("image/") || asset.mime_type.starts_with("video/")) {
-                push(Incompatibility::ContentType(asset.mime_type.chars().take(32).collect()));
-            }
-            // `stream` and `automatic` delivery need no incompatibility:
-            // every byte is verified before use, so such items download
-            // into the store like any other. One too large for the store
-            // fails preparation with the store's typed reason and the
-            // committed presentation stays.
-        }
-    }
-    if document.get("syncGroup").is_some_and(|group| {
-        !group.is_null()
-            && (group.get("id").and_then(Value::as_str).is_none_or(|id| id.is_empty() || id.len() > 64)
-                || group
-                    .get("playbackEpoch")
-                    .and_then(Value::as_str)
-                    .and_then(|epoch| {
-                        time::OffsetDateTime::parse(epoch, &time::format_description::well_known::Rfc3339).ok()
-                    })
-                    .is_none())
-    }) {
-        push(Incompatibility::SynchronizedPlayback);
-    }
-    if span_viewport(document).is_err() {
-        push(Incompatibility::SpanViewport);
-    }
-    // A schedule's `displayAction` is not a presentation requirement: the
-    // display task applies it when a provider exists and reports the typed
-    // reason when none does, as the reference player does.
-    for plugin in document.get("plugins").and_then(Value::as_array).into_iter().flatten() {
-        if player_core::is_runtime_plugin_data(plugin) {
-            continue;
-        }
-        let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("unknown");
-        if !profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
-            push(Incompatibility::Plugin(kind.chars().take(32).collect()));
-        }
-    }
-    out
+    player_core::manifest_incompatibilities(
+        document,
+        assets,
+        player_core::CompatibilityProfiles::Connected { packaged: &profile::packaged(), connected },
+    )
 }
 
 /// Validates a server manifest and its compatibility with this renderer.
@@ -580,6 +427,7 @@ impl ManifestWorkerHost for AndroidManifestHost {
 mod tests {
     use super::*;
     use player_cas::{LruByDomain, StorePolicy};
+    use player_core::RendererRequirement;
     use player_state::{OpenOptions, StateDb};
     use serde_json::json;
 
@@ -653,11 +501,11 @@ mod tests {
     }
 
     #[test]
-    fn brand_bug_plugin_is_incompatible_but_siblings_pass() {
+    fn unknown_plugin_is_incompatible_but_siblings_pass() {
         let mut document = manifest();
-        document["plugins"] = json!([{"id": "p1", "type": "brand_bug", "version": 1, "config": {}}]);
+        document["plugins"] = json!([{"id": "p1", "type": "unknown_plugin", "version": 1, "config": {}}]);
         let found = check(document);
-        assert_eq!(found, vec![Incompatibility::Plugin("brand_bug".to_owned())]);
+        assert_eq!(found, vec![Incompatibility::Plugin("unknown_plugin".to_owned())]);
         assert_eq!(found[0].code(), "presentation_incompatible_plugin");
 
         let mut document = manifest();
@@ -772,10 +620,33 @@ mod tests {
         assert!(!PrepareError::Fetch(ManifestPreparationError::Missing).is_final());
     }
 
+    /// The generated platform support matrix reads this snapshot. Set
+    /// TILECAST_UPDATE_PLAYER_SUPPORT=1 to record a deliberate change, then
+    /// run `npm run player-contracts:generate`.
+    #[test]
+    fn packaged_profile_matches_the_support_matrix_snapshot() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../packages/player-contracts/fixtures/packaged-renderer-profiles.json");
+        let mut snapshot: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("support snapshot")).expect("snapshot JSON");
+        let described = profile::packaged().describe();
+        if std::env::var_os("TILECAST_UPDATE_PLAYER_SUPPORT").is_some() {
+            snapshot.insert("android".to_owned(), described);
+            let text = serde_json::to_string_pretty(&snapshot).expect("snapshot JSON");
+            std::fs::write(&path, text + "\n").expect("write support snapshot");
+            return;
+        }
+        assert_eq!(
+            snapshot.get("android"),
+            Some(&described),
+            "the packaged profile changed: rerun with TILECAST_UPDATE_PLAYER_SUPPORT=1"
+        );
+    }
+
     #[test]
     fn packaged_profile_matches_android_truth() {
         let packaged = profile::packaged();
-        assert_eq!(profile::presentation_schemas(), vec![1, 2]);
+        assert_eq!(profile::presentation_schemas(), vec![1, 2, 3]);
         assert!(!profile::FEATURES.contains(&"plugin.brand_bug"));
         for feature in ["image", "video", "website", "youtube", "remote-web-v1", "synchronized-playback-v1"] {
             let token = ShortToken::new(feature).expect("feature");
@@ -797,8 +668,11 @@ mod tests {
         let numbers = |value: &Value| -> Vec<u64> {
             value.as_array().expect("array").iter().map(|item| item.as_u64().expect("number")).collect()
         };
+        // Component schemas are the Widget contract's, never the profile's.
+        assert!(contract["presentationSchemas"].get("componentRuntime").is_none());
         let mut schemas = numbers(&contract["presentationSchemas"]["baseline"]);
-        schemas.extend(numbers(&contract["presentationSchemas"]["componentRuntime"]));
+        schemas
+            .extend(crate::widget_capabilities::COMPONENT_PRESENTATION_SCHEMAS.iter().map(|schema| u64::from(*schema)));
         let mut declarative = serde_json::Map::new();
         for (name, version) in SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES {
             declarative.insert((*name).to_owned(), serde_json::json!(version));
@@ -829,6 +703,10 @@ mod tests {
             contract["externalWidgetRuntime"]["name"].as_str().expect("name").to_owned(),
             contract["externalWidgetRuntime"]["version"].clone(),
         );
+        declarative.insert(
+            contract["externalPluginRuntime"]["name"].as_str().expect("name").to_owned(),
+            contract["externalPluginRuntime"]["version"].clone(),
+        );
         let live = serde_json::json!({
             "features": contract["features"],
             "support": {
@@ -854,9 +732,8 @@ mod tests {
             contract["externalWidgetRuntime"]["version"].as_u64().expect("version")
         );
         assert!(
-            numbers(&contract["presentationSchemas"]["componentRuntime"])
-                .contains(&u64::from(COMPONENT_PRESENTATION_SCHEMA)),
-            "the Widget component schema is the component runtime schema"
+            profile::presentation_schemas().contains(&COMPONENT_PRESENTATION_SCHEMA),
+            "Android applies the latest Widget component schema"
         );
         // Plugins the manifest preparation accepts are renderer features.
         for plugin in ["countdown_bar", "alert_ticker"] {
@@ -865,15 +742,14 @@ mod tests {
     }
 
     #[test]
-    fn packaged_profile_offers_the_frame_execution_abi_at_two() {
+    fn the_frame_execution_abi_is_offered_at_its_version_and_not_above() {
         let packaged = profile::packaged();
         let name = || ShortToken::new(player_types::frames::EXTERNAL_RUNTIME_CAPABILITY).expect("token");
-        packaged
-            .check(&RendererRequirement::WidgetComponent {
-                name: name(),
-                version: player_types::frames::EXTERNAL_RUNTIME_FRAME_VERSION,
-            })
-            .expect("external-runtime @2");
+        let offered = packaged.check(&RendererRequirement::WidgetComponent {
+            name: name(),
+            version: player_types::frames::EXTERNAL_RUNTIME_FRAME_VERSION,
+        });
+        assert!(offered.is_ok(), "{offered:?}");
         assert!(
             packaged
                 .check(&RendererRequirement::WidgetComponent {
@@ -882,6 +758,78 @@ mod tests {
                 })
                 .is_err()
         );
+        // Schema 3 is a separate capability from the execution ABI.
+        assert!(packaged.check(&RendererRequirement::PresentationSchema(3)).is_ok());
+        let plugin = RendererRequirement::Declarative {
+            name: ShortToken::new(crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY).expect("token"),
+            version: crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_VERSION,
+        };
+        assert!(packaged.check(&plugin).is_ok());
+    }
+
+    const COMPONENT_WIDGET: &str = "0c3e1d2f-7a55-4b1e-9c33-6f0d2e8a4b91";
+
+    /// A v17 manifest that shows one schema 3 component fullscreen.
+    fn schema_3_manifest(component: Value, required: Value) -> Value {
+        let mut document = manifest();
+        document["schemaVersion"] = json!(17);
+        document["widgets"] = json!([{
+            "assetId": COMPONENT_WIDGET, "name": "Component", "provider": "component",
+            "presentation": {"schemaVersion": 3, "kind": "component",
+                "requiredCapabilities": required, "component": component},
+        }]);
+        document["playlist"]["items"].as_array_mut().expect("items").push(json!({
+            "id": "4f0a7d42-8e2b-4c6e-a7a1-2d6b0f9c3e55", "assetId": COMPONENT_WIDGET,
+            "assetType": "widget", "deliveryPolicy": "download",
+        }));
+        document
+    }
+
+    #[test]
+    fn schema_3_components_prepare_with_either_empty_policy() {
+        for empty in ["render", "skip-eligible"] {
+            let document = schema_3_manifest(
+                json!({"type": "tilecast.clock", "version": 2, "config": {}, "dataSources": [], "media": [],
+                    "empty": empty}),
+                json!({"widget.tilecast.clock": 2}),
+            );
+            let candidate = prepare_candidate(document, screen(), &full_connected()).expect("schema 3 prepares");
+            // The policy reaches the Runtime projector unchanged.
+            assert_eq!(candidate.document["widgets"][0]["presentation"]["component"]["empty"], empty);
+        }
+    }
+
+    #[test]
+    fn executable_external_widgets_wait_for_their_own_qualification() {
+        let frame = player_types::Sha256Digest::of(b"frame document");
+        let package = player_types::Sha256Digest::of(b"package");
+        let mut document = schema_3_manifest(
+            json!({"type": "acme.athletics.scoreboard", "version": 2, "config": {}, "dataSources": [],
+                "media": [], "empty": "render",
+                "package": {"packageId": "acme.athletics", "digest": format!("sha256:{}", package.to_hex()),
+                    "frame": {"sha256": frame.to_hex(), "fileSize": 14,
+                        "downloadPath": "/api/v1/player/packages/acme.athletics/widgets/scoreboard/frame"}}}),
+            json!({"widget.external-runtime": 2}),
+        );
+        document["schemaVersion"] = json!(19);
+        // The packaged release offers the ABI, so a renderer that claims it
+        // is compatible.
+        let token = |name: &str| ShortToken::new(name).expect("token");
+        let claiming = ConnectedRendererProfile(
+            RendererSupport::new(
+                profile::FEATURES.iter().map(|name| token(name)).collect(),
+                profile::presentation_schemas().into_iter().collect(),
+                profile::native_capabilities().into_iter().map(|(name, version)| (token(name), version)).collect(),
+                profile::WIDGET_COMPONENTS
+                    .iter()
+                    .map(|(name, version)| (token(name), *version))
+                    .chain(std::iter::once((token("widget.external-runtime"), 2)))
+                    .collect(),
+            )
+            .expect("bounded profile"),
+        );
+        let found = check_as(document, &claiming);
+        assert!(found.is_empty(), "{found:?}");
     }
 
     const INSTALLATION: &str = "39e0c9bd-0e84-4e4d-a1f9-4cdbc1e96035";
@@ -1074,7 +1022,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let (core, store) = scratch_parts(dir.path()).await;
         let mut document = manifest();
-        document["plugins"] = json!([{"id": "p1", "type": "brand_bug", "version": 1, "config": {}}]);
+        document["plugins"] = json!([{"id": "p1", "type": "unknown_plugin", "version": 1, "config": {}}]);
         let unreachable = json!({"error": {"code": "not_found", "message": "unused"}});
         let (base, task) = canned_server(document, unreachable).await;
         let server = verified(&base).await;
@@ -1149,7 +1097,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let (core, store) = scratch_parts(dir.path()).await;
         let mut document = manifest();
-        document["plugins"] = json!([{"id": "p1", "type": "brand_bug", "version": 1, "config": {}}]);
+        document["plugins"] = json!([{"id": "p1", "type": "unknown_plugin", "version": 1, "config": {}}]);
         let unreachable = json!({"error": {"code": "not_found", "message": "unused"}});
         let (base, task) = canned_server(document, unreachable).await;
         let server = verified(&base).await;
@@ -1163,5 +1111,28 @@ mod tests {
         assert!(!facts.cached_fallback_available);
         assert_eq!(facts.last_successful_sync, None);
         task.abort();
+    }
+
+    /// The shared native corpus: every native host accepts and rejects the
+    /// same documents with its installed release profile.
+    #[test]
+    fn shared_native_compatibility_corpus_holds_on_android() {
+        let corpus: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../crates/player-core/tests/fixtures/manifest-compatibility.json"
+        ))
+        .expect("corpus");
+        let conformance = &corpus["hostConformance"];
+        for case in conformance["acceptedByEveryNativeHost"].as_array().expect("accepted") {
+            assert_eq!(incompatibilities(&case["document"], &[], &full_connected()), vec![], "{}", case["name"]);
+        }
+        for case in conformance["rejectedByEveryNativeHost"].as_array().expect("rejected") {
+            let codes: Vec<&str> = incompatibilities(&case["document"], &[], &full_connected())
+                .iter()
+                .map(Incompatibility::code)
+                .collect();
+            let expected: Vec<&str> =
+                case["expect"].as_array().expect("expect").iter().filter_map(|pair| pair[0].as_str()).collect();
+            assert_eq!(codes, expected, "{}", case["name"]);
+        }
     }
 }

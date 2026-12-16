@@ -5,13 +5,15 @@ import {
   parseCompanionMessage,
   type CompanionMessage,
 } from "@tilecast/companion-protocol";
+import { announce } from "./hello";
 
 /**
  * Isolated content bridge. Runs only on a granted Tilecast origin under
  * /player/* (the worker registers it after the user's explicit grant),
  * and only in the top frame. It relays validated page messages to the
  * service worker over chrome.runtime messaging and posts validated
- * answers back. It holds no privilege of its own: the worker
+ * answers back, plus capability changes the worker pushes. It holds no
+ * privilege of its own: the worker
  * revalidates everything, and the bridge never touches chrome.tabs,
  * fetch, or script execution.
  */
@@ -77,10 +79,34 @@ if (eligible()) {
     })();
   });
 
-  post({
-    source: COMPANION_SOURCE,
-    kind: "companion-hello",
-    protocol: COMPANION_PROTOCOL,
-    connectionId: connection,
+  // The worker tells the page when its capability set changes, for
+  // example when the user turns capture on or off in the popup. Only the
+  // extension itself can send here, and only a described message for
+  // this connection passes.
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    if (sender.id !== chrome.runtime.id || sender.tab !== undefined) return;
+    if (!handshook) return;
+    const envelope = message as { connectionId?: unknown; message?: unknown };
+    if (envelope?.connectionId !== connection) return;
+    const validated = parseCompanionMessage(envelope.message);
+    if (
+      !validated ||
+      validated.connectionId !== connection ||
+      validated.kind !== "companion-described"
+    ) {
+      return;
+    }
+    post(validated);
   });
+
+  announce(
+    () =>
+      post({
+        source: COMPANION_SOURCE,
+        kind: "companion-hello",
+        protocol: COMPANION_PROTOCOL,
+        connectionId: connection,
+      }),
+    () => handshook,
+  );
 }

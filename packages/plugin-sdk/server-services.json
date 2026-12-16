@@ -275,7 +275,7 @@
       "id": "feeds.publish",
       "version": 1,
       "name": "Feed publication",
-      "description": "Publish the complete record set of one of this plugin's feed datasets.",
+      "description": "Publish the complete record set of one of this plugin's feed datasets, which Widgets show as a Data Source.",
       "category": "manage",
       "contexts": [
         "studio",

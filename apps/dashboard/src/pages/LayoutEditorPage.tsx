@@ -2198,11 +2198,49 @@ export function LayoutEditorPage() {
       : new Set(event.shiftKey ? [...selection, item.id] : [item.id]);
     if (!selection.has(item.id)) setSelection(active);
     const start = { x: event.clientX, y: event.clientY };
+    // A resize changes the dragged item and the children of its group only.
+    // A move carries every selected item with the children of every selected
+    // group, so a group box never leaves its members behind.
     const initial = new Map(
-      sourceDocument.placements
-        .filter((p) => active.has(p.id) || p.groupId === item.id)
-        .map((p) => [p.id, clone(p)]),
+      sourceDocument.placements.map((p) => [p.id, clone(p)]),
     );
+    // Each moving placement follows its highest selected ancestor, even when
+    // it is also selected itself. Walk the snapshot, not the changing layout.
+    const moveRoots = new Map<string, LayoutPlacement>();
+    const moveBounds = new Map<
+      string,
+      { left: number; top: number; right: number; bottom: number }
+    >();
+    if (!resize) {
+      initial.forEach((placement) => {
+        let root = active.has(placement.id) ? placement : undefined;
+        let parentId = placement.groupId;
+        const visited = new Set([placement.id]);
+        while (parentId && !visited.has(parentId)) {
+          visited.add(parentId);
+          const parent = initial.get(parentId);
+          if (!parent) break;
+          if (active.has(parent.id)) root = parent;
+          parentId = parent.groupId;
+        }
+        if (root) {
+          moveRoots.set(placement.id, root);
+          const previous = moveBounds.get(root.id);
+          moveBounds.set(root.id, {
+            left: Math.min(previous?.left ?? placement.x, placement.x),
+            top: Math.min(previous?.top ?? placement.y, placement.y),
+            right: Math.max(
+              previous?.right ?? placement.x + placement.width,
+              placement.x + placement.width,
+            ),
+            bottom: Math.max(
+              previous?.bottom ?? placement.y + placement.height,
+              placement.y + placement.height,
+            ),
+          });
+        }
+      });
+    }
     const beforeDocument = clone(sourceDocument);
     const bounds = canvasRef.current.getBoundingClientRect();
     let changed = false;
@@ -2237,20 +2275,46 @@ export function LayoutEditorPage() {
           p.y = item.y + (before.y - item.y) * scaleY;
           p.width = before.width * scaleX;
           p.height = before.height * scaleY;
-        } else {
-          // Snap first, then clamp: clamping last guarantees the item stays
-          // inside the canvas. Snapping after the clamp could round an
-          // edge-placed item back out of bounds (fractional widths/heights
-          // make canvas.width - width a non-multiple of 10), which the server
-          // rejects with "bounds must fit inside the canvas" and the save fails.
-          let x = before.x + dx;
-          let y = before.y + dy;
+        } else if (!resize) {
+          const root = moveRoots.get(p.id);
+          if (!root) return;
+          // Snap and clamp the selected root once. Descendants inherit its
+          // actual movement, without independently snapping their offsets.
+          let x = root.x + dx;
+          let y = root.y + dy;
           if (snap) {
             x = Math.round(x / 10) * 10;
             y = Math.round(y / 10) * 10;
           }
-          p.x = Math.max(0, Math.min(next.canvas.width - p.width, x));
-          p.y = Math.max(0, Math.min(next.canvas.height - p.height, y));
+          const limits = moveBounds.get(root.id)!;
+          const appliedX = Math.max(
+            -limits.left,
+            Math.min(next.canvas.width - limits.right, x - root.x),
+          );
+          const appliedY = Math.max(
+            -limits.top,
+            Math.min(next.canvas.height - limits.bottom, y - root.y),
+          );
+          // After shrinking a canvas, the group may span more than the
+          // available axis. No rigid translation can repair that axis, so
+          // clamp each placement there while keeping the other axis rigid.
+          p.x =
+            limits.right - limits.left <= next.canvas.width
+              ? before.x + appliedX
+              : Math.max(
+                  0,
+                  Math.min(next.canvas.width - p.width, before.x + x - root.x),
+                );
+          p.y =
+            limits.bottom - limits.top <= next.canvas.height
+              ? before.y + appliedY
+              : Math.max(
+                  0,
+                  Math.min(
+                    next.canvas.height - p.height,
+                    before.y + y - root.y,
+                  ),
+                );
         }
       });
       const main = next.placements.find((p) => p.id === item.id);
@@ -2537,7 +2601,7 @@ export function LayoutEditorPage() {
       }
       const date = localDateInputValue();
       popup.location.replace(
-        "/layouts/" +
+        (__PUBLIC_DEMO__ ? "/demo/#/layouts/" : "/layouts/") +
           encodeURIComponent(id) +
           "/preview?date=" +
           encodeURIComponent(date),
@@ -4446,6 +4510,7 @@ export function LayoutEditorPage() {
       {(picker === "media" || picker === "widgets") && (
         <ContentPicker
           open={pickerOpen}
+          selectionOnly
           mode="multiple"
           csrf={csrf}
           allowedTypes={picker === "widgets" ? ["widget"] : ["image", "video"]}

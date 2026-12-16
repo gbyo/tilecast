@@ -24,6 +24,14 @@ public enum PresentationPageMessage: Equatable, Sendable {
     case navigate(presentationID: String, path: String)
 }
 
+/// The app's answer to `presentation/open`.
+enum PresentationOpenDecision: Equatable, Sendable {
+    case accepted
+    /// Another presentation shows or is still going away.
+    case busy
+    case refused
+}
+
 /// The versioned native bridge for one privileged Studio page.
 ///
 /// This is the only code in the app that touches page scripting. Studio
@@ -57,9 +65,12 @@ public final class StudioBridge {
     /// Called when Studio reports that it signed out. The message carries
     /// nothing; the owner decides what signing out means for the app.
     public var onSignedOut: (@MainActor () -> Void)?
-    /// Main page: Studio asks for a presentation. Returns whether the app
-    /// accepted it; Studio shows its own dialog when it did not.
-    var onPresentationOpen: (@MainActor (NativePresentation) -> Bool)?
+    /// Main page: Studio asks for a presentation. Studio shows its own
+    /// dialog when the app refuses, unless the app is busy with another.
+    var onPresentationOpen: (@MainActor (NativePresentation) -> PresentationOpenDecision)?
+    /// Presentation page: Studio returns the result of its presentation.
+    /// Returns whether the app accepted it.
+    var onPresentationComplete: (@MainActor (_ presentationID: String, _ value: JSONValue) -> Bool)?
     /// Presentation page: its lifecycle and chrome messages.
     var onPresentationMessage: (@MainActor (PresentationPageMessage) -> Void)?
     /// Readiness, capabilities, or navigation availability changed.
@@ -296,8 +307,15 @@ public final class StudioBridge {
                 navigation.apply(chrome)
             case .presentationOpen(let presentation):
                 guard isFrontendReady, frontendCapabilities.nativePresentations,
-                      onPresentationOpen?(presentation) == true else {
+                      // Input and a result need a Studio that reads them.
+                      frontendCapabilities.presentationWorkflows
+                        || (presentation.input == nil && presentation.resultType == nil) else {
                     return NativeBridgeProtocol.reply(id: id, error: .unavailable)
+                }
+                switch onPresentationOpen?(presentation) ?? .refused {
+                case .accepted: break
+                case .busy: return NativeBridgeProtocol.reply(id: id, error: .unavailable, reason: .busy)
+                case .refused: return NativeBridgeProtocol.reply(id: id, error: .unavailable)
                 }
             case .systemHaptic(let feedback):
                 // Studio may name a value a newer Studio invented. The app
@@ -351,6 +369,10 @@ public final class StudioBridge {
                 onPresentationMessage?(.close(presentationID: presentationID))
             case .presentationNavigate(let presentationID, let path):
                 onPresentationMessage?(.navigate(presentationID: presentationID, path: path))
+            case .presentationComplete(let presentationID, let value):
+                guard onPresentationComplete?(presentationID, value.json) == true else {
+                    return NativeBridgeProtocol.reply(id: id, error: .unavailable)
+                }
             }
             return NativeBridgeProtocol.reply(id: id, payload: [:])
         }

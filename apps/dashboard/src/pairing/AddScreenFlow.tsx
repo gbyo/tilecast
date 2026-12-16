@@ -8,13 +8,14 @@ import {
   ExternalLink,
   Globe,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCapabilities } from "../auth/capabilities";
+import { isLoopbackAddress } from "../data/screens";
 import { api } from "../api/client";
 import { AndroidIcon, WindowsIcon } from "../components/PlatformIcons";
 import { TilecastEdgeMark } from "../components/TilecastEdgeMark";
-import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
+import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button, buttonVariants } from "../components/ui/button";
 import {
@@ -40,10 +41,10 @@ import {
 } from "../components/ui/item";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { Progress } from "../components/ui/progress";
-import { Separator } from "../components/ui/separator";
 import { Spinner } from "../components/ui/spinner";
 import { copyText } from "../lib/clipboard";
 import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
+import { PlayerPreparation } from "./PlayerPreparation";
 import { useNativeHost } from "../native-host/NativeHostProvider";
 import { useNativePresentation } from "../native-presentation/presentationContext";
 import { EdgeInstallInstructions } from "../screens/EdgeInstallGuidance";
@@ -64,7 +65,18 @@ const guides: Record<NativeDevice, string> = {
   windows: "https://tilecast.org/players/install-windows/",
 };
 
-function StageTitle({ children }: { children: string }) {
+/** First-run setup already shows the step heading, so the flow sits below it. */
+const EmbeddedFlow = createContext(false);
+
+function StageTitle({
+  children,
+  hidden = false,
+}: {
+  children: string;
+  /** Embedded only: the page heading already names this stage. */
+  hidden?: boolean;
+}) {
+  const embedded = useContext(EmbeddedFlow);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -73,10 +85,45 @@ function StageTitle({ children }: { children: string }) {
     <h2
       ref={heading}
       tabIndex={-1}
-      className="text-xl font-semibold tracking-tight outline-none"
+      className={
+        embedded && hidden
+          ? "sr-only"
+          : embedded
+            ? "text-base font-semibold outline-none"
+            : "text-xl font-semibold tracking-tight outline-none"
+      }
     >
       {children}
     </h2>
+  );
+}
+
+/** One numbered step of a Player installation. */
+function InstallSection({
+  number,
+  title,
+  aside,
+  children,
+}: {
+  number: number;
+  title: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 gap-y-2">
+      <span
+        aria-hidden="true"
+        className="flex size-6 items-center justify-center rounded-full border text-xs font-medium tabular-nums"
+      >
+        {number}
+      </span>
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">{title}</h3>
+        {aside}
+      </div>
+      <div className="col-start-2 grid min-w-0 gap-2">{children}</div>
+    </section>
   );
 }
 
@@ -145,19 +192,74 @@ function InstallerDownload({
   );
 }
 
-function NativeInstall({
+/** The cached-download problem outside setup: release library and retry. */
+function MissingDownload({
   device,
-  onBack,
-  onPair,
+  failed = false,
+  retrying,
+  onRetry,
 }: {
   device: NativeDevice;
-  onBack: () => void;
-  onPair: () => void;
+  failed?: boolean;
+  retrying: boolean;
+  onRetry: () => void;
 }) {
   const { t } = useTranslation(["screens", "common"]);
   const { can } = useCapabilities();
   const presentation = useNativePresentation();
   const releaseLibrary = `/settings/player/updates?platform=${device}&view=releases`;
+  return (
+    <Alert
+      variant={failed ? "destructive" : "default"}
+      role={failed ? "alert" : "status"}
+    >
+      <AlertCircle aria-hidden="true" />
+      <AlertDescription className="min-w-0">
+        {t(failed ? "setup.loadError" : "setup.noCachedRelease")}
+      </AlertDescription>
+      <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-1 pt-1">
+        {can("player.releases") && (
+          <a
+            href={releaseLibrary}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonVariants({
+              variant: "outline",
+              className:
+                "h-auto min-h-8 max-w-full whitespace-normal text-start",
+            })}
+            onClick={(event) => {
+              if (!presentation) return;
+              event.preventDefault();
+              presentation.navigate(releaseLibrary);
+            }}
+          >
+            {t("setup.manageDownloads")} <ExternalLink aria-hidden="true" />
+          </a>
+        )}
+        <Button variant="ghost" disabled={retrying} onClick={onRetry}>
+          {retrying && <Spinner aria-hidden="true" />}
+          {t("common:actions.retry")}
+        </Button>
+      </div>
+    </Alert>
+  );
+}
+
+function NativeInstall({
+  device,
+  firstRun,
+  onBack,
+  onPair,
+  onSkip,
+}: {
+  device: NativeDevice;
+  firstRun: boolean;
+  onBack: () => void;
+  onPair: () => void;
+  onSkip?: () => void;
+}) {
+  const { t } = useTranslation(["screens", "common", "system"]);
   const options = useQuery({
     queryKey: ["player-setup-options"],
     queryFn: api.playerSetupOptions,
@@ -170,19 +272,21 @@ function NativeInstall({
       (device === "android" || item.architecture === arch),
   );
   const base = options.data?.serverUrl;
+  const localOnly = base && isLoopbackAddress(base);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="space-y-1">
         <StageTitle>{t(`setup.install.${device}.title`)}</StageTitle>
         <p className="text-sm text-muted-foreground">
           {t(`setup.install.${device}.description`)}
         </p>
       </div>
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-medium">{t("setup.download")}</h3>
-          {device !== "android" && (
+      <InstallSection
+        number={1}
+        title={t("setup.download")}
+        aside={
+          device !== "android" && (
             <RadioGroup
               value={arch}
               onValueChange={(next) =>
@@ -218,8 +322,9 @@ function NativeInstall({
                 </Field>
               </FieldLabel>
             </RadioGroup>
-          )}
-        </div>
+          )
+        }
+      >
         {options.isPending ? (
           <p
             role="status"
@@ -241,51 +346,40 @@ function NativeInstall({
               <InstallerDownload id={release.id} device={device} arch={arch} />
             </ItemActions>
           </Item>
+        ) : options.isError ? (
+          <MissingDownload
+            device={device}
+            failed
+            retrying={options.isFetching}
+            onRetry={() => void options.refetch()}
+          />
         ) : (
-          <Alert
-            variant={options.isError ? "destructive" : "default"}
-            role={options.isError ? "alert" : "status"}
-          >
-            <AlertCircle aria-hidden="true" />
-            <AlertDescription className="min-w-0">
-              {t(options.isError ? "setup.loadError" : "setup.noCachedRelease")}
-            </AlertDescription>
-            <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-1 pt-1">
-              {can("player.releases") && (
-                <a
-                  href={releaseLibrary}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonVariants({
-                    variant: "outline",
-                    className:
-                      "h-auto min-h-8 max-w-full whitespace-normal text-start",
-                  })}
-                  onClick={(event) => {
-                    if (!presentation) return;
-                    event.preventDefault();
-                    presentation.navigate(releaseLibrary);
-                  }}
-                >
-                  {t("setup.manageDownloads")}{" "}
-                  <ExternalLink aria-hidden="true" />
-                </a>
-              )}
-              <Button
-                variant="ghost"
-                disabled={options.isFetching}
-                onClick={() => void options.refetch()}
-              >
-                {options.isFetching && <Spinner aria-hidden="true" />}
-                {t("common:actions.retry")}
-              </Button>
-            </div>
-          </Alert>
+          <PlayerPreparation
+            key={arch}
+            devices={[
+              device === "android"
+                ? { playerFamily: "android", architecture: "" }
+                : { playerFamily: "windows", architecture: arch },
+            ]}
+            fallback={
+              firstRun ? (
+                // Nothing could be fetched: the guide below links the
+                // published download without leaving setup.
+                <p role="status" className="text-sm text-muted-foreground">
+                  {t("setup.noCachedReleaseGuide")}
+                </p>
+              ) : (
+                <MissingDownload
+                  device={device}
+                  retrying={options.isFetching}
+                  onRetry={() => void options.refetch()}
+                />
+              )
+            }
+          />
         )}
-      </section>
-      <Separator />
-      <section className="space-y-1">
-        <h3 className="text-sm font-medium">{t("setup.installPlayer")}</h3>
+      </InstallSection>
+      <InstallSection number={2} title={t("setup.installPlayer")}>
         <p className="text-sm text-muted-foreground">
           {t(`setup.install.${device}.instructions`)}
         </p>
@@ -295,21 +389,23 @@ function NativeInstall({
           rel="noreferrer"
           className={buttonVariants({
             variant: "link",
-            className: "h-auto min-h-8 whitespace-normal px-0",
+            className: "h-auto min-h-8 w-fit whitespace-normal px-0",
           })}
         >
           {t("setup.installationGuide")} <ExternalLink aria-hidden="true" />
         </a>
-      </section>
-      <section className="space-y-2">
-        <h3 className="text-sm font-medium">{t("setup.connect")}</h3>
+      </InstallSection>
+      <InstallSection number={3} title={t("setup.connect")}>
         <p className="text-sm text-muted-foreground">
-          {t(base ? "setup.connectDescription" : "setup.connectNoAddress")}
+          {localOnly
+            ? t("system:onboarding.network.hostOnly")
+            : t(base ? "setup.connectDescription" : "setup.connectNoAddress")}
         </p>
-        {base && <CopyValue value={base} label={t("setup.copyServer")} />}
-        <p className="text-sm text-muted-foreground">{t("setup.codeHint")}</p>
-      </section>
-      <InstallActions onBack={onBack} onPair={onPair} />
+        {base && !localOnly && (
+          <CopyValue value={base} label={t("setup.copyServer")} />
+        )}
+      </InstallSection>
+      <InstallActions onBack={onBack} onPair={onPair} onSkip={onSkip} />
     </div>
   );
 }
@@ -317,9 +413,11 @@ function NativeInstall({
 function InstallActions({
   onBack,
   onPair,
+  onSkip,
 }: {
   onBack: () => void;
   onPair: () => void;
+  onSkip?: () => void;
 }) {
   const { t } = useTranslation("screens");
   return (
@@ -327,39 +425,63 @@ function InstallActions({
       <Button variant="ghost" onClick={onBack}>
         <ArrowLeft aria-hidden="true" /> {t("setup.back")}
       </Button>
-      <Button onClick={onPair}>
-        {t("setup.haveCode")} <ArrowRight aria-hidden="true" />
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <SkipButton onSkip={onSkip} />
+        <Button onClick={onPair}>
+          {t("setup.haveCode")} <ArrowRight aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   );
 }
 
-/** Edge is the Linux installation path. Existing Legacy screens migrate separately. */
+/** First-run setup lets the Owner add a screen later. */
+function SkipButton({ onSkip }: { onSkip?: () => void }) {
+  const { t } = useTranslation("system");
+  if (!onSkip) return null;
+  return (
+    <Button variant="ghost" onClick={onSkip}>
+      {t("onboarding.screen.skip")}
+    </Button>
+  );
+}
+
+/**
+ * Edge is the Linux installation path. Existing Legacy screens migrate
+ * separately; a first installation has none, so setup leaves that out.
+ */
 function EdgeSetup({
+  firstRun,
   onBack,
   onPair,
+  onSkip,
 }: {
+  firstRun: boolean;
   onBack: () => void;
   onPair: () => void;
+  onSkip?: () => void;
 }) {
   const { t } = useTranslation("screens");
   return (
     <div className="min-w-0 space-y-3">
-      <StageTitle>{t("setup.install.edge.title")}</StageTitle>
-      <Alert>
-        <AlertTitle>{t("setup.edgeNoticeTitle")}</AlertTitle>
-        <AlertDescription>{t("setup.edgeNotice")}</AlertDescription>
-      </Alert>
-      <EdgeInstallInstructions standalone />
-      <a
-        href="https://tilecast.org/edge/migrate/"
-        target="_blank"
-        rel="noreferrer"
-        className={buttonVariants({ variant: "link", className: "w-fit" })}
-      >
-        {t("setup.migrateGuide")} <ExternalLink aria-hidden="true" />
-      </a>
-      <InstallActions onBack={onBack} onPair={onPair} />
+      <div className="space-y-1">
+        <StageTitle>{t("setup.install.edge.title")}</StageTitle>
+        <p className="text-sm text-muted-foreground">
+          {t("setup.edgeRequirement")}
+        </p>
+      </div>
+      <EdgeInstallInstructions standalone firstRun={firstRun} />
+      {firstRun ? null : (
+        <a
+          href="https://tilecast.org/edge/migrate/"
+          target="_blank"
+          rel="noreferrer"
+          className={buttonVariants({ variant: "link", className: "w-fit" })}
+        >
+          {t("setup.migrateGuide")} <ExternalLink aria-hidden="true" />
+        </a>
+      )}
+      <InstallActions onBack={onBack} onPair={onPair} onSkip={onSkip} />
     </div>
   );
 }
@@ -390,26 +512,47 @@ function SetupProgress({ stage, device }: { stage: Stage; device?: Device }) {
   );
 }
 
+function DeviceHeading() {
+  const { t } = useTranslation("screens");
+  const embedded = useContext(EmbeddedFlow);
+  // In setup the page heading says "Add your first screen"; only the
+  // question remains visible.
+  if (embedded)
+    return (
+      <div>
+        <StageTitle hidden>{t("setup.chooseTitle")}</StageTitle>
+        <p className="text-sm font-medium">{t("setup.chooseDescription")}</p>
+      </div>
+    );
+  return (
+    <div className="space-y-1">
+      <StageTitle>{t("setup.chooseTitle")}</StageTitle>
+      <p className="text-sm text-muted-foreground">
+        {t("setup.chooseDescription")}
+      </p>
+    </div>
+  );
+}
+
 function DeviceSelection({
   device,
   onSelect,
   onContinue,
   onPair,
+  onExit,
+  onSkip,
 }: {
   device?: Device;
   onSelect: (device: Device) => void;
   onContinue: () => void;
   onPair: () => void;
+  onExit?: () => void;
+  onSkip?: () => void;
 }) {
   const { t } = useTranslation("screens");
   return (
     <>
-      <div className="space-y-1">
-        <StageTitle>{t("setup.chooseTitle")}</StageTitle>
-        <p className="text-sm text-muted-foreground">
-          {t("setup.chooseDescription")}
-        </p>
-      </div>
+      <DeviceHeading />
       <RadioGroup
         aria-label={t("setup.chooseTitle")}
         value={device ?? ""}
@@ -436,9 +579,6 @@ function DeviceSelection({
                         {t("setup.recommended")}
                       </Badge>
                     )}
-                    {id === "browser" && (
-                      <Badge variant="outline">{t("setup.experimental")}</Badge>
-                    )}
                   </FieldTitle>
                   <FieldDescription>
                     {t(`setup.devices.${id}.description`)}
@@ -450,26 +590,47 @@ function DeviceSelection({
           ))}
         </FieldGroup>
       </RadioGroup>
+      <Button variant="link" className="h-auto w-fit px-0" onClick={onPair}>
+        {t("setup.haveCode")}
+      </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-        <Button variant="ghost" onClick={onPair}>
-          {t("setup.haveCode")}
-        </Button>
-        <Button disabled={!device} onClick={onContinue}>
-          {t("setup.continue")} <ArrowRight aria-hidden="true" />
-        </Button>
+        {onExit ? (
+          <Button variant="ghost" onClick={onExit}>
+            <ArrowLeft aria-hidden="true" /> {t("setup.back")}
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex flex-wrap gap-2">
+          <SkipButton onSkip={onSkip} />
+          <Button disabled={!device} onClick={onContinue}>
+            {t("setup.continue")} <ArrowRight aria-hidden="true" />
+          </Button>
+        </div>
       </div>
     </>
   );
 }
 
 export function AddScreenFlow({
+  embedded = false,
   canManage,
   onClose,
   onOpenScreen,
+  onPaired,
+  onExit,
+  onSkip,
 }: {
+  embedded?: boolean;
   canManage: boolean;
   onClose: () => void;
   onOpenScreen: (id: string) => void;
+  /** Called with the ID of the screen an approval or Browser Player creates. */
+  onPaired?: (screenId: string) => void;
+  /** First-run setup: Back from the first stage leaves the flow. */
+  onExit?: () => void;
+  /** First-run setup: add a screen later. */
+  onSkip?: () => void;
 }) {
   const { t } = useTranslation(["screens", "common"]);
   const [stage, setStage] = useState<Stage>("device");
@@ -484,7 +645,7 @@ export function AddScreenFlow({
     );
   const back = () => setStage("device");
   const pair = () => setStage("pair");
-  const installActions = { onBack: back, onPair: pair };
+  const installActions = { onBack: back, onPair: pair, onSkip };
   let content: React.ReactNode;
   switch (stage) {
     case "device":
@@ -499,15 +660,22 @@ export function AddScreenFlow({
             setDevice(undefined);
             pair();
           }}
+          onExit={onExit}
+          onSkip={onSkip}
         />
       );
       break;
     case "install":
       content =
         device === "edge" ? (
-          <EdgeSetup {...installActions} />
+          <EdgeSetup firstRun={embedded} {...installActions} />
         ) : device === "android" || device === "windows" ? (
-          <NativeInstall key={device} device={device} {...installActions} />
+          <NativeInstall
+            key={device}
+            device={device}
+            firstRun={embedded}
+            {...installActions}
+          />
         ) : null;
       break;
     case "pair":
@@ -516,6 +684,7 @@ export function AddScreenFlow({
           canManage={canManage}
           onClose={onClose}
           onOpenScreen={onOpenScreen}
+          onPaired={(screen) => onPaired?.(screen.id)}
           onBack={() => setStage(device ? "install" : "device")}
         />
       );
@@ -524,7 +693,11 @@ export function AddScreenFlow({
       content = (
         <>
           <StageTitle>{t("setup.devices.browser.name")}</StageTitle>
-          <BrowserPlayerSetup onOpenScreen={onOpenScreen} onBack={back} />
+          <BrowserPlayerSetup
+            onOpenScreen={onOpenScreen}
+            onCreated={(id) => onPaired?.(id)}
+            onBack={back}
+          />
           <Button variant="ghost" onClick={onClose}>
             {t("common:actions.close")}
           </Button>
@@ -533,9 +706,11 @@ export function AddScreenFlow({
       break;
   }
   return (
-    <div className="min-w-0 space-y-4">
-      <SetupProgress stage={stage} device={device} />
-      {content}
-    </div>
+    <EmbeddedFlow.Provider value={embedded}>
+      <div className="min-w-0 space-y-4">
+        {!embedded && <SetupProgress stage={stage} device={device} />}
+        {content}
+      </div>
+    </EmbeddedFlow.Provider>
   );
 }

@@ -210,7 +210,7 @@ export const QUESTIONS: Question[] = [
     id: "platform",
     stage: "Players",
     text: "What will your displays run?",
-    help: "Tilecast Player runs on Android TV, Google TV, Fire TV, and Linux computers. A native Windows Player preview is in preparation. Apple TV is not supported.",
+    help: "Tilecast Player runs on Android TV, Google TV, Fire TV, dedicated Linux computers, and Windows 10 or 11 PCs. Apple TV is not supported.",
     summaryLabel: "Players",
     choices: [
       {
@@ -230,8 +230,8 @@ export const QUESTIONS: Question[] = [
       },
       {
         value: "windows",
-        label: "A Windows 10 or 11 computer (preview in preparation)",
-        summary: "Windows PC (preview)",
+        label: "A Windows 10 or 11 PC (x64 or ARM64)",
+        summary: "Windows PC",
       },
       {
         value: "unsure",
@@ -447,31 +447,31 @@ export const STEPS = {
   },
   "install-windows": {
     id: "install-windows",
-    title: "Prepare Tilecast Player on Windows (preview)",
+    title: "Install Tilecast Player on Windows",
     summary:
-      "Check Windows 10/11 requirements, package availability, WebView2 and MSIX certificate trust before testing.",
+      "Choose the signed MSIX for x64 or ARM64 from a Stable release. Check WebView2, publisher trust and startup at sign-in.",
     href: "players/install-windows/",
   },
   "choose-player": {
     id: "choose-player",
     title: "Choose a Player for your display",
     summary:
-      "Compare Android, Linux, and the Windows preview before buying or assigning hardware.",
+      "Compare Android, Tilecast Edge for Linux, and Windows before buying or assigning hardware.",
     href: "players/capabilities/",
   },
   pair: {
     id: "pair",
     title: "Pair your first display",
     summary:
-      "Enter the server address on the Player, then approve its code in Studio.",
+      "Use phone setup or enter the server address on the display. Approve the six-character pairing code in Studio.",
     href: "players/pair-a-display/",
   },
   "assign-content": {
     id: "assign-content",
     title: "Put content on the screen",
     summary:
-      "A new screen has nothing to play until you assign a playlist or Layout.",
-    href: "studio/",
+      "Publish a Playlist, assign it to the display and check playback in Studio and on the screen.",
+    href: "getting-started/#show-something-and-check-playback",
   },
   "production-readiness": {
     id: "production-readiness",
@@ -506,6 +506,7 @@ export const CONTAINER_INSTALL_STEP: Step = {
 
 const managedNetwork =
   "administration/system/#network-setup-on-tilecast-managed";
+const managedCloudflare = "administration/system/#automatic-cloudflare-setup";
 export const MANAGED_STEPS: Partial<Record<StepId, Step>> = {
   "install-server": {
     ...STEPS["install-server"],
@@ -523,14 +524,14 @@ export const MANAGED_STEPS: Partial<Record<StepId, Step>> = {
   "cloudflare-tunnel": {
     ...STEPS["cloudflare-tunnel"],
     summary:
-      "In Studio, choose Cloudflare Tunnel under Settings > System > Network and follow the guided setup.",
-    href: managedNetwork,
+      "In Studio, choose Automatic Cloudflare setup under Settings > System > Network. A temporary API token lets Tilecast create the tunnel and DNS record.",
+    href: managedCloudflare,
   },
   "local-and-remote": {
     ...STEPS["local-and-remote"],
     summary:
-      "Choose Local screens, remote Studio in Studio's Network settings and check both routes.",
-    href: managedNetwork,
+      "Choose Automatic Cloudflare setup in Studio's Network settings, and keep the screens at this site on the local network.",
+    href: managedCloudflare,
   },
   backups: {
     ...STEPS.backups,
@@ -819,13 +820,8 @@ function stepIds(topology: TopologyId, facts: Facts): StepId[] {
 // Installation method
 
 export interface AdvisorOptions {
-  /**
-   * Tilecast Managed is released (deploy/managed/readiness.json is in the
-   * "enabled" stage with a launch record; see src/managed/status.mjs).
-   */
+  /** A signed Tilecast Managed installer is available on supported hosts. */
   managedAvailable?: boolean;
-  /** The pinned test-host installer is public, but production qualification is pending. */
-  managedEarlyAccess?: boolean;
 }
 
 export interface InstallationMethod {
@@ -847,13 +843,6 @@ export function installationMethod(
       id: "managed",
       title: "Tilecast Managed",
       text: "Use Tilecast Managed on a supported, dedicated Debian or Ubuntu computer. The Supervisor installs, updates, and backs up Tilecast.",
-    };
-  }
-  if (facts.serverMethod === "managed" && options.managedEarlyAccess) {
-    return {
-      id: "managed",
-      title: "Tilecast Managed (early access)",
-      text: "Try Tilecast Managed on a dedicated Debian or Ubuntu test host. Use Container for production.",
     };
   }
   return {
@@ -920,6 +909,17 @@ function considerations(
           : "cloudflare-tunnel",
       text: "Keep Cloudflare Access login policies off the hostname Players use. Players cannot complete an Access login.",
     });
+    if (installation.id === "managed") {
+      items.push({
+        id: "cloudflare-token-transport",
+        placement:
+          uses("local-and-remote-studio") ||
+          (uses("restricted-network") && f.needsRemoteStudio === "yes")
+            ? "local-and-remote"
+            : "cloudflare-tunnel",
+        text: "Studio accepts the Cloudflare API token only over HTTPS or on the host. On a new installation, run sudo tilecast-admin network cloudflare authorize on the host, or open Studio through an SSH tunnel.",
+      });
+    }
   }
   if (uses("cloudflare-tunnel")) {
     items.push({
@@ -1007,7 +1007,7 @@ function considerations(
   }
   if (f.platforms.includes("windows")) {
     items.push({
-      id: "windows-preview",
+      id: "windows-startup",
       placement: "install-windows",
       text: "Download the Windows Player for your PC's architecture. Test playback, startup, and recovery on the actual hardware before leaving the display unattended.",
     });
@@ -1023,7 +1023,7 @@ function considerations(
     items.push({
       id: "player-undecided",
       placement: "choose-player",
-      text: "Pick a Player platform before you buy displays. Android TV, Google TV, Fire TV, and Linux are documented production setup paths. Windows preview is being prepared; Apple TV is not supported.",
+      text: "Pick a Player platform before you buy displays. Compare Android TV, Google TV, Fire TV, dedicated Linux computers and Windows PCs. Apple TV is not supported.",
     });
   }
   return items;
@@ -1087,22 +1087,22 @@ function describe(
       ? {
           ...definition,
           summary:
-            "Some Players or staff are away from the server. Set up a Cloudflare Tunnel through Studio to give them an HTTPS address without opening a router port.",
+            "Some Players or staff are away from the server. Studio creates a Cloudflare Tunnel and its DNS record, which give them an HTTPS address without opening a router port.",
           recommended: [
             "Tilecast Managed on a dedicated host that stays on",
             "An HTTPS hostname such as signage.example.org",
-            "Cloudflare Tunnel configured in Studio's Network settings",
+            "Automatic Cloudflare setup in Studio's Network settings",
           ],
         }
       : managed && topology === "local-and-remote-studio"
         ? {
             ...definition,
             summary:
-              "Keep local Players connected directly to the server, and give staff remote access to Studio through a Cloudflare Tunnel. Configure both addresses in Studio's Network settings.",
+              "Keep local Players connected directly to the server, and give staff remote access to Studio through a Cloudflare Tunnel. Automatic Cloudflare setup in Studio configures both addresses.",
             recommended: [
               "Tilecast Managed on a dedicated host at your site",
               "A stable local address for Players",
-              "The Local screens, remote Studio network setup in Studio",
+              "Automatic Cloudflare setup with screens on the local network",
             ],
           }
         : definition;

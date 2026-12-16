@@ -92,7 +92,7 @@ Each row has one status:
 
 ## Renderer features
 
-`tilecast-renderer-wpe` still advertises the historical `plugin.brand_bug` feature ID for protocol compatibility. It is retired and the current server does not project it. (The retired `plugin.noise_meter` feature ID is removed: the Noise Meter's native capture path is gone.) Active plugin features include `plugin.countdown_bar` and `plugin.alert_ticker`; an activation requiring a missing renderer feature is unavailable rather than partially played.
+The renderer reports `plugin.countdown_bar` and `plugin.alert_ticker`. Player Core skips retired `brand_bug` and `noise_meter` entries in cached manifests. An unknown plugin still blocks activation.
 
 ## Hardware capabilities
 

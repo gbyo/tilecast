@@ -110,11 +110,18 @@ export function MediaUploadPanel({
   csrf,
   onAsset,
   onActiveChange,
+  needsAssets = false,
   className,
 }: {
   csrf: string;
   /** Called when an upload creates an asset and whenever its status changes. */
   onAsset?: (asset: Asset) => void;
+  /**
+   * The caller uses each uploaded asset. The native host's intake reports
+   * only an outcome, so these uploads use the browser file input, which
+   * also opens the system pickers in a native host.
+   */
+  needsAssets?: boolean;
   /** Reports whether a file is still transferring, for close protection. */
   onActiveChange?: (active: boolean) => void;
   className?: string;
@@ -348,7 +355,7 @@ export function MediaUploadPanel({
           disabled={destination === null || nativeIntake.busy}
           aria-busy={nativeIntake.busy || undefined}
           onClick={() => {
-            if (!nativeIntake.available) {
+            if (!nativeIntake.available || needsAssets) {
               input.current?.click();
               return;
             }

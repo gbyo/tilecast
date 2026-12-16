@@ -101,12 +101,14 @@ func (s *server) replaceDataSourceRows(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "rows_invalid", err.Error())
 		return
 	}
-	_, _ = s.db.Exec(r.Context(), `
+	if _, err := s.db.Exec(r.Context(), `
 		INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id,resource_name,result,summary,metadata)
-		VALUES($1,$2,'data_source.rows_replaced','data_source',$3,$4,'success',$5,$6::jsonb)`,
+		VALUES($1,$2,'data_source.rows_replaced','data_source',$3,$4,'success',$5,jsonb_build_object('integrationToken',$6::text))`,
 		uuid.New(), principal.ActingUser, id.String(), source.Name,
 		"Rows replaced by an integration token",
-		`{"integrationToken":"`+principal.Name+`"}`)
+		principal.Name); err != nil {
+		s.logger.Warn("Could not record integration row replacement in the audit log", "data_source_id", id, "error", err)
+	}
 
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
 		"id": source.ID, "name": source.Name, "rowCount": len(body.Rows),

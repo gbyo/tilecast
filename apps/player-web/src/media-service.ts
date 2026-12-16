@@ -1,3 +1,4 @@
+import { EXTERNAL_PLUGIN_FRAME_POLICY } from "@tilecast/package-sdk/player-frame";
 import type { MediaGrant } from "./storage/activation";
 import { mediaResponse } from "./storage/range";
 
@@ -22,7 +23,8 @@ const notFound = () =>
 /**
  * Serves one activation-bound media request. The object was hashed when it
  * was committed or restored; a request authorized against a current grant
- * reads only the bytes it asks for. Frame grants never serve media.
+ * reads only the bytes it asks for. Frame grants of either kind never serve
+ * media.
  */
 export async function serveLocalMedia(
   request: Request,
@@ -31,32 +33,32 @@ export async function serveLocalMedia(
   const uri = new URL(request.url).pathname;
   if (!(await dependencies.authorized(request))) return notFound();
   const grant = await dependencies.grant(uri);
-  if (!grant || grant.kind === "frame") return notFound();
+  if (!grant || (grant.kind ?? "media") !== "media") return notFound();
   const file = await dependencies.read(grant);
   if (!file) return notFound();
   // Activation replacement and revocation can race with the read.
   const again = await dependencies.grant(uri);
-  if (!again || again.kind === "frame") return notFound();
+  if (!again || (again.kind ?? "media") !== "media") return notFound();
   return mediaResponse(request, file, grant.mimeType);
 }
 
 /**
- * The response policy for served sandbox frames. Passive subresources load
- * only from the Player media route on this origin (path-prefixed, so no
- * other same-origin document qualifies) plus data:; everything else the
- * frame could use to exfiltrate is denied. The service worker builds it
- * per origin; the values mirror the Server frame policy.
+ * The response policy for served sandbox frames. A service worker never
+ * controls a sandboxed (opaque-origin) document, so the frame's own
+ * requests would reach the network, not the verified store. The Runtime
+ * therefore hands the frame its granted media as bytes, and passive
+ * subresources load only from data: and the frame's own blob: URLs. No
+ * network source remains for the frame to exfiltrate through.
  */
-export function frameResponsePolicy(origin: string): string {
-  const media = `${origin}/player/media/`;
+export function frameResponsePolicy(): string {
   return [
     "sandbox allow-scripts",
     "default-src 'none'",
     "script-src 'unsafe-inline'",
     "style-src 'unsafe-inline'",
-    `img-src data: ${media}`,
-    `media-src data: ${media}`,
-    `font-src data: ${media}`,
+    "img-src data: blob:",
+    "media-src data: blob:",
+    "font-src data: blob:",
     "connect-src 'none'",
     "worker-src 'none'",
     "object-src 'none'",
@@ -72,26 +74,37 @@ export function frameResponsePolicy(origin: string): string {
  * HTML MIME, media grants never serve this route, and any Range answers
  * 416: a partial frame can never execute, so frames serve whole
  * documents only, on every host.
+ *
+ * The path names the frame kind and the grant must have the same kind:
+ * a Widget frame grant never serves the Plugin route and a Plugin frame
+ * grant never serves the Widget route. Plugin frames get the stricter
+ * external Plugin policy, which denies every image, media, and font
+ * source (docs/external-player-plugins.md).
  */
 export async function serveLocalFrame(
   request: Request,
   dependencies: MediaServiceDependencies,
 ): Promise<Response> {
   const uri = new URL(request.url).pathname;
+  const kind = frameRouteKind(uri);
+  if (!kind) return notFound();
   if (!(await dependencies.authorized(request))) return notFound();
   const grant = await dependencies.grant(uri);
-  if (!grant || grant.kind !== "frame") return notFound();
+  if (!grant || grant.kind !== kind) return notFound();
   const file = await dependencies.read(grant);
   if (!file) return notFound();
   // Activation replacement and revocation can race with the read.
   const again = await dependencies.grant(uri);
-  if (!again || again.kind !== "frame") return notFound();
+  if (!again || again.kind !== kind) return notFound();
   const headers = new Headers({
     "Accept-Ranges": "none",
     "Content-Type": "text/html",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": frameResponsePolicy(new URL(request.url).origin),
+    "Content-Security-Policy":
+      kind === "plugin-frame"
+        ? EXTERNAL_PLUGIN_FRAME_POLICY
+        : frameResponsePolicy(),
     "X-Frame-Options": "SAMEORIGIN",
   });
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -110,42 +123,13 @@ export async function serveLocalFrame(
   });
 }
 
-/** The activation-bound sandbox-frame route, shared with the worker. */
+/** The activation-bound sandbox-frame routes, shared with the worker. */
 export const FRAME_ROUTE_PATTERN =
-  /^\/player\/widget-frame\/\d+\/[a-f0-9-]{36}$/;
+  /^\/player\/(widget|plugin)-frame\/\d+\/[a-f0-9-]{36}$/;
 
-/**
- * Frame-aware media authorization for sandbox-frame clients. Asking the
- * requesting client cannot work for an untrusted external Widget iframe,
- * so the worker resolves the frame itself: the frame's own URL must name
- * a currently active frame grant, the media URI must name a currently
- * active media grant, and both grants must name the same
- * slot, binding, activation, and generation. A frame can neither reach
- * another activation's media nor launder a media grant through a frame
- * grant. The grants come from `activeGrant`, so currency (trusted
- * bytes, live activation) is already enforced on both sides.
- */
-export async function authorizeFrameMedia(
-  clientUrl: string,
-  mediaUri: string,
-  grant: (uri: string) => Promise<MediaGrant | undefined>,
-): Promise<boolean> {
-  let framePath: string;
-  try {
-    framePath = new URL(clientUrl).pathname;
-  } catch {
-    return false;
-  }
-  if (!FRAME_ROUTE_PATTERN.test(framePath)) return false;
-  const frame = await grant(framePath);
-  if (!frame || frame.kind !== "frame") return false;
-  const media = await grant(mediaUri);
-  // Absent kind is a media grant minted before kinds existed.
-  if (!media || media.kind === "frame") return false;
-  return (
-    frame.slotId === media.slotId &&
-    frame.bindingId === media.bindingId &&
-    frame.activationId === media.activationId &&
-    frame.generation === media.generation
-  );
+/** The grant kind a frame route serves, or null for any other path. */
+export function frameRouteKind(path: string): "frame" | "plugin-frame" | null {
+  const match = FRAME_ROUTE_PATTERN.exec(path);
+  if (!match) return null;
+  return match[1] === "plugin" ? "plugin-frame" : "frame";
 }

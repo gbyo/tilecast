@@ -85,7 +85,14 @@ function sameContent(open: ContentContext, next: ContentContext): boolean {
 
 export class PlaybackSessionTracker {
   private root: (OpenSession & { context: PresentationContext }) | null = null;
-  private child: (OpenSession & { context: ContentContext }) | null = null;
+  private child:
+    | (OpenSession & {
+        context: ContentContext;
+        /** Set by `website-unverifiable` until the content is verified. */
+        unverifiable?: boolean;
+        verified?: boolean;
+      })
+    | null = null;
 
   constructor(
     private readonly emit: Emit,
@@ -227,6 +234,22 @@ export class PlaybackSessionTracker {
     });
   }
 
+  /**
+   * What the open content's renderer could prove. Once any load of it was
+   * verified the session counts as verified; a session that only ever saw
+   * unverifiable loads says so on its end event.
+   */
+  notePresentationEvidence(evidence: "verified" | "unverifiable"): void {
+    const session = this.child;
+    if (!session) return;
+    if (evidence === "verified") {
+      session.verified = true;
+      session.unverifiable = false;
+    } else if (!session.verified) {
+      session.unverifiable = true;
+    }
+  }
+
   /** Closes the open child session. Does nothing when none is open. */
   finishContent(
     result: "completed" | "partial" | "failed" | "skipped",
@@ -264,6 +287,9 @@ export class PlaybackSessionTracker {
       manifestVersion: this.root?.context.manifestVersion,
       failureCode: failure?.code,
       failureMessage: failure?.message,
+      ...(session.unverifiable
+        ? { metadata: { presentationEvidence: "unverifiable" } }
+        : {}),
     });
   }
 
@@ -384,6 +410,11 @@ export function applyRendererEvent(
     sessions.finishContent("skipped", "empty_content");
   } else if (kind === "item-transition") {
     sessions.finishContent("completed", "expected_item_boundary");
+  } else if (kind === "website-loaded") {
+    sessions.notePresentationEvidence("verified");
+  } else if (kind === "website-unverifiable") {
+    // A frame load alone: the content was attempted, not proven.
+    sessions.notePresentationEvidence("unverifiable");
   }
 }
 

@@ -3,13 +3,12 @@
 //! The ordinary configuration endpoint is read on connection, at once on a
 //! `config.changed` push, and at the manifest reconciliation interval as the
 //! fallback, always conditional on the accepted document's validator. A
-//! document is accepted only after [`PlayerConfig::parse`] and only at a
-//! strictly greater `configRevision` than the one in force: the server's
-//! validator is `"config-<screen>-<revision>"`, so a different answer at the
-//! same revision can only follow a lost validator, and it never replaces
-//! what was accepted. Anything refused leaves the last accepted document in
-//! force and records a bounded reason for the heartbeat's
-//! `configurationError`.
+//! document is accepted only after [`PlayerConfig::parse`]. Core accepts the
+//! Server's answer at a lower `configRevision` too, because a Server restored
+//! from a backup reports lower revisions; only an answer that completes after
+//! another acceptance needs a strictly greater revision. Anything refused
+//! leaves the last accepted document in force and records a bounded reason
+//! for the heartbeat's `configurationError`.
 //!
 //! The accepted document is applied at start from SQLite before any network
 //! access, and every acceptance applies it at once: presentation surfaces

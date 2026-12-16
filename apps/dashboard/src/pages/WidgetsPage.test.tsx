@@ -111,13 +111,13 @@ function widget(id: string, name: string, extra: WidgetOverrides = {}): Asset {
 const lunch = widget("w-lunch", "Lunch Countdown", {
   widget: { provider: "countdown" },
   playlistUsage: 2,
-  layoutUsage: [{ id: "l1", name: "Cafeteria", published: true }],
+  layoutUsage: [{ id: "l1", name: "Cafeteria", published: true, plays: true }],
   thumbnailUrl: "/api/v1/assets/w-lunch/thumbnail",
   metadata: { widgetPreviewCaptureVersion: WIDGET_PREVIEW_CAPTURE_VERSION },
 });
 const weather = widget("w-weather", "Weather Board", {
   widget: { provider: "weather" },
-  layoutUsage: [{ id: "l2", name: "Lobby", published: false }],
+  layoutUsage: [{ id: "l2", name: "Lobby", published: false, plays: false }],
 });
 const unused = widget("w-clock", "Lobby Clock");
 
@@ -621,7 +621,13 @@ describe("Widgets library", () => {
         within(menu)
           .getAllByRole("menuitem")
           .map((item) => item.textContent),
-      ).toEqual(["Edit Widget", "Duplicate", "Delete Widget"]);
+      ).toEqual([
+        "Edit Widget",
+        "Duplicate",
+        "Show now",
+        "Assign to screen",
+        "Delete Widget",
+      ]);
     });
 
     it("lets viewers open a Widget but not duplicate it", async () => {

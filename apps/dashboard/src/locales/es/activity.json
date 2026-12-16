@@ -460,6 +460,8 @@
     },
     "openDetails": "Abrir detalles",
     "inProgress": "En curso",
+    "unverified": "Sin verificar",
+    "unverifiedDescription": "El reproductor intentó mostrar este contenido, pero no pudo confirmar que se mostrara.",
     "openRecordDetails": "Abrir detalles de la reproducción de {{screen}}",
     "emptyFilteredTitle": "Ninguna reproducción coincide con los filtros actuales",
     "emptyNoneTitle": "No se encontró reproducción confirmada",
@@ -864,6 +866,9 @@
     "pairDetail_other": "{{count}} solicitudes de vinculación pendientes"
   },
   "firstRun": {
+    "checkDisplay": "Comprueba la pantalla y ábrela en Studio para ver el diagnóstico.",
+    "waiting": "Esperando a que este reproductor confirme la reproducción.",
+    "readiness": "Comprobar el inicio, las copias de seguridad y la recuperación",
     "title": "Empieza con Tilecast",
     "description": "Conecta tu primera pantalla y reproduce contenido.",
     "dismiss": "Ocultar guía de configuración",

@@ -5,10 +5,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../i18n";
 import type { PackageServiceGrant } from "../../api/types";
-import { CapabilitiesSection } from "./DetailSections";
+import { serviceAccess } from "@tilecast/catalog/plugin-model";
+import { CapabilitiesSection } from "@tilecast/catalog/plugins";
 import {
+  detailCapabilityRows,
   diffCapabilities,
-  serviceAccess,
   type PluginDetailViewModel,
 } from "./detailView";
 
@@ -73,11 +74,7 @@ describe("service review", () => {
       plugin: { capabilities: [], services: [v2, studioOnly] },
     } as unknown as PluginDetailViewModel;
     render(
-      <CapabilitiesSection
-        view={view}
-        capabilities={undefined}
-        loading={false}
-      />,
+      <CapabilitiesSection rows={detailCapabilityRows(view, undefined)} />,
     );
     expect(screen.getByText("Content library (version 2)")).toBeInTheDocument();
     expect(
@@ -99,11 +96,7 @@ describe("service review", () => {
       plugin: { capabilities: [], services: [] },
     } as unknown as PluginDetailViewModel;
     render(
-      <CapabilitiesSection
-        view={view}
-        capabilities={undefined}
-        loading={false}
-      />,
+      <CapabilitiesSection rows={detailCapabilityRows(view, undefined)} />,
     );
     expect(screen.getByText(/doesn't request/)).toBeInTheDocument();
   });

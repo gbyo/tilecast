@@ -604,6 +604,16 @@ func (s *Service) Preflight(ctx context.Context, id uuid.UUID) (Preflight, error
 			}
 		}
 	}
+	// Publishing replaces every schedule of the current release, so the draft
+	// must not be reported as overlapping them.
+	rows, err := tx.Query(ctx, `SELECT id FROM schedules WHERE campaign_id=$1 AND deleted_at IS NULL`, id)
+	if err != nil {
+		return Preflight{}, err
+	}
+	replaced, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return Preflight{}, err
+	}
 	if err = tx.Commit(ctx); err != nil {
 		return Preflight{}, err
 	}
@@ -630,7 +640,7 @@ func (s *Service) Preflight(ctx context.Context, id uuid.UUID) (Preflight, error
 				for _, destination := range snapshot.Destinations {
 					input.Targets = append(input.Targets, scheduling.Target{Type: destination.Type, ID: destination.ID})
 				}
-				preview, previewErr := s.scheduler.Preview(ctx, screen, now, &input)
+				preview, previewErr := s.scheduler.PreviewExcluding(ctx, screen, now, &input, replaced)
 				if previewErr != nil {
 					key := "preview:" + previewErr.Error()
 					if !seenConflicts[key] {

@@ -1,7 +1,9 @@
 import type {
+  PluginFrameBindingV1,
   PresentationMessage,
   PluginsMessage,
 } from "@tilecast/player-runtime/host-contract";
+import type { OfflineAgenda } from "../agenda";
 import type { SelectionFacts } from "@tilecast/player-runtime/projection";
 import { completed, read, result } from "./database";
 import type { ResourceClaim, VerifiedObject } from "./verified-store";
@@ -48,10 +50,18 @@ export interface PreparedActivation {
    * Absent only on an activation committed before frames existed.
    */
   frames?: ActivationFrameResource[];
+  /**
+   * The verified external Plugin surface frames of the plugin snapshot.
+   * Their grants are independent of media and Widget frame grants, and a
+   * plugin-only refresh replaces them without a new activation.
+   */
+  pluginFrames?: ActivationFrameResource[];
   presentation: PresentationMessage;
   plugins: PluginsMessage;
   /** Absent only on an activation committed before the policy existed. */
   policy?: ActivationPolicy;
+  /** Pinned for future selections, without a live grant. */
+  agenda?: OfflineAgenda;
 }
 
 /**
@@ -74,7 +84,7 @@ export interface MediaGrant {
    * serves the frame route and a frame grant never serves media: the
    * usage is pinned at mint time, not negotiated per request.
    */
-  kind?: "media" | "frame";
+  kind?: "media" | "frame" | "plugin-frame";
 }
 
 /**
@@ -107,6 +117,7 @@ export async function commitActivation(
       NonNullable<PresentationMessage["projection"]>["widgetFrames"],
       undefined
     >,
+    pluginFrames: PluginFrameBindingV1[],
   ) => PublishedMessages,
 ): Promise<PreparedActivation> {
   const transaction = database.transaction(
@@ -130,19 +141,16 @@ export async function commitActivation(
       }
     }
     const frames = activation.frames ?? [];
-    for (const claim of frames) {
-      const object = byDigest.get(claim.digest);
-      if (
-        !object ||
-        object.size !== claim.size ||
-        object.mimeType !== claim.mimeType
-      ) {
-        throw new Error("Activation requires an unprepared frame");
-      }
-    }
+    const pluginFrames = activation.pluginFrames ?? [];
+    requireFrames(byDigest, [...frames, ...pluginFrames]);
     const pin = `active:${activation.slotId}`;
     const required = new Set(
-      [...activation.resources, ...frames].map((resource) => resource.digest),
+      [
+        ...activation.resources,
+        ...frames,
+        ...pluginFrames,
+        ...(activation.agenda?.claims ?? []),
+      ].map((resource) => resource.digest),
     );
     for (const object of stored) {
       const pins = object.pins.filter((owner) => owner !== pin);
@@ -155,30 +163,15 @@ export async function commitActivation(
       const grant: MediaGrant = await result(grants.get(key));
       if (grant.slotId === activation.slotId) grants.delete(key);
     }
+    // Every resource was downloaded and hashed, or rehashed, under the CAS
+    // lock immediately before this transaction.
     const mint = (
-      route: "media" | "widget-frame",
+      route: GrantRoute,
       digest: string,
       size: number,
       mimeType: string,
-    ): string => {
-      const capability = crypto.randomUUID();
-      const uri = `/player/${route}/${activation.generation}/${capability}`;
-      const grant: MediaGrant = {
-        slotId: activation.slotId,
-        bindingId: activation.bindingId,
-        activationId: activation.activationId,
-        generation: activation.generation,
-        digest,
-        size,
-        mimeType,
-        kind: route === "media" ? "media" : "frame",
-        // Every resource was downloaded and hashed, or rehashed, under the
-        // CAS lock immediately before this transaction.
-        trustedAt: Date.now(),
-      };
-      grants.put(grant, uri);
-      return uri;
-    };
+    ): string =>
+      mintGrant(grants, activation, route, { digest, size, mimeType });
     const media = activation.resources.map((resource) => ({
       assetId: resource.assetId,
       variantId: resource.variantId,
@@ -195,13 +188,24 @@ export async function commitActivation(
         resource.mimeType,
       ),
     }));
+    const pluginFrameBindings = pluginFrames.map((resource) => ({
+      packageId: resource.packageId,
+      packageDigest: resource.packageDigest,
+      frameDigest: resource.frameDigest,
+      uri: mint(
+        "plugin-frame",
+        resource.digest,
+        resource.size,
+        resource.mimeType,
+      ),
+    }));
     // Projection and plugins receive the same authorized table. Top-level
     // media item sources are mapped by the shared projection adapter at boot.
     const { presentation, plugins } = activation;
     if (!publish && (!presentation || !plugins))
       throw new Error("Activation has nothing to publish");
     const messages: PublishedMessages = publish
-      ? publish(media, widgetFrames)
+      ? publish(media, widgetFrames, pluginFrameBindings)
       : {
           presentation: {
             ...presentation!,
@@ -215,13 +219,192 @@ export async function commitActivation(
                 }
               : {}),
           },
-          plugins: { ...plugins!, media },
+          plugins: {
+            ...plugins!,
+            media,
+            ...(pluginFrameBindings.length
+              ? { pluginFrames: pluginFrameBindings }
+              : {}),
+          },
         };
     const published: PreparedActivation = {
       ...activation,
       ...messages,
     };
     transaction.objectStore("activations").put(published, activation.slotId);
+    await done;
+    return published;
+  } catch (error) {
+    try {
+      transaction.abort();
+    } catch {
+      /* Already aborted by IndexedDB. */
+    }
+    await done.catch(() => undefined);
+    throw error;
+  }
+}
+
+type GrantRoute = "media" | "widget-frame" | "plugin-frame";
+
+const GRANT_KIND: Record<GrantRoute, NonNullable<MediaGrant["kind"]>> = {
+  media: "media",
+  "widget-frame": "frame",
+  "plugin-frame": "plugin-frame",
+};
+
+function requireFrames(
+  byDigest: Map<string, VerifiedObject>,
+  frames: readonly ResourceClaim[],
+): void {
+  for (const claim of frames) {
+    const object = byDigest.get(claim.digest);
+    if (
+      !object ||
+      object.size !== claim.size ||
+      object.mimeType !== claim.mimeType
+    ) {
+      throw new Error("Activation requires an unprepared frame");
+    }
+  }
+}
+
+function mintGrant(
+  grants: IDBObjectStore,
+  activation: Pick<
+    PreparedActivation,
+    "slotId" | "bindingId" | "activationId" | "generation"
+  >,
+  route: GrantRoute,
+  object: ResourceClaim,
+): string {
+  const uri = `/player/${route}/${activation.generation}/${crypto.randomUUID()}`;
+  const grant: MediaGrant = {
+    slotId: activation.slotId,
+    bindingId: activation.bindingId,
+    activationId: activation.activationId,
+    generation: activation.generation,
+    digest: object.digest,
+    size: object.size,
+    mimeType: object.mimeType,
+    kind: GRANT_KIND[route],
+    trustedAt: Date.now(),
+  };
+  grants.put(grant, uri);
+  return uri;
+}
+
+const frameKey = (frame: {
+  packageId: string;
+  packageDigest: string;
+  frameDigest: string;
+}) => JSON.stringify([frame.packageId, frame.packageDigest, frame.frameDigest]);
+
+/**
+ * Replaces only the plugin snapshot of the slot's active activation: the
+ * plugin message, the plugin frames, and their grants. The activation ID,
+ * generation, presentation, media grants, and Widget frame grants stay. A
+ * plugin frame whose package and frame digests did not change keeps its
+ * grant URI, so the Runtime keeps the mounted frame and only sends it the
+ * new state. Runs under the profile CAS Web Lock after every plugin frame
+ * was reverified. Throws, and changes nothing, when the active activation
+ * is not `expected`.
+ */
+export async function commitPluginRefresh(
+  database: IDBDatabase,
+  expected: Pick<
+    PreparedActivation,
+    "slotId" | "bindingId" | "activationId" | "generation"
+  >,
+  pluginFrames: ActivationFrameResource[],
+  plugins: (frames: PluginFrameBindingV1[]) => PluginsMessage,
+  policy?: ActivationPolicy,
+): Promise<PreparedActivation> {
+  const transaction = database.transaction(
+    ["objects", "activations", "grants"],
+    "readwrite",
+    { durability: "strict" },
+  );
+  const done = completed(transaction);
+  try {
+    const activations = transaction.objectStore("activations");
+    const active: PreparedActivation | undefined = await result(
+      activations.get(expected.slotId),
+    );
+    if (
+      !active ||
+      active.activationId !== expected.activationId ||
+      active.generation !== expected.generation ||
+      active.bindingId !== expected.bindingId
+    )
+      throw new Error("Active activation changed during plugin refresh");
+    const objects = transaction.objectStore("objects");
+    const stored: VerifiedObject[] = await result(objects.getAll());
+    const byDigest = new Map(stored.map((object) => [object.digest, object]));
+    requireFrames(byDigest, pluginFrames);
+
+    const grants = transaction.objectStore("grants");
+    const keys: IDBValidKey[] = await result(grants.getAllKeys());
+    const kept = new Map<string, string>();
+    const previous = new Map(
+      (active.plugins.pluginFrames ?? []).map((binding) => [
+        binding.uri,
+        frameKey(binding),
+      ]),
+    );
+    const wanted = new Set(pluginFrames.map(frameKey));
+    for (const key of keys) {
+      const grant: MediaGrant = await result(grants.get(key));
+      if (
+        grant.slotId !== active.slotId ||
+        grant.activationId !== active.activationId ||
+        grant.kind !== "plugin-frame"
+      )
+        continue;
+      const identity = previous.get(String(key));
+      if (identity && wanted.has(identity) && !kept.has(identity))
+        kept.set(identity, String(key));
+      else grants.delete(key);
+    }
+    const bindings = pluginFrames.map((resource) => ({
+      packageId: resource.packageId,
+      packageDigest: resource.packageDigest,
+      frameDigest: resource.frameDigest,
+      uri:
+        kept.get(frameKey(resource)) ??
+        mintGrant(grants, active, "plugin-frame", resource),
+    }));
+
+    const pin = `active:${active.slotId}`;
+    const required = new Set(
+      [...active.resources, ...(active.frames ?? []), ...pluginFrames].map(
+        (resource) => resource.digest,
+      ),
+    );
+    for (const object of stored) {
+      const pins = object.pins.filter((owner) => owner !== pin);
+      if (required.has(object.digest)) pins.push(pin);
+      objects.put({ ...object, pins }, object.digest);
+    }
+    const published: PreparedActivation = {
+      ...active,
+      agenda: undefined,
+      ...(policy && active.presentation.timing
+        ? {
+            presentation: {
+              ...active.presentation,
+              timing: {
+                ...active.presentation.timing,
+                clockOffsetMs: policy.clockOffsetMs,
+              },
+            },
+          }
+        : {}),
+      ...(policy ? { policy } : {}),
+      pluginFrames,
+      plugins: plugins(bindings),
+    };
+    activations.put(published, active.slotId);
     await done;
     return published;
   } catch (error) {
@@ -324,4 +507,63 @@ export function loadActivation(
   slotId: string,
 ): Promise<PreparedActivation | undefined> {
   return read(database, "activations", slotId);
+}
+
+/** Attach verified future objects without granting them to the current presentation. */
+export async function saveAgenda(
+  database: IDBDatabase,
+  expected: PreparedActivation,
+  agenda: OfflineAgenda | undefined,
+) {
+  const transaction = database.transaction(
+    ["objects", "activations"],
+    "readwrite",
+    { durability: "strict" },
+  );
+  const done = completed(transaction);
+  try {
+    const activations = transaction.objectStore("activations");
+    const active: PreparedActivation | undefined = await result(
+      activations.get(expected.slotId),
+    );
+    if (
+      !active ||
+      active.activationId !== expected.activationId ||
+      active.bindingId !== expected.bindingId ||
+      active.serverInstallationId !== expected.serverInstallationId ||
+      active.policy?.manifestVersion !== expected.policy?.manifestVersion ||
+      active.policy?.configRevision !== expected.policy?.configRevision ||
+      (agenda &&
+        (active.policy?.manifestVersion !== agenda.manifest.manifestVersion ||
+          active.policy?.configRevision !== agenda.config.configRevision))
+    )
+      throw new Error("Playback changed during schedule preparation");
+    const objects = transaction.objectStore("objects");
+    const pin = `active:${active.slotId}`;
+    const required = new Set(
+      [
+        ...active.resources,
+        ...(active.frames ?? []),
+        ...(active.pluginFrames ?? []),
+        ...(agenda?.claims ?? []),
+      ].map((item) => item.digest),
+    );
+    const stored: VerifiedObject[] = await result(objects.getAll());
+    for (const object of stored) {
+      const pins = object.pins.filter((owner) => owner !== pin);
+      if (required.delete(object.digest)) pins.push(pin);
+      objects.put({ ...object, pins }, object.digest);
+    }
+    if (agenda && required.size) throw new Error("Missing scheduled content");
+    activations.put({ ...active, agenda }, active.slotId);
+    await done;
+  } catch (error) {
+    try {
+      transaction.abort();
+    } catch {
+      /* already aborted */
+    }
+    await done.catch(() => undefined);
+    throw error;
+  }
 }

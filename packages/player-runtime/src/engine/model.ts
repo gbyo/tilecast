@@ -51,6 +51,16 @@ export function layoutPayload(item: RuntimeItem): RuntimeLayoutPayload | null {
     : null;
 }
 
+/** Identifies what an item shows, so expired content can be told apart. */
+export function contentKey(item: RuntimeItem): string {
+  return JSON.stringify([
+    item.id,
+    item.widget ?? null,
+    item.layout ?? null,
+    item.remoteWeb ?? null,
+  ]);
+}
+
 /** Callbacks the engine uses to tell the host what happened on screen. */
 export interface EngineReporter {
   evidence(kind: EvidenceKind, itemId: string | null, zoneId?: string): void;

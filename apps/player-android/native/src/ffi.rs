@@ -21,6 +21,12 @@
 //! | `nativeActivatePresentation(handle, json)` | Activation outcome as a JSON envelope |
 //! | `nativeRendererReport(handle, json)` | `0` applied, `1` ignored, `2` malformed, `3` bad handle |
 //! | `nativeRendererRecovery(handle, json)` | Recovery outcome as a JSON envelope |
+//! | `nativeLiveEncoderPlan(handle)` | Watch Live H.264 probe plan JSON array (`[]` on error) |
+//! | `nativeLiveEncoderProbed(handle, json)` | Profiles that passed the probe, or `-1` |
+//! | `nativeLiveAccessUnit(handle, id, data, parameterSets, micros, keyframe, width, height)` | `0` accepted, `1` dropped, `2` stop |
+//! | `nativeLiveEncoderSample(handle, id, captureMicros, encodeMicros, missed, backlog)` | Nothing |
+//! | `nativeLiveEncoderFailed(handle, id, reason)` | Nothing |
+//! | `nativeFitEncoderDimensions(width, height, maxWidth, maxHeight)` | `width << 32 \| height`, or `0` |
 //!
 //! `nativeStatus` and `nativeBeginPairing` always return a JSON object so
 //! Kotlin parses one shape: `{"ok":true,...}` or `{"ok":false,"code":"..."}`.
@@ -35,7 +41,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use jni::objects::{JObject, JString};
+use jni::objects::{JByteArray, JObject, JString};
+use jni::sys::jboolean;
 use jni::{Env, EnvUnowned, errors};
 
 use crate::host::{close_host, open_host, with_host};
@@ -495,6 +502,175 @@ pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeQual
         .with_env(|env| -> errors::Result<JObject<'local>> {
             let dir = files_dir.try_to_string(env).unwrap_or_default();
             Ok(JObject::from(env.new_string(qualify_json(&dir))?))
+        })
+        .resolve::<errors::ThrowRuntimeExAndDefault>()
+}
+
+// Watch Live H.264. Kotlin owns MediaCodec; Rust judges the probe and every
+// access unit (see `crate::live_stream`).
+
+const MAX_PARAMETER_SET_BYTES: usize = 4 * 1024;
+
+fn live_encoder_plan_json(handle: i64) -> String {
+    match with_host(handle, |_| crate::live_stream::LiveEncoders::probe_plan()) {
+        Ok(plan) => plan.to_string(),
+        Err(_) => "[]".to_owned(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeLiveEncoderPlan<'local>(
+    mut unowned: EnvUnowned<'local>,
+    _this: JObject<'local>,
+    handle: i64,
+) -> JObject<'local> {
+    unowned
+        .with_env(|env| -> errors::Result<JObject<'local>> {
+            Ok(JObject::from(env.new_string(live_encoder_plan_json(handle))?))
+        })
+        .resolve::<errors::ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeLiveEncoderProbed<'local>(
+    mut unowned: EnvUnowned<'local>,
+    _this: JObject<'local>,
+    handle: i64,
+    json: JString<'local>,
+) -> i32 {
+    unowned
+        .with_env(|env| -> errors::Result<i32> {
+            let json = json.try_to_string(env).unwrap_or_default();
+            Ok(with_host(handle, |host| host.live_encoders().record_probe(&json) as i32).unwrap_or(-1))
+        })
+        .resolve::<errors::ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeLiveAccessUnit<'local>(
+    mut unowned: EnvUnowned<'local>,
+    _this: JObject<'local>,
+    handle: i64,
+    encoder_id: i64,
+    data: JByteArray<'local>,
+    parameter_sets: JByteArray<'local>,
+    timestamp_micros: i64,
+    keyframe: jboolean,
+    width: i32,
+    height: i32,
+) -> i32 {
+    use crate::live_stream::unit_code;
+    unowned
+        .with_env(|env| -> errors::Result<i32> {
+            let (Ok(id), Ok(timestamp), Ok(width), Ok(height)) = (
+                u64::try_from(encoder_id),
+                u64::try_from(timestamp_micros),
+                u32::try_from(width),
+                u32::try_from(height),
+            ) else {
+                return Ok(unit_code::STOP);
+            };
+            if data.is_null() {
+                return Ok(unit_code::STOP);
+            }
+            let length = data.len(env)?;
+            if length == 0 || length > player_client::live_stream::MAX_ACCESS_UNIT_BYTES {
+                // An oversized unit is dropped, as Core's sink would.
+                return Ok(unit_code::DROPPED);
+            }
+            let data = env.convert_byte_array(&data)?;
+            let parameter_sets = if parameter_sets.is_null() {
+                None
+            } else if parameter_sets.len(env)? > MAX_PARAMETER_SET_BYTES {
+                return Ok(unit_code::STOP);
+            } else {
+                Some(env.convert_byte_array(&parameter_sets)?)
+            };
+            Ok(with_host(handle, |host| {
+                host.live_encoders().access_unit(
+                    id,
+                    data,
+                    parameter_sets.as_deref(),
+                    timestamp,
+                    keyframe,
+                    width,
+                    height,
+                )
+            })
+            .unwrap_or(unit_code::STOP))
+        })
+        .resolve::<errors::ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeLiveEncoderSample<'local>(
+    mut unowned: EnvUnowned<'local>,
+    _this: JObject<'local>,
+    handle: i64,
+    encoder_id: i64,
+    capture_micros: i64,
+    encode_micros: i64,
+    missed_deadline: jboolean,
+    backlog: i32,
+) {
+    unowned
+        .with_env(|_env| -> errors::Result<()> {
+            let Ok(id) = u64::try_from(encoder_id) else { return Ok(()) };
+            let micros = |value: i64| std::time::Duration::from_micros(u64::try_from(value).unwrap_or(0));
+            let sample = player_core::EncoderSample {
+                capture: micros(capture_micros),
+                encode: (encode_micros >= 0).then(|| micros(encode_micros)),
+                missed_deadline,
+                backlog: u32::try_from(backlog).unwrap_or(0),
+            };
+            let _ = with_host(handle, |host| host.live_encoders().sample(id, sample));
+            Ok(())
+        })
+        .resolve::<errors::ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeLiveEncoderFailed<'local>(
+    mut unowned: EnvUnowned<'local>,
+    _this: JObject<'local>,
+    handle: i64,
+    encoder_id: i64,
+    reason: JString<'local>,
+) {
+    unowned
+        .with_env(|env| -> errors::Result<()> {
+            let Ok(id) = u64::try_from(encoder_id) else { return Ok(()) };
+            let reason = reason.try_to_string(env).unwrap_or_default();
+            let _ = with_host(handle, |host| host.live_encoders().failed(id, &reason));
+            Ok(())
+        })
+        .resolve::<errors::ThrowRuntimeExAndDefault>()
+}
+
+/// Core's fit, so Kotlin's output size agrees with Core's validation.
+fn fit_encoder_dimensions_packed(width: i32, height: i32, max_width: i32, max_height: i32) -> i64 {
+    let (Ok(width), Ok(height), Ok(max_width), Ok(max_height)) =
+        (u32::try_from(width), u32::try_from(height), u32::try_from(max_width), u32::try_from(max_height))
+    else {
+        return 0;
+    };
+    player_core::fit_encoder_dimensions(width, height, max_width, max_height)
+        .map_or(0, |(width, height)| (i64::from(width) << 32) | i64::from(height))
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_tilecast_player_core_PlayerCoreNative_nativeFitEncoderDimensions<'local>(
+    mut unowned: EnvUnowned<'local>,
+    _this: JObject<'local>,
+    width: i32,
+    height: i32,
+    max_width: i32,
+    max_height: i32,
+) -> i64 {
+    unowned
+        .with_env(|_env| -> errors::Result<i64> {
+            Ok(fit_encoder_dimensions_packed(width, height, max_width, max_height))
         })
         .resolve::<errors::ThrowRuntimeExAndDefault>()
 }

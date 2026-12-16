@@ -4,9 +4,25 @@ The bootstrap identity endpoint is public and returns only the product identifie
 
 ## Presentation capability reports
 
-A heartbeat that omits all presentation capability fields keeps the last report.
-An explicit empty schema list or capability map clears that part of the report.
+A heartbeat with `presentationSchemaVersions` is a full report.
+It replaces the stored schemas, capability table, and `webRuntimeVersion` together, so no part of an older report stays.
+An empty schema list is an explicit report of no support.
+The server then blocks Widget content for that Player, and it does not treat the Player as a Player that has not reported.
+When a full report has no `webRuntimeVersion`, the server takes `web.remote` from `nativePresentationCapabilities`.
+The Browser Player reports `web.remote` in both fields.
+A heartbeat without `presentationSchemaVersions` keeps the stored schemas and capability table.
+A capability table without schema versions is not a report, so it does not clear the stored table.
+A heartbeat that sends only `webRuntimeVersion` or `webBundleLimitBytes` changes only those fields.
 A reduced WebSocket status must not clear the stored presentation capabilities.
+
+Edge and Android report the support of their last Runtime ready report, inside
+the installed release. A capability that the release does not ship is not
+reported, and a version above the release's version is lowered to it. A
+renderer restart or a WebView reconnect does not change the report, because
+renderer health is reported separately. `web.remote` is reported as
+`webRuntimeVersion`, never in `nativePresentationCapabilities`. Before a
+Runtime is ready for the first time, Edge reports its installed release and
+Android reports schema 1 with its earlier capability table.
 
 ## Website URL variables (`web.remote` 3)
 
@@ -36,7 +52,7 @@ The Player expands them when the Website surface starts, not when it projects th
 4. An authenticated Owner or Administrator resolves the visible code, reviews the metadata, and approves or rejects it.
 5. The player polls with `Authorization: Pairing <poll-secret>`. The visible code cannot poll.
 6. The first approved poll atomically marks the session claimed and returns a one-time enrollment token.
-7. The player exchanges that token once. The server creates `tc_device_<public-id>.<secret>`, stores only the secret hash, clears the enrollment-token hash, and returns the credential once.
+7. The player exchanges that token once, within ten minutes of the claim; a later attempt receives `410 pairing_expired`, and the server clears the token hash. The server creates `tc_device_<public-id>.<secret>`, stores only the secret hash, clears the enrollment-token hash, and returns the credential once.
 8. The player stores the credential with Android Keystore and removes all temporary pairing secrets.
 
 Pairing sessions expire after ten minutes. The Player does not compare the `expiresAt` value to its own clock. It records the time it received the session and expires the session after the lifetime that `expiresAt` minus `serverTime` gives, so a wrong device clock does not shorten the session. Codes use an unambiguous alphabet and are compared through indexed SHA-256 hashes. Expired records are marked during pairing activity and may be removed by later maintenance.
@@ -77,8 +93,14 @@ It never returns a permanent bearer credential to JavaScript.
 A single-use P-256 device-key challenge can restore a lost session cookie.
 Managed recovery advances the binding epoch and invalidates older bindings.
 Browser cookie requests require the same HTTPS origin.
+The Browser selection response can include up to 24 hours of Server decisions, in at most 64 intervals.
+The Host must match the manifest version before it prepares a decision.
+An older Server can omit these intervals. An older Player can ignore them.
 They reach the shared Player handlers only through an explicit route allowlist.
 They cannot authorize Studio, native updates, capture, or platform provisioning.
+For Display Groups, Browser Player uses the group epoch for assignments.
+The Server supplies `playbackAnchor` for schedules, takeovers and Quick
+Present. It identifies the start of the selection, even after a restart.
 See [Browser Player architecture](browser-player.md).
 
 Player endpoints accept `Authorization: Bearer <device-credential>`. Dashboard cookies are never accepted. `/api/v1/player/socket` uses protocol version 1 and supports `player.hello`, `player.status`, `server.ping`, and `player.pong`. The `server.ping` `timestamp` is RFC 3339 with sub-second precision (servers before this change sent whole seconds), so a player can sample its clock offset from it. `/api/v1/player/heartbeat` is the lower-frequency fallback.
@@ -225,6 +247,11 @@ manifest digest. The preparation worker applies bounded exponential backoff
 from five seconds to five minutes, subject to the next synchronization pass.
 The committed presentation stays in place. A retry never bypasses verification
 of the exact size and SHA-256 of the frame.
+
+The Server sets `Cache-Control: private, no-cache, no-transform` on Widget
+and external Plugin frame downloads. Reverse proxies must preserve the exact
+document bytes and digest validator. HTML optimization and analytics script
+injection cause frame verification to fail.
 
 Manifest schema 20 carries executable external Plugin surfaces for Players reporting `plugin.external-runtime@1`. This capability is separate from `widget.external-runtime@2`. A Player that reports only the Widget capability receives no external Plugin entry. A capable Player receives schema 20 even when the plugin array is empty, so the first surface can use the plugin-only refresh. Each entry names its verified package, a frame claim, its surfaces, bounded state, and a deadline at most five minutes ahead. The Player fetches the frame from `GET /api/v1/player/packages/{packageId}/plugins/{pluginId}/frame`, verifies it, and serves it under a stricter response policy than a Widget frame. Plugin frame grants are independent of presentation media grants and Widget grants. A plugin-only change does not activate a presentation. See [External Player plugins](external-player-plugins.md) for the contract and the support matrix.
 

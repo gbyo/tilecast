@@ -130,6 +130,7 @@ pub const EVIDENCE_KINDS: &[&str] = &[
     "layout-zone-declared",
     "layout-zone-rotating",
     "website-loaded",
+    "website-unverifiable",
     "website-alive",
     "surface-shown",
 ];

@@ -1219,6 +1219,9 @@ fn host_capabilities(features: crate::host::RendererFeatures) -> Value {
         "phoneSetup": true,
         "discovery": true,
         "externalFrames": features.external_frames,
+        // Plugin surfaces are verified frames with their own grant set, served
+        // by the same scheme handler and navigation guard.
+        "externalPluginFrames": features.external_frames,
         // Plugin API v2: plugin_state rides the plugins message, its media
         // is registered per generation, and tcmedia://variant/ loads are
         // authorized against it.
@@ -1652,6 +1655,7 @@ mod tests {
         let capabilities = host_capabilities(FULL);
         assert_eq!(capabilities["remoteWeb"], serde_json::json!("host-view"));
         assert_eq!(capabilities["externalFrames"], serde_json::json!(true));
+        assert_eq!(capabilities["externalPluginFrames"], serde_json::json!(true));
         assert_eq!(capabilities["pluginState"], serde_json::json!(true));
         assert_eq!(capabilities["variantMedia"], serde_json::json!(true));
         assert!(capabilities.get("pluginEvents").is_none(), "no event transport is wired on this host");

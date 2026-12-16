@@ -422,12 +422,13 @@ func parseCSVRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord,
 	if !utf8.Valid(body) {
 		return nil, errors.New("CSV must use UTF-8 encoding")
 	}
-	reader := csv.NewReader(strings.NewReader(string(body)))
+	text, hadByteOrderMark := csvText(body)
+	reader := csv.NewReader(strings.NewReader(text))
 	reader.FieldsPerRecord = -1
 	if c.Delimiter != "" {
 		reader.Comma = []rune(c.Delimiter)[0]
 	} else {
-		reader.Comma = detectDelimiter(string(body))
+		reader.Comma = detectDelimiter(text)
 	}
 	rows, err := reader.ReadAll()
 	if err != nil {
@@ -440,6 +441,13 @@ func parseCSVRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord,
 	lookup := map[string]int{}
 	for i, h := range headers {
 		lookup[strings.TrimSpace(h)] = i
+	}
+	if hadByteOrderMark && len(headers) > 0 {
+		// Field detection once reported the first header with the mark still
+		// attached, so a mapping saved then still names it that way.
+		if _, taken := lookup[csvByteOrderMark+strings.TrimSpace(headers[0])]; !taken {
+			lookup[csvByteOrderMark+strings.TrimSpace(headers[0])] = 0
+		}
 	}
 	field := func(row []string, name string) (string, error) {
 		index, ok := lookup[name]
@@ -509,17 +517,172 @@ func applyStructuredOptions(records []StructuredRecord, c StructuredSourceConfig
 		case "title":
 			return strings.ToLower(result[i].Title) < strings.ToLower(result[j].Title)
 		case "oldest":
+			if iDated, jDated := structuredDateIsParsed(result[i].Date), structuredDateIsParsed(result[j].Date); iDated != jDated {
+				return iDated
+			}
 			return result[i].Date < result[j].Date
 		case "source":
 			return false
 		default:
+			if iDated, jDated := structuredDateIsParsed(result[i].Date), structuredDateIsParsed(result[j].Date); iDated != jDated {
+				return iDated
+			}
 			return result[i].Date > result[j].Date
 		}
 	})
+	if c.DateSelection.Enabled {
+		// Date-aware selection runs later, so refreshStructured prunes the cache and
+		// a preview selects from every parsed record.
+		return result
+	}
 	if len(result) > c.MaxItems {
 		result = result[:c.MaxItems]
 	}
 	return result
+}
+
+// structuredDateCacheBytes bounds the encoded records that a date-aware Source caches.
+// Date-aware selection runs after the cache, on the Server preview and on the Player,
+// so the cache can hold more than the maximum item count. It always keeps that count,
+// and keeps more only while their total stays within this budget, so the wider cache
+// cannot push a layout past a renderer's projection budget.
+const structuredDateCacheBytes = 64 << 10
+
+// nearestDatedRecords keeps the records that SelectionNearestIndexes ranks first,
+// in their sorted order. Records carry their own dates, read in the selection's time
+// zone.
+func nearestDatedRecords(records []StructuredRecord, selection DateSelection, now time.Time, keep, limit, budget int, firstDays ...time.Weekday) []StructuredRecord {
+	dates := make([]string, len(records))
+	sizes := make([]int, len(records))
+	loc, err := time.LoadLocation(selection.Timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	for i, record := range records {
+		dates[i] = recordDateInLocation(record.Date, loc)
+		if encoded, err := json.Marshal(record); err == nil {
+			sizes[i] = len(encoded)
+		}
+	}
+	kept := SelectionNearestIndexes(dates, sizes, selection, now, keep, limit, budget, firstDays...)
+	result := make([]StructuredRecord, 0, len(kept))
+	for _, i := range kept {
+		result = append(result, records[i])
+	}
+	return result
+}
+
+// SelectionNearestIndexes ranks records for a date-aware cache or projection and
+// returns the indexes to keep, in ascending order. dates holds each record's date as
+// YYYY-MM-DD in the selection's time zone, or "" when it has none.
+//
+// The records that the selection shows on now's day rank first, in their sorted
+// order, so a pruned set keeps the ones its consumer would show first. The rest rank by how near their date is to the day the selection
+// looks for (tomorrow for a Tomorrow selection), a future record winning a tie; a
+// selection that looks ahead ranks every upcoming record before any past one, and
+// undated records come last. It always keeps the keep best, then more, up to limit,
+// while their sizes stay within budget. Without firstDays, a current week selection
+// keeps every record that any first day of the week would show.
+func SelectionNearestIndexes(dates []string, sizes []int, selection DateSelection, now time.Time, keep, limit, budget int, firstDays ...time.Weekday) []int {
+	loc, err := time.LoadLocation(selection.Timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	day := now.In(loc)
+	today := day.Format("2006-01-02")
+	target := today
+	if selection.Mode == "tomorrow" {
+		target = day.AddDate(0, 0, 1).Format("2006-01-02")
+	}
+	if len(firstDays) == 0 {
+		firstDays = []time.Weekday{time.Monday}
+		if selection.Mode == "current_week" {
+			firstDays = []time.Weekday{time.Sunday, time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday, time.Saturday}
+		}
+	}
+	stubs := make([]StructuredRecord, len(dates))
+	for i, date := range dates {
+		stubs[i] = StructuredRecord{ID: strconv.Itoa(i), Date: date}
+	}
+	shown := make(map[int]bool)
+	for _, firstDay := range firstDays {
+		for _, record := range selectStructuredRecords(stubs, selection, today, firstDay) {
+			if i, err := strconv.Atoi(record.ID); err == nil {
+				shown[i] = true
+			}
+		}
+	}
+	ahead := selection.Mode == "next_available" || selection.NoMatchBehavior == "next_available"
+	targetAt, _ := time.Parse("2006-01-02", target)
+	type ranked struct{ index, tier, distance, past int }
+	order := make([]ranked, len(dates))
+	for i, date := range dates {
+		item := ranked{index: i, tier: 3, distance: 1 << 30, past: 1}
+		if at, err := time.Parse("2006-01-02", date); err == nil {
+			days := int(at.Sub(targetAt).Hours() / 24)
+			item.tier, item.distance, item.past = 1, days, 0
+			if days < 0 {
+				item.distance, item.past = -days, 1
+				if ahead {
+					item.tier = 2
+				}
+			}
+		}
+		if shown[i] {
+			item.tier = 0
+		}
+		order[i] = item
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		if order[i].tier != order[j].tier {
+			return order[i].tier < order[j].tier
+		}
+		if order[i].tier == 0 {
+			// The selection keeps the records' sorted order, and its consumer takes
+			// the first maximum count, so the shown records keep that order too.
+			return order[i].index < order[j].index
+		}
+		if order[i].distance != order[j].distance {
+			return order[i].distance < order[j].distance
+		}
+		return order[i].past < order[j].past
+	})
+	used := 0
+	kept := make([]int, 0, min(len(order), limit))
+	for _, item := range order {
+		if len(kept) >= limit || (len(kept) >= keep && used+sizes[item.index] > budget) {
+			break
+		}
+		used += sizes[item.index]
+		kept = append(kept, item.index)
+	}
+	sort.Ints(kept)
+	return kept
+}
+
+// limitSelectedRecords applies a Source's maximum item count after date-aware selection.
+func limitSelectedRecords(records []StructuredRecord, maxItems int) []StructuredRecord {
+	if maxItems > 0 && len(records) > maxItems {
+		return records[:maxItems]
+	}
+	return records
+}
+
+const csvByteOrderMark = "\ufeff"
+
+// csvText returns a CSV body without the UTF-8 byte order mark that published
+// spreadsheets commonly start with, so the first header matches its mapping
+// and a quoted first header parses. It also reports whether the mark was there.
+func csvText(body []byte) (string, bool) {
+	text := string(body)
+	trimmed := strings.TrimPrefix(text, csvByteOrderMark)
+	return trimmed, len(trimmed) != len(text)
+}
+
+// structuredDateIsParsed reports whether a record date was normalized. Dates that
+// stay as text do not compare in time order, so date sorts place them last.
+func structuredDateIsParsed(value string) bool {
+	return recordDateInLocation(value, time.UTC) != ""
 }
 func structuredRecordIdentity(title, subtitle, date string, values map[string]string) string {
 	if identity := firstNonempty(title, subtitle, date); identity != "" {
@@ -607,21 +770,26 @@ func normalizeStructuredDate(value string, selection DateSelection) string {
 		"rfc3339":         {time.RFC3339, time.RFC3339Nano},
 	}
 	layouts := formats[selection.DateFormat]
+	input := value
 	if selection.DateFormat == "" || selection.DateFormat == "auto" {
 		// Automatic parsing accepts only slash dates whose order is unambiguous.
 		// Values such as 03/04/2026 remain text until the author selects a format.
 		if parsed, ok := parseUnambiguousSlashDate(value); ok {
 			return parsed
 		}
+		input = withNumericRFC822Zone(value)
 		layouts = []string{
 			time.RFC3339Nano, time.RFC3339, time.RFC1123Z, time.RFC1123,
+			// RFC 822 and RFC 2822 allow a one-digit day and omit the weekday.
+			"Mon, 2 Jan 2006 15:04:05 -0700", "Mon, 2 Jan 2006 15:04:05 MST",
+			"2 Jan 2006 15:04:05 -0700", "2 Jan 2006 15:04:05 MST",
 			time.RFC822Z, time.RFC822, "2006-01-02", "02-Jan-2006",
 			"Jan 2, 2006", "January 2, 2006", "2 January 2006",
 			"2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02 15:04",
 		}
 	}
 	for _, layout := range layouts {
-		if parsed, err := time.Parse(layout, value); err == nil {
+		if parsed, err := time.Parse(layout, input); err == nil {
 			if isDateOnlyLayout(layout) {
 				return parsed.Format("2006-01-02")
 			}
@@ -629,6 +797,28 @@ func normalizeStructuredDate(value string, selection DateSelection) string {
 		}
 	}
 	return sanitizeCalendarText(value, 80)
+}
+
+// rfc822ZoneOffsets holds the named zones of RFC 822 section 5.1. Go parses a
+// zone name with a zero offset unless the server's local zone uses that name.
+var rfc822ZoneOffsets = map[string]string{
+	"UT": "+0000", "GMT": "+0000",
+	"EST": "-0500", "EDT": "-0400",
+	"CST": "-0600", "CDT": "-0500",
+	"MST": "-0700", "MDT": "-0600",
+	"PST": "-0800", "PDT": "-0700",
+}
+
+// withNumericRFC822Zone replaces a trailing RFC 822 zone name with its offset.
+func withNumericRFC822Zone(value string) string {
+	index := strings.LastIndexByte(value, ' ')
+	if index < 0 {
+		return value
+	}
+	if offset, ok := rfc822ZoneOffsets[strings.ToUpper(value[index+1:])]; ok {
+		return value[:index+1] + offset
+	}
+	return value
 }
 
 func isDateOnlyLayout(layout string) bool {
@@ -676,6 +866,17 @@ func firstNonempty(values ...string) string {
 }
 
 func (s *Service) refreshStructured(ctx context.Context, assetID uuid.UUID, provider string, c StructuredSourceConfig) (StructuredPreparedData, DataSourceDiagnostics, error) {
+	prepared, diagnostics, err := s.loadStructured(ctx, assetID, provider, c)
+	if err == nil && c.DateSelection.Enabled {
+		prepared.Records = nearestDatedRecords(prepared.Records, c.DateSelection, time.Now(), c.MaxItems, structuredMaxItems, structuredDateCacheBytes, s.organizationFirstDayOfWeek(ctx))
+		diagnostics.AvailableItemCount = len(prepared.Records)
+	}
+	return prepared, diagnostics, err
+}
+
+// loadStructured fetches and parses a Source. A date-aware Source keeps every parsed
+// record here: refreshStructured bounds the cache, and a preview selects first.
+func (s *Service) loadStructured(ctx context.Context, assetID uuid.UUID, provider string, c StructuredSourceConfig) (StructuredPreparedData, DataSourceDiagnostics, error) {
 	body, category, err := s.fetchStructured(ctx, provider, c)
 	diagnostics := DataSourceDiagnostics{DataSourceID: assetID, HTTPResultCategory: &category, ParseStatus: "failed"}
 	if err != nil {
@@ -708,12 +909,12 @@ func (s *Service) StructuredPreview(ctx context.Context, provider string, raw js
 		return StructuredPreview{}, err
 	}
 	c := normalized.(StructuredSourceConfig)
-	prepared, diagnostics, err := s.refreshStructured(ctx, uuid.Nil, provider, c)
+	prepared, diagnostics, err := s.loadStructured(ctx, uuid.Nil, provider, c)
 	if err != nil {
 		return StructuredPreview{}, err
 	}
 	if c.DateSelection.Enabled {
-		prepared.Records = selectStructuredRecords(prepared.Records, c.DateSelection, previewDate, s.organizationFirstDayOfWeek(ctx))
+		prepared.Records = limitSelectedRecords(selectStructuredRecords(prepared.Records, c.DateSelection, previewDate, s.organizationFirstDayOfWeek(ctx)), c.MaxItems)
 	}
 	fieldConfig, err := json.Marshal(c)
 	if err != nil {

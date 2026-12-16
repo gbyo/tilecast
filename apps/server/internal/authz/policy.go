@@ -121,6 +121,44 @@ func (z *Authorizer) Delegable(ctx context.Context, actor Actor, input PolicyInp
 	return nil
 }
 
+// LivePolicyFor is PolicyFor without grants whose location no longer exists or
+// whose Display Group was deleted. Such a grant reaches no screen, so it must
+// not count against a manager who does not hold it.
+func LivePolicyFor(ctx context.Context, db Querier, user uuid.UUID) (Policy, error) {
+	policy, err := PolicyFor(ctx, db, user)
+	if err != nil || len(policy.Grants) == 0 {
+		return policy, err
+	}
+	rows, err := db.Query(ctx, `
+		SELECT sc.scope_type, sc.scope_id FROM user_screen_scopes sc
+		WHERE sc.user_id=$1 AND (
+			(sc.scope_type='location' AND EXISTS(SELECT 1 FROM locations l WHERE l.id=sc.scope_id))
+			OR (sc.scope_type='group' AND EXISTS(SELECT 1 FROM screen_groups g WHERE g.id=sc.scope_id AND g.deleted_at IS NULL)))`, user)
+	if err != nil {
+		return Policy{}, fmt.Errorf("read live screen access grants: %w", err)
+	}
+	defer rows.Close()
+	live := map[Grant]bool{}
+	for rows.Next() {
+		var grant Grant
+		if err := rows.Scan(&grant.Type, &grant.ID); err != nil {
+			return Policy{}, err
+		}
+		live[grant] = true
+	}
+	if err := rows.Err(); err != nil {
+		return Policy{}, err
+	}
+	grants := policy.Grants[:0]
+	for _, grant := range policy.Grants {
+		if live[Grant{Type: grant.Type, ID: grant.ID}] {
+			grants = append(grants, grant)
+		}
+	}
+	policy.Grants = grants
+	return policy, nil
+}
+
 // ReplacePolicyTx stores input as user's policy inside tx and records the
 // change in the audit log. It writes the policy row before the grants, so
 // a concurrent decision holding the row FOR SHARE finishes first and the
@@ -128,6 +166,11 @@ func (z *Authorizer) Delegable(ctx context.Context, actor Actor, input PolicyInp
 func ReplacePolicyTx(ctx context.Context, tx pgx.Tx, actor, user uuid.UUID, input PolicyInput) error {
 	if err := input.Validate(); err != nil {
 		return err
+	}
+	// A password set or sign-in reset holds the account row while it checks
+	// the account's access, so the change waits for it, and it sees the change.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE id=$1 FOR SHARE`, user); err != nil {
+		return fmt.Errorf("lock screen access account: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO user_screen_access(user_id,mode,updated_by,updated_at) VALUES($1,$2,$3,now())

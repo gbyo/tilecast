@@ -1,5 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import type { components } from "@tilecast/api-schema/generated/openapi";
+import { studioOrigin } from "./environment.mjs";
 
 // The Tilecast Supervisor's answers, as the Server forwards them. The suite
 // runs a real Server without a Supervisor, so these routes stand in for the
@@ -86,6 +87,9 @@ export function installation(
           "restart",
           "email-settings",
           "resources",
+          "network",
+          "network-change",
+          "network-cloudflare",
         ]
       : [],
     ...(state.runningJob
@@ -389,6 +393,205 @@ export async function stubManaged(page: Page, state: ManagedState) {
         const running = installation(state).runningJob;
         if (running && path === `managed/jobs/${running.id}`)
           return fulfill(route, running);
+      }
+      return fulfill(
+        route,
+        { error: { code: "not_stubbed", message: `${method} ${path}` } },
+        501,
+      );
+    },
+  );
+}
+
+const cloudflareZone = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
+const cloudflareResource = (
+  kind: Schemas["ManagedCloudflareResource"]["kind"],
+  name: string,
+  state: Schemas["ManagedCloudflareResource"]["state"],
+  target?: string,
+): Schemas["ManagedCloudflareResource"] => ({
+  kind,
+  name,
+  state,
+  ...(target ? { target } : {}),
+});
+
+/**
+ * Answer automatic Cloudflare setup as the Supervisor does. The tunnel
+ * address stands in for the Studio origin of the test, so Studio can
+ * confirm the change from the address it moves to. Register after
+ * stubManaged: later routes answer first.
+ */
+export async function stubCloudflare(page: Page) {
+  let phase: "idle" | "applying" | "committed" = "idle";
+  const tunnel = "tilecast-signage-example-org-1a2b3c4d";
+  const operation = (
+    current: Schemas["ManagedCloudflareOperation"]["phase"],
+  ): Schemas["ManagedCloudflareOperation"] => ({
+    id: "cf-op-1",
+    jobId: "job-cloudflare",
+    phase: current,
+    accountId: "0123456789abcdef0123456789abcdef",
+    zoneId: cloudflareZone,
+    zoneName: "example.org",
+    hostname: "signage.example.org",
+    displays: "local",
+    compatibility: false,
+    transactionId: "tx-cloudflare",
+    tunnel: cloudflareResource("tunnel", tunnel, "created"),
+    route: cloudflareResource(
+      "tunnel-route",
+      "signage.example.org",
+      "created",
+      "http://server:8080",
+    ),
+    dns: cloudflareResource("dns-record", "signage.example.org", "created"),
+    createdAt: now,
+    updatedAt: now,
+  });
+  const view = (): Schemas["ManagedNetworkView"] => {
+    if (phase === "idle") return network;
+    if (phase === "applying")
+      return {
+        ...network,
+        transaction: {
+          id: "tx-cloudflare",
+          jobId: "job-cloudflare",
+          phase: "awaiting-confirmation",
+          previousGeneration: 3,
+          candidateGeneration: 4,
+          previousOrigin: network.studioOrigin,
+          candidateOrigin: studioOrigin,
+          requiresConfirmation: true,
+          deadline: new Date(Date.now() + 600_000).toISOString(),
+          checks: [{ id: "route", status: "pass", code: "route_verified" }],
+          createdAt: now,
+          updatedAt: now,
+        },
+        cloudflare: { operation: operation("applying") },
+      };
+    return {
+      ...network,
+      tlsMode: "cloudflare",
+      network: {
+        ...network.network,
+        remote: {
+          mode: "cloudflare-tunnel",
+          hostname: "signage.example.org",
+          tokenSet: true,
+          tunnelId: "6ff42ae2-765d-4adf-8112-31c55c1551ef",
+        },
+      },
+      studioOrigin: "https://signage.example.org",
+      playerOrigins: [
+        { kind: "local", url: "http://192.168.1.10:8080" },
+        { kind: "remote", url: "https://signage.example.org" },
+      ],
+      cloudflare: { result: operation("committed") },
+    };
+  };
+  const authorization: Schemas["ManagedCloudflareAuthorization"] = {
+    id: "cf-auth-1",
+    kind: "account",
+    source: "studio",
+    createdAt: now,
+    expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
+    truncated: false,
+    zones: [
+      {
+        id: cloudflareZone,
+        name: "example.org",
+        accountId: "0123456789abcdef0123456789abcdef",
+        accountName: "Springfield Library",
+        usable: true,
+      },
+    ],
+  };
+  await page.route(
+    /\/api\/v1\/system\/managed\/(network|network\/cloudflare\/.*|network\/transaction\/confirm|jobs\/job-cloudflare)$/,
+    (route) => {
+      const path = new URL(route.request().url()).pathname.replace(
+        "/api/v1/system/managed/",
+        "",
+      );
+      const method = route.request().method();
+      switch (path) {
+        case "network":
+          return fulfill(route, view());
+        case "network/cloudflare/authorization":
+          return method === "GET"
+            ? fulfill(
+                route,
+                {
+                  error: {
+                    code: "cloudflare_authorization_required",
+                    message: "Authorize Cloudflare again.",
+                  },
+                },
+                409,
+              )
+            : fulfill(route, authorization);
+        case "network/cloudflare/hostname":
+          return fulfill(route, {
+            hostname: "signage.example.org",
+            available: true,
+          });
+        case "network/cloudflare/plan":
+          return fulfill(route, {
+            plan: {
+              hostname: "signage.example.org",
+              zone: authorization.zones[0],
+              ready: true,
+              checks: [],
+              resources: [
+                cloudflareResource("tunnel", tunnel, "planned"),
+                cloudflareResource(
+                  "tunnel-route",
+                  "signage.example.org",
+                  "planned",
+                  "http://server:8080",
+                ),
+                cloudflareResource(
+                  "dns-record",
+                  "signage.example.org",
+                  "planned",
+                  "CNAME to the tunnel",
+                ),
+              ],
+              network: {
+                ...networkPlan,
+                network: view().network,
+                studioOrigin: "https://signage.example.org",
+                previousOrigin: network.studioOrigin,
+                playerOrigins: [
+                  { kind: "local", url: "http://192.168.1.10:8080" },
+                  { kind: "remote", url: "https://signage.example.org" },
+                ],
+                checks: [],
+              },
+            },
+            passkeys: {
+              changes: false,
+              affectedUsers: 0,
+              ownerHasFallback: true,
+              blocked: false,
+            },
+          });
+        case "network/cloudflare/provision":
+          phase = "applying";
+          return fulfill(
+            route,
+            job("cloudflare-provision", "cloudflare-connector", 45),
+            202,
+          );
+        case "jobs/job-cloudflare":
+          return fulfill(route, {
+            ...job("cloudflare-provision", "awaiting-confirmation", 95),
+            id: "job-cloudflare",
+          });
+        case "network/transaction/confirm":
+          phase = "committed";
+          return fulfill(route, { id: "tx-cloudflare" });
       }
       return fulfill(
         route,

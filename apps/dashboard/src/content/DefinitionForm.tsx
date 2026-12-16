@@ -257,6 +257,7 @@ function MediaAssetControl({
       </div>
       <ContentPicker
         open={pickerOpen}
+        selectionOnly
         mode="single"
         csrf={csrf ?? ""}
         allowedTypes={allowedTypes}

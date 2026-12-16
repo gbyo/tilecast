@@ -1,9 +1,9 @@
 {
-  "apiVersion": 5,
+  "apiVersion": 6,
   "packageId": "example.repository-status",
-  "packageVersion": "1.0.0",
+  "packageVersion": "2.0.0",
   "name": "Repository Status",
-  "description": "Build, latest release, and open issues of selected GitHub repositories, as a table that plays on every screen.",
+  "description": "Build, latest release, and open issues of selected GitHub repositories, as a feed for any table Widget.",
   "publisher": {
     "id": "example",
     "name": "Example"
@@ -16,12 +16,7 @@
   "distribution": {
     "oci": "ghcr.io/example/tilecast-repository-status"
   },
-  "contributions": [
-    {
-      "type": "dataSource",
-      "path": "./data-sources/repositories"
-    }
-  ],
+  "contributions": [],
   "runtime": {
     "module": "./runtime/repository_status.wasm"
   },
@@ -53,6 +48,44 @@
       }
     ]
   },
+  "feeds": [
+    {
+      "id": "repositories",
+      "version": 1,
+      "title": "Repository status",
+      "description": "One record for each selected GitHub repository.",
+      "expectedRefreshSeconds": 300,
+      "fields": [
+        {
+          "key": "repository",
+          "label": "Repository",
+          "control": "text",
+          "required": true,
+          "minLength": 1,
+          "maxLength": 100
+        },
+        {
+          "key": "build",
+          "label": "Build",
+          "control": "text",
+          "maxLength": 40
+        },
+        {
+          "key": "release",
+          "label": "Latest release",
+          "control": "text",
+          "maxLength": 80
+        },
+        {
+          "key": "issues",
+          "label": "Open issues",
+          "control": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      ]
+    }
+  ],
   "capabilities": {
     "background": {
       "jobs": [
@@ -76,7 +109,7 @@
         "version": 1
       },
       {
-        "id": "managed-presentations.manage",
+        "id": "feeds.publish",
         "version": 1
       }
     ],
@@ -91,5 +124,12 @@
         "timeoutSeconds": 10
       }
     ]
+  },
+  "migrations": {
+    "managedPresentation": {
+      "dataSource": "example.repository-status.repositories",
+      "feed": "repositories",
+      "fromVersions": "<2.0.0"
+    }
   }
 }

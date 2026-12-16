@@ -21,13 +21,15 @@ unreachable, your current session stays open.
 1. Open **My Account** > **Sign-in security**.
 2. Under **Authenticator app**, select **Set up**.
 3. Scan the QR code with an authenticator app, or enter the displayed key by hand.
-4. Enter the app's six-digit code to confirm enrollment.
+4. Enter the app's six-digit code and your account password to confirm enrollment.
 
 </Steps>
 
 ### Add a passkey
 
-Under **Passkeys**, select **Add a passkey** and follow the browser prompt. The passkey uses a fingerprint, face, screen lock, or security key, depending on the device.
+Under **Passkeys**, select **Add a passkey**, confirm your account password, and follow the browser prompt. The passkey uses a fingerprint, face, screen lock, or security key, depending on the device.
+
+Tilecast asks for your password before it adds or removes a factor. Then a person who gets access to a signed-in browser can't add their own factor.
 
 Passkeys need a secure browser context. Use Studio over HTTPS with a hostname. The local development address `http://localhost` is also supported, but passkeys are unavailable over plain HTTP from another host or on a non-local IP address. Tilecast explains when the installation URL cannot support passkeys. Authenticator apps and recovery codes remain available.
 

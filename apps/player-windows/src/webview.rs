@@ -212,6 +212,7 @@ impl Host {
             media: &self.services.media,
             cas: &self.services.cas,
             session: self.services.session,
+            control_frame_policies: self.services.conformance.as_ref().map(|test| &test.control_frame_policies),
         };
         let request = crate::serve::Request { url: uri, method, range: range.as_deref(), from_runtime };
         let response = self.runtime.block_on(crate::serve::answer(resources, request, now_ms()));
@@ -317,13 +318,27 @@ fn run_ui_thread(
             return;
         }
     };
-    let bootstrap = match services.conformance.as_ref() {
+    let top_level = match services.conformance.as_ref() {
         Some(conformance) => conformance.bootstrap.clone(),
         None => {
             crate::ui::bootstrap_script(crate::ui::BridgeTransport::WebView2, &services.info, &services.capabilities)
         }
     };
 
+    // WebView2 injects its own messaging object into child documents, even
+    // without a Frame.WebMessageReceived listener. Keep the native source
+    // check and top-level-only listener independent of this document guard.
+    let bootstrap = format!(
+        r#"if (window.parent !== window) {{
+            try {{
+                if (window.chrome) Object.defineProperty(window.chrome, "webview", {{
+                    value: undefined, configurable: false, writable: false
+                }});
+            }} catch (_) {{ window.stop(); }}
+        }} else {{
+            {top_level}
+        }}"#
+    );
     let cell: SharedHost = Rc::new(RefCell::new(None));
     let queue = Rc::new(RefCell::new(commands_rx));
     let commands_cell = Rc::clone(&cell);
@@ -499,10 +514,12 @@ fn create_environment(cell: &SharedHost) {
     let conformance = cell.borrow().as_ref().is_some_and(|host| host.services.conformance.is_some());
     // SAFETY: as in `scheme_registration`.
     unsafe {
-        options_impl.set_scheme_registrations(vec![
-            Some(scheme_registration(crate::schemes::RUNTIME_SCHEME)),
-            Some(scheme_registration(crate::schemes::MEDIA_SCHEME)),
-        ]);
+        // Every scheme the resource handler serves must be registered:
+        // WebView2 never routes a navigation to an unregistered custom
+        // scheme to the handler, so a `tcwidget` frame would never load.
+        options_impl.set_scheme_registrations(
+            crate::schemes::SERVED_SCHEMES.iter().map(|scheme| Some(scheme_registration(scheme))).collect(),
+        );
         if conformance {
             options_impl.set_additional_browser_arguments(CONFORMANCE_BROWSER_ARGS.to_string());
             options_impl.set_language("en-US".to_string());
@@ -617,20 +634,37 @@ fn wire_host(
         return Err("the WebView2 controller could not start".to_string());
     };
     let mut token = 0i64;
-    // The trusted view has no network. Remote Websites have a separate environment.
-    for pattern in ["*"] {
-        unsafe {
-            webview
-                .AddWebResourceRequestedFilter(&HSTRING::from(pattern), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)
-                .map_err(|error| format!("resource interception failed: {error}"))?;
-        }
+    // The original filter misses subresources of cross-origin iframes.
+    // Include every source so that sandboxed Widgets reach the same grant
+    // checks as the Runtime, and all unrecognized requests fail closed.
+    let sources =
+        webview.cast::<ICoreWebView2_22>().map_err(|_| "WebView2 cannot intercept child frame requests".to_string())?;
+    unsafe {
+        sources
+            .AddWebResourceRequestedFilterWithRequestSourceKinds(
+                &HSTRING::from("*"),
+                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+                COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+            )
+            .map_err(|error| format!("resource interception failed: {error}"))?;
     }
 
+    let canary = host.services.conformance.as_ref().and_then(|test| test.canary_port);
     let resource_cell = Rc::clone(cell);
     let resource_env = env.clone();
     let resource_handler = WebResourceRequestedEventHandler::create(Box::new(
         move |_: Option<ICoreWebView2>, args: Option<ICoreWebView2WebResourceRequestedEventArgs>| {
             let Some(args) = args else { return Ok(()) };
+            // WebView2 can issue a document request before navigation
+            // cancellation takes effect. Keep the production filter on
+            // every probe. Only weakened controls may reach the listener.
+            if let Some(port) = canary {
+                let mut uri = PWSTR::null();
+                unsafe { args.Request()?.Uri(&mut uri)? };
+                if crate::ui::ConformanceUi::is_control_canary(port, &pwstr_to_string(uri)) {
+                    return Ok(());
+                }
+            }
             let (status, reason, headers, stream) = answer_request(&resource_cell, &args);
             let response = unsafe {
                 resource_env.CreateWebResourceResponse(&stream, status, &HSTRING::from(reason), &HSTRING::from(headers))
@@ -821,8 +855,24 @@ fn wire_host(
     }
     host._tokens.push(token);
 
+    let script_cell = Rc::clone(cell);
+    let script_session = host.services.session;
     let script_handler = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(
-        move |_: windows::core::Result<()>, _: String| Ok(()),
+        move |result: windows::core::Result<()>, _: String| {
+            let Some(view) = script_cell
+                .borrow()
+                .as_ref()
+                .filter(|host| host.services.session == script_session)
+                .and_then(|host| host.webview.clone())
+            else {
+                return Ok(());
+            };
+            // Navigate only once the guard is installed for every document.
+            if result.is_err() || unsafe { view.Navigate(&HSTRING::from(crate::schemes::RUNTIME_ENTRY_URL)) }.is_err() {
+                fail_startup(&script_cell, "the protected Runtime document could not start".into());
+            }
+            Ok(())
+        },
     ));
     unsafe {
         webview
@@ -830,11 +880,6 @@ fn wire_host(
             .map_err(|error| format!("bootstrap injection failed: {error}"))?;
     }
 
-    unsafe {
-        webview
-            .Navigate(&HSTRING::from(crate::schemes::RUNTIME_ENTRY_URL))
-            .map_err(|error| format!("the runtime document failed to load: {error}"))?;
-    }
     host.navigated = false;
     {
         let mut media = host.services.media.lock().unwrap_or_else(|poison| poison.into_inner());

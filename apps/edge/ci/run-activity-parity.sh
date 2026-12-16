@@ -1,12 +1,5 @@
 #!/usr/bin/env bash
-# Runs the real-server Activity scenario. Edge CI uses --edge-only in the
-# tilecast-edge-e2e image after building @tilecast/player-runtime. With no
-# arguments, the historical M8 comparison can still be run manually in the
-# tilecast-edge-parity image after building the Linux player:
-#
-#   npm run build --workspace @gibsonmb71/tilecast-player-linux
-#   docker run --rm -v "$PWD:/src" -v tilecast-edge-target:/target \
-#     tilecast-edge-parity /src/apps/edge/ci/run-activity-parity.sh
+# Runs the real-server Edge Activity scenario in tilecast-edge-e2e.
 set -euo pipefail
 ulimit -c 0
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-/target/cargo}

@@ -16,7 +16,7 @@ import {
 } from "../../components/ui/field";
 import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { Separator } from "../../components/ui/separator";
-import { DiscardChangesDialog } from "./DiscardChangesDialog";
+import { useDiscardChanges } from "./useDiscardChanges";
 
 type Mode = ScreenGroup["displayMode"];
 
@@ -42,7 +42,7 @@ export function DisplayGroupDisplay({
   useEffect(() => setDraftMode(group.displayMode), [group.displayMode]);
   // Read only when the mode changes, so it never needs to re-render.
   const wallDirty = useRef(false);
-  const [confirmMirror, setConfirmMirror] = useState(false);
+  const { confirmDiscard, dialog: discardDialog } = useDiscardChanges();
   const reportWallDirty = useCallback(
     (dirty: boolean) => {
       wallDirty.current = dirty;
@@ -52,8 +52,14 @@ export function DisplayGroupDisplay({
   );
   const chooseMode = (next: Mode) => {
     // Leaving Span would drop the wall draft, so ask before it is lost.
-    if (next === "mirror" && wallDirty.current) setConfirmMirror(true);
-    else setDraftMode(next);
+    if (next === "mirror" && wallDirty.current) {
+      void confirmDiscard(
+        t("groups.detail.discardWallTitle"),
+        t("groups.detail.discardWallBody"),
+      ).then((discard) => {
+        if (discard) setDraftMode("mirror");
+      });
+    } else setDraftMode(next);
   };
 
   const returnToMirror = useMutation({
@@ -173,16 +179,7 @@ export function DisplayGroupDisplay({
           />
         </>
       )}
-      <DiscardChangesDialog
-        open={confirmMirror}
-        title={t("groups.detail.discardWallTitle")}
-        description={t("groups.detail.discardWallBody")}
-        onKeepEditing={() => setConfirmMirror(false)}
-        onDiscard={() => {
-          setConfirmMirror(false);
-          setDraftMode("mirror");
-        }}
-      />
+      {discardDialog}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -28,6 +29,8 @@ const (
 	calendarWindowDays    = 90
 	calendarMaxFeeds      = 8
 	calendarMaxEvents     = 100
+	// calendarMaxParsedEvents bounds the occurrences kept from one feed.
+	calendarMaxParsedEvents = 2000
 )
 
 type SourceFetchPolicy struct {
@@ -242,12 +245,24 @@ func bytesContainsCalendar(body []byte) bool {
 	return strings.Contains(prefix, "BEGIN:VCALENDAR")
 }
 
+// errCalendarRecurrences reports a feed whose every event has an unreadable
+// recurrence rule, so the refresh fails and the last good events stay cached.
+var errCalendarRecurrences = errors.New("no calendar event could be read: every recurrence rule is invalid")
+
 func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowStart, windowEnd time.Time) ([]CalendarEvent, error) {
+	return parseCalendarMatching(body, calendarName, loc, windowStart, windowEnd, nil)
+}
+
+// parseCalendarMatching parses a feed and keeps only the occurrences that keep
+// accepts. The parse cap applies after keep, so events that a filter would
+// drop cannot push matching events out of the result.
+func parseCalendarMatching(body []byte, calendarName string, loc *time.Location, windowStart, windowEnd time.Time, keep func(CalendarEvent) bool) ([]CalendarEvent, error) {
 	calendar, err := ical.NewDecoder(strings.NewReader(string(body))).Decode()
 	if err != nil {
 		return nil, err
 	}
 	result := []CalendarEvent{}
+	readable, unreadableRecurrences := 0, 0
 	events := calendar.Events()
 	overridden := map[string]bool{}
 	for _, event := range events {
@@ -262,6 +277,7 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 	for _, event := range events {
 		status, statusErr := event.Status()
 		if statusErr == nil && status == ical.EventCancelled {
+			readable++
 			continue
 		}
 		start, err := event.DateTimeStart(loc)
@@ -295,10 +311,14 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 		if event.Props.Get(ical.PropRecurrenceRule) != nil {
 			set, recurrenceErr := event.RecurrenceSet(loc)
 			if recurrenceErr != nil {
-				return nil, recurrenceErr
+				// One unreadable recurrence must not discard the rest of the feed.
+				slog.Warn("calendar event skipped because its recurrence is invalid", "calendar", calendarName, "uid", uid, "error", recurrenceErr)
+				unreadableRecurrences++
+				continue
 			}
 			occurrences = set.Between(windowStart, windowEnd, true)
 		}
+		readable++
 		for _, occurrence := range occurrences {
 			if event.Props.Get(ical.PropRecurrenceID) == nil && overridden[uid+"\x00"+occurrence.UTC().Format(time.RFC3339Nano)] {
 				continue
@@ -308,7 +328,7 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 				continue
 			}
 			hash := sha256.Sum256([]byte(uid + "\x00" + calendarName + "\x00" + occurrence.UTC().Format(time.RFC3339Nano)))
-			result = append(result, CalendarEvent{
+			parsed := CalendarEvent{
 				ID:                 hex.EncodeToString(hash[:12]),
 				Calendar:           sanitizeCalendarText(calendarName, 120),
 				Title:              sanitizeCalendarText(title, 300),
@@ -317,19 +337,39 @@ func ParseCalendar(body []byte, calendarName string, loc *time.Location, windowS
 				AllDay:             allDay,
 				Location:           sanitizeCalendarText(location, 300),
 				DescriptionExcerpt: sanitizeCalendarText(description, 500),
-			})
-			if len(result) >= 2000 {
-				return result, nil
+			}
+			if keep != nil && !keep(parsed) {
+				continue
+			}
+			result = append(result, parsed)
+			if len(result) >= 2*calendarMaxParsedEvents {
+				result = earliestCalendarEvents(result)
 			}
 		}
 	}
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].Start.Equal(result[j].Start) {
-			return result[i].ID < result[j].ID
+	// A feed with events left, even outside the window, or with no events at
+	// all, is a real answer. A feed whose every event failed only on its
+	// recurrence rule is not, and must not replace the cached events.
+	if readable == 0 && unreadableRecurrences > 0 {
+		return nil, errCalendarRecurrences
+	}
+	return earliestCalendarEvents(result), nil
+}
+
+// earliestCalendarEvents sorts events by start and keeps the earliest ones up to
+// the parse cap, so the cap drops the events furthest in the future instead of
+// the events that come last in the file.
+func earliestCalendarEvents(events []CalendarEvent) []CalendarEvent {
+	sort.Slice(events, func(i, j int) bool {
+		if events[i].Start.Equal(events[j].Start) {
+			return events[i].ID < events[j].ID
 		}
-		return result[i].Start.Before(result[j].Start)
+		return events[i].Start.Before(events[j].Start)
 	})
-	return result, nil
+	if len(events) > calendarMaxParsedEvents {
+		events = events[:calendarMaxParsedEvents]
+	}
+	return events
 }
 
 var calendarTagPattern = regexp.MustCompile(`<[^>]{0,500}>`)
@@ -350,21 +390,29 @@ func sanitizeCalendarText(value string, maximum int) string {
 	return strings.TrimSpace(string(runes[:maximum]))
 }
 
-func filterCalendarEvents(events []CalendarEvent, config CalendarConfig) []CalendarEvent {
+// calendarEventMatcher reports whether an event passes the configured calendar
+// and keyword filters.
+func calendarEventMatcher(config CalendarConfig) func(CalendarEvent) bool {
 	keyword := strings.ToLower(config.FilterKeyword)
 	calendars := map[string]bool{}
 	for _, name := range config.FilterCalendars {
 		calendars[strings.ToLower(name)] = true
 	}
+	return func(event CalendarEvent) bool {
+		if len(calendars) > 0 && !calendars[strings.ToLower(event.Calendar)] {
+			return false
+		}
+		return keyword == "" || strings.Contains(strings.ToLower(event.Title+" "+event.Location+" "+event.DescriptionExcerpt), keyword)
+	}
+}
+
+func filterCalendarEvents(events []CalendarEvent, config CalendarConfig) []CalendarEvent {
+	matches := calendarEventMatcher(config)
 	filtered := make([]CalendarEvent, 0, len(events))
 	for _, event := range events {
-		if len(calendars) > 0 && !calendars[strings.ToLower(event.Calendar)] {
-			continue
+		if matches(event) {
+			filtered = append(filtered, event)
 		}
-		if keyword != "" && !strings.Contains(strings.ToLower(event.Title+" "+event.Location+" "+event.DescriptionExcerpt), keyword) {
-			continue
-		}
-		filtered = append(filtered, event)
 	}
 	return filtered
 }
@@ -396,7 +444,7 @@ func (s *Service) refreshCalendar(ctx context.Context, assetID uuid.UUID, config
 			httpCategory = category
 			continue
 		}
-		events, err := ParseCalendar(body, feed.Name, loc, windowStart, windowEnd)
+		events, err := parseCalendarMatching(body, feed.Name, loc, windowStart, windowEnd, calendarEventMatcher(config))
 		if err != nil {
 			parseStatus = "failed"
 			continue
@@ -470,7 +518,17 @@ func (s *Service) PlayerDataSourceConfiguration(ctx context.Context, assetID uui
 		} else if errorCode != nil {
 			prepared.Unavailable = true
 		}
-		return json.Marshal(StructuredPlayerConfig{Presentation: config.Presentation, Fields: config.Fields, EmptyState: config.EmptyState, DateSelection: config.DateSelection, Data: prepared})
+		if config.DateSelection.Enabled {
+			// A Player that predates maxItems keeps every record it is sent, so the v11
+			// projection carries only the maximum item count, the records the
+			// selection shows today first.
+			prepared.Records = nearestDatedRecords(prepared.Records, config.DateSelection, time.Now(), config.MaxItems, config.MaxItems, 0, s.organizationFirstDayOfWeek(ctx))
+		}
+		player := StructuredPlayerConfig{Presentation: config.Presentation, Fields: config.Fields, EmptyState: config.EmptyState, DateSelection: config.DateSelection, Data: prepared}
+		if config.DateSelection.Enabled {
+			player.MaxItems = config.MaxItems
+		}
+		return json.Marshal(player)
 	}
 	var config CalendarConfig
 	if err := json.Unmarshal(raw, &config); err != nil {
@@ -489,6 +547,9 @@ func (s *Service) PlayerDataSourceConfiguration(ctx context.Context, assetID uui
 		if unmarshalErr := json.Unmarshal(payload, &prepared); unmarshalErr != nil {
 			return nil, unmarshalErr
 		}
+		// The cache was filtered when it was refreshed. A filter saved since then
+		// must hold even while refreshes fail and the cache is still served.
+		prepared.Events = filterCalendarEvents(prepared.Events, config)
 		prepared.UsingCachedData = usingCache
 	} else if errorCode != nil {
 		prepared.Unavailable = true

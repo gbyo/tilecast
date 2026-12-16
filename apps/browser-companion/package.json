@@ -7,15 +7,18 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package": "node scripts/build.mjs && node scripts/package.mjs",
+    "store:assets": "node scripts/store-assets.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist release"
   },
   "dependencies": {
-    "@tilecast/companion-protocol": "*"
+    "@tilecast/companion-protocol": "*",
+    "@tilecast/design-tokens": "*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "~6.0.3",
     "vitest": "^5.0.2"
   }

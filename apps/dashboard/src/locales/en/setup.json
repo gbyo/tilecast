@@ -1,0 +1,205 @@
+{
+  "wizard": {
+    "loading": "Loading setup…",
+    "steps": {
+      "check": "System check",
+      "network": "Network",
+      "screen": "Screen",
+      "content": "Content",
+      "playback": "Playback"
+    },
+    "content": {
+      "title": "Choose what to show",
+      "description": "Upload photos or videos, choose published content, or show a test image for five minutes."
+    },
+    "playback": {
+      "title": "Check playback",
+      "description": "Each stage completes when the Server or the Player reports it."
+    }
+  },
+  "target": {
+    "label": "Setup screen",
+    "choose": "Choose the screen to set up",
+    "use": "Use this screen",
+    "change": "Change",
+    "addAnother": "Add another screen",
+    "suggested": "This is the only screen. Setup uses it when you continue.",
+    "missing": "The screen chosen for setup was deleted or archived. Choose another screen or add one.",
+    "revoked": "The screen chosen for setup no longer has a Player credential. Pair the display again or choose another screen.",
+    "disabled": "The screen chosen for setup is disabled. Enable it on its Screen page or choose another screen."
+  },
+  "screen": {
+    "enrollmentWaiting": "Approved. Waiting for the Player to finish connecting. The approval expires at {{time}}.",
+    "enrollmentChecking": "Approved. Waiting for the Player to finish connecting.",
+    "enrollmentExpired": "The Player did not finish connecting before the approval expired. On the display, start pairing again to show a new code.",
+    "pairAgain": "Pair again",
+    "connected": "The Player is connected.",
+    "stoppedReporting": "The Player last contacted the Server at {{time}}. Check that the display is on and connected to the network.",
+    "neverReported": "The Player has not contacted the Server since it was approved. Check that the display is on and can reach this Server."
+  },
+  "content": {
+    "target": "Content goes to",
+    "current": "{{name}} is set to play on this screen.",
+    "optionsLabel": "What to show",
+    "options": {
+      "upload": {
+        "title": "Upload photos or videos",
+        "body": "Creates and publishes a playlist."
+      },
+      "existing": {
+        "title": "Choose published content",
+        "body": "A playlist or Layout from the library."
+      },
+      "test": {
+        "title": "Test the display",
+        "body": "A test image for five minutes."
+      }
+    },
+    "existingBody": "Only published content can play. Drafts stay as they are.",
+    "chooseExisting": "Choose content",
+    "pickerDescription": "This becomes the default content of {{screen}}.",
+    "needScreen": "Choose or add a screen first.",
+    "noPermission": "Your role cannot assign content to screens. Ask an Owner or Administrator.",
+    "skip": "Skip for now"
+  },
+  "publish": {
+    "title": "Upload and publish",
+    "description": "Upload photos or videos, put them in order and publish them as the default content of {{screen}}.",
+    "descriptionGeneric": "Upload photos or videos, put them in order and publish them as this screen's default content.",
+    "openFromScreen": "Upload and publish",
+    "order": "Playlist order",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "leaveOut": "Leave {{name}} out of the playlist",
+    "itemProcessing": "Processing",
+    "itemFailed": "Could not be processed",
+    "nameLabel": "Playlist name",
+    "defaultName": "{{screen}} playlist",
+    "durationNote": "Photos show for the playlist's default duration. Videos play to the end. You can change both in the playlist editor.",
+    "waitingForMedia": "Waiting for uploads to finish processing.",
+    "publishAndShow": "Publish and show on {{screen}}",
+    "submitAndShow": "Submit for review",
+    "failed": "The playlist was not published",
+    "inReviewTitle": "Submitted for review",
+    "inReviewBody": "{{name}} plays after an approver publishes it. It is not assigned yet.",
+    "stillInReview": "It is still waiting for review.",
+    "checkReview": "Check again and assign",
+    "openReview": "Open review"
+  },
+  "test": {
+    "body": "Shows a test image on this screen for {{minutes}} minutes, then the screen returns to its content. Assignments and schedules do not change, and the display is not switched on.",
+    "start": "Show test image on {{screen}}",
+    "preparing": "Preparing test image…",
+    "failed": "The test did not start",
+    "running": "The test image is showing until {{time}}.",
+    "runningUntilStopped": "The test image is showing until you stop it.",
+    "stop": "Stop test",
+    "noFolder": "Your role can upload only to folders, and none is available. Ask an Owner or Administrator for a folder.",
+    "assetName": "Display test – {{screen}}",
+    "assetDescription": "Test image made by guided setup. You can delete it.",
+    "patternTitle": "This display is working",
+    "patternResolution": "{{width}} × {{height}}",
+    "patternSafeArea": "Safe areas: 90% and 80%",
+    "removeOffer": "Remove the test image",
+    "removeConfirm": "Delete the test image from the media library?",
+    "remove": "Delete test image"
+  },
+  "verify": {
+    "label": "Playback stages",
+    "target": "Checking",
+    "content": "the content",
+    "announce": "{{stage}}: {{state}}",
+    "state": {
+      "done": "complete",
+      "active": "in progress",
+      "waiting": "waiting",
+      "problem": "needs attention",
+      "unavailable": "not reported"
+    },
+    "stages": {
+      "approved": "Screen approved",
+      "enrolled": "Player enrolled",
+      "reporting": "Player connected",
+      "content": "Content set for this screen",
+      "synchronized": "Content received by the Player",
+      "activated": "Content activated",
+      "playing": "Player reports it is playing"
+    },
+    "reasons": {
+      "choose": "Choose content for this screen.",
+      "test_ended": "The test ended. Start it again or choose content.",
+      "superseded_takeover": "A takeover is showing on this screen instead.",
+      "superseded_schedule": "A schedule selects other content now.",
+      "superseded_assignment": "The screen's default content changed.",
+      "superseded_quick_present": "Another Quick Present session is showing.",
+      "not_selected": "The Server does not select this content for the screen now.",
+      "enrollment_pending": "Waiting for the Player to finish connecting.",
+      "revoked": "The Player credential was revoked.",
+      "disabled": "The screen is disabled.",
+      "stopped_reporting": "The Player stopped reporting. Check power and network on the display.",
+      "never_reported": "The Player has not contacted the Server.",
+      "not_received": "The Player has not received the new content yet.",
+      "downloading": "The Player is downloading the content.",
+      "sync_error": "The Player reported a synchronization error.",
+      "activation_failed": "The Player received the content but could not activate it, and kept the previous content.",
+      "playback_disabled": "Playback is turned off for this screen.",
+      "no_activity": "Your role cannot read Activity, so playback reports are not shown.",
+      "other_presentation": "The Player reports different content. Waiting for it to switch.",
+      "not_reported": "The Player activated the content but has not reported playback. Look at the display.",
+      "not_expected": "The Player reports that nothing is expected to play now, for example outside active hours.",
+      "safe_mode": "The Player is in safe mode.",
+      "playback_error": "The Player reported a playback error.",
+      "not_in_foreground": "Tilecast Player is not in the foreground on the device.",
+      "storage_pressure": "The device is low on storage.",
+      "unknown": "Waiting for the Player."
+    },
+    "progress": "{{downloaded}} of {{required}}",
+    "verifiedTitle": "Playback confirmed",
+    "verifiedBody": "The Player reports {{name}} on {{screen}}.",
+    "confirmedTitle": "Confirmed on the display",
+    "confirmedBody": "You confirmed that the content is on the display. The Player did not report it.",
+    "physicalBody": "If you can see the content on the display, you can confirm it here. This is recorded as your confirmation, not a Player report.",
+    "physicalConfirm": "I can see it on the display",
+    "chooseContent": "Choose content",
+    "preview": "Open preview",
+    "previewNote": "A preview shows the content in Studio. It does not show what the display shows.",
+    "finish": "Finish setup"
+  },
+  "diagnostics": {
+    "toggle": "Details for support",
+    "body": "What the Server and the Player reported. It contains no codes, passwords, credentials or links. Studio does not send it anywhere.",
+    "summaryLabel": "Setup summary",
+    "copy": "Copy summary",
+    "copied": "Summary copied",
+    "copyFailed": "Could not copy. Select the text and copy it.",
+    "openScreen": "Open screen diagnostics"
+  },
+  "guide": {
+    "description": "The same steps as guided setup. Each step continues where you left off.",
+    "optional": "Optional",
+    "review": "Review",
+    "continue": "Continue",
+    "open": "Open",
+    "showing": "{{name}} is set to play.",
+    "confirmedByPerson": "Confirmed on the display by a person.",
+    "rows": {
+      "check": "Tilecast Server is running.",
+      "network": "Check how displays and phones reach Tilecast.",
+      "screen": "Pair a display and choose it for setup.",
+      "content": "Upload media, choose content or test the display.",
+      "playback": "Confirm that the Player plays it."
+    },
+    "unattendedTitle": "Before you leave it running",
+    "unattendedBody": "Set up backups, email alerts and remote access, and check the production readiness list.",
+    "systemSettings": "System settings"
+  },
+  "settings": {
+    "title": "Guided setup",
+    "description": "Opens the setup steps again. Nothing is reset.",
+    "open": "Open guided setup",
+    "reported": "First playback was reported by a Player.",
+    "confirmed": "First playback was confirmed on the display by a person.",
+    "finished": "Setup was finished without a playback report.",
+    "notFinished": "Setup is not finished."
+  }
+}

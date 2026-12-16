@@ -1,0 +1,52 @@
+---
+title: Digital signage calculators
+description: Free calculators for digital signage planning. Estimate cost, bandwidth, storage, screen dimensions, video wall resolution, and font size for any signage platform.
+template: splash
+tableOfContents: false
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+import ProductFooter from "../../../components/ProductFooter.astro";
+
+Plan a signage installation before you buy equipment. The calculators work for any signage software, run in your browser, and need no account.
+
+<CardGrid>
+  <LinkCard
+    title="Digital signage cost calculator"
+    description="Up-front and running costs for displays, Players, a server, software fees, electricity, and upkeep."
+    href="digital-signage-cost-calculator/"
+  />
+  <LinkCard
+    title="Digital signage bandwidth calculator"
+    description="How long an update takes to reach every screen, monthly data, and the bandwidth live streams need."
+    href="digital-signage-bandwidth-calculator/"
+  />
+  <LinkCard
+    title="Digital signage storage calculator"
+    description="Server disk for media, playback copies, and backups, and the free space each Player needs."
+    href="digital-signage-storage-calculator/"
+  />
+  <LinkCard
+    title="Screen dimensions calculator"
+    description="Width, height, pixel density, and design canvas for a screen size and resolution."
+    href="screen-dimensions-calculator/"
+  />
+  <LinkCard
+    title="Video wall calculator"
+    description="Canvas resolution with bezel compensation, wall size, and aspect ratio for a grid of panels."
+    href="video-wall-calculator/"
+  />
+  <LinkCard
+    title="Digital signage font size calculator"
+    description="Minimum text sizes in pixels for a viewing distance, and how much text fits on the screen."
+    href="digital-signage-font-size-calculator/"
+  />
+</CardGrid>
+
+To choose how to run Tilecast on your network, use the [Setup Advisor](../setup/). For the decisions behind these numbers, see [Plan and operate digital signage](../guides/deployment-planning/).
+
+<ProductFooter />

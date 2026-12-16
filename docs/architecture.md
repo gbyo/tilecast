@@ -14,15 +14,14 @@ apps/dashboard/              React/TypeScript Tilecast Studio and plugin host
 apps/docs/                   public Astro/Starlight documentation site
 apps/ios/                    SwiftUI iOS/iPadOS Studio host and native bridge
 apps/player-android/         Android TV/Google TV/Fire TV Compose host + native Player Core adapter
-apps/player-web/             experimental Browser Player
+apps/player-web/             Browser Player
 apps/browser-companion/      optional Chromium Browser Player capability extension
 apps/player-windows/         Windows native Player host (Rust + WebView2)
 apps/player-macos/           macOS native Player host in development (Rust + objc2)
 apps/setup-relay/            phone setup relay (Cloudflare Worker, own lockfile)
 apps/mosaic/                 optional usage and reliability reporting collector (Cloudflare Worker)
 apps/edge/                   Linux Edge host (Rust, WPE, systemd, hardware integration)
-apps/player-linux/           retired Linux Electron Player and helper; compatibility/migration
-crates/player-{types,state,cas,client,core}/  shared native Player crates
+crates/player-{types,state,cas,release,client,core}/  shared native Player crates
 crates/webview-host/         Core composition shared by the Windows and macOS hosts
 packages/presentation-model/ shared pure presentation decisions
 packages/player-runtime/     shared presentation execution
@@ -31,6 +30,8 @@ packages/{manifest,layout,settings}-schema/  shared versioned contracts
 packages/config-schema/      configuration field vocabulary shared by Widgets and API 3 plugins (TypeScript + Go)
 packages/{plugin,widget,data-source,package}-sdk/  extension contracts and tools
 packages/{widget-kit,design-tokens,api-schema,native-bridge-schema}/  shared UI and API contracts
+packages/ui/                 shadcn primitives and theme that Studio and the public website share
+packages/catalog/            plugin marketplace and Widget gallery presentation that Studio and the public website share
 plugins/                     bundled first-party plugin modules
 widgets/                     widget modules and fixtures
 data-sources/                data-source modules
@@ -47,7 +48,10 @@ Use the actual directory and its owning documentation as the source of truth. Th
 Tilecast Container runs the Server with an operator-owned container configuration.
 Tilecast Managed adds the separate Linux host Supervisor. The Supervisor owns
 deployment lifecycle and host maintenance through its restricted management API.
-It does not replace the Server as the authority for application data. Managed
+It does not replace the Server as the authority for application data. The
+Supervisor is the only component that calls the Cloudflare API, for
+automatic tunnel setup, with a temporary token that the Owner supplies. No
+Tilecast-operated service takes part. Managed
 is in development until its release gates pass. See [Managed](tilecast-managed.md),
 [release trust](tilecast-managed-release-trust.md), and [deployment](deployment.md).
 
@@ -128,7 +132,7 @@ Core also owns renderer recovery decisions and meaningful-evidence rules.
 Each native host executes renderer actions through its RendererPort adapter
 and keeps its current process and security boundaries.
 
-The Android Player uses Kotlin/Compose for platform UI and lifecycle, a native Rust Player Core host for pairing, connection, manifests, offline state, and recovery, and the shared Player Runtime in its trusted WebView. Android Keystore protects the device credential. Room is not a production state store; migration tests use the legacy database format. Linux Edge and Windows likewise host shared native Player Core and Player Runtime through platform-specific renderers. The experimental Browser Player shares the presentation model and runtime but has a distinct browser-host authentication and offline model. See [Android development](android-development.md), [Native Player Core](player-core.md), and [Browser Player](browser-player.md).
+The Android Player uses Kotlin/Compose for platform UI and lifecycle, a native Rust Player Core host for pairing, connection, manifests, offline state, and recovery, and the shared Player Runtime in its trusted WebView. Android Keystore protects the device credential. Room is not a production state store; migration tests use the legacy database format. Linux Edge and Windows likewise host shared native Player Core and Player Runtime through platform-specific renderers. The Browser Player shares the presentation model and runtime but has a distinct browser-host authentication and offline model. See [Android development](android-development.md), [Native Player Core](player-core.md), and [Browser Player](browser-player.md).
 
 The `devices` server package owns installation identity, pairing sessions, enrollment, credential replacement, screen administration, and status calculation. Pairing codes, poll secrets, enrollment tokens, and device credentials have distinct purposes. A stable player installation ID maps recovery requests back to the original screen; explicit repair approval is stored on the session, while previous credentials are revoked only in the successful enrollment transaction. Active WebSocket membership is kept in a process-local presence hub and is the strongest online signal; PostgreSQL timestamps provide recent, stale, and offline status after a restart.
 

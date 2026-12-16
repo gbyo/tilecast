@@ -22,7 +22,9 @@ apps/ios/**/DerivedData/
 # documents. Formatting these independently changes validated frame digests;
 # the SDK and device tests verify source/frame parity instead.
 packages/player-contracts/fixtures/widget-package/*.js
+packages/player-contracts/fixtures/extension-security/*.js
 apps/player-android/app/src/androidTest/assets/widget-*-frame.html
+apps/player-android/app/src/androidTest/assets/plugin-security-frame.html
 apps/setup-relay/.wrangler/
 apps/setup-relay/dist/
 apps/setup-relay/build/
@@ -40,3 +42,7 @@ apps/docs/public/product-tour/*.light.json
 apps/docs/public/product-tour/*.dark.json
 # Generated from the Server service registry; a Go test compares the bytes.
 packages/plugin-sdk/server-services.json
+# Written by apps/server/cmd/tilecast-public-catalog.
+apps/docs/src/catalog/marketplace/packages.json
+# Normalized wire fixture from the isolated Go demo exporter.
+apps/dashboard/demo/seed.json

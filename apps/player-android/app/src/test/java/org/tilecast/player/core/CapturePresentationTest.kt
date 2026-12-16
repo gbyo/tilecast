@@ -17,6 +17,7 @@ class CapturePresentationTest {
         var blockReason: String? = null
         override fun captureBlockReason(): String? = blockReason
         override suspend fun capture(maxWidth: Int, maxHeight: Int, maxBytes: Int) = frame()
+        override suspend fun drawCapture(maxWidth: Int, maxHeight: Int, draw: (android.graphics.Bitmap) -> Unit) = false
     }
 
     @Test
