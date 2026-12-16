@@ -132,6 +132,37 @@ public actor NativeAuthSession {
         return NativeSignInResult(cookie: cookie, nativeAPIAvailable: available)
     }
 
+    /// Redeems a delegation code that the iPhone app obtained for this
+    /// device, with this device's own PKCE verifier. It is the sign-in of a
+    /// client without a browser, such as Tilecast for Apple Watch: there is
+    /// no Studio cookie. The refresh token is committed before the call
+    /// returns `true`, and a credential from an earlier delegation is
+    /// replaced and revoked.
+    public func completeDelegation(code: String, verifier: String) async throws(IOSSessionError) -> Bool {
+        let epoch = signInEpoch.value
+        let grant = try await exchanger.exchange(code: code, verifier: verifier)
+        guard epoch == signInEpoch.value else {
+            if let credential = grant.credential { revokeInBackground(credential.refreshToken) }
+            throw .cancelled
+        }
+        guard let credential = grant.credential else { throw .unavailable }
+        generation += 1
+        access = nil
+        let previous = (try? store.refreshToken(for: key)) ?? nil
+        do {
+            try store.setRefreshToken(credential.refreshToken, for: key)
+        } catch {
+            try? store.deleteRefreshToken(for: key)
+            revokeInBackground(credential.refreshToken)
+            return false
+        }
+        access = (credential.accessToken, credential.expiresAt)
+        if let previous, previous != credential.refreshToken {
+            revokeInBackground(previous)
+        }
+        return true
+    }
+
     /// A current access token, rotating the refresh token first when the
     /// cached one is missing or close to expiry.
     public func accessToken() async throws(NativeAuthError) -> String {
