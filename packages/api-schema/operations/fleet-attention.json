@@ -1,5 +1,5 @@
 {
-  "description": "Which screens need attention and why. The Server's operational status projection (apps/server/internal/opstatus) and Studio's Overview (apps/dashboard/src/components/overview/attention.ts) both run these cases.",
+  "description": "Which screens need attention and why. The Server's operational status projection (apps/server/internal/opstatus) and Studio's Overview (apps/dashboard/src/components/overview/attention.ts) both run these cases. Screens of equal rank sort by their lowercase name in Unicode code point order, then by the name itself. Neither implementation uses locale collation.",
   "cases": [
     {
       "name": "healthy screens need no attention",
@@ -264,6 +264,68 @@
         },
         {
           "screenId": "00000000-0000-4000-8000-000000000071",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        }
+      ]
+    },
+    {
+      "name": "equal ranks order by lowercase name in code point order, then by name",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000081",
+          "name": "Zoo",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000082",
+          "name": "Écran",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000083",
+          "name": "apple",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000084",
+          "name": "Banana",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000085",
+          "name": "alpha",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000086",
+          "name": "Alpha",
+          "status": "stale"
+        }
+      ],
+      "incidents": [],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000086",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000085",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000083",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000084",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000081",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000082",
           "reasons": [{ "kind": "status", "status": "stale" }]
         }
       ]

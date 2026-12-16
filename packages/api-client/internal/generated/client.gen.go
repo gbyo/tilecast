@@ -13064,7 +13064,9 @@ type OperationsDeployment struct {
 	Cancelled int64 `json:"cancelled"`
 
 	// Completed Succeeded or already current.
-	Completed    int64              `json:"completed"`
+	Completed int64 `json:"completed"`
+
+	// CompletedAt When the deployment ended. For a cancelled deployment, when it was cancelled.
 	CompletedAt  *time.Time         `json:"completedAt,omitempty"`
 	CreatedAt    time.Time          `json:"createdAt"`
 	Failed       int64              `json:"failed"`
@@ -13273,7 +13275,7 @@ type OperationsOverride struct {
 	ContentName string             `json:"contentName"`
 	ContentType string             `json:"contentType"`
 
-	// Endable True when an ordinary operator action may end it. Emergency and life-safety Takeovers are never endable here.
+	// Endable True when the caller may end it: the cancel route would accept the request, which needs access to every screen the override affects. Emergency and life-safety Takeovers are never endable here.
 	Endable   bool               `json:"endable"`
 	ExpiresAt *time.Time         `json:"expiresAt,omitempty"`
 	Id        openapi_types.UUID `json:"id"`
@@ -13281,7 +13283,7 @@ type OperationsOverride struct {
 	// Kind quick_present or takeover.
 	Kind string `json:"kind"`
 
-	// Shown False for a Takeover that a stronger Takeover suspends on this screen.
+	// Shown False for a Takeover that a stronger Takeover suspends on this screen, and for a Quick Present that the playback plan does not select, such as one under a Takeover.
 	Shown      bool               `json:"shown"`
 	StartedAt  time.Time          `json:"startedAt"`
 	TargetId   openapi_types.UUID `json:"targetId"`
@@ -18876,6 +18878,12 @@ type CreateOperationsGroupCommandJSONBody struct {
 	Type           CreateOperationsGroupCommandJSONBodyType `json:"type"`
 }
 
+// CreateOperationsGroupCommandParams defines parameters for CreateOperationsGroupCommand.
+type CreateOperationsGroupCommandParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
 // CreateOperationsGroupCommandJSONBodyType defines parameters for CreateOperationsGroupCommand.
 type CreateOperationsGroupCommandJSONBodyType string
 
@@ -23417,14 +23425,14 @@ type ClientInterface interface {
 
 	// ListOperationsActivity Read recent operational activity for native clients
 	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended. Studio Activity remains the full history.
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended or were cancelled. An incident's time is when it recovered, when it was acknowledged, or else when it last failed. Studio Activity remains the full history.
 	//
 	// Corresponds with GET /api/v1/operations/activity (the `ListOperationsActivity` operationId).
 	ListOperationsActivity(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListOperationsContent List content a native client can show or assign
 	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first. Ready is a hint: the Server validates the content for the destination when the action is taken.
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
 	//
 	// Corresponds with GET /api/v1/operations/content (the `ListOperationsContent` operationId).
 	ListOperationsContent(ctx context.Context, params *ListOperationsContentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -23452,21 +23460,21 @@ type ClientInterface interface {
 
 	// CreateOperationsGroupCommandWithBody Send a command to the members of a Display Group
 	//
-	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-	CreateOperationsGroupCommandWithBody(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreateOperationsGroupCommandWithBody(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateOperationsGroupCommand Send a command to the members of a Display Group
 	//
-	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-	CreateOperationsGroupCommand(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreateOperationsGroupCommand(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListOperationsScreens List screens and Display Groups for native clients
 	//
@@ -30708,7 +30716,7 @@ func (c *Client) CreateWatchDelegation(ctx context.Context, body CreateWatchDele
 
 // ListOperationsActivity Read recent operational activity for native clients
 //
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended. Studio Activity remains the full history.
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended or were cancelled. An incident's time is when it recovered, when it was acknowledged, or else when it last failed. Studio Activity remains the full history.
 //
 // Corresponds with GET /api/v1/operations/activity (the `ListOperationsActivity` operationId).
 func (c *Client) ListOperationsActivity(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -30725,7 +30733,7 @@ func (c *Client) ListOperationsActivity(ctx context.Context, reqEditors ...Reque
 
 // ListOperationsContent List content a native client can show or assign
 //
-// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first. Ready is a hint: the Server validates the content for the destination when the action is taken.
+// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
 //
 // Corresponds with GET /api/v1/operations/content (the `ListOperationsContent` operationId).
 func (c *Client) ListOperationsContent(ctx context.Context, params *ListOperationsContentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -30793,13 +30801,13 @@ func (c *Client) GetOperationsGroup(ctx context.Context, id ResourceID, reqEdito
 
 // CreateOperationsGroupCommandWithBody Send a command to the members of a Display Group
 //
-// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 //
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-func (c *Client) CreateOperationsGroupCommandWithBody(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateOperationsGroupCommandRequestWithBody(c.Server, id, contentType, body)
+func (c *Client) CreateOperationsGroupCommandWithBody(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOperationsGroupCommandRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -30812,13 +30820,13 @@ func (c *Client) CreateOperationsGroupCommandWithBody(ctx context.Context, id Re
 
 // CreateOperationsGroupCommand Send a command to the members of a Display Group
 //
-// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 //
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-func (c *Client) CreateOperationsGroupCommand(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateOperationsGroupCommandRequest(c.Server, id, body)
+func (c *Client) CreateOperationsGroupCommand(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOperationsGroupCommandRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -49314,18 +49322,18 @@ func NewGetOperationsGroupRequest(server string, id ResourceID) (*http.Request, 
 }
 
 // NewCreateOperationsGroupCommandRequest calls the generic CreateOperationsGroupCommand builder with application/json body
-func NewCreateOperationsGroupCommandRequest(server string, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody) (*http.Request, error) {
+func NewCreateOperationsGroupCommandRequest(server string, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewCreateOperationsGroupCommandRequestWithBody(server, id, "application/json", bodyReader)
+	return NewCreateOperationsGroupCommandRequestWithBody(server, id, params, "application/json", bodyReader)
 }
 
 // NewCreateOperationsGroupCommandRequestWithBody constructs an http.Request for the CreateOperationsGroupCommand method, with any body, and a specified content type
-func NewCreateOperationsGroupCommandRequestWithBody(server string, id ResourceID, contentType string, body io.Reader) (*http.Request, error) {
+func NewCreateOperationsGroupCommandRequestWithBody(server string, id ResourceID, params *CreateOperationsGroupCommandParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -49356,6 +49364,21 @@ func NewCreateOperationsGroupCommandRequestWithBody(server string, id ResourceID
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
 
 	return req, nil
 }
@@ -66555,7 +66578,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListOperationsActivityWithResponse Read recent operational activity for native clients
 	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended. Studio Activity remains the full history.
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended or were cancelled. An incident's time is when it recovered, when it was acknowledged, or else when it last failed. Studio Activity remains the full history.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -66564,7 +66587,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListOperationsContentWithResponse List content a native client can show or assign
 	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first. Ready is a hint: the Server validates the content for the destination when the action is taken.
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -66600,21 +66623,21 @@ type ClientWithResponsesInterface interface {
 
 	// CreateOperationsGroupCommandWithBodyWithResponse Send a command to the members of a Display Group
 	//
-	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-	CreateOperationsGroupCommandWithBodyWithResponse(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error)
+	CreateOperationsGroupCommandWithBodyWithResponse(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error)
 
 	// CreateOperationsGroupCommandWithResponse Send a command to the members of a Display Group
 	//
-	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+	// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-	CreateOperationsGroupCommandWithResponse(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error)
+	CreateOperationsGroupCommandWithResponse(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error)
 
 	// ListOperationsScreensWithResponse List screens and Display Groups for native clients
 	//
@@ -79267,6 +79290,11 @@ func (r GetOperationsGroupResponse) ContentType() string {
 	return ""
 }
 
+// CreateOperationsGroupCommandResponse429Headers the declared response headers of an HTTP 429 response for CreateOperationsGroupCommand
+type CreateOperationsGroupCommandResponse429Headers struct {
+	RetryAfter *int
+}
+
 type CreateOperationsGroupCommandResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -79293,6 +79321,8 @@ type CreateOperationsGroupCommandResponse struct {
 			Total   int `json:"total"`
 		} `json:"data"`
 	}
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreateOperationsGroupCommandResponse429Headers
 }
 
 // GetJSON202 returns the response for an HTTP 202 `application/json` response
@@ -97968,7 +97998,7 @@ func (c *ClientWithResponses) CreateWatchDelegationWithResponse(ctx context.Cont
 
 // ListOperationsActivityWithResponse Read recent operational activity for native clients
 //
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended. Studio Activity remains the full history.
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended or were cancelled. An incident's time is when it recovered, when it was acknowledged, or else when it last failed. Studio Activity remains the full history.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -97983,7 +98013,7 @@ func (c *ClientWithResponses) ListOperationsActivityWithResponse(ctx context.Con
 
 // ListOperationsContentWithResponse List content a native client can show or assign
 //
-// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first. Ready is a hint: the Server validates the content for the destination when the action is taken.
+// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -98043,13 +98073,13 @@ func (c *ClientWithResponses) GetOperationsGroupWithResponse(ctx context.Context
 
 // CreateOperationsGroupCommandWithBodyWithResponse Send a command to the members of a Display Group
 //
-// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-func (c *ClientWithResponses) CreateOperationsGroupCommandWithBodyWithResponse(ctx context.Context, id ResourceID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error) {
-	rsp, err := c.CreateOperationsGroupCommandWithBody(ctx, id, contentType, body, reqEditors...)
+func (c *ClientWithResponses) CreateOperationsGroupCommandWithBodyWithResponse(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error) {
+	rsp, err := c.CreateOperationsGroupCommandWithBody(ctx, id, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -98058,13 +98088,13 @@ func (c *ClientWithResponses) CreateOperationsGroupCommandWithBodyWithResponse(c
 
 // CreateOperationsGroupCommandWithResponse Send a command to the members of a Display Group
 //
-// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+// Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
-func (c *ClientWithResponses) CreateOperationsGroupCommandWithResponse(ctx context.Context, id ResourceID, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error) {
-	rsp, err := c.CreateOperationsGroupCommand(ctx, id, body, reqEditors...)
+func (c *ClientWithResponses) CreateOperationsGroupCommandWithResponse(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error) {
+	rsp, err := c.CreateOperationsGroupCommand(ctx, id, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -110343,6 +110373,9 @@ func ParseGetOperationsDeploymentResponse(rsp *http.Response) (*GetOperationsDep
 	case rsp.StatusCode == 401:
 		break // No content-type
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	case rsp.StatusCode == 404:
 		break // No content-type
 
@@ -110409,6 +110442,9 @@ func ParseGetOperationsGroupResponse(rsp *http.Response) (*GetOperationsGroupRes
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
 		break // No content-type
 
 	case rsp.StatusCode == 404:
@@ -110479,6 +110515,22 @@ func ParseCreateOperationsGroupCommandResponse(rsp *http.Response) (*CreateOpera
 	case rsp.StatusCode == 422:
 		break // No content-type
 
+	case rsp.StatusCode == 429:
+		break // No content-type
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers CreateOperationsGroupCommandResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
 	}
 
 	return response, nil
@@ -110546,6 +110598,9 @@ func ParseGetOperationsScreenResponse(rsp *http.Response) (*GetOperationsScreenR
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
 		break // No content-type
 
 	case rsp.StatusCode == 404:
@@ -117107,6 +117162,9 @@ func ParseGetScreenPreviewResponse(rsp *http.Response) (*GetScreenPreviewRespons
 	case rsp.StatusCode == 401:
 		break // No content-type
 
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	}
 
 	return response, nil
@@ -117139,6 +117197,9 @@ func ParseRenewScreenPreviewResponse(rsp *http.Response) (*RenewScreenPreviewRes
 		break // No content-type
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
 		break // No content-type
 
 	}

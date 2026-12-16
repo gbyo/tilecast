@@ -7343,7 +7343,7 @@ export interface paths {
     };
     /**
      * List content a native client can show or assign
-     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first. Ready is a hint: the Server validates the content for the destination when the action is taken.
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
      */
     get: operations["listOperationsContent"];
     put?: never;
@@ -7363,7 +7363,7 @@ export interface paths {
     };
     /**
      * Read recent operational activity for native clients
-     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended. Studio Activity remains the full history.
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended or were cancelled. An incident's time is when it recovered, when it was acknowledged, or else when it last failed. Studio Activity remains the full history.
      */
     get: operations["listOperationsActivity"];
     put?: never;
@@ -7409,7 +7409,7 @@ export interface paths {
     put?: never;
     /**
      * Send a command to the members of a Display Group
-     * @description Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. Each member's command uses an idempotency key derived from the request's key, so a repeated request queues nothing new.
+     * @description Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
      */
     post: operations["createOperationsGroupCommand"];
     delete?: never;
@@ -16044,7 +16044,10 @@ export interface components {
       playerFamily: string;
       /** Format: date-time */
       createdAt: string;
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description When the deployment ended. For a cancelled deployment, when it was cancelled.
+       */
       completedAt?: string;
       pauseReason?: string;
       lastFailure?: string;
@@ -16265,9 +16268,9 @@ export interface components {
       startedAt: string;
       /** Format: date-time */
       expiresAt?: string;
-      /** @description False for a Takeover that a stronger Takeover suspends on this screen. */
+      /** @description False for a Takeover that a stronger Takeover suspends on this screen, and for a Quick Present that the playback plan does not select, such as one under a Takeover. */
       shown: boolean;
-      /** @description True when an ordinary operator action may end it. Emergency and life-safety Takeovers are never endable here. */
+      /** @description True when the caller may end it: the cancel route would accept the request, which needs access to every screen the override affects. Emergency and life-safety Takeovers are never endable here. */
       endable: boolean;
     };
     OperationsCommand: {
@@ -22822,6 +22825,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Missing screen.read or read scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   getScreenPreview: {
@@ -22853,6 +22863,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Missing screen.read or read scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   getScreenPreviewImage: {
@@ -22868,17 +22885,26 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Preview JPEG or WebP image */
+      /** @description Preview image. The stored JPEG or WebP, or a JPEG scaled to maxWidth. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
+          "image/jpeg": string;
+          "image/webp": string;
           "application/octet-stream": string;
         };
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing screen.read or read scope */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -38644,6 +38670,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Unknown screen, or a screen outside the caller's screen access */
       404: {
         headers: {
@@ -38770,6 +38803,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Unknown Display Group, or a group outside the caller's screen access */
       404: {
         headers: {
@@ -38782,7 +38822,10 @@ export interface operations {
   createOperationsGroupCommand: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
       path: {
         id: components["parameters"]["ResourceID"];
       };
@@ -38865,7 +38908,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The group's members or their eligibility changed since the projection */
+      /** @description group_preview_stale when the group's members or their eligibility changed since the projection, or group_action_conflict when the idempotency key belongs to a different action */
       409: {
         headers: {
           [name: string]: unknown;
@@ -38875,6 +38918,15 @@ export interface operations {
       /** @description Unsupported group action */
       422: {
         headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited. No command was queued. */
+      429: {
+        headers: {
+          /** @description Seconds to wait before the next request. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content?: never;
@@ -38909,6 +38961,13 @@ export interface operations {
       };
       /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
         headers: {
           [name: string]: unknown;
         };

@@ -25,6 +25,9 @@ CREATE TRIGGER api_grants_revoke_delegated AFTER UPDATE OF revoked_at ON api_gra
 
 -- +goose Down
 -- +goose StatementBegin
+-- Without the parent link a later parent revocation could no longer reach a
+-- delegated grant, so the delegated grants end here.
+UPDATE api_grants SET revoked_at = now() WHERE parent_grant_id IS NOT NULL AND revoked_at IS NULL;
 DROP TRIGGER IF EXISTS api_grants_revoke_delegated ON api_grants;
 DROP FUNCTION IF EXISTS tilecast_revoke_delegated_grants();
 DROP INDEX IF EXISTS api_grants_parent_idx;

@@ -33,6 +33,7 @@ type iosResponse struct {
 	status  int
 	body    map[string]any
 	cookies []*http.Cookie
+	header  http.Header
 }
 
 func (r iosResponse) data() map[string]any {
@@ -103,7 +104,7 @@ func (h *iosHarness) do(method, path string, body any, configure func(*http.Requ
 	raw, _ := io.ReadAll(response.Body)
 	decoded := map[string]any{}
 	_ = json.Unmarshal(raw, &decoded)
-	return iosResponse{status: response.StatusCode, body: decoded, cookies: response.Cookies()}
+	return iosResponse{status: response.StatusCode, body: decoded, cookies: response.Cookies(), header: response.Header}
 }
 
 // withBrowser sends the Studio browser session, its CSRF token, and the

@@ -1,7 +1,7 @@
 # Operational status for native clients
 
-The `/api/v1/operations/*` endpoints give native clients a compact, read-only
-view of the fleet. The Apple Watch app, its complications and Smart Stack
+The `/api/v1/operations/*` endpoints give native clients a compact view of the
+fleet. Every endpoint reads, except the Display Group command. The Apple Watch app, its complications and Smart Stack
 widgets, and Player update Live Activities use them. Tilecast Studio does not
 use them. Studio keeps its own endpoints.
 
@@ -28,8 +28,12 @@ Every operations endpoint is a management route behind `requireUser`. A
 request can use an enrolled Studio session or a bearer credential with `read`
 scope. See [Management authentication](api.md#management-authentication).
 
-- Every endpoint needs `screen.read`, except `GET /api/v1/operations/content`,
-  which needs `playlist.read` or `layout.read`.
+- Every `GET` endpoint needs `screen.read` and `read` scope, except
+  `GET /api/v1/operations/content`, which needs `playlist.read` or
+  `layout.read`. `POST /api/v1/operations/groups/{id}/commands` needs
+  `screen.manage` and `write` scope.
+- Responses carry `Cache-Control: no-store`, because each one depends on the
+  account and its screen access.
 - Each response contains only the screens, Display Groups, incidents, and
   deployments inside the screen access of the caller. The rules are the rules
   of [Access control](access-control.md).
@@ -64,8 +68,10 @@ not know. It must not fail to decode the response.
   active Takeovers, and the deployments that are active or that ended in the
   last 24 hours.
 
-The attention rule reads at most 200 active incidents, ordered by severity.
-The incident counts include every active incident.
+The screen total, the status counts, and attention read every screen inside the
+screen access of the caller, not only the first 500 that Studio lists. The
+attention rule reads every active incident. Only the incident list in the
+response has a limit.
 
 ### Screens
 
@@ -80,26 +86,34 @@ reach, with their members inside the screen access of the caller.
 - `expected`: what the playback plan selects now, its source, and the next
   evaluation time. A screen without manifest state has the source `none`.
 - `upcoming`: at most three later changes.
-- `defaultContent`: the content assigned directly to the screen.
+- `defaultContent`: the content assigned directly to the screen. Content that
+  the screen inherits from a Display Group is part of `expected`, and the
+  field is absent when the screen has no direct assignment.
 - `overrides`: Quick Present overrides and Takeovers that reach the screen.
-  `shown` is `false` for a Takeover that a stronger Takeover suspends.
-  `endable` is `true` only for a Quick Present override when the caller can
-  assign content, and for an `operator` Takeover. An `emergency` or
-  `life_safety` Takeover is never endable from these clients.
+  `shown` is `false` for a Takeover that a stronger Takeover suspends, and for
+  a Quick Present override that the playback plan does not select, for example
+  one under a Takeover. `endable` is `true` only when the caller can assign
+  content and the cancel route accepts the caller, which needs access to every
+  screen that the override affects. A Takeover must also be an `operator`
+  Takeover. An `emergency` or `life_safety` Takeover is never endable from
+  these clients.
 - `preview`: the metadata of the latest screenshot. A screenshot is a still
   image with a capture time.
 - `incidents`, and the five most recent `commands`.
 - `actions`: each quick action with `available` and, when it is not available,
   a `reason`: `permission_denied`, `no_active_credential`, `screen_disabled`,
-  `unsupported_by_player`, or `unsupported_by_display`.
+  `unsupported_by_player`, `command_limit_reached` when the screen has the
+  maximum number of pending commands, or `unsupported_by_display`.
 
 ### Content
 
 `GET /api/v1/operations/content` lists at most 50 playlists and at most 50
 Layouts. The optional `search` parameter filters by name and has at most 120
 characters. The optional `type` parameter is `playlist` or `layout`. Other
-values answer `422 content_type_invalid`. `ready` is `true` for a playlist with
-items and for a Layout with a published revision. Ready items come first. The
+values answer `422 content_type_invalid`. `ready` is `true` for a playlist whose
+published version has items and for a Layout with a published revision. A draft
+in the editor does not change it. Ready items come first, before the limit of
+50 applies, so newer items that cannot play do not hide a ready match. The
 Server validates the content again when an action uses it.
 
 ### Activity
@@ -109,13 +123,18 @@ hours, newest first:
 
 - incidents that were opened, acknowledged, or recovered (with `activity.read`),
 - commands that failed or expired,
-- Player update deployments that ended.
+- Player update deployments that ended or were cancelled.
 
-Studio Activity keeps the full history.
+The time of an incident is when it recovered, when it was acknowledged, or else
+when it last failed. The 24-hour window, the order, and the limit all use that
+time. The time of a cancelled deployment is the time of the cancellation, and
+`completedAt` of a cancelled deployment has the same value. Studio Activity
+keeps the full history.
 
 ### Deployment progress
 
-`GET /api/v1/operations/deployments/{id}` returns one deployment with counts of
+`GET /api/v1/operations/deployments/{id}` returns one deployment, and its
+counts and target list come from one database snapshot, with counts of
 its target screens: `targets`, `completed`, `inProgress`, `failed`, `blocked`,
 and `cancelled`. The counts add up to `targets`. `completed` includes
 `succeeded` and `already_current`. `blocked` includes `waiting_for_permission`,
@@ -125,9 +144,31 @@ change. A client must show the counts. It must not calculate a percentage. An
 unknown deployment, or a deployment with no target inside the screen access of
 the caller, answers `404 deployment_not_found`.
 
+### Display Group commands
+
+`POST /api/v1/operations/groups/{id}/commands` queues one command for each
+eligible member. The request has `type`, the `fingerprint` of the action in
+the group projection, and an `idempotencyKey`. The group decision and the
+member plan are read in one transaction, so the plan is the set that the
+decision covered.
+
+The Server stores the accepted plan under the key for 24 hours, and the
+outcome of each member when all members were processed. A repeated request with
+the key returns that plan and those outcomes. It does not queue commands for
+members that joined later, does not queue a command again after command history
+was cleaned up, and reports a member that the queue limit refused as `failed`.
+A request that completed only some members resumes the stored plan. A key
+belongs to one group, command, fingerprint, and caller. A request with the key
+and a different command, fingerprint, or caller answers `409
+group_action_conflict`. A new key with a fingerprint that no longer matches
+answers `409 group_preview_stale`. An identify command carries a
+`durationSeconds` of at most 30 and at most the configured maximum.
+
 ## Shared attention corpus
 
 `packages/api-schema/operations/fleet-attention.json` holds the cases of the
 attention rule. The Go test in `internal/opstatus` and the Studio test of
 `deriveAttention` run the same cases. Change the rule, the corpus, and both
-implementations in one change.
+implementations in one change. Screens of equal rank sort by lowercase name in
+Unicode code point order, then by name. Neither implementation uses locale
+collation.

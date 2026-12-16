@@ -214,6 +214,56 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 	return ListResult{Items: items, Total: total, Page: page, PageSize: pageSize}, nil
 }
 
+// Presentable is a playlist as a presentation picker offers it. Ready says
+// whether the published playlist has anything to play. The draft decides
+// neither readiness nor playback, so a draft with no items does not make a
+// published playlist unavailable, and a first draft item does not make an
+// empty published playlist ready.
+type Presentable struct {
+	ID        uuid.UUID
+	Name      string
+	Ready     bool
+	UpdatedAt time.Time
+}
+
+// ListPresentable returns at most limit playlists whose name matches search,
+// ready ones first and then the most recently changed, so a ready playlist is
+// never displaced by newer playlists that cannot play.
+func (s *Service) ListPresentable(ctx context.Context, search string, limit int) ([]Presentable, error) {
+	rows, err := s.db.Query(ctx, `SELECT id,name,updated_at,ready FROM (
+		SELECT p.id,COALESCE(d.name,p.name) AS name,COALESCE(d.updated_at,p.updated_at) AS updated_at,
+		CASE WHEN p.source_type='static' THEN EXISTS(SELECT 1 FROM playlist_items pi WHERE pi.playlist_id=p.id)
+		ELSE EXISTS(
+			SELECT 1 FROM assets a
+			WHERE a.deleted_at IS NULL AND a.archived_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>now()) AND a.origin='library' AND a.type IN('image','video') AND a.processing_status='ready'
+			  AND EXISTS(SELECT 1 FROM asset_variants v WHERE v.asset_id=a.id AND v.deleted_at IS NULL AND v.player_compatible=TRUE)
+			  AND EXISTS(SELECT 1 FROM playlist_tags selected WHERE selected.playlist_id=p.id)
+			  AND ((p.tag_match='any' AND EXISTS(
+			       SELECT 1 FROM content_asset_tags at JOIN playlist_tags selected ON selected.tag_id=at.tag_id
+			       WHERE at.asset_id=a.id AND selected.playlist_id=p.id
+			  )) OR (p.tag_match='all' AND NOT EXISTS(
+			       SELECT 1 FROM playlist_tags selected WHERE selected.playlist_id=p.id
+			       AND NOT EXISTS(SELECT 1 FROM content_asset_tags at WHERE at.asset_id=a.id AND at.tag_id=selected.tag_id)
+			  )))
+		) END AS ready
+		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
+		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')
+	) x ORDER BY ready DESC,updated_at DESC,id LIMIT $2`, strings.TrimSpace(search), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Presentable{}
+	for rows.Next() {
+		var item Presentable
+		if err := rows.Scan(&item.ID, &item.Name, &item.UpdatedAt, &item.Ready); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
 // ListAfter is the keyset form of List for callers that need stable
 // continuation: oldest first by creation, the id as the final tie-breaker,
 // at most limit rows after the position. It reads the same summary as List.

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -20,7 +21,6 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
 	"github.com/tilecast/tilecast/apps/server/internal/opstatus"
 	"github.com/tilecast/tilecast/apps/server/internal/playbackplan"
-	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 	"github.com/tilecast/tilecast/apps/server/internal/presentations"
 )
 
@@ -40,6 +40,15 @@ const (
 	opsContentLimit    = 50
 	opsCurrentPageSize = 500
 )
+
+// opsNoStore keeps an operations response out of shared caches. Each one
+// depends on the caller's session and screen access.
+func opsNoStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
 
 type opsPermissions struct {
 	SendCommands    bool `json:"sendCommands"`
@@ -207,31 +216,63 @@ func opsPlayback(current map[uuid.UUID]activityreport.CurrentScreen, id uuid.UUI
 	return opstatus.ClassifiedPlayback(item.State, item.Reason)
 }
 
-// opsIncidents reads incidents within access. With active, only open and
-// acknowledged incidents; otherwise those seen inside the activity window.
-func (s *server) opsIncidents(ctx context.Context, access authz.ScreenAccess, screen *uuid.UUID, active bool, limit int) ([]incidentRecord, error) {
+// opsIncidentEventSQL is the moment an incident enters the activity feed: when
+// it recovered, when it was acknowledged, or else when it last failed. Go
+// reads the same moment through opsIncidentEvent, so the window, the order,
+// and occurredAt agree.
+const opsIncidentEventSQL = `CASE
+	WHEN i.status NOT IN ('open','acknowledged') AND i.recovered_at IS NOT NULL THEN i.recovered_at
+	WHEN i.status='acknowledged' AND i.acknowledged_at IS NOT NULL THEN i.acknowledged_at
+	ELSE i.last_seen_at END`
+
+// opsIncidentEvent is opsIncidentEventSQL for a loaded record, with the state
+// the feed reports for it.
+func opsIncidentEvent(record incidentRecord) (time.Time, string) {
+	switch {
+	case record.RecoveredAt != nil && !opstatus.IncidentActive(record.Status):
+		return *record.RecoveredAt, "recovered"
+	case record.AcknowledgedAt != nil && record.Status == "acknowledged":
+		return *record.AcknowledgedAt, "acknowledged"
+	}
+	return record.LastSeenAt, "opened"
+}
+
+// opsIncidents reads active incidents within access, most severe first. A
+// limit of zero reads every one.
+func (s *server) opsIncidents(ctx context.Context, access authz.ScreenAccess, screen *uuid.UUID, limit int) ([]incidentRecord, error) {
 	if err := s.syncOfflineIncidents(ctx); err != nil {
 		return nil, err
 	}
-	clauses := []string{access.IncidentSQL("i", "$1")}
-	args := []any{access.UserID}
-	if active {
-		args = append(args, incidentActiveStatuses)
-		clauses = append(clauses, "i.status = ANY($"+strconv.Itoa(len(args))+")")
-	} else {
-		args = append(args, time.Now().UTC().Add(-opsActivityWindow))
-		clauses = append(clauses, "i.last_seen_at >= $"+strconv.Itoa(len(args)))
-	}
+	args := []any{access.UserID, incidentActiveStatuses}
+	clauses := []string{access.IncidentSQL("i", "$1"), "i.status = ANY($2)"}
 	if screen != nil {
 		args = append(args, *screen)
 		clauses = append(clauses, "i.primary_screen_id = $"+strconv.Itoa(len(args)))
 	}
-	args = append(args, limit)
-	rows, err := s.db.Query(ctx, incidentSelectSQL(access, "$1")+` WHERE `+strings.Join(clauses, " AND ")+`
-		ORDER BY CASE WHEN i.status IN('open','acknowledged') THEN 0 ELSE 1 END,
-		         CASE i.severity WHEN 'critical' THEN 0 WHEN 'error' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END,
-		         i.last_seen_at DESC, i.id
-		LIMIT $`+strconv.Itoa(len(args)), args...)
+	return s.opsIncidentRows(ctx, access, clauses, args, `
+		ORDER BY CASE i.severity WHEN 'critical' THEN 0 WHEN 'error' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END,
+		         i.last_seen_at DESC, i.id`, limit)
+}
+
+// opsActivityIncidents reads the incidents whose activity moment falls inside
+// the window, newest moment first, so the limit never drops a recent
+// recovery behind older active incidents.
+func (s *server) opsActivityIncidents(ctx context.Context, access authz.ScreenAccess, since time.Time, limit int) ([]incidentRecord, error) {
+	if err := s.syncOfflineIncidents(ctx); err != nil {
+		return nil, err
+	}
+	return s.opsIncidentRows(ctx, access,
+		[]string{access.IncidentSQL("i", "$1"), "(" + opsIncidentEventSQL + ") >= $2"},
+		[]any{access.UserID, since}, ` ORDER BY (`+opsIncidentEventSQL+`) DESC, i.id`, limit)
+}
+
+func (s *server) opsIncidentRows(ctx context.Context, access authz.ScreenAccess, clauses []string, args []any, order string, limit int) ([]incidentRecord, error) {
+	query := incidentSelectSQL(access, "$1") + ` WHERE ` + strings.Join(clauses, " AND ") + order
+	if limit > 0 {
+		args = append(args, limit)
+		query += ` LIMIT $` + strconv.Itoa(len(args))
+	}
+	rows, err := s.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -247,31 +288,75 @@ func (s *server) opsIncidents(ctx context.Context, access authz.ScreenAccess, sc
 	return items, rows.Err()
 }
 
+// opsAttentionIncidents reads what attention needs from every active incident
+// within access. Attention counts screens, so no display limit applies.
+func (s *server) opsAttentionIncidents(ctx context.Context, access authz.ScreenAccess) ([]opstatus.AttentionIncident, error) {
+	if err := s.syncOfflineIncidents(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Query(ctx, `SELECT i.primary_screen_id,i.incident_type,i.severity,i.status FROM incidents i
+		WHERE `+access.IncidentSQL("i", "$1")+` AND i.status = ANY($2)`, access.UserID, incidentActiveStatuses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []opstatus.AttentionIncident{}
+	for rows.Next() {
+		var item opstatus.AttentionIncident
+		if err := rows.Scan(&item.PrimaryScreenID, &item.IncidentType, &item.Severity, &item.Status); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+// opsQuerier is the read surface shared by the pool and a transaction, so a
+// projection can read from one snapshot.
+type opsQuerier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// opsDeploymentLimit bounds the deployments one projection reads.
+const opsDeploymentLimit = 100
+
 // opsDeployments reads Player update deployments within access, counted the
 // way Studio's deployment status counts them. With id, only that deployment;
 // otherwise those still running and those that ended inside the activity
 // window.
 func (s *server) opsDeployments(ctx context.Context, access authz.ScreenAccess, id *uuid.UUID) ([]opsDeployment, error) {
 	s.reconcileUpdateDeployments(ctx)
-	states := `LEFT JOIN screen_update_states st ON st.deployment_id=d.id`
+	return opsReadDeployments(ctx, s.db, access, id)
+}
+
+// opsReadDeployments chooses the deployments first, then reads every state
+// group of the chosen ones, so a deployment never loses states to a row
+// limit. A cancelled deployment ends when it was cancelled.
+func opsReadDeployments(ctx context.Context, q opsQuerier, access authz.ScreenAccess, id *uuid.UUID) ([]opsDeployment, error) {
 	args := []any{}
+	states, visible := `LEFT JOIN screen_update_states st ON st.deployment_id=d.id`, ``
 	if !access.All {
 		args = append(args, access.UserID)
 		states = `JOIN screen_update_states st ON st.deployment_id=d.id JOIN screens sc ON sc.id=st.screen_id AND ` +
 			access.ScreenSQL("sc", "$1")
+		visible = ` AND EXISTS(SELECT 1 FROM screen_update_states vt JOIN screens vs ON vs.id=vt.screen_id AND ` +
+			access.ScreenSQL("vs", "$1") + ` WHERE vt.deployment_id=d.id)`
 	}
-	where := ``
+	var where string
 	if id != nil {
 		args = append(args, *id)
-		where = `WHERE d.id=$` + strconv.Itoa(len(args))
+		where = `d.id=$` + strconv.Itoa(len(args))
 	} else {
 		args = append(args, time.Now().UTC().Add(-opsActivityWindow))
-		where = `WHERE d.status NOT IN ('completed','cancelled') OR d.completed_at >= $` + strconv.Itoa(len(args))
+		where = `(d.status NOT IN ('completed','cancelled') OR COALESCE(d.completed_at,d.cancelled_at) >= $` + strconv.Itoa(len(args)) + `)`
 	}
-	rows, err := s.db.Query(ctx, `SELECT d.id,d.name,d.status,d.created_at,d.completed_at,d.pause_reason,r.version_name,r.version_code,r.platform,r.player_family,
+	rows, err := q.Query(ctx, `WITH picked AS (
+			SELECT d.id FROM update_deployments d WHERE `+where+visible+`
+			ORDER BY d.created_at DESC,d.id LIMIT `+strconv.Itoa(opsDeploymentLimit)+`)
+		SELECT d.id,d.name,d.status,d.created_at,COALESCE(d.completed_at,d.cancelled_at),d.pause_reason,r.version_name,r.version_code,r.platform,r.player_family,
 		COALESCE(st.state,''),count(st.screen_id),max(st.updated_at),max(st.safe_error) FILTER(WHERE st.state='failed')
-		FROM update_deployments d JOIN player_releases r ON r.id=d.release_id `+states+` `+where+`
-		GROUP BY d.id,r.id,st.state ORDER BY d.created_at DESC,d.id LIMIT 400`, args...)
+		FROM picked JOIN update_deployments d ON d.id=picked.id JOIN player_releases r ON r.id=d.release_id `+states+`
+		GROUP BY d.id,r.id,st.state ORDER BY d.created_at DESC,d.id`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -361,17 +446,6 @@ func attentionScreens(screens []devices.Screen) []opstatus.AttentionScreen {
 	return items
 }
 
-func attentionIncidents(records []incidentRecord) []opstatus.AttentionIncident {
-	items := make([]opstatus.AttentionIncident, 0, len(records))
-	for _, record := range records {
-		items = append(items, opstatus.AttentionIncident{
-			PrimaryScreenID: record.PrimaryScreenID, IncidentType: record.IncidentType,
-			Severity: record.Severity, Status: record.Status,
-		})
-	}
-	return items
-}
-
 // opsAccess resolves the caller and their screen access in one step.
 func (s *server) opsAccess(w http.ResponseWriter, r *http.Request) (auth.Principal, authz.ScreenAccess, bool) {
 	principal, ok := principalOf(r)
@@ -403,7 +477,7 @@ func (s *server) operationsFleet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fleet.InstallationID, fleet.InstallationName = identity.InstallationID, identity.OrganizationName
-	screens, err := s.devices.ListScreensForAccess(ctx, access)
+	screens, err := s.devices.ListAllScreensForAccess(ctx, access)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -423,9 +497,13 @@ func (s *server) operationsFleet(w http.ResponseWriter, r *http.Request) {
 	}
 	fleet.Playback = health
 
-	var incidents []incidentRecord
+	var attentionIncidents []opstatus.AttentionIncident
 	if fleet.Permissions.ReadActivity {
-		incidents, err = s.opsIncidents(ctx, access, nil, true, 200)
+		if attentionIncidents, err = s.opsAttentionIncidents(ctx, access); err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+		incidents, err := s.opsIncidents(ctx, access, nil, opsIncidentLimit)
 		if err != nil {
 			s.internalError(w, r, err)
 			return
@@ -456,15 +534,12 @@ func (s *server) operationsFleet(w http.ResponseWriter, r *http.Request) {
 			s.internalError(w, r, err)
 			return
 		}
-		for index, record := range incidents {
-			if index == opsIncidentLimit {
-				break
-			}
+		for _, record := range incidents {
 			summary.Items = append(summary.Items, opsIncidentFrom(record))
 		}
 		fleet.Incidents = summary
 	}
-	attention := opstatus.Attention(attentionScreens(screens), attentionIncidents(incidents))
+	attention := opstatus.Attention(attentionScreens(screens), attentionIncidents)
 	fleet.Attention.Total = len(attention)
 	fleet.Attention.Items = []opsAttentionItem{}
 	for index, item := range attention {
@@ -525,7 +600,7 @@ func (s *server) operationsScreens(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	now := time.Now().UTC()
-	screens, err := s.devices.ListScreensForAccess(ctx, access)
+	screens, err := s.devices.ListAllScreensForAccess(ctx, access)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -535,15 +610,15 @@ func (s *server) operationsScreens(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	var incidents []incidentRecord
+	var incidents []opstatus.AttentionIncident
 	if principal.Can(auth.CapActivityRead) {
-		if incidents, err = s.opsIncidents(ctx, access, nil, true, 200); err != nil {
+		if incidents, err = s.opsAttentionIncidents(ctx, access); err != nil {
 			s.internalError(w, r, err)
 			return
 		}
 	}
 	reasons := map[uuid.UUID][]opstatus.AttentionReason{}
-	for _, item := range opstatus.Attention(attentionScreens(screens), attentionIncidents(incidents)) {
+	for _, item := range opstatus.Attention(attentionScreens(screens), incidents) {
 		reasons[item.ScreenID] = item.Reasons
 	}
 	rows := make([]opsScreenRow, 0, len(screens))
@@ -693,13 +768,9 @@ type opsScreenDetail struct {
 		ContentType string    `json:"contentType"`
 		ContentName string    `json:"contentName"`
 	} `json:"upcoming"`
-	DefaultContent *struct {
-		Type string    `json:"type"`
-		ID   uuid.UUID `json:"id"`
-		Name string    `json:"name"`
-	} `json:"defaultContent,omitempty"`
-	Overrides []opsOverride `json:"overrides"`
-	Preview   *struct {
+	DefaultContent *opsAssignedContent `json:"defaultContent,omitempty"`
+	Overrides      []opsOverride       `json:"overrides"`
+	Preview        *struct {
 		Status         string     `json:"status"`
 		ImageAvailable bool       `json:"imageAvailable"`
 		CapturedAt     *time.Time `json:"capturedAt,omitempty"`
@@ -778,6 +849,8 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		detail.Actual.LastHealthyPlayback = current.LastHealthyPlayback
 	}
 
+	var selectedPlan *playbackplan.Selection
+	planKnown := false
 	if s.playbackPlan != nil {
 		// A screen with no manifest state yet has no plan: it expects nothing.
 		inspection, err := s.playbackPlan.Inspect(ctx, id, nil)
@@ -787,6 +860,7 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		}
 		detail.Expected.Source = "none"
 		if plan := inspection.Current; plan != nil {
+			planKnown, selectedPlan = true, plan.Selected
 			if selected := plan.Selected; selected != nil {
 				contentID := selected.ContentID
 				detail.Expected.Source, detail.Expected.ContentType, detail.Expected.ContentID = selected.Source, selected.ContentType, &contentID
@@ -813,29 +887,14 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if s.playlists != nil {
-		assignment, err := s.playlists.Assignment(ctx, id)
-		if err != nil && !errors.Is(err, playlists.ErrNotFound) {
-			s.writePlaylistError(w, r, err)
-			return
-		}
-		switch {
-		case assignment.LayoutID != nil && assignment.LayoutName != nil:
-			detail.DefaultContent = &struct {
-				Type string    `json:"type"`
-				ID   uuid.UUID `json:"id"`
-				Name string    `json:"name"`
-			}{"layout", *assignment.LayoutID, *assignment.LayoutName}
-		case assignment.PlaylistID != nil && assignment.PlaylistName != nil:
-			detail.DefaultContent = &struct {
-				Type string    `json:"type"`
-				ID   uuid.UUID `json:"id"`
-				Name string    `json:"name"`
-			}{"playlist", *assignment.PlaylistID, *assignment.PlaylistName}
-		}
+	// Default content is what the screen itself is assigned. Content it
+	// inherits from a Display Group belongs to the expected playback.
+	if detail.DefaultContent, err = s.opsDirectAssignment(ctx, id); err != nil {
+		s.internalError(w, r, err)
+		return
 	}
 
-	if err := s.opsScreenOverrides(ctx, principal, screen, &detail); err != nil {
+	if err := s.opsScreenOverrides(ctx, principal, screen, planKnown, selectedPlan, &detail); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
@@ -844,7 +903,7 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if detail.Permissions.ReadActivity {
-		incidents, err := s.opsIncidents(ctx, access, &id, true, opsIncidentLimit)
+		incidents, err := s.opsIncidents(ctx, access, &id, opsIncidentLimit)
 		if err != nil {
 			s.internalError(w, r, err)
 			return
@@ -864,7 +923,56 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": detail})
 }
 
-func (s *server) opsScreenOverrides(ctx context.Context, principal auth.Principal, screen devices.Screen, detail *opsScreenDetail) error {
+// opsAssignedContent is a playlist or Layout as an assignment names it.
+type opsAssignedContent = struct {
+	Type string    `json:"type"`
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+// opsDirectAssignment reads the screen's own assignment, without the group
+// inheritance and without creating manifest state.
+func (s *server) opsDirectAssignment(ctx context.Context, screenID uuid.UUID) (*opsAssignedContent, error) {
+	var playlistID, layoutID *uuid.UUID
+	var playlistName, layoutName *string
+	err := s.db.QueryRow(ctx, `SELECT a.playlist_id,p.name,a.layout_id,l.name FROM screen_playlist_assignments a
+		LEFT JOIN playlists p ON p.id=a.playlist_id LEFT JOIN layouts l ON l.id=a.layout_id WHERE a.screen_id=$1`, screenID).
+		Scan(&playlistID, &playlistName, &layoutID, &layoutName)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case layoutID != nil && layoutName != nil:
+		return &opsAssignedContent{"layout", *layoutID, *layoutName}, nil
+	case playlistID != nil && playlistName != nil:
+		return &opsAssignedContent{"playlist", *playlistID, *playlistName}, nil
+	}
+	return nil, nil
+}
+
+// opsCanEnd says whether the caller may end the override: the same object
+// check the cancel route applies, which covers every screen it affects.
+func (s *server) opsCanEnd(ctx context.Context, principal auth.Principal, kind string, id uuid.UUID) (bool, error) {
+	actor := authz.ActorFor(principal)
+	var err error
+	if kind == "takeover" {
+		err = s.authorizer().Takeover(ctx, actor, auth.CapScreenAssign, id)
+	} else {
+		err = s.authorizer().PresentationOverride(ctx, actor, auth.CapScreenAssign, id)
+	}
+	if errors.Is(err, authz.ErrNotFound) || errors.Is(err, authz.ErrForbidden) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// opsScreenOverrides lists the overrides that reach the screen. selected is
+// the playback plan's choice, nil when the plan names no override or could not
+// be read; a Quick Present is shown only when the plan selects it.
+func (s *server) opsScreenOverrides(ctx context.Context, principal auth.Principal, screen devices.Screen, planKnown bool, selected *playbackplan.Selection, detail *opsScreenDetail) error {
 	overrides, err := s.opsOverrides(ctx, principal)
 	if err != nil {
 		return err
@@ -876,10 +984,17 @@ func (s *server) opsScreenOverrides(ctx context.Context, principal auth.Principa
 		if !applies {
 			continue
 		}
+		shown := !planKnown || (selected != nil && selected.Source == "quick_present" && selected.SelectionID != nil && *selected.SelectionID == item.ID)
+		endable := false
+		if canAssign {
+			if endable, err = s.opsCanEnd(ctx, principal, "quick_present", item.ID); err != nil {
+				return err
+			}
+		}
 		detail.Overrides = append(detail.Overrides, opsOverride{
 			Kind: "quick_present", ID: item.ID, ContentType: item.ContentType, ContentID: item.ContentID,
 			ContentName: item.ContentName, TargetType: item.TargetType, TargetID: item.TargetID, TargetName: item.TargetName,
-			StartedAt: item.StartedAt, ExpiresAt: item.ExpiresAt, Shown: true, Endable: canAssign,
+			StartedAt: item.StartedAt, ExpiresAt: item.ExpiresAt, Shown: shown, Endable: endable,
 		})
 	}
 	rows, err := s.db.Query(ctx, `SELECT e.id,e.class,e.playlist_id,p.name,e.activated_at,e.expires_at,x.suspended
@@ -891,6 +1006,7 @@ func (s *server) opsScreenOverrides(ctx context.Context, principal auth.Principa
 		return err
 	}
 	defer rows.Close()
+	takeovers := []opsOverride{}
 	for rows.Next() {
 		var item opsOverride
 		var expires time.Time
@@ -900,12 +1016,25 @@ func (s *server) opsScreenOverrides(ctx context.Context, principal auth.Principa
 		}
 		item.Kind, item.ContentType, item.TargetType, item.TargetID, item.TargetName = "takeover", "playlist", "screen", screen.ID, screen.Name
 		item.ExpiresAt, item.Shown = &expires, !suspended
+		takeovers = append(takeovers, item)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+	for _, item := range takeovers {
 		// Ordinary operator Takeovers only: ending an emergency or life-safety
-		// Takeover needs a reason and belongs in Studio.
-		item.Endable = canAssign && item.Class == "operator"
+		// Takeover needs a reason and belongs in Studio. The Takeover may reach
+		// screens beyond this one, and the cancel route needs access to all.
+		if canAssign && item.Class == "operator" {
+			var err error
+			if item.Endable, err = s.opsCanEnd(ctx, principal, "takeover", item.ID); err != nil {
+				return err
+			}
+		}
 		detail.Overrides = append(detail.Overrides, item)
 	}
-	return rows.Err()
+	return nil
 }
 
 func (s *server) opsScreenPreview(ctx context.Context, screen devices.Screen, detail *opsScreenDetail) error {
@@ -947,7 +1076,10 @@ func opsCaptureReason(screen devices.Screen, failureStatus string) string {
 		// The preview service does not request a capture of protected
 		// content until the Player reports something else.
 		return "protected_content"
-	case failureStatus == "capture_unsupported" || failureStatus == "renderer_capture_unavailable":
+	case failureStatus == "capture_unsupported":
+		// A renderer that was temporarily unable to capture reports
+		// renderer_capture_unavailable. The preview service accepts a new
+		// request after it, so it does not block one here.
 		return "unsupported_by_player"
 	case screen.Status != devices.StatusOnline && screen.Status != devices.StatusRecent:
 		return "not_connected"
@@ -960,6 +1092,14 @@ func opsCaptureReason(screen devices.Screen, failureStatus string) string {
 // an action shown as available is one the Server would queue.
 func (s *server) opsScreenActions(ctx context.Context, screen devices.Screen, permissions opsPermissions) ([]opsAction, error) {
 	var display map[string]string
+	// A screen at its pending-command limit refuses any new command.
+	var pending int
+	if permissions.SendCommands {
+		if err := s.db.QueryRow(ctx, `SELECT count(*) FROM player_commands WHERE screen_id=$1 AND state IN ('pending','delivered','acknowledged','running') AND expires_at>now()`, screen.ID).Scan(&pending); err != nil {
+			return nil, err
+		}
+	}
+	queueFull := pending >= s.operations.MaxPendingCommands
 	actions := make([]opsAction, 0, len(opsActionCommands))
 	for _, candidate := range opsActionCommands {
 		action := opsAction{ID: candidate.id, CommandType: candidate.command, Available: true}
@@ -972,6 +1112,8 @@ func (s *server) opsScreenActions(ctx context.Context, screen devices.Screen, pe
 			action.Available, action.Reason = false, "screen_disabled"
 		case !devices.PlatformSupportsCommand(screen.Platform, candidate.command):
 			action.Available, action.Reason = false, "unsupported_by_player"
+		case queueFull:
+			action.Available, action.Reason = false, "command_limit_reached"
 		}
 		if action.Available && displayControlCommandTypes[candidate.command] {
 			if display == nil {
@@ -1030,9 +1172,11 @@ func (s *server) operationsContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	query := r.URL.Query()
-	search := strings.TrimSpace(query.Get("search"))
-	if len(search) > 120 {
-		search = search[:120]
+	// The limit is 120 characters. Cut at a character boundary so a search
+	// ending in a multibyte character stays valid text.
+	search := strings.TrimSpace(strings.ToValidUTF8(query.Get("search"), ""))
+	if utf8.RuneCountInString(search) > 120 {
+		search = string([]rune(search)[:120])
 	}
 	kind := query.Get("type")
 	if kind != "" && kind != "playlist" && kind != "layout" {
@@ -1041,22 +1185,22 @@ func (s *server) operationsContent(w http.ResponseWriter, r *http.Request) {
 	}
 	items := []opsContentItem{}
 	if (kind == "" || kind == "playlist") && principal.Can(auth.CapPlaylistRead) && s.playlists != nil {
-		result, err := s.playlists.List(r.Context(), search, 1, opsContentLimit)
+		result, err := s.playlists.ListPresentable(r.Context(), search, opsContentLimit)
 		if err != nil {
 			s.writePlaylistError(w, r, err)
 			return
 		}
-		for _, playlist := range result.Items {
-			items = append(items, opsContentItem{Type: "playlist", ID: playlist.ID, Name: playlist.Name, Ready: playlist.ItemCount > 0, UpdatedAt: playlist.UpdatedAt})
+		for _, playlist := range result {
+			items = append(items, opsContentItem{Type: "playlist", ID: playlist.ID, Name: playlist.Name, Ready: playlist.Ready, UpdatedAt: playlist.UpdatedAt})
 		}
 	}
 	if (kind == "" || kind == "layout") && principal.Can(auth.CapLayoutRead) && s.layouts != nil {
-		result, err := s.layouts.List(r.Context(), search, 1, opsContentLimit)
+		result, err := s.layouts.ListPublishedFirst(r.Context(), search, opsContentLimit)
 		if err != nil {
 			s.writeLayoutError(w, r, err)
 			return
 		}
-		for _, layout := range result.Items {
+		for _, layout := range result {
 			items = append(items, opsContentItem{Type: "layout", ID: layout.ID, Name: layout.Name, Ready: layout.PublishedRevision != nil, UpdatedAt: layout.UpdatedAt})
 		}
 	}
@@ -1099,20 +1243,14 @@ func (s *server) operationsActivity(w http.ResponseWriter, r *http.Request) {
 	var incidents []incidentRecord
 	if principal.Can(auth.CapActivityRead) {
 		var err error
-		if incidents, err = s.opsIncidents(ctx, access, nil, false, opsActivityLimit); err != nil {
+		if incidents, err = s.opsActivityIncidents(ctx, access, since, opsActivityLimit); err != nil {
 			s.internalError(w, r, err)
 			return
 		}
 	}
 	for _, record := range incidents {
 		incident := opsIncidentFrom(record)
-		occurred, state := record.LastSeenAt, "opened"
-		switch {
-		case record.RecoveredAt != nil && !opstatus.IncidentActive(record.Status):
-			occurred, state = *record.RecoveredAt, "recovered"
-		case record.AcknowledgedAt != nil && record.Status == "acknowledged":
-			state = "acknowledged"
-		}
+		occurred, state := opsIncidentEvent(record)
 		items = append(items, opsActivityItem{
 			ID: "incident:" + record.ID.String(), Kind: "incident", OccurredAt: occurred, Severity: record.Severity,
 			ScreenID: record.PrimaryScreenID, ScreenName: record.PrimaryScreenName, Incident: &incident, State: state,
@@ -1180,7 +1318,17 @@ func (s *server) operationsDeployment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	items, err := s.opsDeployments(r.Context(), access, &id)
+	ctx := r.Context()
+	// Reconciliation can change states, so it runs before the snapshot that
+	// the counts and the target list both read.
+	s.reconcileUpdateDeployments(ctx)
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	defer tx.Rollback(ctx)
+	items, err := opsReadDeployments(ctx, tx, access, &id)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
@@ -1191,7 +1339,7 @@ func (s *server) operationsDeployment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "deployment_not_found", "Deployment was not found.")
 		return
 	}
-	if items[0].Screens, err = s.opsDeploymentScreens(r.Context(), access, id); err != nil {
+	if items[0].Screens, err = opsReadDeploymentScreens(ctx, tx, access, id); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
@@ -1199,16 +1347,16 @@ func (s *server) operationsDeployment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"generatedAt": time.Now().UTC(), "deployment": items[0]}})
 }
 
-// opsDeploymentScreens lists a deployment's targets within access, failed
+// opsReadDeploymentScreens lists a deployment's targets within access, failed
 // and blocked first.
-func (s *server) opsDeploymentScreens(ctx context.Context, access authz.ScreenAccess, id uuid.UUID) ([]opsDeploymentScreen, error) {
+func opsReadDeploymentScreens(ctx context.Context, q opsQuerier, access authz.ScreenAccess, id uuid.UUID) ([]opsDeploymentScreen, error) {
 	args := []any{id, opsDeploymentScreenLimit}
 	scope := ``
 	if !access.All {
 		args = append(args, access.UserID)
 		scope = ` AND ` + access.ScreenSQL("sc", "$3")
 	}
-	rows, err := s.db.Query(ctx, `SELECT sc.id,sc.name,st.state,st.updated_at,st.safe_error
+	rows, err := q.Query(ctx, `SELECT sc.id,sc.name,st.state,st.updated_at,st.safe_error
 		FROM screen_update_states st JOIN screens sc ON sc.id=st.screen_id
 		WHERE st.deployment_id=$1`+scope+`
 		ORDER BY CASE WHEN st.state='failed' THEN 0 WHEN st.state IN ('waiting_for_permission','waiting_for_user','incompatible') THEN 1
