@@ -72,10 +72,16 @@ public struct NavigationState: Equatable, Sendable {
     /// The resource the page shows, when the app offered `resourceContext`
     /// and Studio named one. It already belongs to `path`.
     public let resource: StudioResource?
+    /// Studio said, with `resource: null`, that the page shows no resource
+    /// to this account: it has none, or the Server refused or failed the
+    /// read. False when Studio did not say, for example while its read is
+    /// pending.
+    public let reportsNoResource: Bool
 
-    public init(activeDestinationID: String?, path: String? = nil, resource: StudioResource? = nil) {
+    public init(activeDestinationID: String?, path: String? = nil, resource: StudioResource? = nil, reportsNoResource: Bool = false) {
         self.activeDestinationID = activeDestinationID
         self.path = path
         self.resource = resource
+        self.reportsNoResource = resource == nil && reportsNoResource
     }
 }

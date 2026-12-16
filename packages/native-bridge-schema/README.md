@@ -52,9 +52,9 @@ After Studio handles a `navigation/request`, it sends `navigation/state` even wh
 
 ### Resource context
 
-A host that offers `resourceContext` (main page only) receives `navigation/state.resource`: the Studio resource the page shows, as `{ "type": "screen", "id": "…", "title": "Lobby north" }`, or `null`. The host uses it for system integrations such as Handoff, Quick Notes, and on-device search. It never selects navigation from it.
+A host that offers `resourceContext` (main page only) receives `navigation/state.resource`: the Studio resource the page shows, as `{ "type": "screen", "id": "…", "title": "Lobby north" }`. `null` means the page shows no resource to this account: it has none, or the Server refused or failed Studio's read. An absent `resource` means not known yet, for example while that read is pending, so a host never treats a slow read as a removed resource. The host uses it for system integrations such as Handoff, Quick Notes, and on-device search. It never selects navigation from it.
 
-- Studio sends a resource only after its own authorized read of it returned, and withdraws it when that read fails. The resource is a name for the page, not an authorization: a host that opens it again goes through Studio and the Server.
+- Studio sends a resource only after its own authorized read of it returned, and sends `null` when that read fails. The resource is a name for the page, not an authorization: a host that opens it again goes through Studio and the Server.
 - `type` is Studio's open resource vocabulary (`screen`, `screen-group`, `playlist`, `layout`, `schedule`, `data-source`, `widget`, `campaign`). A host ignores a type it does not integrate. `id` is unique within one installation only, so a host qualifies it with the installation before it stores or publishes it.
 - The resource belongs to the path in the same message. A host refuses, as `malformed`, a resource without a path, an `id` that is not one whole path segment, a property the contract does not list, or a title that contains a Tilecast credential prefix. Studio applies the same rules and leaves out a resource that would fail them, so a bad resource never costs the host its navigation state.
 - It carries no resource contents, HTML, URL, or credential.
