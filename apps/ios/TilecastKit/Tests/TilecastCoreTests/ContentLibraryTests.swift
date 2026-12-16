@@ -23,6 +23,14 @@ private let playlistDetailJSON = #"""
 "dataSourceIds":[],"sourceType":"static"}
 """#
 
+private let submissionJSON = #"""
+{"id":"9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b","contentType":"playlist",
+"contentId":"5b0b6c8e-1d2f-4a7c-9a10-3c2d4e5f6a7b","workingRevision":4,"snapshot":{},
+"snapshotSha256":"0000000000000000000000000000000000000000000000000000000000000000",
+"submittedAt":"2026-12-01T10:06:00Z","status":"in_review","reviewRequired":true,
+"allowSelfApproval":false,"newerWorkingDraft":false,"affectedScreenCount":2,"affectedLocationCount":0}
+"""#
+
 private func scheduleJSON(enabled: Bool) -> String {
     #"""
     {"id":"0c9d8e7f-6a5b-4c3d-8e1f-2a3b4c5d6e7f","name":"Lunch","description":"",
@@ -70,7 +78,7 @@ extension StubbedHTTPTests {
 
         @Test func publishSendsTheDraftRevisionAndReportsReview() async throws {
             StubProtocol.answer("POST /api/v1/playlists/\(playlistID)/publish",
-                                .init(status: 202, body: #"{"data":{"id":"x"}}"#))
+                                .init(status: 202, body: #"{"data":"# + submissionJSON + "}"))
             let library = try await library()
             #expect(try await library.publishPlaylist(id: playlistID, draftRevision: 4) == .submittedForReview)
             let request = try #require(StubProtocol.requests.last)
