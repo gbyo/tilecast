@@ -119,7 +119,7 @@ public struct MediaUploader: Sendable {
         guard file.size > 0, let handle = try? FileHandle(forReadingFrom: file.url) else { throw .unreadable }
         defer { try? handle.close() }
         let session: Session
-        do {
+        do throws(MediaUploadError) {
             switch try await resume(sessionID, size: file.size) {
             case .finalized:
                 progress(file.size)
@@ -130,7 +130,7 @@ public struct MediaUploader: Sendable {
             case nil:
                 if let sessionID { await cancel(Session(id: sessionID, offset: 0)) }
                 session = try await createSession(for: file, folderID: folderID)
-                do {
+                do throws(MediaUploadError) {
                     try step(.session(session.id))
                 } catch {
                     // No bytes or finalize request may follow an unrecorded session.
