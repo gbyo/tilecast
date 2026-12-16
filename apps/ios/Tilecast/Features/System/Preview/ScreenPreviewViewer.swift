@@ -17,7 +17,7 @@ final class ScreenPreviewRoute {
     var request: Request?
     /// A Studio presentation to open once the viewer has closed, because
     /// one sheet cannot present over another from the root.
-    var presentationAfterDismiss: (path: String, title: String)?
+    var presentationAfterDismiss: (path: String, title: String, serverID: UUID, installationID: UUID)?
 }
 
 extension StudioHost {
@@ -73,7 +73,7 @@ struct ScreenPreviewSheet: ViewModifier {
     private func openPendingPresentation() {
         guard let pending = route.presentationAfterDismiss else { return }
         route.presentationAfterDismiss = nil
-        host.openPresentation(path: pending.path, title: pending.title)
+        Task { await host.openPresentation(path: pending.path, title: pending.title, serverID: pending.serverID, installationID: pending.installationID) }
     }
 }
 
@@ -208,7 +208,7 @@ struct ScreenPreviewViewer: View {
             // Watch Live is Studio's own viewer, at the path the Server gave.
             if let live = session?.presentation(ResourcePresentation.watchLive) {
                 Button("Watch Live", systemImage: "dot.radiowaves.left.and.right") {
-                    route.presentationAfterDismiss = (live.path, session?.name ?? request.title)
+                    route.presentationAfterDismiss = (live.path, session?.name ?? request.title, request.serverID, request.installationID)
                     dismiss()
                 }
                 .disabled(!live.available)

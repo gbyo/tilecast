@@ -80,7 +80,7 @@ struct MediaDetailView: View {
     private func details(_ asset: MediaAsset) -> some View {
         List {
             Section {
-                MediaThumbnail(asset: asset, store: store)
+                MediaThumbnail(asset: asset, store: store, fitsImage: true)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(.rect(cornerRadius: 12))
                     .listRowInsets(EdgeInsets())

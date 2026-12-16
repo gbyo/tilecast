@@ -127,7 +127,7 @@ struct FleetView: View {
 
     private var previewAction: ((ScreenTarget) -> Void)? {
         guard let profile = host.directory.activeServer, profile.id == store.serverID,
-              host.hasNativeCredential(forServer: profile.id) else { return nil }
+              host.nativeAuth?.key.serverID == profile.id, store.screens != nil else { return nil }
         return { target in
             previews.request = .init(screenID: target.id, title: target.name,
                                      serverID: store.serverID, installationID: store.installationID)
@@ -151,7 +151,7 @@ struct FleetView: View {
                 watchLiveRefusal = live.reason.map(reasonText) ?? "The Server refused it."
                 return
             }
-            if !host.openPresentation(path: live.path, title: detail.name) {
+            if !(await host.openPresentation(path: live.path, title: detail.name, serverID: store.serverID, installationID: store.installationID)) {
                 watchLiveRefusal = "Studio can't open this now. Try again."
             }
         } catch {

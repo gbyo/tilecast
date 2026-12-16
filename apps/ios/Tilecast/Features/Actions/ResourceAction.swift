@@ -274,25 +274,32 @@ struct ResourcePrimaryActions<Target: Sendable>: View {
         let entries = ResolvedActionMenu(actions.filter { ids.contains($0.id) }, targets: targets, presentation: .overflowMenu)
             .entries.sorted { (ids.firstIndex(of: $0.id) ?? 0) < (ids.firstIndex(of: $1.id) ?? 0) }
         if !entries.isEmpty {
-            HStack(spacing: 8) {
-                ForEach(entries) { entry in
-                    Button(role: entry.action.role) {
-                        runner.run(entry.action, on: targets)
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: entry.action.systemImage).font(.title3)
-                            Text(entry.action.title).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(entry.disabled || runner.isRunning(entry.action.id))
-                    .accessibilityHint(entry.reason.map { Text($0) } ?? Text(verbatim: ""))
-                    .keyboardShortcut(entry.action.shortcut)
-                    .accessibilityIdentifier("action.\(entry.action.id)")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(entries) { entry in button(entry) }
+                }
+                VStack(spacing: 8) {
+                    ForEach(entries) { entry in button(entry) }
                 }
             }
         }
+    }
+
+    private func button(_ entry: ResolvedActionMenu<Target>.Entry) -> some View {
+        Button(role: entry.action.role) {
+            runner.run(entry.action, on: targets)
+        } label: {
+            Label { Text(entry.action.title) } icon: { Image(systemName: entry.action.systemImage) }
+                .font(.subheadline.weight(.medium))
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle(radius: 10))
+        .disabled(entry.disabled || runner.isRunning(entry.action.id))
+        .accessibilityHint(entry.reason.map { Text($0) } ?? Text(verbatim: ""))
+        .keyboardShortcut(entry.action.shortcut)
+        .accessibilityIdentifier("action.\(entry.action.id)")
     }
 }
 
