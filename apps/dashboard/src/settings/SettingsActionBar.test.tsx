@@ -13,9 +13,7 @@ describe("SettingsActionBar", () => {
     const { container, rerender } = render(
       <SettingsActionBar {...props} dirty={false} />,
     );
-    expect(
-      container.querySelector('[data-slot="settings-save-bar"]'),
-    ).toBeNull();
+    expect(container.querySelector('[data-slot="settings-save-bar"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     rerender(<SettingsActionBar {...props} dirty />);
     expect(

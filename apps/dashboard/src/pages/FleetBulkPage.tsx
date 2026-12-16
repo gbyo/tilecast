@@ -560,7 +560,6 @@ function FleetBulkWorkspace({
           </div>
 
           {build.error && <BulkError>{apiErrorMessage(build.error)}</BulkError>}
-
         </section>
       </div>
 

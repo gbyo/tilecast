@@ -479,7 +479,10 @@ for (const viewport of [
       exact: true,
     });
     await activeHours.scrollIntoViewIfNeeded();
-    const save = page.getByRole("button", { name: "Save changes", exact: true });
+    const save = page.getByRole("button", {
+      name: "Save changes",
+      exact: true,
+    });
     await expect(save).toHaveCount(0);
     const initialScroll = await page.evaluate(() => window.scrollY);
     await activeHours.click();
