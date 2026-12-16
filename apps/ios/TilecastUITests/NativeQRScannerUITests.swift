@@ -40,11 +40,31 @@ final class NativeQRScannerUITests: XCTestCase {
         addServer.tap()
         let address = app.textFields["addServer.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
         address.typeText("\(server.address)\n")
         let add = app.buttons["addServer.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
         XCTAssertTrue(webText("Overview page").waitForExistence(timeout: 20))
+    }
+
+    @MainActor
+    func testServerCodeRequiresConfirmation() {
+        app = XCUIApplication()
+        app.launchArguments = ["-TilecastEphemeralServers", "-AppleLanguages", "(en)",
+                               "-TilecastFixtureQRScanner", "-TilecastFixtureQRPayload", server.address]
+        app.launch()
+        let start = app.buttons["welcome.addServer"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        let scan = app.buttons["Scan QR Code"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 5))
+        scan.tap()
+        let simulate = app.buttons["fixture.qr.simulate"]
+        XCTAssertTrue(simulate.waitForExistence(timeout: 5))
+        simulate.tap()
+        XCTAssertTrue(app.buttons["addServer.add"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[server.address].exists)
     }
 
     @MainActor private func launchWithFixtureScanner() {

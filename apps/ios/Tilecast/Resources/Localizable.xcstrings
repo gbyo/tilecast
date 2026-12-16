@@ -1,6 +1,172 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "No servers found yet": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Aún no se han encontrado servidores" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Серверы пока не найдены" } }
+      }
+    },
+    "Scan QR Code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear código QR"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать QR-код"
+          }
+        }
+      }
+    },
+    "Camera unavailable. Enter the server address.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara no disponible. Introduce la dirección del servidor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера недоступна. Введите адрес сервера."
+          }
+        }
+      }
+    },
+    "Find Nearby Servers": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar servidores cercanos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти серверы поблизости"
+          }
+        }
+      }
+    },
+    "Looking for servers…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando servidores…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск серверов…"
+          }
+        }
+      }
+    },
+    "Allow Local Network access for Tilecast in Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite a Tilecast acceder a la red local en Ajustes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите Tilecast доступ к локальной сети в настройках."
+          }
+        }
+      }
+    },
+    "Discovery unavailable": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda no disponible"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск недоступен"
+          }
+        }
+      }
+    },
+    "Stop Searching": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener búsqueda"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить поиск"
+          }
+        }
+      }
+    },
+    "If your server doesn’t appear, enter its address or scan its QR code.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si no aparece el servidor, introduce su dirección o escanea su código QR."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если сервер не появился, введите его адрес или отсканируйте QR-код."
+          }
+        }
+      }
+    },
+    "This address belongs to a different installation. Check the server address.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta dirección pertenece a otra instalación. Comprueba la dirección del servidor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот адрес принадлежит другой установке. Проверьте адрес сервера."
+          }
+        }
+      }
+    },
+    "Scan the Add to Tilecast code from Studio’s Network settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código de Añadir a Tilecast en los ajustes de red de Studio."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканируйте код «Добавить в Tilecast» в настройках сети Studio."
+          }
+        }
+      }
+    },
     "%@ now belongs to a different Tilecast installation (%@). Tilecast didn’t open it, so your sign-in for %@ wasn’t sent to it.": {
       "localizations": {
         "es": {
@@ -1233,18 +1399,18 @@
         }
       }
     },
-    "Tilecast can’t scan QR codes without camera access. Enter the pairing code from the Player instead, or allow the camera in Settings.": {
+    "To scan QR codes, allow Tilecast to use the camera in Settings.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tilecast no puede escanear códigos QR sin acceso a la cámara. Introduce el código de emparejamiento del reproductor o permite el acceso a la cámara en Ajustes."
+            "value": "Para escanear códigos QR, permite a Tilecast usar la cámara en Ajustes."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tilecast не может сканировать QR-коды без доступа к камере. Введите код подключения с плеера или разрешите доступ к камере в «Настройках»."
+            "value": "Чтобы сканировать QR-коды, разрешите Tilecast доступ к камере в настройках."
           }
         }
       }

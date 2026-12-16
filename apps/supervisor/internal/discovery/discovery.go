@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -57,17 +58,26 @@ type Advertisement struct {
 	Name           string
 	Port           uint16
 	BaseURL        string
+	StudioURL      string
 	InstallationID string
 }
 
 // TXT returns the record data, in the order Tilecast Server writes it.
 func (a Advertisement) TXT() [][]byte {
-	return [][]byte{
+	txt := [][]byte{
 		[]byte("path=" + IdentityPath),
 		[]byte("base-url=" + strings.TrimRight(a.BaseURL, "/")),
 		[]byte("installation-id=" + a.InstallationID),
 		[]byte("api-version=v1"),
 	}
+	// Each DNS-SD string has a one-byte length, including the key.
+	if a.StudioURL != "" && a.StudioURL != a.BaseURL && len("studio-url="+a.StudioURL) <= 255 {
+		u, err := url.Parse(a.StudioURL)
+		if err == nil && u.Scheme == "https" && u.Hostname() != "" && a.StudioURL == "https://"+u.Host {
+			txt = append(txt, []byte("studio-url="+a.StudioURL))
+		}
+	}
+	return txt
 }
 
 // InstanceName is the DNS-SD instance name for an organization. A label
