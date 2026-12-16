@@ -1,0 +1,5 @@
+{
+  "type": "hello",
+  "version": 1,
+  "frames": "dmabuf"
+}

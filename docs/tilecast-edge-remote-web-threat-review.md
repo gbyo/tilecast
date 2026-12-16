@@ -101,6 +101,7 @@ The protocol is JSON over the control socket with the Edge framing: a big-endian
 - Requests (renderer to helper): `hello`, `create`, `resize`, `visible`, `mute`, `reload`, `destroy`, `clear-data`.
 - Replies and events (helper to renderer): `welcome`, `created`, `rejected`, `event`, `cleared`.
 - There is no request that runs script, sends a message to a page, reads page content, sets a header, sets a cookie or names a path.
+- `hello` has one optional member, `frames`. The only value is `"software"`. With it, the helper still renders on the GPU when it has one, but it reads each frame back into a shared-memory buffer and sends that buffer, at most 30 a second. The `welcome` of that connection has `accelerated: false`. The member is per connection: the renderer reconnects to change it. Any other value closes the connection. The renderer uses it for the frame fallback (§15) and for `TILECAST_REMOTE_WEB_FRAMES=software`.
 
 ### 6.1 Bounds
 
@@ -139,6 +140,7 @@ The helper-side event deferral (32 a second) is a courtesy, not a security bound
 - The helper deletes the socket and stops its `unixfdsink` when the surface is destroyed, when its view fails permanently, when the control connection closes (a renderer restart or reconnect) and when the helper exits. A capability is therefore scoped to one renderer connection and one surface. A stale or guessed capability names no socket.
 - The frames contain pixels only. A compromised helper can send wrong pixels or malformed buffers to the renderer's GStreamer pipeline. That is the same exposure the renderer has to a malicious video file, and it runs in the renderer's sandboxed WebKit web process.
 - On the GPU path the helper copies each frame once, on the GPU, into a buffer that it owns, and waits for the copy before it sends the buffer. A zero-copy export of WebKit's own buffer is not used, because WebKit reuses that buffer without waiting for the consumer (spike §4).
+- With software frames (`hello` with `frames: "software"`, §6) the helper reads the GPU copy back with `glReadPixels` into a sealed memfd and sends `video/x-raw` RGBA. The trusted web process then imports no DMA-BUF from the helper. The helper keeps its GPU, so the sandbox and the unit (no `PrivateDevices`) do not change.
 
 ## 8. Browser data ownership
 
@@ -247,6 +249,17 @@ The credential and state are files of `tilecast` in `/var/lib/tilecast-edge` (07
 - A crash of one remote web process fails only its surface. The trusted runtime never reloads for it.
 - A renderer restart closes the control connection, so the helper destroys every surface and revokes every capability. The restarted runtime creates new surfaces for the current activation.
 - A daemon restart does not touch the helper or the renderer.
+- A reply that comes after the runtime let its surface go is dropped, not a protocol violation. The helper answers each `create` before it reads a later `destroy`, and the runtime numbers its surfaces from `rw-0` again after each reload, so a late `created` can have the id of a new surface. The renderer counts the replies still due for each id (at most 64 ids and 8 replies for one id) and drops them in order. It drops the helper events for an id until the new surface has its own `created`. A `created` after the 10 s create timeout gets a `destroy`. A reply that nothing asked for still closes the connection (`reply for no request`). Tests: `test-rw-replies`.
+
+### 15.1 Web process terminations in the trusted renderer
+
+The trusted renderer reloads the runtime when its WebKit web process ends. `src/crash-policy.c` bounds this:
+
+- The first termination reloads at once. Each next termination less than 60 s after the previous one doubles the delay, from 1 s to 30 s. The renderer does not exit because of this policy. It sends `renderer.health` `degraded` with the termination reason each time, and the daemon's recovery ladder escalates as before. A reload or restart that the daemon asks for replaces a delayed reload. 60 s without a termination resets the count.
+- Frame fallback: when the web process ends 2 times, less than 60 s apart, while it shows remote web surfaces that receive GPU frames, the renderer asks the helper for software frames (§6) and reconnects without a helper-failure report. It writes `tilecast-remote-web-frames` (one line, `software <unix seconds>`) in its cache directory (`/var/cache/tilecast-renderer`). A renderer that starts with that file less than 7 days old uses software frames. An older or invalid file is deleted and GPU frames are used again. The renderer does not go back to GPU frames in the same process, so the fallback cannot oscillate. The fallback applies to every GPU and driver: it is not a list of PCI IDs.
+- `renderer.ready` then has `remoteWeb.reason` `remote_web_frame_fallback`, and the daemon reports `renderer.remote_web` as `degraded` with that reason in Studio diagnostics.
+- `TILECAST_REMOTE_WEB_FRAMES` in the renderer unit sets the mode: `auto` (the default: GPU frames with the fallback), `gpu` (GPU frames, no fallback) or `software` (software frames from the start; reason `remote_web_software_frames_configured`). Use it in a drop-in in place of `PrivateDevices=yes` on the helper, which removes the helper's GPU for all rendering.
+- To remove the fallback on one display, delete `/var/cache/tilecast-renderer/tilecast-remote-web-frames` and restart `tilecast-renderer.service`.
 
 ## 16. Renderer and daemon rules
 
@@ -271,6 +284,8 @@ The credential and state are files of `tilecast` in `/var/lib/tilecast-edge` (07
 | Pure policy                                                                  | `test-policy` (C unit test)                                                          |
 | Protocol bounds and closed messages                                          | `test-protocol` against the fixtures, oversized frames, huge allowlists              |
 | Renderer backpressure and inbound flood budget                               | `test-rw-channel`: non-reading helper, queue bound, coalescing, stale callbacks      |
+| Late replies after a runtime reload (§15)                                    | `test-rw-replies`: reused surface ids, timeouts, bounds                              |
+| Reload backoff and frame fallback (§15.1)                                    | `test-crash-policy`: delays, reset, fallback trigger, fallback file                  |
 | Capability guessing and use after destroy                                    | helper security test                                                                 |
 | Data profiles and clearing                                                   | helper data test: cookies and local storage per policy, `clear-data`                 |
 | Unit sandbox (credential, state, sockets, devices)                           | `ci/run-migrate-e2e.sh` runs the helper unit under real systemd and probes each path |

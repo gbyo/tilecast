@@ -213,6 +213,8 @@ pub struct PresentationEngine {
     /// The stall last written to the log, so a stall is reported when it
     /// starts and when it ends rather than on every supervision tick.
     reported_stall: Option<(player_core::StallReason, Option<String>, Option<String>)>,
+    /// When the stall in `reported_stall` was first reported.
+    reported_stall_at_ms: i64,
     /// What the last ready renderer proved: its support and whether its
     /// remote web helper was available. A restarted or reconnecting
     /// renderer keeps it until a new ready report replaces it, so routine
@@ -274,6 +276,7 @@ impl PresentationEngine {
                 plugin_native_registry::contributions(),
             ),
             reported_stall: None,
+            reported_stall_at_ms: 0,
         }
     }
 
@@ -695,14 +698,20 @@ impl PresentationEngine {
         self.native.current_expectation().map(|expectation| expectation == player_core::Expectation::Video)
     }
 
-    /// Writes one line when playback becomes stalled and one when it recovers.
-    /// The detail names the content kind, reason, item and zone, never a
-    /// location, so it is safe for any log.
+    /// Writes one line when playback becomes stalled and one when the stall
+    /// ends. Only content evidence after the stall is `playback_recovered`; a
+    /// stall that ends in safe mode or because the evidence was cleared (a
+    /// renderer reconnect, a new activation) is `playback_stall_ended` with
+    /// that outcome. The detail names the content kind, reason, item and zone,
+    /// never a location, so it is safe for any log.
     fn report_stall_transition(&mut self, now_ms: i64) {
         let health = self.playback_health(now_ms);
         let key = health.stall().map(|stall| (stall.reason, stall.item_id.clone(), stall.zone_id.clone()));
         if key == self.reported_stall {
             return;
+        }
+        if key.is_some() {
+            self.reported_stall_at_ms = now_ms;
         }
         match health.stall() {
             Some(stall) => tracing::warn!(
@@ -715,7 +724,18 @@ impl PresentationEngine {
                 since_unix_ms = stall.since_ms,
                 stalled_for_ms = stall.duration_ms(now_ms)
             ),
-            None => tracing::info!(component = "presentation", event = "playback_recovered"),
+            None => match self.native.stall_end(policy_time(self.reported_stall_at_ms)) {
+                player_core::StallEnd::Recovered => {
+                    tracing::info!(component = "presentation", event = "playback_recovered")
+                }
+                outcome => tracing::warn!(
+                    component = "presentation",
+                    event = "playback_stall_ended",
+                    outcome = outcome.as_str(),
+                    reason = self.reported_stall.as_ref().map_or("", |(reason, _, _)| reason.as_str()),
+                    item = self.reported_stall.as_ref().and_then(|(_, item, _)| item.as_deref()).unwrap_or("")
+                ),
+            },
         }
         self.reported_stall = key;
     }

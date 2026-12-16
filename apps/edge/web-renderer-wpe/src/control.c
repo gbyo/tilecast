@@ -36,6 +36,7 @@ disconnect (TcWeb *web, const char *reason)
   g_io_stream_close (G_IO_STREAM (web->client), NULL, NULL);
   g_clear_object (&web->client);
   web->hello_done = FALSE;
+  web->software_frames = FALSE;
   web->clears_in_flight = 0;
   g_hash_table_remove_all (web->deferred_events);
   destroy_all_surfaces (web);
@@ -201,7 +202,11 @@ dispatch (TcWeb *web, JsonObject *object)
     if (web->hello_done || request.version != TC_RW_PROTOCOL_VERSION)
       return FALSE;
     web->hello_done = TRUE;
-    g_autofree char *frame = tc_rw_build_welcome (web->accelerated);
+    web->software_frames = request.software_frames;
+    if (web->software_frames && web->accelerated)
+      g_message ("control: the renderer asked for software frames; GPU frames are read back");
+    /* `accelerated` tells the renderer whether it receives DMA-BUF frames. */
+    g_autofree char *frame = tc_rw_build_welcome (web->accelerated && !web->software_frames);
     return write_frame (web, frame);
   }
   case TC_RW_REQ_CREATE: {

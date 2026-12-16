@@ -124,6 +124,12 @@ pub fn clear_at_start_if_configured(context: &std::sync::Arc<DaemonContext>, ava
 
 /// `renderer.remote_web`, from the connected renderer's `renderer.ready` and
 /// health.
+/// The renderer's reason when its crash policy moved Websites to software
+/// frames (apps/edge/renderer-wpe/src/crash-policy.h).
+const FRAME_FALLBACK: &str = "remote_web_frame_fallback";
+/// The renderer's reason when the operator asked for software frames.
+const SOFTWARE_FRAMES_CONFIGURED: &str = "remote_web_software_frames_configured";
+
 pub fn capability(
     ready: Option<&RemoteWebStatus>,
     connected: bool,
@@ -151,6 +157,17 @@ pub fn capability(
             Some("remote_web_helper_restarting"),
             "The remote web helper restarted; Websites fail over until it is back.",
         ),
+        Some(status) if status.reason.as_ref().is_some_and(|reason| reason.as_str() == FRAME_FALLBACK) => (
+            CapabilityState::Degraded,
+            Some(FRAME_FALLBACK),
+            "The renderer's web process ended repeatedly while it showed GPU frames from Websites. Websites still \
+             render on the GPU, but each frame is copied to shared memory: at most 30 frames a second.",
+        ),
+        Some(status) if status.reason.as_ref().is_some_and(|reason| reason.as_str() == SOFTWARE_FRAMES_CONFIGURED) => (
+            CapabilityState::Degraded,
+            Some(SOFTWARE_FRAMES_CONFIGURED),
+            "TILECAST_REMOTE_WEB_FRAMES=software is set: Websites use software frames, at most 30 frames a second.",
+        ),
         Some(status) if !status.accelerated => (
             CapabilityState::Degraded,
             Some("remote_web_software_frames"),
@@ -173,6 +190,25 @@ mod tests {
 
     fn status(available: bool, accelerated: bool) -> RemoteWebStatus {
         RemoteWebStatus { available, accelerated, reason: None }
+    }
+
+    #[test]
+    fn capability_names_the_frame_fallback() {
+        let now = Timestamp::from_unix_millis(0).expect("time");
+        let with_reason = |reason: &str| RemoteWebStatus {
+            available: true,
+            accelerated: false,
+            reason: Some(ShortToken::new(reason).expect("token")),
+        };
+        for reason in [FRAME_FALLBACK, SOFTWARE_FRAMES_CONFIGURED] {
+            let capability = capability(Some(&with_reason(reason)), true, false, now).expect("capability");
+            assert_eq!(capability.state, CapabilityState::Degraded);
+            assert_eq!(capability.reason_code.map(|r| r.as_str().to_owned()), Some(reason.to_owned()));
+            assert!(capability.detail.is_some());
+        }
+        // A restarting helper still says so first.
+        let restarting = capability(Some(&with_reason(FRAME_FALLBACK)), true, true, now).expect("capability");
+        assert_eq!(restarting.reason_code.map(|r| r.as_str().to_owned()), Some("remote_web_helper_restarting".into()));
     }
 
     #[test]

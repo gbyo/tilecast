@@ -1,20 +1,26 @@
 #include "remote-web.h"
 
 #include "rw-protocol.h"
+#include "rw-replies.h"
 #include "validate.h"
 
 #include <gio/gunixsocketaddress.h>
+#include <glib/gstdio.h>
 #include <math.h>
 #include <string.h>
 
 #define CREATE_TIMEOUT_MS 10000
 #define CLEAR_TIMEOUT_MS 30000
+/* Surface ids with a helper reply still due after the runtime let them go. */
+#define MAX_STALE_IDS 64u
 
 typedef struct {
   TcHost *host;
   char id[49];
   WebKitScriptMessageReply *reply; /* pending create; NULL once answered */
   guint timeout;
+  gboolean awaiting_helper; /* create sent, created/rejected not received */
+  gboolean timed_out;       /* the runtime was told "unavailable" first */
 } Surface;
 
 typedef struct {
@@ -27,6 +33,7 @@ typedef struct {
 static void read_header (TcHost *host);
 static void connect_helper (TcHost *host);
 static void disconnect (TcHost *host, const char *reason);
+static void use_software_frames (TcHost *host, const char *reason);
 
 /* ------------------------------------------------------------ bookkeeping */
 
@@ -74,6 +81,29 @@ ensure_tables (TcHost *host)
     host->rw_surfaces = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, surface_free);
   if (host->rw_clears == NULL)
     host->rw_clears = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, clear_free);
+  if (host->rw_stale == NULL)
+    host->rw_stale = tc_rw_stale_new (MAX_STALE_IDS, TC_RW_MAX_IN_FLIGHT);
+}
+
+static TcRwSurfaceState
+surface_state (Surface *surface)
+{
+  if (surface == NULL)
+    return TC_RW_SURFACE_NONE;
+  if (surface->timed_out)
+    return TC_RW_SURFACE_TIMED_OUT;
+  return surface->awaiting_helper ? TC_RW_SURFACE_AWAITING : TC_RW_SURFACE_LIVE;
+}
+
+/* The runtime let a surface go and the helper was told to destroy it; an
+ * answer to its create can still come (rw-replies.h). FALSE: too many are
+ * due, and the caller disconnects. */
+static gboolean
+retire_surface (TcHost *host, Surface *surface)
+{
+  if (surface == NULL || !surface->awaiting_helper || !host->rw_welcomed)
+    return TRUE;
+  return tc_rw_stale_retire (host->rw_stale, surface->id);
 }
 
 static void
@@ -163,6 +193,8 @@ disconnect (TcHost *host, const char *reason)
   if (host->rw_connection == NULL)
     return;
   gboolean was_welcomed = host->rw_welcomed;
+  /* A planned reconnect (a change of frame mode) is not a helper failure. */
+  gboolean quiet = host->rw_quiet_reconnect;
   g_message ("remote-web: helper disconnected (%s)", reason);
   /* Drop queued outbound frames and invalidate in-flight async writes first,
    * so their completions go stale instead of touching a new connection. */
@@ -176,6 +208,8 @@ disconnect (TcHost *host, const char *reason)
   ensure_tables (host);
   gboolean had_surfaces = g_hash_table_size (host->rw_surfaces) > 0;
   g_hash_table_remove_all (host->rw_surfaces);
+  /* Replies of the old connection never come. */
+  tc_rw_stale_clear (host->rw_stale);
   GHashTableIter iter;
   gpointer value;
   g_hash_table_iter_init (&iter, host->rw_clears);
@@ -186,7 +220,7 @@ disconnect (TcHost *host, const char *reason)
   }
   if (was_welcomed) {
     deliver_event (host, NULL, "process-terminated", "helper_terminated");
-    if (had_surfaces || host->welcomed)
+    if (!quiet && (had_surfaces || host->welcomed))
       tc_protocol_send_health (host, "degraded", "remote_web_helper_restarting");
   }
   schedule_reconnect (host);
@@ -207,14 +241,17 @@ handle_message (TcHost *host, JsonObject *object)
       return;
     }
     gboolean first = !host->rw_ever_welcomed;
+    gboolean quiet = host->rw_quiet_reconnect;
+    host->rw_quiet_reconnect = FALSE;
     host->rw_welcomed = TRUE;
     host->rw_ever_welcomed = TRUE;
     host->rw_accelerated = message.accelerated;
     host->rw_reason = NULL;
     host->rw_reconnect_delay_ms = 0;
     g_message ("remote-web: helper ready (%s frames)", message.accelerated ? "GPU" : "software");
-    if (first) {
-      /* The first welcome adds remote web to what this renderer can show. */
+    if (first || quiet) {
+      /* The first welcome adds remote web to what this renderer can show;
+       * after a planned reconnect the frame mode changed. */
       if (host->runtime_ready)
         tc_protocol_send_ready (host);
     } else {
@@ -227,9 +264,29 @@ handle_message (TcHost *host, JsonObject *object)
   switch (message.type) {
   case TC_RW_MSG_CREATED:
   case TC_RW_MSG_REJECTED: {
+    gboolean created = message.type == TC_RW_MSG_CREATED;
     Surface *surface = g_hash_table_lookup (host->rw_surfaces, message.surface_id);
-    if (surface == NULL || surface->reply == NULL) {
+    TcRwReplyFate fate = tc_rw_reply_fate (host->rw_stale, message.surface_id, surface_state (surface));
+    if (fate == TC_RW_REPLY_STALE) {
+      /* The helper already has the destroy for a created surface. */
+      g_debug ("remote-web: dropped a late %s for a surface the runtime let go", created ? "created" : "rejected");
+      return;
+    }
+    if (fate == TC_RW_REPLY_VIOLATION) {
       disconnect (host, "reply for no request");
+      return;
+    }
+    surface->awaiting_helper = FALSE;
+    if (fate == TC_RW_REPLY_LATE) {
+      /* The runtime has its answer ("unavailable"); a surface the helper made
+       * after all is destroyed, not shown. */
+      g_message ("remote-web: a %s came after the create timeout", created ? "created" : "rejected");
+      g_hash_table_remove (host->rw_surfaces, message.surface_id);
+      if (created) {
+        g_autofree char *json = g_strdup_printf ("{\"type\":\"destroy\",\"surfaceId\":\"%s\"}", message.surface_id);
+        if (!send_frame (host, TC_RW_FRAME_DESTROY, message.surface_id, json))
+          disconnect (host, "backpressure");
+      }
       return;
     }
     if (message.type == TC_RW_MSG_CREATED) {
@@ -240,12 +297,15 @@ handle_message (TcHost *host, JsonObject *object)
     }
     return;
   }
-  case TC_RW_MSG_EVENT:
-    /* Events for a surface the runtime already destroyed are dropped. */
-    if (g_hash_table_contains (host->rw_surfaces, message.surface_id))
+  case TC_RW_MSG_EVENT: {
+    /* Events for a surface the runtime already destroyed, or for an earlier
+     * surface with the same id, are dropped (rw-replies.h). */
+    Surface *surface = g_hash_table_lookup (host->rw_surfaces, message.surface_id);
+    if (tc_rw_event_for_surface (host->rw_stale, message.surface_id, surface_state (surface)))
       deliver_event (host, message.surface_id, tc_rw_event_kind_name (message.event),
                      message.code[0] != '\0' ? message.code : NULL);
     return;
+  }
   case TC_RW_MSG_CLEARED: {
     Clear *clear = g_hash_table_lookup (host->rw_clears, message.request_id);
     if (clear == NULL)
@@ -346,7 +406,8 @@ on_connected (GObject *source, GAsyncResult *result, gpointer user_data)
   host->rw_io = g_cancellable_new ();
   tc_rw_channel_attach (host->rw_channel, connection);
   /* Queued, never blocking: an empty queue cannot be full. */
-  if (!send_frame (host, TC_RW_FRAME_HELLO, NULL, "{\"type\":\"hello\",\"version\":1}")) {
+  g_autofree char *hello = tc_rw_build_hello (host->rw_software_frames);
+  if (!send_frame (host, TC_RW_FRAME_HELLO, NULL, hello)) {
     disconnect (host, "hello failed");
     return;
   }
@@ -364,10 +425,63 @@ connect_helper (TcHost *host)
   g_socket_client_connect_async (client, G_SOCKET_CONNECTABLE (address), NULL, on_connected, host);
 }
 
+/* The fallback file lives in the renderer's cache directory
+ * (XDG_CACHE_HOME=/var/cache/tilecast-renderer in the unit), never in
+ * persistent Player data. */
+static char *
+fallback_path (void)
+{
+  return g_build_filename (g_get_user_cache_dir (), TC_FALLBACK_FILE, NULL);
+}
+
+static void
+choose_frames (TcHost *host)
+{
+  gboolean known = TRUE;
+  const char *configured = g_getenv ("TILECAST_REMOTE_WEB_FRAMES");
+  host->rw_frames_mode = tc_frames_mode_parse (configured, &known);
+  if (!known)
+    g_warning ("remote-web: TILECAST_REMOTE_WEB_FRAMES must be auto, gpu or software; using auto");
+  if (host->rw_frames_mode == TC_FRAMES_SOFTWARE) {
+    use_software_frames (host, "remote_web_software_frames_configured");
+    return;
+  }
+  if (host->rw_frames_mode == TC_FRAMES_GPU)
+    return;
+  g_autofree char *path = fallback_path ();
+  g_autofree char *contents = NULL;
+  gsize length = 0;
+  if (!g_file_get_contents (path, &contents, &length, NULL))
+    return;
+  if (length < 64 && strlen (contents) == length
+      && tc_fallback_file_in_force (contents, g_get_real_time () / G_USEC_PER_SEC)) {
+    use_software_frames (host, "remote_web_frame_fallback");
+    return;
+  }
+  /* Expired or not ours: GPU frames again. */
+  g_message ("remote-web: the frame fallback expired; Websites use GPU frames again");
+  g_unlink (path);
+}
+
+gboolean
+tc_remote_web_frame_fallback (TcHost *host)
+{
+  if (host->rw_software_frames || host->rw_frames_mode == TC_FRAMES_GPU)
+    return FALSE;
+  g_autofree char *path = fallback_path ();
+  g_autofree char *contents = tc_fallback_file_contents (g_get_real_time () / G_USEC_PER_SEC);
+  g_autoptr (GError) error = NULL;
+  if (!g_file_set_contents_full (path, contents, -1, G_FILE_SET_CONTENTS_CONSISTENT, 0600, &error))
+    g_warning ("remote-web: the frame fallback holds until the renderer restarts: %s", error->message);
+  use_software_frames (host, "remote_web_frame_fallback");
+  return TRUE;
+}
+
 void
 tc_remote_web_start (TcHost *host)
 {
   ensure_tables (host);
+  choose_frames (host);
   if (host->rw_channel == NULL)
     host->rw_channel = tc_rw_channel_new (channel_disconnected, host);
   host->rw_reason = "remote_web_helper_unavailable";
@@ -391,6 +505,7 @@ tc_remote_web_stop (TcHost *host)
   host->rw_channel = NULL;
   g_clear_pointer (&host->rw_surfaces, g_hash_table_unref);
   g_clear_pointer (&host->rw_clears, g_hash_table_unref);
+  g_clear_pointer (&host->rw_stale, tc_rw_stale_free);
 }
 
 gboolean
@@ -408,7 +523,42 @@ tc_remote_web_accelerated (TcHost *host)
 const char *
 tc_remote_web_reason (TcHost *host)
 {
-  return host->rw_welcomed ? NULL : host->rw_reason;
+  if (!host->rw_welcomed)
+    return host->rw_reason;
+  return host->rw_software_frames ? host->rw_frames_reason : NULL;
+}
+
+gboolean
+tc_remote_web_gpu_frames_live (TcHost *host)
+{
+  if (!host->rw_welcomed || !host->rw_accelerated || host->rw_surfaces == NULL)
+    return FALSE;
+  GHashTableIter iter;
+  gpointer value;
+  g_hash_table_iter_init (&iter, host->rw_surfaces);
+  while (g_hash_table_iter_next (&iter, NULL, &value)) {
+    Surface *surface = value;
+    if (!surface->awaiting_helper && !surface->timed_out)
+      return TRUE;
+  }
+  return FALSE;
+}
+
+static void
+use_software_frames (TcHost *host, const char *reason)
+{
+  if (host->rw_software_frames)
+    return;
+  host->rw_software_frames = TRUE;
+  host->rw_frames_reason = reason;
+  g_message ("remote-web: Websites now use software frames (%s)", reason);
+  if (host->rw_connection == NULL)
+    return; /* the next hello asks for them */
+  /* The frame mode is set per connection: reconnect with the shortest delay,
+   * without the helper-failure health report or the recovered event. */
+  host->rw_quiet_reconnect = TRUE;
+  host->rw_reconnect_delay_ms = 0;
+  disconnect (host, "switching to software frames");
 }
 
 /* ------------------------------------------------------------ from the page */
@@ -418,6 +568,7 @@ on_create_timeout (gpointer data)
 {
   Surface *surface = data;
   surface->timeout = 0;
+  surface->timed_out = TRUE;
   answer_create (surface, NULL, "unavailable");
   return G_SOURCE_REMOVE;
 }
@@ -488,6 +639,7 @@ tc_remote_web_create (TcHost *host, JsonObject *message, WebKitScriptMessageRepl
   surface->host = host;
   g_strlcpy (surface->id, surface_id, sizeof surface->id);
   surface->reply = webkit_script_message_reply_ref (reply);
+  surface->awaiting_helper = TRUE;
   surface->timeout = g_timeout_add (CREATE_TIMEOUT_MS, on_create_timeout, surface);
   g_hash_table_insert (host->rw_surfaces, surface->id, surface);
   if (!send_node (host, TC_RW_FRAME_CREATE, surface_id, request))
@@ -536,8 +688,14 @@ tc_remote_web_page_message (TcHost *host, const char *type, JsonObject *message)
   }
   json_builder_end_object (builder);
   g_autoptr (JsonNode) request = json_builder_get_root (builder);
-  if (g_strcmp0 (type, "remote_web.destroy") == 0)
+  if (g_strcmp0 (type, "remote_web.destroy") == 0) {
+    gboolean kept = retire_surface (host, g_hash_table_lookup (host->rw_surfaces, surface_id));
     g_hash_table_remove (host->rw_surfaces, surface_id);
+    if (!kept) {
+      disconnect (host, "too many late replies");
+      return;
+    }
+  }
   if (host->rw_welcomed && !send_node (host, kind, surface_id, request))
     disconnect (host, "backpressure");
 }
@@ -547,10 +705,16 @@ tc_remote_web_reset (TcHost *host)
 {
   if (host->rw_surfaces == NULL)
     return;
+  ensure_tables (host);
   GHashTableIter iter;
-  gpointer key;
+  gpointer key, value;
   g_hash_table_iter_init (&iter, host->rw_surfaces);
-  while (g_hash_table_iter_next (&iter, &key, NULL)) {
+  while (g_hash_table_iter_next (&iter, &key, &value)) {
+    if (!retire_surface (host, value)) {
+      g_hash_table_iter_remove (&iter);
+      disconnect (host, "too many late replies");
+      return;
+    }
     if (host->rw_welcomed) {
       g_autofree char *json = g_strdup_printf ("{\"type\":\"destroy\",\"surfaceId\":\"%s\"}", (const char *) key);
       if (!send_frame (host, TC_RW_FRAME_DESTROY, key, json)) {

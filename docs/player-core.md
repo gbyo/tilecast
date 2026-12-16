@@ -458,8 +458,13 @@ Intentional differences from the reference player:
   seconds and five minutes). The stall threshold, ladder spacing, and Safe Mode
   limits are the existing configuration and are unchanged.
 
-Hosts project the result. Edge writes `playback_stalled` and `playback_recovered`
-log lines when the stall state changes, adds the cause to every `heal_action`
+Hosts project the result. Edge writes a `playback_stalled` log line when a stall
+starts. When the stall ends, `RendererCoordinator::stall_end` says how:
+`playback_recovered` only when the content on screen paid what it owes after the
+stall was reported (the same evidence that feeds the supervisor), and
+`playback_stall_ended` with `outcome=safe_mode` or `outcome=evidence_reset` when
+safe mode began or the evidence was cleared by a renderer reconnect or a new
+activation. Edge adds the cause to every `heal_action`
 log line and to the `self_heal.attempted` and `safe_mode.entered` Activity
 events, and reports `stallReason`, `playbackStallDurationMs`, and
 `expectedMotion` in telemetry. Logs name content kinds and identifiers and

@@ -8,6 +8,9 @@
  *   pool, exported as DMA-BUF. The slot returns to the pool only when the
  *   consumer releases the buffer, so WebKit's reuse of its own swapchain
  *   buffer can never tear a frame the renderer still shows.
+ * - Software frames on request (the renderer's frame-transport fallback): a
+ *   DMA-BUF buffer is read back on the GPU into a memfd-backed RGBA buffer,
+ *   so the renderer receives shared memory only.
  * - Latest frame only. The software path is limited to 30 fps; the last
  *   frame is sent again after one idle second so the consumer can tell a
  *   still page from a stalled stream.
@@ -24,9 +27,10 @@ typedef struct _TcFrames TcFrames;
 typedef void (*TcFramesFirstFrame) (gpointer user_data);
 
 /* Creates the unixfdsink pipeline listening on `socket_path` (mode 0660).
- * `egl_display` may be NULL; DMA-BUF frames then fail the stream. */
-TcFrames *tc_frames_new (const char *socket_path, gpointer egl_display, TcFramesFirstFrame first_frame,
-                         gpointer user_data, GError **error);
+ * `egl_display` may be NULL; DMA-BUF frames then fail the stream. With
+ * `software`, DMA-BUF frames are read back into shared memory. */
+TcFrames *tc_frames_new (const char *socket_path, gpointer egl_display, gboolean software,
+                         TcFramesFirstFrame first_frame, gpointer user_data, GError **error);
 void tc_frames_push (TcFrames *frames, WPEBuffer *buffer);
 /* TRUE when the last frame failed to export (the surface then fails). */
 gboolean tc_frames_failed (TcFrames *frames);

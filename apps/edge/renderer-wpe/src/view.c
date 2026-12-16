@@ -90,6 +90,7 @@ load_runtime (TcHost *host)
 void
 tc_view_reload_runtime (TcHost *host)
 {
+  g_clear_handle_id (&host->reload_source, g_source_remove);
   tc_view_reset_wayland_output (host);
   /* The document that owned the remote web surfaces is going away. */
   tc_remote_web_reset (host);
@@ -416,16 +417,38 @@ on_permission_request (WebKitWebView *view, WebKitPermissionRequest *request, gp
   return TRUE;
 }
 
+static gboolean
+reload_after_termination (gpointer user_data)
+{
+  TcHost *host = user_data;
+  host->reload_source = 0;
+  tc_view_reload_runtime (host);
+  return G_SOURCE_REMOVE;
+}
+
+/* The renderer process stays; the runtime document reloads, with a bounded
+ * backoff when the web process keeps ending (crash-policy.h). The daemon sees
+ * renderer.health degraded on every termination and escalates on its own
+ * ladder; a reload or restart it asks for replaces a pending delayed reload. */
 static void
 on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReason reason, gpointer user_data)
 {
   (void) view;
   TcHost *host = user_data;
   host->web_process_terminations++;
-  g_warning ("view: web process terminated (reason %d); reloading the runtime", (int) reason);
+  /* Read before the reset below lets the surfaces go. */
+  gboolean gpu_frames = tc_remote_web_gpu_frames_live (host);
+  TcCrashDecision decision = tc_crash_policy_note (&host->crash_policy, g_get_monotonic_time (), gpu_frames);
+  if (decision.delay_ms == 0)
+    g_warning ("view: web process terminated (reason %d); reloading the runtime", (int) reason);
+  else
+    g_warning ("view: web process terminated (reason %d), %u times in a row; reloading the runtime in %u ms",
+               (int) reason, host->crash_policy.consecutive, decision.delay_ms);
   /* The dead process's last buffer is not what the display will show. */
   tc_preview_clear_presented_buffer (host);
   tc_remote_web_reset (host);
+  /* Nothing is delivered to the dead document from here on. */
+  host->runtime_ready = FALSE;
   const char *failure_code = "renderer_process_unknown";
   switch (reason) {
   case WEBKIT_WEB_PROCESS_CRASHED:
@@ -439,7 +462,16 @@ on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReaso
     break;
   }
   tc_protocol_send_health (host, "degraded", failure_code);
-  tc_view_reload_runtime (host);
+  if (decision.frame_fallback && tc_remote_web_frame_fallback (host))
+    g_warning ("view: the web process ended %u times while it showed GPU frames from the remote web helper; "
+               "Websites use software frames for %d days",
+               TC_CRASH_FALLBACK_COUNT, TC_FALLBACK_TTL_S / (24 * 60 * 60));
+  if (decision.delay_ms == 0) {
+    tc_view_reload_runtime (host);
+    return;
+  }
+  g_clear_handle_id (&host->reload_source, g_source_remove);
+  host->reload_source = g_timeout_add (decision.delay_ms, reload_after_termination, host);
 }
 
 static gboolean

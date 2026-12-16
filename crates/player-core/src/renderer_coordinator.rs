@@ -65,6 +65,32 @@ pub struct RendererCoordinator {
     health: PlaybackHealthTracker,
     tolerances: HealthTolerances,
     last_recovery: Option<RecoveryCause>,
+    /// When the content on screen last paid what it owes (the same evidence
+    /// that feeds the supervisor). A stall that clears without such evidence
+    /// did not recover (see `stall_end`).
+    last_content_ms: Option<i64>,
+}
+
+/// How a reported stall ended, once `playback_health` no longer shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StallEnd {
+    /// The content on screen reported evidence again: usable content resumed.
+    Recovered,
+    /// Recovery escalated to safe mode; nothing is owed on the safe-mode screen.
+    SafeMode,
+    /// The evidence was cleared (renderer reconnect, new activation) without
+    /// new content evidence. The stall can return.
+    EvidenceReset,
+}
+
+impl StallEnd {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Recovered => "recovered",
+            Self::SafeMode => "safe_mode",
+            Self::EvidenceReset => "evidence_reset",
+        }
+    }
 }
 
 fn tolerances_for(config: &SupervisorConfig) -> HealthTolerances {
@@ -91,6 +117,7 @@ impl RendererCoordinator {
             config,
             health: PlaybackHealthTracker::default(),
             last_recovery: None,
+            last_content_ms: None,
         }
     }
 
@@ -235,6 +262,7 @@ impl RendererCoordinator {
                 && self.health.assess(now_ms, &self.tolerances).is_healthy()
             {
                 self.supervisor.on_progress(now_ms, &self.config);
+                self.last_content_ms = Some(now_ms);
             }
         }
         decision
@@ -430,6 +458,19 @@ impl RendererCoordinator {
             escalation_step: self.supervisor.escalation_step,
             ladder_runs: self.supervisor.ladder_runs_at_ms.len(),
             last_action_at_ms: self.supervisor.last_action_at_ms,
+        }
+    }
+
+    /// Classifies the end of a stall first reported at `reported_at`. Call it
+    /// when `playback_health` stops showing that stall. Only content evidence
+    /// after the report is a recovery; safe mode and cleared evidence are not.
+    pub fn stall_end(&self, reported_at: Timestamp) -> StallEnd {
+        if self.supervisor.safe_mode {
+            StallEnd::SafeMode
+        } else if self.last_content_ms.is_some_and(|at| at >= reported_at.unix_millis()) {
+            StallEnd::Recovered
+        } else {
+            StallEnd::EvidenceReset
         }
     }
 
@@ -983,6 +1024,50 @@ mod tests {
             }
         });
         assert_eq!(actions, vec![]);
+    }
+
+    /// Field case (Dec 2026): `playback_recovered` was logged when safe mode
+    /// began and on every renderer reconnect, while no Website ever rendered.
+    #[test]
+    fn a_stall_ends_as_recovered_only_after_content_evidence() {
+        let mut rig = Rig::new(Expectation::Website);
+        rig.report(ProgressEvidence::ItemStarted, None, SEC);
+        let stalled_at = 2 * MIN;
+        assert!(rig.core.playback_health(now(stalled_at)).stall().is_some(), "the Website never rendered");
+        // The renderer reconnects: the evidence is cleared, nothing rendered.
+        rig.core.connected(rig.connection, now(stalled_at + SEC));
+        rig.core.ready(rig.connection, ConnectedRendererProfile(support()));
+        assert!(rig.core.playback_health(now(stalled_at + SEC)).stall().is_none());
+        assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::EvidenceReset);
+        // Evidence from before the stall report is no recovery either.
+        let mut early = Rig::new(Expectation::Website);
+        early.report(ProgressEvidence::ItemStarted, None, SEC);
+        early.report(ProgressEvidence::WebsiteLoaded, None, 2 * SEC);
+        assert_eq!(early.core.stall_end(now(stalled_at)), StallEnd::EvidenceReset);
+        // The runtime starts the Website again: a start is no recovery.
+        rig.core.accepted(rig.connection, rig.reference);
+        rig.report(ProgressEvidence::ItemStarted, None, stalled_at + 2 * SEC);
+        assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::EvidenceReset);
+        // The Website renders after the report: a recovery.
+        rig.report(ProgressEvidence::WebsiteLoaded, None, stalled_at + 5 * SEC);
+        assert!(rig.core.playback_health(now(stalled_at + 5 * SEC)).is_healthy());
+        assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::Recovered);
+    }
+
+    #[test]
+    fn a_stall_that_ends_in_safe_mode_is_not_a_recovery() {
+        let mut rig = Rig::new(Expectation::Video);
+        rig.report(ProgressEvidence::ItemStarted, None, SEC);
+        rig.report(ProgressEvidence::VideoProgress, None, 2 * SEC);
+        let mut reported_at = None;
+        let actions = rig.run(10 * SEC, 3 * HOUR, |rig, at| {
+            if reported_at.is_none() && rig.core.playback_health(now(at)).stall().is_some() {
+                reported_at = Some(at);
+            }
+        });
+        assert_eq!(actions.last().map(|(_, action)| *action), Some(HealAction::EnterSafeMode));
+        assert!(rig.core.playback_health(now(3 * HOUR)).stall().is_none(), "safe mode owes nothing");
+        assert_eq!(rig.core.stall_end(now(reported_at.expect("a stall"))), StallEnd::SafeMode);
     }
 
     #[test]

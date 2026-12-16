@@ -444,13 +444,52 @@ describe("Website failure policies", () => {
     h.clock.advance(20_000);
     await flush(10);
     expect(h.sink.websiteFailures).toEqual([
-      { reason: "load timeout", fallback: false },
+      { reason: "load timeout (page_not_loaded)", fallback: false },
     ]);
     expect(
       h.surface.element.querySelector(".tc-website-placeholder"),
     ).not.toBeNull();
     expect(h.settled()).toBe("rejected");
     await expect(h.preparePromise).rejects.toThrow("load timeout");
+  });
+
+  // Field case (Dec 2026): every Website start that failed on a Gen6 display
+  // reported the same "load timeout", whether the page never loaded, the
+  // helper sent no frame, or the frames never reached the screen.
+  it("load timeout names the step that did not finish", async () => {
+    const timeoutReason = async (
+      steps: (h: Harness, id: string) => void,
+      createImpl?: (
+        spec: RemoteWebSurfaceSpecV1,
+      ) => Promise<RemoteWebCreateResultV1>,
+    ): Promise<string> => {
+      const h = harness("placeholder", null, createImpl);
+      await flush();
+      const described = h.surface.describe();
+      steps(h, described.surfaceId as string);
+      h.clock.advance(20_000);
+      await flush(10);
+      expect(h.sink.websiteFailures).toHaveLength(1);
+      return h.sink.websiteFailures[0]!.reason;
+    };
+    const never = () => new Promise<RemoteWebCreateResultV1>(() => undefined);
+    expect(await timeoutReason(() => undefined, never)).toBe(
+      "load timeout (surface_not_created)",
+    );
+    expect(await timeoutReason(() => undefined)).toBe(
+      "load timeout (page_not_loaded)",
+    );
+    expect(
+      await timeoutReason((h, id) =>
+        h.port.receive({ surfaceId: id, kind: "loaded" }),
+      ),
+    ).toBe("load timeout (no_frames)");
+    expect(
+      await timeoutReason((h, id) => {
+        h.port.receive({ surfaceId: id, kind: "loaded" });
+        h.port.receive({ surfaceId: id, kind: "stream-ready" });
+      }),
+    ).toBe("load timeout (frame_not_presented)");
   });
 
   it("a successful load resolves prepare with the stream showing", async () => {

@@ -75,6 +75,20 @@ invalid_message (const char *name, JsonObject *object)
 }
 
 static void
+request_round_trip (char *json, gboolean software_frames)
+{
+  g_autofree char *owned = json;
+  g_autoptr (JsonParser) parser = json_parser_new ();
+  g_assert_true (json_parser_load_from_data (parser, json, -1, NULL));
+  TcRwRequest request;
+  const char *reason = NULL;
+  if (!tc_rw_parse_request (json_node_get_object (json_parser_get_root (parser)), &request, &reason))
+    g_error ("builder output refused: %s", json);
+  g_assert_cmpint (request.type, ==, TC_RW_REQ_HELLO);
+  g_assert_cmpint (request.software_frames, ==, software_frames);
+}
+
+static void
 round_trip (char *json)
 {
   g_autofree char *owned = json;
@@ -93,6 +107,10 @@ main (void)
   each ("requests/invalid", invalid_request);
   each ("messages/valid", valid_message);
   each ("messages/invalid", invalid_message);
+  /* The renderer's frame-transport fallback asks for software frames; the
+   * plain hello leaves the choice to the helper. */
+  request_round_trip (tc_rw_build_hello (FALSE), FALSE);
+  request_round_trip (tc_rw_build_hello (TRUE), TRUE);
   round_trip (tc_rw_build_welcome (TRUE));
   round_trip (tc_rw_build_created ("s-1", "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"));
   round_trip (tc_rw_build_rejected ("s-1", "unavailable"));
