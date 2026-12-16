@@ -49,7 +49,10 @@ export function useStudioViewport(editor: boolean) {
       const height = bar?.getBoundingClientRect().height ?? 0;
       const inset = height
         ? Math.min(
-            height + window.innerHeight - viewport.getBoundingClientRect().bottom + 16,
+            height +
+              window.innerHeight -
+              viewport.getBoundingClientRect().bottom +
+              16,
             window.innerHeight * 0.4,
           )
         : 0;
@@ -63,7 +66,7 @@ export function useStudioViewport(editor: boolean) {
         '[data-slot="settings-save-bar"], [data-slot="studio-bottom-actions"]',
       );
       if (bar !== next) {
-        if (bar) resize?.unobserve(bar);
+        if (bar) resize?.unobserve?.(bar);
         bar = next;
         if (bar) resize?.observe(bar);
       }

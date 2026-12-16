@@ -19,7 +19,12 @@ import { shouldHandleStudioShortcut } from "../navigation/studioShortcuts";
 import { playlistQueries } from "../data/playlists";
 import { layoutQueries } from "../data/layouts";
 import { scheduleQueries } from "../data/schedules";
-import { matchRoutes, useLocation, useNavigate, type RouteObject } from "react-router";
+import {
+  matchRoutes,
+  useLocation,
+  useNavigate,
+  type RouteObject,
+} from "react-router";
 import {
   requirementMet,
   useCapabilities,
@@ -549,7 +554,9 @@ function CommandPalette({
     t,
     query.trim()
       ? results
-      : results.filter((result) => !recentRoutes.some((item) => item.to === result.to)),
+      : results.filter(
+          (result) => !recentRoutes.some((item) => item.to === result.to),
+        ),
   );
   if (query.trim())
     groups.sort((left, right) => right.results[0].score - left.results[0].score);
@@ -561,18 +568,20 @@ function CommandPalette({
     const matches = matchRoutes([...routes], pathname);
     if (!matches?.some((match) => studioRouteHandle(match.route).resource))
       return;
-    setRecent((items) => [
-      {
-        id: `visit:${pathname}`,
-        label: currentLabel,
-        description: "",
-        to: pathname,
-        category: routeGroup(pathname),
-        Icon: resultIcon(pathname),
-        score: 0,
-      },
-      ...items.filter((item) => item.to !== pathname),
-    ].slice(0, 5));
+    setRecent((items) =>
+      [
+        {
+          id: `visit:${pathname}`,
+          label: currentLabel,
+          description: "",
+          to: pathname,
+          category: routeGroup(pathname),
+          Icon: resultIcon(pathname),
+          score: 0,
+        },
+        ...items.filter((item) => item.to !== pathname),
+      ].slice(0, 5),
+    );
   }, [pathname, currentLabel, routes]);
 
   // Each opening starts with an empty search; adjusted while rendering.
@@ -780,7 +789,9 @@ export function StudioTopbar({
         onClose={() => setPaletteOpen(false)}
         onUpload={() => setUploadOpen(true)}
         routes={routes}
-        screens={capabilities.can("screen.read") ? (screens.data?.items ?? []) : []}
+        screens={
+          capabilities.can("screen.read") ? (screens.data?.items ?? []) : []
+        }
         currentLabel={breadcrumbs.at(-1)?.label}
       />
       <MediaUploadDialog

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -163,7 +164,13 @@ export function DashboardShell() {
     }
   }, [auth.status?.mfaEnrollmentRequired]);
 
-  if (auth.isLoading || !auth.status?.authenticated) return null;
+  if (auth.isLoading)
+    return (
+      <div className="mx-auto max-w-5xl p-6">
+        <StudioPageLoading />
+      </div>
+    );
+  if (!auth.status?.authenticated) return null;
   if (enrolling) {
     return (
       <EnrollmentWizard
@@ -270,7 +277,9 @@ function StudioChrome({
             <RouteErrorBoundary key={location.pathname}>
               <RouteAccessGate>
                 {!editorRoute && <ContextualGuidance />}
-                <Outlet />
+                <Suspense fallback={<StudioPageLoading />}>
+                  <Outlet />
+                </Suspense>
               </RouteAccessGate>
             </RouteErrorBoundary>
           </div>
@@ -286,4 +295,26 @@ function StudioChrome({
 
 export function FoundationPage() {
   return <OperationsDashboard />;
+}
+
+/** Shared neutral fallback for shell startup and lazy Studio destinations. */
+function StudioPageLoading() {
+  const { t } = useTranslation("common");
+  return (
+    <div
+      role="status"
+      aria-label={t("a11y.loading")}
+      className="grid min-w-0 gap-5"
+    >
+      <div className="grid gap-2">
+        <Skeleton className="h-7 w-44 max-w-full" />
+        <Skeleton className="h-4 w-72 max-w-full" />
+      </div>
+      <div className="grid gap-3">
+        {Array.from({ length: 3 }, (_, index) => (
+          <Skeleton key={index} className="h-20 w-full rounded-xl" />
+        ))}
+      </div>
+    </div>
+  );
 }
