@@ -49,7 +49,12 @@ struct PickedMedia: Transferable {
         let ext = received.file.pathExtension
         let url = inbox.appending(path: UUID().uuidString + (ext.isEmpty ? "" : ".\(ext)"), directoryHint: .notDirectory)
         // The system deletes its file when this closure returns, so copy it.
-        try FileManager.default.copyItem(at: received.file, to: url)
-        return PickedMedia(url: url, name: received.file.lastPathComponent)
+        do {
+            try FileManager.default.copyItem(at: received.file, to: url)
+            return PickedMedia(url: url, name: received.file.lastPathComponent)
+        } catch {
+            MediaStaging().removeInbox(inbox)
+            throw error
+        }
     }
 }

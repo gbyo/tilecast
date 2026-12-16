@@ -75,10 +75,16 @@ extension StubbedHTTPTests {
             #expect(!coordinator.acceptDrop([FixtureSource(name: "one.jpg")]))
             #expect(coordinator.phase == .idle)
 
-            _ = arm()
-            #expect(await waitUntil { coordinator.dropTarget == nil }, "no drag reached it in time")
+            #expect(await waitUntil { reports.value.count == 1 })
+            #expect(reports.value == [Report(requestID: "md-1", outcome: .cancelled, count: 0)])
 
-            _ = arm()
+            _ = arm(["requestId": "md-2", "rect": rect])
+            #expect(coordinator.dropTarget?.request.requestID == "md-2")
+            #expect(await waitUntil { coordinator.dropTarget == nil }, "no drag reached it in time")
+            #expect(await waitUntil { reports.value.count == 2 })
+            #expect(reports.value.last == Report(requestID: "md-2", outcome: .cancelled, count: 0))
+
+            _ = arm(["requestId": "md-3", "rect": rect])
             coordinator.dropEntered()
             try await Task.sleep(for: .milliseconds(300))
             #expect(coordinator.dropTarget != nil, "a drag over the target keeps it")
@@ -101,10 +107,41 @@ extension StubbedHTTPTests {
                 == NativeBridgeProtocol.reply(id: "d1", error: .unavailable), "Studio keeps its own drop handling")
         }
 
+        @Test func cancelledDropDiscardsEverySourceEvenWhilePreparing() async throws {
+            let discarded = Locked<Set<String>>([])
+            let started = Locked<Set<String>>([])
+            let sources = ["first", "second"].map {
+                CancellableDropSource(name: $0, started: started, discarded: discarded)
+            }
+            _ = arm()
+            #expect(coordinator.acceptDrop(sources))
+            #expect(await waitUntil { started.value.contains("first") })
+            coordinator.cancel()
+            #expect(await waitUntil { coordinator.phase == .finished })
+            #expect(discarded.value == Set(["first", "second"]))
+            #expect(!started.value.contains("second"))
+        }
+
         @Test func aServerSwitchDisarms() {
             _ = arm()
             coordinator.detach()
             #expect(coordinator.dropTarget == nil)
         }
+    }
+}
+
+private struct CancellableDropSource: MediaIntakeSource {
+    let name: String
+    let started: Locked<Set<String>>
+    let discarded: Locked<Set<String>>
+
+    func materialize(into directory: URL, staging: MediaStaging) async throws -> MediaIntakeFile {
+        started.mutate { $0.insert(name) }
+        try await Task.sleep(for: .seconds(60))
+        throw CancellationError()
+    }
+
+    func discard() {
+        discarded.mutate { $0.insert(name) }
     }
 }

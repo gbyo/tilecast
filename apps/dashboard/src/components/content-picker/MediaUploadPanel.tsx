@@ -289,14 +289,20 @@ export function MediaUploadPanel({
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    // The host's drop target took this drag: the page must not upload it too.
-    if (nativeIntake.dropArmed()) return;
+    // The native overlay and WebKit are exclusive drop targets. If WebKit
+    // actually receives the drop, it owns it even if a native acknowledgement
+    // or cancellation is still in flight.
     if (destination === null) return;
     for (const file of droppedFiles(event.dataTransfer)) void upload(file);
   };
   // In a native host, a drag from another app hands the zone to the host's
   // own drop target, which uploads into the same destination.
   const armNativeDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    )
+      return;
     if (destination === null || needsAssets || !nativeIntake.available) return;
     if (!carriesExternalFiles(event.dataTransfer)) return;
     setNativeResult(null);

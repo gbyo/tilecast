@@ -14,40 +14,75 @@ struct DroppedMediaSource: MediaIntakeSource {
     }
 
     func materialize(into directory: URL, staging: MediaStaging) async throws -> MediaIntakeFile {
-        try await load.value().move(into: directory, staging: staging)
+        let picked = try await load.value()
+        // Ownership has moved from the pending transfer to this method.
+        defer { MediaStaging().removeInbox(picked.url.deletingLastPathComponent()) }
+        try Task.checkCancellation()
+        return try picked.move(into: directory, staging: staging)
     }
 
-    /// Removes the copy of a drop nobody took.
-    func discard() {
-        let load = load
-        Task {
-            if let picked = try? await load.value() { MediaStaging().removeInbox(picked.url.deletingLastPathComponent()) }
-        }
+    /// Removes an unclaimed copy and arranges cleanup of late arrivals.
+    nonisolated func discard() {
+        load.discard()
     }
 }
 
-/// The result of one item provider load, awaited later.
+/// A single-consumer item provider result. Claiming and discarding are
+/// mutually exclusive; late results are removed rather than retained.
 nonisolated private final class PendingTransfer: @unchecked Sendable {
     private let lock = NSLock()
     private var result: Result<PickedMedia, any Error>?
-    private var waiting: [CheckedContinuation<PickedMedia, any Error>] = []
+    private var waiting: CheckedContinuation<PickedMedia, any Error>?
+    private var discarded = false
+    private var finished = false
 
     func finish(_ result: Result<PickedMedia, any Error>) {
-        let waiting = lock.withLock {
-            self.result = result
-            defer { self.waiting = [] }
-            return self.waiting
+        let (discarded, waiter) = lock.withLock {
+            finished = true
+            let waiter = waiting
+            waiting = nil
+            if !discarded, waiter == nil { self.result = result }
+            return (discarded, waiter)
         }
-        waiting.forEach { $0.resume(with: result) }
+        if discarded {
+            removeCopy(result)
+        } else {
+            waiter?.resume(with: result)
+        }
     }
 
     func value() async throws -> PickedMedia {
         try await withCheckedThrowingContinuation { continuation in
-            let result = lock.withLock {
-                if self.result == nil { waiting.append(continuation) }
-                return self.result
+            let immediate: Result<PickedMedia, any Error>? = lock.withLock {
+                if discarded { return .failure(CancellationError()) }
+                if let result {
+                    self.result = nil
+                    return result
+                }
+                if finished || waiting != nil { return .failure(CocoaError(.fileReadUnknown)) }
+                waiting = continuation
+                return nil
             }
-            if let result { continuation.resume(with: result) }
+            if let immediate { continuation.resume(with: immediate) }
+        }
+    }
+
+    func discard() {
+        let (result, waiter) = lock.withLock {
+            discarded = true
+            let result = self.result
+            let waiter = waiting
+            self.result = nil
+            waiting = nil
+            return (result, waiter)
+        }
+        if let result { removeCopy(result) }
+        waiter?.resume(throwing: CancellationError())
+    }
+
+    private func removeCopy(_ result: Result<PickedMedia, any Error>) {
+        if case .success(let picked) = result {
+            MediaStaging().removeInbox(picked.url.deletingLastPathComponent())
         }
     }
 }

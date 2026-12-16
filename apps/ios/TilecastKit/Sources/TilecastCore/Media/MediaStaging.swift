@@ -152,6 +152,14 @@ public struct MediaStaging: Sendable {
 /// on demand, so the picker result stays small until the upload starts.
 public protocol MediaIntakeSource: Sendable {
     func materialize(into directory: URL, staging: MediaStaging) async throws -> MediaIntakeFile
+
+    /// Release any unclaimed copies, including loads that finish later.
+    /// Must be thread-safe and idempotent; may race with materialization.
+    func discard()
+}
+
+public extension MediaIntakeSource {
+    func discard() {}
 }
 
 /// A file from the Files picker. The picker hands out a security-scoped URL:

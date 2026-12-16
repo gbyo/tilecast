@@ -108,6 +108,7 @@ export function useNativeMediaIntake(
   const pending = useRef<string | null>(null);
   const drops = useRef<string[]>([]);
   const armed = useRef<{ requestId: string; at: number } | null>(null);
+  const latestDrop = useRef<string | null>(null);
   const dropSupported =
     supported &&
     host.status === "ready" &&
@@ -145,6 +146,7 @@ export function useNativeMediaIntake(
           drops.current = drops.current.filter((id) => id !== result.requestId);
           if (armed.current?.requestId === result.requestId)
             armed.current = null;
+          if (latestDrop.current === result.requestId) latestDrop.current = null;
           onCompletedRef.current?.(result);
           return true;
         }
@@ -160,6 +162,7 @@ export function useNativeMediaIntake(
       pending.current = null;
       drops.current = [];
       armed.current = null;
+      latestDrop.current = null;
     };
   }, [host, supported]);
 
@@ -206,10 +209,13 @@ export function useNativeMediaIntake(
       options: { accept?: MediaIntakeKind[]; folderId?: string } = {},
     ) => {
       if (!dropSupported || !available || pending.current) return false;
-      if (isArmed(armed.current)) return true;
+      // A new DOM dragenter can follow a native exit before its cancellation
+      // notification reaches Studio. Always negotiate a fresh target.
+      armed.current = null;
       const rect = visibleDropZone(element);
       if (!rect) return false;
       const requestId = newMediaIntakeId().replace(/^mi-/, "md-");
+      latestDrop.current = requestId;
       drops.current = [...drops.current, requestId].slice(-MAX_DROP_REQUESTS);
       const reply = await host.send("system/media-drop-target", {
         requestId,
@@ -218,8 +224,11 @@ export function useNativeMediaIntake(
       });
       if (reply?.ok !== true) {
         drops.current = drops.current.filter((id) => id !== requestId);
+        if (latestDrop.current === requestId) latestDrop.current = null;
         return false;
       }
+      // An exit/completion or newer dragenter may precede this reply.
+      if (latestDrop.current !== requestId) return false;
       armed.current = { requestId, at: Date.now() };
       return true;
     },

@@ -737,6 +737,47 @@ describe("native media drop", () => {
     expect(result.current.dropArmed()).toBe(false);
   });
 
+  it("rearms immediately after native exit and ignores an older cancellation", async () => {
+    const host = installNativeHost({
+      capabilities: { nativeMediaIntake: true, nativeMediaDrop: true },
+      replies: { "system/media-intake-status": status(true) },
+    });
+    const { result } = renderHook(() => useNativeMediaIntake(), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.available).toBe(true));
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(true);
+    });
+    const [first] = host.ofType("system/media-drop-target");
+    // Re-entry can arrive before the exit notification.
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(true);
+    });
+    const [, second] = host.ofType("system/media-drop-target");
+    expect(second!.requestId).not.toBe(first!.requestId);
+    expect(
+      host.deliver("system/media-intake-completed", {
+        requestId: first!.requestId,
+        outcome: "cancelled",
+        uploadedCount: 0,
+      }),
+    ).toBe(true);
+    expect(result.current.dropArmed()).toBe(true);
+    expect(
+      host.deliver("system/media-intake-completed", {
+        requestId: second!.requestId,
+        outcome: "cancelled",
+        uploadedCount: 0,
+      }),
+    ).toBe(true);
+    expect(result.current.dropArmed()).toBe(false);
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(true);
+    });
+    expect(host.ofType("system/media-drop-target")).toHaveLength(3);
+  });
+
   it("keeps the page's own drop handling when the host cannot take drops", async () => {
     const host = installNativeHost({
       capabilities: { nativeMediaIntake: true },

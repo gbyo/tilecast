@@ -78,6 +78,7 @@ public final class MediaIntakeCoordinator {
     /// The page whose drop zone is armed.
     public private(set) var dropContext: NativeBridgeProtocol.Context?
     @ObservationIgnored private var dropStart: (@MainActor (MediaIntakeRequest) -> Bool)?
+    @ObservationIgnored private var dropReport: (@MainActor (String) async -> Void)?
     @ObservationIgnored private var dropExpiry: Task<Void, Never>?
     @ObservationIgnored private let dropArmTimeout: Duration
 
@@ -150,8 +151,14 @@ public final class MediaIntakeCoordinator {
         }
         bridge.isMediaIntakeAvailable = { [weak self] in self?.canBegin ?? false }
         bridge.onMediaIntake = { [weak self] request in self?.begin(request) ?? false }
-        bridge.onMediaDropTarget = { [weak self] target in
-            self?.armDrop(target, context: .main) { [weak self] request in self?.begin(request) ?? false } ?? false
+        bridge.onMediaDropTarget = { [weak self, weak bridge] target in
+            guard let self, let bridge else { return false }
+            let session = self.sessionGeneration
+            let document = bridge.documentGeneration
+            return self.armDrop(target, context: .main, onDisarmed: { [weak self, weak bridge] id in
+                guard let self, self.sessionGeneration == session, bridge?.documentGeneration == document else { return }
+                await self.report(id, .cancelled, 0)
+            }) { [weak self] request in self?.begin(request) ?? false }
         }
         offerInterrupted()
     }
@@ -180,9 +187,15 @@ public final class MediaIntakeCoordinator {
             return true
         }
         bridge.onMediaIntake = start
-        bridge.onMediaDropTarget = { [weak self] target in
-            guard currentPresentation() != nil else { return false }
-            return self?.armDrop(target, context: .presentation, start: start) ?? false
+        bridge.onMediaDropTarget = { [weak self, weak bridge] target in
+            guard let self, let bridge, let presentation = currentPresentation() else { return false }
+            let session = self.sessionGeneration
+            let document = bridge.documentGeneration
+            return self.armDrop(target, context: .presentation, onDisarmed: { [weak self, weak bridge] id in
+                guard self?.sessionGeneration == session, currentPresentation() == presentation,
+                      let bridge, bridge.documentGeneration == document else { return }
+                await bridge.sendMediaIntakeCompleted(requestID: id, outcome: .cancelled, uploadedCount: 0)
+            }, start: start)
         }
     }
 
@@ -261,7 +274,12 @@ public final class MediaIntakeCoordinator {
         let uploader = makeUploader(auth)
         let generation = generation
         transfer = Task { [weak self] in
-            await self?.run(sources, uploader: uploader, generation: generation)
+            await withTaskCancellationHandler {
+                defer { sources.forEach { $0.discard() } }
+                await self?.run(sources, uploader: uploader, generation: generation)
+            } onCancel: {
+                sources.forEach { $0.discard() }
+            }
         }
     }
 
@@ -270,12 +288,13 @@ public final class MediaIntakeCoordinator {
     /// Studio armed a drop zone: a drag from another app is over it. The
     /// target goes away when the drag leaves it, when it ends, or after a
     /// few seconds without the drag reaching it.
-    func armDrop(_ target: MediaDropTarget, context: NativeBridgeProtocol.Context, start: @escaping @MainActor (MediaIntakeRequest) -> Bool) -> Bool {
+    func armDrop(_ target: MediaDropTarget, context: NativeBridgeProtocol.Context, onDisarmed: @escaping @MainActor (String) async -> Void = { _ in }, start: @escaping @MainActor (MediaIntakeRequest) -> Bool) -> Bool {
         guard canBegin else { return false }
+        disarmDrop()
         dropTarget = target
         dropContext = context
         dropStart = start
-        dropExpiry?.cancel()
+        dropReport = onDisarmed
         let timeout = dropArmTimeout
         dropExpiry = Task { [weak self] in
             try? await Task.sleep(for: timeout)
@@ -304,18 +323,27 @@ public final class MediaIntakeCoordinator {
     /// into the folder Studio chose. Returns false when nothing is armed.
     public func acceptDrop(_ sources: [any MediaIntakeSource]) -> Bool {
         guard canAcceptDrop, let target = dropTarget, let start = dropStart else { return false }
-        disarmDrop()
-        guard !sources.isEmpty, start(target.request) else { return false }
+        guard !sources.isEmpty, start(target.request) else {
+            disarmDrop()
+            return false
+        }
+        disarmDrop(reportCancellation: false)
         startTransfer(sources)
         return true
     }
 
-    public func disarmDrop() {
+    public func disarmDrop(reportCancellation: Bool = true) {
+        let id = dropTarget?.request.requestID
+        let report = dropReport
         dropExpiry?.cancel()
         dropExpiry = nil
         dropTarget = nil
         dropContext = nil
         dropStart = nil
+        dropReport = nil
+        if reportCancellation, let id, let report {
+            Task { await report(id) }
+        }
     }
 
     // MARK: Transfer
@@ -660,7 +688,7 @@ public final class MediaIntakeCoordinator {
         generation += 1
         transfer?.cancel()
         transfer = nil
-        disarmDrop()
+        disarmDrop(reportCancellation: false)
         endContinuedProcessing(success: false)
         let interrupted = phase == .finished && items.contains { $0.state == .interrupted }
         if keepingInterrupted && interrupted {
