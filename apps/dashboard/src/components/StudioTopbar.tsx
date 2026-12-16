@@ -1,7 +1,4 @@
 import { useNativeNavigationChrome } from "@/native-host/useNativeNavigationChrome";
-import { layoutKeys } from "../data/layouts";
-import { playlistKeys } from "../data/playlists";
-import { scheduleKeys } from "../data/schedules";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarClock,
@@ -19,7 +16,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ComponentType } from "react";
 import {
-  matchRoutes,
   useLocation,
   useNavigate,
   type RouteObject,
@@ -39,7 +35,6 @@ import { useNotifications } from "../notifications/useNotifications";
 import {
   studioRouteHandle,
   useStudioRoutes,
-  type BreadcrumbResource,
 } from "../navigation/studioRoutes";
 import {
   Command,
@@ -55,6 +50,8 @@ import { SiteHeader } from "./studio/SiteHeader";
 import { TopbarUserMenu } from "./studio/NavUser";
 import { MediaUploadDialog } from "./content-picker/MediaUploadDialog";
 import { installCommandPaletteFocus } from "../commandPaletteFocus";
+import { useBreadcrumbs } from "../navigation/useBreadcrumbs";
+import { formatStudioTitle, useDocumentTitle } from "../navigation/documentTitle";
 
 // Command categories are translation keys into palette.groups. Display names
 // are resolved with t() at render in groupCommandResults.
@@ -89,7 +86,6 @@ const unrestricted: CommandPermissions = {
   canAny: () => true,
 };
 
-type Breadcrumb = { label: string; to: string };
 type CommandProvider = {
   id: string;
   results: () => (Omit<CommandResult, "score"> & { keywords?: string[] })[];
@@ -418,109 +414,6 @@ function groupCommandResults(t: NavigationT, results: CommandResult[]) {
     .filter((group) => group.results.length > 0);
 }
 
-function breadcrumbQueryKey(resource?: BreadcrumbResource, id?: string) {
-  switch (resource) {
-    case "screen":
-      return ["screens", id] as const;
-    case "screen-group":
-      return ["screen-groups", id] as const;
-    case "widget":
-      return ["assets", id] as const;
-    case "data-source":
-      return ["data-source", id] as const;
-    case "playlist":
-      return playlistKeys.detail(id ?? "");
-    case "layout":
-      return layoutKeys.detail(id ?? "");
-    case "campaign":
-      return ["campaign", id] as const;
-    case "schedule":
-      return scheduleKeys.detail(id ?? "");
-    default:
-      return ["breadcrumb", "none"] as const;
-  }
-}
-
-// These query keys are shared with each resource's detail page, so the cached value
-// must be the full entity (never a derived string) or the page and the breadcrumb
-// would overwrite each other's cache entry with incompatible shapes.
-function breadcrumbResource(resource: BreadcrumbResource, id: string) {
-  switch (resource) {
-    case "screen":
-      return api.screen(id);
-    case "screen-group":
-      return api.screenGroup(id);
-    case "widget":
-      return api.asset(id);
-    case "data-source":
-      return api.getDataSource(id);
-    case "playlist":
-      return api.playlist(id);
-    case "layout":
-      return api.layout(id);
-    case "campaign":
-      return api.campaign(id);
-    case "schedule":
-      return api.schedule(id);
-  }
-}
-
-function breadcrumbResourceName(entity: { name?: unknown } | null | undefined) {
-  return typeof entity?.name === "string" && entity.name
-    ? entity.name
-    : undefined;
-}
-
-function useBreadcrumbs(routes: readonly RouteObject[], pathname: string) {
-  const { t } = useTranslation();
-  // Route handles carry keys from any namespace, including plugin namespaces
-  // the typed resources do not list.
-  const translateKey = t as unknown as (
-    key: string,
-    options: { ns: string; defaultValue: string },
-  ) => string;
-  const matches = matchRoutes([...routes], pathname) ?? [];
-  const breadcrumbMatches = matches.filter(
-    (match) => studioRouteHandle(match.route).breadcrumb,
-  );
-  const resourceMatch = [...breadcrumbMatches]
-    .reverse()
-    .find((match) => studioRouteHandle(match.route).resource);
-  const resource = resourceMatch
-    ? studioRouteHandle(resourceMatch.route).resource
-    : undefined;
-  const resourceId = resourceMatch?.params.id;
-  const resourceName = useQuery({
-    queryKey:
-      typeof resource === "object"
-        ? resource.queryKey(resourceId ?? "")
-        : breadcrumbQueryKey(resource, resourceId),
-    queryFn: () =>
-      typeof resource === "object"
-        ? resource.load(resourceId!)
-        : breadcrumbResource(resource!, resourceId!),
-    enabled: Boolean(resource && resourceId),
-    staleTime: 30_000,
-    select: breadcrumbResourceName,
-  });
-
-  return breadcrumbMatches.map((match) => {
-    const handle = studioRouteHandle(match.route);
-    return {
-      label:
-        match === resourceMatch && typeof resourceName.data === "string"
-          ? resourceName.data
-          : handle.breadcrumbKey
-            ? translateKey(handle.breadcrumbKey.key, {
-                ns: handle.breadcrumbKey.ns,
-                defaultValue: handle.breadcrumb ?? "",
-              })
-            : (handle.breadcrumb ?? ""),
-      to: match.pathname,
-    } satisfies Breadcrumb;
-  });
-}
-
 function isModalTextInput(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
   return (
@@ -685,6 +578,7 @@ export function StudioTopbar({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const breadcrumbs = useBreadcrumbs(routes, location.pathname);
+  useDocumentTitle(formatStudioTitle(breadcrumbs.at(-1)?.label));
   // A native host draws the trail as a navigation bar with a back button.
   const trailIsNative = useNativeNavigationChrome(
     breadcrumbs,

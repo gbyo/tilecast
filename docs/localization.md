@@ -56,6 +56,7 @@ save or cancel.
   right language.
 - Once the account's saved preference loads, `DashboardShell` applies it; the
   saved preference beats the cache.
+- Studio tab titles use the current route breadcrumb and its resource name, when available. Route metadata supplies the translation key; resource names remain as entered by the user.
 - `<html lang>` follows the active language, and `<html dir>` follows the
   language's text direction. Direction uses `Intl.Locale.getTextInfo()` where
   available with a compact script/language fallback. The direction behavior is

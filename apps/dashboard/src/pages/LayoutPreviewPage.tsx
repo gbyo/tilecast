@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { layoutQueries } from "../data/layouts";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { formatStudioTitle, useDocumentTitle } from "../navigation/documentTitle";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
@@ -56,14 +57,15 @@ export function LayoutPreviewPage() {
     ? 1
     : (previewQuery.data?.failures ?? 0);
 
-  useEffect(() => {
-    if (!query.data) return;
-    const previous = document.title;
-    document.title = t("editor.previewTitle", { name: query.data.name });
-    return () => {
-      document.title = previous;
-    };
-  }, [query.data, t]);
+  useDocumentTitle(
+    presentation
+      ? undefined
+      : formatStudioTitle(
+          query.data
+            ? t("editor.previewTitle", { name: query.data.name })
+            : t("library.title"),
+        ),
+  );
 
   if (auth.isLoading)
     return <PreviewStatus>{t("editor.previewLoading")}</PreviewStatus>;
