@@ -1,13 +1,13 @@
 ---
-title: "Tilecast 1.7.1"
+title: "Tilecast 1.7.0"
 description: "Run Tilecast Player in a web browser, show Marketplace extensions on every Player, and build Widgets from plugin data."
 publishedAt: 2026-12-16T00:00:00Z
 category: release
-version: "1.7.1"
+version: "1.7.0"
 edition: "Tilecast 1.7"
 topics: ["releases", "players", "browser", "plugins", "security"]
 cover:
-  image: "../../assets/news/release-v1-7-1.webp"
+  image: "../../assets/news/release-v1-7-0.webp"
   alt: "Abstract artwork: three large slanted tiles in pale blue, cobalt and coral step to the right, darkening where each one overlaps the next."
 ---
 
@@ -50,4 +50,4 @@ Android Players stream Watch live as H.264 when the device has an encoder that p
 
 Back up your installation before updating Tilecast Server. Tilecast 1.7 Player updates are signed with the ML-DSA-65 key that Tilecast 1.6 installed on your Players. Update any Player older than 1.6 to 1.6 first, then to 1.7. Start with a few screens and check that they resume playback.
 
-[Release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.7.1) · [Update Tilecast Server](/administration/server-updates/) · [Update Tilecast Player](/administration/player-updates/) · [Detailed changelog](/changelog/1.7.1/)
+[Release notes and downloads](https://github.com/gbyo/tilecast/releases/tag/v1.7.0) · [Update Tilecast Server](/administration/server-updates/) · [Update Tilecast Player](/administration/player-updates/) · [Detailed changelog](/changelog/1.7.0/)

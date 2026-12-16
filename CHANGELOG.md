@@ -13,7 +13,7 @@ Notable changes in published Tilecast releases and earlier development, newest f
 
 | Line                    | First                        | Latest                       | Notes                                                                                          |
 | ----------------------- | ---------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| Coordinated release     | 0.26.0-beta.3 (2026-10-10)   | 1.7.1 (2026-12-16)           | Server, Edge, Windows, and Android from one commit. Stable is `X.Y.Z`, Beta is `X.Y.Z-beta.N`. |
+| Coordinated release     | 0.26.0-beta.3 (2026-10-10)   | 1.7.0 (2026-12-16)           | Server, Edge, Windows, and Android from one commit. Stable is `X.Y.Z`, Beta is `X.Y.Z-beta.N`. |
 | Tilecast Edge (Linux)   | 0.1.0-preview.1 (2026-09-26) | 0.2.2-preview.1 (2026-10-10) | Native Linux Player. Joined the coordinated release in 0.26.0.                                 |
 | Windows Player          | 0.26.0-beta.3 (2026-10-10)   | Coordinated release          | Native Windows Player. Joined the coordinated release in 0.26.0.                               |
 | Android Player          | 0.10.1 (2026-07-14)          | 0.25.0 (2026-08-03)          | Android TV, Google TV, and Fire TV. Joined the coordinated release in 0.26.0.                  |
@@ -21,9 +21,9 @@ Notable changes in published Tilecast releases and earlier development, newest f
 
 Coordinated release dates are the dates the GitHub releases were published (UTC). Earlier development periods group changes by date, with links to the separate Player releases.
 
-## 1.7.1 (2026-12-16)
+## 1.7.0 (2026-12-16)
 
-These changes are relative to [Tilecast 1.6.0](https://github.com/gbyo/tilecast/releases/tag/v1.6.0). See the [comparison](https://github.com/gbyo/tilecast/compare/v1.6.0...v1.7.1) for the complete development history.
+These changes are relative to [Tilecast 1.6.0](https://github.com/gbyo/tilecast/releases/tag/v1.6.0). See the [comparison](https://github.com/gbyo/tilecast/compare/v1.6.0...v1.7.0) for the complete development history.
 
 ### Upgrade notes
 
