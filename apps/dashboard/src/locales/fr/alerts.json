@@ -107,6 +107,14 @@
     }
   },
   "quickPresent": {
+    "active": "Présentation rapide active",
+    "endsAt": "Se termine le {{time}}",
+    "end": "Terminer la présentation rapide",
+    "stopped": "Présentation rapide terminée.",
+    "endGroup": "Terminer la présentation rapide du groupe ?",
+    "endGroupBody": "Cette action termine la session temporaire sur tous les écrans de {{name}}.",
+    "loadFailed": "Impossible de charger les sessions de présentation rapide.",
+    "retry": "Réessayer",
     "title": "Afficher maintenant",
     "description": "Afficher temporairement le contenu sur <destination>{{name}}</destination>. Le contenu normal reprend à la fin de cette session. Les prises de contrôle d’urgence et AirPlay restent une priorité plus élevée.",
     "contentLabel": "Contenu",

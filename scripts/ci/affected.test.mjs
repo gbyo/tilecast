@@ -669,6 +669,17 @@ test("shared schema contracts distinguish players from ordinary API consumers", 
   ])
     assert.deepEqual(selected([path]), ["docs"], path);
 });
+test("shared operations fixtures select Server and Studio without native Players", () => {
+  for (const path of [
+    "packages/api-schema/operations/fleet-attention.json",
+    "packages/api-schema/operations/studio-paths.json",
+  ])
+    assert.deepEqual(
+      selected([path]),
+      ["container", "dashboard", "e2e", "server", "supervisor"],
+      path,
+    );
+});
 test("OpenAPI contract changes run server route parity", () => {
   for (const path of ["docs/openapi/core.yaml", "docs/openapi.yaml"]) {
     const result = affected([path]);
