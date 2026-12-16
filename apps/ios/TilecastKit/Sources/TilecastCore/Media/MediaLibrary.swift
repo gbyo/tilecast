@@ -107,13 +107,24 @@ public struct MediaLibrary: Sendable {
     }
 
     /// The thumbnail or video poster bytes, at most `thumbnailLimit`.
+    ///
+    /// The Server sends JPEG. The contract also lists
+    /// `application/octet-stream`, and both arrive as bytes here: a
+    /// response type the client does not accept would otherwise fail every
+    /// thumbnail. `notFound` means the item has no thumbnail, or the account
+    /// can no longer read it.
     public func thumbnail(id: String) async throws(LibraryError) -> Data {
         do {
             let output = try await client.getAssetThumbnail(path: .init(id: id))
             switch output {
             case .ok(let ok):
-                guard case .binary(let body) = ok.body else { throw LibraryError.unexpectedResponse }
+                let body: HTTPBody = switch ok.body {
+                case .jpeg(let body), .binary(let body): body
+                }
                 return try await Data(collecting: body, upTo: Self.thumbnailLimit)
+            case .unauthorized: throw LibraryError.unauthenticated
+            case .forbidden: throw LibraryError.forbidden
+            case .notFound: throw LibraryError.notFound
             case .undocumented(let status, _): throw LibraryError(status: status)
             }
         } catch let error as LibraryError {

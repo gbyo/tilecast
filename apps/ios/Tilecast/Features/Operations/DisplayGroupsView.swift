@@ -92,6 +92,11 @@ struct GroupDetailView: View {
     @State private var loadGeneration = 0
     @State private var error: OperationsError?
     @State private var runner = ActionRunner<GroupDetail>()
+    @State private var presentationFailed = false
+    @Environment(StudioHost.self) private var host
+
+    /// The header's large buttons, in this order.
+    static let primaryActionIDs = ["group.showNow", "group.action.identify"]
 
     var body: some View {
         List {
@@ -119,12 +124,18 @@ struct GroupDetailView: View {
             }
         }
         .actionConfirmations(runner)
+        .alert("Studio can't open this now. Try again.", isPresented: $presentationFailed) {
+            Button("OK", role: .cancel) {}
+        }
         .focusedSceneValue(\.resourceActions, detail.map {
             FocusedResourceActions("Display Group", actions: actions, targets: [$0], runner: runner)
         })
         .task(id: groupID) { await keepLoaded() }
         .onChange(of: tracked.map(\.phase)) { old, new in
             if new.filter(\.isFinal).count > old.filter(\.isFinal).count { Task { await load() } }
+        }
+        .onChange(of: host.page?.presentations.presentation != nil) { wasShown, isShown in
+            if wasShown, !isShown { Task { await load() } }
         }
     }
 
@@ -137,17 +148,22 @@ struct GroupDetailView: View {
 
     private var actions: [ResourceAction<GroupDetail>] {
         var actions: [ResourceAction<GroupDetail>] = []
-        if let detail {
-            actions.append(ResourceAction(id: "group.studio", title: "Open in Studio", systemImage: "safari", section: "view") { _ in
-                path.append(.studio(path: detail.studioPath, title: detail.name))
+        if let showNow = detail?.presentations?.first(where: { $0.id == ResourcePresentation.showNow }) {
+            actions.append(ResourceAction(
+                id: "group.showNow", title: "Show Now", systemImage: "play.rectangle.on.rectangle", section: "primary",
+                availability: { _ in showNow.available ? .available : .disabled(showNow.reason.map(reasonText)) }
+            ) { targets in
+                guard let detail = targets.first else { return }
+                if !host.openPresentation(path: showNow.path, title: detail.name) { presentationFailed = true }
             })
         }
         for action in detail?.actions ?? [] {
             let style = ScreenActionStyle(action.id)
+            let group = CommandPlacement.placement(action.id)
             actions.append(ResourceAction(
                 id: "group.action.\(action.id)", title: style.label, systemImage: style.symbol,
-                section: style.disruptive ? "disruptive" : "commands",
-                submenu: action.id.hasPrefix("display_") ? ("Display Power", "tv") : nil,
+                section: group.section,
+                submenu: group.submenu,
                 // Every group command reaches several screens, so each asks
                 // first and names how many.
                 confirmation: { targets in
@@ -155,8 +171,15 @@ struct GroupDetailView: View {
                           message: "Screens that can take it: \(action.eligible) of \(action.total) in \(targets.first?.name ?? "").",
                           confirmLabel: style.label, destructive: style.disruptive)
                 },
-                availability: { _ in
-                    action.available ? .available : .disabled(action.reason.map(reasonText))
+                availability: { targets in
+                    guard action.available else { return .disabled(action.reason.map(reasonText)) }
+                    // One of each command at a time: the Server already has it.
+                    if let detail = targets.first, store.tracker.inProgress(
+                        target: .group(id: detail.id, name: detail.name), kind: .command(type: action.commandType),
+                        serverID: store.serverID) != nil {
+                        return .disabled("Waiting for the Player.")
+                    }
+                    return .available
                 }
             ) { targets in
                 guard let detail = targets.first, let service = await store.service() else { return }
@@ -164,10 +187,26 @@ struct GroupDetailView: View {
                                                serverID: store.serverID, installationID: store.installationID, service: service)
             })
         }
+        if let detail {
+            actions.append(ResourceAction(id: "group.studio", title: "Open in Studio", systemImage: "safari", section: "manage",
+                                          submenu: ("Manage Group", "slider.horizontal.3")) { _ in
+                path.append(.studio(path: detail.studioPath, title: detail.name))
+            })
+        }
         return actions
     }
 
     @ViewBuilder private func sections(_ detail: GroupDetail) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 12) {
+                ResourcePrimaryActions(actions: actions, ids: Self.primaryActionIDs, targets: [detail], runner: runner)
+                ResourceActionMenuRow(actions: actions.filter { !Self.primaryActionIDs.contains($0.id) },
+                                      targets: [detail], runner: runner)
+                    .controlSize(.small)
+            }
+            .padding(.vertical, 4)
+        }
+
         Section {
             LabeledContent("Screens", value: detail.summary.total, format: .number)
             LabeledContent("Online", value: detail.summary.online, format: .number)
@@ -184,23 +223,10 @@ struct GroupDetailView: View {
             if !detail.description.isEmpty { Text(verbatim: detail.description) }
         }
 
-        if !detail.actions.isEmpty || !tracked.isEmpty {
-            Section("Commands") {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        ForEach(actions.filter { $0.id.hasPrefix("group.action.") }) { action in
-                            let availability = action.resolvedAvailability(for: [detail])
-                            if availability != .hidden {
-                                Button { runner.run(action, on: [detail]) } label: {
-                                    Label { Text(action.title) } icon: { Image(systemName: action.systemImage) }
-                                }
-                                .buttonStyle(.bordered)
-                                .disabled(availability != .available)
-                                .accessibilityIdentifier(action.id)
-                            }
-                        }
-                    }
-                }
+        // What this app asked of the group, apart from the controls, with
+        // each member's own outcome.
+        if !tracked.isEmpty {
+            Section {
                 ForEach(tracked) { operation in
                     VStack(alignment: .leading, spacing: 4) {
                         TrackedOperationRow(operation: operation)
@@ -216,7 +242,12 @@ struct GroupDetailView: View {
                         }
                     }
                 }
+            } header: {
+                Text("Activity")
+            } footer: {
+                Text("The Server queues each command. It is done when the Player reports it.")
             }
+            .accessibilityIdentifier("group.activity")
         }
 
         if !detail.overrides.isEmpty {
@@ -235,7 +266,7 @@ struct GroupDetailView: View {
                 .contextMenu {
                     Button("Open", systemImage: "info.circle") { path.append(.screen(id: row.id, name: row.name)) }
                 } preview: {
-                    ScreenRowPreview(row: row)
+                    ScreenRowPreview(row: row, thumbnail: store.screenPreviews.thumbnails[row.id])
                 }
             }
         }

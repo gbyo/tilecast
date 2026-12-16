@@ -188,6 +188,9 @@ type opsGroupDetail struct {
 	Screens   []opsScreenRow    `json:"screens"`
 	Actions   []opsGroupAction  `json:"actions"`
 	Commands  []opsGroupCommand `json:"commands"`
+	// Presentations are the Studio presentations a native client may open
+	// for the group, such as Show Now.
+	Presentations []opsPresentation `json:"presentations"`
 }
 
 // opsGroupCommandWindow bounds the member commands a group projection
@@ -225,7 +228,12 @@ func (s *server) operationsGroup(w http.ResponseWriter, r *http.Request) {
 		GeneratedAt: now, ID: group.ID, Name: group.Name, Description: group.Description,
 		DisplayMode: group.DisplayMode, StudioPath: opstatus.StudioGroupPath(group.ID),
 		Permissions: opsPermissionsFor(principal), Overrides: []opsOverride{}, Screens: []opsScreenRow{},
-		Actions: []opsGroupAction{}, Commands: []opsGroupCommand{},
+		Actions: []opsGroupAction{}, Commands: []opsGroupCommand{}, Presentations: []opsPresentation{},
+	}
+	if detail.Permissions.AssignContent {
+		detail.Presentations = append(detail.Presentations, opsPresentation{
+			ID: opsPresentationShowNow, Path: opstatus.StudioQuickPresentGroupPath(group.ID), Available: true,
+		})
 	}
 	detail.Summary.ByStatus, detail.Summary.ByPlayback = map[string]int{}, map[string]int{}
 	switch {
@@ -271,22 +279,22 @@ func (s *server) operationsGroup(w http.ResponseWriter, r *http.Request) {
 	names := map[uuid.UUID]string{}
 	ids := make([]uuid.UUID, 0, len(memberScreens))
 	for _, screen := range memberScreens {
-		row := opsScreenRow{
-			ID: screen.ID, Name: screen.Name, Location: screen.Location, LocationID: screen.LocationID,
-			Status: string(screen.Status), Playback: opsPlayback(current, screen.ID), LastContactAt: screen.LastContactAt,
-			NowPlayingName: screen.NowPlayingName, NowPlayingType: screen.NowPlayingType,
-			SyncGroupID: screen.SyncGroupID, SyncGroupName: screen.SyncGroupName, Attention: reasons[screen.ID],
-		}
-		if row.Attention == nil {
-			row.Attention = []opstatus.AttentionReason{}
-		} else {
+		ids = append(ids, screen.ID)
+	}
+	previewMetadata, err := s.previewService().ListMetadata(ctx, ids)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	for _, screen := range memberScreens {
+		row := opsRowFor(screen, current, reasons, previewMetadata)
+		if len(row.Attention) > 0 {
 			detail.Summary.Attention++
 		}
 		detail.Summary.ByStatus[row.Status]++
 		detail.Summary.ByPlayback[string(row.Playback.State)]++
 		detail.Screens = append(detail.Screens, row)
 		names[screen.ID] = screen.Name
-		ids = append(ids, screen.ID)
 	}
 	detail.Summary.Total = len(detail.Screens)
 	detail.Summary.Online = detail.Summary.ByStatus[string(devices.StatusOnline)]

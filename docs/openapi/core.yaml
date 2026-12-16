@@ -7775,10 +7775,20 @@ paths:
       parameters: [{ $ref: "#/components/parameters/ResourceID" }]
       responses:
         "200":
-          description: Authenticated thumbnail or poster
+          description: >-
+            Authenticated thumbnail or poster. Generated thumbnails, video
+            posters, and Widget snapshots are JPEG.
           content:
+            image/jpeg:
+              schema: { type: string, format: binary }
             application/octet-stream:
               schema: { type: string, format: binary }
+        "401": { description: Authentication required }
+        "403": { description: Missing media.read or widget.read }
+        "404":
+          {
+            description: The asset is outside the account's content access or has no thumbnail yet,
+          }
   /api/v1/assets/{id}/preview:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
     get:
@@ -26624,6 +26634,7 @@ components:
         attention:
           type: array
           items: { $ref: "#/components/schemas/OperationsAttentionReason" }
+        preview: { $ref: "#/components/schemas/OperationsScreenPreview" }
     OperationsGroup:
       type: object
       required: [id, name, displayMode, screenIds]
@@ -26747,6 +26758,12 @@ components:
           type: array
           description: Member commands from the last fifteen minutes, newest first, at most 200.
           items: { $ref: "#/components/schemas/OperationsGroupCommand" }
+        presentations:
+          type: array
+          description: >-
+            Studio presentations a native client may open for the group.
+            Older Servers omit the list.
+          items: { $ref: "#/components/schemas/OperationsPresentation" }
     OperationsSession:
       type: object
       required: [type, id, name, startedAt]
@@ -26920,35 +26937,13 @@ components:
         overrides:
           type: array
           items: { $ref: "#/components/schemas/OperationsOverride" }
-        preview:
-          type: object
+        preview: { $ref: "#/components/schemas/OperationsScreenPreview" }
+        presentations:
+          type: array
           description: >-
-            The latest screenshot metadata. A screenshot is a still image
-            with a capture time, never a live stream.
-          required: [status, imageAvailable]
-          properties:
-            status: { type: string }
-            imageAvailable: { type: boolean }
-            capturedAt: { type: string, format: date-time }
-            width: { type: integer }
-            height: { type: integer }
-            failureStatus: { type: string }
-            protected:
-              type: boolean
-              description: >-
-                True when the Player withheld the image because the content
-                on screen is protected.
-            captureAvailable:
-              type: boolean
-              description: >-
-                Whether a capture request can reach the Player now. A capture
-                still fails when the Player reports a reason in failureStatus.
-            captureReason:
-              type: string
-              description: >-
-                Why a capture cannot be requested: no_active_credential,
-                screen_disabled, protected_content, unsupported_by_player, or
-                not_connected.
+            Studio presentations a native client may open for this screen.
+            Older Servers omit the list.
+          items: { $ref: "#/components/schemas/OperationsPresentation" }
         incidents:
           type: array
           items: { $ref: "#/components/schemas/OperationsIncident" }
@@ -26959,6 +26954,54 @@ components:
           type: array
           description: The five most recent commands for the screen.
           items: { $ref: "#/components/schemas/OperationsCommand" }
+    OperationsScreenPreview:
+      type: object
+      description: >-
+        The latest screenshot metadata. A screenshot is a still image with a
+        capture time, never a live stream.
+      required: [status, imageAvailable]
+      properties:
+        status: { type: string }
+        imageAvailable: { type: boolean }
+        capturedAt: { type: string, format: date-time }
+        width: { type: integer }
+        height: { type: integer }
+        failureStatus: { type: string }
+        protected:
+          type: boolean
+          description: >-
+            True when the Player withheld the image because the content on
+            screen is protected.
+        captureAvailable:
+          type: boolean
+          description: >-
+            Whether a capture request can reach the Player now. A capture
+            still fails when the Player reports a reason in failureStatus.
+        captureReason:
+          type: string
+          description: >-
+            Why a capture cannot be requested: no_active_credential,
+            screen_disabled, protected_content, unsupported_by_player, or
+            not_connected.
+    OperationsPresentation:
+      type: object
+      description: >-
+        A Studio presentation that a native client may show in a native
+        sheet. The Server names the path below /__native/modal, so a client
+        never builds a Studio route. A client ignores an id it does not
+        know.
+      required: [id, path, available]
+      properties:
+        id:
+          type: string
+          description: watch_live or show_now.
+        path: { type: string }
+        available: { type: boolean }
+        reason:
+          type: string
+          description: >-
+            Why the presentation cannot work now: permission_denied, or a
+            captureReason value for watch_live.
     OperationsContentItem:
       type: object
       required: [type, id, name, ready, updatedAt]

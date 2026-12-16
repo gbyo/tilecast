@@ -26,6 +26,10 @@ func TestStudioPathsMatchTheSharedList(t *testing.T) {
 		"group":     studioGroupPath,
 		"incidents": StudioIncidentsPath,
 		"updates":   StudioUpdatesPath,
+
+		"liveStream":         studioLiveStreamPath,
+		"quickPresentScreen": studioQuickPresentScreenPath,
+		"quickPresentGroup":  studioQuickPresentGroupPath,
 	}
 	if len(shared.Paths) != len(want) {
 		t.Fatalf("shared list has %d paths, the Server has %d", len(shared.Paths), len(want))
@@ -41,5 +45,14 @@ func TestStudioPathsMatchTheSharedList(t *testing.T) {
 	}
 	if got := StudioGroupPath(id); got != "/groups/"+id.String() {
 		t.Errorf("group path %q", got)
+	}
+	if got := StudioLiveStreamPath(id); got != "/__native/modal/live-stream/"+id.String() {
+		t.Errorf("live stream path %q", got)
+	}
+	if got := StudioQuickPresentScreenPath(id); got != "/__native/modal/quick-present/screen/"+id.String() {
+		t.Errorf("screen Show Now path %q", got)
+	}
+	if got := StudioQuickPresentGroupPath(id); got != "/__native/modal/quick-present/group/"+id.String() {
+		t.Errorf("group Show Now path %q", got)
 	}
 }

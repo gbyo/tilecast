@@ -1,10 +1,13 @@
 {
-  "description": "Studio paths that the operations projections report as studioPath. The Server fills {id}; native clients and Handoff never build a Studio path themselves. A Studio test matches each path against Studio's routes, and a Go test matches it against the Server.",
+  "description": "Studio paths that the operations projections report as studioPath, and the Studio presentations they report as presentation paths. The Server fills {id}; native clients and Handoff never build a Studio path themselves. A Studio test matches each path against Studio's routes, and a Go test matches it against the Server.",
   "paths": {
     "fleet": "/screens",
     "screen": "/screens/{id}",
     "group": "/groups/{id}",
     "incidents": "/activity?tab=incidents",
-    "updates": "/settings/system/updates"
+    "updates": "/settings/system/updates",
+    "liveStream": "/__native/modal/live-stream/{id}",
+    "quickPresentScreen": "/__native/modal/quick-present/screen/{id}",
+    "quickPresentGroup": "/__native/modal/quick-present/group/{id}"
   }
 }

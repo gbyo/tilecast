@@ -86,6 +86,7 @@ struct FleetView: View {
     @Environment(StudioHost.self) private var host
     @Environment(ScreenPreviewRoute.self) private var previews
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("fleet.layout") private var layout = FleetLayout.list
     @State private var filter = FleetFilter.all
     @State private var sort = FleetSort.name
@@ -95,6 +96,7 @@ struct FleetView: View {
     @State private var runner = ActionRunner<ScreenTarget>()
     @State private var bulk: BulkCommandRequest?
     @State private var commandUnavailable = false
+    @State private var watchLiveRefusal: LocalizedStringResource?
 
     private var rows: [ScreenRow] {
         let items = store.screens?.items ?? []
@@ -117,6 +119,7 @@ struct FleetView: View {
             store: store,
             open: { path.append(.screen(id: $0.id, name: $0.name)) },
             preview: previewAction,
+            watchLive: previewAction == nil ? nil : { await watchLive($0) },
             bulk: { command, targets in bulk = BulkCommandRequest(commandType: command, targets: targets) },
             unavailable: { commandUnavailable = true }
         ))
@@ -128,6 +131,31 @@ struct FleetView: View {
         return { target in
             previews.request = .init(screenID: target.id, title: target.name,
                                      serverID: store.serverID, installationID: store.installationID)
+        }
+    }
+
+    /// Reads the screen's detail for the Watch Live path the Server gives,
+    /// then opens it. Nothing starts a stream before the person asks.
+    private func watchLive(_ target: ScreenTarget) async {
+        guard let service = await store.service() else {
+            commandUnavailable = true
+            return
+        }
+        do {
+            let detail = try await service.screen(id: target.id)
+            guard let live = detail.presentations?.first(where: { $0.id == ResourcePresentation.watchLive }) else {
+                watchLiveRefusal = "This Server doesn't offer Watch Live here."
+                return
+            }
+            guard live.available else {
+                watchLiveRefusal = live.reason.map(reasonText) ?? "The Server refused it."
+                return
+            }
+            if !host.openPresentation(path: live.path, title: detail.name) {
+                watchLiveRefusal = "Studio can't open this now. Try again."
+            }
+        } catch {
+            watchLiveRefusal = error.message
         }
     }
 
@@ -151,6 +179,13 @@ struct FleetView: View {
             .alert("Sign in again to continue.", isPresented: $commandUnavailable) {
                 Button("OK", role: .cancel) {}
             }
+            .alert("Watch Live Unavailable", isPresented: Binding(
+                get: { watchLiveRefusal != nil }, set: { if !$0 { watchLiveRefusal = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                if let watchLiveRefusal { Text(watchLiveRefusal) }
+            }
             .safeAreaInset(edge: .top, spacing: 0) { commandResults }
             .sheet(item: $bulk) { request in
                 BulkCommandSheet(request: request, store: store)
@@ -164,6 +199,15 @@ struct FleetView: View {
                 selection.formIntersection(ids)
             }
             .task { await store.keepFresh() }
+            .task(id: showsPreviews) {
+                // Previews refresh only while the grid shows and the app is
+                // active; leaving either stops every lease and capture.
+                if showsPreviews { await store.screenPreviews.run() }
+            }
+    }
+
+    private var showsPreviews: Bool {
+        effectiveLayout == .grid && scenePhase == .active
     }
 
     private var trackedCommands: [TrackedOperation] {
@@ -217,7 +261,7 @@ struct FleetView: View {
                 .contextMenu {
                     ResourceActionMenuContent(actions, targets: targets(for: row), presentation: .contextMenu, runner: runner)
                 } preview: {
-                    ScreenRowPreview(row: row)
+                    ScreenRowPreview(row: row, thumbnail: store.screenPreviews.thumbnails[row.id])
                 }
                 .swipeActions(edge: .trailing) {
                     ResourceSwipeActions(actions: actions, ids: ["screen.command.identify_screen"],
@@ -236,13 +280,14 @@ struct FleetView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
                 ForEach(rows, id: \.id) { row in
                     NavigationLink(value: NativeRoute.screen(id: row.id, name: row.name)) {
-                        ScreenCard(row: row)
+                        ScreenCard(row: row, thumbnail: store.screenPreviews.thumbnails[row.id])
                     }
                     .buttonStyle(.plain)
+                    .screenPreviewVisibility(row.id, in: store.screenPreviews)
                     .contextMenu {
                         ResourceActionMenuContent(actions, targets: [ScreenTarget(row)], presentation: .contextMenu, runner: runner)
                     } preview: {
-                        ScreenRowPreview(row: row)
+                        ScreenRowPreview(row: row, thumbnail: store.screenPreviews.thumbnails[row.id])
                     }
                 }
             }
@@ -385,36 +430,52 @@ struct ScreenRowView: View {
     }
 }
 
-/// One screen in the grid.
+/// One screen in the grid: its latest screenshot, then its state.
 struct ScreenCard: View {
     let row: ScreenRow
+    var thumbnail: ScreenPreviewCoordinator.Thumbnail?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: row.name).font(.headline).lineLimit(2)
-            StatusLabel(status: row.status).font(.subheadline)
-            let playback = PlaybackStyle(row.playback.state)
-            ToneLabel(text: playback.label, symbol: playback.symbol, tone: playback.tone).font(.subheadline)
+            ScreenThumbnailView(preview: row.preview, thumbnail: thumbnail)
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: row.name).font(.headline).lineLimit(2)
+                Spacer(minLength: 8)
+                StatusLabel(status: row.status)
+                    .labelStyle(.iconOnly)
+                    .accessibilityLabel(Text(ScreenStatusStyle(row.status).label))
+            }
+            if let reason = row.attention.first {
+                let style = attentionStyle(reason)
+                ToneLabel(text: attentionText(reason), symbol: style.symbol, tone: style.tone).font(.subheadline)
+            } else {
+                let playback = PlaybackStyle(row.playback.state)
+                ToneLabel(text: playback.label, symbol: playback.symbol, tone: playback.tone).font(.subheadline)
+            }
             if let playing = row.nowPlayingName {
-                Text(verbatim: playing).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                Text(verbatim: playing).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-        .padding()
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(12)
         .background(.background, in: .rect(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }
 }
 
 /// The context menu preview of a screen: the row's own facts, read from
-/// the list the app already has. It requests nothing, so it never asks a
-/// Player for a screenshot.
+/// the list the app already has, and the screenshot already in memory. It
+/// requests nothing, so it never asks a Player for a screenshot.
 struct ScreenRowPreview: View {
     let row: ScreenRow
+    var thumbnail: ScreenPreviewCoordinator.Thumbnail?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if thumbnail != nil {
+                ScreenThumbnailView(preview: row.preview, thumbnail: thumbnail)
+            }
             Text(verbatim: row.name).font(.title3.weight(.semibold))
             if !row.location.isEmpty {
                 Text(verbatim: row.location).foregroundStyle(.secondary)

@@ -101,6 +101,30 @@ func TestOperationsProjectionsOverNativeBearer(t *testing.T) {
 		if _, ok := list.data()["groups"].([]any); !ok {
 			t.Fatalf("groups must be an array: %v", list.data()["groups"])
 		}
+		// Each row carries its screenshot state, so a grid never reads each
+		// screen. The stale screen has a stored capture; the harness screen
+		// has none.
+		if _, err := h.env.pool.Exec(ctx, `INSERT INTO screen_previews(screen_id,organization_id,lease_expires_at,capture_requested_at,captured_at,width,height,file_size,content_type,image_data) VALUES($1,$2,now()+interval '1 minute',now(),now()-interval '10 seconds',1080,1920,3,'image/jpeg','\x010203'::bytea)`, stale, org); err != nil {
+			t.Fatal(err)
+		}
+		list = h.do(http.MethodGet, "/api/v1/operations/screens", nil, withBearer(bearer))
+		rowPreviews := map[string]map[string]any{}
+		for _, raw := range list.data()["items"].([]any) {
+			row := raw.(map[string]any)
+			preview, ok := row["preview"].(map[string]any)
+			if !ok {
+				t.Fatalf("row without preview: %v", row)
+			}
+			rowPreviews[row["id"].(string)] = preview
+		}
+		if preview := rowPreviews[stale.String()]; preview["status"] != "available" || preview["imageAvailable"] != true ||
+			preview["width"] != float64(1080) || preview["height"] != float64(1920) || preview["capturedAt"] == nil {
+			t.Fatalf("stale screen preview = %v", preview)
+		}
+		if preview := rowPreviews[h.env.screenID.String()]; preview["status"] != "unavailable" || preview["imageAvailable"] != false ||
+			preview["captureAvailable"] != false || preview["captureReason"] != "not_connected" {
+			t.Fatalf("harness screen preview = %v", preview)
+		}
 
 		detail := h.do(http.MethodGet, "/api/v1/operations/screens/"+h.env.screenID.String(), nil, withBearer(bearer))
 		if detail.status != http.StatusOK {
@@ -114,6 +138,21 @@ func TestOperationsProjectionsOverNativeBearer(t *testing.T) {
 		}
 		if expected := screen["expected"].(map[string]any); expected["source"] == "" || expected["source"] == nil {
 			t.Fatalf("expected source missing: %v", expected)
+		}
+		presentations := map[string]map[string]any{}
+		for _, raw := range screen["presentations"].([]any) {
+			item := raw.(map[string]any)
+			presentations[item["id"].(string)] = item
+		}
+		// The harness screen is offline: Watch Live names why it cannot
+		// start, and Show Now is offered to an Owner.
+		if live := presentations["watch_live"]; live["available"] != false || live["reason"] != "not_connected" ||
+			live["path"] != "/__native/modal/live-stream/"+h.env.screenID.String() {
+			t.Fatalf("watch_live = %v", live)
+		}
+		if showNow := presentations["show_now"]; showNow["available"] != true ||
+			showNow["path"] != "/__native/modal/quick-present/screen/"+h.env.screenID.String() {
+			t.Fatalf("show_now = %v", showNow)
 		}
 		commands := screen["commands"].([]any)
 		if len(commands) != 1 || commands[0].(map[string]any)["state"] != "failed" {

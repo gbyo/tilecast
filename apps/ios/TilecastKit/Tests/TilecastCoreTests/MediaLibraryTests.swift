@@ -71,11 +71,24 @@ extension StubbedHTTPTests {
             await #expect(throws: LibraryError.forbidden) { _ = try await library.list(MediaQuery()) }
         }
 
-        @Test func readsAThumbnailUpToTheLimit() async throws {
+        /// The Server serves thumbnails, posters, and Widget snapshots as
+        /// JPEG. A client that accepts only the contract's first type fails
+        /// every thumbnail, so both declared types must decode.
+        @Test(arguments: ["image/jpeg", "application/octet-stream"])
+        func readsAThumbnailOfEachServedType(contentType: String) async throws {
             StubProtocol.answer("/api/v1/assets/\(assetID)/thumbnail",
-                                .init(status: 200, headers: ["Content-Type": "application/octet-stream"], body: "thumb"))
+                                .init(status: 200, headers: ["Content-Type": contentType], body: "thumb"))
             let library = try await library()
             #expect(try await library.thumbnail(id: assetID) == Data("thumb".utf8))
+            let request = try #require(StubProtocol.requests.last)
+            #expect(request.headers["Authorization"]?.hasPrefix("Bearer ") == true)
+        }
+
+        @Test(arguments: [(404, LibraryError.notFound), (403, .forbidden), (401, .unauthenticated)])
+        func thumbnailRefusalsAreDistinct(status: Int, error: LibraryError) async throws {
+            StubProtocol.answer("/api/v1/assets/\(assetID)/thumbnail", .init(status: status, body: #"{"error":{"code":"refused","message":"no"}}"#))
+            let library = try await library()
+            await #expect(throws: error) { _ = try await library.thumbnail(id: assetID) }
         }
     }
 }

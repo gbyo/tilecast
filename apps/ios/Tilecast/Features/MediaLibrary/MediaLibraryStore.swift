@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 import TilecastCore
 
@@ -29,12 +30,20 @@ final class MediaLibraryStore {
     static let processingInterval: Duration = .seconds(3)
     /// The longest side of a decoded thumbnail, in points.
     static let thumbnailSide: CGFloat = 320
+    /// Thumbnail requests in flight at once.
+    static let thumbnailConcurrency = 4
+    /// How long a visible thumbnail that failed waits before it is read again.
+    static let thumbnailRetryInterval: Duration = .seconds(20)
 
     @ObservationIgnored private let session: @MainActor () async -> NativeAuthSession?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var page = 0
     @ObservationIgnored private let thumbnails = NSCache<NSString, UIImage>()
-    @ObservationIgnored private var thumbnailLoads: [String: Task<UIImage?, Never>] = [:]
+    @ObservationIgnored private var thumbnailLoads: [String: Task<Thumbnail, Never>] = [:]
+    /// Bumped only when the connection's reads are purged. A new query does
+    /// not invalidate a thumbnail: the image belongs to the item.
+    @ObservationIgnored private var connection = 0
+    @ObservationIgnored private let thumbnailSlots = AsyncLimiter(limit: MediaLibraryStore.thumbnailConcurrency)
 
     init(session: @escaping @MainActor () async -> NativeAuthSession?, access: AccountAccess) {
         self.session = session
@@ -173,6 +182,17 @@ final class MediaLibraryStore {
 
     // MARK: Thumbnails
 
+    /// What a thumbnail read found.
+    enum Thumbnail {
+        case image(UIImage)
+        /// The Server has no thumbnail for the item.
+        case none
+        /// The account can no longer read the item.
+        case forbidden
+        /// The read failed; it can be tried again.
+        case failed
+    }
+
     private func key(_ asset: MediaAsset) -> NSString {
         "\(asset.id)|\(asset.updatedAt.timeIntervalSince1970)" as NSString
     }
@@ -181,27 +201,61 @@ final class MediaLibraryStore {
         thumbnails.object(forKey: key(asset))
     }
 
-    /// The item's thumbnail, decoded at a small size. Concurrent callers for
-    /// one item share one request. Nil when the item has none yet.
-    func thumbnail(_ asset: MediaAsset) async -> UIImage? {
+    /// Whether the Server says the item has a thumbnail to read. Nothing is
+    /// requested for an item without one.
+    static func hasThumbnail(_ asset: MediaAsset) -> Bool {
+        asset.thumbnailUrl != nil
+    }
+
+    /// The item's thumbnail, downsampled to a small size. Concurrent callers
+    /// for one item share one request, and only a few requests run at once.
+    /// Images stay in memory.
+    func thumbnail(_ asset: MediaAsset) async -> Thumbnail {
+        guard Self.hasThumbnail(asset) else { return .none }
         let key = key(asset)
-        if let image = thumbnails.object(forKey: key) { return image }
+        if let image = thumbnails.object(forKey: key) { return .image(image) }
         if let load = thumbnailLoads[key as String] { return await load.value }
-        let generation = generation
-        let load = Task { [weak self] () -> UIImage? in
-            guard let self, let library = await library(),
-                  let data = try? await library.thumbnail(id: asset.id),
-                  let image = UIImage(data: data) else { return nil }
-            let side = Self.thumbnailSide * 2
-            let scale = min(1, side / max(image.size.width, image.size.height, 1))
-            return await image.byPreparingThumbnail(ofSize: CGSize(width: image.size.width * scale,
-                                                                   height: image.size.height * scale)) ?? image
+        let connection = connection
+        let slots = thumbnailSlots
+        let load = Task { [weak self] () -> Thumbnail in
+            await slots.acquire()
+            defer { slots.release() }
+            guard !Task.isCancelled, let library = await self?.library() else { return .failed }
+            let data: Data
+            do throws(LibraryError) {
+                data = try await library.thumbnail(id: asset.id)
+            } catch .notFound {
+                return .none
+            } catch .forbidden, .unauthenticated {
+                return .forbidden
+            } catch {
+                return .failed
+            }
+            let side = Self.thumbnailSide * 3
+            let image = await Task.detached(priority: .utility) { Self.downsample(data, maxPixelSize: side) }.value
+            return image.map(Thumbnail.image) ?? .failed
         }
         thumbnailLoads[key as String] = load
-        let image = await load.value
+        let result = await load.value
+        // A purge while the read was in flight drops its answer.
+        guard connection == self.connection else { return .failed }
         thumbnailLoads[key as String] = nil
-        if let image, generation == self.generation { thumbnails.setObject(image, forKey: key) }
-        return image
+        if case .image(let image) = result { thumbnails.setObject(image, forKey: key) }
+        return result
+    }
+
+    /// Decodes no more pixels than the thumbnail shows.
+    nonisolated static func downsample(_ data: Data, maxPixelSize: CGFloat) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
+            return nil
+        }
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        ] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options).map { UIImage(cgImage: $0) }
     }
 
     /// Forgets everything this connection read.
@@ -214,8 +268,36 @@ final class MediaLibraryStore {
         page = 0
         error = nil
         folders = []
+        connection += 1
         thumbnails.removeAllObjects()
         thumbnailLoads.values.forEach { $0.cancel() }
         thumbnailLoads = [:]
+    }
+}
+
+/// Lets a fixed number of tasks run at once; the rest wait in order.
+@MainActor
+final class AsyncLimiter {
+    private let limit: Int
+    private var active = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(limit: Int) { self.limit = limit }
+
+    func acquire() async {
+        if active < limit {
+            active += 1
+            return
+        }
+        // The releasing task hands its slot to the first waiter.
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func release() {
+        if waiting.isEmpty {
+            active -= 1
+        } else {
+            waiting.removeFirst().resume()
+        }
     }
 }

@@ -19,8 +19,18 @@ public typealias AttentionReason = Components.Schemas.OperationsAttentionReason
 public typealias PlaybackHealth = Components.Schemas.OperationsPlaybackHealth
 public typealias OperationsPermissions = Components.Schemas.OperationsPermissions
 public typealias PreviewMetadata = Components.Schemas.ScreenPreviewMetadata
-/// The preview block of a screen detail.
-public typealias ScreenPreview = ScreenDetail.PreviewPayload
+/// The screenshot state of a screen, in the screen list and the detail.
+public typealias ScreenPreview = Components.Schemas.OperationsScreenPreview
+/// A Studio presentation the Server offers for a screen or a group, such as
+/// Watch Live. The Server names its path.
+public typealias ResourcePresentation = Components.Schemas.OperationsPresentation
+
+extension ResourcePresentation {
+    /// Studio's live view of a screen.
+    public static let watchLive = "watch_live"
+    /// Studio's Show Now flow for a screen or a Display Group.
+    public static let showNow = "show_now"
+}
 public typealias GroupDetail = Components.Schemas.OperationsGroupDetail
 public typealias GroupAction = Components.Schemas.OperationsGroupAction
 public typealias GroupCommand = Components.Schemas.OperationsGroupCommand
