@@ -699,7 +699,7 @@ export function ContentPage() {
       <div
         className={
           checkedAssetIds.size > 0
-            ? "sticky top-0 z-20 space-y-3 bg-background pt-2"
+            ? "sticky top-0 z-20 space-y-3 border-b border-border bg-background py-2"
             : "space-y-3"
         }
       >

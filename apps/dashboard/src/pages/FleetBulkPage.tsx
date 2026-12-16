@@ -448,7 +448,7 @@ function FleetBulkWorkspace({
         </section>
 
         <section
-          className="grid min-w-0 overflow-hidden rounded-xl border border-border bg-card lg:sticky lg:top-4"
+          className="grid min-w-0 rounded-xl border border-border bg-card lg:sticky lg:top-4"
           aria-labelledby="bulk-change-heading"
         >
           <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3">
@@ -561,18 +561,23 @@ function FleetBulkWorkspace({
 
           {build.error && <BulkError>{apiErrorMessage(build.error)}</BulkError>}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3">
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                disabled={!ready || build.isPending || locked}
-                onClick={requestPreview}
-              >
-                {build.isPending ? t("bulk.checking") : t("bulk.preview")}
-              </Button>
-            </div>
-          </div>
         </section>
+      </div>
+
+      <div className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-lg">
+        <span className="text-sm text-muted-foreground tabular-nums">
+          {t("bulk.selectedCount", {
+            selected: selected.length,
+            total: items.length,
+          })}
+        </span>
+        <Button
+          type="button"
+          disabled={!ready || build.isPending || locked}
+          onClick={requestPreview}
+        >
+          {build.isPending ? t("bulk.checking") : t("bulk.preview")}
+        </Button>
       </div>
 
       {picker && (
