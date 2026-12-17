@@ -114,6 +114,16 @@ test("shared Player validation runs portable packages on every host OS and CPU",
   ]) {
     assert.ok(commands.includes(`bash scripts/ci/cargo-player.sh ${command}`));
   }
+  const macos = ci.jobs.validate.steps.find(
+    (step) => step.name === "macOS Player host",
+  );
+  assert.equal(macos.if, "runner.os == 'macOS'");
+  for (const command of ["fmt", "clippy", "test"]) {
+    assert.match(
+      macos.run,
+      new RegExp(`cargo ${command} [^\\n]*-p tilecast-macos`),
+    );
+  }
   const pr = parse(readFileSync(".github/workflows/pr-validation.yml", "utf8"));
   assert.equal(
     pr.jobs.player_core_ci.uses,
