@@ -7312,6 +7312,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/operations/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the Overview sections for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the parts of Studio's Overview that the fleet projection does not carry, each computed by the rule Studio uses: active Show Now sessions and Takeovers that reach a screen in the caller's access, upcoming schedule changes (only with schedule.read), recommendations from the facts the caller may read, the first-run checklist while no screen has content assigned, and installation-level presentations. The schema is open: clients ignore unknown properties and unknown values of the string vocabularies.
+     */
+    get: operations["getOperationsOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/operations/screens": {
     parameters: {
       query?: never;
@@ -16169,6 +16189,7 @@ export interface components {
         /** Format: int64 */
         unmeasured: number;
       };
+      recap?: components["schemas"]["OperationsRecap"];
       /** @description The total and the first 20 screens that need attention. */
       attention: {
         total: number;
@@ -16435,6 +16456,99 @@ export interface components {
       captureAvailable?: boolean;
       /** @description Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected. */
       captureReason?: string;
+    };
+    /** @description Studio's one-sentence fleet summary as domain facts. Clients choose and translate the words. The fleet projection omits it when there is no screen to describe, and older Servers omit it. The shared corpus is packages/api-schema/operations/overview-recap.json. */
+    OperationsRecap: {
+      /** @description allOnline, mostOnline, someOnline, fewOnline, noneOnline, allOnlineHealthyPlayback, allOnlineNoHealthyPlayback, singleScreen, singleScreenHealthyPlayback, or singleScreenNoHealthyPlayback. */
+      kind: string;
+      online: number;
+      total: number;
+      attention: {
+        /** @description none, exact, or atLeast. atLeast means the count leaves out incidents the caller cannot read. */
+        kind: string;
+        count: number;
+      };
+    };
+    OperationsOverview: {
+      /** Format: date-time */
+      generatedAt: string;
+      /**
+       * Format: uuid
+       * @description The signed-in account, so a client keeps local Overview preferences apart for each account. It is not a credential.
+       */
+      accountId: string;
+      /** @description Active Takeovers that reach a screen in the caller's access, then the Show Now sessions the caller can see, newest first, at most 20. */
+      overrides: components["schemas"]["OperationsOverviewOverride"][];
+      overridesTotal: number;
+      /** @description Present only with schedule.read. When enabled schedules begin or end, soonest first, at most 5. It reads schedule definitions and does not resolve priority between overlapping schedules, so a change is not a promise of what will play. The shared corpus is packages/api-schema/operations/upcoming-changes.json. */
+      upcoming?: {
+        defaultTimezone: string;
+        items: components["schemas"]["OperationsUpcomingChange"][];
+      };
+      /** @description Studio's recommendations, in Studio's order. The shared corpus is packages/api-schema/operations/guidance.json. */
+      recommendations: components["schemas"]["OperationsRecommendation"][];
+      /** @description The first-run checklist. Present only while the caller's fleet has no screen or no screen with content assigned. */
+      setup?: {
+        steps: {
+          /** @description screen, content, assign, or playback. */
+          id: string;
+          complete: boolean;
+        }[];
+      };
+      /** @description Installation-level Studio presentations, for example add_screen for guided pairing. A client ignores an id it does not know. */
+      presentations: components["schemas"]["OperationsPresentation"][];
+    };
+    OperationsOverviewOverride: {
+      /** @description takeover or quick_present. */
+      kind: string;
+      /** Format: uuid */
+      id: string;
+      /** @description For a Takeover: life_safety, emergency, operator, or automation. */
+      class?: string;
+      contentType: string;
+      /** Format: uuid */
+      contentId: string;
+      contentName: string;
+      /** @description For Show Now: screen or group. */
+      targetType?: string;
+      /** Format: uuid */
+      targetId?: string;
+      targetName?: string;
+      /** @description For a Takeover, the screens in the caller's access it reaches. */
+      screens?: number;
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: date-time */
+      expiresAt?: string;
+    };
+    OperationsUpcomingChange: {
+      /** Format: uuid */
+      scheduleId: string;
+      scheduleName: string;
+      /** @description starts or ends. */
+      kind: string;
+      /** Format: date-time */
+      at: string;
+      timezone: string;
+      /** @description playlist or layout. */
+      contentType: string;
+      contentName: string;
+      /** @description The first three targets. */
+      targets: {
+        type: string;
+        /** Format: uuid */
+        id: string;
+        name?: string;
+      }[];
+      targetCount: number;
+    };
+    /** @description One recommendation. subject names the affected set: a client that lets a person dismiss the recommendation stores the subject, and shows the recommendation again when the subject changes. */
+    OperationsRecommendation: {
+      /** @description legacy, updates, backups, https, unassigned, playback, or groups. */
+      id: string;
+      studioPath: string;
+      count?: number;
+      subject: string;
     };
     /** @description A Studio presentation that a native client may show in a native sheet. The Server names the path below /__native/modal, so a client never builds a Studio route. A client ignores an id it does not know. */
     OperationsPresentation: {
@@ -38698,6 +38812,42 @@ export interface operations {
         content: {
           "application/json": {
             data: components["schemas"]["OperationsFleet"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOperationsOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Overview sections */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OperationsOverview"];
           };
         };
       };

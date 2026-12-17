@@ -5,13 +5,15 @@ import TilecastOperations
 /// Which screens the fleet shows. Every value reads the Server's computed
 /// status or attention; none computes its own.
 enum FleetFilter: String, CaseIterable, Identifiable {
-    case all, attention, connected, offline, disabled
+    case all, attention, online, playing, connected, offline, disabled
     var id: String { rawValue }
 
     var label: LocalizedStringResource {
         switch self {
         case .all: "All Screens"
         case .attention: "Needs Attention"
+        case .online: "Online"
+        case .playing: "Playing Normally"
         case .connected: "Connected"
         case .offline: "Offline"
         case .disabled: "Disabled"
@@ -22,6 +24,8 @@ enum FleetFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: true
         case .attention: !row.attention.isEmpty
+        case .online: row.status == "online"
+        case .playing: row.playback.state == "healthy"
         case .connected: ScreenStatusStyle.isConnected(row.status)
         case .offline: row.status == "offline" || row.status == "stale"
         case .disabled: row.status == "disabled" || row.status == "revoked"
@@ -87,6 +91,7 @@ struct FleetView: View {
     @Environment(ScreenPreviewRoute.self) private var previews
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.undoManager) private var undoManager
     @AppStorage("fleet.layout") private var layout = FleetLayout.list
     @State private var filter = FleetFilter.all
     @State private var sort = FleetSort.name
@@ -121,7 +126,8 @@ struct FleetView: View {
             preview: previewAction,
             watchLive: previewAction == nil ? nil : { await watchLive($0) },
             bulk: { command, targets in bulk = BulkCommandRequest(commandType: command, targets: targets) },
-            unavailable: { commandUnavailable = true }
+            unavailable: { commandUnavailable = true },
+            undoManager: undoManager
         ))
     }
 
@@ -199,6 +205,14 @@ struct FleetView: View {
                 selection.formIntersection(ids)
             }
             .task { await store.keepFresh() }
+            .task { await store.overview.loadPreferencesIfNeeded() }
+            .onChange(of: store.fleetFilterRequest, initial: true) { _, request in
+                // A count on the Overview opened the fleet with this filter.
+                guard let request else { return }
+                filter = request
+                search = ""
+                store.fleetFilterRequest = nil
+            }
             .task(id: showsPreviews) {
                 // Previews refresh only while the grid shows and the app is
                 // active; leaving either stops every lease and capture.

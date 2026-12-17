@@ -1,0 +1,394 @@
+{
+  "description": "The Overview recap sentence as domain facts. The Server's fleet projection (apps/server/internal/opstatus/recap.go) and Studio's Overview (apps/dashboard/src/components/overview/recap.ts) both run these cases. incidents is ready when the attention count includes incidents, and failed when it could not, which makes the count a floor. playback is the measured-now fleet health, or null when it is unavailable. expected is null when there is nothing to describe.",
+  "cases": [
+    {
+      "expected": null,
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 0,
+        "playback": null,
+        "total": 0
+      },
+      "name": "no screens has no recap"
+    },
+    {
+      "expected": {
+        "kind": "allOnlineHealthyPlayback",
+        "online": 14,
+        "total": 14,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 14,
+        "playback": {
+          "healthy": 14,
+          "impaired": 0,
+          "measured": 14
+        },
+        "total": 14
+      },
+      "name": "every screen online and confirmed playing"
+    },
+    {
+      "expected": {
+        "kind": "allOnlineNoHealthyPlayback",
+        "online": 14,
+        "total": 14,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 14,
+        "playback": {
+          "healthy": 0,
+          "impaired": 3,
+          "measured": 14
+        },
+        "total": 14
+      },
+      "name": "every screen online and none confirmed while some are impaired"
+    },
+    {
+      "expected": {
+        "kind": "allOnline",
+        "online": 14,
+        "total": 14,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 14,
+        "playback": {
+          "healthy": 0,
+          "impaired": 0,
+          "measured": 0
+        },
+        "total": 14
+      },
+      "name": "nothing measured off hours is not unhealthy"
+    },
+    {
+      "expected": {
+        "kind": "allOnline",
+        "online": 14,
+        "total": 14,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 14,
+        "playback": {
+          "healthy": 10,
+          "impaired": 0,
+          "measured": 10
+        },
+        "total": 14
+      },
+      "name": "a partly measured fleet makes no playback claim"
+    },
+    {
+      "expected": {
+        "kind": "allOnline",
+        "online": 14,
+        "total": 14,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 14,
+        "playback": null,
+        "total": 14
+      },
+      "name": "playback unavailable keeps the connection sentence"
+    },
+    {
+      "expected": {
+        "kind": "allOnline",
+        "online": 14,
+        "total": 14,
+        "attention": {
+          "kind": "exact",
+          "count": 2
+        }
+      },
+      "input": {
+        "attentionCount": 2,
+        "incidents": "ready",
+        "online": 14,
+        "playback": {
+          "healthy": 14,
+          "impaired": 0,
+          "measured": 14
+        },
+        "total": 14
+      },
+      "name": "every screen online with attention"
+    },
+    {
+      "expected": {
+        "kind": "mostOnline",
+        "online": 12,
+        "total": 14,
+        "attention": {
+          "kind": "exact",
+          "count": 2
+        }
+      },
+      "input": {
+        "attentionCount": 2,
+        "incidents": "ready",
+        "online": 12,
+        "playback": null,
+        "total": 14
+      },
+      "name": "most screens online"
+    },
+    {
+      "expected": {
+        "kind": "mostOnline",
+        "online": 2,
+        "total": 3,
+        "attention": {
+          "kind": "exact",
+          "count": 1
+        }
+      },
+      "input": {
+        "attentionCount": 1,
+        "incidents": "ready",
+        "online": 2,
+        "playback": null,
+        "total": 3
+      },
+      "name": "two thirds is most"
+    },
+    {
+      "expected": {
+        "kind": "someOnline",
+        "online": 8,
+        "total": 14,
+        "attention": {
+          "kind": "exact",
+          "count": 6
+        }
+      },
+      "input": {
+        "attentionCount": 6,
+        "incidents": "ready",
+        "online": 8,
+        "playback": null,
+        "total": 14
+      },
+      "name": "some screens online"
+    },
+    {
+      "expected": {
+        "kind": "someOnline",
+        "online": 1,
+        "total": 3,
+        "attention": {
+          "kind": "exact",
+          "count": 2
+        }
+      },
+      "input": {
+        "attentionCount": 2,
+        "incidents": "ready",
+        "online": 1,
+        "playback": null,
+        "total": 3
+      },
+      "name": "one third is some"
+    },
+    {
+      "expected": {
+        "kind": "fewOnline",
+        "online": 1,
+        "total": 4,
+        "attention": {
+          "kind": "exact",
+          "count": 3
+        }
+      },
+      "input": {
+        "attentionCount": 3,
+        "incidents": "ready",
+        "online": 1,
+        "playback": null,
+        "total": 4
+      },
+      "name": "few screens online"
+    },
+    {
+      "expected": {
+        "kind": "noneOnline",
+        "online": 0,
+        "total": 14,
+        "attention": {
+          "kind": "exact",
+          "count": 14
+        }
+      },
+      "input": {
+        "attentionCount": 14,
+        "incidents": "ready",
+        "online": 0,
+        "playback": null,
+        "total": 14
+      },
+      "name": "no screen online"
+    },
+    {
+      "expected": {
+        "kind": "mostOnline",
+        "online": 12,
+        "total": 14,
+        "attention": {
+          "kind": "atLeast",
+          "count": 2
+        }
+      },
+      "input": {
+        "attentionCount": 2,
+        "incidents": "failed",
+        "online": 12,
+        "playback": null,
+        "total": 14
+      },
+      "name": "failed incidents make the count a floor"
+    },
+    {
+      "expected": {
+        "kind": "allOnline",
+        "online": 14,
+        "total": 14,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "failed",
+        "online": 14,
+        "playback": {
+          "healthy": 14,
+          "impaired": 0,
+          "measured": 14
+        },
+        "total": 14
+      },
+      "name": "failed incidents block a playback claim"
+    },
+    {
+      "expected": {
+        "kind": "singleScreenHealthyPlayback",
+        "online": 1,
+        "total": 1,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 1,
+        "playback": {
+          "healthy": 1,
+          "impaired": 0,
+          "measured": 1
+        },
+        "total": 1
+      },
+      "name": "one screen confirmed playing"
+    },
+    {
+      "expected": {
+        "kind": "singleScreenNoHealthyPlayback",
+        "online": 1,
+        "total": 1,
+        "attention": {
+          "kind": "none",
+          "count": 0
+        }
+      },
+      "input": {
+        "attentionCount": 0,
+        "incidents": "ready",
+        "online": 1,
+        "playback": {
+          "healthy": 0,
+          "impaired": 1,
+          "measured": 1
+        },
+        "total": 1
+      },
+      "name": "one screen online, nothing confirmed, impaired"
+    },
+    {
+      "expected": {
+        "kind": "singleScreen",
+        "online": 0,
+        "total": 1,
+        "attention": {
+          "kind": "exact",
+          "count": 1
+        }
+      },
+      "input": {
+        "attentionCount": 1,
+        "incidents": "ready",
+        "online": 0,
+        "playback": null,
+        "total": 1
+      },
+      "name": "one screen offline"
+    },
+    {
+      "expected": {
+        "kind": "singleScreen",
+        "online": 1,
+        "total": 1,
+        "attention": {
+          "kind": "exact",
+          "count": 1
+        }
+      },
+      "input": {
+        "attentionCount": 1,
+        "incidents": "ready",
+        "online": 1,
+        "playback": {
+          "healthy": 1,
+          "impaired": 0,
+          "measured": 1
+        },
+        "total": 1
+      },
+      "name": "one screen online with an incident"
+    }
+  ]
+}

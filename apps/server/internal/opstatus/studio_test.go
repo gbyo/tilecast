@@ -30,6 +30,15 @@ func TestStudioPathsMatchTheSharedList(t *testing.T) {
 		"liveStream":         studioLiveStreamPath,
 		"quickPresentScreen": studioQuickPresentScreenPath,
 		"quickPresentGroup":  studioQuickPresentGroupPath,
+		"addScreen":          StudioAddScreenPath,
+
+		"legacyScreen":  studioLegacyScreenPath,
+		"legacyFleet":   studioLegacyFleetPath,
+		"playerUpdates": StudioPlayerUpdates,
+		"backups":       StudioBackupsPath,
+		"network":       StudioNetworkPath,
+		"activity":      StudioActivityPath,
+		"groups":        StudioGroupsPath,
 	}
 	if len(shared.Paths) != len(want) {
 		t.Fatalf("shared list has %d paths, the Server has %d", len(shared.Paths), len(want))

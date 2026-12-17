@@ -99,6 +99,8 @@ enum ScreenActions {
         /// Starts a confirmed bulk command for the selection.
         let bulk: (String, [ScreenTarget]) -> Void
         let unavailable: () -> Void
+        /// Receives favorite changes, so a person can undo them.
+        var undoManager: UndoManager?
     }
 
     static func actions(_ context: Context) -> [ResourceAction<ScreenTarget>] {
@@ -125,6 +127,27 @@ enum ScreenActions {
                 }
             ) { targets in
                 if let target = targets.first { await watchLive(target) }
+            })
+        }
+        // Favorites are the account's own Overview choice. They appear once
+        // the Overview store knows the account.
+        let overview = context.store.overview
+        if overview.preferences != nil {
+            actions.append(ResourceAction(
+                id: "screen.favorite.add", title: "Add to Favorites", systemImage: "star", section: "favorite",
+                availability: { targets in
+                    targets.first.map { overview.isFavorite(screen: $0.id) } == false ? .available : .hidden
+                }
+            ) { targets in
+                if let target = targets.first { overview.toggleFavorite(screen: target.id, undoManager: context.undoManager) }
+            })
+            actions.append(ResourceAction(
+                id: "screen.favorite.remove", title: "Remove from Favorites", systemImage: "star.slash", section: "favorite",
+                availability: { targets in
+                    targets.first.map { overview.isFavorite(screen: $0.id) } == true ? .available : .hidden
+                }
+            ) { targets in
+                if let target = targets.first { overview.toggleFavorite(screen: target.id, undoManager: context.undoManager) }
             })
         }
         // One connected screen: the commands that do not interrupt playback
