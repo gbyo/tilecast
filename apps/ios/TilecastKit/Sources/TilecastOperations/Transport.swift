@@ -112,6 +112,12 @@ public final class FallbackOperationsService: OperationsService, @unchecked Send
             try await s.sendCommand(screenID: screenID, commandType: commandType, idempotencyKey: idempotencyKey)
         }
     }
+    public func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
+                            idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
+        try await mutate { s throws(OperationsError) in
+            try await s.sendCommand(screenID: screenID, commandType: commandType, payload: payload, idempotencyKey: idempotencyKey)
+        }
+    }
     public func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome {
         try await mutate { s throws(OperationsError) in try await s.sendGroupCommand(request) }
     }

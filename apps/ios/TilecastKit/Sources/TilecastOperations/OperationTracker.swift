@@ -165,7 +165,7 @@ public final class OperationTracker {
     /// Queues a command for one screen and follows it. A second request for
     /// the same command on the same screen returns the one in progress.
     @discardableResult
-    public func sendCommand(_ commandType: String, screenID: String, screenName: String,
+    public func sendCommand(_ commandType: String, payload: [String: CommandValue]? = nil, screenID: String, screenName: String,
                             serverID: UUID, installationID: UUID, service: any OperationsService) -> UUID {
         let target = TrackedOperation.Target.screen(id: screenID, name: screenName)
         let kind = TrackedOperation.Kind.command(type: commandType)
@@ -176,7 +176,8 @@ public final class OperationTracker {
         tasks[key] = Task { [weak self] in
             let queued: QueuedCommand
             do {
-                queued = try await service.sendCommand(screenID: screenID, commandType: commandType, idempotencyKey: key.uuidString.lowercased())
+                queued = try await service.sendCommand(screenID: screenID, commandType: commandType, payload: payload,
+                                                       idempotencyKey: key.uuidString.lowercased())
             } catch {
                 self?.update(key) { $0.phase = .refused(OperationsError(thrown: error)); $0.members[0].phase = .failed(resultCode: nil) }
                 return

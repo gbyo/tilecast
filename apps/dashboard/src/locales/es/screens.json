@@ -1807,5 +1807,148 @@
     "manageDownloads": "Gestionar descargas",
     "connectNoAddress": "Abre Tilecast Player y busca tu servidor, o vuelve a cargar la dirección.",
     "recommended": "Recomendado"
+  },
+  "commandCatalog": {
+    "groups": {
+      "playback": "Reproducción",
+      "display": "Pantalla",
+      "recovery": "Recuperación",
+      "player": "Reproductor",
+      "maintenance": "Mantenimiento",
+      "presentation": "Presentación",
+      "updates": "Actualizaciones"
+    },
+    "commands": {
+      "identify_screen": {
+        "title": "Identificar pantalla",
+        "description": "Muestra el nombre y la ubicación de la pantalla durante un momento.",
+        "parameters": {
+          "durationSeconds": "Duración"
+        }
+      },
+      "sync_now": {
+        "title": "Sincronizar ahora",
+        "description": "Pide al reproductor que vuelva a leer su configuración y su contenido."
+      },
+      "reload_playback": {
+        "title": "Recargar reproducción",
+        "description": "Vuelve a iniciar el contenido actual desde el principio."
+      },
+      "retry_current_item": {
+        "title": "Reintentar elemento",
+        "description": "Vuelve a cargar el elemento que se está reproduciendo."
+      },
+      "skip_current_item": {
+        "title": "Omitir elemento",
+        "description": "Pasa al elemento siguiente."
+      },
+      "disable_playback": {
+        "title": "Deshabilitar reproducción",
+        "confirmTitle": "¿Deshabilitar la reproducción ordinaria?",
+        "confirmBody": "El reproductor seguirá conectado, pero la reproducción programada ordinaria se detendrá."
+      },
+      "enable_playback": {
+        "title": "Habilitar reproducción"
+      },
+      "display_power_on": {
+        "title": "Encender pantalla"
+      },
+      "display_power_off": {
+        "title": "Apagar pantalla",
+        "confirmTitle": "¿Apagar la pantalla?",
+        "confirmBody": "La pantalla permanece apagada hasta que se vuelva a encender."
+      },
+      "display_set_input": {
+        "title": "Definir entrada de pantalla",
+        "description": "Introduce la dirección física CEC informada por la pantalla, por ejemplo 1.0.0.0.",
+        "parameters": {
+          "input": "Dirección física CEC"
+        }
+      },
+      "display_set_volume": {
+        "title": "Definir volumen de pantalla",
+        "parameters": {
+          "volume": "Volumen"
+        }
+      },
+      "display_mute": {
+        "title": "Silenciar pantalla"
+      },
+      "display_unmute": {
+        "title": "Activar sonido de pantalla"
+      },
+      "display_set_brightness": {
+        "title": "Definir brillo de pantalla",
+        "parameters": {
+          "brightness": "Brillo"
+        }
+      },
+      "display_probe": {
+        "title": "Sondear capacidades de pantalla",
+        "description": "Pide al reproductor que compruebe qué controles admite la pantalla."
+      },
+      "power_assist_sleep": {
+        "title": "Probar suspensión",
+        "confirmTitle": "¿Probar la suspensión ahora?",
+        "confirmBody": "El reproductor pide a la pantalla que entre en suspensión. Usa Probar activación para reactivarla."
+      },
+      "power_assist_wake": {
+        "title": "Probar activación"
+      },
+      "recreate_renderer": {
+        "title": "Recrear renderizador",
+        "description": "Sustituye el renderizador que dibuja el contenido."
+      },
+      "recreate_playback_session": {
+        "title": "Recrear sesión",
+        "description": "Inicia una nueva sesión de reproducción con el contenido actual."
+      },
+      "restart_activity": {
+        "title": "Reiniciar actividad",
+        "description": "Reinicia la pantalla del reproductor sin reiniciar su proceso."
+      },
+      "restart_player_process": {
+        "title": "Reiniciar reproductor",
+        "confirmTitle": "¿Reiniciar el reproductor?",
+        "confirmBody": "La pantalla se queda en blanco un momento mientras el reproductor vuelve a iniciarse."
+      },
+      "resynchronize_player": {
+        "title": "Resincronizar",
+        "description": "Vuelve a alinear el reproductor con su grupo de sincronización."
+      },
+      "retry_player_recovery": {
+        "title": "Reintentar recuperación"
+      },
+      "exit_safe_mode": {
+        "title": "Salir del modo seguro",
+        "confirmTitle": "¿Salir del modo seguro?",
+        "confirmBody": "El reproductor vuelve a la reproducción normal. Si el fallo continúa, puede volver al modo seguro."
+      },
+      "run_player_self_test": {
+        "title": "Ejecutar autoprueba",
+        "description": "Comprueba el almacenamiento, la renderización y la conexión, e informa del resultado."
+      },
+      "install_autostart": {
+        "title": "Configurar arranque automático"
+      },
+      "remove_autostart": {
+        "title": "Quitar arranque automático",
+        "confirmTitle": "¿Quitar el arranque automático del reproductor?",
+        "confirmBody": "Esta pantalla seguirá reproduciendo ahora, pero no volverá sola tras un reinicio o una actualización del reproductor."
+      },
+      "test_airplay_support": {
+        "title": "Probar compatibilidad con AirPlay"
+      },
+      "clear_media_cache": {
+        "title": "Borrar caché de medios",
+        "confirmTitle": "¿Borrar medios no protegidos?",
+        "confirmBody": "Tilecast eliminará los medios en caché que la reproducción activa o pendiente no proteja."
+      },
+      "clear_website_data": {
+        "title": "Borrar datos de sitios web",
+        "confirmTitle": "¿Borrar datos de sitios web?",
+        "confirmBody": "Esto borra cookies, caché, almacenamiento DOM y estado de WebView de este reproductor."
+      }
+    }
   }
 }

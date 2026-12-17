@@ -151,11 +151,19 @@ enum ScreenActions {
             })
         }
         // One connected screen: the commands that do not interrupt playback
-        // send at once, each tracked with its own idempotency key.
-        for command in PlayerCommands.all where PlayerCommands.immediate.contains(command) {
-            let style = ScreenActionStyle(command)
+        // send at once, each tracked with its own idempotency key. The
+        // Server's catalog names them; an older Server gets the app's list.
+        let catalog = context.store.commandCatalog?.filter { $0.isNativelySupported }
+        let immediate: [(type: String, title: LocalizedStringResource, symbol: String)] = catalog.map { commands in
+            commands.filter(\.sendsImmediately).filter { $0.group == "playback" }.map {
+                ($0.commandType, LocalizedStringResource(stringLiteral: $0.title), CommandIcon.symbol($0.icon))
+            }
+        } ?? PlayerCommands.all.filter { PlayerCommands.immediate.contains($0) }.map {
+            ($0, ScreenActionStyle($0).label, ScreenActionStyle($0).symbol)
+        }
+        for (command, title, symbol) in immediate {
             actions.append(ResourceAction(
-                id: "screen.command.\(command)", title: style.label, systemImage: style.symbol, section: "commands",
+                id: "screen.command.\(command)", title: title, systemImage: symbol, section: "commands",
                 shortcut: command == "identify_screen" ? KeyboardShortcut("i", modifiers: [.command, .shift]) : nil,
                 availability: { targets in
                     guard canCommand else { return .hidden }
@@ -174,10 +182,15 @@ enum ScreenActions {
         }
         // Several screens: every command goes through the Server's bulk
         // preview, which the person confirms before it applies.
-        for command in PlayerCommands.all {
-            let style = ScreenActionStyle(command)
+        // Commands with parameters are sent to one screen at a time.
+        let bulk: [(type: String, title: LocalizedStringResource, symbol: String)] = catalog.map { commands in
+            commands.filter { $0.appliesToSelections && $0.parameters.isEmpty }.map {
+                ($0.commandType, LocalizedStringResource(stringLiteral: $0.title), CommandIcon.symbol($0.icon))
+            }
+        } ?? PlayerCommands.all.map { ($0, ScreenActionStyle($0).label, ScreenActionStyle($0).symbol) }
+        for (command, title, symbol) in bulk {
             actions.append(ResourceAction(
-                id: "screens.bulk.\(command)", title: style.label, systemImage: style.symbol, section: "commands",
+                id: "screens.bulk.\(command)", title: title, systemImage: symbol, section: "commands",
                 submenu: ("Send Command", "terminal"), selection: .multiple,
                 availability: { _ in canCommand ? .available : .hidden }
             ) { targets in
@@ -212,13 +225,17 @@ struct BulkCommandSheet: View {
     }
 
     private var style: ScreenActionStyle { ScreenActionStyle(request.commandType) }
+    private var catalogEntry: CommandAction? {
+        store.commandCatalog?.first { $0.commandType == request.commandType }
+    }
+    private var disruptive: Bool { catalogEntry?.interruptsPlayback ?? style.disruptive }
 
     var body: some View {
         NavigationStack {
             List {
                 content
             }
-            .navigationTitle(Text(style.label))
+            .navigationTitle(Text(store.commandTitle(request.commandType)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -227,7 +244,7 @@ struct BulkCommandSheet: View {
                 }
                 if case .preview(let preview) = phase, preview.changeCount > 0 {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(role: style.disruptive ? .destructive : nil) {
+                        Button(role: disruptive ? .destructive : nil) {
                             Task { await apply(preview) }
                         } label: {
                             Text("Send")
@@ -299,7 +316,7 @@ struct BulkCommandSheet: View {
                 LabeledContent("Unchanged", value: preview.unchangedCount, format: .number)
             }
         } footer: {
-            if style.disruptive {
+            if disruptive {
                 Text("This interrupts what the screens show.")
             }
         }

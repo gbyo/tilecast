@@ -49,6 +49,10 @@ public final class ScreenPreviewCoordinator {
     public static let cardImageWidth = 480
     /// Concurrent lease renewals or image reads in one pass.
     public static let concurrency = 3
+    /// How long an image stays after its last surface leaves. A surface
+    /// that leaves and comes back sooner, for example a `List` row that
+    /// UIKit reconfigures, keeps its image and reads nothing.
+    public static let hiddenGrace: TimeInterval = 10
 
     /// Images for currently visible screens, by screen ID.
     public private(set) var thumbnails: [String: Thumbnail] = [:]
@@ -58,6 +62,7 @@ public final class ScreenPreviewCoordinator {
     @ObservationIgnored private let now: @MainActor () -> Date
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var visible: [String: Int] = [:]
+    @ObservationIgnored private var hiddenAt: [String: Date] = [:]
     @ObservationIgnored private var states: [String: ScreenPreview] = [:]
     @ObservationIgnored private var leasedAt: [String: Date] = [:]
     @ObservationIgnored private var failedAt: [String: Date] = [:]
@@ -88,13 +93,24 @@ public final class ScreenPreviewCoordinator {
     public func setVisible(_ screenID: String, _ isVisible: Bool) {
         if isVisible {
             visible[screenID, default: 0] += 1
+            hiddenAt[screenID] = nil
         } else if let count = visible[screenID] {
             if count > 1 {
                 visible[screenID] = count - 1
             } else {
                 visible[screenID] = nil
-                thumbnails[screenID] = nil
+                hiddenAt[screenID] = now()
             }
+        }
+        evictHidden()
+    }
+
+    /// Drops the images whose last surface left more than `hiddenGrace` ago.
+    func evictHidden() {
+        let time = now()
+        for (id, at) in hiddenAt where time.timeIntervalSince(at) >= Self.hiddenGrace {
+            hiddenAt[id] = nil
+            dropThumbnail(id)
         }
     }
 
@@ -124,9 +140,18 @@ public final class ScreenPreviewCoordinator {
     /// The screen is gone or out of reach: forget its image and lease.
     public func forget(_ screenID: String) {
         states[screenID] = nil
-        thumbnails[screenID] = nil
+        hiddenAt[screenID] = nil
+        dropThumbnail(screenID)
         leasedAt[screenID] = nil
         failedAt[screenID] = nil
+    }
+
+    /// Removes an image only when there is one. Every write to `thumbnails`
+    /// invalidates the views that read it, so a write that changes nothing
+    /// would re-render them, and a view whose visibility report follows its
+    /// layout would never settle.
+    private func dropThumbnail(_ screenID: String) {
+        if thumbnails[screenID] != nil { thumbnails[screenID] = nil }
     }
 
     /// Forgets everything: sign-out, a changed installation, or lost access.
@@ -134,6 +159,7 @@ public final class ScreenPreviewCoordinator {
     public func purge() {
         generation += 1
         visible = [:]
+        hiddenAt = [:]
         states = [:]
         thumbnails = [:]
         leasedAt = [:]
@@ -159,6 +185,7 @@ public final class ScreenPreviewCoordinator {
     /// newer, and read the list when it is due. Does nothing while no
     /// preview is visible.
     func step() async {
+        evictHidden()
         guard !stepping, !visible.isEmpty else { return }
         stepping = true
         defer { stepping = false }
@@ -282,7 +309,7 @@ public final class ScreenPreviewCoordinator {
     /// Drops an image the Server no longer serves: protected content, an
     /// unknown or sensitive failure, or no image at all. Fails closed.
     private func enforce(_ state: ScreenPreview, for id: String) {
-        if !state.imageAvailable || state.isProtected { thumbnails[id] = nil }
+        if !state.imageAvailable || state.isProtected { dropThumbnail(id) }
     }
 
     private nonisolated static func isAccessDenied(_ error: OperationsError) -> Bool {

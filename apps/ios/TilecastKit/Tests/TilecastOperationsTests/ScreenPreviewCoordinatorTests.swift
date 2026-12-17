@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import TilecastOperations
 
@@ -45,6 +46,23 @@ final class PreviewClock {
         #expect(service.calls.isEmpty)
     }
 
+    /// A visibility report that changes nothing must not invalidate the
+    /// views that read thumbnails. A List row on Screen Detail reported
+    /// visibility on every layout pass, and each write re-rendered it, so
+    /// the view never settled.
+    @Test func visibilityWithoutAnImageNotifiesNoObserver() throws {
+        let previews = coordinator()
+        previews.update([try previewRow("a", available: false)])
+        let changed = Counter()
+        withObservationTracking { _ = previews.thumbnails } onChange: { changed.value += 1 }
+        previews.setVisible("a", true)
+        previews.setVisible("a", false)
+        previews.update([try previewRow("a", available: false)])
+        previews.update(screenID: "a", preview: nil)
+        previews.forget("a")
+        #expect(changed.value == 0)
+    }
+
     @Test func aVisibleCardLeasesWithACaptureThenRenewsWithout() async throws {
         let previews = coordinator()
         previews.update([try previewRow("a")])
@@ -82,6 +100,9 @@ final class PreviewClock {
         previews.setVisible("a", false)
         #expect(previews.thumbnails["a"] != nil)
         previews.setVisible("a", false)
+        #expect(previews.thumbnails["a"] != nil, "the image stays for the grace period")
+        clock.advance(ScreenPreviewCoordinator.hiddenGrace)
+        await previews.step()
         #expect(previews.thumbnails["a"] == nil)
         let gate = PreviewReadGate()
         service.beforeImageRead = { await gate.wait() }
@@ -92,6 +113,26 @@ final class PreviewClock {
         await gate.open()
         await pass.value
         #expect(previews.thumbnails.isEmpty)
+    }
+
+    /// A List row that UIKit reconfigures leaves and comes back at once.
+    /// It keeps its image, reads nothing, and notifies no view.
+    @Test func aSurfaceThatReturnsWithinTheGraceKeepsItsImage() async throws {
+        let previews = coordinator()
+        previews.update([try previewRow("a")])
+        previews.setVisible("a", true)
+        await previews.step()
+        let reads = calls("image").count
+        let changed = Counter()
+        withObservationTracking { _ = previews.thumbnails } onChange: { changed.value += 1 }
+        for _ in 0..<5 {
+            previews.setVisible("a", false)
+            previews.setVisible("a", true)
+        }
+        await previews.step()
+        #expect(previews.thumbnails["a"] != nil)
+        #expect(calls("image").count == reads)
+        #expect(changed.value == 0)
     }
 
     @Test func aNewCaptureIsReadOnce() async throws {

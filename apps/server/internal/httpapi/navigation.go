@@ -20,6 +20,11 @@ var nativeFeatures = []string{
 	// The playlist, Layout, and schedule list and detail routes, with
 	// publish, duplicate, and schedule enable and disable.
 	"content",
+	// Screen management: commandActions on GET /operations/screens/{id},
+	// GET /operations/commands, the Player settings projections of
+	// GET /operations/screens/{id}/settings and /operations/groups/{id}/settings,
+	// and the expectedScope guard of default-content assignment.
+	"screenManagement",
 }
 
 // getNavigation serves Studio's navigation catalog to a client that has not

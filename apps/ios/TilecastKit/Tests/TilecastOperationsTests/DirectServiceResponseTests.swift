@@ -8,7 +8,7 @@ import TilecastAPI
 /// Answers every request with a canned response, as the Server sends it:
 /// status, Content-Type, and body. The generated client decodes it exactly
 /// as it decodes a real response.
-private final class CannedTransport: ClientTransport, @unchecked Sendable {
+final class CannedTransport: ClientTransport, @unchecked Sendable {
     struct Answer {
         var status: HTTPResponse.Status = .ok
         var contentType: String
@@ -18,6 +18,8 @@ private final class CannedTransport: ClientTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var answers: [String: Answer] = [:]
     private(set) var paths: [String] = []
+    /// Each request's path with its query string.
+    private(set) var queries: [String] = []
     private var requestBodies: [String: Data] = [:]
 
     func requestBody(_ path: String) -> Data? { lock.withLock { requestBodies[path] } }
@@ -32,6 +34,7 @@ private final class CannedTransport: ClientTransport, @unchecked Sendable {
         if let body { bytes = try await Data(collecting: body, upTo: 65536) } else { bytes = nil }
         let answer = lock.withLock { () -> Answer? in
             paths.append(path)
+            queries.append(request.path ?? "")
             requestBodies[path] = bytes
             return answers[path]
         }

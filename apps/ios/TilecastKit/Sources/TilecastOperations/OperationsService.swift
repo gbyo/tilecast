@@ -26,6 +26,10 @@ public protocol OperationsService: Sendable {
     /// Queues one Player command. The answer means only that the Server
     /// queued it.
     func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand
+    /// Queues one Player command with the payload its catalog parameters
+    /// describe. The Server validates the type and payload.
+    func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
+                     idempotencyKey: String) async throws(OperationsError) -> QueuedCommand
     /// Queues one command for each eligible member of a Display Group. The
     /// Server decides the members; the client never fans out a group action.
     func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome
@@ -40,6 +44,14 @@ public protocol OperationsService: Sendable {
 }
 
 extension OperationsService {
+    /// A relayed service sends no payload: the Watch offers only commands
+    /// without parameters.
+    public func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
+                            idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
+        guard payload?.isEmpty != false else { throw .invalid }
+        return try await sendCommand(screenID: screenID, commandType: commandType, idempotencyKey: idempotencyKey)
+    }
+
     /// Reads the screen detail and keeps its preview block. A relayed
     /// service and an older Server use this.
     public func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview {
@@ -223,20 +235,25 @@ public struct DirectOperationsService: OperationsService {
     }
 
     public func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
-        guard let type = Components.Schemas.PlayerCommandType(rawValue: commandType) else { throw .invalid }
-        // Identify requires a bounded duration; an omitted payload is rejected
-        // by the Server. Ten seconds is the minimum accepted duration.
+        try await sendCommand(screenID: screenID, commandType: commandType, payload: nil, idempotencyKey: idempotencyKey)
+    }
+
+    public func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
+                            idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
+        // Identify requires a bounded duration; an omitted payload is
+        // rejected by the Server. Ten seconds is the minimum accepted
+        // duration, and the one-tap action uses it.
+        var payload = payload ?? [:]
+        if commandType == "identify_screen", payload.isEmpty {
+            payload["durationSeconds"] = .integer(10)
+        }
         let request: Components.Schemas.PlayerCommandRequest
-        if commandType == "identify_screen" {
-            do {
-                let data = try JSONSerialization.data(withJSONObject: [
-                    "type": commandType, "idempotencyKey": idempotencyKey,
-                    "payload": ["durationSeconds": 10]
-                ] as [String: Any])
-                request = try JSONDecoder().decode(Components.Schemas.PlayerCommandRequest.self, from: data)
-            } catch { throw .invalid }
-        } else {
-            request = .init(_type: type, idempotencyKey: idempotencyKey)
+        do {
+            request = .init(_type: commandType,
+                            payload: payload.isEmpty ? nil : .init(additionalProperties: try CommandValue.container(payload)),
+                            idempotencyKey: idempotencyKey)
+        } catch {
+            throw .invalid
         }
         let sentAt = Date()
         let output: Operations.SendScreenCommand.Output
@@ -359,6 +376,7 @@ public struct DirectOperationsService: OperationsService {
         case .ok: return
         case .forbidden: throw .forbidden
         case .notFound: throw .notFound
+        case .conflict: throw .conflict
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
     }

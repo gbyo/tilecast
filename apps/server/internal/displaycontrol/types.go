@@ -119,6 +119,14 @@ func ValidateCommandPayload(command string, payload map[string]any) error {
 			return fmt.Errorf("display command contains unsupported field %q", key)
 		}
 	}
+	// Probe is a command but not a schedule action, so Action.Validate
+	// refuses it. It carries no fields.
+	if command == CommandProbe {
+		if len(payload) != 0 {
+			return errors.New("display action contains fields that do not apply")
+		}
+		return nil
+	}
 	action := Action{Type: command}
 	if value, ok := payload["input"]; ok {
 		input, valid := value.(string)

@@ -131,6 +131,7 @@ struct GroupDetailView: View {
             FocusedResourceActions("Display Group", actions: actions, targets: [$0], runner: runner)
         })
         .task(id: groupID) { await keepLoaded() }
+        .task { await store.loadCommandCatalog() }
         .onChange(of: tracked.map(\.phase)) { old, new in
             if new.filter(\.isFinal).count > old.filter(\.isFinal).count { Task { await load() } }
         }
@@ -187,6 +188,13 @@ struct GroupDetailView: View {
                                                serverID: store.serverID, installationID: store.installationID, service: service)
             })
         }
+        if let detail, store.commandCatalog != nil {
+            // A Server with the command catalog also projects group settings.
+            actions.append(ResourceAction(id: "group.playerSettings", title: "Player Settings", systemImage: "gearshape",
+                                          section: "manage", submenu: ("Manage Group", "slider.horizontal.3")) { _ in
+                path.append(.groupSettings(id: detail.id, name: detail.name, studioPath: detail.studioPath))
+            })
+        }
         if let detail {
             actions.append(ResourceAction(id: "group.studio", title: "Open in Studio", systemImage: "safari", section: "manage",
                                           submenu: ("Manage Group", "slider.horizontal.3")) { _ in
@@ -226,7 +234,7 @@ struct GroupDetailView: View {
             Section {
                 ForEach(tracked) { operation in
                     VStack(alignment: .leading, spacing: 4) {
-                        TrackedOperationRow(operation: operation)
+                        TrackedOperationRow(operation: operation, store: store)
                         ForEach(operation.members) { member in
                             let phase = CommandPhaseText(member.phase)
                             HStack {
@@ -269,6 +277,12 @@ struct GroupDetailView: View {
         }
 
         Section {
+            if store.commandCatalog != nil {
+                NavigationLink(value: NativeRoute.groupSettings(id: detail.id, name: detail.name, studioPath: detail.studioPath)) {
+                    Label("Player Settings", systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("group.playerSettings")
+            }
             NavigationLink(value: NativeRoute.studio(path: detail.studioPath, title: detail.name)) {
                 Label("Open in Studio", systemImage: "safari")
             }
