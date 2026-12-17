@@ -138,13 +138,17 @@ final class NativeScreenManagementUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["From Cafeteria"].exists, "an inherited value names its Display Group")
         XCTAssertTrue(app.staticTexts["This screen's Player doesn't use this setting."].exists)
         XCTAssertTrue(app.switches.firstMatch.exists, "a Boolean setting is a toggle")
-        app.switches.firstMatch.tap()
-        app.buttons["playerSettings.save"].tap()
+        let toggle = app.switches.firstMatch
+        let control = toggle.switches.firstMatch
+        (control.exists ? control : toggle).tap()
+        let save = app.buttons["playerSettings.save"]
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 5), "a change enables Save")
+        save.tap()
         let deadline = Date.now.addingTimeInterval(10)
         while Date.now < deadline, !operations.writes.contains(where: { $0.path.hasSuffix("/policy") }) { usleep(200_000) }
-        let save = try XCTUnwrap(operations.writes.first { $0.path.hasSuffix("/policy") })
-        XCTAssertTrue(save.body.contains(#""revision":4"#), save.body)
-        XCTAssertTrue(save.body.contains("reliability.playback_stall_seconds"), "the save keeps the other overrides")
+        let write = try XCTUnwrap(operations.writes.first { $0.path.hasSuffix("/policy") })
+        XCTAssertTrue(write.body.contains(#""revision":4"#), write.body)
+        XCTAssertTrue(write.body.contains("reliability.playback_stall_seconds"), "the save keeps the other overrides")
     }
 
     // MARK: Capture

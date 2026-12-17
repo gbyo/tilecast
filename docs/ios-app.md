@@ -350,7 +350,8 @@ The native Overview (`Tilecast/Features/Overview/`) shows the Server's Overview 
 `ScreenPreviewCoordinator` (`TilecastOperations`) keeps the screenshots of the screen previews that are on screen: Overview favorite cards, Fleet grid cards, and the Screen detail header. `OperationsStore` owns one for the connection.
 
 - Each row of `GET /api/v1/operations/screens` has a `preview` object with the capture time and whether an image is available. The Screen detail has the same object. No card reads its screen's detail.
-- A card reports when it scrolls into view and when it leaves. Two surfaces that show one screen keep it visible until both leave.
+- A card reports when it scrolls into view and when it leaves. Two surfaces that show one screen keep it visible until both leave. A `List` row, such as the Screen detail header, reports only when it appears and disappears, because a list reports scroll visibility unreliably.
+- An image stays for 10 seconds after its last surface leaves. A surface that comes back sooner keeps the image and reads nothing. The coordinator writes its image list only when the list changes, so a visibility report does not re-render the views that show images.
 - A visible screen holds a 60-second lease, renewed every 30 seconds. The first lease, or a lease older than 60 seconds, asks for a capture. An ordinary renewal does not. The Server deduplicates capture requests. No lease is requested while the Server's `captureAvailable` is false.
 - After a capture request, the screen list is read again in 6 seconds. Otherwise it is read every 10 seconds while a preview is visible.
 - An image is read only for a visible screen whose capture time changed, at most 480 pixels wide. A failed read waits 15 seconds. At most 3 renewals and 3 image reads run at once.

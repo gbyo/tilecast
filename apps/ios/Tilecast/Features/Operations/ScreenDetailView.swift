@@ -147,7 +147,7 @@ struct ScreenDetailView: View {
         .disabled(!canPreview)
         .accessibilityHint(canPreview ? Text("Opens the screenshot.") : Text(verbatim: ""))
         .accessibilityIdentifier("screen.previewPanel")
-        .screenPreviewVisibility(detail.id, in: store.screenPreviews)
+        .screenPreviewVisibility(detail.id, in: store.screenPreviews, tracksScrolling: false)
     }
 
     /// What this app asked of the screen, apart from the controls. A command

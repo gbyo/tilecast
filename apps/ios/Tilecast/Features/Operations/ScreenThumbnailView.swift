@@ -92,19 +92,28 @@ struct ScreenThumbnailView: View {
 /// Tells the preview coordinator while a card is on screen. Scrolling it
 /// away, leaving the screen, or closing the app ends its interest.
 ///
-/// Appearing counts as visible, because a `List` row does not report scroll
-/// visibility; in a scroll view, scroll visibility then refines it.
+/// Appearing counts as visible. In a scroll view, scroll visibility then
+/// refines it. A `List` row sets `tracksScrolling` to `false`: a list
+/// reports scroll visibility unreliably, and a report that flips with each
+/// layout pass kept Screen Detail from ever finishing its layout.
 struct ScreenPreviewVisibility: ViewModifier {
     let screenID: String
     let previews: ScreenPreviewCoordinator
+    var tracksScrolling = true
 
     @State private var isVisible = false
 
     func body(content: Content) -> some View {
-        content
-            .onAppear { set(true) }
-            .onScrollVisibilityChange(threshold: 0.25) { visible in set(visible) }
-            .onDisappear { set(false) }
+        if tracksScrolling {
+            content
+                .onAppear { set(true) }
+                .onScrollVisibilityChange(threshold: 0.25) { visible in set(visible) }
+                .onDisappear { set(false) }
+        } else {
+            content
+                .onAppear { set(true) }
+                .onDisappear { set(false) }
+        }
     }
 
     private func set(_ visible: Bool) {
@@ -115,7 +124,8 @@ struct ScreenPreviewVisibility: ViewModifier {
 }
 
 extension View {
-    func screenPreviewVisibility(_ screenID: String, in previews: ScreenPreviewCoordinator) -> some View {
-        modifier(ScreenPreviewVisibility(screenID: screenID, previews: previews))
+    func screenPreviewVisibility(_ screenID: String, in previews: ScreenPreviewCoordinator,
+                                 tracksScrolling: Bool = true) -> some View {
+        modifier(ScreenPreviewVisibility(screenID: screenID, previews: previews, tracksScrolling: tracksScrolling))
     }
 }
