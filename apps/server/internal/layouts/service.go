@@ -167,14 +167,14 @@ func (s *Service) ListAfter(ctx context.Context, search string, after *keyset.Af
 	return scanLayoutSummaries(rows)
 }
 
-const layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
+const layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,l.preview_updated_at FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
 
 func scanLayoutSummaries(rows pgx.Rows) ([]Summary, error) {
 	items := []Summary{}
 	for rows.Next() {
 		var item Summary
 		var hasPreview bool
-		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion, &item.PreviewUpdatedAt); err != nil {
 			return nil, err
 		}
 		if hasPreview {
@@ -190,7 +190,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 	var raw []byte
 	result.ID = id
 	var hasPreview bool
-	err := s.db.QueryRow(ctx, `SELECT l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_document,l.draft_revision,l.published_revision_id,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id WHERE l.id=$1 AND l.deleted_at IS NULL`, id).Scan(&result.Name, &result.Description, &result.Orientation, &result.CanvasWidth, &result.CanvasHeight, &raw, &result.DraftRevision, &result.PublishedRevisionID, &result.PublishedRevision, &result.PublishedAt, &result.HasUnpublishedChanges, &result.CreatedAt, &result.UpdatedAt, &hasPreview, &result.PreviewCaptureVersion)
+	err := s.db.QueryRow(ctx, `SELECT l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_document,l.draft_revision,l.published_revision_id,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,l.preview_updated_at FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id WHERE l.id=$1 AND l.deleted_at IS NULL`, id).Scan(&result.Name, &result.Description, &result.Orientation, &result.CanvasWidth, &result.CanvasHeight, &raw, &result.DraftRevision, &result.PublishedRevisionID, &result.PublishedRevision, &result.PublishedAt, &result.HasUnpublishedChanges, &result.CreatedAt, &result.UpdatedAt, &hasPreview, &result.PreviewCaptureVersion, &result.PreviewUpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Layout{}, ErrNotFound
 	}

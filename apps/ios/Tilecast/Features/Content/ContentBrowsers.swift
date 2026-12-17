@@ -220,7 +220,7 @@ struct LayoutRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            LayoutPreviewImage(id: layout.id, version: layout.previewCaptureVersion,
+            LayoutPreviewImage(id: layout.id, capturedAt: layout.previewUpdatedAt ?? layout.updatedAt,
                                hasPreview: layout.previewImageUrl != nil, stores: stores)
                 .frame(width: 80, height: 45)
                 .clipShape(.rect(cornerRadius: 6))
@@ -241,24 +241,30 @@ struct LayoutRow: View {
 /// The frozen preview Studio captured from the Layout editor.
 struct LayoutPreviewImage: View {
     let id: String
-    let version: Int?
+    let capturedAt: Date
     let hasPreview: Bool
     let stores: LibraryStores
-    @State private var image: UIImage?
+    @State private var loaded: (key: String, image: UIImage)?
+
+    private var key: String { "\(id)|\(capturedAt.timeIntervalSince1970)|\(hasPreview)" }
 
     var body: some View {
         ZStack {
             Rectangle().fill(.quaternary)
-            if let image = image ?? stores.cachedLayoutPreview(id: id, version: version) {
+            if hasPreview, let image = (loaded?.key == key ? loaded?.image : nil) ?? stores.cachedLayoutPreview(id: id, capturedAt: capturedAt) {
                 Image(uiImage: image).resizable().scaledToFit()
             } else {
                 Image(systemName: "rectangle.3.group").foregroundStyle(.secondary)
             }
         }
         .accessibilityHidden(true)
-        .task(id: "\(id)|\(version ?? 0)") {
+        .task(id: key) {
+            loaded = nil
             guard hasPreview else { return }
-            image = await stores.layoutPreview(id: id, version: version)
+            let requestedKey = key
+            let image = await stores.layoutPreview(id: id, capturedAt: capturedAt)
+            guard !Task.isCancelled, let image else { return }
+            loaded = (requestedKey, image)
         }
     }
 }
@@ -339,15 +345,23 @@ struct ScheduleWhenText: View {
             Text(verbatim: "\(days), \(hours)")
         case .oneTime:
             if let start = schedule.oneTimeStart, let end = schedule.oneTimeEnd {
-                Text((start..<max(start, end)).formatted(.interval.month(.abbreviated).day().hour().minute()))
+                Text(verbatim: interval(start, end))
             } else {
                 Text("One Time")
             }
         }
     }
 
+    private func interval(_ start: Date, _ end: Date) -> String {
+        let formatter = DateIntervalFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        formatter.timeZone = TimeZone(identifier: schedule.timezone) ?? .gmt
+        return formatter.string(from: start, to: max(start, end))
+    }
+
     private var days: String {
-        let all = Set(schedule.daysOfWeek)
+        let all = Set(schedule.daysOfWeek ?? [])
         if all.count == 7 { return String(localized: "Every Day") }
         let symbols = Calendar.current.shortWeekdaySymbols
         let first = Calendar.current.firstWeekday - 1

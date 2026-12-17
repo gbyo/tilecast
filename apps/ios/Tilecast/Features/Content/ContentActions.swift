@@ -28,7 +28,7 @@ struct ContentTarget: Hashable, Sendable, Identifiable {
         id = layout.id
         name = layout.name
         draftRevision = layout.draftRevision
-        hasUnpublishedChanges = layout.hasUnpublishedChanges
+        hasUnpublishedChanges = layout.hasUnpublishedChanges || layout.publishedRevision == nil
     }
 
     init(_ layout: LayoutDetail) {
@@ -36,7 +36,7 @@ struct ContentTarget: Hashable, Sendable, Identifiable {
         id = layout.id
         name = layout.name
         draftRevision = layout.draftRevision
-        hasUnpublishedChanges = layout.hasUnpublishedChanges
+        hasUnpublishedChanges = layout.hasUnpublishedChanges || layout.publishedRevision == nil
     }
 
     init(_ schedule: Schedule) {

@@ -287,9 +287,9 @@ struct LayoutDetailView: View {
 
     var body: some View {
         ContentDetailScaffold(name: name, model: model, stores: stores, path: $path, target: ContentTarget.init,
-                              changed: { _ in Task { await stores.layouts.reloadIfStale() } }) { layout in
+                              changed: { _ in Task { await stores.layouts.reload() } }) { layout in
             Section {
-                LayoutPreviewImage(id: layout.id, version: layout.previewCaptureVersion,
+                LayoutPreviewImage(id: layout.id, capturedAt: layout.previewUpdatedAt ?? layout.updatedAt,
                                    hasPreview: layout.previewImageUrl != nil, stores: stores)
                     .aspectRatio(CGFloat(layout.canvasWidth) / CGFloat(max(layout.canvasHeight, 1)), contentMode: .fit)
                     .clipShape(.rect(cornerRadius: 12))
