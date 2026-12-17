@@ -266,7 +266,11 @@ impl RendererCoordinator {
                 && self.health.assess(now_ms, &self.tolerances).is_healthy()
             {
                 self.supervisor.on_progress(now_ms, &self.config);
-                self.last_content_ms = Some(now_ms);
+                // An empty Widget keeps playback healthy but shows nothing,
+                // so it is no evidence that content came back after a stall.
+                if !intentional_skip {
+                    self.last_content_ms = Some(now_ms);
+                }
             }
         }
         decision
@@ -1055,6 +1059,20 @@ mod tests {
         // The Website renders after the report: a recovery.
         rig.report(ProgressEvidence::WebsiteLoaded, None, stalled_at + 5 * SEC);
         assert!(rig.core.playback_health(now(stalled_at + 5 * SEC)).is_healthy());
+        assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::Recovered);
+    }
+
+    #[test]
+    fn an_empty_widget_after_a_stall_is_not_a_recovery() {
+        let mut rig = Rig::new(Expectation::Website);
+        rig.report(ProgressEvidence::ItemStarted, None, SEC);
+        let stalled_at = 2 * MIN;
+        // The Website is intentionally skipped: health holds, nothing showed.
+        rig.report(ProgressEvidence::ItemStarted, None, stalled_at + SEC);
+        rig.report(ProgressEvidence::WidgetEmpty, None, stalled_at + SEC);
+        assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::EvidenceReset);
+        // A Website that renders afterwards is still a recovery.
+        rig.report(ProgressEvidence::WebsiteLoaded, None, stalled_at + 5 * SEC);
         assert_eq!(rig.core.stall_end(now(stalled_at)), StallEnd::Recovered);
     }
 

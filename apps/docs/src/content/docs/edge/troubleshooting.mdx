@@ -39,7 +39,7 @@ journalctl -u tilecast-renderer.service
 
 ## Websites trigger repeated renderer reloads
 
-Edge backs off repeated runtime reloads. In the default automatic mode, two qualifying crashes less than 60 seconds apart while remote web GPU frames are live switch the Website frame transport to shared memory. The helper still renders on the GPU. Studio reports the remote web capability as degraded with reason `remote_web_frame_fallback`; the automatic fallback is cached for seven days and does not change pairing or content.
+Edge backs off repeated runtime reloads. In the default automatic mode, two qualifying crashes less than 60 seconds apart while remote web GPU frames are live switch the Website frame transport to shared memory. The helper still renders on the GPU. Studio reports the remote web capability as degraded with reason `remote_web_frame_fallback`; the automatic fallback is cached for seven days and does not change pairing or content. If the reason is `remote_web_frame_fallback_unsaved`, the renderer couldn't save the fallback, so it uses GPU frames again after the next restart.
 
 The renderer service environment variable `TILECAST_REMOTE_WEB_FRAMES` accepts:
 

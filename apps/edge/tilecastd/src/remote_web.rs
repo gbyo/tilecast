@@ -127,6 +127,9 @@ pub fn clear_at_start_if_configured(context: &std::sync::Arc<DaemonContext>, ava
 /// The renderer's reason when its crash policy moved Websites to software
 /// frames (apps/edge/renderer-wpe/src/crash-policy.h).
 const FRAME_FALLBACK: &str = "remote_web_frame_fallback";
+/// The same fallback when the renderer could not write its cache file: it
+/// lasts only until the renderer restarts.
+const FRAME_FALLBACK_UNSAVED: &str = "remote_web_frame_fallback_unsaved";
 /// The renderer's reason when the operator asked for software frames.
 const SOFTWARE_FRAMES_CONFIGURED: &str = "remote_web_software_frames_configured";
 
@@ -162,6 +165,13 @@ pub fn capability(
             Some(FRAME_FALLBACK),
             "The renderer's web process ended repeatedly while it showed GPU frames from Websites. Websites still \
              render on the GPU, but each frame is copied to shared memory: at most 30 frames a second.",
+        ),
+        Some(status) if status.reason.as_ref().is_some_and(|reason| reason.as_str() == FRAME_FALLBACK_UNSAVED) => (
+            CapabilityState::Degraded,
+            Some(FRAME_FALLBACK_UNSAVED),
+            "The renderer's web process ended repeatedly while it showed GPU frames from Websites. Websites use \
+             shared-memory frames, at most 30 frames a second, but the renderer could not save this, so it goes \
+             back to GPU frames when it restarts.",
         ),
         Some(status) if status.reason.as_ref().is_some_and(|reason| reason.as_str() == SOFTWARE_FRAMES_CONFIGURED) => (
             CapabilityState::Degraded,
@@ -200,7 +210,7 @@ mod tests {
             accelerated: false,
             reason: Some(ShortToken::new(reason).expect("token")),
         };
-        for reason in [FRAME_FALLBACK, SOFTWARE_FRAMES_CONFIGURED] {
+        for reason in [FRAME_FALLBACK, FRAME_FALLBACK_UNSAVED, SOFTWARE_FRAMES_CONFIGURED] {
             let capability = capability(Some(&with_reason(reason)), true, false, now).expect("capability");
             assert_eq!(capability.state, CapabilityState::Degraded);
             assert_eq!(capability.reason_code.map(|r| r.as_str().to_owned()), Some(reason.to_owned()));

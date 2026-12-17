@@ -475,8 +475,13 @@ tc_remote_web_frame_fallback (TcHost *host)
   g_autofree char *path = fallback_path ();
   g_autofree char *contents = tc_fallback_file_contents (g_get_real_time () / G_USEC_PER_SEC);
   g_autoptr (GError) error = NULL;
-  if (!g_file_set_contents_full (path, contents, -1, G_FILE_SET_CONTENTS_CONSISTENT, 0600, &error))
+  if (!g_file_set_contents_full (path, contents, -1, G_FILE_SET_CONTENTS_CONSISTENT, 0600, &error)) {
+    /* A distinct reason: Studio must not say the fallback is cached for seven
+     * days when the next renderer restart will go back to GPU frames. */
     g_warning ("remote-web: the frame fallback holds until the renderer restarts: %s", error->message);
+    use_software_frames (host, "remote_web_frame_fallback_unsaved");
+    return TRUE;
+  }
   use_software_frames (host, "remote_web_frame_fallback");
   return TRUE;
 }
