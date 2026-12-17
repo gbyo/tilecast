@@ -17,36 +17,14 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/displaycontrol"
+	"github.com/tilecast/tilecast/apps/server/internal/playercommands"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers/precedence"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
-var commandTypes = map[string]bool{
-	"sync_now": true, "reload_playback": true, "identify_screen": true,
-	"clear_media_cache": true, "clear_website_data": true,
-	"disable_playback": true, "enable_playback": true,
-	"install_player_update": true,
-	"retry_player_recovery": true, "exit_safe_mode": true,
-	"power_assist_sleep": true, "power_assist_wake": true,
-	"retry_current_item": true, "skip_current_item": true,
-	"recreate_renderer": true, "recreate_playback_session": true,
-	"restart_activity": true, "restart_player_process": true,
-	"resynchronize_player": true, "run_player_self_test": true,
-	// Linux (systemd) autostart. Android players answer unsupported_command.
-	"install_autostart": true, "remove_autostart": true,
-	// External presentation is a player capability, not playlist content.
-	"prepare_airplay_session": true, "stop_airplay_session": true,
-	"test_airplay_support": true,
-	"display_power_on":     true, "display_power_off": true,
-	"display_set_input": true, "display_set_volume": true,
-	"display_mute": true, "display_unmute": true,
-	"display_set_brightness": true, "display_probe": true,
-	// Presentation Networks. Both payloads carry identifiers and a timeout only:
-	// the Wi-Fi credential is fetched by the player over its own authenticated
-	// channel and never enters a durable command row.
-	"provision_presentation_network": true, "test_presentation_network": true,
-}
+// The Player command types are the entries of the command catalog in
+// internal/playercommands. A type outside the catalog is refused.
 
 type takeoverInput struct {
 	// Class is operator (the default) or emergency. life_safety needs an
@@ -606,7 +584,9 @@ func (s *server) updatePlayerCommand(w http.ResponseWriter, r *http.Request, sta
 }
 
 func (s *server) validateCommand(typ string, raw json.RawMessage) ([]byte, error) {
-	if !commandTypes[typ] {
+	catalog, _ := playercommands.MustLoad()
+	command, known := catalog.Lookup(typ)
+	if !known {
 		return nil, errors.New("command type is not supported")
 	}
 	if len(raw) == 0 {
@@ -627,15 +607,8 @@ func (s *server) validateCommand(typ string, raw json.RawMessage) ([]byte, error
 	}
 	switch typ {
 	case "identify_screen":
-		for key := range object {
-			if key != "durationSeconds" {
-				return nil, errors.New("identify screen only accepts durationSeconds")
-			}
-		}
-		duration, ok := object["durationSeconds"].(float64)
-		maxIdentify := s.operations.MaxIdentifySeconds
-		if !ok || duration < 10 || duration > float64(maxIdentify) || duration != float64(int(duration)) {
-			return nil, fmt.Errorf("identify duration must be 10 to %d seconds", maxIdentify)
+		if err := command.ValidatePayload(object, s.commandLimits()); err != nil {
+			return nil, fmt.Errorf("identify duration must be 10 to %d seconds", s.operations.MaxIdentifySeconds)
 		}
 	case "install_player_update":
 		allowed := map[string]bool{"deploymentId": true, "releaseId": true, "expectedVersionCode": true, "expectedApkSha256": true, "expectedArtifactSha256": true, "installationMode": true, "maintenanceWindowStart": true}
@@ -696,11 +669,17 @@ func (s *server) validateCommand(typ string, raw json.RawMessage) ([]byte, error
 			return nil, err
 		}
 	default:
-		if len(object) > 0 {
-			return nil, errors.New("this command does not accept a payload")
+		// Every other command's parameters describe its whole payload.
+		if err := command.ValidatePayload(object, s.commandLimits()); err != nil {
+			return nil, err
 		}
 	}
 	return json.Marshal(object)
+}
+
+// commandLimits are the Server limits that bound command parameters.
+func (s *server) commandLimits() playercommands.Limits {
+	return playercommands.Limits{"identify": int64(s.operations.MaxIdentifySeconds)}
 }
 func (s *server) runtimeInt(r *http.Request, key string, fallback int) int {
 	return s.runtimeIntContext(r.Context(), key, fallback)

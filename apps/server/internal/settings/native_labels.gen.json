@@ -1,0 +1,1172 @@
+{
+  "schemaVersion": 1,
+  "languages": [
+    "en",
+    "es",
+    "ru",
+    "fr",
+    "hi",
+    "pt",
+    "bn",
+    "zh",
+    "nl"
+  ],
+  "groups": [
+    {
+      "id": "playback",
+      "prefixes": [
+        "player.playback."
+      ],
+      "title": {
+        "en": "Playback",
+        "es": "Reproducción",
+        "ru": "Воспроизведение",
+        "fr": "Lecture",
+        "hi": "प्लेबैक",
+        "pt": "Reprodução",
+        "bn": "প্লেব্যাক",
+        "zh": "回放",
+        "nl": "Afspelen"
+      },
+      "description": {
+        "en": "Default presentation and volume behavior.",
+        "es": "Comportamiento de presentación y volumen predeterminado.",
+        "ru": "Презентация и громкость по умолчанию.",
+        "fr": "Présentation par défaut et comportement du volume.",
+        "hi": "डिफ़ॉल्ट प्रस्तुति और वॉल्यूम व्यवहार.",
+        "pt": "Apresentação padrão e comportamento de volume.",
+        "bn": "ডিফল্ট প্রদর্শন ও শব্দের আচরণ।",
+        "zh": "默认演示和音量行为。",
+        "nl": "Standaardpresentatie en volumegedrag."
+      }
+    },
+    {
+      "id": "storage",
+      "prefixes": [
+        "player.cache.",
+        "player.download."
+      ],
+      "title": {
+        "en": "Storage and downloads",
+        "es": "Almacenamiento y descargas",
+        "ru": "Хранение и загрузки",
+        "fr": "Stockage et téléchargements",
+        "hi": "भंडारण और डाउनलोड",
+        "pt": "Armazenamento e downloads",
+        "bn": "স্টোরেজ ও ডাউনলোড",
+        "zh": "存储和下载",
+        "nl": "Opslag en downloads"
+      },
+      "description": {
+        "en": "Local cache limits and content delivery behavior.",
+        "es": "Límites de caché local y comportamiento de entrega.",
+        "ru": "Лимиты локального кеша и поведение доставки.",
+        "fr": "Limites du cache local et comportement de diffusion de contenu.",
+        "hi": "स्थानीय कैश सीमाएँ और सामग्री वितरण व्यवहार।",
+        "pt": "Limites de cache local e comportamento de entrega de conteúdo.",
+        "bn": "স্থানীয় ক্যাশের সীমা ও কনটেন্ট সরবরাহের আচরণ।",
+        "zh": "本地缓存限制和内容交付行为。",
+        "nl": "Lokale cachelimieten en gedrag bij het leveren van inhoud."
+      }
+    },
+    {
+      "id": "sync",
+      "prefixes": [
+        "player.sync.",
+        "player.identify."
+      ],
+      "title": {
+        "en": "Synchronization",
+        "es": "Sincronización",
+        "ru": "Синхронизация",
+        "fr": "Synchronisation",
+        "hi": "तुल्यकालन",
+        "pt": "Sincronização",
+        "bn": "সিঙ্ক্রোনাইজেশন",
+        "zh": "同步",
+        "nl": "Synchronisatie"
+      },
+      "description": {
+        "en": "Server reconciliation, status, and diagnostics.",
+        "es": "Conciliación con el servidor, estado y diagnósticos.",
+        "ru": "Сверка с сервером, состояние и диагностика.",
+        "fr": "Réconciliation, état et diagnostics du serveur.",
+        "hi": "सर्वर समाधान, स्थिति और निदान।",
+        "pt": "Reconciliação, status e diagnóstico do servidor.",
+        "bn": "সার্ভারের সঙ্গে সমন্বয়, অবস্থা ও ডায়াগনস্টিক।",
+        "zh": "服务器协调、状态和诊断。",
+        "nl": "Serverafstemming, status en diagnostiek."
+      }
+    },
+    {
+      "id": "websites",
+      "prefixes": [
+        "player.website."
+      ],
+      "title": {
+        "en": "Websites",
+        "es": "Sitios web",
+        "ru": "Сайты",
+        "fr": "Sites Web",
+        "hi": "वेबसाइटें",
+        "pt": "Sites",
+        "bn": "ওয়েবসাইট",
+        "zh": "网站"
+      },
+      "description": {
+        "en": "Timeout, cookies, and local website data behavior.",
+        "es": "Tiempo de espera, cookies y comportamiento de datos locales.",
+        "ru": "Таймаут, cookie и поведение локальных данных.",
+        "fr": "Délai d'expiration, cookies et comportement des données du site Web local.",
+        "hi": "टाइमआउट, कुकीज़ और स्थानीय वेबसाइट डेटा व्यवहार।",
+        "pt": "Tempo limite, cookies e comportamento de dados do site local.",
+        "bn": "টাইমআউট, কুকি ও স্থানীয় ওয়েবসাইট ডেটার আচরণ।",
+        "zh": "超时、cookie 和本地网站数据行为。",
+        "nl": "Time-out, cookies en gedrag van lokale websitegegevens."
+      }
+    },
+    {
+      "id": "reliability",
+      "prefixes": [
+        "reliability.",
+        "managed_kiosk.",
+        "linux_kiosk."
+      ],
+      "title": {
+        "en": "Reliability and kiosk",
+        "es": "Fiabilidad y quiosco",
+        "ru": "Надёжность и киоск",
+        "fr": "Fiabilité et kiosque",
+        "hi": "विश्वसनीयता और कियॉस्क",
+        "pt": "Confiabilidade e quiosque",
+        "bn": "নির্ভরযোগ্যতা ও কিয়স্ক",
+        "zh": "可靠性和信息亭",
+        "nl": "Betrouwbaarheid en kiosk"
+      },
+      "description": {
+        "en": "Shared recovery plus platform-specific Android and Linux kiosk behavior.",
+        "es": "Recuperación compartida más quiosco específico de Android y Linux.",
+        "ru": "Общее восстановление плюс зависящий от платформы киоск Android и Linux.",
+        "fr": "Récupération partagée et comportement des kiosques Android et Linux spécifiques à la plate-forme.",
+        "hi": "साझा पुनर्प्राप्ति प्लस प्लेटफ़ॉर्म-विशिष्ट एंड्रॉइड और लिनक्स कियोस्क व्यवहार।",
+        "pt": "Recuperação compartilhada, além de comportamento de quiosque Android e Linux específico da plataforma.",
+        "bn": "সাধারণ পুনরুদ্ধার এবং Android ও Linux কিয়স্কের নিজস্ব আচরণ।",
+        "zh": "共享恢复加上特定于平台的 Android 和 Linux kiosk 行为。",
+        "nl": "Gedeeld herstel plus platformspecifiek Android- en Linux-kioskgedrag."
+      }
+    },
+    {
+      "id": "power",
+      "prefixes": [
+        "power."
+      ],
+      "title": {
+        "en": "Active hours and power",
+        "es": "Horario activo y energía",
+        "ru": "Часы работы и питание",
+        "fr": "Heures d'activité et puissance",
+        "hi": "सक्रिय घंटे और शक्ति",
+        "pt": "Horas ativas e energia",
+        "bn": "সক্রিয় সময় ও পাওয়ার",
+        "zh": "活跃时间和电量",
+        "nl": "Actieve uren en kracht"
+      },
+      "description": {
+        "en": "Operating hours, sleep requests, and black-screen fallback.",
+        "es": "Horario, solicitudes de suspensión y alternativa de pantalla negra.",
+        "ru": "Часы работы, запросы сна и чёрный экран.",
+        "fr": "Heures de fonctionnement, demandes de mise en veille et repli sur écran noir.",
+        "hi": "संचालन के घंटे, नींद के अनुरोध और ब्लैक-स्क्रीन फ़ॉलबैक।",
+        "pt": "Horário de funcionamento, solicitações de suspensão e reserva de tela preta.",
+        "bn": "কাজের সময়, স্লিপের অনুরোধ ও কালো স্ক্রিনের বিকল্প।",
+        "zh": "工作时间、睡眠请求和黑屏后备。",
+        "nl": "Bedrijfsuren, slaapverzoeken en terugval op zwart scherm."
+      }
+    },
+    {
+      "id": "accessibility",
+      "prefixes": [
+        "accessibility."
+      ],
+      "title": {
+        "en": "Accessibility control",
+        "es": "Control de accesibilidad",
+        "ru": "Управление доступностью",
+        "fr": "Contrôle d'accessibilité",
+        "hi": "अभिगम्यता नियंत्रण",
+        "pt": "Controle de acessibilidade",
+        "bn": "অ্যাক্সেসিবিলিটি নিয়ন্ত্রণ",
+        "zh": "辅助功能控制",
+        "nl": "Toegankelijkheidscontrole"
+      },
+      "description": {
+        "en": "Automatic return behavior and safe maintenance exclusions.",
+        "es": "Retorno automático y exclusiones seguras de mantenimiento.",
+        "ru": "Автовозврат и безопасные исключения обслуживания.",
+        "fr": "Comportement de retour automatique et exclusions de maintenance sûres.",
+        "hi": "स्वचालित वापसी व्यवहार और सुरक्षित रखरखाव बहिष्करण।",
+        "pt": "Comportamento de retorno automático e exclusões de manutenção segura.",
+        "bn": "স্বয়ংক্রিয়ভাবে ফিরে আসা ও নিরাপদ রক্ষণাবেক্ষণের ব্যতিক্রম।",
+        "zh": "自动返回行为和安全维护排除。",
+        "nl": "Automatisch retourgedrag en veilige onderhoudsuitsluitingen."
+      }
+    },
+    {
+      "id": "updates",
+      "prefixes": [
+        "player.update."
+      ],
+      "title": {
+        "en": "Player updates",
+        "es": "Actualizaciones del reproductor",
+        "ru": "Обновления проигрывателя",
+        "fr": "Mises à jour de Player",
+        "hi": "Player अपडेट",
+        "pt": "Atualizações Player",
+        "bn": "প্লেয়ার আপডেট",
+        "zh": "Player 更新",
+        "nl": "Player-updates"
+      },
+      "description": {
+        "en": "Screen-specific update download and installation behavior.",
+        "es": "Descarga e instalación de actualizaciones por pantalla.",
+        "ru": "Скачивание и установка обновлений для каждого экрана.",
+        "fr": "Comportement de téléchargement et d'installation des mises à jour spécifiques à l'écran.",
+        "hi": "स्क्रीन-विशिष्ट अद्यतन डाउनलोड और इंस्टॉलेशन व्यवहार।",
+        "pt": "Comportamento de download e instalação de atualização específico da tela.",
+        "bn": "স্ক্রিনের জন্য নির্দিষ্ট আপডেট ডাউনলোড ও ইনস্টলেশনের আচরণ।",
+        "zh": "特定于屏幕的更新下载和安装行为。",
+        "nl": "Schermspecifiek download- en installatiegedrag van updates."
+      }
+    }
+  ],
+  "dedicatedKeys": [
+    "edge.airplay.beta_enabled"
+  ],
+  "definitions": {
+    "player.playback.default_fit_mode": {
+      "title": {
+        "en": "Default fit mode",
+        "es": "Modo de ajuste predeterminado",
+        "ru": "Режим вписывания по умолчанию",
+        "fr": "Mode d'ajustement par défaut",
+        "hi": "डिफ़ॉल्ट फ़िट मोड",
+        "pt": "Modo de ajuste padrão",
+        "bn": "ডিফল্ট ফিট মোড",
+        "zh": "默认适配模式",
+        "nl": "Standaard fit-modus"
+      }
+    },
+    "player.playback.default_volume": {
+      "title": {
+        "en": "Default volume",
+        "es": "Volumen predeterminado",
+        "ru": "Громкость по умолчанию",
+        "fr": "Volume par défaut",
+        "hi": "डिफ़ॉल्ट वॉल्यूम",
+        "pt": "Volume padrão",
+        "bn": "ডিফল্ট শব্দের মাত্রা",
+        "zh": "默认音量",
+        "nl": "Standaardvolume"
+      }
+    },
+    "player.cache.max_bytes": {
+      "title": {
+        "en": "Maximum cache bytes",
+        "es": "Bytes máximos de caché",
+        "ru": "Максимальный размер кеша в байтах",
+        "fr": "Nombre maximal d'octets de cache",
+        "hi": "अधिकतम कैश बाइट्स",
+        "pt": "Máximo de bytes de cache",
+        "bn": "ক্যাশের সর্বোচ্চ বাইট",
+        "zh": "最大缓存字节数",
+        "nl": "Maximale cachebytes"
+      },
+      "description": {
+        "en": "Maximum storage Tilecast may use for downloaded content."
+      }
+    },
+    "player.cache.minimum_free_bytes": {
+      "title": {
+        "en": "Minimum free bytes",
+        "es": "Bytes libres mínimos",
+        "ru": "Минимум свободных байтов",
+        "fr": "Octets libres minimum",
+        "hi": "न्यूनतम निःशुल्क बाइट्स",
+        "pt": "Bytes livres mínimos",
+        "bn": "সর্বনিম্ন খালি বাইট",
+        "zh": "最小可用字节数",
+        "nl": "Minimale vrije bytes"
+      },
+      "description": {
+        "en": "Storage Tilecast keeps free for Android and other applications."
+      }
+    },
+    "player.download.concurrent_limit": {
+      "title": {
+        "en": "Concurrent downloads",
+        "es": "Descargas simultáneas",
+        "ru": "Одновременных загрузок",
+        "fr": "Téléchargements simultanés",
+        "hi": "समवर्ती डाउनलोड",
+        "pt": "Downloads simultâneos",
+        "bn": "একযোগে ডাউনলোড",
+        "zh": "并发下载",
+        "nl": "Gelijktijdige downloads"
+      }
+    },
+    "player.download.automatic_threshold_bytes": {
+      "title": {
+        "en": "Automatic delivery threshold",
+        "es": "Umbral de entrega automática",
+        "ru": "Порог автоматической доставки",
+        "fr": "Seuil de livraison automatique",
+        "hi": "स्वचालित वितरण सीमा",
+        "pt": "Limite de entrega automática",
+        "bn": "স্বয়ংক্রিয় সরবরাহের সীমা",
+        "zh": "自动发货门槛",
+        "nl": "Automatische leveringsdrempel"
+      },
+      "description": {
+        "en": "Largest item Automatic delivery will download instead of stream."
+      }
+    },
+    "player.sync.manifest_seconds": {
+      "title": {
+        "en": "Manifest reconciliation interval",
+        "es": "Intervalo de conciliación del manifiesto",
+        "ru": "Интервал сверки манифеста",
+        "fr": "Intervalle de rapprochement du manifeste",
+        "hi": "प्रकट सुलह अंतराल",
+        "pt": "Intervalo de reconciliação manifesta",
+        "bn": "ম্যানিফেস্ট সমন্বয়ের ব্যবধান",
+        "zh": "清单调节间隔",
+        "nl": "Duidelijk verzoeningsinterval"
+      }
+    },
+    "player.sync.status_seconds": {
+      "title": {
+        "en": "Status report interval",
+        "es": "Intervalo de informe de estado",
+        "ru": "Интервал отчёта о состоянии",
+        "fr": "Intervalle de rapport d'état",
+        "hi": "स्थिति रिपोर्ट अंतराल",
+        "pt": "Intervalo do relatório de status",
+        "bn": "অবস্থার প্রতিবেদনের ব্যবধান",
+        "zh": "状态报告间隔",
+        "nl": "Interval statusrapport"
+      }
+    },
+    "player.website.timeout_seconds": {
+      "title": {
+        "en": "Website timeout",
+        "es": "Tiempo de espera de sitios web",
+        "ru": "Таймаут сайтов",
+        "fr": "Délai d'expiration du site Web",
+        "hi": "वेबसाइट टाइमआउट",
+        "pt": "Tempo limite do site",
+        "bn": "ওয়েবসাইটের সময়সীমা",
+        "zh": "网站超时",
+        "nl": "Time-out van website"
+      }
+    },
+    "player.website.cookie_policy": {
+      "title": {
+        "en": "Website cookie policy",
+        "es": "Política de cookies de sitios web",
+        "ru": "Политика cookie сайтов",
+        "fr": "Politique de cookies du site Web",
+        "hi": "वेबसाइट कुकी नीति",
+        "pt": "Política de cookies do site",
+        "bn": "ওয়েবসাইটের কুকি নীতি",
+        "zh": "网站 cookie 政策",
+        "nl": "Cookiebeleid van de website"
+      }
+    },
+    "player.website.clear_on_restart": {
+      "title": {
+        "en": "Clear website data on restart",
+        "es": "Borrar datos de sitios web al reiniciar",
+        "ru": "Очищать данные сайтов при перезапуске",
+        "fr": "Effacer les données du site Web au redémarrage",
+        "hi": "पुनरारंभ करने पर वेबसाइट डेटा साफ़ करें",
+        "pt": "Limpe os dados do site ao reiniciar",
+        "bn": "পুনরায় চালুর সময় ওয়েবসাইট ডেটা মুছুন",
+        "zh": "重启时清除网站数据",
+        "nl": "Wis websitegegevens bij opnieuw opstarten"
+      }
+    },
+    "player.identify.show_location": {
+      "title": {
+        "en": "Show location when identifying",
+        "es": "Mostrar ubicación al identificar",
+        "ru": "Показывать местоположение при идентификации",
+        "fr": "Afficher l'emplacement lors de l'identification",
+        "hi": "पहचान करते समय स्थान दिखाएं",
+        "pt": "Mostrar localização ao identificar",
+        "bn": "শনাক্ত করার সময় অবস্থান দেখান",
+        "zh": "识别时显示位置",
+        "nl": "Toon locatie bij identificatie"
+      }
+    },
+    "player.update.channel": {
+      "title": {
+        "en": "Player update channel",
+        "es": "Canal de actualizaciones del reproductor",
+        "ru": "Канал обновлений проигрывателя",
+        "fr": "Canal de mise à jour Player",
+        "hi": "Player अद्यतन चैनल",
+        "pt": "Canal de atualização Player",
+        "bn": "প্লেয়ার আপডেট চ্যানেল",
+        "zh": "Player 更新通道",
+        "nl": "Player updatekanaal"
+      },
+      "description": {
+        "en": "Stable is the hardened default. Beta releases still require an explicit deployment.",
+        "es": "Stable es el valor reforzado predeterminado. Las versiones beta aún requieren una implementación explícita.",
+        "ru": "Stable — ужесточённый вариант по умолчанию. Бета-версии всё равно требуют явного развёртывания.",
+        "fr": "Stable est la valeur par défaut renforcée. Les versions bêta nécessitent toujours un déploiement explicite.",
+        "hi": "स्थिर कठोर डिफ़ॉल्ट है। बीटा रिलीज़ के लिए अभी भी स्पष्ट परिनियोजन की आवश्यकता है।",
+        "pt": "Estável é o padrão reforçado. As versões beta ainda exigem uma implantação explícita.",
+        "bn": "স্থিতিশীল হলো সুরক্ষিত ডিফল্ট। বিটা রিলিজের জন্য এখনও স্পষ্ট ডিপ্লয়মেন্ট প্রয়োজন।",
+        "zh": "稳定是硬化的默认值。 Beta 版本仍然需要显式部署。",
+        "nl": "Stabiel is de strengere standaard. Bètareleases vereisen nog steeds een expliciete implementatie."
+      }
+    },
+    "reliability.mode": {
+      "title": {
+        "en": "Reliability mode",
+        "es": "Modo de fiabilidad",
+        "ru": "Режим надёжности",
+        "fr": "Mode fiabilité",
+        "hi": "विश्वसनीयता मोड",
+        "pt": "Modo de confiabilidade",
+        "bn": "নির্ভরযোগ্যতার মোড",
+        "zh": "可靠性模式",
+        "nl": "Betrouwbaarheidsmodus"
+      },
+      "description": {
+        "en": "Managed Kiosk becomes effective only when Android confirms device-policy capability.",
+        "es": "Managed Kiosk solo surte efecto cuando Android confirma la capacidad de política de dispositivo.",
+        "ru": "Managed Kiosk вступает в силу, только когда Android подтверждает возможность политики устройства.",
+        "fr": "Le kiosque géré ne devient efficace que lorsque Android confirme la capacité de stratégie des appareils.",
+        "hi": "प्रबंधित कियोस्क तभी प्रभावी होता है जब एंड्रॉइड डिवाइस-पॉलिसी क्षमता की पुष्टि करता है।",
+        "pt": "O quiosque gerenciado só entra em vigor quando o Android confirma a capacidade da política do dispositivo.",
+        "bn": "Android ডিভাইস নীতির ক্ষমতা নিশ্চিত করলেই পরিচালিত কিয়স্ক কার্যকর হয়।",
+        "zh": "仅当 Android 确认设备策略功能时，托管 Kiosk 才会生效。",
+        "nl": "Beheerde kiosk wordt pas effectief wanneer Android de mogelijkheden voor apparaatbeleid bevestigt."
+      }
+    },
+    "reliability.launch_after_boot": {
+      "title": {
+        "en": "Launch after boot",
+        "es": "Iniciar tras el arranque",
+        "ru": "Запускать после загрузки",
+        "fr": "Lancer après le démarrage",
+        "hi": "बूट के बाद लॉन्च करें",
+        "pt": "Iniciar após a inicialização",
+        "bn": "বুটের পর চালু করুন",
+        "zh": "启动后启动",
+        "nl": "Start na het opstarten"
+      },
+      "description": {
+        "en": "Android only. Linux players start at boot from a systemd user service, installed per screen from the screen's Reliability tab.",
+        "es": "Solo Android. Los reproductores Linux arrancan con un servicio de systemd por usuario, instalado por pantalla desde la pestaña Fiabilidad de la pantalla.",
+        "ru": "Только Android. Проигрыватели Linux запускаются при загрузке из пользовательской службы systemd, установленной для каждого экрана на вкладке «Надёжность» экрана.",
+        "fr": "Android uniquement. Les lecteurs Linux démarrent au démarrage à partir d'un service utilisateur systemd, installé par écran à partir de l'onglet Fiabilité de l'écran.",
+        "hi": "केवल एंड्रॉइड. लिनक्स प्लेयर एक सिस्टमडी उपयोगकर्ता सेवा से बूट पर शुरू होते हैं, जो स्क्रीन की विश्वसनीयता टैब से प्रति स्क्रीन स्थापित होता है।",
+        "pt": "Somente Android. Os players Linux iniciam na inicialização a partir de um serviço de usuário do systemd, instalado por tela na guia Confiabilidade da tela.",
+        "bn": "শুধু Android। Linux প্লেয়ার স্ক্রিনের নির্ভরযোগ্যতা ট্যাব থেকে প্রতি স্ক্রিনে ইনস্টল করা systemd ব্যবহারকারী সার্ভিস দিয়ে বুটের সময় শুরু হয়।",
+        "zh": "仅限安卓。 Linux 播放器从 systemd 用户服务启动，该服务通过屏幕的“可靠性”选项卡按屏幕安装。",
+        "nl": "Alleen Android. Linux-spelers beginnen bij het opstarten vanaf een systeemgebruikersservice, die per scherm wordt geïnstalleerd vanaf het tabblad Betrouwbaarheid van het scherm."
+      }
+    },
+    "reliability.immersive_mode": {
+      "title": {
+        "en": "Immersive fullscreen",
+        "es": "Pantalla completa inmersiva",
+        "ru": "Погружающий полноэкранный режим",
+        "fr": "Plein écran immersif",
+        "hi": "इमर्सिव फ़ुलस्क्रीन",
+        "pt": "Tela cheia envolvente",
+        "bn": "ইমারসিভ পূর্ণ স্ক্রিন",
+        "zh": "沉浸式全屏",
+        "nl": "Meeslepend volledig scherm"
+      }
+    },
+    "reliability.foreground_watchdog_enabled": {
+      "title": {
+        "en": "Foreground watchdog",
+        "es": "Vigilante de primer plano",
+        "ru": "Сторож переднего плана",
+        "fr": "Chien de garde au premier plan",
+        "hi": "अग्रभूमि प्रहरी",
+        "pt": "Cão de guarda em primeiro plano",
+        "bn": "ফোরগ্রাউন্ড ওয়াচডগ",
+        "zh": "前台看门狗",
+        "nl": "Voorgrond waakhond"
+      }
+    },
+    "reliability.playback_stall_seconds": {
+      "title": {
+        "en": "Playback stall threshold",
+        "es": "Umbral de bloqueo de reproducción",
+        "ru": "Порог зависания воспроизведения",
+        "fr": "Seuil de décrochage de la lecture",
+        "hi": "प्लेबैक स्टॉल सीमा",
+        "pt": "Limite de parada de reprodução",
+        "bn": "প্লেব্যাক আটকে যাওয়ার সীমা",
+        "zh": "播放停顿阈值",
+        "nl": "Drempel voor afspeelblokkering"
+      }
+    },
+    "reliability.webview_stall_seconds": {
+      "title": {
+        "en": "Website stall threshold",
+        "es": "Umbral de bloqueo de sitios web",
+        "ru": "Порог зависания сайтов",
+        "fr": "Seuil de décrochage du site Web",
+        "hi": "वेबसाइट स्टॉल सीमा",
+        "pt": "Limite de paralisação do site",
+        "bn": "ওয়েবসাইট আটকে যাওয়ার সীমা",
+        "zh": "网站摊位门槛",
+        "nl": "Drempeldrempel voor website"
+      }
+    },
+    "reliability.maximum_process_restarts": {
+      "title": {
+        "en": "Maximum process recoveries",
+        "es": "Recuperaciones máximas de proceso",
+        "ru": "Максимум восстановлений процесса",
+        "fr": "Récupérations de processus maximales",
+        "hi": "अधिकतम प्रक्रिया पुनर्प्राप्ति",
+        "pt": "Recuperações máximas de processos",
+        "bn": "প্রক্রিয়া পুনরুদ্ধারের সর্বোচ্চ সংখ্যা",
+        "zh": "最大过程回收率",
+        "nl": "Maximaal procesherstel"
+      }
+    },
+    "reliability.restart_window_minutes": {
+      "title": {
+        "en": "Recovery window",
+        "es": "Ventana de recuperación",
+        "ru": "Окно восстановления",
+        "fr": "Fenêtre de récupération",
+        "hi": "पुनर्प्राप्ति विंडो",
+        "pt": "Janela de recuperação",
+        "bn": "পুনরুদ্ধারের সময়সীমা",
+        "zh": "恢复窗口",
+        "nl": "Herstelvenster"
+      }
+    },
+    "reliability.safe_mode_enabled": {
+      "title": {
+        "en": "Crash-loop safe mode",
+        "es": "Modo seguro contra bucles de fallo",
+        "ru": "Безопасный режим при циклических сбоях",
+        "fr": "Mode sans échec en boucle de crash",
+        "hi": "क्रैश-लूप सुरक्षित मोड",
+        "pt": "Modo de segurança Crash Loop",
+        "bn": "বারবার ক্র্যাশের নিরাপদ মোড",
+        "zh": "崩溃循环安全模式",
+        "nl": "Crash-loop veilige modus"
+      }
+    },
+    "power.active_hours_enabled": {
+      "title": {
+        "en": "Active hours",
+        "es": "Horario activo",
+        "ru": "Часы работы",
+        "fr": "Heures d'activité",
+        "hi": "सक्रिय घंटे",
+        "pt": "Horário ativo",
+        "bn": "সক্রিয় সময়",
+        "zh": "活跃时间",
+        "nl": "Actieve uren"
+      }
+    },
+    "power.active_hours_timezone": {
+      "title": {
+        "en": "Active-hours timezone",
+        "es": "Zona horaria del horario activo",
+        "ru": "Часовой пояс часов работы",
+        "fr": "Fuseau horaire des heures d'activité",
+        "hi": "सक्रिय-घंटे समयक्षेत्र",
+        "pt": "Fuso horário do horário ativo",
+        "bn": "সক্রিয় সময়ের সময় অঞ্চল",
+        "zh": "活动时间时区",
+        "nl": "Tijdzone voor actieve uren"
+      }
+    },
+    "power.active_hours_days": {
+      "title": {
+        "en": "Active days",
+        "es": "Días activos",
+        "ru": "Рабочие дни",
+        "fr": "Journées actives",
+        "hi": "सक्रिय दिन",
+        "pt": "Dias ativos",
+        "bn": "সক্রিয় দিন",
+        "zh": "活跃天数",
+        "nl": "Actieve dagen"
+      },
+      "description": {
+        "en": "Days when this player should operate normally."
+      }
+    },
+    "power.active_hours_start": {
+      "title": {
+        "en": "Start time",
+        "es": "Hora de inicio",
+        "ru": "Время начала",
+        "fr": "Heure de début",
+        "hi": "प्रारंभ समय",
+        "pt": "Hora de início",
+        "bn": "শুরুর সময়",
+        "zh": "开始时间",
+        "nl": "Begintijd"
+      }
+    },
+    "power.active_hours_end": {
+      "title": {
+        "en": "End time",
+        "es": "Hora de fin",
+        "ru": "Время окончания",
+        "fr": "Heure de fin",
+        "hi": "अंत समय",
+        "pt": "Hora de término",
+        "bn": "শেষের সময়",
+        "zh": "结束时间",
+        "nl": "Eindtijd"
+      }
+    },
+    "power.startup_grace_seconds": {
+      "title": {
+        "en": "Startup grace",
+        "es": "Gracia de arranque",
+        "ru": "Задержка запуска",
+        "fr": "Grâce au démarrage",
+        "hi": "स्टार्टअप अनुग्रह",
+        "pt": "Graça de inicialização",
+        "bn": "শুরুর অতিরিক্ত সময়",
+        "zh": "启动恩典",
+        "nl": "Genade van het opstarten"
+      },
+      "description": {
+        "en": "Android Power Assist only; Linux startup and process recovery are managed by systemd.",
+        "es": "Solo Asistencia de energía de Android; el arranque de Linux y la recuperación de procesos los gestiona systemd.",
+        "ru": "Только Power Assist на Android; запуск Linux и восстановление процессов управляются systemd.",
+        "fr": "Android Power Assist uniquement ; Le démarrage de Linux et la récupération des processus sont gérés par systemd.",
+        "hi": "केवल एंड्रॉइड पावर असिस्ट; लिनक्स स्टार्टअप और प्रोसेस रिकवरी को सिस्टमडी द्वारा प्रबंधित किया जाता है।",
+        "pt": "Somente Android Power Assist; A inicialização do Linux e a recuperação de processos são gerenciadas pelo systemd.",
+        "bn": "শুধু Android Power Assist; Linux শুরু ও প্রক্রিয়া পুনরুদ্ধার systemd পরিচালনা করে।",
+        "zh": "仅限 Android Power Assist； Linux 的启动和进程恢复由 systemd 管理。",
+        "nl": "Alleen Android Power Assist; Het opstarten en procesherstel van Linux worden beheerd door systemd."
+      }
+    },
+    "power.shutdown_prepare_seconds": {
+      "title": {
+        "en": "Shutdown preparation",
+        "es": "Preparación de apagado",
+        "ru": "Подготовка к выключению",
+        "fr": "Préparation à l'arrêt",
+        "hi": "बंद करने की तैयारी",
+        "pt": "Preparação para desligamento",
+        "bn": "বন্ধের প্রস্তুতি",
+        "zh": "停机准备",
+        "nl": "Voorbereiding voor afsluiten"
+      },
+      "description": {
+        "en": "Android Power Assist and status reporting only; Linux uses its systemd/display-control integration.",
+        "es": "Solo Asistencia de energía e informes de estado de Android; Linux usa su integración con systemd y control de pantalla.",
+        "ru": "Только Power Assist и отчётность о состоянии на Android; в Linux используется интеграция с systemd и управлением дисплеем.",
+        "fr": "Android Power Assist et rapports d'état uniquement ; Linux utilise son intégration systemd/display-control.",
+        "hi": "केवल एंड्रॉइड पावर असिस्ट और स्थिति रिपोर्टिंग; लिनक्स अपने सिस्टमडी/डिस्प्ले-कंट्रोल एकीकरण का उपयोग करता है।",
+        "pt": "Somente Android Power Assist e relatórios de status; O Linux usa sua integração systemd/controle de exibição.",
+        "bn": "শুধু Android Power Assist ও অবস্থার প্রতিবেদন; Linux তার systemd ও ডিসপ্লে নিয়ন্ত্রণ ইন্টিগ্রেশন ব্যবহার করে।",
+        "zh": "仅 Android Power Assist 和状态报告； Linux 使用其 systemd/显示控制集成。",
+        "nl": "Alleen Android Power Assist en statusrapportage; Linux maakt gebruik van de systemd/display-control-integratie."
+      }
+    },
+    "power.keep_screen_on": {
+      "title": {
+        "en": "Keep screen awake during active hours",
+        "es": "Mantener la pantalla encendida en horario activo",
+        "ru": "Не гасить экран в часы работы",
+        "fr": "Gardez l'écran éveillé pendant les heures d'activité",
+        "hi": "सक्रिय घंटों के दौरान स्क्रीन को सक्रिय रखें",
+        "pt": "Mantenha a tela ativa durante o horário ativo",
+        "bn": "সক্রিয় সময়ে স্ক্রিন জাগ্রত রাখুন",
+        "zh": "在活动时间内保持屏幕唤醒",
+        "nl": "Houd het scherm wakker tijdens actieve uren"
+      },
+      "description": {
+        "en": "Android active-hours wake policy; Linux uses linux_kiosk.prevent_display_sleep for the host display-sleep blocker.",
+        "es": "Política de activación de Android en horario activo; Linux usa linux_kiosk.prevent_display_sleep para el bloqueo de suspensión de pantalla.",
+        "ru": "Политика пробуждения Android в часы работы; в Linux для блокировки гашения дисплея используется linux_kiosk.prevent_display_sleep.",
+        "fr": "Politique de réveil des heures actives Android ; Linux utilise linux_kiosk.prevent_display_sleep pour le bloqueur de veille d'affichage de l'hôte.",
+        "hi": "एंड्रॉइड सक्रिय-घंटे जागने की नीति; लिनक्स होस्ट डिस्प्ले-स्लीप ब्लॉकर के लिए linux_kiosk.prevent_display_sleep का उपयोग करता है।",
+        "pt": "Política de ativação de horário ativo do Android; O Linux usa linux_kiosk.prevent_display_sleep para o bloqueador de suspensão de exibição do host.",
+        "bn": "Android সক্রিয় সময়ের জাগরণের নীতি; Linux হোস্টের ডিসপ্লে স্লিপ আটকাতে linux_kiosk.prevent_display_sleep ব্যবহার করে।",
+        "zh": "Android 活动时间唤醒策略； Linux 使用 linux_kiosk.prevent_display_sleep 作为主机显示睡眠阻止程序。",
+        "nl": "Active-uren-wake-beleid voor Android; Linux gebruikt linux_kiosk.prevent_display_sleep voor de host display-sleep blocker."
+      }
+    },
+    "power.sleep_outside_active_hours": {
+      "title": {
+        "en": "Request sleep outside active hours",
+        "es": "Solicitar suspensión fuera del horario activo",
+        "ru": "Запрашивать сон вне часов работы",
+        "fr": "Demander du sommeil en dehors des heures d'activité",
+        "hi": "सक्रिय घंटों के बाहर सोने का अनुरोध करें",
+        "pt": "Solicitar sono fora do horário ativo",
+        "bn": "সক্রিয় সময়ের বাইরে স্লিপের অনুরোধ করুন",
+        "zh": "要求在活动时间之外休息",
+        "nl": "Vraag slaap buiten actieve uren aan"
+      },
+      "description": {
+        "en": "Android Power Assist only; Linux shows its configured branded off-hours surface and does not request operating-system sleep.",
+        "es": "Solo Asistencia de energía de Android; Linux muestra su superficie configurada de fuera de horario y no solicita la suspensión del sistema operativo.",
+        "ru": "Только Power Assist на Android; Linux показывает настроенный фирменный внеурочный экран и не запрашивает сон операционной системы.",
+        "fr": "Android Power Assist uniquement ; Linux affiche sa surface configurée en dehors des heures d'ouverture et ne demande pas de mise en veille du système d'exploitation.",
+        "hi": "केवल एंड्रॉइड पावर असिस्ट; लिनक्स अपनी कॉन्फ़िगर की गई ब्रांडेड ऑफ-आवर्स सतह दिखाता है और ऑपरेटिंग-सिस्टम स्लीप का अनुरोध नहीं करता है।",
+        "pt": "Somente Android Power Assist; O Linux mostra sua superfície configurada fora do horário comercial e não solicita suspensão do sistema operacional.",
+        "bn": "শুধু Android Power Assist; Linux কনফিগার করা ব্র্যান্ডযুক্ত অবসরকালীন পর্দা দেখায় এবং অপারেটিং সিস্টেমের স্লিপ চায় না।",
+        "zh": "仅限 Android Power Assist； Linux 显示其配置的非工作时间表面，并且不请求操作系统睡眠。",
+        "nl": "Alleen Android Power Assist; Linux toont het geconfigureerde oppervlak buiten kantooruren en vraagt ​​niet om de slaapstand van het besturingssysteem."
+      }
+    },
+    "power.outside_active_hours_display": {
+      "title": {
+        "en": "Outside active hours",
+        "es": "Fuera del horario activo",
+        "ru": "Вне часов работы",
+        "fr": "En dehors des heures d'activité",
+        "hi": "बाहरी सक्रिय घंटे",
+        "pt": "Fora do horário ativo",
+        "bn": "সক্রিয় সময়ের বাইরে",
+        "zh": "活动时间外",
+        "nl": "Buiten actieve uren"
+      },
+      "description": {
+        "en": "Choose what remains visible when the player is outside active hours and the display does not sleep.",
+        "es": "Elige lo que permanece visible cuando el reproductor está fuera del horario activo y la pantalla no se apaga.",
+        "ru": "Выберите, что остаётся видимым, когда проигрыватель вне часов работы, а дисплей не спит.",
+        "fr": "Choisissez ce qui reste visible lorsque le joueur est en dehors des heures d'activité et que l'écran ne dort pas.",
+        "hi": "चुनें कि जब खिलाड़ी सक्रिय घंटों से बाहर हो और डिस्प्ले निष्क्रिय न हो तो क्या दृश्यमान रहेगा।",
+        "pt": "Escolha o que permanece visível quando o player está fora do horário ativo e a tela não dorme.",
+        "bn": "প্লেয়ার সক্রিয় সময়ের বাইরে থাকলে এবং ডিসপ্লে স্লিপ না করলে কী দৃশ্যমান থাকবে বেছে নিন।",
+        "zh": "选择当玩家不在活动时间且显示屏不休眠时仍保持可见的内容。",
+        "nl": "Kies wat zichtbaar blijft als de speler zich buiten de actieve uren bevindt en het display niet in de slaapstand staat."
+      }
+    },
+    "power.outside_active_hours_text": {
+      "title": {
+        "en": "Custom text",
+        "es": "Texto personalizado",
+        "ru": "Свой текст",
+        "fr": "Texte personnalisé",
+        "hi": "कस्टम पाठ",
+        "pt": "Texto personalizado",
+        "bn": "কাস্টম লেখা",
+        "zh": "自定义文本",
+        "nl": "Aangepaste tekst"
+      },
+      "description": {
+        "en": "Centered text shown outside active hours. When empty, Tilecast uses the branding footer text.",
+        "es": "Texto centrado mostrado fuera del horario activo. Si está vacío, Tilecast usa el texto del pie de marca.",
+        "ru": "Текст по центру вне часов работы. Если пусто, Tilecast использует текст подвала оформления.",
+        "fr": "Texte centré affiché en dehors des heures d'activité. Lorsqu'il est vide, Tilecast utilise le texte du pied de page de marque.",
+        "hi": "केन्द्रित पाठ सक्रिय घंटों के बाहर दिखाया गया है। खाली होने पर, Tilecast ब्रांडिंग फ़ूटर टेक्स्ट का उपयोग करता है।",
+        "pt": "Texto centralizado mostrado fora do horário ativo. Quando vazio, Tilecast usa o texto do rodapé da marca.",
+        "bn": "সক্রিয় সময়ের বাইরে কেন্দ্রে দেখানো লেখা। খালি থাকলে Tilecast ব্র্যান্ডিংয়ের ফুটারের লেখা ব্যবহার করে।",
+        "zh": "在活动时间之外显示居中文本。当为空时，Tilecast 使用品牌页脚文本。",
+        "nl": "Gecentreerde tekst weergegeven buiten actieve uren. Als Tilecast leeg is, wordt de voettekst voor de branding gebruikt."
+      }
+    },
+    "power.outside_active_hours_wake_animation": {
+      "title": {
+        "en": "Play the startup animation when active hours begin",
+        "es": "Reproducir la animación de inicio cuando empieza el horario activo",
+        "ru": "Показывать анимацию запуска в начале часов работы",
+        "fr": "Jouer l'animation de démarrage lorsque les heures d'activité commencent",
+        "hi": "सक्रिय घंटे शुरू होने पर स्टार्टअप एनीमेशन चलाएं",
+        "pt": "Reproduza a animação de inicialização quando o horário ativo começar",
+        "bn": "সক্রিয় সময় শুরু হলে শুরুর অ্যানিমেশন চালান",
+        "zh": "活动时间开始时播放启动动画",
+        "nl": "Speel de opstartanimatie af wanneer de actieve uren beginnen"
+      },
+      "description": {
+        "en": "When the player returns from the outside-hours screen, play the Tilecast startup animation before showing content. Applies to the bouncing logo, custom text and black screen.",
+        "es": "Cuando el reproductor vuelve de la pantalla de fuera de horario, reproduce la animación de inicio de Tilecast antes de mostrar el contenido. Se aplica al logotipo animado, al texto personalizado y a la pantalla negra.",
+        "ru": "Когда проигрыватель возвращается с экрана вне часов работы, перед показом содержимого воспроизводится анимация запуска Tilecast. Действует для прыгающего логотипа, своего текста и чёрного экрана.",
+        "fr": "Lorsque le lecteur revient de l'écran en dehors des heures d'ouverture, lisez l'animation de démarrage Tilecast avant d'afficher le contenu. S'applique au logo rebondissant, au texte personnalisé et à l'écran noir.",
+        "hi": "जब प्लेयर बाहरी घंटों की स्क्रीन से लौटता है, तो सामग्री दिखाने से पहले Tilecast स्टार्टअप एनीमेशन चलाएं। उछलते लोगो, कस्टम टेक्स्ट और काली स्क्रीन पर लागू होता है।",
+        "pt": "Quando o player retornar da tela fora do horário comercial, reproduza a animação de inicialização Tilecast antes de mostrar o conteúdo. Aplica-se ao logotipo saltitante, texto personalizado e tela preta.",
+        "bn": "প্লেয়ার অবসরকালীন স্ক্রিন থেকে ফিরলে কনটেন্ট দেখানোর আগে Tilecast-এর শুরুর অ্যানিমেশন চালান। লাফানো লোগো, কাস্টম লেখা ও কালো স্ক্রিনে প্রযোজ্য।",
+        "zh": "当播放器从非营业时间屏幕返回时，在显示内容之前播放 Tilecast 启动动画。适用于弹跳徽标、自定义文本和黑屏。",
+        "nl": "Wanneer de speler terugkeert van het scherm buiten kantooruren, speel dan de Tilecast-opstartanimatie af voordat de inhoud wordt weergegeven. Geldt voor het stuiterende logo, aangepaste tekst en zwart scherm."
+      }
+    },
+    "managed_kiosk.lock_task_enabled": {
+      "title": {
+        "en": "Lock task",
+        "es": "Bloquear tarea",
+        "ru": "Блокировка задачи",
+        "fr": "Tâche de verrouillage",
+        "hi": "कार्य लॉक करें",
+        "pt": "Bloquear tarefa",
+        "bn": "লক টাস্ক",
+        "zh": "锁定任务",
+        "nl": "Taak vergrendelen"
+      }
+    },
+    "managed_kiosk.block_overlays": {
+      "title": {
+        "en": "Block overlays where supported",
+        "es": "Bloquear superposiciones donde sea posible",
+        "ru": "Блокировать перекрытия, где поддерживается",
+        "fr": "Bloquer les superpositions là où elles sont prises en charge",
+        "hi": "जहां समर्थित हो वहां ओवरले को ब्लॉक करें",
+        "pt": "Bloquear sobreposições onde houver suporte",
+        "bn": "সমর্থিত হলে ওভারলে আটকান",
+        "zh": "支持的块覆盖",
+        "nl": "Blokkeer overlays waar ondersteund"
+      }
+    },
+    "managed_kiosk.allow_settings_during_admin": {
+      "title": {
+        "en": "Allow Settings during maintenance",
+        "es": "Permitir Ajustes durante el mantenimiento",
+        "ru": "Разрешать настройки при обслуживании",
+        "fr": "Autoriser les paramètres pendant la maintenance",
+        "hi": "रखरखाव के दौरान सेटिंग्स की अनुमति दें",
+        "pt": "Permitir configurações durante a manutenção",
+        "bn": "রক্ষণাবেক্ষণে সেটিংস অনুমতি দিন",
+        "zh": "维护期间允许设置",
+        "nl": "Instellingen toestaan tijdens onderhoud"
+      }
+    },
+    "managed_kiosk.admin_session_minutes": {
+      "title": {
+        "en": "Maintenance session duration",
+        "es": "Duración de la sesión de mantenimiento",
+        "ru": "Длительность сеанса обслуживания",
+        "fr": "Durée de la séance d'entretien",
+        "hi": "रखरखाव सत्र की अवधि",
+        "pt": "Duração da sessão de manutenção",
+        "bn": "রক্ষণাবেক্ষণ সেশনের সময়কাল",
+        "zh": "维护会话持续时间",
+        "nl": "Duur onderhoudssessie"
+      }
+    },
+    "linux_kiosk.fullscreen_enabled": {
+      "title": {
+        "en": "Kiosk fullscreen",
+        "es": "Pantalla completa de quiosco",
+        "ru": "Полноэкранный режим киоска",
+        "fr": "Kiosque plein écran",
+        "hi": "कियॉस्क फुलस्क्रीन",
+        "pt": "Quiosque em tela cheia",
+        "bn": "কিয়স্ক পূর্ণ স্ক্রিন",
+        "zh": "信息亭全屏",
+        "nl": "Kiosk op volledig scherm"
+      },
+      "description": {
+        "en": "Keeps Tilecast in a frameless fullscreen kiosk window on Linux. TILECAST_WINDOWED=1 remains a local development override.",
+        "es": "Mantiene Tilecast en una ventana de quiosco sin marco en Linux. TILECAST_WINDOWED=1 sigue siendo una opción local de desarrollo.",
+        "ru": "Держит Tilecast в безрамочном полноэкранном окне киоска в Linux. TILECAST_WINDOWED=1 остаётся локальным переопределением для разработки.",
+        "fr": "Conserve Tilecast dans une fenêtre kiosque plein écran sans cadre sous Linux. TILECAST_WINDOWED=1 reste un remplacement de développement local.",
+        "hi": "Tilecast को लिनक्स पर फ्रेमलेस फुलस्क्रीन कियोस्क विंडो में रखता है। TILECAST_WINDOWED=1 एक स्थानीय विकास ओवरराइड बना हुआ है।",
+        "pt": "Mantém Tilecast em uma janela de quiosque de tela cheia sem moldura no Linux. TILECAST_WINDOWED=1 continua sendo uma substituição de desenvolvimento local.",
+        "bn": "Linux-এ Tilecast-কে সীমানাহীন পূর্ণ স্ক্রিন কিয়স্ক উইন্ডোতে রাখে। TILECAST_WINDOWED=1 স্থানীয় ডেভেলপমেন্টের বিকল্প থাকে।",
+        "zh": "将 Tilecast 保留在 Linux 上的无框全屏信息亭窗口中。 TILECAST_WINDOWED=1 仍然是本地开发覆盖。",
+        "nl": "Bewaart Tilecast in een frameloos kioskvenster op volledig scherm op Linux. TILECAST_WINDOWED=1 blijft een lokale ontwikkelingsoverschrijving."
+      }
+    },
+    "linux_kiosk.prevent_display_sleep": {
+      "title": {
+        "en": "Prevent display sleep",
+        "es": "Evitar la suspensión de la pantalla",
+        "ru": "Не гасить дисплей",
+        "fr": "Empêcher la mise en veille de l'affichage",
+        "hi": "प्रदर्शन निद्रा रोकें",
+        "pt": "Evitar suspensão da tela",
+        "bn": "ডিসপ্লে স্লিপ আটকান",
+        "zh": "防止显示器休眠",
+        "nl": "Voorkom schermslaap"
+      },
+      "description": {
+        "en": "Asks the Linux desktop session to keep the display awake while Tilecast Player is running.",
+        "es": "Pide a la sesión de escritorio de Linux que mantenga la pantalla encendida mientras Tilecast Player está en ejecución.",
+        "ru": "Просит сеанс рабочего стола Linux не гасить дисплей, пока работает Tilecast Player.",
+        "fr": "Demande à la session de bureau Linux de maintenir l'écran éveillé pendant l'exécution de Tilecast Player.",
+        "hi": "Tilecast Player चलने के दौरान लिनक्स डेस्कटॉप सत्र को डिस्प्ले को सक्रिय रखने के लिए कहता है।",
+        "pt": "Solicita à sessão de desktop Linux para manter a tela ativa enquanto Tilecast Player está em execução.",
+        "bn": "Tilecast Player চলার সময় Linux ডেস্কটপ সেশনকে ডিসপ্লে জাগ্রত রাখতে বলে।",
+        "zh": "要求 Linux 桌面会话在 Tilecast Player 运行时保持显示器唤醒。",
+        "nl": "Vraagt de Linux-desktopsessie om het beeldscherm wakker te houden terwijl Tilecast Player actief is."
+      }
+    },
+    "accessibility.control_assist_enabled": {
+      "title": {
+        "en": "Accessibility Control Assist",
+        "es": "Asistencia de control de accesibilidad",
+        "ru": "Помощь управления доступностью",
+        "fr": "Assistance au contrôle de l'accessibilité",
+        "hi": "अभिगम्यता नियंत्रण सहायता",
+        "pt": "Assistente de controle de acessibilidade",
+        "bn": "অ্যাক্সেসিবিলিটি কন্ট্রোল অ্যাসিস্ট",
+        "zh": "无障碍控制辅助",
+        "nl": "Hulp bij toegankelijkheidscontrole"
+      },
+      "description": {
+        "en": "Hardened players request this behavior by default, but the Android service still requires deliberate local enablement.",
+        "es": "Los reproductores reforzados solicitan este comportamiento por defecto, pero el servicio de Android aún requiere una activación local deliberada.",
+        "ru": "Ужесточённые проигрыватели запрашивают это поведение по умолчанию, но службе Android всё равно требуется осознанное локальное включение.",
+        "fr": "Les joueurs confirmés demandent ce comportement par défaut, mais le service Android nécessite toujours une activation locale délibérée.",
+        "hi": "कठोर खिलाड़ी डिफ़ॉल्ट रूप से इस व्यवहार का अनुरोध करते हैं, लेकिन एंड्रॉइड सेवा को अभी भी जानबूझकर स्थानीय सक्षमता की आवश्यकता होती है।",
+        "pt": "Jogadores experientes solicitam esse comportamento por padrão, mas o serviço Android ainda requer ativação local deliberada.",
+        "bn": "সুরক্ষিত প্লেয়ার ডিফল্টভাবে এই আচরণ চায়, কিন্তু Android সার্ভিস এখনও স্থানীয়ভাবে সচেতনভাবে চালু করতে হয়।",
+        "zh": "默认情况下，老练的玩家会请求此行为，但 Android 服务仍然需要特意进行本地启用。",
+        "nl": "Geharde spelers vragen standaard om dit gedrag, maar de Android-service vereist nog steeds opzettelijke lokale activering."
+      }
+    },
+    "accessibility.return_delay_seconds": {
+      "title": {
+        "en": "Return delay",
+        "es": "Retardo de retorno",
+        "ru": "Задержка возврата",
+        "fr": "Délai de retour",
+        "hi": "वापसी में देरी",
+        "pt": "Atraso de retorno",
+        "bn": "ফিরে আসার বিলম্ব",
+        "zh": "返程延迟",
+        "nl": "Vertraging bij terugkomst"
+      }
+    },
+    "accessibility.allowed_packages": {
+      "title": {
+        "en": "Maintenance applications",
+        "es": "Aplicaciones de mantenimiento",
+        "ru": "Приложения обслуживания",
+        "fr": "Demandes d'entretien",
+        "hi": "रखरखाव अनुप्रयोग",
+        "pt": "Aplicações de manutenção",
+        "bn": "রক্ষণাবেক্ষণ অ্যাপ",
+        "zh": "维护应用",
+        "nl": "Onderhoudstoepassingen"
+      },
+      "description": {
+        "en": "Applications that may remain in front during authorized maintenance."
+      }
+    },
+    "accessibility.pause_during_updates": {
+      "title": {
+        "en": "Pause during player updates",
+        "es": "Pausar durante las actualizaciones del reproductor",
+        "ru": "Пауза при обновлениях проигрывателя",
+        "fr": "Pause pendant les mises à jour du lecteur",
+        "hi": "प्लेयर अपडेट के दौरान रुकें",
+        "pt": "Pausa durante atualizações do jogador",
+        "bn": "প্লেয়ার আপডেটের সময় বিরতি দিন",
+        "zh": "播放器更新期间暂停",
+        "nl": "Pauzeer tijdens spelerupdates"
+      }
+    },
+    "accessibility.pause_during_admin_session": {
+      "title": {
+        "en": "Pause during maintenance",
+        "es": "Pausar durante el mantenimiento",
+        "ru": "Пауза при обслуживании",
+        "fr": "Pause pendant la maintenance",
+        "hi": "रखरखाव के दौरान रुकें",
+        "pt": "Pausa durante a manutenção",
+        "bn": "রক্ষণাবেক্ষণের সময় বিরতি দিন",
+        "zh": "维护期间暂停",
+        "nl": "Pauze tijdens onderhoud"
+      }
+    },
+    "accessibility.report_foreground_package": {
+      "title": {
+        "en": "Report foreground package",
+        "es": "Informar el paquete en primer plano",
+        "ru": "Сообщать пакет переднего плана",
+        "fr": "Package de rapport au premier plan",
+        "hi": "अग्रभूमि पैकेज की रिपोर्ट करें",
+        "pt": "Pacote de primeiro plano do relatório",
+        "bn": "ফোরগ্রাউন্ড প্যাকেজ প্রতিবেদন করুন",
+        "zh": "报表前台包",
+        "nl": "Rapporteer voorgrondpakket"
+      }
+    },
+    "accessibility.maximum_returns": {
+      "title": {
+        "en": "Maximum automatic returns",
+        "es": "Retornos automáticos máximos",
+        "ru": "Максимум автовозвратов",
+        "fr": "Rendements automatiques maximaux",
+        "hi": "अधिकतम स्वचालित रिटर्न",
+        "pt": "Retornos automáticos máximos",
+        "bn": "সর্বোচ্চ স্বয়ংক্রিয় প্রত্যাবর্তন",
+        "zh": "最大自动回报",
+        "nl": "Maximaal automatisch rendement"
+      }
+    },
+    "accessibility.return_window_minutes": {
+      "title": {
+        "en": "Return attempt window",
+        "es": "Ventana de intentos de retorno",
+        "ru": "Окно попыток возврата",
+        "fr": "Fenêtre de tentative de retour",
+        "hi": "वापसी प्रयास विंडो",
+        "pt": "Janela de tentativa de devolução",
+        "bn": "প্রত্যাবর্তনের চেষ্টার সময়সীমা",
+        "zh": "返回尝试窗口",
+        "nl": "Venster voor retourpoging"
+      }
+    }
+  },
+  "enumValues": {
+    "beta": {
+      "en": "Beta",
+      "ru": "Бета",
+      "fr": "Bêta",
+      "hi": "बीटा",
+      "bn": "বিটা",
+      "zh": "贝塔",
+      "nl": "Bèta"
+    },
+    "black": {
+      "en": "Black screen",
+      "es": "Pantalla negra",
+      "ru": "Чёрный экран",
+      "fr": "Écran noir",
+      "hi": "काली स्क्रीन",
+      "pt": "Tela preta",
+      "bn": "কালো স্ক্রিন",
+      "zh": "黑屏",
+      "nl": "Zwart scherm"
+    },
+    "bouncing_logo": {
+      "en": "Bouncing Tilecast logo",
+      "es": "Logotipo flotante de Tilecast",
+      "ru": "Прыгающий логотип Tilecast",
+      "fr": "Logo Tilecast rebondissant",
+      "hi": "Tilecast लोगो उछल रहा है",
+      "pt": "Logotipo Tilecast saltando",
+      "bn": "লাফানো Tilecast লোগো",
+      "zh": "弹跳Tilecast标志",
+      "nl": "Stuiterend Tilecast-logo"
+    },
+    "contain": {
+      "en": "Contain",
+      "es": "Contener",
+      "ru": "Вписать",
+      "fr": "Contenir",
+      "hi": "युक्त",
+      "pt": "Conter",
+      "bn": "ফিট",
+      "zh": "包含",
+      "nl": "Bevat"
+    },
+    "cover": {
+      "en": "Cover",
+      "es": "Cubrir",
+      "ru": "Заполнить",
+      "fr": "Couverture",
+      "hi": "आवरण",
+      "pt": "Capa",
+      "bn": "ঢেকে দিন",
+      "zh": "封面",
+      "nl": "Deksel"
+    },
+    "custom_text": {
+      "en": "Custom text",
+      "es": "Texto personalizado",
+      "ru": "Свой текст",
+      "fr": "Texte personnalisé",
+      "hi": "कस्टम पाठ",
+      "pt": "Texto personalizado",
+      "bn": "কাস্টম লেখা",
+      "zh": "自定义文本",
+      "nl": "Aangepaste tekst"
+    },
+    "disabled": {
+      "en": "Disabled",
+      "es": "Desactivado",
+      "ru": "Отключено",
+      "fr": "Désactivé",
+      "hi": "विकलांग",
+      "pt": "Desativado",
+      "bn": "নিষ্ক্রিয়",
+      "zh": "残疾人",
+      "nl": "Uitgeschakeld"
+    },
+    "first_and_third_party": {
+      "en": "First- and third-party cookies",
+      "es": "Cookies propias y de terceros",
+      "ru": "Свои и сторонние cookie",
+      "fr": "Cookies propriétaires et tiers",
+      "hi": "प्रथम- और तृतीय-पक्ष कुकीज़",
+      "pt": "Cookies próprios e de terceiros",
+      "bn": "প্রথম ও তৃতীয় পক্ষের কুকি",
+      "zh": "第一方和第三方 cookie",
+      "nl": "Cookies van eerste en derde partijen"
+    },
+    "first_party": {
+      "en": "First-party cookies",
+      "es": "Cookies propias",
+      "ru": "Только свои cookie",
+      "fr": "Cookies propriétaires",
+      "hi": "प्रथम-पक्ष कुकीज़",
+      "pt": "Cookies primários",
+      "bn": "প্রথম পক্ষের কুকি",
+      "zh": "第一方 cookie",
+      "nl": "Cookies van eerste partijen"
+    },
+    "managed_kiosk": {
+      "en": "Managed Kiosk",
+      "es": "Quiosco gestionado",
+      "ru": "Управляемый киоск",
+      "fr": "Kiosque géré",
+      "hi": "प्रबंधित कियॉस्क",
+      "pt": "Quiosque gerenciado",
+      "bn": "পরিচালিত কিয়স্ক",
+      "zh": "托管信息亭",
+      "nl": "Beheerde kiosk"
+    },
+    "stable": {
+      "en": "Stable",
+      "es": "Estable",
+      "ru": "Стабильный",
+      "hi": "स्थिर",
+      "pt": "Estável",
+      "bn": "স্থিতিশীল",
+      "zh": "稳定",
+      "nl": "Stabiel"
+    },
+    "standard": {
+      "en": "Standard reliability",
+      "es": "Fiabilidad estándar",
+      "ru": "Стандартная надёжность",
+      "fr": "Fiabilité standard",
+      "hi": "मानक विश्वसनीयता",
+      "pt": "Confiabilidade padrão",
+      "bn": "সাধারণ নির্ভরযোগ্যতা",
+      "zh": "标准可靠性",
+      "nl": "Standaard betrouwbaarheid"
+    },
+    "stretch": {
+      "en": "Stretch",
+      "es": "Estirar",
+      "ru": "Растянуть",
+      "fr": "Étirer",
+      "hi": "खिंचाव",
+      "pt": "Esticar",
+      "bn": "প্রসারিত করুন",
+      "zh": "拉伸",
+      "nl": "Strek"
+    }
+  }
+}

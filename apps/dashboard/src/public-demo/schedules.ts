@@ -39,7 +39,7 @@ function occurrence(r: Schedule, at: string) {
     const day = new Date(Date.parse(anchor) + 86400000 * i);
     const d = day.toISOString().slice(0, 10);
     if (
-      !r.daysOfWeek.includes(day.getUTCDay()) ||
+      !(r.daysOfWeek ?? []).includes(day.getUTCDay()) ||
       d < (r.startDate ?? "") ||
       d > (r.endDate ?? "9999")
     )

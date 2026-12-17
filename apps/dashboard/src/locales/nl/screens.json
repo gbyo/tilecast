@@ -1770,5 +1770,148 @@
     "manageDownloads": "Downloads beheren",
     "connectNoAddress": "Open Tilecast Player en zoek je server, of probeer het serveradres opnieuw te laden.",
     "recommended": "Aanbevolen"
+  },
+  "commandCatalog": {
+    "groups": {
+      "playback": "Afspelen",
+      "display": "Scherm",
+      "recovery": "Herstel",
+      "player": "Player",
+      "maintenance": "Onderhoud",
+      "presentation": "Presentatie",
+      "updates": "Updates"
+    },
+    "commands": {
+      "identify_screen": {
+        "title": "Identificeer het scherm",
+        "description": "Toont kort de naam en locatie van het scherm.",
+        "parameters": {
+          "durationSeconds": "Duur"
+        }
+      },
+      "sync_now": {
+        "title": "Synchroniseer nu",
+        "description": "Vraagt de Player om de configuratie en inhoud opnieuw te lezen."
+      },
+      "reload_playback": {
+        "title": "Afspelen opnieuw laden",
+        "description": "Start de huidige inhoud opnieuw vanaf het begin."
+      },
+      "retry_current_item": {
+        "title": "Probeer het item opnieuw",
+        "description": "Laadt het item dat nu speelt opnieuw."
+      },
+      "skip_current_item": {
+        "title": "Artikel overslaan",
+        "description": "Gaat door naar het volgende item."
+      },
+      "disable_playback": {
+        "title": "Schakel afspelen uit",
+        "confirmTitle": "Normaal afspelen uitschakelen?",
+        "confirmBody": "De speler blijft gekoppeld en verbonden, maar het normale geplande afspelen stopt."
+      },
+      "enable_playback": {
+        "title": "Schakel afspelen in"
+      },
+      "display_power_on": {
+        "title": "Weergave ingeschakeld"
+      },
+      "display_power_off": {
+        "title": "Schakel het beeldscherm uit",
+        "confirmTitle": "Scherm uitschakelen?",
+        "confirmBody": "Het scherm blijft uit tot het weer wordt ingeschakeld."
+      },
+      "display_set_input": {
+        "title": "Weergave-invoer instellen",
+        "description": "Voer het fysieke CEC-adres in dat door het display wordt gerapporteerd, bijvoorbeeld 1.0.0.0.",
+        "parameters": {
+          "input": "Fysiek CEC-adres"
+        }
+      },
+      "display_set_volume": {
+        "title": "Weergavevolume instellen",
+        "parameters": {
+          "volume": "Volume"
+        }
+      },
+      "display_mute": {
+        "title": "Weergave dempen"
+      },
+      "display_unmute": {
+        "title": "Schakel de weergave uit"
+      },
+      "display_set_brightness": {
+        "title": "Schermhelderheid instellen",
+        "parameters": {
+          "brightness": "Helderheid"
+        }
+      },
+      "display_probe": {
+        "title": "Weergavemogelijkheden van sondes",
+        "description": "Vraagt de Player te controleren welke bediening het scherm ondersteunt."
+      },
+      "power_assist_sleep": {
+        "title": "Slaap testen",
+        "confirmTitle": "Slaapstand nu testen?",
+        "confirmBody": "De Player vraagt het scherm in slaapstand te gaan. Gebruik de wektest om het weer te activeren."
+      },
+      "power_assist_wake": {
+        "title": "Test wakker"
+      },
+      "recreate_renderer": {
+        "title": "Renderer opnieuw maken",
+        "description": "Vervangt de renderer die de inhoud tekent."
+      },
+      "recreate_playback_session": {
+        "title": "Sessie opnieuw maken",
+        "description": "Start een nieuwe afspeelsessie met de huidige inhoud."
+      },
+      "restart_activity": {
+        "title": "Activiteit opnieuw starten",
+        "description": "Start het scherm van de Player opnieuw zonder het proces te herstarten."
+      },
+      "restart_player_process": {
+        "title": "Start de speler opnieuw",
+        "confirmTitle": "Player opnieuw starten?",
+        "confirmBody": "Het scherm is even leeg terwijl de Player opnieuw start."
+      },
+      "resynchronize_player": {
+        "title": "Opnieuw synchroniseren",
+        "description": "Brengt de Player weer in lijn met de synchronisatiegroep."
+      },
+      "retry_player_recovery": {
+        "title": "Probeer het herstel opnieuw"
+      },
+      "exit_safe_mode": {
+        "title": "Verlaat de veilige modus",
+        "confirmTitle": "Veilige modus verlaten?",
+        "confirmBody": "De Player speelt weer normaal af. Als de fout blijft, kan hij terugkeren naar de veilige modus."
+      },
+      "run_player_self_test": {
+        "title": "Voer een zelftest uit",
+        "description": "Controleert opslag, weergave en verbinding en meldt het resultaat."
+      },
+      "install_autostart": {
+        "title": "Automatisch starten instellen"
+      },
+      "remove_autostart": {
+        "title": "Autostart verwijderen",
+        "confirmTitle": "Autostart van speler verwijderen?",
+        "confirmBody": "Dit scherm blijft nu spelen, maar keert niet vanzelf terug na een herstart of een spelerupdate."
+      },
+      "test_airplay_support": {
+        "title": "Test AirPlay-ondersteuning"
+      },
+      "clear_media_cache": {
+        "title": "Mediacache wissen",
+        "confirmTitle": "Onbeveiligde media wissen?",
+        "confirmBody": "Tilecast verwijdert in de cache opgeslagen media die actief of in afwachting van afspelen niet beschermen."
+      },
+      "clear_website_data": {
+        "title": "Duidelijke websitegegevens",
+        "confirmTitle": "Websitegegevens wissen?",
+        "confirmBody": "Hiermee worden cookies, cache, DOM-opslag en WebView-status voor deze speler gewist."
+      }
+    }
   }
 }

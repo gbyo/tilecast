@@ -4409,10 +4409,10 @@ export interface paths {
     };
     /** @description Get playlist assignment. Requires an authenticated dashboard user. */
     get: operations["getPlaylistAssignment"];
-    /** @description Assign presentation. Requires an authenticated dashboard user. */
+    /** @description Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches. */
     put: operations["assignPresentation"];
     post?: never;
-    /** @description Remove playlist assignment. Requires an authenticated dashboard user. */
+    /** @description Remove playlist assignment. Requires an authenticated dashboard user. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches. */
     delete: operations["removePlaylistAssignment"];
     options?: never;
     head?: never;
@@ -7374,6 +7374,48 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/operations/screens/{id}/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one screen's Player settings for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the screen. Returns the screen's Player settings grouped as Studio groups them, with each setting's control, bounds, localized labels, effective value, and where that value comes from. Labels follow the account language, else Accept-Language.
+     */
+    get: operations["getOperationsScreenSettings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/commands": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the Player command catalog for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Lists every Player command a native client may offer, localized, for a selection of screens. available reflects only the caller's permission; the bulk command preview decides which selected screens can run a command.
+     */
+    get: operations["listOperationsCommands"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/operations/content": {
     parameters: {
       query?: never;
@@ -7406,6 +7448,28 @@ export interface paths {
      * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended or were cancelled. An incident's time is when it recovered, when it was acknowledged, or else when it last failed. Studio Activity remains the full history.
      */
     get: operations["listOperationsActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/groups/{id}/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Display Group's Player settings for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the Display Group. Returns the group's Player settings policy in the shape of the screen settings.
+     */
+    get: operations["getOperationsGroupSettings"];
     put?: never;
     post?: never;
     delete?: never;
@@ -13392,6 +13456,7 @@ export interface components {
       playerActiveManifestVersion?: number;
       /** Format: int64 */
       playerPendingManifestVersion?: number;
+      scope?: components["schemas"]["AssignmentScope"];
       /** @enum {string} */
       synchronizationStatus:
         "not_reported" | "current" | "preparing" | "out_of_date";
@@ -13655,6 +13720,8 @@ export interface components {
       updatedAt: string;
       previewImageUrl?: string;
       previewCaptureVersion?: number;
+      /** Format: date-time */
+      previewUpdatedAt?: string;
       dependencies: components["schemas"]["LayoutDependency"][];
       usage: components["schemas"]["LayoutUsage"];
     };
@@ -13683,6 +13750,8 @@ export interface components {
       updatedAt: string;
       previewImageUrl?: string;
       previewCaptureVersion?: number;
+      /** Format: date-time */
+      previewUpdatedAt?: string;
     };
     LayoutList: {
       items: components["schemas"]["LayoutSummary"][];
@@ -13709,6 +13778,17 @@ export interface components {
       total: number;
       page: number;
       pageSize: number;
+    };
+    /** @description The screens a default-content change reaches. A screen in a Display Group writes the group default, so the change reaches every member. */
+    AssignmentScope: {
+      /** @description screen or group. */
+      kind: string;
+      /** Format: uuid */
+      groupId?: string;
+      groupName?: string;
+      memberCount: number;
+      /** @description Identifies the scope. A client that showed the scope sends it back in the expectedScope query parameter, and the Server refuses the change with 409 assignment_scope_changed when the scope differs. */
+      fingerprint: string;
     };
     PresentationReference:
       | {
@@ -13901,7 +13981,8 @@ export interface components {
       metadata: components["schemas"]["DeviceMetadata"];
     };
     PlayerCommandRequest: {
-      type: components["schemas"]["PlayerCommandType"];
+      /** @description A command type from the Server's command catalog, which GET /api/v1/operations/commands describes. The Server refuses a type it does not know with 422, so a client can send a command that a newer Server added without a client release. */
+      type: string;
       /** @description Per-type command arguments validated at queue time. */
       payload?: {
         [key: string]: unknown;
@@ -14031,7 +14112,8 @@ export interface components {
       oneTimeEnd?: string;
       dailyStart?: string;
       dailyEnd?: string;
-      daysOfWeek: number[];
+      /** @description Weekdays for a weekly schedule; omitted for one-time schedules. */
+      daysOfWeek?: number[];
       displayAction?: components["schemas"]["DisplayControlAction"];
       targets: components["schemas"]["ScheduleTarget"][];
       /** Format: date-time */
@@ -15951,6 +16033,8 @@ export interface components {
       restartRequired: boolean;
       immediate: boolean;
       futureOnly: boolean;
+      /** @description The Player families that read a policy setting: android, edge, or linux. Absent means every Player. */
+      platforms?: string[];
     };
     /** @description Versioned organization or preference document. Definitions always ride along; callers never merge a second read to render titles. */
     SettingsDocument: {
@@ -16015,6 +16099,16 @@ export interface components {
       readActivity: boolean;
       /** @description write scope and activity.manage */
       manageIncidents: boolean;
+      /** @description write scope and screen.manage: edit a screen, its Player settings, and its Display Group membership, and enable, disable, or archive it. Older Servers omit it. */
+      manageScreens?: boolean;
+      /** @description write scope and screen.pair */
+      pairScreens?: boolean;
+      /** @description schedule.read */
+      readSchedules?: boolean;
+      /** @description write scope and schedule.edit */
+      editSchedules?: boolean;
+      /** @description write scope and player.releases */
+      deployUpdates?: boolean;
     };
     OperationsIncident: {
       /** Format: uuid */
@@ -16440,6 +16534,136 @@ export interface components {
       actions: components["schemas"]["OperationsAction"][];
       /** @description The five most recent commands for the screen. */
       commands: components["schemas"]["OperationsCommand"][];
+      /** @description The Player commands a native client may offer for this screen, from the Server's command catalog, localized for the caller, in catalog order. Older Servers omit the list. A client shows no action of a kind it does not know. */
+      commandActions?: components["schemas"]["OperationsCommandAction"][];
+    };
+    /** @description One Player command, with its labels, confirmation, and parameter form. A client sends it to POST /api/v1/screens/{id}/commands, or to the bulk command operation, and the Server validates the type and payload again. Every vocabulary is an open string. */
+    OperationsCommandAction: {
+      /** @description command.<commandType> */
+      id: string;
+      /** @description command. A client ignores an action of another kind. */
+      kind: string;
+      commandType: string;
+      /** @description playback, display, recovery, player, maintenance, presentation, or updates. */
+      group: string;
+      groupTitle: string;
+      title: string;
+      description?: string;
+      /** @description A semantic icon token, for example refresh, restart, or volume. A client maps it to its own symbols and has a fallback. */
+      icon: string;
+      /** @description normal, disruptive, or destructive. */
+      role: string;
+      /** @description single, or any when the command also applies to a selection of screens. */
+      selection: string;
+      available: boolean;
+      /** @description Why the command is unavailable: permission_denied, no_active_credential, screen_disabled, command_limit_reached, not_in_safe_mode, synchronized_playback, or unsupported_by_display. */
+      reason?: string;
+      confirmation?: components["schemas"]["OperationsActionConfirmation"];
+      /** @description The payload fields. An empty list sends no payload. */
+      parameters: components["schemas"]["OperationsActionParameter"][];
+      /** @description The Studio page that offers the same command. */
+      studioPath?: string;
+    };
+    /** @description The command asks the user to confirm before it is sent. */
+    OperationsActionConfirmation: {
+      title: string;
+      message: string;
+    };
+    /** @description One payload field. The Server bounds the value again when the command arrives. */
+    OperationsActionParameter: {
+      name: string;
+      /** @description integer, string, boolean, or enum. */
+      type: string;
+      label: string;
+      /** Format: int64 */
+      min?: number;
+      /** Format: int64 */
+      max?: number;
+      /** Format: int64 */
+      step?: number;
+      /** @description The suggested value, of the parameter's type. */
+      default?: unknown;
+      /** @description seconds, minutes, or percent. A client formats it. */
+      unit?: string;
+      /** @description A regular expression that a string value matches. */
+      pattern?: string;
+      maxLength?: number;
+      options?: components["schemas"]["OperationsParameterOption"][];
+      /** @description A suggested control: stepper, slider, picker, toggle, or text. */
+      control?: string;
+      optional?: boolean;
+    };
+    OperationsParameterOption: {
+      value: string;
+      label: string;
+    };
+    /** @description The Player settings of one screen or Display Group, for a native editor. A change goes through PUT /api/v1/screens/{id}/policy or PUT /api/v1/screen-groups/{id}/policy with revision and the whole overrides document. */
+    OperationsPlayerSettings: {
+      /** @description screen or group. */
+      target: string;
+      /** Format: uuid */
+      targetId: string;
+      /**
+       * Format: int64
+       * @description The revision of the target's own policy. A write sends it back, and a stale one answers 409.
+       */
+      revision: number;
+      /** @description The group policy priority. Screens omit it. */
+      priority?: number;
+      /** @description The target's whole override document. A write replaces it, so a client changes one key and sends every other key back. */
+      overrides: {
+        [key: string]: unknown;
+      };
+      sections: components["schemas"]["OperationsSettingSection"][];
+      /** @description Overrides that have their own pages. A client does not edit them here and sends them back unchanged. */
+      dedicatedKeys: string[];
+      /** Format: int64 */
+      configRevision?: number;
+    };
+    OperationsSettingSection: {
+      id: string;
+      title: string;
+      description?: string;
+      settings: components["schemas"]["OperationsSetting"][];
+    };
+    /** @description One registry setting. The Server chooses the control from the setting's type and bounds, so a client renders a new setting without its own list of keys. */
+    OperationsSetting: {
+      key: string;
+      type: string;
+      /** @description toggle, number, decimal, bytes, percent, choice, text, time_zone, time, weekdays, or studio. A client opens studio, and any control it does not know, in Studio. */
+      control: string;
+      title: string;
+      description?: string;
+      min?: number;
+      max?: number;
+      /** @description bytes, seconds, minutes, hours, or days. A client formats it in its own language. */
+      unit?: string;
+      options?: components["schemas"]["OperationsSettingOption"][];
+      /** @description The built-in default. */
+      default: unknown;
+      effective: components["schemas"]["OperationsSettingValue"];
+      inherited: components["schemas"]["OperationsSettingValue"];
+      /** @description The target has its own value for the setting. */
+      overridden: boolean;
+      /** @description immediate, next_sync, restart, or future_only. */
+      timing: string;
+      /** @description false for a setting that this screen's Player ignores. */
+      applies: boolean;
+      /** @description The Player families that read the setting. Empty means all. */
+      platforms?: string[];
+    };
+    OperationsSettingValue: {
+      /** @description The value, of the setting's type. */
+      value?: unknown;
+      /** @description screen, group, organization, or default. */
+      source: string;
+      /** Format: uuid */
+      sourceId?: string;
+      sourceName?: string;
+    };
+    OperationsSettingOption: {
+      value: string;
+      label: string;
     };
     /** @description The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream. */
     OperationsScreenPreview: {
@@ -17298,6 +17522,8 @@ export interface components {
   };
   responses: never;
   parameters: {
+    /** @description The AssignmentScope fingerprint the caller showed and confirmed. The Server refuses the change with 409 assignment_scope_changed when the screens it reaches differ. Without it, the Server does not check. */
+    ExpectedAssignmentScope: string;
     /** @description Registry identifier such as countdown_bar. */
     PluginID: string;
     /** @description The plugin ID of a Plugin Manifest API 3 plugin, such as sample_connections, or the package ID (at most 128 characters) of an installed package with manifest version 5, such as example.repository-status. */
@@ -30710,7 +30936,10 @@ export interface operations {
   };
   assignPresentation: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description The AssignmentScope fingerprint the caller showed and confirmed. The Server refuses the change with 409 assignment_scope_changed when the screens it reaches differ. Without it, the Server does not check. */
+        expectedScope?: components["parameters"]["ExpectedAssignmentScope"];
+      };
       header?: {
         /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
@@ -30751,11 +30980,21 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description assignment_scope_changed: the screens the change reaches differ from expectedScope */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   removePlaylistAssignment: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description The AssignmentScope fingerprint the caller showed and confirmed. The Server refuses the change with 409 assignment_scope_changed when the screens it reaches differ. Without it, the Server does not check. */
+        expectedScope?: components["parameters"]["ExpectedAssignmentScope"];
+      };
       header?: {
         /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
         "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
@@ -30787,6 +31026,13 @@ export interface operations {
       };
       /** @description Screen or assignment not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description assignment_scope_changed: the screens the change reaches differ from expectedScope */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -34825,6 +35071,13 @@ export interface operations {
             data: components["schemas"]["PolicyDocument"];
           };
         };
+      };
+      /** @description Revision conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -38953,6 +39206,89 @@ export interface operations {
       };
     };
   };
+  getOperationsScreenSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Player settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OperationsPlayerSettings"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown screen, or a screen outside the caller's screen access */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listOperationsCommands: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Command catalog */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["OperationsCommandAction"][];
+            };
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   listOperationsContent: {
     parameters: {
       query?: {
@@ -39034,6 +39370,51 @@ export interface operations {
       };
       /** @description Missing capability or scope */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOperationsGroupSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Player settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OperationsPlayerSettings"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown Display Group, or one outside the caller's screen access */
+      404: {
         headers: {
           [name: string]: unknown;
         };

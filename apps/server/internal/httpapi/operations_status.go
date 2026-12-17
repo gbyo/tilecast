@@ -56,6 +56,14 @@ type opsPermissions struct {
 	AssignContent   bool `json:"assignContent"`
 	ReadActivity    bool `json:"readActivity"`
 	ManageIncidents bool `json:"manageIncidents"`
+	// ManageScreens covers editing a screen, its Player settings, its
+	// Display Group membership, and enabling, disabling, or archiving it.
+	ManageScreens bool `json:"manageScreens"`
+	PairScreens   bool `json:"pairScreens"`
+	ReadSchedules bool `json:"readSchedules"`
+	EditSchedules bool `json:"editSchedules"`
+	// DeployUpdates covers creating a Player update deployment.
+	DeployUpdates bool `json:"deployUpdates"`
 }
 
 func opsPermissionsFor(principal auth.Principal) opsPermissions {
@@ -65,6 +73,11 @@ func opsPermissionsFor(principal auth.Principal) opsPermissions {
 		AssignContent:   write && principal.Can(auth.CapScreenAssign),
 		ReadActivity:    principal.Can(auth.CapActivityRead),
 		ManageIncidents: write && principal.Can(auth.CapActivityManage),
+		ManageScreens:   write && principal.Can(auth.CapScreenManage),
+		PairScreens:     write && principal.Can(auth.CapScreenPair),
+		ReadSchedules:   principal.Can(auth.CapScheduleRead),
+		EditSchedules:   write && principal.Can(auth.CapScheduleEdit),
+		DeployUpdates:   write && principal.Can(auth.CapPlayerReleases),
 	}
 }
 
@@ -809,7 +822,10 @@ type opsScreenDetail struct {
 	Presentations []opsPresentation `json:"presentations"`
 	Incidents     []opsIncident     `json:"incidents"`
 	Actions       []opsAction       `json:"actions"`
-	Commands      []opsCommand      `json:"commands"`
+	// CommandActions describe every catalog command for the screen, with
+	// localized titles and parameters. Actions stays for older clients.
+	CommandActions []opsCommandAction `json:"commandActions"`
+	Commands       []opsCommand       `json:"commands"`
 }
 
 // The operational quick actions a native client may offer, in display order.
@@ -845,7 +861,7 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		LastHeartbeatAt: screen.LastHeartbeatAt, Platform: screen.Platform, PlayerFamily: screen.PlayerFamily,
 		PlayerVersion: screen.PlayerVersion, SyncGroupID: screen.SyncGroupID, SyncGroupName: screen.SyncGroupName,
 		Permissions: opsPermissionsFor(principal), Overrides: []opsOverride{}, Incidents: []opsIncident{},
-		Actions: []opsAction{}, Commands: []opsCommand{},
+		Actions: []opsAction{}, CommandActions: []opsCommandAction{}, Commands: []opsCommand{},
 	}
 	detail.Upcoming = []struct {
 		Start       time.Time `json:"start"`
@@ -936,6 +952,14 @@ func (s *server) operationsScreen(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if detail.Actions, err = s.opsScreenActions(ctx, screen, detail.Permissions); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	queueFull := false
+	for _, action := range detail.Actions {
+		queueFull = queueFull || action.Reason == "command_limit_reached"
+	}
+	if detail.CommandActions, err = s.opsCommandActions(ctx, s.nativeLanguage(r), screen, detail.Permissions, queueFull); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
