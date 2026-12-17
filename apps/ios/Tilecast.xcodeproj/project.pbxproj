@@ -7,10 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A11000000000000000000001 /* TilecastCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5B08EA8491F33AAE89A5EF81 /* TilecastCore */; };
 		A1100000000000000000000C /* OpenAPIRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = A1100000000000000000000D /* OpenAPIRuntime */; };
 		A1100000000000000000000E /* OpenAPIURLSession in Frameworks */ = {isa = PBXBuildFile; productRef = A1100000000000000000000F /* OpenAPIURLSession */; };
-		A11000000000000000000001 /* TilecastCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5B08EA8491F33AAE89A5EF81 /* TilecastCore */; };
-		F3320EFC15B4453BBCCB4FB1 /* TilecastCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5B08EA8491F33AAE89A5EF81 /* TilecastCore */; };
 		A1200000000000000000001F /* TilecastWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A12000000000000000000001 /* TilecastWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A12000000000000000000020 /* TilecastWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A12000000000000000000002 /* TilecastWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A12000000000000000000021 /* TilecastWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A12000000000000000000003 /* TilecastWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -19,16 +18,10 @@
 		A12000000000000000000028 /* TilecastClient in Frameworks */ = {isa = PBXBuildFile; productRef = A12000000000000000000023 /* TilecastClient */; };
 		A12000000000000000000029 /* TilecastOperations in Frameworks */ = {isa = PBXBuildFile; productRef = A12000000000000000000025 /* TilecastOperations */; };
 		A1200000000000000000002A /* TilecastOperations in Frameworks */ = {isa = PBXBuildFile; productRef = A12000000000000000000022 /* TilecastOperations */; };
+		F3320EFC15B4453BBCCB4FB1 /* TilecastCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5B08EA8491F33AAE89A5EF81 /* TilecastCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		BAE9143321BD9C0E43B53418 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = B384F173623C0E47D8F91305 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 0B32AC1D043E738E78866DCE;
-			remoteInfo = Tilecast;
-		};
 		A1200000000000000000002B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = B384F173623C0E47D8F91305 /* Project object */;
@@ -50,9 +43,27 @@
 			remoteGlobalIDString = A12000000000000000000012;
 			remoteInfo = TilecastWidgets;
 		};
+		BAE9143321BD9C0E43B53418 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B384F173623C0E47D8F91305 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0B32AC1D043E738E78866DCE;
+			remoteInfo = Tilecast;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		A12000000000000000000016 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A12000000000000000000020 /* TilecastWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A1200000000000000000001D /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -75,31 +86,16 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A12000000000000000000016 /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				A12000000000000000000020 /* TilecastWatchWidgets.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A11000000000000000000002 /* TilecastHostTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TilecastHostTests.xcconfig; sourceTree = "<group>"; };
-		A11000000000000000000003 /* TilecastHostTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TilecastHostTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		02EE3EDBAEC5CDADBEFDC57A /* TilecastUITests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TilecastUITests.xcconfig; sourceTree = "<group>"; };
 		064B1BFFB18AEAA2D67FF12A /* TilecastUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TilecastUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		17C24CC145F21ACFB46C834F /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
 		23D4CC096BF02644976B36C4 /* TilecastKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = TilecastKit; sourceTree = SOURCE_ROOT; };
 		67CEED44A9C8A6BE154BF1B5 /* Tilecast.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Tilecast.xcconfig; sourceTree = "<group>"; };
-		AA8FBF69EFE12BEA4FF85A42 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
-		C66DE3D082F5162179243024 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
-		F406C608DADC63E5251026A3 /* Tilecast.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tilecast.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		FFEF5E552CD4056055BC8236 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		A11000000000000000000002 /* TilecastHostTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TilecastHostTests.xcconfig; sourceTree = "<group>"; };
+		A11000000000000000000003 /* TilecastHostTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TilecastHostTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A12000000000000000000001 /* TilecastWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TilecastWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A12000000000000000000002 /* TilecastWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TilecastWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A12000000000000000000003 /* TilecastWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TilecastWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -111,6 +107,10 @@
 		A12000000000000000000009 /* TilecastWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TilecastWatch-Info.plist"; sourceTree = "<group>"; };
 		A1200000000000000000000A /* TilecastWatchWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TilecastWatchWidgets-Info.plist"; sourceTree = "<group>"; };
 		A1200000000000000000000B /* TilecastWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TilecastWidgets-Info.plist"; sourceTree = "<group>"; };
+		AA8FBF69EFE12BEA4FF85A42 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		C66DE3D082F5162179243024 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		F406C608DADC63E5251026A3 /* Tilecast.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tilecast.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FFEF5E552CD4056055BC8236 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -132,23 +132,9 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A11000000000000000000004 /* TilecastHostTests */ = {
+		A11000000000000000000004 /* TilecastKit/Tests/TilecastCoreTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = TilecastKit/Tests/TilecastCoreTests;
-			sourceTree = "<group>";
-		};
-		C51B4ABB26689EED0D4FA5C2 /* Tilecast */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				3A3B0B6A978015B857EE9DE4 /* Exceptions for "Tilecast" folder in "Tilecast" target */,
-				A1200000000000000000000F /* Exceptions for "Tilecast" folder in "TilecastWatch" target */,
-			);
-			path = Tilecast;
-			sourceTree = "<group>";
-		};
-		E4CD350141089EF361253F36 /* TilecastUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = TilecastUITests;
 			sourceTree = "<group>";
 		};
 		A1200000000000000000000C /* TilecastWatch */ = {
@@ -166,9 +152,32 @@
 			path = TilecastWidgets;
 			sourceTree = "<group>";
 		};
+		C51B4ABB26689EED0D4FA5C2 /* Tilecast */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				3A3B0B6A978015B857EE9DE4 /* Exceptions for "Tilecast" folder in "Tilecast" target */,
+				A1200000000000000000000F /* Exceptions for "Tilecast" folder in "TilecastWatch" target */,
+			);
+			path = Tilecast;
+			sourceTree = "<group>";
+		};
+		E4CD350141089EF361253F36 /* TilecastUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TilecastUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		6A6F47E8D8A9C83E922E776F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F3320EFC15B4453BBCCB4FB1 /* TilecastCore in Frameworks */,
+				A12000000000000000000026 /* TilecastOperations in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A11000000000000000000005 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -176,15 +185,6 @@
 				A11000000000000000000001 /* TilecastCore in Frameworks */,
 				A1100000000000000000000C /* OpenAPIRuntime in Frameworks */,
 				A1100000000000000000000E /* OpenAPIURLSession in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		6A6F47E8D8A9C83E922E776F /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				F3320EFC15B4453BBCCB4FB1 /* TilecastCore in Frameworks */,
-				A12000000000000000000026 /* TilecastOperations in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -244,7 +244,7 @@
 				489C2E0906BCB89F3D1A7AB4 /* Packages */,
 				C51B4ABB26689EED0D4FA5C2 /* Tilecast */,
 				E4CD350141089EF361253F36 /* TilecastUITests */,
-				A11000000000000000000004 /* TilecastHostTests */,
+				A11000000000000000000004 /* TilecastKit/Tests/TilecastCoreTests */,
 				A1200000000000000000000C /* TilecastWatch */,
 				A1200000000000000000000D /* TilecastWatchWidgets */,
 				A1200000000000000000000E /* TilecastWidgets */,
@@ -277,27 +277,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A11000000000000000000006 /* TilecastHostTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A11000000000000000000007 /* Build configuration list for PBXNativeTarget "TilecastHostTests" */;
-			buildPhases = (
-				A11000000000000000000008 /* Sources */,
-				A11000000000000000000009 /* Resources */,
-				A11000000000000000000005 /* Frameworks */,
-			);
-			buildRules = ();
-			dependencies = (4D857909F444F4618693CE2B /* PBXTargetDependency */,);
-			fileSystemSynchronizedGroups = (A11000000000000000000004 /* TilecastHostTests */,);
-			name = TilecastHostTests;
-			packageProductDependencies = (
-				5B08EA8491F33AAE89A5EF81 /* TilecastCore */,
-				A1100000000000000000000D /* OpenAPIRuntime */,
-				A1100000000000000000000F /* OpenAPIURLSession */,
-			);
-			productName = TilecastHostTests;
-			productReference = A11000000000000000000003 /* TilecastHostTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
 		0B32AC1D043E738E78866DCE /* Tilecast */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 93A8FBF6E2BB129427CB142B /* Build configuration list for PBXNativeTarget "Tilecast" */;
@@ -326,12 +305,13 @@
 			productReference = F406C608DADC63E5251026A3 /* Tilecast.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A5C4F73F9D7792AE7A213CC9 /* TilecastUITests */ = {
+		A11000000000000000000006 /* TilecastHostTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = FF4ACE7998901DFE37BD3C6C /* Build configuration list for PBXNativeTarget "TilecastUITests" */;
+			buildConfigurationList = A11000000000000000000007 /* Build configuration list for PBXNativeTarget "TilecastHostTests" */;
 			buildPhases = (
-				9C66040339865BCDE4C5FCF6 /* Sources */,
-				8448F1E14CDC12EB4651CB43 /* Resources */,
+				A11000000000000000000008 /* Sources */,
+				A11000000000000000000009 /* Resources */,
+				A11000000000000000000005 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -339,14 +319,17 @@
 				4D857909F444F4618693CE2B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				E4CD350141089EF361253F36 /* TilecastUITests */,
+				A11000000000000000000004 /* TilecastKit/Tests/TilecastCoreTests */,
 			);
-			name = TilecastUITests;
+			name = TilecastHostTests;
 			packageProductDependencies = (
+				5B08EA8491F33AAE89A5EF81 /* TilecastCore */,
+				A1100000000000000000000D /* OpenAPIRuntime */,
+				A1100000000000000000000F /* OpenAPIURLSession */,
 			);
-			productName = TilecastUITests;
-			productReference = 064B1BFFB18AEAA2D67FF12A /* TilecastUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
+			productName = TilecastHostTests;
+			productReference = A11000000000000000000003 /* TilecastHostTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		A12000000000000000000010 /* TilecastWatch */ = {
 			isa = PBXNativeTarget;
@@ -371,7 +354,7 @@
 				A12000000000000000000023 /* TilecastClient */,
 			);
 			productName = TilecastWatch;
-			productReference = A12000000000000000000001;
+			productReference = A12000000000000000000001 /* TilecastWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A12000000000000000000011 /* TilecastWatchWidgets */ = {
@@ -394,7 +377,7 @@
 				A12000000000000000000025 /* TilecastOperations */,
 			);
 			productName = TilecastWatchWidgets;
-			productReference = A12000000000000000000002;
+			productReference = A12000000000000000000002 /* TilecastWatchWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		A12000000000000000000012 /* TilecastWidgets */ = {
@@ -417,8 +400,30 @@
 				A12000000000000000000022 /* TilecastOperations */,
 			);
 			productName = TilecastWidgets;
-			productReference = A12000000000000000000003;
+			productReference = A12000000000000000000003 /* TilecastWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
+		};
+		A5C4F73F9D7792AE7A213CC9 /* TilecastUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF4ACE7998901DFE37BD3C6C /* Build configuration list for PBXNativeTarget "TilecastUITests" */;
+			buildPhases = (
+				9C66040339865BCDE4C5FCF6 /* Sources */,
+				8448F1E14CDC12EB4651CB43 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4D857909F444F4618693CE2B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E4CD350141089EF361253F36 /* TilecastUITests */,
+			);
+			name = TilecastUITests;
+			packageProductDependencies = (
+			);
+			productName = TilecastUITests;
+			productReference = 064B1BFFB18AEAA2D67FF12A /* TilecastUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -429,26 +434,22 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
+					0B32AC1D043E738E78866DCE = {
+						ProvisioningStyle = Automatic;
+					};
 					A11000000000000000000006 = {
 						TestTargetID = 0B32AC1D043E738E78866DCE;
 					};
-					0B32AC1D043E738E78866DCE = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Automatic;
-					};
-					A5C4F73F9D7792AE7A213CC9 = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Automatic;
-					};
 					A12000000000000000000010 = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 					A12000000000000000000011 = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 					A12000000000000000000012 = {
+						ProvisioningStyle = Automatic;
+					};
+					A5C4F73F9D7792AE7A213CC9 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
@@ -484,12 +485,6 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A11000000000000000000009 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = ();
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		8448F1E14CDC12EB4651CB43 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -498,6 +493,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		8EA9DFA413711BC6326E042E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A11000000000000000000009 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -528,12 +530,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A11000000000000000000008 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = ();
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		29D3A9DF861FF4BA3C5178D1 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -542,6 +538,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		9C66040339865BCDE4C5FCF6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A11000000000000000000008 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -595,18 +598,6 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		A1100000000000000000000A /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = A11000000000000000000002 /* TilecastHostTests.xcconfig */;
-			buildSettings = {};
-			name = Debug;
-		};
-		A1100000000000000000000B /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = A11000000000000000000002 /* TilecastHostTests.xcconfig */;
-			buildSettings = {};
-			name = Release;
-		};
 		0CDC331818649DF767A6203F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C66DE3D082F5162179243024 /* Debug.xcconfig */;
@@ -639,15 +630,22 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 67CEED44A9C8A6BE154BF1B5 /* Tilecast.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
 				INFOPLIST_FILE = Tilecast/Info.plist;
 			};
 			name = Debug;
 		};
-		AEB9095B0FEB3FD7AC3FE779 /* Release */ = {
+		A1100000000000000000000A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 67CEED44A9C8A6BE154BF1B5 /* Tilecast.xcconfig */;
+			baseConfigurationReference = A11000000000000000000002 /* TilecastHostTests.xcconfig */;
 			buildSettings = {
-				INFOPLIST_FILE = Tilecast/Info.plist;
+			};
+			name = Debug;
+		};
+		A1100000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A11000000000000000000002 /* TilecastHostTests.xcconfig */;
+			buildSettings = {
 			};
 			name = Release;
 		};
@@ -655,6 +653,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A12000000000000000000004 /* TilecastWatch.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
 			};
 			name = Debug;
 		};
@@ -662,6 +661,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A12000000000000000000004 /* TilecastWatch.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
 			};
 			name = Release;
 		};
@@ -669,6 +669,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A12000000000000000000005 /* TilecastWatchWidgets.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
 			};
 			name = Debug;
 		};
@@ -676,6 +677,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A12000000000000000000005 /* TilecastWatchWidgets.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
 			};
 			name = Release;
 		};
@@ -683,6 +685,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A12000000000000000000006 /* TilecastWidgets.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
 			};
 			name = Debug;
 		};
@@ -690,18 +693,22 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A12000000000000000000006 /* TilecastWidgets.xcconfig */;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
+			};
+			name = Release;
+		};
+		AEB9095B0FEB3FD7AC3FE779 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 67CEED44A9C8A6BE154BF1B5 /* Tilecast.xcconfig */;
+			buildSettings = {
+				DEVELOPMENT_TEAM = 57CW34C9J4;
+				INFOPLIST_FILE = Tilecast/Info.plist;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A11000000000000000000007 /* Build configuration list for PBXNativeTarget "TilecastHostTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (A1100000000000000000000A /* Debug */, A1100000000000000000000B /* Release */,);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
 		93A8FBF6E2BB129427CB142B /* Build configuration list for PBXNativeTarget "Tilecast" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -711,20 +718,11 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		AF1AF28CF46B66F525A4B03C /* Build configuration list for PBXProject "Tilecast" */ = {
+		A11000000000000000000007 /* Build configuration list for PBXNativeTarget "TilecastHostTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				0CDC331818649DF767A6203F /* Debug */,
-				23DA55673C39CABF76472550 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
-		FF4ACE7998901DFE37BD3C6C /* Build configuration list for PBXNativeTarget "TilecastUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				23CE08FB36CC62CE12F4F37D /* Debug */,
-				12BD099FD9E9B1CD461C3F5B /* Release */,
+				A1100000000000000000000A /* Debug */,
+				A1100000000000000000000B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -756,6 +754,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		AF1AF28CF46B66F525A4B03C /* Build configuration list for PBXProject "Tilecast" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0CDC331818649DF767A6203F /* Debug */,
+				23DA55673C39CABF76472550 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FF4ACE7998901DFE37BD3C6C /* Build configuration list for PBXNativeTarget "TilecastUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				23CE08FB36CC62CE12F4F37D /* Debug */,
+				12BD099FD9E9B1CD461C3F5B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -766,6 +782,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		5B08EA8491F33AAE89A5EF81 /* TilecastCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TilecastCore;
+		};
 		A1100000000000000000000D /* OpenAPIRuntime */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = OpenAPIRuntime;
@@ -774,13 +794,13 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = OpenAPIURLSession;
 		};
-		5B08EA8491F33AAE89A5EF81 /* TilecastCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = TilecastCore;
-		};
 		A12000000000000000000022 /* TilecastOperations */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TilecastOperations;
+		};
+		A12000000000000000000023 /* TilecastClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TilecastClient;
 		};
 		A12000000000000000000024 /* TilecastOperations */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -789,10 +809,6 @@
 		A12000000000000000000025 /* TilecastOperations */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TilecastOperations;
-		};
-		A12000000000000000000023 /* TilecastClient */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = TilecastClient;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

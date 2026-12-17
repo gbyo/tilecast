@@ -26,6 +26,9 @@ final class FixtureOperationsAPI: @unchecked Sendable {
     }
 
     private let lock = NSLock()
+    /// One capture time for the fixture's life, as a Server reports the
+    /// same capture until a new one is taken.
+    private let capturedAt = FixtureOperationsAPI.iso(-90)
     /// A new account for each fixture, so favorites and dismissals saved by
     /// one test do not reach the next.
     private let accountID = UUID().uuidString.lowercased()
@@ -101,7 +104,7 @@ final class FixtureOperationsAPI: @unchecked Sendable {
         }
         if path.hasPrefix("/api/v1/screens/"), path.hasSuffix("/preview") {
             let id = path.split(separator: "/")[3]
-            return json(#"{"screenId":"\#(id)","status":"available","capturedAt":"\#(Self.iso(-90))","width":1920,"height":1080,"imageAvailable":true,"updatedAt":"\#(Self.iso(-90))"}"#)
+            return json(#"{"screenId":"\#(id)","status":"available","capturedAt":"\#(capturedAt)","width":1920,"height":1080,"imageAvailable":true,"updatedAt":"\#(Self.iso(-90))"}"#)
         }
         if request.method != "GET" {
             lock.withLock { _writes.append((request.method, path, request.query, String(decoding: request.body, as: UTF8.self))) }
@@ -318,7 +321,7 @@ final class FixtureOperationsAPI: @unchecked Sendable {
     private func row(_ index: Int, _ screen: Screen, _ scenario: Scenario) -> String {
         let state = state(index, scenario)
         let contact = state.status == "online" ? Self.iso(-20) : Self.iso(-3 * 3600)
-        let preview = #"{"status":"available","imageAvailable":true,"capturedAt":"\#(Self.iso(-90))","captureAvailable":true}"#
+        let preview = #"{"status":"available","imageAvailable":true,"capturedAt":"\#(capturedAt)","captureAvailable":true}"#
         return #"{"id":"\#(screen.id)","name":"\#(screen.name)","location":"\#(screen.location)","status":"\#(state.status)","playback":{"state":"\#(state.playback)"},"lastContactAt":"\#(contact)","nowPlayingName":"\#(screen.content)","nowPlayingType":"\#(screen.type)","attention":\#(state.reasons),"preview":\#(preview)}"#
     }
 
@@ -467,6 +470,7 @@ final class FixtureOperationsAPI: @unchecked Sendable {
          "actual":{},"expected":{"source":"none"},"overrides":[],"upcoming":[],"incidents":[],"attention":\#(state.reasons),"commands":[],"actions":[],
          "commandActions":\#(commandActions(screenID: id, scenario)),"studioPath":"/screens/\#(id)",
          "defaultContent":{"type":"playlist","id":"d4000000-0000-4000-8000-000000000001","name":"Morning Announcements"},
+         "preview":{"status":"available","imageAvailable":true,"capturedAt":"\#(capturedAt)","width":1920,"height":1080,"captureAvailable":true},
          "presentations":[{"id":"show_now","available":\#(assign),"path":"/__native/modal/show-now"\#(assign ? "" : #","reason":"permission_denied""#)}]}
         """#
     }
