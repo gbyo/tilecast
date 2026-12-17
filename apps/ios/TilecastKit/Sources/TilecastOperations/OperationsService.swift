@@ -224,12 +224,26 @@ public struct DirectOperationsService: OperationsService {
 
     public func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
         guard let type = Components.Schemas.PlayerCommandType(rawValue: commandType) else { throw .invalid }
+        // Identify requires a bounded duration; an omitted payload is rejected
+        // by the Server. Ten seconds is the minimum accepted duration.
+        let request: Components.Schemas.PlayerCommandRequest
+        if commandType == "identify_screen" {
+            do {
+                let data = try JSONSerialization.data(withJSONObject: [
+                    "type": commandType, "idempotencyKey": idempotencyKey,
+                    "payload": ["durationSeconds": 10]
+                ] as [String: Any])
+                request = try JSONDecoder().decode(Components.Schemas.PlayerCommandRequest.self, from: data)
+            } catch { throw .invalid }
+        } else {
+            request = .init(_type: type, idempotencyKey: idempotencyKey)
+        }
         let sentAt = Date()
         let output: Operations.SendScreenCommand.Output
         do {
             output = try await client.sendScreenCommand(
                 path: .init(id: screenID),
-                body: .json(.init(_type: type, idempotencyKey: idempotencyKey))
+                body: .json(request)
             )
         } catch {
             let mapped = OperationsError(thrown: error)

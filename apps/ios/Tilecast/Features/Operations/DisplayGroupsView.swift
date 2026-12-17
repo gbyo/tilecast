@@ -154,7 +154,7 @@ struct GroupDetailView: View {
                 availability: { _ in showNow.available ? .available : .disabled(showNow.reason.map(reasonText)) }
             ) { targets in
                 guard let detail = targets.first else { return }
-                if !host.openPresentation(path: showNow.path, title: detail.name) { presentationFailed = true }
+                if !(await host.openPresentation(path: showNow.path, title: detail.name, serverID: store.serverID, installationID: store.installationID)) { presentationFailed = true }
             })
         }
         for action in detail?.actions ?? [] {
@@ -200,9 +200,6 @@ struct GroupDetailView: View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
                 ResourcePrimaryActions(actions: actions, ids: Self.primaryActionIDs, targets: [detail], runner: runner)
-                ResourceActionMenuRow(actions: actions.filter { !Self.primaryActionIDs.contains($0.id) },
-                                      targets: [detail], runner: runner)
-                    .controlSize(.small)
             }
             .padding(.vertical, 4)
         }
