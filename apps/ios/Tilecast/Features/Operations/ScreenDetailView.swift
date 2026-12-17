@@ -48,6 +48,10 @@ struct ScreenDetailView: View {
             }
         }
         .overlay { if detail == nil, error == nil { ProgressView() } }
+        // The page, not the panel's List row, reports the screenshot as
+        // visible: a List reconfigures its rows during layout, and a row
+        // that reported each time kept the page from ever settling.
+        .screenPreviewVisibility(screenID, in: store.screenPreviews, tracksScrolling: false)
         .navigationTitle(Text(verbatim: detail?.name ?? name))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
@@ -147,7 +151,6 @@ struct ScreenDetailView: View {
         .disabled(!canPreview)
         .accessibilityHint(canPreview ? Text("Opens the screenshot.") : Text(verbatim: ""))
         .accessibilityIdentifier("screen.previewPanel")
-        .screenPreviewVisibility(detail.id, in: store.screenPreviews, tracksScrolling: false)
     }
 
     /// What this app asked of the screen, apart from the controls. A command

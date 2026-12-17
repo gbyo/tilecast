@@ -93,9 +93,9 @@ struct ScreenThumbnailView: View {
 /// away, leaving the screen, or closing the app ends its interest.
 ///
 /// Appearing counts as visible. In a scroll view, scroll visibility then
-/// refines it. A `List` row sets `tracksScrolling` to `false`: a list
-/// reports scroll visibility unreliably, and a report that flips with each
-/// layout pass kept Screen Detail from ever finishing its layout.
+/// refines it. Do not put it on a `List` row: a list reconfigures rows
+/// during layout, and a row that reports each time never settles. A page
+/// with one preview reports from the page with `tracksScrolling` `false`.
 struct ScreenPreviewVisibility: ViewModifier {
     let screenID: String
     let previews: ScreenPreviewCoordinator
