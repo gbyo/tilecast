@@ -17,7 +17,7 @@ bridge=TilecastKit/Sources/TilecastCore/Bridge
 # Icon tokens are a visual vocabulary shared with Studio, not destinations.
 icons=TilecastKit/Sources/TilecastCore/Navigation/NavigationIconImages.gen.swift
 registry=Tilecast/Features/Navigation/NativeDestinations.swift
-native=(Tilecast/Features/Operations Tilecast/Features/MediaLibrary Tilecast/Features/Library Tilecast/Features/Content Tilecast/Features/Actions Tilecast/Features/Navigation)
+native=(Tilecast/Features/Operations Tilecast/Features/Overview Tilecast/Features/MediaLibrary Tilecast/Features/Library Tilecast/Features/Content Tilecast/Features/Actions Tilecast/Features/Navigation)
 
 routes='screens|display-groups|media|widgets|data-sources|playlists|layouts|campaigns|schedules|plugins|activity|settings|users|preferences|overview|fleet|assets|groups|account'
 if grep -rnE "\"/($routes)([/?\"]|$)" "${sources[@]}"; then

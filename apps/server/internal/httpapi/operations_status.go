@@ -174,6 +174,9 @@ type opsFleet struct {
 		Total int                `json:"total"`
 		Items []opsAttentionItem `json:"items"`
 	} `json:"attention"`
+	// Recap is Studio's one-sentence fleet summary as domain facts. It is
+	// absent when there is no screen to describe.
+	Recap *opstatus.Recap `json:"recap,omitempty"`
 	// Incidents is absent when the caller cannot read Activity.
 	Incidents *struct {
 		Active     int            `json:"active"`
@@ -542,6 +545,12 @@ func (s *server) operationsFleet(w http.ResponseWriter, r *http.Request) {
 	}
 	attention := opstatus.Attention(attentionScreens(screens), attentionIncidents)
 	fleet.Attention.Total = len(attention)
+	// Without activity.read the count leaves incidents out, so it is a floor.
+	fleet.Recap = opstatus.DeriveRecap(opstatus.RecapInput{
+		Total: fleet.Screens.Total, Online: fleet.Screens.Online, AttentionCount: len(attention),
+		IncidentsKnown: fleet.Permissions.ReadActivity,
+		Playback:       &opstatus.RecapPlayback{Healthy: health.Healthy, Impaired: health.Impaired, Measured: health.Measured},
+	})
 	fleet.Attention.Items = []opsAttentionItem{}
 	for index, item := range attention {
 		if index == opsAttentionLimit {

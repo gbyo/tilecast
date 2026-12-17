@@ -19,10 +19,14 @@ final class FixtureStudioServer: @unchecked Sendable {
     let port: UInt16
     /// The Tilecast API endpoints native media intake uses.
     let api = FixtureUploadAPI()
+    /// The operational reads of the native Overview. Nil unless a test asks
+    /// for them, so other tests see a Server without native features.
+    let operations: FixtureOperationsAPI?
     private let listener: NWListener
     private let queue = DispatchQueue(label: "FixtureStudioServer")
 
-    init() throws {
+    init(operations: FixtureOperationsAPI? = nil) throws {
+        self.operations = operations
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         listener = try NWListener(using: parameters)
@@ -33,7 +37,7 @@ final class FixtureStudioServer: @unchecked Sendable {
         let api = api
         listener.newConnectionHandler = { [queue] connection in
             connection.start(queue: queue)
-            Self.receive(on: connection, buffer: Data(), api: api)
+            Self.receive(on: connection, buffer: Data(), api: api, operations: operations)
         }
         listener.start(queue: queue)
         guard ready.wait(timeout: .now() + 10) == .success, let port = listener.port?.rawValue else {
@@ -49,7 +53,7 @@ final class FixtureStudioServer: @unchecked Sendable {
         listener.cancel()
     }
 
-    private static func receive(on connection: NWConnection, buffer: Data, api: FixtureUploadAPI) {
+    private static func receive(on connection: NWConnection, buffer: Data, api: FixtureUploadAPI, operations: FixtureOperationsAPI?) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 256 * 1024) { data, _, complete, error in
             var buffer = buffer
             if let data { buffer.append(data) }
@@ -63,24 +67,26 @@ final class FixtureStudioServer: @unchecked Sendable {
                     }.first ?? 0
                 let body = buffer[end.upperBound...]
                 if body.count >= length {
-                    respond(to: head, body: Data(body.prefix(length)), on: connection, api: api)
+                    respond(to: head, body: Data(body.prefix(length)), on: connection, api: api, operations: operations)
                     return
                 }
             }
             if complete || error != nil {
                 connection.cancel()
             } else {
-                receive(on: connection, buffer: buffer, api: api)
+                receive(on: connection, buffer: buffer, api: api, operations: operations)
             }
         }
     }
 
-    private static func respond(to head: String, body requestBody: Data, on connection: NWConnection, api: FixtureUploadAPI) {
+    private static func respond(to head: String, body requestBody: Data, on connection: NWConnection, api: FixtureUploadAPI,
+                                operations: FixtureOperationsAPI?) {
         let lines = head.split(separator: "\r\n", omittingEmptySubsequences: false)
         let requestLine = lines.first?.split(separator: " ") ?? []
         let method = requestLine.first.map(String.init) ?? "GET"
         let target = requestLine.dropFirst().first.map(String.init) ?? "/"
         let path = target.split(separator: "?").first.map(String.init) ?? "/"
+        let query = URLComponents(string: target)?.queryItems?.reduce(into: [String: String]()) { $0[$1.name] = $1.value } ?? [:]
         var headers: [String: String] = [:]
         for line in lines.dropFirst() {
             let parts = line.split(separator: ":", maxSplits: 1)
@@ -91,7 +97,13 @@ final class FixtureStudioServer: @unchecked Sendable {
         var extra: [String: String] = [:]
         var payload: Data
         var type = "text/html; charset=utf-8"
-        if api.handles(path) {
+        if let operations, operations.handles(path) {
+            let response = operations.respond(to: .init(method: method, path: path, headers: headers, body: requestBody, query: query))
+            status = response.status
+            extra = response.headers
+            type = response.headers["Content-Type"] ?? "application/json"
+            payload = response.body
+        } else if api.handles(path) {
             let response = api.respond(to: .init(method: method, path: path, headers: headers, body: requestBody))
             status = response.status
             extra = response.headers

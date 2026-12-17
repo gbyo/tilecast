@@ -53,13 +53,7 @@ var installHostPattern = regexp.MustCompile(`^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-
 func (s *server) serverBaseURL(r *http.Request) string {
 	candidate := strings.TrimRight(strings.TrimSpace(s.publicURL), "/")
 	if candidate == "" {
-		scheme := "http"
-		if r.TLS != nil {
-			scheme = "https"
-		}
-		if forwarded := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]); forwarded == "http" || forwarded == "https" {
-			scheme = forwarded
-		}
+		scheme := requestScheme(r)
 		if !installHostPattern.MatchString(r.Host) {
 			return ""
 		}
@@ -339,4 +333,17 @@ func (s *server) playerSetupArtifact(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("ETag", `"sha256-`+release.SHA256+`"`)
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	http.ServeContent(w, r, name, time.Time{}, ioSection{file, release.SizeBytes})
+}
+
+// requestScheme is the scheme the client used: https for a TLS connection or
+// a proxy that forwarded https, otherwise http.
+func requestScheme(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	if forwarded := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]); forwarded == "http" || forwarded == "https" {
+		scheme = forwarded
+	}
+	return scheme
 }

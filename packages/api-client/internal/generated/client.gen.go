@@ -7608,6 +7608,30 @@ func (e CreateAirplaySessionJSONBodyTransport) Valid() bool {
 	}
 }
 
+// Defines values for ListAssetsParamsType.
+const (
+	ListAssetsParamsTypeImage  ListAssetsParamsType = "image"
+	ListAssetsParamsTypeMedia  ListAssetsParamsType = "media"
+	ListAssetsParamsTypeVideo  ListAssetsParamsType = "video"
+	ListAssetsParamsTypeWidget ListAssetsParamsType = "widget"
+)
+
+// Valid indicates whether the value is a known member of the ListAssetsParamsType enum.
+func (e ListAssetsParamsType) Valid() bool {
+	switch e {
+	case ListAssetsParamsTypeImage:
+		return true
+	case ListAssetsParamsTypeMedia:
+		return true
+	case ListAssetsParamsTypeVideo:
+		return true
+	case ListAssetsParamsTypeWidget:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAssetsParamsSort.
 const (
 	ListAssetsParamsSortName    ListAssetsParamsSort = "name"
@@ -13144,6 +13168,9 @@ type OperationsFleet struct {
 		Unmeasured int64 `json:"unmeasured"`
 	} `json:"playback"`
 
+	// Recap Studio's one-sentence fleet summary as domain facts. Clients choose and translate the words. The fleet projection omits it when there is no screen to describe, and older Servers omit it. The shared corpus is packages/api-schema/operations/overview-recap.json.
+	Recap *OperationsRecap `json:"recap,omitempty"`
+
 	// Screens Screens within the caller's screen access. online counts live Player connections in the presence hub.
 	Screens struct {
 		ByStatus map[string]int `json:"byStatus"`
@@ -13225,9 +13252,12 @@ type OperationsGroupDetail struct {
 
 	// Permissions What the caller may do. Each value combines the capability and the credential scope. A client hides an action it cannot take, and the Server still enforces every rule.
 	Permissions OperationsPermissions `json:"permissions"`
-	Screens     []OperationsScreenRow `json:"screens"`
-	StudioPath  string                `json:"studioPath"`
-	Summary     struct {
+
+	// Presentations Studio presentations a native client may open for the group. Older Servers omit the list.
+	Presentations *[]OperationsPresentation `json:"presentations,omitempty"`
+	Screens       []OperationsScreenRow     `json:"screens"`
+	StudioPath    string                    `json:"studioPath"`
+	Summary       struct {
 		Attention  int            `json:"attention"`
 		ByPlayback map[string]int `json:"byPlayback"`
 		ByStatus   map[string]int `json:"byStatus"`
@@ -13291,6 +13321,62 @@ type OperationsOverride struct {
 	TargetType string             `json:"targetType"`
 }
 
+// OperationsOverview defines model for OperationsOverview.
+type OperationsOverview struct {
+	// AccountId The signed-in account, so a client keeps local Overview preferences apart for each account. It is not a credential.
+	AccountId   openapi_types.UUID `json:"accountId"`
+	GeneratedAt time.Time          `json:"generatedAt"`
+
+	// Overrides Active Takeovers that reach a screen in the caller's access, then the Show Now sessions the caller can see, newest first, at most 20.
+	Overrides      []OperationsOverviewOverride `json:"overrides"`
+	OverridesTotal int                          `json:"overridesTotal"`
+
+	// Presentations Installation-level Studio presentations, for example add_screen for guided pairing. A client ignores an id it does not know.
+	Presentations []OperationsPresentation `json:"presentations"`
+
+	// Recommendations Studio's recommendations, in Studio's order. The shared corpus is packages/api-schema/operations/guidance.json.
+	Recommendations []OperationsRecommendation `json:"recommendations"`
+
+	// Setup The first-run checklist. Present only while the caller's fleet has no screen or no screen with content assigned.
+	Setup *struct {
+		Steps []struct {
+			Complete bool `json:"complete"`
+
+			// Id screen, content, assign, or playback.
+			Id string `json:"id"`
+		} `json:"steps"`
+	} `json:"setup,omitempty"`
+
+	// Upcoming Present only with schedule.read. When enabled schedules begin or end, soonest first, at most 5. It reads schedule definitions and does not resolve priority between overlapping schedules, so a change is not a promise of what will play. The shared corpus is packages/api-schema/operations/upcoming-changes.json.
+	Upcoming *struct {
+		DefaultTimezone string                     `json:"defaultTimezone"`
+		Items           []OperationsUpcomingChange `json:"items"`
+	} `json:"upcoming,omitempty"`
+}
+
+// OperationsOverviewOverride defines model for OperationsOverviewOverride.
+type OperationsOverviewOverride struct {
+	// Class For a Takeover: life_safety, emergency, operator, or automation.
+	Class       *string            `json:"class,omitempty"`
+	ContentId   openapi_types.UUID `json:"contentId"`
+	ContentName string             `json:"contentName"`
+	ContentType string             `json:"contentType"`
+	ExpiresAt   *time.Time         `json:"expiresAt,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
+
+	// Kind takeover or quick_present.
+	Kind string `json:"kind"`
+
+	// Screens For a Takeover, the screens in the caller's access it reaches.
+	Screens    *int                `json:"screens,omitempty"`
+	StartedAt  time.Time           `json:"startedAt"`
+	TargetId   *openapi_types.UUID `json:"targetId,omitempty"`
+	TargetName *string             `json:"targetName,omitempty"`
+
+	// TargetType For Show Now: screen or group.
+	TargetType *string `json:"targetType,omitempty"`
+}
+
 // OperationsPermissions What the caller may do. Each value combines the capability and the credential scope. A client hides an action it cannot take, and the Server still enforces every rule.
 type OperationsPermissions struct {
 	// AssignContent write scope and screen.assign
@@ -13311,6 +13397,43 @@ type OperationsPlaybackHealth struct {
 	// Reason The Activity reason code, when one applies.
 	Reason *string `json:"reason,omitempty"`
 	State  string  `json:"state"`
+}
+
+// OperationsPresentation A Studio presentation that a native client may show in a native sheet. The Server names the path below /__native/modal, so a client never builds a Studio route. A client ignores an id it does not know.
+type OperationsPresentation struct {
+	Available bool `json:"available"`
+
+	// Id watch_live or show_now.
+	Id   string `json:"id"`
+	Path string `json:"path"`
+
+	// Reason Why the presentation cannot work now: permission_denied, or a captureReason value for watch_live.
+	Reason *string `json:"reason,omitempty"`
+}
+
+// OperationsRecap Studio's one-sentence fleet summary as domain facts. Clients choose and translate the words. The fleet projection omits it when there is no screen to describe, and older Servers omit it. The shared corpus is packages/api-schema/operations/overview-recap.json.
+type OperationsRecap struct {
+	Attention struct {
+		Count int `json:"count"`
+
+		// Kind none, exact, or atLeast. atLeast means the count leaves out incidents the caller cannot read.
+		Kind string `json:"kind"`
+	} `json:"attention"`
+
+	// Kind allOnline, mostOnline, someOnline, fewOnline, noneOnline, allOnlineHealthyPlayback, allOnlineNoHealthyPlayback, singleScreen, singleScreenHealthyPlayback, or singleScreenNoHealthyPlayback.
+	Kind   string `json:"kind"`
+	Online int    `json:"online"`
+	Total  int    `json:"total"`
+}
+
+// OperationsRecommendation One recommendation. subject names the affected set: a client that lets a person dismiss the recommendation stores the subject, and shows the recommendation again when the subject changes.
+type OperationsRecommendation struct {
+	Count *int `json:"count,omitempty"`
+
+	// Id legacy, updates, backups, https, unassigned, playback, or groups.
+	Id         string `json:"id"`
+	StudioPath string `json:"studioPath"`
+	Subject    string `json:"subject"`
 }
 
 // OperationsScreen defines model for OperationsScreen.
@@ -13363,25 +13486,13 @@ type OperationsScreen struct {
 	PlayerFamily  *string                  `json:"playerFamily,omitempty"`
 	PlayerVersion string                   `json:"playerVersion"`
 
+	// Presentations Studio presentations a native client may open for this screen. Older Servers omit the list.
+	Presentations *[]OperationsPresentation `json:"presentations,omitempty"`
+
 	// Preview The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream.
-	Preview *struct {
-		// CaptureAvailable Whether a capture request can reach the Player now. A capture still fails when the Player reports a reason in failureStatus.
-		CaptureAvailable *bool `json:"captureAvailable,omitempty"`
-
-		// CaptureReason Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected.
-		CaptureReason  *string    `json:"captureReason,omitempty"`
-		CapturedAt     *time.Time `json:"capturedAt,omitempty"`
-		FailureStatus  *string    `json:"failureStatus,omitempty"`
-		Height         *int       `json:"height,omitempty"`
-		ImageAvailable bool       `json:"imageAvailable"`
-
-		// Protected True when the Player withheld the image because the content on screen is protected.
-		Protected *bool  `json:"protected,omitempty"`
-		Status    string `json:"status"`
-		Width     *int   `json:"width,omitempty"`
-	} `json:"preview,omitempty"`
-	RoomName string `json:"roomName"`
-	Status   string `json:"status"`
+	Preview  *OperationsScreenPreview `json:"preview,omitempty"`
+	RoomName string                   `json:"roomName"`
+	Status   string                   `json:"status"`
 
 	// StudioPath A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves.
 	StudioPath    *string             `json:"studioPath,omitempty"`
@@ -13397,6 +13508,24 @@ type OperationsScreen struct {
 	} `json:"upcoming"`
 }
 
+// OperationsScreenPreview The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream.
+type OperationsScreenPreview struct {
+	// CaptureAvailable Whether a capture request can reach the Player now. A capture still fails when the Player reports a reason in failureStatus.
+	CaptureAvailable *bool `json:"captureAvailable,omitempty"`
+
+	// CaptureReason Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected.
+	CaptureReason  *string    `json:"captureReason,omitempty"`
+	CapturedAt     *time.Time `json:"capturedAt,omitempty"`
+	FailureStatus  *string    `json:"failureStatus,omitempty"`
+	Height         *int       `json:"height,omitempty"`
+	ImageAvailable bool       `json:"imageAvailable"`
+
+	// Protected True when the Player withheld the image because the content on screen is protected.
+	Protected *bool  `json:"protected,omitempty"`
+	Status    string `json:"status"`
+	Width     *int   `json:"width,omitempty"`
+}
+
 // OperationsScreenRow defines model for OperationsScreenRow.
 type OperationsScreenRow struct {
 	Attention      []OperationsAttentionReason `json:"attention"`
@@ -13409,7 +13538,10 @@ type OperationsScreenRow struct {
 	NowPlayingType *string                     `json:"nowPlayingType,omitempty"`
 
 	// Playback Measured playback from Activity. state is healthy, degraded, inactive (no playback is expected), offline, or unknown (not measured).
-	Playback      OperationsPlaybackHealth `json:"playback"`
+	Playback OperationsPlaybackHealth `json:"playback"`
+
+	// Preview The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream.
+	Preview       *OperationsScreenPreview `json:"preview,omitempty"`
 	Status        string                   `json:"status"`
 	SyncGroupId   *openapi_types.UUID      `json:"syncGroupId,omitempty"`
 	SyncGroupName *string                  `json:"syncGroupName,omitempty"`
@@ -13421,6 +13553,29 @@ type OperationsSession struct {
 	Name      string    `json:"name"`
 	StartedAt time.Time `json:"startedAt"`
 	Type      string    `json:"type"`
+}
+
+// OperationsUpcomingChange defines model for OperationsUpcomingChange.
+type OperationsUpcomingChange struct {
+	At          time.Time `json:"at"`
+	ContentName string    `json:"contentName"`
+
+	// ContentType playlist or layout.
+	ContentType string `json:"contentType"`
+
+	// Kind starts or ends.
+	Kind         string             `json:"kind"`
+	ScheduleId   openapi_types.UUID `json:"scheduleId"`
+	ScheduleName string             `json:"scheduleName"`
+	TargetCount  int                `json:"targetCount"`
+
+	// Targets The first three targets.
+	Targets []struct {
+		Id   openapi_types.UUID `json:"id"`
+		Name *string            `json:"name,omitempty"`
+		Type string             `json:"type"`
+	} `json:"targets"`
+	Timezone string `json:"timezone"`
 }
 
 // PackageAdoptionPlan What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy.
@@ -14357,8 +14512,8 @@ type Playlist struct {
 	TagRule           *PlaylistTagRule       `json:"tagRule,omitempty"`
 	UpdatedAt         time.Time              `json:"updatedAt"`
 
-	// Usage Null on list rows; populated on the detail read only.
-	Usage    *PlaylistUsage `json:"usage"`
+	// Usage Screens, schedules, and campaigns that play a playlist. Populated on the detail read only; list rows omit it. Shaped like the Layout usage read so one panel renders both.
+	Usage    *PlaylistUsage `json:"usage,omitempty"`
 	Warnings []string       `json:"warnings"`
 }
 
@@ -14552,7 +14707,7 @@ type PlaylistTagRuleInput struct {
 // PlaylistTagRuleInputMatch defines model for PlaylistTagRuleInput.Match.
 type PlaylistTagRuleInputMatch string
 
-// PlaylistUsage Screens, schedules, and campaigns that play a playlist. Populated on the detail read only, and shaped like the Layout usage read so one panel renders both.
+// PlaylistUsage Screens, schedules, and campaigns that play a playlist. Populated on the detail read only; list rows omit it. Shaped like the Layout usage read so one panel renders both.
 type PlaylistUsage struct {
 	Campaigns []PlaylistUsageItem `json:"campaigns"`
 	Schedules []PlaylistUsageItem `json:"schedules"`
@@ -17006,6 +17161,45 @@ type StructuredSourceMapping struct {
 // StructuredSourceMappingValueFieldTypes defines model for StructuredSourceMapping.ValueFieldTypes.
 type StructuredSourceMappingValueFieldTypes string
 
+// StudioNavigationCatalog Studio's navigation for one account. Destination and group identifiers are opaque and stable. Paths are same-origin Studio paths. Groups and destinations are in display order.
+type StudioNavigationCatalog struct {
+	// Features Native contracts that this Server offers. operations means the /api/v1/operations/* projections and their actions. media means the asset library routes, including the media type filter of GET /api/v1/assets. content means the playlist, Layout, and schedule list and detail routes with publish, duplicate, and schedule enable and disable.
+	Features []string                `json:"features"`
+	Groups   []StudioNavigationGroup `json:"groups"`
+
+	// Language The language of every title, for example en or es.
+	Language string `json:"language"`
+
+	// SchemaVersion 1 for this document.
+	SchemaVersion int `json:"schemaVersion"`
+}
+
+// StudioNavigationDestination defines model for StudioNavigationDestination.
+type StudioNavigationDestination struct {
+	// Icon A semantic icon token from packages/native-bridge-schema/icon-tokens.json.
+	Icon string `json:"icon"`
+	Id   string `json:"id"`
+
+	// Path The same-origin Studio path of the destination.
+	Path string `json:"path"`
+
+	// Placement primary or more: where a compact native layout prefers the destination.
+	Placement string `json:"placement"`
+	Title     string `json:"title"`
+}
+
+// StudioNavigationGroup defines model for StudioNavigationGroup.
+type StudioNavigationGroup struct {
+	Destinations []StudioNavigationDestination `json:"destinations"`
+	Id           string                        `json:"id"`
+
+	// Placement main or secondary.
+	Placement string `json:"placement"`
+
+	// Title Absent for a group without a heading.
+	Title *string `json:"title,omitempty"`
+}
+
 // SubmitContentRequest defines model for SubmitContentRequest.
 type SubmitContentRequest struct {
 	ExpectedRevision       *int64     `json:"expectedRevision,omitempty"`
@@ -18094,12 +18288,14 @@ type ListApprovalsParams struct {
 
 // ListAssetsParams defines parameters for ListAssets.
 type ListAssetsParams struct {
-	Page     *int                  `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int                  `form:"pageSize,omitempty" json:"pageSize,omitempty"`
-	Search   *string               `form:"search,omitempty" json:"search,omitempty"`
-	Type     *AssetType            `form:"type,omitempty" json:"type,omitempty"`
-	Status   *AssetStatus          `form:"status,omitempty" json:"status,omitempty"`
-	Sort     *ListAssetsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+	Page     *int    `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	Search   *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Type One asset type, or `media` for images and videos together.
+	Type   *ListAssetsParamsType `form:"type,omitempty" json:"type,omitempty"`
+	Status *AssetStatus          `form:"status,omitempty" json:"status,omitempty"`
+	Sort   *ListAssetsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// Archived Return manually archived and automatically expired library content instead of active content
 	Archived *bool `form:"archived,omitempty" json:"archived,omitempty"`
@@ -18110,6 +18306,9 @@ type ListAssetsParams struct {
 	CollectionId *openapi_types.UUID `form:"collectionId,omitempty" json:"collectionId,omitempty"`
 	TagId        *openapi_types.UUID `form:"tagId,omitempty" json:"tagId,omitempty"`
 }
+
+// ListAssetsParamsType defines parameters for ListAssets.
+type ListAssetsParamsType string
 
 // ListAssetsParamsSort defines parameters for ListAssets.
 type ListAssetsParamsSort string
@@ -18768,6 +18967,11 @@ type ConfirmAuthenticatorEnrollmentParams struct {
 // RemoveAuthenticatorParams defines parameters for RemoveAuthenticator.
 type RemoveAuthenticatorParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// GetStudioNavigationParams defines parameters for GetStudioNavigation.
+type GetStudioNavigationParams struct {
+	AcceptLanguage *string `json:"Accept-Language,omitempty"`
 }
 
 // ListNotificationDeliveriesParams defines parameters for ListNotificationDeliveries.
@@ -23292,6 +23496,13 @@ type ClientInterface interface {
 	// Requires the account password in the body.
 	RemoveAuthenticator(ctx context.Context, params *RemoveAuthenticatorParams, body RemoveAuthenticatorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetStudioNavigation Read Studio's navigation catalog for native clients
+	//
+	// Requires an authenticated dashboard user or a bearer credential with read scope. Returns the Studio destinations that this account may use, with the same capability rule and the same localized labels that Studio applies. A native client reads it before Studio loads. The stored language preference selects the labels; with the system preference, the Accept-Language header selects them, and English is the fallback. Plugin items whose visibility Studio decides with its own query are not included; Studio adds them to its live catalog. features lists the native contracts that this Server offers. The schema is open: clients ignore unknown properties, unknown icon tokens, unknown placements, and unknown features.
+	//
+	// Corresponds with GET /api/v1/navigation (the `GetStudioNavigation` operationId).
+	GetStudioNavigation(ctx context.Context, params *GetStudioNavigationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListNotificationDeliveries performs a GET /api/v1/notifications/deliveries (the `ListNotificationDeliveries` operationId) request.
 	//
 	// List notification deliveries. Requires an Owner or Administrator with the admin scope.
@@ -23475,6 +23686,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
 	CreateOperationsGroupCommand(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOperationsOverview Read the Overview sections for native clients
+	//
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the parts of Studio's Overview that the fleet projection does not carry, each computed by the rule Studio uses: active Show Now sessions and Takeovers that reach a screen in the caller's access, upcoming schedule changes (only with schedule.read), recommendations from the facts the caller may read, the first-run checklist while no screen has content assigned, and installation-level presentations. The schema is open: clients ignore unknown properties and unknown values of the string vocabularies.
+	//
+	// Corresponds with GET /api/v1/operations/overview (the `GetOperationsOverview` operationId).
+	GetOperationsOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListOperationsScreens List screens and Display Groups for native clients
 	//
@@ -30353,6 +30571,23 @@ func (c *Client) RemoveAuthenticator(ctx context.Context, params *RemoveAuthenti
 	return c.Client.Do(req)
 }
 
+// GetStudioNavigation Read Studio's navigation catalog for native clients
+//
+// Requires an authenticated dashboard user or a bearer credential with read scope. Returns the Studio destinations that this account may use, with the same capability rule and the same localized labels that Studio applies. A native client reads it before Studio loads. The stored language preference selects the labels; with the system preference, the Accept-Language header selects them, and English is the fallback. Plugin items whose visibility Studio decides with its own query are not included; Studio adds them to its live catalog. features lists the native contracts that this Server offers. The schema is open: clients ignore unknown properties, unknown icon tokens, unknown placements, and unknown features.
+//
+// Corresponds with GET /api/v1/navigation (the `GetStudioNavigation` operationId).
+func (c *Client) GetStudioNavigation(ctx context.Context, params *GetStudioNavigationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetStudioNavigationRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListNotificationDeliveries performs a GET /api/v1/notifications/deliveries (the `ListNotificationDeliveries` operationId) request.
 //
 // List notification deliveries. Requires an Owner or Administrator with the admin scope.
@@ -30827,6 +31062,23 @@ func (c *Client) CreateOperationsGroupCommandWithBody(ctx context.Context, id Re
 // Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
 func (c *Client) CreateOperationsGroupCommand(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateOperationsGroupCommandRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOperationsOverview Read the Overview sections for native clients
+//
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the parts of Studio's Overview that the fleet projection does not carry, each computed by the rule Studio uses: active Show Now sessions and Takeovers that reach a screen in the caller's access, upcoming schedule changes (only with schedule.read), recommendations from the facts the caller may read, the first-run checklist while no screen has content assigned, and installation-level presentations. The schema is open: clients ignore unknown properties and unknown values of the string vocabularies.
+//
+// Corresponds with GET /api/v1/operations/overview (the `GetOperationsOverview` operationId).
+func (c *Client) GetOperationsOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOperationsOverviewRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -48400,6 +48652,48 @@ func NewRemoveAuthenticatorRequestWithBody(server string, params *RemoveAuthenti
 	return req, nil
 }
 
+// NewGetStudioNavigationRequest constructs an http.Request for the GetStudioNavigation method
+func NewGetStudioNavigationRequest(server string, params *GetStudioNavigationParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/navigation")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.AcceptLanguage != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Accept-Language", *params.AcceptLanguage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Accept-Language", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewListNotificationDeliveriesRequest constructs an http.Request for the ListNotificationDeliveries method
 func NewListNotificationDeliveriesRequest(server string, params *ListNotificationDeliveriesParams) (*http.Request, error) {
 	var err error
@@ -49378,6 +49672,33 @@ func NewCreateOperationsGroupCommandRequestWithBody(server string, id ResourceID
 			req.Header.Set("X-CSRF-Token", headerParam0)
 		}
 
+	}
+
+	return req, nil
+}
+
+// NewGetOperationsOverviewRequest constructs an http.Request for the GetOperationsOverview method
+func NewGetOperationsOverviewRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/operations/overview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -66415,6 +66736,15 @@ type ClientWithResponsesInterface interface {
 	// Requires the account password in the body.
 	RemoveAuthenticatorWithResponse(ctx context.Context, params *RemoveAuthenticatorParams, body RemoveAuthenticatorJSONRequestBody, reqEditors ...RequestEditorFn) (*RemoveAuthenticatorResponse, error)
 
+	// GetStudioNavigationWithResponse Read Studio's navigation catalog for native clients
+	//
+	// Requires an authenticated dashboard user or a bearer credential with read scope. Returns the Studio destinations that this account may use, with the same capability rule and the same localized labels that Studio applies. A native client reads it before Studio loads. The stored language preference selects the labels; with the system preference, the Accept-Language header selects them, and English is the fallback. Plugin items whose visibility Studio decides with its own query are not included; Studio adds them to its live catalog. features lists the native contracts that this Server offers. The schema is open: clients ignore unknown properties, unknown icon tokens, unknown placements, and unknown features.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/navigation (the `GetStudioNavigation` operationId).
+	GetStudioNavigationWithResponse(ctx context.Context, params *GetStudioNavigationParams, reqEditors ...RequestEditorFn) (*GetStudioNavigationResponse, error)
+
 	// ListNotificationDeliveriesWithResponse performs a GET /api/v1/notifications/deliveries (the `ListNotificationDeliveries` operationId) request.
 	//
 	// List notification deliveries. Requires an Owner or Administrator with the admin scope.
@@ -66638,6 +66968,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/operations/groups/{id}/commands (the `CreateOperationsGroupCommand` operationId).
 	CreateOperationsGroupCommandWithResponse(ctx context.Context, id ResourceID, params *CreateOperationsGroupCommandParams, body CreateOperationsGroupCommandJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOperationsGroupCommandResponse, error)
+
+	// GetOperationsOverviewWithResponse Read the Overview sections for native clients
+	//
+	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the parts of Studio's Overview that the fleet projection does not carry, each computed by the rule Studio uses: active Show Now sessions and Takeovers that reach a screen in the caller's access, upcoming schedule changes (only with schedule.read), recommendations from the facts the caller may read, the first-run checklist while no screen has content assigned, and installation-level presentations. The schema is open: clients ignore unknown properties and unknown values of the string vocabularies.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/operations/overview (the `GetOperationsOverview` operationId).
+	GetOperationsOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOperationsOverviewResponse, error)
 
 	// ListOperationsScreensWithResponse List screens and Display Groups for native clients
 	//
@@ -78377,6 +78716,53 @@ func (r RemoveAuthenticatorResponse) ContentType() string {
 	return ""
 }
 
+type GetStudioNavigationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Data Studio's navigation for one account. Destination and group identifiers are opaque and stable. Paths are same-origin Studio paths. Groups and destinations are in display order.
+		Data StudioNavigationCatalog `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetStudioNavigationResponse) GetJSON200() *struct {
+	// Data Studio's navigation for one account. Destination and group identifiers are opaque and stable. Paths are same-origin Studio paths. Groups and destinations are in display order.
+	Data StudioNavigationCatalog `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetStudioNavigationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetStudioNavigationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetStudioNavigationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetStudioNavigationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListNotificationDeliveriesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -79374,6 +79760,51 @@ func (r CreateOperationsGroupCommandResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateOperationsGroupCommandResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOperationsOverviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data OperationsOverview `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOperationsOverviewResponse) GetJSON200() *struct {
+	Data OperationsOverview `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOperationsOverviewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOperationsOverviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOperationsOverviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOperationsOverviewResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -97697,6 +98128,21 @@ func (c *ClientWithResponses) RemoveAuthenticatorWithResponse(ctx context.Contex
 	return ParseRemoveAuthenticatorResponse(rsp)
 }
 
+// GetStudioNavigationWithResponse Read Studio's navigation catalog for native clients
+//
+// Requires an authenticated dashboard user or a bearer credential with read scope. Returns the Studio destinations that this account may use, with the same capability rule and the same localized labels that Studio applies. A native client reads it before Studio loads. The stored language preference selects the labels; with the system preference, the Accept-Language header selects them, and English is the fallback. Plugin items whose visibility Studio decides with its own query are not included; Studio adds them to its live catalog. features lists the native contracts that this Server offers. The schema is open: clients ignore unknown properties, unknown icon tokens, unknown placements, and unknown features.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/navigation (the `GetStudioNavigation` operationId).
+func (c *ClientWithResponses) GetStudioNavigationWithResponse(ctx context.Context, params *GetStudioNavigationParams, reqEditors ...RequestEditorFn) (*GetStudioNavigationResponse, error) {
+	rsp, err := c.GetStudioNavigation(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetStudioNavigationResponse(rsp)
+}
+
 // ListNotificationDeliveriesWithResponse performs a GET /api/v1/notifications/deliveries (the `ListNotificationDeliveries` operationId) request.
 //
 // List notification deliveries. Requires an Owner or Administrator with the admin scope.
@@ -98099,6 +98545,21 @@ func (c *ClientWithResponses) CreateOperationsGroupCommandWithResponse(ctx conte
 		return nil, err
 	}
 	return ParseCreateOperationsGroupCommandResponse(rsp)
+}
+
+// GetOperationsOverviewWithResponse Read the Overview sections for native clients
+//
+// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the parts of Studio's Overview that the fleet projection does not carry, each computed by the rule Studio uses: active Show Now sessions and Takeovers that reach a screen in the caller's access, upcoming schedule changes (only with schedule.read), recommendations from the facts the caller may read, the first-run checklist while no screen has content assigned, and installation-level presentations. The schema is open: clients ignore unknown properties and unknown values of the string vocabularies.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/operations/overview (the `GetOperationsOverview` operationId).
+func (c *ClientWithResponses) GetOperationsOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOperationsOverviewResponse, error) {
+	rsp, err := c.GetOperationsOverview(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOperationsOverviewResponse(rsp)
 }
 
 // ListOperationsScreensWithResponse List screens and Display Groups for native clients
@@ -109739,6 +110200,38 @@ func ParseRemoveAuthenticatorResponse(rsp *http.Response) (*RemoveAuthenticatorR
 	return response, nil
 }
 
+// ParseGetStudioNavigationResponse parses an HTTP response from a GetStudioNavigationWithResponse call
+func ParseGetStudioNavigationResponse(rsp *http.Response) (*GetStudioNavigationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetStudioNavigationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Data Studio's navigation for one account. Destination and group identifiers are opaque and stable. Paths are same-origin Studio paths. Groups and destinations are in display order.
+			Data StudioNavigationCatalog `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseListNotificationDeliveriesResponse parses an HTTP response from a ListNotificationDeliveriesWithResponse call
 func ParseListNotificationDeliveriesResponse(rsp *http.Response) (*ListNotificationDeliveriesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -110531,6 +111024,40 @@ func ParseCreateOperationsGroupCommandResponse(rsp *http.Response) (*CreateOpera
 			headers.RetryAfter = &value
 		}
 		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetOperationsOverviewResponse parses an HTTP response from a GetOperationsOverviewWithResponse call
+func ParseGetOperationsOverviewResponse(rsp *http.Response) (*GetOperationsOverviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOperationsOverviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data OperationsOverview `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
 	}
 
 	return response, nil

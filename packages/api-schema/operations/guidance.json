@@ -1,0 +1,925 @@
+{
+  "description": "Overview recommendations. The Server's Overview projection (apps/server/internal/opstatus/guidance.go) and Studio's recommendations (apps/dashboard/src/guidance/model.ts) both run these cases. A null input is unknown or not readable by the caller, and its recommendation is left out. subject names the affected set, so a dismissal applies until the set changes.",
+  "cases": [
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": 1,
+      "insecure": false,
+      "name": "nothing to recommend",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": [],
+      "updates": []
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "legacy",
+          "studioPath": "/screens/00000000-0000-4000-8000-000000000001?panel=diagnostics&section=device",
+          "count": 1,
+          "subject": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "one legacy Player opens its diagnostics",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "electron-linux",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "legacy",
+          "studioPath": "/screens?platform=electron-linux",
+          "count": 2,
+          "subject": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000003"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "several legacy Players open the filtered fleet",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000003",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "Linux",
+          "playerFamily": null,
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "electron-linux",
+          "syncGroupId": null
+        },
+        {
+          "contacted": false,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": null,
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": false,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": null,
+      "insecure": false,
+      "name": "legacy needs screen.manage",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "electron-linux",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": null,
+      "insecure": false,
+      "name": "disabled and revoked screens are not recommended",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": false,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "electron-linux",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": false,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "electron-linux",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": [
+        "00000000-0000-4000-8000-000000000002"
+      ],
+      "updates": [
+        {
+          "releaseId": "r1",
+          "screenId": "00000000-0000-4000-8000-000000000001",
+          "status": "available"
+        }
+      ]
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "updates",
+          "studioPath": "/settings/player/updates",
+          "count": 2,
+          "subject": "00000000-0000-4000-8000-000000000001:r9,00000000-0000-4000-8000-000000000002:r9"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "available Player updates on active screens",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000003",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": [
+        {
+          "releaseId": "r9",
+          "screenId": "00000000-0000-4000-8000-000000000002",
+          "status": "available"
+        },
+        {
+          "releaseId": "r9",
+          "screenId": "00000000-0000-4000-8000-000000000001",
+          "status": "available"
+        },
+        {
+          "releaseId": null,
+          "screenId": "00000000-0000-4000-8000-000000000003",
+          "status": "current"
+        },
+        {
+          "releaseId": "r9",
+          "screenId": "00000000-0000-4000-8000-000000000009",
+          "status": "available"
+        }
+      ]
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": false,
+      "expected": [],
+      "groupCount": null,
+      "insecure": false,
+      "name": "updates need player.releases",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": [
+        {
+          "releaseId": "r9",
+          "screenId": "00000000-0000-4000-8000-000000000001",
+          "status": "available"
+        }
+      ]
+    },
+    {
+      "attention": [],
+      "backups": {
+        "lastSuccessful": null,
+        "nextRunAt": "2026-12-17T02:00:00Z",
+        "running": false
+      },
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "backups",
+          "studioPath": "/settings/operations/backups",
+          "subject": "none"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "no successful backup",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": {
+        "lastSuccessful": {
+          "createdAt": "2026-12-01T02:00:00Z",
+          "id": "b1"
+        },
+        "nextRunAt": "2026-12-17T02:00:00Z",
+        "running": false
+      },
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "backups",
+          "studioPath": "/settings/operations/backups",
+          "subject": "b1"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "an old backup",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": {
+        "lastSuccessful": {
+          "createdAt": "2026-12-15T02:00:00Z",
+          "id": "b2"
+        },
+        "nextRunAt": null,
+        "running": false
+      },
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "backups",
+          "studioPath": "/settings/operations/backups",
+          "subject": "b2"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "a recent backup with no schedule",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": {
+        "lastSuccessful": {
+          "createdAt": "2026-12-15T02:00:00Z",
+          "id": "b2"
+        },
+        "nextRunAt": "2026-12-17T02:00:00Z",
+        "running": false
+      },
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": null,
+      "insecure": false,
+      "name": "a recent scheduled backup needs nothing",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": {
+        "lastSuccessful": null,
+        "nextRunAt": null,
+        "running": true
+      },
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": null,
+      "insecure": false,
+      "name": "a running backup needs nothing",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "https",
+          "studioPath": "/settings/system/network",
+          "subject": "http"
+        }
+      ],
+      "groupCount": null,
+      "insecure": true,
+      "name": "plain HTTP",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "unassigned",
+          "studioPath": "/screens/00000000-0000-4000-8000-000000000002",
+          "count": 1,
+          "subject": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "one unassigned screen",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": [
+        "00000000-0000-4000-8000-000000000002"
+      ],
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "unassigned",
+          "studioPath": "/screens",
+          "count": 2,
+          "subject": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "several unassigned screens",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": [
+        "00000000-0000-4000-8000-000000000002",
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": false,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": null,
+      "insecure": false,
+      "name": "unassigned needs screen.assign",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "updates": null
+    },
+    {
+      "attention": [
+        {
+          "reasons": [
+            {
+              "incidentType": "playback",
+              "kind": "incident",
+              "severity": "error"
+            }
+          ],
+          "screenId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "reasons": [
+            {
+              "kind": "status",
+              "status": "offline"
+            }
+          ],
+          "screenId": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "playback",
+          "studioPath": "/activity",
+          "count": 1,
+          "subject": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "groupCount": null,
+      "insecure": false,
+      "name": "screens with playback incidents",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [
+        {
+          "reasons": [
+            {
+              "incidentType": "playback",
+              "kind": "incident",
+              "severity": "error"
+            }
+          ],
+          "screenId": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "backups": null,
+      "canActivity": false,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": null,
+      "insecure": false,
+      "name": "playback needs activity.read",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "groups",
+          "studioPath": "/groups",
+          "count": 2,
+          "subject": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "groupCount": 0,
+      "insecure": false,
+      "name": "repeated content suggests a Display Group",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "playlist",
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "playlist",
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000003",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "layout",
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000004",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "playlist",
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": "00000000-0000-4000-8000-000000000099"
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [],
+      "backups": null,
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [],
+      "groupCount": 2,
+      "insecure": false,
+      "name": "an existing group suppresses the suggestion",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "playlist",
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "playlist",
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": null,
+      "updates": null
+    },
+    {
+      "attention": [
+        {
+          "reasons": [
+            {
+              "incidentType": "playback",
+              "kind": "incident",
+              "severity": "warning"
+            }
+          ],
+          "screenId": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "backups": {
+        "lastSuccessful": null,
+        "nextRunAt": null,
+        "running": false
+      },
+      "canActivity": true,
+      "canAssign": true,
+      "canManage": true,
+      "canUpdate": true,
+      "expected": [
+        {
+          "id": "legacy",
+          "studioPath": "/screens/00000000-0000-4000-8000-000000000001?panel=diagnostics&section=device",
+          "count": 1,
+          "subject": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "id": "updates",
+          "studioPath": "/settings/player/updates",
+          "count": 1,
+          "subject": "00000000-0000-4000-8000-000000000003:r1"
+        },
+        {
+          "id": "backups",
+          "studioPath": "/settings/operations/backups",
+          "subject": "none"
+        },
+        {
+          "id": "https",
+          "studioPath": "/settings/system/network",
+          "subject": "http"
+        },
+        {
+          "id": "unassigned",
+          "studioPath": "/screens/00000000-0000-4000-8000-000000000003",
+          "count": 1,
+          "subject": "00000000-0000-4000-8000-000000000003"
+        },
+        {
+          "id": "playback",
+          "studioPath": "/activity",
+          "count": 1,
+          "subject": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "id": "groups",
+          "studioPath": "/groups",
+          "count": 2,
+          "subject": "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "groupCount": 0,
+      "insecure": true,
+      "name": "every recommendation in order",
+      "now": "2026-12-16T12:00:00Z",
+      "screens": [
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000001",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "playlist",
+          "platform": "linux",
+          "playerFamily": "electron-linux",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000002",
+          "nowPlayingName": "Menu",
+          "nowPlayingType": "playlist",
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        },
+        {
+          "contacted": true,
+          "enabled": true,
+          "hasActiveCredential": true,
+          "id": "00000000-0000-4000-8000-000000000003",
+          "nowPlayingName": null,
+          "nowPlayingType": null,
+          "platform": "linux",
+          "playerFamily": "edge",
+          "syncGroupId": null
+        }
+      ],
+      "unassignedScreenIds": [
+        "00000000-0000-4000-8000-000000000003"
+      ],
+      "updates": [
+        {
+          "releaseId": "r1",
+          "screenId": "00000000-0000-4000-8000-000000000003",
+          "status": "available"
+        }
+      ]
+    }
+  ]
+}

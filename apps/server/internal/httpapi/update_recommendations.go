@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/updates"
 )
 
@@ -59,35 +61,41 @@ func (s *server) listUpdateRecommendations(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	ctx := r.Context()
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	items, err := s.updateRecommendationsFor(r.Context(), access)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
+	}
+	writeJSON(w, 200, map[string]any{"data": map[string]any{"items": items}})
+}
+
+// updateRecommendationsFor recommends a Player update for each active screen
+// within the caller's screen access.
+func (s *server) updateRecommendationsFor(ctx context.Context, access authz.ScreenAccess) ([]updateRecommendation, error) {
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 	rows, err := tx.Query(ctx, `SELECT id,player_family,architecture,version_code,minimum_sdk,COALESCE(manifest->>'minimumUpdaterVersion','') FROM player_releases
 		WHERE channel='stable' AND ((verification_status='verified' AND cache_status='cached') OR (source='github' AND verification_status='verified_manifest' AND cache_status IN ('missing','downloading')))
 		ORDER BY version_code DESC,(cache_status='cached') DESC,id`)
 	if err != nil {
-		s.internalError(w, r, err)
-		return
+		return nil, err
 	}
 	releases := []recommendedRelease{}
 	for rows.Next() {
 		var v recommendedRelease
 		if err := rows.Scan(&v.id, &v.family, &v.architecture, &v.versionCode, &v.minimumSDK, &v.minimumUpdaterVersion); err != nil {
 			rows.Close()
-			s.internalError(w, r, err)
-			return
+			return nil, err
 		}
 		v.minimumBridgeCode = s.updates.RequiredNativeBridge(v.family, v.versionCode)
 		releases = append(releases, v)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		s.internalError(w, r, err)
-		return
+		return nil, err
 	}
 	// The same screen scope predicate used by the inventory and rollout lists.
 	// A download-only target that is ready has staged its artifact, not
@@ -106,8 +114,7 @@ func (s *server) listUpdateRecommendations(w http.ResponseWriter, r *http.Reques
 		WHERE s.deleted_at IS NULL AND s.archived_at IS NULL AND s.organization_id=(SELECT id FROM organization_settings WHERE singleton)
 		AND EXISTS(SELECT 1 FROM device_credentials c WHERE c.screen_id=s.id AND c.revoked_at IS NULL)`+filter+` ORDER BY s.name,s.id LIMIT 500`, args...)
 	if err != nil {
-		s.internalError(w, r, err)
-		return
+		return nil, err
 	}
 	defer rows.Close()
 	items := []updateRecommendation{}
@@ -116,8 +123,7 @@ func (s *server) listUpdateRecommendations(w http.ResponseWriter, r *http.Reques
 		var enabled bool
 		var deployment *uuid.UUID
 		if err := rows.Scan(&target.ID, &target.Current, &target.sdk, &target.Architecture, &target.Family, &enabled, &target.RecentlyContacted, &target.updaterUnconfirmed, &deployment); err != nil {
-			s.internalError(w, r, err)
-			return
+			return nil, err
 		}
 		if deployment != nil {
 			items = append(items, updateRecommendation{ScreenID: target.ID, Status: "updating", DeploymentID: deployment})
@@ -130,8 +136,7 @@ func (s *server) listUpdateRecommendations(w http.ResponseWriter, r *http.Reques
 		items = append(items, recommendUpdate(target, releases))
 	}
 	if err := rows.Err(); err != nil {
-		s.internalError(w, r, err)
-		return
+		return nil, err
 	}
-	writeJSON(w, 200, map[string]any{"data": map[string]any{"items": items}})
+	return items, nil
 }

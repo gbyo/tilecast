@@ -60,6 +60,14 @@ not know. It must not fail to decode the response.
 - `screens`: the total, the number of online screens, and the count for each
   computed status. `online` counts live Player connections in the presence hub.
 - `playback`: the fleet playback counts.
+- `recap`: the one-sentence summary of Studio Overview, as facts. `kind` is
+  one of `allOnline`, `mostOnline`, `someOnline`, `fewOnline`, `noneOnline`,
+  `allOnlineHealthyPlayback`, `allOnlineNoHealthyPlayback`, `singleScreen`,
+  `singleScreenHealthyPlayback`, and `singleScreenNoHealthyPlayback`.
+  `attention.kind` is `none`, `exact`, or `atLeast`. The count is a floor
+  (`atLeast`) when the caller cannot read Activity, because incidents are not
+  included. The object is absent when the caller can reach no screen. The
+  client chooses and translates the words.
 - `attention`: the total number of screens that need attention, and the first
   20 screens in the order of Studio Overview.
 - `incidents`: the number of active incidents, the count for each severity, and
@@ -121,6 +129,40 @@ access of the caller.
   a `reason`: `permission_denied`, `no_active_credential`, `screen_disabled`,
   `unsupported_by_player`, `command_limit_reached` when the screen has the
   maximum number of pending commands, or `unsupported_by_display`.
+
+### Overview
+
+`GET /api/v1/operations/overview` returns the parts of Studio Overview that
+the fleet response does not have. The native Overview reads it together with
+the fleet response and content health. Each part uses the rule of Studio, on
+the Server:
+
+- `accountId`: the identifier of the signed-in account. A client uses it to
+  keep local Overview preferences apart for each account. It is not a
+  credential.
+- `overrides`: the active Show Now sessions that the caller can see and the
+  active Takeovers that reach a screen inside the screen access of the
+  caller. Takeovers come first, then the newest. The list has at most 20
+  items. `overridesTotal` is the full count. A Takeover has its `class`.
+- `upcoming`: the next five times at which an enabled schedule of the caller
+  starts or ends, by the rule of Studio Overview, with the default time zone
+  of the installation. Each item names at most three targets and has
+  `targetCount`. The rule does not resolve priority between overlapping
+  schedules. The object is absent without `schedule.read`.
+- `recommendations`: the recommendations of Studio Overview. Each item has
+  `id`, the `studioPath` to open, an optional `count`, and `subject`.
+  `subject` names the affected set. A client that keeps a dismissal stores
+  the `id` and the `subject`, and shows the recommendation again when the
+  `subject` changes. A fact that the caller cannot read is unknown, and its
+  recommendation is absent. For example, the backup recommendation needs
+  `system.backups` and `admin` scope.
+- `setup`: the first-run checklist, with the steps `screen`, `content`,
+  `assign`, and `playback`. The object is absent when every step is complete.
+- `presentations`: `add_screen`, guided screen pairing, with its native
+  presentation path. It is unavailable with the reason `permission_denied`
+  when the caller cannot pair screens.
+
+The endpoint needs `screen.read` and `read` scope.
 
 ### Content
 
@@ -190,11 +232,22 @@ group_action_conflict`. A new key with a fingerprint that no longer matches
 answers `409 group_preview_stale`. An identify command carries a
 `durationSeconds` of at most 30 and at most the configured maximum.
 
-## Shared attention corpus
+## Shared corpora
 
 `packages/api-schema/operations/fleet-attention.json` holds the cases of the
 attention rule. The Go test in `internal/opstatus` and the Studio test of
 `deriveAttention` run the same cases. Change the rule, the corpus, and both
-implementations in one change. Screens of equal rank sort by lowercase name in
+implementations in one change.
+
+The rules of the Overview also have shared corpora in the same directory:
+
+| Corpus                  | Go                         | Studio                                      |
+| ----------------------- | -------------------------- | ------------------------------------------- |
+| `overview-recap.json`   | `opstatus.DeriveRecap`     | `deriveRecap` in `components/overview/`     |
+| `upcoming-changes.json` | `opstatus.UpcomingChanges` | `upcomingChanges` in `components/overview/` |
+| `guidance.json`         | `opstatus.Guidance`        | `deriveGuidance` in `guidance/model.ts`     |
+
+The same rule applies: change a rule, its corpus, and both implementations in
+one change. Screens of equal rank sort by lowercase name in
 Unicode code point order, then by name. Neither implementation uses locale
 collation.

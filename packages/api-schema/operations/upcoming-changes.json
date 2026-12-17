@@ -1,0 +1,441 @@
+{
+  "description": "When enabled schedules begin or end, soonest first. The Server's Overview projection (apps/server/internal/opstatus/upcoming.go) and Studio's Overview (apps/dashboard/src/components/overview/upcoming.ts) both run these cases. The rule reads schedule definitions in each schedule's own time zone and does not resolve priority between overlapping schedules.",
+  "cases": [
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2026-12-16T18:00:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "weekly schedule starts later today in its own zone",
+      "now": "2026-12-16T15:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": "17:00",
+          "dailyStart": "13:00",
+          "daysOfWeek": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "America/New_York",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2026-12-16T22:00:00Z",
+          "kind": "ends",
+          "scheduleId": "s1"
+        },
+        {
+          "at": "2026-12-17T18:00:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "a running window ends before its next start",
+      "now": "2026-12-16T19:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": "17:00",
+          "dailyStart": "13:00",
+          "daysOfWeek": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "America/New_York",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2026-12-16T06:00:00Z",
+          "kind": "ends",
+          "scheduleId": "s1"
+        },
+        {
+          "at": "2026-12-16T22:00:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "an overnight window that began yesterday ends today",
+      "now": "2026-12-16T03:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": "06:00",
+          "dailyStart": "22:00",
+          "daysOfWeek": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "enabled": true,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2026-12-19T09:30:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "weekend schedule reaches the next weekend",
+      "now": "2026-12-16T12:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": null,
+          "dailyStart": "09:30",
+          "daysOfWeek": [
+            0,
+            6
+          ],
+          "enabled": true,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "layout",
+          "startDate": null,
+          "timezone": "Europe/London",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2026-12-18T08:00:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "date range bounds the occurrences",
+      "now": "2026-12-16T12:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": "10:00",
+          "dailyStart": "08:00",
+          "daysOfWeek": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "enabled": true,
+          "endDate": "2026-12-19",
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "playlist",
+          "startDate": "2026-12-18",
+          "timezone": "UTC",
+          "type": "weekly"
+        },
+        {
+          "dailyEnd": "10:00",
+          "dailyStart": "08:00",
+          "daysOfWeek": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "enabled": true,
+          "endDate": "2026-12-15",
+          "id": "s2",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2026-12-16T14:00:00Z",
+          "kind": "ends",
+          "scheduleId": "s2"
+        },
+        {
+          "at": "2026-12-17T09:00:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        },
+        {
+          "at": "2026-12-17T11:00:00Z",
+          "kind": "ends",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "one-time schedules list their future start and end",
+      "now": "2026-12-16T12:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": null,
+          "dailyStart": null,
+          "daysOfWeek": [],
+          "enabled": true,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": "2026-12-17T11:00:00Z",
+          "oneTimeStart": "2026-12-17T09:00:00Z",
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "one_time"
+        },
+        {
+          "dailyEnd": null,
+          "dailyStart": null,
+          "daysOfWeek": [],
+          "enabled": true,
+          "endDate": null,
+          "id": "s2",
+          "oneTimeEnd": "2026-12-16T14:00:00Z",
+          "oneTimeStart": "2026-12-16T09:00:00Z",
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "one_time"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [],
+      "limit": 5,
+      "name": "disabled and display-control schedules are left out",
+      "now": "2026-12-16T12:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": null,
+          "dailyStart": null,
+          "daysOfWeek": [],
+          "enabled": false,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": "2026-12-17T09:00:00Z",
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "one_time"
+        },
+        {
+          "dailyEnd": null,
+          "dailyStart": "18:00",
+          "daysOfWeek": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "enabled": true,
+          "endDate": null,
+          "id": "s2",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "display_control",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "Asia/Tokyo",
+      "expected": [
+        {
+          "at": "2026-12-16T14:00:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "an unreadable zone falls back to the installation zone",
+      "now": "2026-12-16T12:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": null,
+          "dailyStart": "23:00",
+          "daysOfWeek": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "enabled": true,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "Mars/Olympus",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2027-03-14T07:30:00Z",
+          "kind": "starts",
+          "scheduleId": "s1"
+        }
+      ],
+      "limit": 5,
+      "name": "a start inside the spring-forward gap",
+      "now": "2027-03-13T12:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": "04:00",
+          "dailyStart": "02:30",
+          "daysOfWeek": [
+            0
+          ],
+          "enabled": true,
+          "endDate": null,
+          "id": "s1",
+          "oneTimeEnd": null,
+          "oneTimeStart": null,
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "America/Chicago",
+          "type": "weekly"
+        }
+      ]
+    },
+    {
+      "defaultTimezone": "UTC",
+      "expected": [
+        {
+          "at": "2026-12-16T13:00:00Z",
+          "kind": "starts",
+          "scheduleId": "early"
+        },
+        {
+          "at": "2026-12-16T15:00:00Z",
+          "kind": "ends",
+          "scheduleId": "early"
+        }
+      ],
+      "limit": 2,
+      "name": "soonest first and cut at the limit",
+      "now": "2026-12-16T12:00:00Z",
+      "schedules": [
+        {
+          "dailyEnd": null,
+          "dailyStart": null,
+          "daysOfWeek": [],
+          "enabled": true,
+          "endDate": null,
+          "id": "late",
+          "oneTimeEnd": null,
+          "oneTimeStart": "2026-12-20T09:00:00Z",
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "one_time"
+        },
+        {
+          "dailyEnd": null,
+          "dailyStart": null,
+          "daysOfWeek": [],
+          "enabled": true,
+          "endDate": null,
+          "id": "early",
+          "oneTimeEnd": "2026-12-16T15:00:00Z",
+          "oneTimeStart": "2026-12-16T13:00:00Z",
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "one_time"
+        },
+        {
+          "dailyEnd": null,
+          "dailyStart": null,
+          "daysOfWeek": [],
+          "enabled": true,
+          "endDate": null,
+          "id": "middle",
+          "oneTimeEnd": null,
+          "oneTimeStart": "2026-12-18T09:00:00Z",
+          "presentationType": "playlist",
+          "startDate": null,
+          "timezone": "UTC",
+          "type": "one_time"
+        }
+      ]
+    }
+  ]
+}

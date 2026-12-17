@@ -47,6 +47,8 @@ enum NativeDestinations {
         case layout(id: String)
         case schedule(id: String)
         case mediaSearch(String)
+        /// Studio's Activity page, which the native Overview links to.
+        case activity
     }
 
     /// The path of a Studio page from the Server's catalog. Nil when the
@@ -63,6 +65,7 @@ enum NativeDestinations {
         case .playlist(let id): return below("playlists", id)
         case .layout(let id): return below("layouts", id)
         case .schedule(let id): return below("schedules", id)
+        case .activity: return navigation.path(for: "activity")
         case .mediaSearch(let text):
             guard let base = navigation.path(for: "media") else { return nil }
             var components = URLComponents()
