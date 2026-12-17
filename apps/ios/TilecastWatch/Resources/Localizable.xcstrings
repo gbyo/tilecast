@@ -4074,7 +4074,10 @@
           }
         }
       }
-    }
+    },
+    "The Player isn't in safe mode.": {"localizations": {"es": {"stringUnit": {"state": "translated", "value": "El Player no está en modo seguro."}}, "ru": {"stringUnit": {"state": "translated", "value": "Player не в безопасном режиме."}}}},
+    "The screen plays in a synchronization group.": {"localizations": {"es": {"stringUnit": {"state": "translated", "value": "La pantalla reproduce en un grupo de sincronización."}}, "ru": {"stringUnit": {"state": "translated", "value": "Экран воспроизводит в группе синхронизации."}}}},
+    "The screens this change reaches have changed.": {"localizations": {"es": {"stringUnit": {"state": "translated", "value": "Cambiaron las pantallas a las que afecta este cambio."}}, "ru": {"stringUnit": {"state": "translated", "value": "Изменились экраны, на которые влияет это изменение."}}}}
   },
   "version": "1.0"
 }

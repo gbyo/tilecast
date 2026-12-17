@@ -321,7 +321,8 @@ struct OverviewView: View {
                 refusal = Refusal(title: refusedTitle, message: presentation.reason.map(reasonText) ?? "The Server refused it.")
                 return
             }
-            if !host.openPresentation(path: presentation.path, title: title) {
+            if !(await host.openPresentation(path: presentation.path, title: title,
+                                             serverID: store.serverID, installationID: store.installationID)) {
                 refusal = Refusal(title: refusedTitle, message: "Studio can’t open this now. Try again.")
             }
         } catch {
@@ -333,9 +334,10 @@ struct OverviewView: View {
         overview.overview.value?.presentations.first { $0.id == ResourcePresentation.addScreen && $0.available }
     }
 
-    func openPairScreen() {
+    func openPairScreen() async {
         guard let pairScreen else { return }
-        if !host.openPresentation(path: pairScreen.path, title: String(localized: "Add Screen")) {
+        if !(await host.openPresentation(path: pairScreen.path, title: String(localized: "Add Screen"),
+                                         serverID: store.serverID, installationID: store.installationID)) {
             refusal = Refusal(title: "Pair Screen Unavailable", message: "Studio can’t open this now. Try again.")
         }
     }

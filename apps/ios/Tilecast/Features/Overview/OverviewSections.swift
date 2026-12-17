@@ -153,7 +153,7 @@ extension OverviewView {
 
     private func setupAction(_ step: String) -> (label: LocalizedStringResource, run: () -> Void)? {
         switch step {
-        case "screen" where pairScreen != nil: ("Pair", openPairScreen)
+        case "screen" where pairScreen != nil: ("Pair", { Task { await openPairScreen() } })
         case "content" where canUpload: ("Upload", upload)
         case "assign" where canOpenFleet: ("Open", { openFleet(.all) })
         default: nil
@@ -305,7 +305,7 @@ extension OverviewView {
             actions.append(QuickAction(id: "upload", title: "Upload Media", symbol: "square.and.arrow.up", run: upload))
         }
         if pairScreen != nil {
-            actions.append(QuickAction(id: "pair", title: "Pair Screen", symbol: "plus.rectangle.on.rectangle", run: openPairScreen))
+            actions.append(QuickAction(id: "pair", title: "Pair Screen", symbol: "plus.rectangle.on.rectangle", run: { Task { await openPairScreen() } }))
         }
         if canOpenFleet, (fleet?.screens.total ?? 0) > 0 {
             actions.append(QuickAction(id: "openFleet", title: "Open Fleet", symbol: "rectangle.grid.2x2") { openFleet(.all) })

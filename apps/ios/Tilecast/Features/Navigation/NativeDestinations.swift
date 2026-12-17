@@ -103,6 +103,10 @@ enum NativeRoute: Hashable, Sendable {
     case playlist(id: String, name: String)
     case layout(id: String, name: String)
     case schedule(id: String, name: String)
+    /// The Player settings of a screen or a Display Group. The Studio path
+    /// is the Server's, for a setting this app can't edit.
+    case screenSettings(id: String, name: String, studioPath: String?)
+    case groupSettings(id: String, name: String, studioPath: String?)
     /// A Studio page inside a native stack, for a workflow the app does not
     /// have natively. The path came from the Server or from Studio.
     case studio(path: String, title: String)
