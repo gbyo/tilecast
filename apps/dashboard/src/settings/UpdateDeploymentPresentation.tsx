@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { usePresentationChrome } from "../native-presentation/presentationContext";
@@ -21,12 +21,14 @@ import { hasCapability } from "../auth/capabilities";
  */
 export function UpdateDeploymentPresentation() {
   const { id = "" } = useParams();
+  const [params] = useSearchParams();
   const auth = useAuth();
   const screens = useQuery({ queryKey: ["screens"], queryFn: api.screens });
   const manageable = hasCapability(auth.status, "screen.manage");
   return (
     <UpdateDeploymentBody
       deploymentId={id}
+      initialFilter={params.get("focus") === "attention" ? "attention" : "all"}
       screens={screens.data?.items ?? []}
       manageable={manageable}
     />

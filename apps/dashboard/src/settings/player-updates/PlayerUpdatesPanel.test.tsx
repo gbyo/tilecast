@@ -132,6 +132,32 @@ describe("Player Updates workspace", () => {
       within(activeCard as HTMLElement).queryByText("Incompatible screens: 1."),
     ).not.toBeInTheDocument();
   });
+  it("surfaces active rollouts needing attention in another family", async () => {
+    vi.mocked(api.updateDeployments).mockResolvedValue({
+      items: [
+        deployment,
+        {
+          ...deployment,
+          id: "windows-rollout",
+          platform: "windows",
+          playerFamily: "windows",
+          failedCount: 2,
+        },
+      ],
+    });
+    mount("/settings/player/updates?platform=edge&view=deployments");
+    const notice = await screen.findByText(
+      "1 rollout needs attention in another Player type.",
+    );
+    expect(notice).toBeInTheDocument();
+    await userEvent.click(
+      within(notice.closest('[role="status"]') as HTMLElement).getByRole(
+        "button",
+        { name: /Windows/ },
+      ),
+    );
+    expect(screen.getByTestId("url")).toHaveTextContent("platform=windows");
+  });
   it("shows one semantic deployment row and keeps GitHub auth out of page chrome", async () => {
     mount();
     expect(screen.getByRole("tab", { name: "Deployments" })).toHaveAttribute(
@@ -666,6 +692,7 @@ describe("Player Updates workspace", () => {
       await screen.findByRole("button", { name: "View rollout" }),
     );
     expect(await screen.findByText("Not enough storage.")).toBeInTheDocument();
+    expect(screen.queryByText("Lobby")).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("dialog")).getByText("Tilecast Edge · x86_64"),
     ).toBeInTheDocument();
