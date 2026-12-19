@@ -40,24 +40,10 @@ final class FixtureOperationsAPI: @unchecked Sendable {
     /// The paths the app read, in order.
     var seen: [String] { lock.withLock { _seen } }
 
-    /// The commands and assignment changes the app sent, as method, path,
-    /// query and body.
-    private var _writes: [(method: String, path: String, query: [String: String], body: String)] = []
-    var writes: [(method: String, path: String, query: [String: String], body: String)] { lock.withLock { _writes } }
-    /// When set, the next assignment change answers that the scope changed.
-    private var _refuseScopeOnce = false
-    var refuseScopeOnce: Bool {
-        get { lock.withLock { _refuseScopeOnce } }
-        set { lock.withLock { _refuseScopeOnce = newValue } }
-    }
-
     func handles(_ path: String) -> Bool {
         path == "/api/v1/navigation" || path.hasPrefix("/api/v1/operations/") || path == "/api/v1/content-health"
             || path.hasPrefix("/api/v1/activity/") || path == "/api/v1/me/access"
             || (path.hasPrefix("/api/v1/screens/") && path.contains("/preview"))
-            || (path.hasPrefix("/api/v1/screens/") && (path.hasSuffix("/playlist-assignment") || path.hasSuffix("/commands")
-                || path.hasSuffix("/policy")))
-            || path == "/api/v1/playlists" || path == "/api/v1/layouts"
     }
 
     func respond(to request: FixtureUploadAPI.Request) -> FixtureUploadAPI.Response {
@@ -102,33 +88,6 @@ final class FixtureOperationsAPI: @unchecked Sendable {
         if path.hasPrefix("/api/v1/screens/"), path.hasSuffix("/preview") {
             let id = path.split(separator: "/")[3]
             return json(#"{"screenId":"\#(id)","status":"available","capturedAt":"\#(Self.iso(-90))","width":1920,"height":1080,"imageAvailable":true,"updatedAt":"\#(Self.iso(-90))"}"#)
-        }
-        if request.method != "GET" {
-            lock.withLock { _writes.append((request.method, path, request.query, String(decoding: request.body, as: UTF8.self))) }
-        }
-        if path == "/api/v1/operations/commands" { return json(#"{"items":\#(commandActions(screenID: nil, scenario))}"#) }
-        if path == "/api/v1/playlists" { return json(playlists) }
-        if path == "/api/v1/layouts" { return json(layouts) }
-        if path.hasPrefix("/api/v1/screens/"), path.hasSuffix("/playlist-assignment") {
-            let id = String(path.split(separator: "/")[3])
-            if request.method == "GET" { return json(assignment(id)) }
-            if lock.withLock({ let refuse = _refuseScopeOnce; _refuseScopeOnce = false; return refuse }) {
-                return error(409, "assignment_scope_changed")
-            }
-            return request.method == "DELETE" ? FixtureUploadAPI.Response(status: 204, body: Data()) : json(assignment(id))
-        }
-        if path.hasPrefix("/api/v1/screens/"), path.hasSuffix("/commands") {
-            let id = String(path.split(separator: "/")[3])
-            return FixtureUploadAPI.Response(status: 202, body: Data(#"{"data":{"id":"c3000000-0000-4000-8000-000000000001","screenId":"\#(id)","type":"sync_now","status":"pending","createdAt":"\#(Self.iso(0))"}}"#.utf8))
-        }
-        if path.hasPrefix("/api/v1/screens/"), path.hasSuffix("/policy") {
-            return json(#"{"revision":4,"values":{}}"#)
-        }
-        if path.hasPrefix("/api/v1/operations/screens/"), path.hasSuffix("/settings") {
-            return json(settings(target: "screen", id: String(path.split(separator: "/")[4])))
-        }
-        if path.hasPrefix("/api/v1/operations/groups/"), path.hasSuffix("/settings") {
-            return json(settings(target: "group", id: String(path.split(separator: "/")[4])))
         }
         if path.hasPrefix("/api/v1/operations/screens/") {
             let id = String(path.split(separator: "/").last ?? "")
@@ -229,90 +188,8 @@ final class FixtureOperationsAPI: @unchecked Sendable {
 
     private func permissions(_ scenario: Scenario) -> String {
         scenario == .restricted
-            ? #"{"sendCommands":false,"assignContent":false,"readActivity":false,"manageIncidents":false,"manageScreens":false}"#
-            : #"{"sendCommands":true,"assignContent":true,"readActivity":true,"manageIncidents":true,"manageScreens":true}"#
-    }
-
-    // MARK: Screen management
-
-    /// The Server's command catalog for a screen, in the words a Server
-    /// would send. `display_set_color_temperature` has a kind this app
-    /// doesn't know, so it opens Studio.
-    private func commandActions(screenID: String?, _ scenario: Scenario) -> String {
-        let send = scenario != .restricted
-        let reason = send ? "" : #","reason":"permission_denied""#
-        func action(_ type: String, _ group: String, _ groupTitle: String, _ title: String, _ icon: String, _ role: String,
-                    confirm: (String, String)? = nil, parameters: String = "[]", kind: String = "command") -> String {
-            let confirmation = confirm.map { #","confirmation":{"title":"\#($0.0)","message":"\#($0.1)"}"# } ?? ""
-            let studio = screenID.map { #","studioPath":"/screens/\#($0)""# } ?? ""
-            return #"{"id":"\#(type)","kind":"\#(kind)","commandType":"\#(type)","group":"\#(group)","groupTitle":"\#(groupTitle)","title":"\#(title)","icon":"\#(icon)","role":"\#(role)","selection":"any","available":\#(send)\#(reason)\#(confirmation),"parameters":\#(parameters)\#(studio)}"#
-        }
-        return "[" + [
-            action("identify_screen", "playback", "Playback", "Identify", "identify", "normal",
-                   parameters: #"[{"name":"durationSeconds","type":"integer","label":"Duration","min":10,"max":120,"step":5,"default":30,"unit":"seconds","control":"stepper"}]"#),
-            action("sync_now", "playback", "Playback", "Sync Now", "sync", "normal"),
-            action("reload_playback", "playback", "Playback", "Reload Playback", "reload", "disruptive"),
-            action("display_set_volume", "display", "Display", "Set Volume", "volume", "normal",
-                   parameters: #"[{"name":"volume","type":"integer","label":"Volume","min":0,"max":100,"step":1,"default":50,"unit":"percent","control":"slider"}]"#),
-            action("display_set_input", "display", "Display", "Set Input", "input", "disruptive",
-                   parameters: #"[{"name":"input","type":"string","label":"Input","pattern":"^[A-Za-z0-9._:-]{1,32}$","maxLength":32,"control":"field"}]"#),
-            action("display_power_off", "display", "Display", "Turn Display Off", "power_off", "disruptive",
-                   confirm: ("Turn the display off?", "The screen goes dark until someone turns it on.")),
-            action("restart_player_process", "recovery", "Recovery", "Restart Player", "restart", "disruptive"),
-            action("clear_media_cache", "maintenance", "Maintenance", "Clear Media Cache", "clear_cache", "destructive",
-                   confirm: ("Clear the media cache?", "The Player downloads its content again.")),
-            action("display_set_color_temperature", "display", "Display", "Set Color Temperature", "brightness", "normal",
-                   parameters: #"[{"name":"kelvin","type":"color","label":"Temperature"}]"#),
-        ].joined(separator: ",") + "]"
-    }
-
-    /// The Player settings of a screen or group, as the Server projects them.
-    private func settings(target: String, id: String) -> String {
-        let group = target == "screen" ? #"{"value":true,"source":"group","sourceId":"b2000000-0000-4000-8000-000000000001","sourceName":"Cafeteria"}"# : #"{"value":false,"source":"default"}"#
-        return #"""
-        {"target":"\#(target)","targetId":"\#(id)","revision":4,"overrides":{"reliability.playback_stall_seconds":45},"dedicatedKeys":["branding.logo"],
-         "sections":[
-          {"id":"playback","title":"Playback","description":"How the Player plays and recovers.","settings":[
-           {"key":"reliability.playback_stall_seconds","type":"integer","control":"number","title":"Stall timeout","description":"Restart an item that stops for this long.","min":5,"max":600,"unit":"seconds",
-            "default":30,"effective":{"value":45,"source":"\#(target)"},"inherited":{"value":30,"source":"default"},"overridden":true,"timing":"immediate","applies":true},
-           {"key":"player.website.clear_on_restart","type":"boolean","control":"toggle","title":"Clear website data on restart","default":false,
-            "effective":\#(group),"inherited":\#(group),"overridden":false,"timing":"restart","applies":true},
-           {"key":"playback.transition","type":"string","control":"choice","title":"Transition","default":"fade","options":[{"value":"fade","label":"Fade"},{"value":"cut","label":"Cut"}],
-            "effective":{"value":"fade","source":"organization"},"inherited":{"value":"fade","source":"organization"},"overridden":false,"timing":"next_sync","applies":true}]},
-          {"id":"kiosk","title":"Linux kiosk","settings":[
-           {"key":"linux_kiosk.cursor","type":"boolean","control":"toggle","title":"Hide the cursor","default":true,
-            "effective":{"value":true,"source":"default"},"inherited":{"value":true,"source":"default"},"overridden":false,"timing":"restart","applies":false,"platforms":["linux"]},
-           {"key":"linux_kiosk.schedule","type":"object","control":"weekly_schedule","title":"Kiosk hours","default":null,
-            "effective":{"source":"default"},"inherited":{"source":"default"},"overridden":false,"timing":"restart","applies":true}]}
-         ]}
-        """#
-    }
-
-    /// The assignment of a screen. A Cafeteria screen gets its content from
-    /// its Display Group.
-    private func assignment(_ id: String) -> String {
-        let inGroup = Self.groups[0].members.contains { Self.screens[$0].id == id }
-        let scope = inGroup
-            ? #"{"kind":"group","groupId":"b2000000-0000-4000-8000-000000000001","groupName":"Cafeteria","memberCount":2,"fingerprint":"5f2c1a9be0d34477"}"#
-            : #"{"kind":"screen","memberCount":1,"fingerprint":"0a1b2c3d4e5f6071"}"#
-        return #"{"screenId":"\#(id)","playlistId":"d4000000-0000-4000-8000-000000000001","playlistName":"Morning Announcements","manifestVersion":3,"synchronizationStatus":"current","groups":[],"relevantSchedules":[],"clockSkewWarningSeconds":30,"playbackDisabled":false,"scope":\#(scope)}"#
-    }
-
-    private var playlists: String {
-        let names = ["Morning Announcements", "Lunch Menu", "Club Fair", "Reading Week", "Spring Concert"]
-        let items = names.enumerated().map { index, name in
-            let published = index == 4 ? "" : #","publishedRevision":3"#
-            return #"{"id":"d4000000-0000-4000-8000-00000000000\#(index + 1)","name":"\#(name)","description":"","revision":3\#(published),"hasUnpublishedChanges":false,"createdAt":"\#(Self.iso(-86400))","updatedAt":"\#(Self.iso(-3600))","items":[],"itemCount":6,"warnings":[],"layoutUsage":[],"sourceType":"static","dataSourceIds":null}"#
-        }
-        return #"{"items":[\#(items.joined(separator: ","))],"total":\#(names.count),"page":1,"pageSize":50}"#
-    }
-
-    private var layouts: String {
-        let names = ["Lunch Menu", "Game Day", "Bus Arrivals"]
-        let items = names.enumerated().map { index, name in
-            #"{"id":"e5000000-0000-4000-8000-00000000000\#(index + 1)","name":"\#(name)","description":"","orientation":"landscape","canvasWidth":1920,"canvasHeight":1080,"draftRevision":2,"publishedRevision":2,"hasUnpublishedChanges":false,"createdAt":"\#(Self.iso(-86400))","updatedAt":"\#(Self.iso(-3600))"}"#
-        }
-        return #"{"items":[\#(items.joined(separator: ","))],"total":\#(names.count),"page":1,"pageSize":50}"#
+            ? #"{"sendCommands":false,"assignContent":false,"readActivity":false,"manageIncidents":false}"#
+            : #"{"sendCommands":true,"assignContent":true,"readActivity":true,"manageIncidents":true}"#
     }
 
     private func row(_ index: Int, _ screen: Screen, _ scenario: Scenario) -> String {
@@ -465,8 +342,6 @@ final class FixtureOperationsAPI: @unchecked Sendable {
         {"generatedAt":"\#(Self.iso(0))","id":"\#(id)","name":"\#(screen.name)","location":"\#(screen.location)","roomName":"","status":"\#(state.status)","enabled":true,
          "platform":"edge","playerVersion":"0.27.1","permissions":\#(permissions(scenario)),"playback":{"state":"\#(state.playback)"},
          "actual":{},"expected":{"source":"none"},"overrides":[],"upcoming":[],"incidents":[],"attention":\#(state.reasons),"commands":[],"actions":[],
-         "commandActions":\#(commandActions(screenID: id, scenario)),"studioPath":"/screens/\#(id)",
-         "defaultContent":{"type":"playlist","id":"d4000000-0000-4000-8000-000000000001","name":"Morning Announcements"},
          "presentations":[{"id":"show_now","available":\#(assign),"path":"/__native/modal/show-now"\#(assign ? "" : #","reason":"permission_denied""#)}]}
         """#
     }

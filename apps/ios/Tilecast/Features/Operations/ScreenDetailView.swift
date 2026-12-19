@@ -24,8 +24,6 @@ struct ScreenDetailView: View {
     @State private var error: OperationsError?
     @State private var runner = ActionRunner<ScreenDetail>()
     @State private var presentationFailed = false
-    @State private var commandForm: CommandFormRequest?
-    @State private var contentRequest: DefaultContentPickerRequest?
 
     /// The header's large buttons, in this order.
     static let primaryActionIDs = ["screen.showNow", "screen.watchLive"]
@@ -59,12 +57,6 @@ struct ScreenDetailView: View {
             }
         }
         .actionConfirmations(runner)
-        .sheet(item: $commandForm) { request in
-            CommandParameterSheet(request: request, store: store)
-        }
-        .sheet(item: $contentRequest) { request in
-            DefaultContentPicker(request: request, store: store) { await load() }
-        }
         .alert("Studio can't open this now. Try again.", isPresented: $presentationFailed) {
             Button("OK", role: .cancel) {}
         }
@@ -72,7 +64,6 @@ struct ScreenDetailView: View {
             FocusedResourceActions("Screen", actions: actions, targets: [$0], runner: runner)
         })
         .task(id: screenID) { await keepLoaded() }
-        .task { await store.loadCommandCatalog() }
         .task(id: scenePhase == .active) {
             // The header's screenshot refreshes only while the app is active.
             if scenePhase == .active { await store.screenPreviews.run() }
@@ -119,13 +110,6 @@ struct ScreenDetailView: View {
             ResourcePrimaryActions(actions: actions, ids: Self.primaryActionIDs, targets: [detail], runner: runner)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
-            if detail.commandActions != nil {
-                // One menu per command group of the Server, then Manage Screen.
-                ResourceActionMenuRow(actions: actions.filter { !Self.primaryActionIDs.contains($0.id) && $0.id != "screen.screenshot" },
-                                      targets: [detail], runner: runner)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
-            }
         }
     }
 
@@ -147,7 +131,7 @@ struct ScreenDetailView: View {
         .disabled(!canPreview)
         .accessibilityHint(canPreview ? Text("Opens the screenshot.") : Text(verbatim: ""))
         .accessibilityIdentifier("screen.previewPanel")
-        .screenPreviewVisibility(detail.id, in: store.screenPreviews, tracksScrolling: false)
+        .screenPreviewVisibility(detail.id, in: store.screenPreviews)
     }
 
     /// What this app asked of the screen, apart from the controls. A command
@@ -155,7 +139,7 @@ struct ScreenDetailView: View {
     @ViewBuilder private var activity: some View {
         if !tracked.isEmpty {
             Section {
-                ForEach(tracked) { operation in TrackedOperationRow(operation: operation, store: store) }
+                ForEach(tracked) { operation in TrackedOperationRow(operation: operation) }
             } header: {
                 Text("Activity")
             } footer: {
@@ -224,13 +208,7 @@ struct ScreenDetailView: View {
                 if let detail = targets.first { openScreenshot(detail) }
             })
         }
-        if let commands = detail?.commandActions {
-            // A Server with the command catalog describes every command.
-            actions += CatalogCommandActions.actions(commands, store: store, openStudio: { studioPath, title in
-                path.append(.studio(path: studioPath, title: title))
-            }, presentForm: { commandForm = $0 })
-        }
-        for action in detail?.commandActions == nil ? (detail?.actions ?? []) : [] {
+        for action in detail?.actions ?? [] {
             let style = ScreenActionStyle(action.id)
             let disruptive = style.disruptive
             let group = CommandPlacement.placement(action.id)
@@ -258,23 +236,6 @@ struct ScreenDetailView: View {
                 guard let detail = targets.first, let service = await store.service() else { return }
                 store.tracker.sendCommand(action.commandType, screenID: detail.id, screenName: detail.name,
                                           serverID: store.serverID, installationID: store.installationID, service: service)
-            })
-        }
-        if let detail, detail.commandActions != nil {
-            actions.append(ResourceAction(id: "screen.playerSettings", title: "Player Settings", systemImage: "gearshape",
-                                          section: "manage", submenu: ("Manage Screen", "slider.horizontal.3")) { targets in
-                if let detail = targets.first {
-                    path.append(.screenSettings(id: detail.id, name: detail.name, studioPath: detail.studioPath))
-                }
-            })
-            actions.append(ResourceAction(
-                id: "screen.defaultContent", title: "Change Default Content", systemImage: "rectangle.stack.badge.play",
-                section: "manage", submenu: ("Manage Screen", "slider.horizontal.3"),
-                availability: { targets in targets.first?.permissions.assignContent == true ? .available : .hidden }
-            ) { targets in
-                if let detail = targets.first {
-                    contentRequest = .init(screenID: detail.id, screenName: detail.name, currentID: detail.defaultContent?.id)
-                }
             })
         }
         if let detail, let studioPath = detail.studioPath {
@@ -309,18 +270,7 @@ struct ScreenDetailView: View {
             if let next = detail.expected.nextEvaluationAt {
                 LabeledContent { Text(next, style: .relative) } label: { Text("Next Change") }
             }
-            if detail.commandActions != nil, detail.permissions.assignContent {
-                Button {
-                    contentRequest = .init(screenID: detail.id, screenName: detail.name, currentID: detail.defaultContent?.id)
-                } label: {
-                    LabeledContent {
-                        Text(verbatim: detail.defaultContent?.name ?? String(localized: "None"))
-                    } label: {
-                        Text("Default Content")
-                    }
-                }
-                .accessibilityIdentifier("screen.defaultContent")
-            } else if let fallback = detail.defaultContent {
+            if let fallback = detail.defaultContent {
                 LabeledContent { Text(verbatim: fallback.name) } label: { Text("Default Content") }
             }
         }
@@ -352,15 +302,6 @@ struct ScreenDetailView: View {
                         await load()
                     }
                 }
-            }
-        }
-
-        if detail.commandActions != nil {
-            Section("Manage") {
-                NavigationLink(value: NativeRoute.screenSettings(id: detail.id, name: detail.name, studioPath: detail.studioPath)) {
-                    Label("Player Settings", systemImage: "gearshape")
-                }
-                .accessibilityIdentifier("screen.playerSettings")
             }
         }
 
@@ -439,13 +380,12 @@ struct ScreenDetailView: View {
 /// A command this app sent, and where it is.
 struct TrackedOperationRow: View {
     let operation: TrackedOperation
-    var store: OperationsStore?
 
     var body: some View {
         let phase = OperationPhaseText(operation.phase)
         VStack(alignment: .leading, spacing: 2) {
             if case .command(let type) = operation.kind {
-                Text(store?.commandTitle(type) ?? ScreenActionStyle(type).label)
+                Text(ScreenActionStyle(type).label)
             }
             ToneLabel(text: phase.label, symbol: phase.symbol, tone: phase.tone).font(.footnote)
             if case .refused(let error) = operation.phase {

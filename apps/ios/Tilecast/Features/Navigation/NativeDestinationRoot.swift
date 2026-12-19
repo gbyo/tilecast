@@ -49,10 +49,6 @@ struct NativeDestinationRoot: View {
                         LayoutDetailView(layoutID: id, name: name, stores: store.library, path: $path)
                     case .schedule(let id, let name):
                         ScheduleDetailView(scheduleID: id, name: name, stores: store.library, path: $path)
-                    case .screenSettings(let id, let name, let studioPath):
-                        PlayerSettingsView(target: .screen(id), name: name, studioPath: studioPath, store: store, path: $path)
-                    case .groupSettings(let id, let name, let studioPath):
-                        PlayerSettingsView(target: .group(id), name: name, studioPath: studioPath, store: store, path: $path)
                     case .studio(let studioPath, let title):
                         StudioWorkspaceView(page: page, path: studioPath, title: title)
                     }

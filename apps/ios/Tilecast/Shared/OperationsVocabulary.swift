@@ -195,9 +195,6 @@ func reasonText(_ code: String) -> LocalizedStringResource {
     case "command_idempotency_conflict", "screen_not_found": "The Server refused it for this screen."
     case "protected_content": "The screen shows protected content."
     case "not_connected": "The Player isn't connected."
-    case "not_in_safe_mode": "The Player isn't in safe mode."
-    case "synchronized_playback": "The screen plays in a synchronization group."
-    case "assignment_scope_changed": "The screens this change reaches have changed."
     default: "The Server refused it."
     }
 }

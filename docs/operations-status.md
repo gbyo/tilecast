@@ -125,9 +125,6 @@ access of the caller.
   not know, and opens only a `path` below `/__native/modal`. The paths are in
   `packages/api-schema/operations/studio-paths.json`.
 - `incidents`, and the five most recent `commands`.
-- `commandActions`: the Player command catalog entries that the screen's
-  platform supports, with localized text, availability, confirmation, and
-  parameters. See [Native screen management](native-screen-management.md).
 - `actions`: each quick action with `available` and, when it is not available,
   a `reason`: `permission_denied`, `no_active_credential`, `screen_disabled`,
   `unsupported_by_player`, `command_limit_reached` when the screen has the

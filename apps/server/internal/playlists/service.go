@@ -1346,13 +1346,6 @@ func (s *Service) Assign(ctx context.Context, screenID, playlistID, userID uuid.
 }
 
 func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, playlistID, layoutID *uuid.UUID, userID uuid.UUID) (Assignment, error) {
-	return s.AssignPresentationInScope(ctx, screenID, playlistID, layoutID, userID, "")
-}
-
-// AssignPresentationInScope assigns default content when the change still
-// reaches the scope whose fingerprint the caller confirmed. An empty
-// fingerprint skips the check.
-func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.UUID, playlistID, layoutID *uuid.UUID, userID uuid.UUID, expectedScope string) (Assignment, error) {
 	if (playlistID == nil) == (layoutID == nil) {
 		return Assignment{}, errors.New("assignment requires exactly one presentation")
 	}
@@ -1367,16 +1360,6 @@ func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.U
 	if _, err = tx.Exec(ctx, `SELECT 1 FROM screens WHERE id=$1 FOR UPDATE`, screenID); err != nil {
 		return Assignment{}, err
 	}
-	// The scope is read after the screen lock, so it is the set this
-	// transaction writes.
-	scope, targetScreens, err := assignmentScope(ctx, tx, screenID)
-	if err != nil {
-		return Assignment{}, err
-	}
-	if err = checkScope(expectedScope, scope); err != nil {
-		return Assignment{}, err
-	}
-	groupID := scope.GroupID
 	if playlistID != nil {
 		if err = lockAssignablePlaylist(ctx, tx, *playlistID); err != nil {
 			return Assignment{}, err
@@ -1407,6 +1390,31 @@ func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.U
 		if !exists {
 			return Assignment{}, ErrNotFound
 		}
+	}
+	var groupID *uuid.UUID
+	if err = tx.QueryRow(ctx, `SELECT m.screen_group_id FROM screens sc LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id WHERE sc.id=$1`, screenID).Scan(&groupID); err != nil {
+		return Assignment{}, err
+	}
+	targetScreens := []uuid.UUID{screenID}
+	if groupID != nil {
+		rows, queryErr := tx.Query(ctx, `SELECT screen_id FROM screen_group_memberships WHERE screen_group_id=$1 ORDER BY screen_id`, *groupID)
+		if queryErr != nil {
+			return Assignment{}, queryErr
+		}
+		targetScreens = targetScreens[:0]
+		for rows.Next() {
+			var target uuid.UUID
+			if queryErr = rows.Scan(&target); queryErr != nil {
+				rows.Close()
+				return Assignment{}, queryErr
+			}
+			targetScreens = append(targetScreens, target)
+		}
+		if queryErr = rows.Err(); queryErr != nil {
+			rows.Close()
+			return Assignment{}, queryErr
+		}
+		rows.Close()
 	}
 	if err = s.validatePresentationForScreens(ctx, tx, playlistID, layoutID, targetScreens); err != nil {
 		return Assignment{}, err
@@ -1465,29 +1473,15 @@ func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.U
 	return s.Assignment(ctx, screenID)
 }
 func (s *Service) Unassign(ctx context.Context, screenID, userID uuid.UUID) (Assignment, error) {
-	return s.UnassignInScope(ctx, screenID, userID, "")
-}
-
-// UnassignInScope removes default content when the change still reaches
-// the confirmed scope. An empty fingerprint skips the check.
-func (s *Service) UnassignInScope(ctx context.Context, screenID, userID uuid.UUID, expectedScope string) (Assignment, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return Assignment{}, err
 	}
 	defer tx.Rollback(ctx)
-	// The same lock as an assignment: a membership change waits for this.
-	if _, err = tx.Exec(ctx, `SELECT 1 FROM screens WHERE id=$1 FOR UPDATE`, screenID); err != nil {
+	var groupID *uuid.UUID
+	if err = tx.QueryRow(ctx, `SELECT m.screen_group_id FROM screens sc LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id WHERE sc.id=$1`, screenID).Scan(&groupID); err != nil {
 		return Assignment{}, err
 	}
-	scope, _, err := assignmentScope(ctx, tx, screenID)
-	if err != nil {
-		return Assignment{}, err
-	}
-	if err = checkScope(expectedScope, scope); err != nil {
-		return Assignment{}, err
-	}
-	groupID := scope.GroupID
 	if groupID != nil {
 		_, err = tx.Exec(ctx, `DELETE FROM screen_group_playlist_assignments WHERE screen_group_id=$1`, *groupID)
 		if err == nil {
@@ -1729,9 +1723,6 @@ func (s *Service) assignmentDetails(ctx context.Context, screenID uuid.UUID, a A
 		a.Groups = append(a.Groups, g)
 	}
 	groupRows.Close()
-	if a.Scope, _, err = assignmentScope(ctx, s.db, screenID); err != nil {
-		return Assignment{}, err
-	}
 	a.RelevantSchedules = []AssignmentSchedule{}
 	a.ClockSkewWarningSeconds = 300
 	if s.scheduling != nil {

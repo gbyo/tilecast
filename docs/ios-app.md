@@ -310,18 +310,13 @@ The app reads the document as untrusted input with the bridge's lexical rules. A
 - Destructive actions are always in the last section.
 - `ActionRunner` ignores a request for an action whose handler has not returned, and any request while a confirmation shows. A double tap or a repeated shortcut submits once.
 - `ResourcePrimaryActions` shows a few actions of a detail view as large buttons. An unavailable one stays visible and disabled, with the Server's reason as its accessibility hint. `ResourceActionMenuRow` shows the other actions as one SwiftUI `Menu` for each submenu. Both use the same actions as the overflow menu and the iPad Actions menu.
-- A Server that reports the `screenManagement` feature describes screen commands in `commandActions`: title, group, icon token, role, confirmation, and parameters. The app builds one action for each command, groups the actions by the Server's group, and opens a parameter form for a command with parameters. An action with a kind or a parameter type that the app does not know opens the Studio path that the Server gives. Fleet uses `GET /api/v1/operations/commands` for one-tap commands and for commands on a selection. See [Native screen management](native-screen-management.md).
-- An older Server gets the earlier behavior: command availability comes from its `actions` list, and the app offers a fixed short list of commands.
-- Disruptive commands and every group command ask first. A group command sends the fingerprint the Server returned.
+- Screen and group command availability comes from the Server's `actions` list. Disruptive commands and every group command ask first. A group command sends the fingerprint the Server returned.
 - While the tracker follows a command, the same command on the same screen or group is disabled with the reason "Waiting for the Player." The Server accepting a command is not success: the command is done when the Player reports it.
-- A Screen detail shows its latest screenshot, then Show Now, Watch Live, and View Screenshot as buttons, then one menu for each command group of the Server, and Manage Screen (Player Settings, Change Default Content, Open in Studio). A Display Group detail shows Show Now and Identify, then the same command menus and Manage Group. Each detail lists the commands this app sent, with each member's outcome for a group, in an Activity section apart from the controls.
+- A Screen detail shows its latest screenshot, then Show Now, Watch Live, View Screenshot, and Identify as buttons, then menus for Playback (Sync Content, Reload Playback), Display Power, Player (Restart Player), and Manage Screen (Open in Studio). A Display Group detail shows Show Now and Identify, then the same command menus and Manage Group. Each detail lists the commands this app sent, with each member's outcome for a group, in an Activity section apart from the controls.
 - Show Now and Watch Live open Studio presentations at the paths the Server gives. See [Native callers](#native-callers).
 - Commands for a selection of screens use the fleet bulk API. The Server previews the change, the person confirms the counts, and apply sends `expectedChangeCount`. A `409` asks the person to check again. After any other failure, the app does not apply again by itself, because apply has no idempotency key.
 - A row's context menu preview shows the row's own data and a screenshot that is already in memory. It never asks a Player for a screenshot.
 - Media actions are open, rename, retry processing, archive, restore, and Open in Studio. The account's capabilities from `GET /api/v1/me/access` choose which ones show. Media and Widget items use their own capabilities, as the Server routes do. Archive asks first. The Server archives a selection atomically and refuses an item that a playlist or Layout still uses.
-
-- Player Settings renders the Server's settings projection of a screen or a Display Group. It saves the whole document with the revision it read. A `409` asks the person to reload.
-- Change Default Content picks from the paginated playlist and Layout lists. It reads the assignment scope first. For a screen whose Display Group owns its content, the confirmation names the group and its member count, and the change sends `expectedScope`.
 
 ### Operations data
 
@@ -350,8 +345,7 @@ The native Overview (`Tilecast/Features/Overview/`) shows the Server's Overview 
 `ScreenPreviewCoordinator` (`TilecastOperations`) keeps the screenshots of the screen previews that are on screen: Overview favorite cards, Fleet grid cards, and the Screen detail header. `OperationsStore` owns one for the connection.
 
 - Each row of `GET /api/v1/operations/screens` has a `preview` object with the capture time and whether an image is available. The Screen detail has the same object. No card reads its screen's detail.
-- A card reports when it scrolls into view and when it leaves. Two surfaces that show one screen keep it visible until both leave. A `List` row, such as the Screen detail header, reports only when it appears and disappears, because a list reports scroll visibility unreliably.
-- An image stays for 10 seconds after its last surface leaves. A surface that comes back sooner keeps the image and reads nothing. The coordinator writes its image list only when the list changes, so a visibility report does not re-render the views that show images.
+- A card reports when it scrolls into view and when it leaves. Two surfaces that show one screen keep it visible until both leave.
 - A visible screen holds a 60-second lease, renewed every 30 seconds. The first lease, or a lease older than 60 seconds, asks for a capture. An ordinary renewal does not. The Server deduplicates capture requests. No lease is requested while the Server's `captureAvailable` is false.
 - After a capture request, the screen list is read again in 6 seconds. Otherwise it is read every 10 seconds while a preview is visible.
 - An image is read only for a visible screen whose capture time changed, at most 480 pixels wide. A failed read waits 15 seconds. At most 3 renewals and 3 image reads run at once.

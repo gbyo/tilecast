@@ -23,9 +23,6 @@ final class OperationsStore {
     private(set) var isRefreshing = false
     /// When the last complete answer arrived.
     private(set) var updatedAt: Date?
-    /// The Server's command catalog, for lists and bulk commands. Nil until
-    /// it is read, and on a Server without one.
-    private(set) var commandCatalog: [CommandAction]?
     /// Commands this connection sent, followed until the Player reports.
     let tracker = OperationTracker()
     /// The library reads of this connection, purged with it.
@@ -85,29 +82,6 @@ final class OperationsStore {
     /// native credential for it (for example after sign-out).
     func service() async -> DirectOperationsService? {
         await session().map { DirectOperationsService(session: $0) }
-    }
-
-    /// Screen management: the command catalog, Player settings, and
-    /// default content.
-    func management() async -> ScreenManagementService? {
-        await session().map { ScreenManagementService(session: $0) }
-    }
-
-    /// Reads the command catalog once per connection. A Server without the
-    /// catalog leaves it nil, and the app offers its own short list.
-    func loadCommandCatalog() async {
-        guard commandCatalog == nil, let management = await management() else { return }
-        let generation = generation
-        guard let catalog = try? await management.commandCatalog(), generation == self.generation else { return }
-        commandCatalog = catalog
-    }
-
-    /// A command's label: the catalog's, else the app's own.
-    func commandTitle(_ commandType: String) -> LocalizedStringResource {
-        if let title = commandCatalog?.first(where: { $0.commandType == commandType })?.title {
-            return LocalizedStringResource(stringLiteral: title)
-        }
-        return ScreenActionStyle(commandType).label
     }
 
     func bulkCommands() async -> BulkScreenCommands? {
@@ -197,7 +171,6 @@ final class OperationsStore {
         screens = nil
         error = nil
         updatedAt = nil
-        commandCatalog = nil
         tracker.discard(serverID: serverID)
         screenPreviews.purge()
         library.purge()

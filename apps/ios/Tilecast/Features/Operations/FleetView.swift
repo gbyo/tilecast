@@ -205,7 +205,6 @@ struct FleetView: View {
                 selection.formIntersection(ids)
             }
             .task { await store.keepFresh() }
-            .task { await store.loadCommandCatalog() }
             .task { await store.overview.loadPreferencesIfNeeded() }
             .onChange(of: store.fleetFilterRequest, initial: true) { _, request in
                 // A count on the Overview opened the fleet with this filter.
@@ -243,7 +242,7 @@ struct FleetView: View {
                         HStack(alignment: .top) {
                             Text(verbatim: operation.target.name).font(.subheadline.weight(.medium))
                             Spacer()
-                            TrackedOperationRow(operation: operation, store: store)
+                            TrackedOperationRow(operation: operation)
                         }
                     }
                 }
