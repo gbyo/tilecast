@@ -94,7 +94,6 @@ struct FleetView: View {
     @State private var editMode = EditMode.inactive
     @State private var runner = ActionRunner<ScreenTarget>()
     @State private var bulk: BulkCommandRequest?
-    @State private var commandUnavailable = false
 
     private var rows: [ScreenRow] {
         let items = store.screens?.items ?? []
@@ -117,8 +116,7 @@ struct FleetView: View {
             store: store,
             open: { path.append(.screen(id: $0.id, name: $0.name)) },
             preview: previewAction,
-            bulk: { command, targets in bulk = BulkCommandRequest(commandType: command, targets: targets) },
-            unavailable: { commandUnavailable = true }
+            bulk: { command, targets in bulk = BulkCommandRequest(commandType: command, targets: targets) }
         ))
     }
 
@@ -148,10 +146,6 @@ struct FleetView: View {
             .toolbar { toolbar }
             .environment(\.editMode, $editMode)
             .actionConfirmations(runner)
-            .alert("Sign in again to continue.", isPresented: $commandUnavailable) {
-                Button("OK", role: .cancel) {}
-            }
-            .safeAreaInset(edge: .top, spacing: 0) { commandResults }
             .sheet(item: $bulk) { request in
                 BulkCommandSheet(request: request, store: store)
             }
@@ -164,37 +158,6 @@ struct FleetView: View {
                 selection.formIntersection(ids)
             }
             .task { await store.keepFresh() }
-    }
-
-    private var trackedCommands: [TrackedOperation] {
-        let visibleIDs = Set((store.screens?.items ?? []).map(\.id))
-        return store.tracker.operations.filter {
-            guard $0.serverID == store.serverID, $0.installationID == store.installationID,
-                  case .screen(let id, _) = $0.target, visibleIDs.contains(id),
-                  case .command = $0.kind else { return false }
-            return true
-        }
-    }
-
-    @ViewBuilder private var commandResults: some View {
-        if !trackedCommands.isEmpty {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(trackedCommands) { operation in
-                        HStack(alignment: .top) {
-                            Text(verbatim: operation.target.name).font(.subheadline.weight(.medium))
-                            Spacer()
-                            TrackedOperationRow(operation: operation)
-                        }
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-            }
-            .frame(maxHeight: 160)
-            .background(.regularMaterial)
-            .accessibilityIdentifier("fleet.commandResults")
-        }
     }
 
     @ViewBuilder private var content: some View {

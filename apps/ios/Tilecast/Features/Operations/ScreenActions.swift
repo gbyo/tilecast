@@ -64,7 +64,6 @@ enum ScreenActions {
         let preview: ((ScreenTarget) -> Void)?
         /// Starts a confirmed bulk command for the selection.
         let bulk: (String, [ScreenTarget]) -> Void
-        let unavailable: () -> Void
     }
 
     static func actions(_ context: Context) -> [ResourceAction<ScreenTarget>] {
@@ -93,11 +92,7 @@ enum ScreenActions {
                     return targets.first?.isConnected == true ? .available : .disabled("The Player isn't connected.")
                 }
             ) { targets in
-                guard let target = targets.first else { return }
-                guard let service = await context.store.service() else {
-                    context.unavailable()
-                    return
-                }
+                guard let target = targets.first, let service = await context.store.service() else { return }
                 context.store.tracker.sendCommand(command, screenID: target.id, screenName: target.name,
                                                   serverID: context.store.serverID,
                                                   installationID: context.store.installationID, service: service)
@@ -154,7 +149,6 @@ struct BulkCommandSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(isFinished ? "Done" : "Cancel") { dismiss() }
-                        .disabled(applying)
                 }
                 if case .preview(let preview) = phase, preview.changeCount > 0 {
                     ToolbarItem(placement: .confirmationAction) {
@@ -272,13 +266,9 @@ struct BulkCommandSheet: View {
     /// Applies once. A failure is shown, never retried on its own: apply has
     /// no idempotency key, and the Server may have applied it.
     private func apply(_ preview: BulkPreview) async {
-        guard !applying else { return }
+        guard !applying, let bulk = await store.bulkCommands() else { return }
         applying = true
         defer { applying = false }
-        guard let bulk = await store.bulkCommands() else {
-            phase = .failed(.unauthenticated, preview: nil)
-            return
-        }
         do {
             let operation = try await bulk.apply(screenIDs: request.targets.map(\.id), commandType: request.commandType,
                                                  expectedChangeCount: preview.changeCount)

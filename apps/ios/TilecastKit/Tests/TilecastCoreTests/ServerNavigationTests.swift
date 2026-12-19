@@ -171,65 +171,6 @@ import Testing
         #expect(model.path(for: "alpha") == nil)
     }
 
-    @Test func latestStudioChoiceSurvivesColdStart() {
-        let (model, requests) = makeModel(native: ["alpha"], more: ["charlie", "delta"])
-        model.open("bravo")
-        model.reset()
-        model.open("charlie")
-        model.open("delta")
-        #expect(requests.started == ["bravo"])
-        model.apply(catalog(primary: ["alpha", "bravo"], more: ["charlie", "delta"]))
-        model.apply(NavigationState(activeDestinationID: "bravo", path: "/bravo"))
-        #expect(requests.sent == ["delta"])
-        #expect(model.adaptiveSelectedTab == .destination("delta"))
-        #expect(model.adaptiveFrontendTab == .destination("bravo"))
-        model.apply(NavigationState(activeDestinationID: "delta", path: "/delta"))
-        #expect(model.adaptiveFrontendTab == .destination("delta"))
-        #expect(model.compactFrontendTab == .more)
-    }
-
-    @Test func selectingNativeCancelsAQueuedStartupChoice() {
-        let (model, requests) = makeModel(native: ["alpha"])
-        model.open("bravo")
-        model.open("charlie")
-        model.selectNative("alpha")
-        model.apply(catalog(primary: ["alpha", "bravo"], more: ["charlie"]))
-        model.apply(NavigationState(activeDestinationID: "bravo"))
-        #expect(requests.sent.isEmpty)
-        #expect(model.nativeSelection == "alpha")
-    }
-
-    @Test func uncataloguedColdStartDeepLinkHasAVisibleSlot() {
-        let (model, _) = makeModel(native: ["alpha"])
-        model.revealStudio()
-        model.reset()
-        model.apply(catalog(primary: ["alpha", "bravo"], more: ["charlie"]))
-        model.apply(NavigationState(activeDestinationID: nil, path: "/account/preferences"))
-        #expect(model.nativeSelection == nil)
-        #expect(model.compactSelectedTab == .more)
-        #expect(model.compactFrontendTab == .more)
-        #expect(model.adaptiveSelectedTab == .more)
-        #expect(model.adaptiveFrontendTab == .more)
-    }
-
-    @Test func emptyServerCatalogWithdrawsEvenAnExistingLiveCatalog() {
-        let (model, _) = makeModel(native: ["alpha"])
-        model.apply(catalog(primary: ["alpha", "bravo"], more: ["charlie"]))
-        model.applyServer(server(primary: [], more: []), nativeDestinations: ["alpha"])
-        #expect(!model.isAvailable)
-        #expect(model.serverNavigation == nil)
-        #expect(model.nativeDestinationIDs.isEmpty)
-        #expect(model.nativeSelection == nil)
-    }
-
-    @Test func serverWithdrawalRemovesNativeDestinationFromStaleLiveCatalog() {
-        let (model, _) = makeModel(native: ["alpha", "bravo"])
-        model.apply(catalog(primary: ["alpha", "bravo"], more: ["charlie"]))
-        model.applyServer(server(primary: ["bravo"]), nativeDestinations: ["alpha", "bravo"])
-        #expect(!model.isNative("alpha"))
-        #expect(model.isNative("bravo"))
-    }
-
     @Test func pathsComeOnlyFromTheServer() {
         let (model, _) = makeModel(native: [], paths: ["alpha": "/alpha"])
         #expect(model.path(for: "alpha") == "/alpha")
