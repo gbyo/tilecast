@@ -2,14 +2,8 @@ import SwiftUI
 import TilecastCore
 import TilecastOperations
 
-/// One screen: a header with its latest screenshot and its most frequent
-/// actions, then what it shows, what it should show, what overrides it,
-/// and what this app asked of it.
-///
-/// Every action comes from one `ResourceAction` list: the header buttons,
-/// the grouped menus, the toolbar overflow, and the keyboard commands run
-/// the same handler. The Server's own action and presentation lists decide
-/// what is available and why not.
+/// One screen: what it shows, what it should show, what overrides it, and
+/// the commands the Server says it can take.
 struct ScreenDetailView: View {
     let screenID: String
     let name: String
@@ -18,22 +12,15 @@ struct ScreenDetailView: View {
 
     @Environment(StudioHost.self) private var host
     @Environment(ScreenPreviewRoute.self) private var previews
-    @Environment(\.scenePhase) private var scenePhase
     @State private var detail: ScreenDetail?
     @State private var loadGeneration = 0
     @State private var error: OperationsError?
     @State private var runner = ActionRunner<ScreenDetail>()
-    @State private var presentationFailed = false
-
-    /// The header's large buttons, in this order.
-    static let primaryActionIDs = ["screen.showNow", "screen.watchLive", "screen.screenshot", "screen.action.identify"]
 
     var body: some View {
         List {
             if let detail {
                 if let error { OperationsErrorBanner(error: error) { await load() } }
-                header(detail)
-                activity
                 sections(detail)
             } else if let error {
                 ContentUnavailableView {
@@ -56,88 +43,13 @@ struct ScreenDetailView: View {
             }
         }
         .actionConfirmations(runner)
-        .alert("Studio can't open this now. Try again.", isPresented: $presentationFailed) {
-            Button("OK", role: .cancel) {}
-        }
         .focusedSceneValue(\.resourceActions, detail.map {
             FocusedResourceActions("Screen", actions: actions, targets: [$0], runner: runner)
         })
         .task(id: screenID) { await keepLoaded() }
-        .task(id: scenePhase == .active) {
-            // The header's screenshot refreshes only while the app is active.
-            if scenePhase == .active { await store.screenPreviews.run() }
-        }
         .onChange(of: trackedPhases) { old, new in
             // A command that finished changes what the Server reports.
             if new.filter(\.isFinal).count > old.filter(\.isFinal).count { Task { await load() } }
-        }
-        .onChange(of: host.page?.presentations.presentation != nil) { wasShown, isShown in
-            // Show Now or Watch Live closed: what the screen shows may have changed.
-            if wasShown, !isShown { Task { await load() } }
-        }
-    }
-
-    // MARK: Header
-
-    @ViewBuilder private func header(_ detail: ScreenDetail) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 12) {
-                previewPanel(detail)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 12) {
-                        StatusLabel(status: detail.status)
-                        let playback = PlaybackStyle(detail.playback.state)
-                        ToneLabel(text: playback.label, symbol: playback.symbol, tone: playback.tone)
-                    }
-                    .font(.subheadline)
-                    HStack(spacing: 12) {
-                        if !detail.location.isEmpty {
-                            Label { Text(verbatim: detail.location) } icon: { Image(systemName: "mappin") }
-                        }
-                        if let date = detail.lastContactAt {
-                            Label { Text(date, format: .relative(presentation: .named)) } icon: { Image(systemName: "dot.radiowaves.up.forward") }
-                                .accessibilityLabel(Text("Last contact \(Text(date, format: .relative(presentation: .named)))"))
-                        }
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-                ResourcePrimaryActions(actions: actions, ids: Self.primaryActionIDs, targets: [detail], runner: runner)
-                ResourceActionMenuRow(actions: actions.filter { !Self.primaryActionIDs.contains($0.id) },
-                                      targets: [detail], runner: runner)
-                    .controlSize(.small)
-            }
-            .padding(.vertical, 4)
-        }
-    }
-
-    private func previewPanel(_ detail: ScreenDetail) -> some View {
-        Button {
-            openScreenshot(detail)
-        } label: {
-            ScreenThumbnailView(preview: detail.preview, thumbnail: store.screenPreviews.thumbnails[detail.id])
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.plain)
-        .disabled(!canPreview)
-        .accessibilityHint(canPreview ? Text("Opens the screenshot.") : Text(verbatim: ""))
-        .accessibilityIdentifier("screen.previewPanel")
-        .screenPreviewVisibility(detail.id, in: store.screenPreviews)
-    }
-
-    /// What this app asked of the screen, apart from the controls. A command
-    /// the Server accepted is done only when the Player reports it.
-    @ViewBuilder private var activity: some View {
-        if !tracked.isEmpty {
-            Section {
-                ForEach(tracked) { operation in TrackedOperationRow(operation: operation) }
-            } header: {
-                Text("Activity")
-            } footer: {
-                Text("The Server queues each command. It is done when the Player reports it.")
-            }
-            .accessibilityIdentifier("screen.activity")
         }
     }
 
@@ -157,82 +69,43 @@ struct ScreenDetailView: View {
         return host.hasNativeCredential(forServer: profile.id)
     }
 
-    private func openScreenshot(_ detail: ScreenDetail) {
-        guard canPreview else { return }
-        previews.request = .init(screenID: detail.id, title: detail.name,
-                                 serverID: store.serverID, installationID: store.installationID)
-    }
-
-    /// Opens a Studio presentation at the path the Server gave.
-    private func open(_ presentation: ResourcePresentation, title: String) {
-        if !host.openPresentation(path: presentation.path, title: title) { presentationFailed = true }
-    }
-
-    private func presentationAction(_ id: String, title: LocalizedStringResource, systemImage: String,
-                                    shortcut: KeyboardShortcut?) -> ResourceAction<ScreenDetail>? {
-        guard let presentation = detail?.presentations?.first(where: { $0.id == id }) else { return nil }
-        return ResourceAction(
-            id: id == ResourcePresentation.watchLive ? "screen.watchLive" : "screen.showNow",
-            title: title, systemImage: systemImage, section: "primary", shortcut: shortcut,
-            availability: { _ in presentation.available ? .available : .disabled(presentation.reason.map(reasonText)) }
-        ) { targets in
-            guard let detail = targets.first else { return }
-            open(presentation, title: detail.name)
-        }
-    }
-
-
+    /// The Server's own action list decides what is available and why not.
+    /// Disruptive commands ask first.
     private var actions: [ResourceAction<ScreenDetail>] {
         var actions: [ResourceAction<ScreenDetail>] = []
-        if let showNow = presentationAction(ResourcePresentation.showNow, title: "Show Now",
-                                            systemImage: "play.rectangle.on.rectangle", shortcut: nil) {
-            actions.append(showNow)
-        }
-        if let watchLive = presentationAction(ResourcePresentation.watchLive, title: "Watch Live",
-                                              systemImage: "dot.radiowaves.left.and.right",
-                                              shortcut: KeyboardShortcut("l", modifiers: [.command, .shift])) {
-            actions.append(watchLive)
-        }
         if canPreview {
-            actions.append(ResourceAction(id: "screen.screenshot", title: "View Screenshot", systemImage: "photo", section: "primary",
+            actions.append(ResourceAction(id: "screen.screenshot", title: "Screenshot", systemImage: "photo", section: "view",
                                           shortcut: KeyboardShortcut("p", modifiers: [.command, .shift])) { targets in
-                if let detail = targets.first { openScreenshot(detail) }
+                guard let detail = targets.first else { return }
+                previews.request = .init(screenID: detail.id, title: detail.name,
+                                         serverID: store.serverID, installationID: store.installationID)
+            })
+        }
+        if let detail, let studioPath = detail.studioPath {
+            actions.append(ResourceAction(id: "screen.studio", title: "Open in Studio", systemImage: "safari", section: "view") { _ in
+                path.append(.studio(path: studioPath, title: detail.name))
             })
         }
         for action in detail?.actions ?? [] {
             let style = ScreenActionStyle(action.id)
             let disruptive = style.disruptive
-            let group = CommandPlacement.placement(action.id)
-            let inProgress: (ScreenDetail) -> Bool = { detail in
-                store.tracker.inProgress(target: .screen(id: detail.id, name: detail.name),
-                                         kind: .command(type: action.commandType), serverID: store.serverID) != nil
-            }
             actions.append(ResourceAction(
                 id: "screen.action.\(action.id)", title: style.label, systemImage: style.symbol,
-                section: group.section,
-                submenu: group.submenu,
+                section: disruptive ? "disruptive" : "commands",
+                submenu: action.id.hasPrefix("display_") ? ("Display Power", "tv") : nil,
                 shortcut: action.id == "identify" ? KeyboardShortcut("i", modifiers: [.command, .shift]) : nil,
                 confirmation: disruptive ? { targets in
                     .init(title: "\(String(localized: style.label))?",
                           message: "This interrupts what \(targets.first?.name ?? "") shows.",
                           confirmLabel: style.label, destructive: true)
                 } : nil,
-                availability: { targets in
-                    guard action.available else { return .disabled(action.reason.map(reasonText)) }
-                    // One of each command at a time: the Server already has it.
-                    if let detail = targets.first, inProgress(detail) { return .disabled("Waiting for the Player.") }
-                    return .available
+                availability: { _ in
+                    action.available ? .available : .disabled(action.reason.map(reasonText))
                 }
             ) { targets in
                 guard let detail = targets.first, let service = await store.service() else { return }
                 store.tracker.sendCommand(action.commandType, screenID: detail.id, screenName: detail.name,
                                           serverID: store.serverID, installationID: store.installationID, service: service)
-            })
-        }
-        if let detail, let studioPath = detail.studioPath {
-            actions.append(ResourceAction(id: "screen.studio", title: "Open in Studio", systemImage: "safari", section: "manage",
-                                          submenu: ("Manage Screen", "slider.horizontal.3")) { _ in
-                path.append(.studio(path: studioPath, title: detail.name))
             })
         }
         return actions
@@ -241,6 +114,40 @@ struct ScreenDetailView: View {
     // MARK: Sections
 
     @ViewBuilder private func sections(_ detail: ScreenDetail) -> some View {
+        Section {
+            StatusLabel(status: detail.status)
+            let playback = PlaybackStyle(detail.playback.state)
+            ToneLabel(text: playback.label, symbol: playback.symbol, tone: playback.tone)
+            if let date = detail.lastContactAt {
+                LabeledContent { Text(date, format: .relative(presentation: .named)) } label: { Text("Last Contact") }
+            }
+            if !detail.location.isEmpty {
+                LabeledContent { Text(verbatim: detail.location) } label: { Text("Location") }
+            }
+        }
+
+        let commandActions = detail.actions.filter(\.available)
+        if !commandActions.isEmpty || !tracked.isEmpty {
+            Section("Commands") {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(actions.filter { $0.id.hasPrefix("screen.action.") }) { action in
+                            let availability = action.resolvedAvailability(for: [detail])
+                            if availability != .hidden {
+                                Button(role: action.role) { runner.run(action, on: [detail]) } label: {
+                                    Label { Text(action.title) } icon: { Image(systemName: action.systemImage) }
+                                }
+                                .buttonStyle(.bordered)
+                                .disabled(availability != .available)
+                                .accessibilityIdentifier(action.id)
+                            }
+                        }
+                    }
+                }
+                ForEach(tracked) { operation in TrackedOperationRow(operation: operation) }
+            }
+        }
+
         Section("Now Playing") {
             if let presentation = detail.actual.presentation {
                 LabeledContent { Text(verbatim: presentation.name) } label: { Text("Presentation") }
@@ -296,6 +203,23 @@ struct ScreenDetailView: View {
             }
         }
 
+        if let preview = detail.preview {
+            Section("Screenshot") {
+                if preview.protected == true {
+                    Text("The screen shows protected content.").foregroundStyle(.secondary)
+                } else if let captured = preview.capturedAt {
+                    LabeledContent { Text(captured, format: .relative(presentation: .named)) } label: { Text("Captured") }
+                }
+                if canPreview {
+                    Button("View Screenshot", systemImage: "photo") {
+                        previews.request = .init(screenID: detail.id, title: detail.name,
+                                                 serverID: store.serverID, installationID: store.installationID)
+                    }
+                    .accessibilityIdentifier("screen.viewScreenshot")
+                }
+            }
+        }
+
         Section("Player") {
             LabeledContent { Text(verbatim: detail.platform) } label: { Text("Platform") }
             if !detail.playerVersion.isEmpty {
@@ -339,7 +263,6 @@ struct ScreenDetailView: View {
             guard attempt == loadGeneration, !Task.isCancelled else { return }
             detail = nil
             error = .unauthenticated
-            store.screenPreviews.forget(screenID)
             return
         }
         do {
@@ -347,13 +270,9 @@ struct ScreenDetailView: View {
             guard attempt == loadGeneration, !Task.isCancelled else { return }
             detail = value
             error = nil
-            store.screenPreviews.update(screenID: value.id, preview: value.preview)
         } catch {
             guard attempt == loadGeneration, !Task.isCancelled else { return }
-            if error == .unauthenticated || error == .forbidden || error == .notFound {
-                detail = nil
-                store.screenPreviews.forget(screenID)
-            }
+            if error == .unauthenticated || error == .forbidden || error == .notFound { detail = nil }
             self.error = error
         }
     }

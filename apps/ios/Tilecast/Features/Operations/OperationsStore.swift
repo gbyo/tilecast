@@ -28,9 +28,6 @@ final class OperationsStore {
     /// The library reads of this connection, purged with it.
     let library: LibraryStores
     var media: MediaLibraryStore { library.media }
-    /// Screenshots for the screen previews on screen, purged with the
-    /// connection. Memory only.
-    let screenPreviews: ScreenPreviewCoordinator
 
     /// How old an answer may be before a surface that appears reads again.
     static let freshness: TimeInterval = 15
@@ -46,18 +43,6 @@ final class OperationsStore {
         self.installationID = installationID
         self.session = session
         library = LibraryStores(session: session)
-        // The coordinator reads the list through this store, which does not
-        // exist yet: it reaches it through a weak reference set below.
-        let owner = WeakOwner()
-        screenPreviews = ScreenPreviewCoordinator(
-            service: { await session().map { DirectOperationsService(session: $0) } },
-            refreshList: { await owner.store?.refreshScreens() }
-        )
-        owner.store = self
-    }
-
-    @MainActor private final class WeakOwner {
-        weak var store: OperationsStore?
     }
 
     convenience init?(host: StudioHost) {
@@ -109,7 +94,6 @@ final class OperationsStore {
                 self.screens = screensValue
                 self.error = nil
                 self.updatedAt = .now
-                screenPreviews.update(screensValue.items)
             } catch {
                 guard generation == self.generation else { return }
                 self.error = OperationsError(thrown: error)
@@ -118,22 +102,6 @@ final class OperationsStore {
         inflight = task
         await task.value
         inflight = nil
-    }
-
-    /// Reads the screen list alone, for the preview states it carries. A
-    /// full refresh in flight answers it instead.
-    func refreshScreens() async {
-        if let inflight { return await inflight.value }
-        let generation = generation
-        guard let service = await service() else { return }
-        do throws(OperationsError) {
-            let screens = try await service.screens()
-            guard generation == self.generation else { return }
-            self.screens = screens
-            screenPreviews.update(screens.items)
-        } catch {
-            // The next full refresh reports the failure.
-        }
     }
 
     func refreshIfStale() async {
@@ -163,7 +131,6 @@ final class OperationsStore {
         error = nil
         updatedAt = nil
         tracker.discard(serverID: serverID)
-        screenPreviews.purge()
         library.purge()
     }
 

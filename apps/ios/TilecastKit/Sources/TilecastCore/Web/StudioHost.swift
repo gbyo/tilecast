@@ -648,20 +648,6 @@ public final class StudioHost {
     /// single-flight rotation. A server without a stored credential, or
     /// whose address now answers as another installation, has none: the
     /// credential is sent only after the installation identity matches.
-    /// Opens a Studio presentation that a native surface asked for, at a
-    /// path the Server reported in an operations projection. Starts the
-    /// main Studio page when it has not started, because the presentation
-    /// page needs the Studio session it negotiates. Returns false when the
-    /// path is not a presentation path, no server is connected, or another
-    /// presentation shows.
-    @discardableResult
-    public func openPresentation(path: String, title: String) -> Bool {
-        guard case .connected(let page) = connection, page === self.page,
-              page.presentations.openFromNative(path: path, title: title) else { return false }
-        if !page.hasStarted { page.start() }
-        return true
-    }
-
     public func nativeSession(forServer id: UUID, installationID: UUID) async -> NativeAuthSession? {
         guard let profile = directory.server(withID: id), profile.installationID == installationID,
               profile.signedOutAt == nil else { return nil }

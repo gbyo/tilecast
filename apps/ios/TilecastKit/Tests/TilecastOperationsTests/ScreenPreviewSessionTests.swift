@@ -164,7 +164,7 @@ actor Counter {
     func current() -> Int { value }
 }
 
-actor PreviewReadGate {
+private actor PreviewReadGate {
     private var started = false
     private var opened = false
     private var startWaiter: CheckedContinuation<Void, Never>?

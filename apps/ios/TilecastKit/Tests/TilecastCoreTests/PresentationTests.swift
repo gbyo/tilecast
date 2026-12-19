@@ -532,53 +532,6 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
             == NativeBridgeProtocol.reply(id: nil, error: .unavailable), "nor another presentation's id")
     }
 
-    @Test func aNativeOpenWaitsForTheMainPageThenShowsTheServersRoute() async throws {
-        let main = try makeMainPage()
-        defer { main.close() }
-        useFixture(in: main)
-        var ended: [String] = []
-        main.presentations.onNativePresentationEnded = { ended.append($0) }
-        // Studio has not negotiated yet: the sheet shows its loader and no
-        // presentation page boots before the main page is ready.
-        #expect(main.presentations.openFromNative(path: fixtureRoute, title: "Watch Live"))
-        let presentation = try #require(main.presentations.presentation)
-        #expect(presentation.header == PresentationHeader(title: "Watch Live"))
-        #expect(main.presentations.contentState == .loading)
-        #expect(main.presentations.page == nil)
-        #expect(!main.presentations.openFromNative(path: fixtureRoute, title: "Again"), "one presentation at a time")
-
-        negotiate(main, signedIn: false)
-        let page = try #require(main.presentations.page)
-        try await settle { main.presentations.contentState == .ready }
-        #expect(try await receivedTypes(in: page.webPage) == ["presentation/show"])
-        #expect(page.webPage.url?.path == fixtureRoute)
-
-        main.presentations.dismiss(presentationID: presentation.id)
-        #expect(ended == [presentation.id], "the app hears the end, not a Studio page")
-        try await settle { (try? await self.receivedTypes(in: page.webPage))?.last == "presentation/dismissed" }
-    }
-
-    @Test func aNativeOpenRefusesAPathOutsideThePresentationTree() throws {
-        let main = try makeMainPage()
-        defer { main.close() }
-        useFixture(in: main)
-        negotiate(main)
-        #expect(!main.presentations.openFromNative(path: "/screens/1", title: "Screen"))
-        #expect(!main.presentations.openFromNative(path: "https://example.org/__native/modal/x", title: "X"))
-        #expect(!main.presentations.openFromNative(path: presentationRoot + "/../settings", title: "X"))
-        #expect(main.presentations.presentation == nil)
-    }
-
-    @Test func aNativeOpenThatNeverGetsAMainPageFails() async throws {
-        let main = try makeMainPage()
-        defer { main.close() }
-        useFixture(in: main)
-        main.presentations.readinessLimit = .milliseconds(50)
-        #expect(main.presentations.openFromNative(path: fixtureRoute, title: "Watch Live"))
-        try await settle { main.presentations.contentState == .failed(.unavailable) }
-        #expect(main.presentations.page == nil)
-    }
-
     @Test func aSecondOpenIsBusySoStudioShowsNothingBehindTheSheet() throws {
         let main = try makeMainPage()
         defer { main.close() }

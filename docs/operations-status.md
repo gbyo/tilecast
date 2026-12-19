@@ -77,10 +77,8 @@ response has a limit.
 
 `GET /api/v1/operations/screens` returns every screen with its computed status,
 playback health, last contact, now-playing name, synchronization group, and
-attention reasons. Each screen also has `preview`, the state of its latest
-screenshot, read for all rows in one query. It also returns the Display
-Groups that the caller can reach, with their members inside the screen
-access of the caller.
+attention reasons. It also returns the Display Groups that the caller can
+reach, with their members inside the screen access of the caller.
 
 `GET /api/v1/operations/screens/{id}` returns one screen:
 
@@ -100,22 +98,7 @@ access of the caller.
   Takeover. An `emergency` or `life_safety` Takeover is never endable from
   these clients.
 - `preview`: the metadata of the latest screenshot. A screenshot is a still
-  image with a capture time. The object has `status`, `imageAvailable`,
-  `capturedAt`, `width`, `height`, `failureStatus`, `protected`,
-  `captureAvailable`, and `captureReason`. `protected` is `true` when the
-  Player reported protected content; the image route then refuses.
-  `captureAvailable` is `false` when a capture request cannot reach the
-  Player, and `captureReason` says why: `no_active_credential`,
-  `screen_disabled`, `protected_content`, `unsupported_by_player`, or
-  `not_connected`.
-- `presentations`: the Studio presentations that a native client can open for
-  the screen, each with `id`, `path`, `available`, and, when it is not
-  available, a `reason`. `watch_live` is Studio's Live Stream. It needs write
-  scope, and its reason is the preview's `captureReason` when the Player
-  cannot stream. `show_now` is Studio's Quick Present for the screen, present
-  only when the caller can assign content. A client ignores an `id` it does
-  not know, and opens only a `path` below `/__native/modal`. The paths are in
-  `packages/api-schema/operations/studio-paths.json`.
+  image with a capture time.
 - `incidents`, and the five most recent `commands`.
 - `actions`: each quick action with `available` and, when it is not available,
   a `reason`: `permission_denied`, `no_active_credential`, `screen_disabled`,
@@ -160,15 +143,6 @@ is completed or cancelled. `updatedAt` is the time of the newest screen state
 change. A client must show the counts. It must not calculate a percentage. An
 unknown deployment, or a deployment with no target inside the screen access of
 the caller, answers `404 deployment_not_found`.
-
-### Display Groups
-
-`GET /api/v1/operations/groups/{id}` returns one Display Group: its summary,
-its member rows in the same shape as the screen list, including `preview`,
-its overrides and recent commands, each group action with its
-`fingerprint`, and `presentations`. The group's `presentations` has
-`show_now`, Studio's Quick Present for the group, when the caller can assign
-content.
 
 ### Display Group commands
 

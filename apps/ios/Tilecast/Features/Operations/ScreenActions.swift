@@ -36,37 +36,6 @@ enum PlayerCommands {
     static let immediate: Set<String> = ["identify_screen", "sync_now"]
 }
 
-/// Where a Server command appears on a screen or Display Group: Identify
-/// among the primary actions, the others in a menu by what they affect.
-enum CommandPlacement {
-    static func placement(_ actionID: String) -> (section: String, submenu: (title: LocalizedStringResource, systemImage: String)?) {
-        let section = switch actionID {
-        case "identify": "primary"
-        case "sync", "reload": "playback"
-        case "display_on", "display_off": "display"
-        default: "player"
-        }
-        guard section != "primary" else { return (section, nil) }
-        return (section, (title(section), symbol(section)))
-    }
-
-    private static func title(_ section: String) -> LocalizedStringResource {
-        switch section {
-        case "playback": "Playback"
-        case "display": "Display Power"
-        default: "Player"
-        }
-    }
-
-    private static func symbol(_ section: String) -> String {
-        switch section {
-        case "playback": "play.rectangle"
-        case "display": "tv"
-        default: "cpu"
-        }
-    }
-}
-
 extension OperationsError {
     /// What the person can do about the failure.
     var message: LocalizedStringResource {
@@ -93,9 +62,6 @@ enum ScreenActions {
         let open: (ScreenTarget) -> Void
         /// Opens the native screenshot viewer. Nil without a native credential.
         let preview: ((ScreenTarget) -> Void)?
-        /// Opens Studio's Watch Live for the screen. Nil without a native
-        /// credential.
-        var watchLive: ((ScreenTarget) async -> Void)?
         /// Starts a confirmed bulk command for the selection.
         let bulk: (String, [ScreenTarget]) -> Void
         let unavailable: () -> Void
@@ -113,18 +79,6 @@ enum ScreenActions {
             actions.append(ResourceAction(id: "screen.screenshot", title: "Screenshot", systemImage: "photo",
                                           section: "open", shortcut: KeyboardShortcut("p", modifiers: [.command, .shift])) { targets in
                 if let target = targets.first { preview(target) }
-            })
-        }
-        if let watchLive = context.watchLive {
-            // The row has no presentation path: the handler reads the
-            // screen's detail, which names it and says whether it applies.
-            actions.append(ResourceAction(
-                id: "screen.watchLive", title: "Watch Live", systemImage: "dot.radiowaves.left.and.right", section: "open",
-                availability: { targets in
-                    targets.first?.isConnected == true ? .available : .disabled("The Player isn't connected.")
-                }
-            ) { targets in
-                if let target = targets.first { await watchLive(target) }
             })
         }
         // One connected screen: the commands that do not interrupt playback

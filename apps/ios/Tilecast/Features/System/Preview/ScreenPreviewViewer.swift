@@ -15,9 +15,6 @@ final class ScreenPreviewRoute {
     }
 
     var request: Request?
-    /// A Studio presentation to open once the viewer has closed, because
-    /// one sheet cannot present over another from the root.
-    var presentationAfterDismiss: (path: String, title: String)?
 }
 
 extension StudioHost {
@@ -57,23 +54,14 @@ struct ScreenPreviewSheet: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var route = route
         content
-            .sheet(item: $route.request, onDismiss: openPendingPresentation) { request in
+            .sheet(item: $route.request) { request in
                 ScreenPreviewViewer(request: request)
                     .environment(host)
             }
             // Sign-out, revocation and installation replacement all end the viewer.
             .onChange(of: route.request.map { host.isPreviewAuthorized($0) } ?? true) { _, authorized in
-                if !authorized {
-                    route.presentationAfterDismiss = nil
-                    route.request = nil
-                }
+                if !authorized { route.request = nil }
             }
-    }
-
-    private func openPendingPresentation() {
-        guard let pending = route.presentationAfterDismiss else { return }
-        route.presentationAfterDismiss = nil
-        host.openPresentation(path: pending.path, title: pending.title)
     }
 }
 
@@ -84,7 +72,6 @@ struct ScreenPreviewSheet: ViewModifier {
 struct ScreenPreviewViewer: View {
     let request: ScreenPreviewRoute.Request
     @Environment(StudioHost.self) private var host
-    @Environment(ScreenPreviewRoute.self) private var route
     @Environment(\.dismiss) private var dismiss
     @State private var session: ScreenPreviewSession?
     @State private var unavailable = false
@@ -205,16 +192,6 @@ struct ScreenPreviewViewer: View {
             Button("Done") { dismiss() }
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            // Watch Live is Studio's own viewer, at the path the Server gave.
-            if let live = session?.presentation(ResourcePresentation.watchLive) {
-                Button("Watch Live", systemImage: "dot.radiowaves.left.and.right") {
-                    route.presentationAfterDismiss = (live.path, session?.name ?? request.title)
-                    dismiss()
-                }
-                .disabled(!live.available)
-                .accessibilityHint(live.reason.map { Text(reasonText($0)) } ?? Text(verbatim: ""))
-                .accessibilityIdentifier("preview.watchLive")
-            }
             if let session {
                 Button("Refresh", systemImage: "arrow.clockwise") {
                     Task { await session.refresh() }

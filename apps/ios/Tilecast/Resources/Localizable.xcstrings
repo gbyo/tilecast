@@ -2061,6 +2061,12 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Не могут получить" } }
       }
     },
+    "Captured": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Capturada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок сделан" } }
+      }
+    },
     "Check Again": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Volver a comprobar" } },
@@ -2071,6 +2077,12 @@
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Comprobando las pantallas…" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Проверка экранов…" } }
+      }
+    },
+    "Commands": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Comandos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Команды" } }
       }
     },
     "Connected": {
@@ -3291,12 +3303,6 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Виджеты и веб-сайты" } }
       }
     },
-    "Activity": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Actividad" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Активность" } }
-      }
-    },
     "All Day": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Todo el día" } },
@@ -3393,28 +3399,10 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Его экраны перестают его воспроизводить и переходят к другому запланированному контенту." } }
       }
     },
-    "Last contact %@": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Último contacto %@" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Последняя связь %@" } }
-      }
-    },
     "Layouts": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Diseños" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Макеты" } }
-      }
-    },
-    "Manage Group": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Administrar grupo" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Управление группой" } }
-      }
-    },
-    "Manage Screen": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Administrar pantalla" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Управление экраном" } }
       }
     },
     "Media with chosen tags": {
@@ -3447,12 +3435,6 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Нет расписаний" } }
       }
     },
-    "No preview": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Sin vista previa" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Нет превью" } }
-      }
-    },
     "No screen, schedule, or campaign plays it.": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Ninguna pantalla, programación ni campaña lo reproduce." } },
@@ -3483,22 +3465,10 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Однократно" } }
       }
     },
-    "Opens the screenshot.": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Abre la captura de pantalla." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Открывает снимок экрана." } }
-      }
-    },
     "Played By": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Reproducido por" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Воспроизводится на" } }
-      }
-    },
-    "Preview hidden": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Vista previa oculta" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Превью скрыто" } }
       }
     },
     "Priority": {
@@ -3543,18 +3513,6 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Экраны, которые его воспроизводят, переходят на эту версию. Если в вашей организации изменения проверяются, черновик отправляется на проверку." } }
       }
     },
-    "Screenshot, captured %@": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Captura de pantalla, tomada %@" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Снимок экрана, сделан %@" } }
-      }
-    },
-    "Screenshot, out of date, captured %@": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Captura de pantalla desactualizada, tomada %@" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Устаревший снимок экрана, сделан %@" } }
-      }
-    },
     "Search Layouts": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Buscar diseños" } },
@@ -3597,12 +3555,6 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Начало" } }
       }
     },
-    "Studio can't open this now. Try again.": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Studio no puede abrir esto ahora. Inténtelo de nuevo." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Studio сейчас не может это открыть. Повторите попытку." } }
-      }
-    },
     "Submitted for review.": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Enviado a revisión." } },
@@ -3613,12 +3565,6 @@
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Cambiar la entrada a %@" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Переключить вход на %@" } }
-      }
-    },
-    "The Server queues each command. It is done when the Player reports it.": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "El servidor pone cada comando en cola. Termina cuando el Player lo informa." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Сервер ставит каждую команду в очередь. Она выполнена, когда Player сообщит об этом." } }
       }
     },
     "The draft changed since it was read. Check it and try again.": {
@@ -3639,12 +3585,6 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Нет неопубликованных изменений." } }
       }
     },
-    "This Server doesn't offer Watch Live here.": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Este servidor no ofrece Ver en directo aquí." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Этот сервер не предлагает здесь прямой эфир." } }
-      }
-    },
     "This playlist has no items.": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Esta lista de reproducción no tiene elementos." } },
@@ -3655,18 +3595,6 @@
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Esta programación no tiene pantallas." } },
         "ru": { "stringUnit": { "state": "translated", "value": "В этом расписании нет экранов." } }
-      }
-    },
-    "Thumbnail couldn't be loaded": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "No se pudo cargar la miniatura" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось загрузить миниатюру" } }
-      }
-    },
-    "Thumbnail not available to your account": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Miniatura no disponible para su cuenta" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Миниатюра недоступна для вашей учётной записи" } }
       }
     },
     "Time Zone": {
@@ -3709,24 +3637,6 @@
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Usado en diseños" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Используется в макетах" } }
-      }
-    },
-    "Waiting for the Player.": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Esperando al Player." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Ожидание Player." } }
-      }
-    },
-    "Watch Live": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Ver en directo" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Смотреть прямой эфир" } }
-      }
-    },
-    "Watch Live Unavailable": {
-      "localizations": {
-        "es": { "stringUnit": { "state": "translated", "value": "Ver en directo no disponible" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Прямой эфир недоступен" } }
       }
     },
     "When": {

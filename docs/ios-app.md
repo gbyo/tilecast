@@ -308,32 +308,14 @@ The app reads the document as untrusted input with the bridge's lexical rules. A
 
 - A context menu shows only available actions. A visible overflow menu also shows disabled actions with the Server's reason.
 - Destructive actions are always in the last section.
-- `ActionRunner` ignores a request for an action whose handler has not returned, and any request while a confirmation shows. A double tap or a repeated shortcut submits once.
-- `ResourcePrimaryActions` shows a few actions of a detail view as large buttons. An unavailable one stays visible and disabled, with the Server's reason as its accessibility hint. `ResourceActionMenuRow` shows the other actions as one SwiftUI `Menu` for each submenu. Both use the same actions as the overflow menu and the iPad Actions menu.
 - Screen and group command availability comes from the Server's `actions` list. Disruptive commands and every group command ask first. A group command sends the fingerprint the Server returned.
-- While the tracker follows a command, the same command on the same screen or group is disabled with the reason "Waiting for the Player." The Server accepting a command is not success: the command is done when the Player reports it.
-- A Screen detail shows its latest screenshot, then Show Now, Watch Live, View Screenshot, and Identify as buttons, then menus for Playback (Sync Content, Reload Playback), Display Power, Player (Restart Player), and Manage Screen (Open in Studio). A Display Group detail shows Show Now and Identify, then the same command menus and Manage Group. Each detail lists the commands this app sent, with each member's outcome for a group, in an Activity section apart from the controls.
-- Show Now and Watch Live open Studio presentations at the paths the Server gives. See [Native callers](#native-callers).
 - Commands for a selection of screens use the fleet bulk API. The Server previews the change, the person confirms the counts, and apply sends `expectedChangeCount`. A `409` asks the person to check again. After any other failure, the app does not apply again by itself, because apply has no idempotency key.
-- A row's context menu preview shows the row's own data and a screenshot that is already in memory. It never asks a Player for a screenshot.
+- A row's context menu preview shows the row's own data. It never asks a Player for a screenshot.
 - Media actions are open, rename, retry processing, archive, restore, and Open in Studio. The account's capabilities from `GET /api/v1/me/access` choose which ones show. Media and Widget items use their own capabilities, as the Server routes do. Archive asks first. The Server archives a selection atomically and refuses an item that a playlist or Layout still uses.
 
 ### Operations data
 
 `OperationsStore` holds the fleet summary and the screen list for one connection, in memory only. A surface reads again when it appears with an answer older than 15 seconds, every 30 seconds while it is visible, and on pull to refresh. Concurrent reads share one request. Detail views read their own screen or group and read again after a tracked command finishes. The store purges its data and its tracked commands on sign-out, on a lost credential, and when the Server document is withdrawn. A change made in a Studio workspace shows at the next read.
-
-### Screen previews
-
-`ScreenPreviewCoordinator` (`TilecastOperations`) keeps the screenshots of the screen previews that are on screen: Fleet grid cards and the Screen detail header. `OperationsStore` owns one for the connection.
-
-- Each row of `GET /api/v1/operations/screens` has a `preview` object with the capture time and whether an image is available. The Screen detail has the same object. No card reads its screen's detail.
-- A card reports when it scrolls into view and when it leaves. Two surfaces that show one screen keep it visible until both leave.
-- A visible screen holds a 60-second lease, renewed every 30 seconds. The first lease, or a lease older than 60 seconds, asks for a capture. An ordinary renewal does not. The Server deduplicates capture requests. No lease is requested while the Server's `captureAvailable` is false.
-- After a capture request, the screen list is read again in 6 seconds. Otherwise it is read every 10 seconds while a preview is visible.
-- An image is read only for a visible screen whose capture time changed, at most 480 pixels wide. A failed read waits 15 seconds. At most 3 renewals and 3 image reads run at once.
-- A screen that leaves the list, becomes protected, or whose image the Server withholds loses its image at once. `401`, `403`, and `404` also drop it. Images stay in memory.
-- The loop runs only while the Fleet grid or a Screen detail shows and the app is active. Several surfaces share one loop. Sign-out, a lost credential, and a changed installation purge everything, and a read that finishes later is dropped.
-- A card marks its image out of date when the Player cannot take a capture or the capture is older than 150 seconds.
 
 ### Media library
 
@@ -341,8 +323,7 @@ The app reads the document as untrusted input with the bridge's lexical rules. A
 
 - The query uses Studio's filters: search, type (`media` for images and videos, the default, or one type), folder, sort, and the archive. The Server filters every list by the account's content access.
 - Pages hold 48 items. The next page loads when the last item appears. While an item processes, the loaded pages are read again every 3 seconds.
-- A thumbnail is read through `GET /api/v1/assets/{id}/thumbnail` only for an item with a `thumbnailUrl`. The Server sends `image/jpeg`; the contract also accepts `application/octet-stream`. At most 4 requests run at once. The response is at most 4 MiB, downsampled with ImageIO, and kept in a memory cache of 400 entries keyed by the item and its update time. A new query keeps the cache; only a purge clears it.
-- The thumbnail shows processing progress, a warning when processing failed, a lock for `401` or `403`, and the item's type symbol when it has no thumbnail. A failed read is tried again after 20 seconds, up to three times while the item is visible. An archived item has a badge.
+- A thumbnail is read once through `GET /api/v1/assets/{id}/thumbnail`, at most 4 MiB, decoded at a small size, and kept in a memory cache of 400 entries. A changed item has a new key.
 - Upload starts `MediaIntakeCoordinator.beginNative(folderID:)`: the same system pickers, upload, and progress sheet as an intake Studio asks for, into the folder the library shows. The intake reports to Studio as well, so a loaded Studio refreshes its media lists.
 - An item's detail shows its facts, its processing state and error, its availability window, and the playlists and Layouts that use it. A usage row opens that playlist or Layout in a Studio workspace. Studio has no page for one media item, so Open in Studio opens the Media page with a search for the item's name.
 - Organizing (folders, tags, collections), availability dates, website settings, and permanent delete stay in Studio.
@@ -503,14 +484,6 @@ Presentation routes are below `/__native/modal`, outside the Studio dashboard sh
 The app knows only the root. Studio owns every child route, for example `/__native/modal/live-stream/:screenId`, so a new presentation needs no Swift change. `scripts/check-architecture.sh` fails when app sources name a child route.
 
 Both sides validate paths. `presentation/open` and `presentation/show` accept only a relative same-origin path in the tree. `presentation/navigate` accepts only an ordinary same-origin Studio path outside `/__native`. Both refuse other origins, `//host`, schemes, backslashes, whitespace, control characters, and dot segments.
-
-### Native callers
-
-A native view can open a presentation at a path the Server names. The operations screen and group projections have a `presentations` list. Each entry has an `id` (`watch_live` or `show_now`), a `path` below `/__native/modal`, `available`, and a `reason`. The Server builds the paths from `packages/api-schema/operations/studio-paths.json`, and a Studio test checks that each one reaches a route. The app does not name a child route.
-
-`StudioHost.openPresentation(path:title:)` checks the path with the same rule as `presentation/open`, and refuses while another presentation shows. The sheet opens at once with the loader. The app sends `presentation/show` when the main page has negotiated presentations, and shows the error state after 20 seconds otherwise. When a native-opened presentation ends, the app does not send `presentation/ended`, because Studio did not open it. The native caller reads its own data again.
-
-Watch Live uses Studio's Live Stream presentation. A native decoder was evaluated and not adopted. It would need a second client for the Watch Live session lease, the TCLS version 2 record parser, conversion for `VTDecompressionSession` or `AVSampleBufferDisplayLayer`, the profile-change reconnect, the MJPEG fallback, and the protected states, all of which Studio's viewer already implements. Studio's viewer decodes H.264 with WebCodecs where WebKit offers it and uses MJPEG otherwise. No latency or energy comparison was measured.
 
 ### Lifecycle
 
@@ -799,8 +772,6 @@ On a Screen's page, when the app holds a native credential for the server, a **S
 
 - `ScreenPreviewSession` (`TilecastOperations`) reads through the shared operations service with the native credential, which never reaches Studio. It follows Studio's lease policy: the first renewal asks for a capture, later renewals every 30 seconds only keep the session alive, and the Server deduplicates captures. It reads the preview metadata every 5 seconds and downloads an image only when a newer capture exists, at most 960 pixels wide. An expired session is renewed once and the image read again.
 - The sheet shows the screen's name, the image with pinch and double-tap zoom, when it was captured, and **Out of date** after 45 seconds. **Refresh** asks the Player for a new capture. A screen whose content is protected shows no image.
-- It reads `GET /api/v1/screens/{id}/preview` between detail reads, and the screen's detail every sixth read for the capture availability and the presentations. A Server without the metadata route answers from the detail.
-- **Watch Live** closes the sheet and then opens Studio's Live Stream presentation at the path the screen's detail gives. It is disabled, with the Server's reason, when the Player cannot stream.
 - **Live Text** is a toggle. Turning it on recognizes text in the current image with VisionKit's `ImageAnalyzer`, on the device, through an `ImageAnalysisInteraction` on the image view. A new image or turning it off cancels recognition still running. The interaction offers text selection only: data detectors, links, and QR codes are not offered, so nothing recognized opens on its own. Recognized text is never stored or uploaded. The toggle is hidden where `ImageAnalyzer.isSupported` is false.
 - **Markup** and **Share…** stage the image the sheet shows, then open Quick Look or the share sheet. The person chooses explicitly; the app saves nothing on its own.
 - Images stay in memory. The Watch keeps its own smaller viewer.

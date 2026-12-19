@@ -16208,7 +16208,6 @@ export interface components {
       syncGroupId?: string;
       syncGroupName?: string;
       attention: components["schemas"]["OperationsAttentionReason"][];
-      preview?: components["schemas"]["OperationsScreenPreview"];
     };
     OperationsGroup: {
       /** Format: uuid */
@@ -16289,8 +16288,6 @@ export interface components {
       actions: components["schemas"]["OperationsGroupAction"][];
       /** @description Member commands from the last fifteen minutes, newest first, at most 200. */
       commands: components["schemas"]["OperationsGroupCommand"][];
-      /** @description Studio presentations a native client may open for the group. Older Servers omit the list. */
-      presentations?: components["schemas"]["OperationsPresentation"][];
     };
     OperationsSession: {
       type: string;
@@ -16412,38 +16409,26 @@ export interface components {
         name: string;
       };
       overrides: components["schemas"]["OperationsOverride"][];
-      preview?: components["schemas"]["OperationsScreenPreview"];
-      /** @description Studio presentations a native client may open for this screen. Older Servers omit the list. */
-      presentations?: components["schemas"]["OperationsPresentation"][];
+      /** @description The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream. */
+      preview?: {
+        status: string;
+        imageAvailable: boolean;
+        /** Format: date-time */
+        capturedAt?: string;
+        width?: number;
+        height?: number;
+        failureStatus?: string;
+        /** @description True when the Player withheld the image because the content on screen is protected. */
+        protected?: boolean;
+        /** @description Whether a capture request can reach the Player now. A capture still fails when the Player reports a reason in failureStatus. */
+        captureAvailable?: boolean;
+        /** @description Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected. */
+        captureReason?: string;
+      };
       incidents: components["schemas"]["OperationsIncident"][];
       actions: components["schemas"]["OperationsAction"][];
       /** @description The five most recent commands for the screen. */
       commands: components["schemas"]["OperationsCommand"][];
-    };
-    /** @description The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream. */
-    OperationsScreenPreview: {
-      status: string;
-      imageAvailable: boolean;
-      /** Format: date-time */
-      capturedAt?: string;
-      width?: number;
-      height?: number;
-      failureStatus?: string;
-      /** @description True when the Player withheld the image because the content on screen is protected. */
-      protected?: boolean;
-      /** @description Whether a capture request can reach the Player now. A capture still fails when the Player reports a reason in failureStatus. */
-      captureAvailable?: boolean;
-      /** @description Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected. */
-      captureReason?: string;
-    };
-    /** @description A Studio presentation that a native client may show in a native sheet. The Server names the path below /__native/modal, so a client never builds a Studio route. A client ignores an id it does not know. */
-    OperationsPresentation: {
-      /** @description watch_live or show_now. */
-      id: string;
-      path: string;
-      available: boolean;
-      /** @description Why the presentation cannot work now: permission_denied, or a captureReason value for watch_live. */
-      reason?: string;
     };
     OperationsContentItem: {
       /** @description playlist or layout. */
@@ -29479,36 +29464,14 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Authenticated thumbnail or poster. Generated thumbnails, video posters, and Widget snapshots are JPEG. */
+      /** @description Authenticated thumbnail or poster */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "image/jpeg": string;
           "application/octet-stream": string;
         };
-      };
-      /** @description Authentication required */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Missing media.read or widget.read */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description The asset is outside the account's content access or has no thumbnail yet */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
       };
     };
   };

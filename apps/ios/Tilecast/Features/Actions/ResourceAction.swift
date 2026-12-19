@@ -172,23 +172,16 @@ final class ActionRunner<Target: Sendable> {
     }
 
     var pending: PendingConfirmation?
-    /// The actions whose handler has not returned. A second request for one
-    /// of them is ignored, so a double tap or a repeated shortcut submits
-    /// once.
     private(set) var running: Set<String> = []
-
-    func isRunning(_ id: String) -> Bool { running.contains(id) }
 
     /// Validates the selection again, asks for confirmation when the action
     /// needs it, and runs the handler. The same path serves every surface.
     func run(_ action: ResourceAction<Target>, on targets: [Target]) {
-        guard action.resolvedAvailability(for: targets) == .available, !running.contains(action.id),
-              pending == nil else { return }
+        guard action.resolvedAvailability(for: targets) == .available else { return }
         let execute: @MainActor () async -> Void = { [weak self] in
-            guard let self, !running.contains(action.id) else { return }
-            running.insert(action.id)
-            defer { running.remove(action.id) }
+            self?.running.insert(action.id)
             await action.perform(targets)
+            self?.running.remove(action.id)
         }
         if let confirm = action.confirmation {
             pending = PendingConfirmation(confirmation: confirm(targets), run: execute)
@@ -237,97 +230,15 @@ struct ResourceActionMenuContent<Target: Sendable>: View {
     }
 
     private func button(_ entry: ResolvedActionMenu<Target>.Entry) -> some View {
-        ResourceActionButton(entry: entry, targets: targets, runner: runner)
-    }
-}
-
-/// One resolved action as a menu button: its title, and the reason when it
-/// is unavailable.
-struct ResourceActionButton<Target: Sendable>: View {
-    let entry: ResolvedActionMenu<Target>.Entry
-    let targets: [Target]
-    let runner: ActionRunner<Target>
-
-    var body: some View {
         Button(role: entry.action.role) {
             runner.run(entry.action, on: targets)
         } label: {
             Label { Text(entry.action.title) } icon: { Image(systemName: entry.action.systemImage) }
             if let reason = entry.reason { Text(reason) }
         }
-        .disabled(entry.disabled || runner.isRunning(entry.action.id))
+        .disabled(entry.disabled)
         .keyboardShortcut(entry.action.shortcut)
         .accessibilityIdentifier("action.\(entry.action.id)")
-    }
-}
-
-/// The few most frequent actions of a detail view as large buttons, in the
-/// order given. An unavailable action stays visible, disabled, with its
-/// reason as the accessibility hint; a hidden one is left out.
-struct ResourcePrimaryActions<Target: Sendable>: View {
-    let actions: [ResourceAction<Target>]
-    let ids: [String]
-    let targets: [Target]
-    let runner: ActionRunner<Target>
-
-    var body: some View {
-        let entries = ResolvedActionMenu(actions.filter { ids.contains($0.id) }, targets: targets, presentation: .overflowMenu)
-            .entries.sorted { (ids.firstIndex(of: $0.id) ?? 0) < (ids.firstIndex(of: $1.id) ?? 0) }
-        if !entries.isEmpty {
-            HStack(spacing: 8) {
-                ForEach(entries) { entry in
-                    Button(role: entry.action.role) {
-                        runner.run(entry.action, on: targets)
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: entry.action.systemImage).font(.title3)
-                            Text(entry.action.title).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(entry.disabled || runner.isRunning(entry.action.id))
-                    .accessibilityHint(entry.reason.map { Text($0) } ?? Text(verbatim: ""))
-                    .keyboardShortcut(entry.action.shortcut)
-                    .accessibilityIdentifier("action.\(entry.action.id)")
-                }
-            }
-        }
-    }
-}
-
-/// The grouped secondary actions of a detail view: one menu per submenu,
-/// in a row that scrolls when the text is large.
-struct ResourceActionMenuRow<Target: Sendable>: View {
-    let actions: [ResourceAction<Target>]
-    let targets: [Target]
-    let runner: ActionRunner<Target>
-
-    var body: some View {
-        let menu = ResolvedActionMenu(actions, targets: targets, presentation: .overflowMenu)
-        let items = menu.sections.flatMap(\.items)
-        if !items.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(items) { item in
-                        switch item {
-                        case .submenu(let id, let title, let systemImage, let entries):
-                            Menu {
-                                ForEach(entries) { ResourceActionButton(entry: $0, targets: targets, runner: runner) }
-                            } label: {
-                                Label { Text(title) } icon: { Image(systemName: systemImage) }
-                            }
-                            .buttonStyle(.bordered)
-                            .accessibilityIdentifier("menu.\(id)")
-                        case .entry(let entry):
-                            ResourceActionButton(entry: entry, targets: targets, runner: runner)
-                                .buttonStyle(.bordered)
-                        }
-                    }
-                }
-            }
-            .scrollClipDisabled()
-        }
     }
 }
 
