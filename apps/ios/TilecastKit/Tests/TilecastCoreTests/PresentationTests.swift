@@ -759,7 +759,7 @@ func openPayload(_ id: String, path: String = fixtureRoute, title: String = "Fix
     let client = FakeIdentityClient()
 
     func makeHost() -> StudioHost {
-        StudioHost(directory: directory, dataStores: stores, identityClient: client, credentials: InMemoryCredentialStore(), serverNavigation: { _ in .unsupported }, applicationName: "TilecastTests")
+        StudioHost(directory: directory, dataStores: stores, identityClient: client, credentials: InMemoryCredentialStore(), applicationName: "TilecastTests")
     }
 
     func addServer(_ host: String, name: String) throws -> ServerProfile {

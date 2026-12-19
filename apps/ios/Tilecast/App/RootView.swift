@@ -56,10 +56,8 @@ private struct ServerUpdateNotice: ViewModifier {
     @State private var notice: ServerUpdateRecommendation?
 
     private var checkPage: ObjectIdentifier? {
-        // Native navigation can show before Studio loads, or without it.
         guard scenePhase == .active, let page = host.page,
-              page.phase == .ready || page.bridge.navigation.serverNavigation != nil,
-              !page.signInRequired else { return nil }
+              page.phase == .ready, !page.signInRequired else { return nil }
         return ObjectIdentifier(page)
     }
 
