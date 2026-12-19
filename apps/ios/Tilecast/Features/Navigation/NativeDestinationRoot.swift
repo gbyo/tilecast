@@ -14,8 +14,6 @@ struct NativeDestinationRoot: View {
     var leave: (() -> Void)?
 
     private var navigation: NativeNavigationModel { page.bridge.navigation }
-    /// Screens opened from Overview favorites zoom out of their card.
-    @Namespace private var zoom
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,12 +31,7 @@ struct NativeDestinationRoot: View {
                 .navigationDestination(for: NativeRoute.self) { route in
                     switch route {
                     case .screen(let id, let name):
-                        if NativeDestinations.surface(for: destinationID) == .overview {
-                            ScreenDetailView(screenID: id, name: name, store: store, path: $path)
-                                .navigationTransition(.zoom(sourceID: id, in: zoom))
-                        } else {
-                            ScreenDetailView(screenID: id, name: name, store: store, path: $path)
-                        }
+                        ScreenDetailView(screenID: id, name: name, store: store, path: $path)
                     case .group(let id, let name):
                         GroupDetailView(groupID: id, name: name, store: store, path: $path)
                     case .media(let id, let name):
@@ -61,7 +54,7 @@ struct NativeDestinationRoot: View {
 
     @ViewBuilder private var root: some View {
         switch NativeDestinations.surface(for: destinationID) {
-        case .overview: OverviewView(store: store, path: $path).environment(\.overviewZoom, zoom)
+        case .overview: OverviewView(store: store, path: $path)
         case .fleet: FleetView(store: store, path: $path)
         case .displayGroups: DisplayGroupsView(store: store, path: $path)
         case .media: MediaLibraryView(store: store.media, path: $path)

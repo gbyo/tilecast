@@ -95,7 +95,6 @@ func inScreenDomain(pattern string) bool {
 // registered routes in both directions.
 var objectRules = map[string]objectRule{
 	"GET /api/v1/operations/fleet":                                  handlerObject(auth.CapScreenRead, "counts and lists only screens, incidents, and deployments within the caller's screen access"),
-	"GET /api/v1/operations/overview":                               handlerObject(auth.CapScreenRead, "lists only overrides, schedules, and recommendations within the caller's screen and object access"),
 	"GET /api/v1/operations/screens":                                handlerObject(auth.CapScreenRead, "lists only screens and Display Groups within the caller's screen access"),
 	"GET /api/v1/operations/screens/{id}":                           screenObject(auth.CapScreenRead),
 	"GET /api/v1/operations/groups/{id}":                            {kind: objectGroup, capability: auth.CapScreenRead},

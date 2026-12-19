@@ -8,14 +8,6 @@
     "updates": "/settings/system/updates",
     "liveStream": "/__native/modal/live-stream/{id}",
     "quickPresentScreen": "/__native/modal/quick-present/screen/{id}",
-    "quickPresentGroup": "/__native/modal/quick-present/group/{id}",
-    "legacyScreen": "/screens/{id}?panel=diagnostics&section=device",
-    "legacyFleet": "/screens?platform=electron-linux",
-    "playerUpdates": "/settings/player/updates",
-    "backups": "/settings/operations/backups",
-    "network": "/settings/system/network",
-    "activity": "/activity",
-    "groups": "/groups",
-    "addScreen": "/__native/modal/add-screen"
+    "quickPresentGroup": "/__native/modal/quick-present/group/{id}"
   }
 }

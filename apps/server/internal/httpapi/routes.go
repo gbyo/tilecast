@@ -178,7 +178,6 @@ func (s *server) routes() chi.Router {
 			s.demoRoutes(dashboard)
 			// Compact operational status for native clients. See operations_status.go.
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/fleet", s.operationsFleet)
-			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/overview", s.operationsOverview)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/screens", s.operationsScreens)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/screens/{id}", s.operationsScreen)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/groups/{id}", s.operationsGroup)

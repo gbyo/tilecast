@@ -31,12 +31,6 @@ final class OperationsStore {
     /// Screenshots for the screen previews on screen, purged with the
     /// connection. Memory only.
     let screenPreviews: ScreenPreviewCoordinator
-    /// The Overview sections the fleet projection does not carry, and the
-    /// account's Overview preferences.
-    let overview: OverviewStore
-    /// A fleet filter that another surface asked for, such as a count on
-    /// the Overview. The fleet applies it once and clears it.
-    var fleetFilterRequest: FleetFilter?
 
     /// How old an answer may be before a surface that appears reads again.
     static let freshness: TimeInterval = 15
@@ -52,9 +46,6 @@ final class OperationsStore {
         self.installationID = installationID
         self.session = session
         library = LibraryStores(session: session)
-        overview = OverviewStore(installationID: installationID) {
-            await session().map { DirectOperationsService(session: $0) }
-        }
         // The coordinator reads the list through this store, which does not
         // exist yet: it reaches it through a weak reference set below.
         let owner = WeakOwner()
@@ -174,8 +165,6 @@ final class OperationsStore {
         tracker.discard(serverID: serverID)
         screenPreviews.purge()
         library.purge()
-        overview.purge()
-        fleetFilterRequest = nil
     }
 
     /// The row of a screen from the last list, for menus and titles.

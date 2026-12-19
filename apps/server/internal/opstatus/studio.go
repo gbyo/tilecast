@@ -23,8 +23,6 @@ const (
 	studioLiveStreamPath         = "/__native/modal/live-stream/{id}"
 	studioQuickPresentScreenPath = "/__native/modal/quick-present/screen/{id}"
 	studioQuickPresentGroupPath  = "/__native/modal/quick-present/group/{id}"
-	// StudioAddScreenPath is guided screen pairing.
-	StudioAddScreenPath = "/__native/modal/add-screen"
 )
 
 // StudioScreenPath is the Studio page of one screen.

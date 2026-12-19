@@ -378,42 +378,6 @@ public struct DirectOperationsService: OperationsService {
         }
     }
 
-    // MARK: Overview
-
-    /// The Overview sections the fleet projection does not carry. The iPhone
-    /// reads them directly; the Watch has no Overview.
-    public func overview() async throws(OperationsError) -> OperationsOverview {
-        let output = try await call { try await client.getOperationsOverview() }
-        switch output {
-        case .ok(let ok): return try json { try ok.body.json.data }
-        case .unauthorized: throw .unauthenticated
-        case .forbidden: throw .forbidden
-        case .undocumented(let status, _): throw OperationsError(status: status)
-        }
-    }
-
-    /// The Server's content health report, filtered to what the caller may
-    /// read. An account without any of its capabilities gets `.forbidden`.
-    public func contentHealth() async throws(OperationsError) -> ContentHealthReport {
-        let output = try await call { try await client.getContentHealth() }
-        switch output {
-        case .ok(let ok): return try json { try ok.body.json.data }
-        case .unauthorized: throw .unauthenticated
-        case .undocumented(let status, _): throw OperationsError(status: status)
-        }
-    }
-
-    /// Fleet availability over one window, from Activity.
-    public func uptime(window: UptimeWindow) async throws(OperationsError) -> UptimeReport {
-        let output = try await call { try await client.getActivityUptime(query: .init(window: window.query)) }
-        switch output {
-        case .ok(let ok): return try json { try ok.body.json.data }
-        case .unauthorized: throw .unauthenticated
-        case .unprocessableContent: throw .invalid
-        case .undocumented(let status, _): throw OperationsError(status: status)
-        }
-    }
-
     // MARK: Helpers
 
     private func call<Output>(_ operation: () async throws -> Output) async throws(OperationsError) -> Output {
