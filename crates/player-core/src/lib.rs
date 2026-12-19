@@ -135,7 +135,7 @@ pub use renderer_commands::{
     RendererCommandBroker, RendererCommandError, SemanticRendererCommandResult, StartupWebsiteClear,
     WEBSITE_DATA_CLEAR_TIMEOUT,
 };
-pub use renderer_coordinator::{RecoveryCause, RecoverySnapshot, RendererCoordinator, RendererDispatch};
+pub use renderer_coordinator::{RecoveryCause, RecoverySnapshot, RendererCoordinator, RendererDispatch, StallEnd};
 pub use renderer_document::{
     ContentRef as VerifiedContentRef, FrameRef as VerifiedFrameRef, MAX_RENDERER_REQUIREMENTS, PreparedActivationError,
     RendererMetadata, StreamSource,

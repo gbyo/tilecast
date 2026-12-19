@@ -51,6 +51,7 @@ typedef struct {
   GLenum (*CheckFramebufferStatus) (GLenum);
   void (*BlitFramebuffer) (GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum);
   void (*Flush) (void);
+  void (*ReadPixels) (GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *);
   PFNEGLCREATEIMAGEKHRPROC CreateImage;
   PFNEGLDESTROYIMAGEKHRPROC DestroyImage;
   PFNEGLEXPORTDMABUFIMAGEQUERYMESAPROC ExportQuery;
@@ -80,6 +81,7 @@ typedef struct {
   EGLContext context;
   GlApi gl;
   gboolean native_fences;
+  gboolean export; /* set up to export slots (DMA-BUF frames) */
   GLuint read_fbo;
   GLuint draw_fbo;
   int width;
@@ -95,6 +97,9 @@ struct _TcFrames {
   char *socket_path;
   GpuCopier *gpu;
   gpointer egl_display;
+  /* The renderer asked for software frames: a DMA-BUF frame is read back
+   * into shared memory (RGBA) instead of being exported. */
+  gboolean software;
   GstBuffer *last;
   char caps_key[96];
   gint64 last_push_us;
@@ -105,13 +110,14 @@ struct _TcFrames {
   guint64 sent;
   gboolean failed;
   TcFramesFirstFrame first_frame;
+  TcFramesFailure failure;
   gpointer user_data;
 };
 
 /* ------------------------------------------------------------ GPU copier */
 
 static gboolean
-load_gl (GlApi *gl)
+load_gl (GlApi *gl, gboolean export)
 {
 #define LOAD(field, name)                                                                                              \
   if ((*(void **) &gl->field = (void *) eglGetProcAddress (name)) == NULL)                                            \
@@ -129,10 +135,14 @@ load_gl (GlApi *gl)
   LOAD (CheckFramebufferStatus, "glCheckFramebufferStatus");
   LOAD (BlitFramebuffer, "glBlitFramebuffer");
   LOAD (Flush, "glFlush");
+  LOAD (ReadPixels, "glReadPixels");
   LOAD (CreateImage, "eglCreateImageKHR");
   LOAD (DestroyImage, "eglDestroyImageKHR");
-  LOAD (ExportQuery, "eglExportDMABUFImageQueryMESA");
-  LOAD (Export, "eglExportDMABUFImageMESA");
+  /* Software frames only import and read back: they need no export. */
+  if (export) {
+    LOAD (ExportQuery, "eglExportDMABUFImageQueryMESA");
+    LOAD (Export, "eglExportDMABUFImageMESA");
+  }
   LOAD (CreateSync, "eglCreateSyncKHR");
   LOAD (WaitSync, "eglWaitSyncKHR");
   LOAD (ClientWaitSync, "eglClientWaitSyncKHR");
@@ -215,21 +225,25 @@ gpu_free (GpuCopier *gpu)
   g_free (gpu);
 }
 
+/* `export`: the copier will export its slots as DMA-BUFs (gpu_copy). A
+ * copier made without it can only read frames back (gpu_read), so software
+ * frames work on a driver that imports DMA-BUFs but cannot export them. */
 static GpuCopier *
-gpu_new (EGLDisplay display)
+gpu_new (EGLDisplay display, gboolean export)
 {
   if (display == EGL_NO_DISPLAY || !eglInitialize (display, NULL, NULL))
     return NULL;
   if (!has_extension (display, "EGL_EXT_image_dma_buf_import")
-      || !has_extension (display, "EGL_MESA_image_dma_buf_export")
+      || (export && !has_extension (display, "EGL_MESA_image_dma_buf_export"))
       || !has_extension (display, "EGL_KHR_surfaceless_context")
       || !has_extension (display, "EGL_KHR_no_config_context"))
     return NULL;
   GpuCopier *gpu = g_new0 (GpuCopier, 1);
   gpu->display = display;
+  gpu->export = export;
   for (guint i = 0; i < POOL_SLOTS; i++)
     gpu->slots[i].fd = -1;
-  if (!load_gl (&gpu->gl) || !eglBindAPI (EGL_OPENGL_ES_API)) {
+  if (!load_gl (&gpu->gl, export) || !eglBindAPI (EGL_OPENGL_ES_API)) {
     g_free (gpu);
     return NULL;
   }
@@ -256,6 +270,8 @@ gpu_new (EGLDisplay display)
 static gboolean
 gpu_configure (GpuCopier *gpu, int width, int height)
 {
+  if (!gpu->export)
+    return FALSE;
   if (gpu->width == width && gpu->height == height)
     return TRUE;
   for (guint i = 0; i < POOL_SLOTS; i++) {
@@ -358,6 +374,31 @@ wait_rendering_fence (GpuCopier *gpu, WPEBuffer *buffer)
   gpu->gl.DestroySync (gpu->display, sync);
 }
 
+/* Waits on the CPU, for at most FENCE_TIMEOUT_NS, for WebKit's rendering
+ * fence of `buffer`. glReadPixels blocks until the GPU is done with the
+ * source, so an unbounded GPU-side wait there would hang the helper on a
+ * fence that never signals. FALSE: the fence did not signal in time, or it
+ * could not be waited on. */
+static gboolean
+wait_rendering_fence_bounded (GpuCopier *gpu, WPEBuffer *buffer)
+{
+  int fence = wpe_buffer_get_rendering_fence (buffer);
+  if (fence < 0 || !gpu->native_fences)
+    return TRUE;
+  int copy = dup (fence);
+  if (copy < 0)
+    return FALSE;
+  EGLint attributes[] = { EGL_SYNC_NATIVE_FENCE_FD_ANDROID, copy, EGL_NONE };
+  EGLSyncKHR sync = gpu->gl.CreateSync (gpu->display, EGL_SYNC_NATIVE_FENCE_ANDROID, attributes);
+  if (sync == EGL_NO_SYNC_KHR) {
+    close (copy);
+    return FALSE;
+  }
+  EGLint result = gpu->gl.ClientWaitSync (gpu->display, sync, 0, FENCE_TIMEOUT_NS);
+  gpu->gl.DestroySync (gpu->display, sync);
+  return result == EGL_CONDITION_SATISFIED_KHR;
+}
+
 /* Copies `buffer` into a free slot and waits until the copy is complete.
  * Returns the slot, or NULL when every slot is still held by the consumer
  * (the frame is dropped; the next one will find a slot). */
@@ -433,11 +474,48 @@ out:
   return slot;
 }
 
+/* Reads `buffer` back into `pixels` (RGBA, `width * 4` bytes a row). The
+ * read waits for the GPU, so the copy is complete when it returns. Returns
+ * FALSE when the buffer cannot be imported or read. */
+static gboolean
+gpu_read (GpuCopier *gpu, WPEBuffer *buffer, guint8 *pixels)
+{
+  int width = wpe_buffer_get_width (buffer);
+  int height = wpe_buffer_get_height (buffer);
+  SavedContext saved;
+  if (!make_current (gpu, &saved))
+    return FALSE;
+  gboolean ok = FALSE;
+  EGLImageKHR source = import_source (gpu, WPE_BUFFER_DMA_BUF (buffer), width, height);
+  if (source != EGL_NO_IMAGE_KHR) {
+    GLuint source_texture = 0;
+    gpu->gl.GenTextures (1, &source_texture);
+    gpu->gl.BindTexture (GL_TEXTURE_2D, source_texture);
+    gpu->gl.EGLImageTargetTexture2DOES (GL_TEXTURE_2D, source);
+    gboolean fence_signalled = wait_rendering_fence_bounded (gpu, buffer);
+    gpu->gl.BindFramebuffer (GL_READ_FRAMEBUFFER, gpu->read_fbo);
+    gpu->gl.FramebufferTexture2D (GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, source_texture, 0);
+    /* A fence that timed out fails the read: the caller reports a stream
+     * failure rather than blocking in glReadPixels. */
+    if (fence_signalled && gpu->gl.CheckFramebufferStatus (GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+      /* RGBA / UNSIGNED_BYTE is the one combination GLES 3 always reads. */
+      gpu->gl.ReadPixels (0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+      ok = TRUE;
+    }
+    gpu->gl.FramebufferTexture2D (GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+    gpu->gl.BindFramebuffer (GL_READ_FRAMEBUFFER, 0);
+    gpu->gl.DeleteTextures (1, &source_texture);
+    gpu->gl.DestroyImage (gpu->display, source);
+  }
+  restore_current (&saved);
+  return ok;
+}
+
 int
 tc_frames_test_gpu_copy (gpointer egl_display, WPEBuffer *buffer, guint32 *fourcc, guint64 *modifier,
                          guint32 *stride)
 {
-  GpuCopier *gpu = gpu_new (egl_display);
+  GpuCopier *gpu = gpu_new (egl_display, TRUE);
   if (gpu == NULL)
     return -1;
   gboolean error = FALSE;
@@ -549,7 +627,7 @@ static GstBuffer *
 export_dmabuf (TcFrames *frames, WPEBuffer *buffer)
 {
   if (frames->gpu == NULL)
-    frames->gpu = gpu_new (frames->egl_display);
+    frames->gpu = gpu_new (frames->egl_display, TRUE);
   if (frames->gpu == NULL) {
     frames->failed = TRUE;
     return NULL;
@@ -580,16 +658,65 @@ export_dmabuf (TcFrames *frames, WPEBuffer *buffer)
   return out;
 }
 
+/* Software frames from a GPU-rendered page: one GPU read into a memfd-backed
+ * buffer. The consumer then never imports a DMA-BUF of this helper's. */
+static GstBuffer *
+export_readback (TcFrames *frames, WPEBuffer *buffer)
+{
+  if (frames->gpu == NULL)
+    frames->gpu = gpu_new (frames->egl_display, FALSE);
+  if (frames->gpu == NULL) {
+    frames->failed = TRUE;
+    return NULL;
+  }
+  int width = wpe_buffer_get_width (buffer);
+  int height = wpe_buffer_get_height (buffer);
+  if (width <= 0 || height <= 0) {
+    frames->failed = TRUE;
+    return NULL;
+  }
+  gsize row = (gsize) width * 4u;
+  GstMemory *memory = gst_allocator_alloc (frames->shm, row * (gsize) height, NULL);
+  if (memory == NULL)
+    return NULL;
+  GstMapInfo map;
+  if (!gst_memory_map (memory, &map, GST_MAP_WRITE)) {
+    gst_memory_unref (memory);
+    return NULL;
+  }
+  gboolean read = gpu_read (frames->gpu, buffer, map.data);
+  gst_memory_unmap (memory, &map);
+  if (!read) {
+    gst_memory_unref (memory);
+    frames->failed = TRUE;
+    return NULL;
+  }
+  set_caps (frames, "RGBA", 0, 0, width, height);
+  GstBuffer *out = gst_buffer_new ();
+  gst_buffer_append_memory (out, memory);
+  return out;
+}
+
 static void
 export_and_send (TcFrames *frames, WPEBuffer *buffer)
 {
-  GstBuffer *out = WPE_IS_BUFFER_DMA_BUF (buffer) ? export_dmabuf (frames, buffer)
-                                                  : WPE_IS_BUFFER_SHM (buffer) ? export_shm (frames, WPE_BUFFER_SHM (buffer))
-                                                                               : NULL;
+  GstBuffer *out = WPE_IS_BUFFER_DMA_BUF (buffer)
+                     ? (frames->software ? export_readback (frames, buffer) : export_dmabuf (frames, buffer))
+                   : WPE_IS_BUFFER_SHM (buffer) ? export_shm (frames, WPE_BUFFER_SHM (buffer))
+                                                : NULL;
   if (out != NULL)
     send (frames, out);
-  else if (!WPE_IS_BUFFER_DMA_BUF (buffer) && !WPE_IS_BUFFER_SHM (buffer))
-    frames->failed = TRUE;
+  else {
+    if (!WPE_IS_BUFFER_DMA_BUF (buffer) && !WPE_IS_BUFFER_SHM (buffer))
+      frames->failed = TRUE;
+    if (frames->failed) {
+      g_clear_handle_id (&frames->pending_source, g_source_remove);
+      g_clear_object (&frames->pending);
+      g_clear_handle_id (&frames->idle_source, g_source_remove);
+      if (frames->failure != NULL)
+        frames->failure (frames->user_data);
+    }
+  }
 }
 
 static gboolean
@@ -607,11 +734,14 @@ on_pending_due (gpointer data)
 void
 tc_frames_push (TcFrames *frames, WPEBuffer *buffer)
 {
+  if (frames->failed)
+    return;
   gint64 now = g_get_monotonic_time ();
   frames->last_frame_us = now;
-  if (WPE_IS_BUFFER_SHM (buffer)) {
-    /* The newest committed SHM buffer stays untouched until the next frame
-     * commits, which replaces `pending`; copying it later is safe. */
+  if (WPE_IS_BUFFER_SHM (buffer) || frames->software) {
+    /* The newest committed buffer stays untouched until the next frame
+     * commits, which replaces `pending`; copying it later is safe. Software
+     * frames, read back or not, are limited to SOFTWARE_MAX_FPS. */
     gint64 interval = G_USEC_PER_SEC / SOFTWARE_MAX_FPS;
     gint64 due = frames->last_push_us + interval;
     if (frames->sent > 0 && now < due) {
@@ -643,13 +773,15 @@ on_idle_check (gpointer data)
 }
 
 TcFrames *
-tc_frames_new (const char *socket_path, gpointer egl_display, TcFramesFirstFrame first_frame, gpointer user_data,
-               GError **error)
+tc_frames_new (const char *socket_path, gpointer egl_display, gboolean software, TcFramesFirstFrame first_frame,
+               TcFramesFailure failure, gpointer user_data, GError **error)
 {
   TcFrames *frames = g_new0 (TcFrames, 1);
   frames->socket_path = g_strdup (socket_path);
   frames->egl_display = egl_display;
+  frames->software = software;
   frames->first_frame = first_frame;
+  frames->failure = failure;
   frames->user_data = user_data;
   frames->shm = gst_shm_allocator_get ();
   frames->dmabuf = gst_dmabuf_allocator_new ();
