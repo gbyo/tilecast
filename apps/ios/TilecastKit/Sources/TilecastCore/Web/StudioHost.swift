@@ -655,26 +655,8 @@ public final class StudioHost {
     /// path is not a presentation path, no server is connected, or another
     /// presentation shows.
     @discardableResult
-    public func openPresentation(path: String, title: String, serverID: UUID, installationID: UUID) async -> Bool {
+    public func openPresentation(path: String, title: String) -> Bool {
         guard case .connected(let page) = connection, page === self.page,
-              page.serverID == serverID, let profile = directory.activeServer,
-              profile.id == serverID, profile.installationID == installationID, profile.signedOutAt == nil,
-              PresentationPaths.isPresentationPath(path), !page.isClosed else { return false }
-        // Native navigation can be active for hours without a Studio cookie.
-        // Establish the cookie before a cold WebKit boot, otherwise the main
-        // page can redirect to sign-in and discard the pending presentation.
-        if !page.hasStarted {
-            guard let auth = nativeAuth, await auth.hasCredential else { return false }
-            do {
-                let cookie = try await auth.renewStudioSession()
-                guard !Task.isCancelled, page === self.page, auth === nativeAuth, !page.isClosed else { return false }
-                await page.websiteDataStore.httpCookieStore.setCookie(cookie)
-                guard !Task.isCancelled, page === self.page, auth === nativeAuth, !page.isClosed else { return false }
-            } catch {
-                return false
-            }
-        }
-        guard !Task.isCancelled, page === self.page,
               page.presentations.openFromNative(path: path, title: title) else { return false }
         if !page.hasStarted { page.start() }
         return true

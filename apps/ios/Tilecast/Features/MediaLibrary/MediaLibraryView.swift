@@ -285,26 +285,17 @@ struct MediaLibraryView: View {
 struct MediaThumbnail: View {
     let asset: MediaAsset
     let store: MediaLibraryStore
-    var fitsImage = false
     @State private var result: MediaLibraryStore.Thumbnail?
 
     var body: some View {
-        Rectangle().fill(.quaternary)
-            .overlay {
-                GeometryReader { geometry in
-                    if let image {
-                        Image(uiImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: fitsImage ? .fit : .fill)
-                            .frame(width: geometry.size.width, height: geometry.size.height)
-                            .clipped()
-                    } else {
-                        placeholder
-                            .frame(width: geometry.size.width, height: geometry.size.height)
-                            .clipped()
-                    }
-                }
+        ZStack {
+            Rectangle().fill(.quaternary)
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                placeholder
             }
+        }
         .overlay(alignment: .topLeading) {
             if asset.archivedAt != nil {
                 Image(systemName: "archivebox.fill")
@@ -464,9 +455,8 @@ struct MediaPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            MediaThumbnail(asset: asset, store: store, fitsImage: true)
+            MediaThumbnail(asset: asset, store: store)
                 .aspectRatio(16 / 9, contentMode: .fit)
-                .clipped()
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: asset.name).font(.headline)
                 MediaFacts(asset: asset).font(.subheadline).foregroundStyle(.secondary)

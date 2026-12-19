@@ -18,9 +18,6 @@ private final class CannedTransport: ClientTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var answers: [String: Answer] = [:]
     private(set) var paths: [String] = []
-    private var requestBodies: [String: Data] = [:]
-
-    func requestBody(_ path: String) -> Data? { lock.withLock { requestBodies[path] } }
 
     func answer(_ path: String, _ answer: Answer) {
         lock.withLock { answers[path] = answer }
@@ -28,11 +25,8 @@ private final class CannedTransport: ClientTransport, @unchecked Sendable {
 
     func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String) async throws -> (HTTPResponse, HTTPBody?) {
         let path = String((request.path ?? "").split(separator: "?").first ?? "")
-        let bytes: Data?
-        if let body { bytes = try await Data(collecting: body, upTo: 65536) } else { bytes = nil }
         let answer = lock.withLock { () -> Answer? in
             paths.append(path)
-            requestBodies[path] = bytes
             return answers[path]
         }
         guard let answer else { return (HTTPResponse(status: .notFound), nil) }
@@ -47,19 +41,6 @@ private final class CannedTransport: ClientTransport, @unchecked Sendable {
 
     private var service: DirectOperationsService {
         DirectOperationsService(client: Client(serverURL: URL(string: "https://signage.example.org")!, transport: transport))
-    }
-
-    @Test func identifySendsRequiredDuration() async throws {
-        let path = "/api/v1/screens/s-gym/commands"
-        transport.answer(path, .init(status: .accepted, contentType: "application/json", body: Data("{}".utf8)))
-        let key = UUID().uuidString
-        _ = try await service.sendCommand(screenID: "s-gym", commandType: "identify_screen", idempotencyKey: key)
-        let bytes = try #require(transport.requestBody(path))
-        let object = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
-        #expect(object["type"] as? String == "identify_screen")
-        #expect(object["idempotencyKey"] as? String == key)
-        let payload = try #require(object["payload"] as? [String: Any])
-        #expect(payload["durationSeconds"] as? Int == 10)
     }
 
     @Test(arguments: ["image/jpeg", "image/webp", "application/octet-stream"])

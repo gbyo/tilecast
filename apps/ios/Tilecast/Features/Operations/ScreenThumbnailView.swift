@@ -20,16 +20,16 @@ struct ScreenThumbnailView: View {
             .overlay { content }
             .overlay(alignment: .bottomLeading) { caption }
             .clipShape(.rect(cornerRadius: 10))
-            .task(id: thumbnail?.revision) { await decode() }
+            .task(id: thumbnail?.revision) { decode() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
     }
 
     @ViewBuilder private var content: some View {
-        if let decoded, decoded.revision == thumbnail?.revision, preview?.isProtected != true {
-            Image(uiImage: decoded.image)
+        if let image = decoded?.image, thumbnail != nil {
+            Image(uiImage: image)
                 .resizable()
-                .scaledToFit()
+                .scaledToFill()
                 .saturation(isStale ? 0.4 : 1)
         } else if preview?.isProtected == true {
             placeholder("lock.fill", "Preview hidden")
@@ -79,13 +79,10 @@ struct ScreenThumbnailView: View {
         return Text("No preview")
     }
 
-    private func decode() async {
+    private func decode() {
         guard let thumbnail else { decoded = nil; return }
         guard decoded?.revision != thumbnail.revision else { return }
-        guard let image = UIImage(data: thumbnail.data) else { decoded = nil; return }
-        let prepared = await image.byPreparingForDisplay() ?? image
-        guard !Task.isCancelled, self.thumbnail?.revision == thumbnail.revision else { return }
-        decoded = (thumbnail.revision, prepared)
+        decoded = UIImage(data: thumbnail.data).map { (thumbnail.revision, $0) }
     }
 }
 

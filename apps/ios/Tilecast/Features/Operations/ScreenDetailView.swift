@@ -26,7 +26,7 @@ struct ScreenDetailView: View {
     @State private var presentationFailed = false
 
     /// The header's large buttons, in this order.
-    static let primaryActionIDs = ["screen.showNow", "screen.watchLive"]
+    static let primaryActionIDs = ["screen.showNow", "screen.watchLive", "screen.screenshot", "screen.action.identify"]
 
     var body: some View {
         List {
@@ -47,7 +47,6 @@ struct ScreenDetailView: View {
         }
         .overlay { if detail == nil, error == nil { ProgressView() } }
         .navigationTitle(Text(verbatim: detail?.name ?? name))
-        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -82,41 +81,34 @@ struct ScreenDetailView: View {
 
     @ViewBuilder private func header(_ detail: ScreenDetail) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: detail.name)
-                    .font(.title2.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { statusLabels(detail) }
-                    VStack(alignment: .leading, spacing: 4) { statusLabels(detail) }
+            VStack(alignment: .leading, spacing: 12) {
+                previewPanel(detail)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 12) {
+                        StatusLabel(status: detail.status)
+                        let playback = PlaybackStyle(detail.playback.state)
+                        ToneLabel(text: playback.label, symbol: playback.symbol, tone: playback.tone)
+                    }
+                    .font(.subheadline)
+                    HStack(spacing: 12) {
+                        if !detail.location.isEmpty {
+                            Label { Text(verbatim: detail.location) } icon: { Image(systemName: "mappin") }
+                        }
+                        if let date = detail.lastContactAt {
+                            Label { Text(date, format: .relative(presentation: .named)) } icon: { Image(systemName: "dot.radiowaves.up.forward") }
+                                .accessibilityLabel(Text("Last contact \(Text(date, format: .relative(presentation: .named)))"))
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
-                if !detail.location.isEmpty {
-                    Label { Text(verbatim: detail.location) } icon: { Image(systemName: "mappin") }
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                if let date = detail.lastContactAt {
-                    Label { Text(date, format: .relative(presentation: .named)) } icon: { Image(systemName: "dot.radiowaves.up.forward") }
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .accessibilityLabel(Text("Last contact \(Text(date, format: .relative(presentation: .named)))"))
-                }
+                ResourcePrimaryActions(actions: actions, ids: Self.primaryActionIDs, targets: [detail], runner: runner)
+                ResourceActionMenuRow(actions: actions.filter { !Self.primaryActionIDs.contains($0.id) },
+                                      targets: [detail], runner: runner)
+                    .controlSize(.small)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
-            .listRowBackground(Color.clear)
-            previewPanel(detail)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            ResourcePrimaryActions(actions: actions, ids: Self.primaryActionIDs, targets: [detail], runner: runner)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+            .padding(.vertical, 4)
         }
-    }
-
-    @ViewBuilder private func statusLabels(_ detail: ScreenDetail) -> some View {
-        StatusLabel(status: detail.status)
-        let playback = PlaybackStyle(detail.playback.state)
-        ToneLabel(text: playback.label, symbol: playback.symbol, tone: playback.tone)
     }
 
     private func previewPanel(_ detail: ScreenDetail) -> some View {
@@ -162,7 +154,7 @@ struct ScreenDetailView: View {
 
     private var canPreview: Bool {
         guard let profile = host.directory.activeServer, profile.id == store.serverID else { return false }
-        return host.nativeAuth?.key.serverID == profile.id && detail != nil
+        return host.hasNativeCredential(forServer: profile.id)
     }
 
     private func openScreenshot(_ detail: ScreenDetail) {
@@ -172,8 +164,8 @@ struct ScreenDetailView: View {
     }
 
     /// Opens a Studio presentation at the path the Server gave.
-    private func open(_ presentation: ResourcePresentation, title: String) async {
-        if !(await host.openPresentation(path: presentation.path, title: title, serverID: store.serverID, installationID: store.installationID)) { presentationFailed = true }
+    private func open(_ presentation: ResourcePresentation, title: String) {
+        if !host.openPresentation(path: presentation.path, title: title) { presentationFailed = true }
     }
 
     private func presentationAction(_ id: String, title: LocalizedStringResource, systemImage: String,
@@ -185,7 +177,7 @@ struct ScreenDetailView: View {
             availability: { _ in presentation.available ? .available : .disabled(presentation.reason.map(reasonText)) }
         ) { targets in
             guard let detail = targets.first else { return }
-            await open(presentation, title: detail.name)
+            open(presentation, title: detail.name)
         }
     }
 
@@ -203,7 +195,6 @@ struct ScreenDetailView: View {
         }
         if canPreview {
             actions.append(ResourceAction(id: "screen.screenshot", title: "View Screenshot", systemImage: "photo", section: "primary",
-                                          inOverflowMenu: detail?.presentations?.contains(where: { $0.id == ResourcePresentation.watchLive && $0.available }) != true,
                                           shortcut: KeyboardShortcut("p", modifiers: [.command, .shift])) { targets in
                 if let detail = targets.first { openScreenshot(detail) }
             })
