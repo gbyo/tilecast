@@ -72,28 +72,6 @@ final class PreviewClock {
         #expect(calls("renew").last == "renew:a:true", "an expired lease asks for a capture again")
     }
 
-    @Test func lastVisibleSurfaceEvictsImageAndLateReadCannotRestoreIt() async throws {
-        let previews = coordinator()
-        previews.update([try previewRow("a")])
-        previews.setVisible("a", true)
-        previews.setVisible("a", true)
-        await previews.step()
-        #expect(previews.thumbnails["a"] != nil)
-        previews.setVisible("a", false)
-        #expect(previews.thumbnails["a"] != nil)
-        previews.setVisible("a", false)
-        #expect(previews.thumbnails["a"] == nil)
-        let gate = PreviewReadGate()
-        service.beforeImageRead = { await gate.wait() }
-        previews.setVisible("a", true)
-        let pass = Task { await previews.step() }
-        await gate.waitUntilStarted()
-        previews.setVisible("a", false)
-        await gate.open()
-        await pass.value
-        #expect(previews.thumbnails.isEmpty)
-    }
-
     @Test func aNewCaptureIsReadOnce() async throws {
         let previews = coordinator()
         previews.update([try previewRow("a", capturedAt: "2026-12-15T20:00:00Z")])

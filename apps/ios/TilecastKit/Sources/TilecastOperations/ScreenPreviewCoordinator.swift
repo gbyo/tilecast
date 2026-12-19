@@ -50,7 +50,7 @@ public final class ScreenPreviewCoordinator {
     /// Concurrent lease renewals or image reads in one pass.
     public static let concurrency = 3
 
-    /// Images for currently visible screens, by screen ID.
+    /// The images of screens that were visible, by screen ID.
     public private(set) var thumbnails: [String: Thumbnail] = [:]
 
     @ObservationIgnored private let service: @MainActor () async -> (any OperationsService)?
@@ -89,12 +89,7 @@ public final class ScreenPreviewCoordinator {
         if isVisible {
             visible[screenID, default: 0] += 1
         } else if let count = visible[screenID] {
-            if count > 1 {
-                visible[screenID] = count - 1
-            } else {
-                visible[screenID] = nil
-                thumbnails[screenID] = nil
-            }
+            visible[screenID] = count > 1 ? count - 1 : nil
         }
     }
 
@@ -248,8 +243,7 @@ public final class ScreenPreviewCoordinator {
             case .success(let image):
                 // The state may have changed while the image was read: a
                 // protected or withheld image is never stored.
-                guard visible[id] != nil, let state = states[id], state.imageAvailable, !state.isProtected,
-                      state.capturedAt == capturedAt else { continue }
+                guard let state = states[id], state.imageAvailable, !state.isProtected else { continue }
                 revisions += 1
                 thumbnails[id] = Thumbnail(data: image.data, capturedAt: capturedAt, revision: revisions)
                 failedAt[id] = nil

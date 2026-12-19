@@ -22937,7 +22937,6 @@ components:
         updatedAt: { type: string, format: date-time }
         previewImageUrl: { type: string }
         previewCaptureVersion: { type: integer, minimum: 1 }
-        previewUpdatedAt: { type: string, format: date-time }
         dependencies:
           type: array
           items: { $ref: "#/components/schemas/LayoutDependency" }
@@ -22976,7 +22975,6 @@ components:
         updatedAt: { type: string, format: date-time }
         previewImageUrl: { type: string }
         previewCaptureVersion: { type: integer, minimum: 1 }
-        previewUpdatedAt: { type: string, format: date-time }
     LayoutList:
       type: object
       additionalProperties: false
@@ -23456,6 +23454,7 @@ components:
           priority,
           specificity,
           enabled,
+          daysOfWeek,
           targets,
           createdAt,
           updatedAt,
@@ -23482,7 +23481,6 @@ components:
         dailyStart: { type: string }
         dailyEnd: { type: string }
         daysOfWeek:
-          description: Weekdays for a weekly schedule; omitted for one-time schedules.
           type: array
           items: { type: integer, minimum: 0, maximum: 6 }
         displayAction: { $ref: "#/components/schemas/DisplayControlAction" }
