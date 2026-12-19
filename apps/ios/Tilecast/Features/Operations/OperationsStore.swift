@@ -4,7 +4,7 @@ import TilecastOperations
 
 /// The native reads of one verified connection: the fleet summary and the
 /// screen list, from the Server's `/api/v1/operations/*` projections, and
-/// the media, playlist, Layout, and schedule libraries.
+/// the media library.
 ///
 /// One store belongs to one Studio page, so one installation and one sign-in.
 /// The native shell creates it with the page and drops it with the page, and
@@ -25,9 +25,8 @@ final class OperationsStore {
     private(set) var updatedAt: Date?
     /// Commands this connection sent, followed until the Player reports.
     let tracker = OperationTracker()
-    /// The library reads of this connection, purged with it.
-    let library: LibraryStores
-    var media: MediaLibraryStore { library.media }
+    /// The media library of this connection, purged with it.
+    let media: MediaLibraryStore
 
     /// How old an answer may be before a surface that appears reads again.
     static let freshness: TimeInterval = 15
@@ -42,7 +41,7 @@ final class OperationsStore {
         self.serverID = serverID
         self.installationID = installationID
         self.session = session
-        library = LibraryStores(session: session)
+        media = MediaLibraryStore(session: session)
     }
 
     convenience init?(host: StudioHost) {
@@ -131,7 +130,7 @@ final class OperationsStore {
         error = nil
         updatedAt = nil
         tracker.discard(serverID: serverID)
-        library.purge()
+        media.purge()
     }
 
     /// The row of a screen from the last list, for menus and titles.

@@ -13074,7 +13074,7 @@ export interface components {
       id: string;
       name: string;
     };
-    /** @description Screens, schedules, and campaigns that play a playlist. Populated on the detail read only; list rows omit it. Shaped like the Layout usage read so one panel renders both. */
+    /** @description Screens, schedules, and campaigns that play a playlist. Populated on the detail read only, and shaped like the Layout usage read so one panel renders both. */
     PlaylistUsage: {
       screens: components["schemas"]["PlaylistUsageItem"][];
       schedules: components["schemas"]["PlaylistUsageItem"][];
@@ -13106,7 +13106,8 @@ export interface components {
       itemCount: number;
       warnings: string[];
       layoutUsage: components["schemas"]["PlaylistLayoutUsage"][];
-      usage?: components["schemas"]["PlaylistUsage"];
+      /** @description Null on list rows; populated on the detail read only. */
+      usage: components["schemas"]["PlaylistUsage"] | null;
       /** @description Compact visual metadata returned by playlist list requests. */
       previewItems?: components["schemas"]["PlaylistPreviewItem"][];
       /** @description Data Sources reached through this playlist's items. Only IDs; null on list rows and populated on the detail read only. */
@@ -16116,7 +16117,7 @@ export interface components {
       /** @description The language of every title, for example en or es. */
       language: string;
       groups: components["schemas"]["StudioNavigationGroup"][];
-      /** @description Native contracts that this Server offers. operations means the /api/v1/operations/* projections and their actions. media means the asset library routes, including the media type filter of GET /api/v1/assets. content means the playlist, Layout, and schedule list and detail routes with publish, duplicate, and schedule enable and disable. */
+      /** @description Native contracts that this Server offers. operations means the /api/v1/operations/* projections and their actions. media means the asset library routes, including the media type filter of GET /api/v1/assets. */
       features: string[];
     };
     StudioNavigationGroup: {
@@ -32464,7 +32465,6 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "image/jpeg": string;
           "application/octet-stream": string;
         };
       };

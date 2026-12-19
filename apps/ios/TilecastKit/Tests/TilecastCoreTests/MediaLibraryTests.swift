@@ -54,7 +54,7 @@ extension StubbedHTTPTests {
         @Test func archiveRefusedForAnItemInUseIsReported() async throws {
             StubProtocol.answer("POST /api/v1/assets/archive", .init(status: 409, body: #"{"error":{"code":"asset_in_use","message":"in use"}}"#))
             let library = try await library()
-            await #expect(throws: LibraryError.conflict) {
+            await #expect(throws: MediaLibraryError.inUse) {
                 _ = try await library.archive(ids: [assetID])
             }
             let request = try #require(StubProtocol.requests.last)
@@ -67,8 +67,8 @@ extension StubbedHTTPTests {
             StubProtocol.answer("/api/v1/assets/\(assetID)", .init(status: 404, body: #"{"error":{"code":"asset_not_found","message":"no"}}"#))
             StubProtocol.answer("/api/v1/assets", .init(status: 403, body: #"{"error":{"code":"forbidden","message":"no"}}"#))
             let library = try await library()
-            await #expect(throws: LibraryError.notFound) { _ = try await library.asset(id: assetID) }
-            await #expect(throws: LibraryError.forbidden) { _ = try await library.list(MediaQuery()) }
+            await #expect(throws: MediaLibraryError.notFound) { _ = try await library.asset(id: assetID) }
+            await #expect(throws: MediaLibraryError.forbidden) { _ = try await library.list(MediaQuery()) }
         }
 
         @Test func readsAThumbnailUpToTheLimit() async throws {

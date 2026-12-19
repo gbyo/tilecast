@@ -7,9 +7,6 @@ enum NativeSurface: Hashable, Sendable {
     case fleet
     case displayGroups
     case media
-    case playlists
-    case layouts
-    case schedules
 }
 
 /// The one place where Swift names a Studio destination identifier.
@@ -26,9 +23,6 @@ enum NativeDestinations {
         "screens": (.fleet, "operations"),
         "groups": (.displayGroups, "operations"),
         "media": (.media, "media"),
-        "playlists": (.playlists, "content"),
-        "layouts": (.layouts, "content"),
-        "schedules": (.schedules, "content"),
     ]
 
     /// The destinations this Server's features let the app show natively.
@@ -45,7 +39,6 @@ enum NativeDestinations {
     enum StudioPage {
         case playlist(id: String)
         case layout(id: String)
-        case schedule(id: String)
         case mediaSearch(String)
     }
 
@@ -62,25 +55,12 @@ enum NativeDestinations {
         switch page {
         case .playlist(let id): return below("playlists", id)
         case .layout(let id): return below("layouts", id)
-        case .schedule(let id): return below("schedules", id)
         case .mediaSearch(let text):
             guard let base = navigation.path(for: "media") else { return nil }
             var components = URLComponents()
             components.path = base
             components.queryItems = [URLQueryItem(name: "search", value: text)]
             return components.string ?? base
-        }
-    }
-
-    /// The native route of a library resource, when the catalog shows its
-    /// destination natively; otherwise its Studio page.
-    static func route(_ page: StudioPage, name: String, in navigation: NativeNavigationModel) -> NativeRoute? {
-        func native(_ surface: NativeSurface) -> Bool { destinationID(for: surface, in: navigation) != nil }
-        switch page {
-        case .playlist(let id) where native(.playlists): return .playlist(id: id, name: name)
-        case .layout(let id) where native(.layouts): return .layout(id: id, name: name)
-        case .schedule(let id) where native(.schedules): return .schedule(id: id, name: name)
-        default: return path(page, in: navigation).map { .studio(path: $0, title: name) }
         }
     }
 
@@ -97,9 +77,6 @@ enum NativeRoute: Hashable, Sendable {
     case screen(id: String, name: String)
     case group(id: String, name: String)
     case media(id: String, name: String)
-    case playlist(id: String, name: String)
-    case layout(id: String, name: String)
-    case schedule(id: String, name: String)
     /// A Studio page inside a native stack, for a workflow the app does not
     /// have natively. The path came from the Server or from Studio.
     case studio(path: String, title: String)
