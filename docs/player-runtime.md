@@ -100,6 +100,8 @@ A presentation provider is a Runtime service, so it needs no host capability. Th
 
 `externalPresentationVideo` is optional. A host sets it when it relays a connected AirPlay sender's stream to `tcpresent://cap/<sourceId>`. The external-presentation view then shows that stream in a `<video>` element when the presentation has a `sourceId` of 64 lowercase hexadecimal characters. The view mounts the element when the session starts, under the ready page, and shows it when `connected` is true. If a host does not set the capability, or the presentation has no valid `sourceId`, the external receiver owns the screen while a sender is connected. The Edge WPE bridge sets it. See [`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §5.
 
+`interaction` is optional. A host sets it when it delivers visitor input to the document, holds an ordinary content change until a visitor session ends, and provides `interaction.reportSession`. Only then does the Runtime accept input on an interactive Layout and report `interaction.session@1`. No host sets it yet. See section 5.2.
+
 `info` (host name and version, engine name and version) is for diagnostics only.
 
 `RuntimeReadyV1` has optional `support` metadata with separate
@@ -267,6 +269,28 @@ gives content evidence only when each declared zone sent
 declared zones. A Layout that declares no zones, for example a background-only
 Layout, gives content evidence with `LayoutShown`. A Layout with a zone that
 fails or does not render cannot promote its pending manifest.
+
+### 5.2 Visitor sessions
+
+[Interactive presentations](adr/interactive-presentations.md) defines the behavior. The pure rules are in `packages/presentation-model/src/interaction.ts`. The Runtime adds these parts:
+
+- `engine/interaction.ts` owns one session: the history, the timers, and the controls that the page on screen offers. It publishes an `InteractionView`.
+- `views/interaction-layer.ts` draws that view above the stage and takes the input. The engine receives only the control that a visitor activated, or that there was input. It never receives a position or a key.
+- The controller presents each page. A linked page comes from the projection context of the activation, so navigation needs no request to the host.
+
+The layer exists only while interactive content shows. Content that is not interactive keeps its current behavior.
+
+During a session, the item of the start page does not complete, and the periodic projection does not change the content. The session ends if the content that shows is no longer valid. At the end, the Runtime projects the start page again, mounts it from the beginning, and continues the Playlist from that item.
+
+A linked page replaces the start page on the stage. The host knows only the root presentation. When a linked page reports progress, the Runtime therefore reports `layout-alive` and `layout-zone-rendered` for the root item, at most one time each 10 seconds. A linked page that stops sends no evidence, so the normal recovery of the host still applies. An error on a linked page is a `page-errors` diagnostic and not a playback error.
+
+A linked page that is not ready after 5 seconds, or that cannot show, gets a message with Back and Home. If the page becomes ready later, it replaces the message. A Layout inside an opened Playlist is display-only.
+
+A host layer can draw above the document. If a page shows remote web content, the way back gets its own space below the page. The Runtime hides host layers while a message covers the page.
+
+`interaction.reportSession` receives `active` with the session limit, or `ended` with one of these reasons: `idle_timeout`, `session_limit`, `content_ended`, `command`, or `replaced`. A new host presentation, a retry command, and a skip command end a session immediately.
+
+The words that the Runtime draws use the language of the regional format. The languages are the languages of Studio.
 
 ## 6. Compatibility code and the widget seam
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hostContractProblem } from "./contract";
 import { runtimeSupport } from "./support";
 import { SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES } from "../compat/projection/presentation-capabilities.gen";
 
@@ -23,6 +24,39 @@ describe("Runtime readiness support", () => {
     expect(runtimeSupport({}, true).declarativeCapabilities["web.remote"]).toBe(
       3,
     );
+  });
+});
+
+describe("visitor input", () => {
+  it("reports sessions only for a host that supports them", () => {
+    const session = (interaction: boolean) =>
+      runtimeSupport({}, false, false, false, null, interaction)
+        .declarativeCapabilities["interaction.session"];
+    expect(session(false)).toBeUndefined();
+    expect(session(true)).toBe(1);
+  });
+
+  it("refuses a host that advertises input without the session report", () => {
+    const host = {
+      contractVersion: 1,
+      capabilities: { interaction: true },
+      ...Object.fromEntries(
+        [
+          "subscribe",
+          "ready",
+          "presentationResult",
+          "reportEvidence",
+          "reportPlaybackError",
+        ].map((name) => [name, () => undefined]),
+      ),
+    };
+    expect(hostContractProblem(host)).toContain("interaction.reportSession");
+    expect(
+      hostContractProblem({
+        ...host,
+        interaction: { reportSession: () => undefined },
+      }),
+    ).toBeNull();
   });
 });
 

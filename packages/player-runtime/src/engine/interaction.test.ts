@@ -1,0 +1,529 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { ManualClock } from "../clock/scheduler";
+import type {
+  InteractionSessionReportV1,
+  PresentationMessage,
+  ProjectionContextV1,
+  RuntimeItem,
+} from "../host/contract";
+import { PlaybackController } from "./controller";
+import { PAGE_PREPARE_LIMIT_MS, type InteractionView } from "./interaction";
+
+const T0 = Date.UTC(2026, 8, 1, 12);
+const iso = (ms: number) => new Date(ms).toISOString();
+
+const button = (id: string, x: number, action?: object, extra = {}) => ({
+  id,
+  type: "primitive",
+  name: id,
+  x,
+  y: 0,
+  width: 10,
+  height: 10,
+  layer: 1,
+  opacity: 1,
+  visible: true,
+  locked: false,
+  primitive: { kind: "rectangle", fill: "#123456" },
+  ...(action ? { interaction: { label: id, on: { activate: action } } } : {}),
+  ...extra,
+});
+
+const layout = (id: string, placements: object[], interaction?: object) => ({
+  id,
+  document: {
+    schemaVersion: 2,
+    canvas: { width: 100, height: 100, backgroundColor: "#000000" },
+    placements,
+    ...(interaction ? { interaction } : {}),
+  },
+});
+
+const image = (id: string, extra = {}) => ({
+  id: `item-${id}`,
+  assetId: id,
+  variantId: "v",
+  assetType: "image",
+  fitMode: "contain",
+  transition: "none",
+  audioEnabled: false,
+  volume: 0,
+  deliveryPolicy: "download",
+  durationMs: 5_000,
+  ...extra,
+});
+
+function projection(): ProjectionContextV1 {
+  const assets = ["poster", "clip-a", "clip-b"].map((assetId) => ({
+    assetId,
+    variantId: "v",
+    mimeType: "image/png",
+    sha256: "0".repeat(64),
+    fileSize: 1,
+    downloadPath: "/",
+    ...(assetId === "poster" ? { expiresAt: iso(T0 + 120_000) } : {}),
+  }));
+  return {
+    schema: 1,
+    clockOffsetMs: 0,
+    media: assets.map(({ assetId, variantId }) => ({
+      assetId,
+      variantId,
+      uri: `tcmedia://cap/${assetId}`,
+    })),
+    manifest: {
+      assets,
+      playlists: [
+        {
+          id: "tour",
+          revision: 1,
+          name: "Tour",
+          items: [image("clip-a"), image("clip-b")],
+        },
+      ],
+      layouts: [
+        layout("start", [
+          button("to-floor", 0, { action: "open_layout", layoutId: "floor" }),
+          button("to-tour", 20, {
+            action: "open_playlist",
+            playlistId: "tour",
+          }),
+          button("to-gone", 40, { action: "open_layout", layoutId: "gone" }),
+          button("to-broken", 60, {
+            action: "open_layout",
+            layoutId: "broken",
+          }),
+          button("text", 0),
+        ]),
+        layout("floor", [
+          button("deeper", 0, { action: "open_layout", layoutId: "room" }),
+          button("start-link", 20, {
+            action: "open_layout",
+            layoutId: "start",
+          }),
+        ]),
+        layout("room", [
+          button("own-back", 0, { action: "back" }),
+          button("poster", 20, undefined, {
+            type: "asset",
+            primitive: null,
+            assetId: "poster",
+            variantId: "v",
+          }),
+        ]),
+        { id: "broken", document: { schemaVersion: 9 } },
+      ],
+    },
+  };
+}
+
+const item = (id: string, extra: Partial<RuntimeItem> = {}): RuntimeItem => ({
+  id,
+  kind: "image",
+  src: `tcmedia://cap/${id}`,
+  durationMs: 5_000,
+  fitMode: "contain",
+  audioEnabled: false,
+  volume: 0,
+  videoStartOffsetMs: null,
+  videoEndOffsetMs: null,
+  ...extra,
+});
+
+const START = item("root", {
+  kind: "layout",
+  src: "",
+  durationMs: 20_000,
+  layout: { layoutId: "start" },
+});
+
+function harness(options: { interaction?: boolean } = {}) {
+  const clock = new ManualClock({ wallMs: T0 });
+  const evidence: string[] = [];
+  const errors: string[] = [];
+  const sessions: InteractionSessionReportV1[] = [];
+  let count = 0;
+  const controller = new PlaybackController({
+    clock,
+    synchronizedPlayback: true,
+    ...(options.interaction === false
+      ? {}
+      : { interaction: { sessionId: () => `s${++count}` } }),
+    reports: {
+      evidence: (_activation, kind, itemId, zoneId) =>
+        evidence.push([kind, itemId, zoneId].filter(Boolean).join(":")),
+      playbackError: (_activation, itemId, message) =>
+        errors.push(`${itemId}:${message}`),
+      presentationResult: () => undefined,
+      websiteRecovered: () => undefined,
+      interactionSession: (report) => sessions.push(report),
+    },
+  });
+  let view: InteractionView | null = null;
+  controller.onInteraction((next) => (view = next));
+  const stage = () =>
+    controller.state.mode === "playing" ? controller.state.stage : null;
+  /** What the stage does: prepare, show, finish the transition. */
+  const show = (wait = 300) => {
+    const { mount } = stage()!;
+    controller.surface({ type: "SURFACE_READY", mount });
+    controller.settled(mount);
+    clock.advance(wait);
+  };
+  const present = (
+    items: RuntimeItem[] = [START],
+    extra: Partial<PresentationMessage> = {},
+  ) =>
+    controller.present({
+      type: "presentation",
+      presentation: { state: "playing", items, generation: 1 },
+      projection: projection(),
+      ...extra,
+    });
+  const tap = (controlId: string) =>
+    controller.interact({ type: "activate", controlId });
+  return {
+    clock,
+    controller,
+    evidence,
+    errors,
+    sessions,
+    stage,
+    show,
+    present,
+    tap,
+    view: () => view,
+    shown: () => stage()?.item.id,
+  };
+}
+
+describe("visitor sessions", () => {
+  let h: ReturnType<typeof harness>;
+  beforeEach(() => {
+    h = harness();
+    h.present();
+    h.show();
+  });
+
+  it("offers only the actions that can open a page", () => {
+    expect(h.view()!.controls.map((control) => control.id)).toEqual([
+      "to-floor",
+      "to-tour",
+      "to-broken",
+    ]);
+    expect(h.view()!.wayBack).toBeNull();
+    expect(h.sessions).toEqual([]);
+  });
+
+  it("opens a page, goes back, and goes home", () => {
+    h.tap("to-floor");
+    expect(h.sessions).toEqual([
+      {
+        activation: null,
+        sessionId: "s1",
+        state: "active",
+        maxSessionSeconds: 600,
+      },
+    ]);
+    expect(h.shown()).toBe("page:floor");
+    h.show();
+    // The page has no control of its own that leaves it.
+    expect(h.view()!.wayBack).toEqual({ back: false });
+    h.tap("deeper");
+    h.show();
+    expect(h.shown()).toBe("page:room");
+    expect(h.view()!.wayBack).toBeNull();
+    h.tap("own-back");
+    h.show();
+    expect(h.shown()).toBe("page:floor");
+    h.controller.interact({ type: "home" });
+    h.show();
+    expect(h.shown()).toBe("root");
+    expect(h.sessions).toHaveLength(1);
+  });
+
+  it("treats a link to the start page as Home", () => {
+    h.tap("to-floor");
+    h.show();
+    h.tap("start-link");
+    h.show();
+    expect(h.shown()).toBe("root");
+    expect(h.view()!.wayBack).toBeNull();
+  });
+
+  it("ignores input while a page changes and for a moment after", () => {
+    h.tap("to-floor");
+    h.controller.interact({ type: "home" });
+    expect(h.shown()).toBe("page:floor");
+    h.show(299);
+    h.tap("deeper");
+    expect(h.shown()).toBe("page:floor");
+    h.clock.advance(1);
+    h.tap("deeper");
+    expect(h.shown()).toBe("page:room");
+  });
+
+  it("does not start a session before the start page is ready", () => {
+    h.present();
+    h.tap("to-floor");
+    expect(h.sessions).toEqual([]);
+    h.show(299);
+    h.tap("to-floor");
+    expect(h.sessions).toEqual([]);
+  });
+
+  it("warns, then ends an unused session and shows the start page again", () => {
+    h.tap("to-floor");
+    h.show(0);
+    h.clock.advance(49_999);
+    expect(h.view()!.warningSeconds).toBeNull();
+    h.clock.advance(1);
+    expect(h.view()!.warningSeconds).toBe(10);
+    h.clock.advance(3_000);
+    expect(h.view()!.warningSeconds).toBe(7);
+    h.clock.advance(7_000);
+    expect(h.sessions.at(-1)).toMatchObject({
+      sessionId: "s1",
+      state: "ended",
+      reason: "idle_timeout",
+    });
+    expect(h.shown()).toBe("root");
+    expect(h.stage()!.phase).toBe("preparing");
+    h.show();
+    h.tap("to-floor");
+    expect(h.sessions.at(-1)).toMatchObject({
+      sessionId: "s2",
+      state: "active",
+    });
+  });
+
+  it("uses a touch during the warning only to stay", () => {
+    h.tap("to-floor");
+    h.show(0);
+    h.clock.advance(52_000);
+    h.tap("deeper");
+    expect(h.view()!.warningSeconds).toBeNull();
+    expect(h.shown()).toBe("page:floor");
+    h.tap("deeper");
+    expect(h.shown()).toBe("page:room");
+  });
+
+  it("ends at the maximum length with continuous input", () => {
+    h.controller.interact({ type: "touch" });
+    for (let second = 0; second < 599; second++) {
+      h.clock.advance(1_000);
+      h.controller.interact({ type: "touch" });
+    }
+    expect(h.sessions).toHaveLength(1);
+    h.clock.advance(1_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "session_limit" });
+  });
+
+  it("plays an opened Playlist one time, without the idle limit", () => {
+    h.tap("to-tour");
+    expect(h.shown()).toBe("item-clip-a");
+    h.show(0);
+    expect(h.view()!.wayBack).toEqual({ back: false });
+    h.clock.advance(5_000);
+    expect(h.shown()).toBe("item-clip-b");
+    h.show(0);
+    expect(h.sessions).toHaveLength(1);
+    h.clock.advance(5_000);
+    h.clock.advance(1);
+    expect(h.shown()).toBe("root");
+    h.show();
+    expect(h.sessions).toHaveLength(1);
+    expect(h.controller.describe()).toMatchObject({
+      interaction: { active: true, depth: 1 },
+    });
+  });
+
+  it("shows the message for a Playlist that cannot play, and does not wait", () => {
+    h.tap("to-tour");
+    for (let index = 0; index < 2; index++) {
+      const { mount } = h.stage()!;
+      h.controller.surface({ type: "SURFACE_FAILED", mount, message: "x" });
+      h.clock.advance(1_001);
+    }
+    expect(h.view()).toMatchObject({
+      problem: true,
+      wayBack: { back: false },
+    });
+    expect(h.errors).toEqual([]);
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "idle_timeout" });
+    expect(h.shown()).toBe("root");
+  });
+
+  it("shows a message with Home for a page that cannot show", () => {
+    h.tap("to-broken");
+    expect(h.view()).toMatchObject({
+      problem: true,
+      controls: [],
+      wayBack: { back: false },
+    });
+    // The host is not told that its own presentation failed.
+    expect(h.errors).toEqual([]);
+    h.clock.advance(300);
+    h.controller.interact({ type: "home" });
+    expect(h.view()!.problem).toBe(false);
+    h.show();
+    expect(h.shown()).toBe("root");
+  });
+
+  it("gives a way back from a page that stays in preparation", () => {
+    h.tap("to-floor");
+    h.clock.advance(PAGE_PREPARE_LIMIT_MS);
+    expect(h.view()).toMatchObject({ problem: true, wayBack: { back: false } });
+    h.show();
+    expect(h.view()!.problem).toBe(false);
+  });
+
+  it("reports the root item as playing while a linked page plays", () => {
+    h.evidence.length = 0;
+    h.tap("to-floor");
+    expect(h.evidence).toEqual([]);
+    h.show();
+    const zones = ["to-floor", "to-tour", "to-gone", "to-broken", "text"];
+    const report = [
+      "layout-alive:root",
+      ...zones.map((zone) => `layout-zone-rendered:root:${zone}`),
+    ].sort();
+    expect([...h.evidence].sort()).toEqual(report);
+    h.evidence.length = 0;
+    h.clock.advance(30_000);
+    expect([...h.evidence].sort()).toEqual(report);
+  });
+
+  it("ends when the content that shows is no longer valid", () => {
+    h.tap("to-floor");
+    h.show();
+    h.tap("deeper");
+    h.show();
+    // Input keeps the session, but the poster on this page expires.
+    for (let elapsed = 0; elapsed < 150_000; elapsed += 10_000) {
+      h.clock.advance(10_000);
+      h.controller.interact({ type: "touch" });
+      if (h.sessions.length > 1) break;
+    }
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "content_ended" });
+    expect(h.shown()).toBe("root");
+  });
+
+  it("gives way to a new host presentation at once", () => {
+    h.tap("to-floor");
+    h.show();
+    h.present([item("alert")]);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "replaced" });
+    expect(h.shown()).toBe("alert");
+    expect(h.view()).toBeNull();
+    h.controller.interact({ type: "home" });
+    expect(h.sessions).toHaveLength(2);
+  });
+
+  it("ends for a retry or a skip command", () => {
+    h.tap("to-floor");
+    h.show();
+    h.controller.retry();
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "command" });
+    expect(h.shown()).toBe("root");
+  });
+});
+
+it("starts and ends each session of an eight-hour day", () => {
+  const h = harness();
+  h.present();
+  h.show();
+  const end = h.clock.monotonicNow() + 8 * 3_600_000;
+  let visitors = 0;
+  while (h.clock.monotonicNow() < end) {
+    visitors += 1;
+    for (const control of ["to-floor", "deeper", "own-back", "start-link"]) {
+      h.tap(control);
+      h.show();
+      h.clock.advance(4_000);
+    }
+    expect(h.shown()).toBe("root");
+    h.clock.advance(60_000);
+    h.show();
+  }
+  expect(visitors).toBeGreaterThan(300);
+  expect(h.sessions).toHaveLength(visitors * 2);
+  expect(h.sessions.map((report) => report.state)).toEqual(
+    Array.from({ length: visitors }, () => ["active", "ended"]).flat(),
+  );
+  expect(h.errors).toEqual([]);
+});
+
+describe("an interactive Layout in a Playlist", () => {
+  const items = [item("before"), START, item("after")];
+
+  it("holds its item during a session, then continues the Playlist", () => {
+    const h = harness();
+    h.present(items);
+    h.show(0);
+    expect(h.view()).toBeNull();
+    h.clock.advance(5_000);
+    expect(h.shown()).toBe("root");
+    h.show();
+    h.controller.interact({ type: "touch" });
+    h.clock.advance(40_000);
+    expect(h.shown()).toBe("root");
+    h.tap("to-floor");
+    h.show(0);
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "idle_timeout" });
+    expect(h.shown()).toBe("root");
+    h.show(0);
+    h.clock.advance(20_001);
+    expect(h.shown()).toBe("after");
+    h.show(0);
+    h.clock.advance(5_001);
+    expect(h.shown()).toBe("before");
+  });
+
+  it("moves on without a session", () => {
+    const h = harness();
+    h.present(items);
+    h.show(0);
+    h.clock.advance(5_000);
+    h.show(0);
+    h.clock.advance(20_001);
+    expect(h.shown()).toBe("after");
+    expect(h.view()).toBeNull();
+  });
+});
+
+describe("display-only screens", () => {
+  it("ignores input when the host does not support it", () => {
+    const h = harness({ interaction: false });
+    h.present();
+    h.show();
+    expect(h.view()).toBeNull();
+    h.tap("to-floor");
+    expect(h.shown()).toBe("root");
+    expect(h.sessions).toEqual([]);
+  });
+
+  it("ignores input on a synchronized screen", () => {
+    const h = harness();
+    h.controller.present({
+      type: "presentation",
+      presentation: {
+        state: "playing",
+        items: [START],
+        generation: 1,
+        synchronized: true,
+      },
+      timing: {
+        groupId: "g",
+        anchorMs: T0,
+        durationsMs: [20_000],
+        clockOffsetMs: 0,
+      },
+      projection: projection(),
+    });
+    h.show();
+    expect(h.view()).toBeNull();
+  });
+});

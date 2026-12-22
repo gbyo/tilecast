@@ -11,9 +11,12 @@
  * the injected clock.
  */
 import { createActor, type Actor } from "xstate";
+import type { InteractionPage } from "@tilecast/presentation-model";
 import type {
   ActivationRefV1,
   EvidenceKind,
+  InteractionEndReason,
+  InteractionSessionReportV1,
   PresentationMessage,
   PresentationResultV1,
   RuntimeItem,
@@ -27,10 +30,21 @@ import {
   type Projector,
 } from "../compat/projector";
 import { ExpiredPublications } from "../compat/projection/expiry";
-import { contentKey, type EngineReporter, type StageEntry } from "./model";
+import {
+  VisitorInteraction,
+  type InteractionInput,
+  type InteractionView,
+} from "./interaction";
+import {
+  contentKey,
+  layoutPayload,
+  type EngineReporter,
+  type StageEntry,
+} from "./model";
 import {
   PRESENTATION_ACTOR_ID,
   playerMachine,
+  type PlayMode,
   type StageMemory,
 } from "./player-machine";
 import type { SurfaceEvent } from "./presentation-machine";
@@ -66,6 +80,7 @@ export interface HostReports {
   ): void;
   presentationResult(result: PresentationResultV1): void;
   websiteRecovered(): void;
+  interactionSession?(report: InteractionSessionReportV1): void;
 }
 
 export interface ControllerOptions {
@@ -73,8 +88,46 @@ export interface ControllerOptions {
   reports: HostReports;
   /** Whether the host supplies synchronized timing (a capability). */
   synchronizedPlayback: boolean;
+  /**
+   * Accept visitor input on interactive Layouts (a host capability), with the
+   * source of session IDs. Absent: every Layout is display-only.
+   */
+  interaction?: { sessionId: () => string };
   /** Shared with the stage so one instance describes the whole engine. */
   diagnostics?: PlaybackDiagnostics;
+}
+
+/** Least time between two reports that a linked page keeps playing. */
+const PAGE_EVIDENCE_INTERVAL_MS = 10_000;
+
+/** Evidence that shows a prepared item, not that one is on its way. */
+const PAGE_PROGRESS: ReadonlySet<EvidenceKind> = new Set([
+  "image-shown",
+  "video-progress",
+  "widget-shown",
+  "widget-alive",
+  "layout-shown",
+  "layout-alive",
+  "layout-zone-rendered",
+  "website-loaded",
+  "website-alive",
+]);
+
+/** The media an item shows, so that media which is no longer valid is noticed. */
+function mediaOf(value: unknown, found = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) {
+    for (const entry of value) mediaOf(entry, found);
+  } else if (value && typeof value === "object") {
+    for (const [key, entry] of Object.entries(value)) {
+      if (
+        typeof entry === "string" &&
+        ["src", "fallbackSrc", "backgroundImage"].includes(key)
+      )
+        found.add(entry);
+      else mediaOf(entry, found);
+    }
+  }
+  return found;
 }
 
 type Playing = Extract<RuntimePresentation, { state: "playing" }>;
@@ -111,6 +164,16 @@ export class PlaybackController {
   private childSubscription: { unsubscribe(): void } | null = null;
   private childRef: unknown = null;
   private lastSync: SyncPosition | null = null;
+  private readonly interaction: VisitorInteraction | null;
+  private readonly interactionListeners = new Set<
+    (view: InteractionView | null) => void
+  >();
+  private interactionView: InteractionView | null = null;
+  /** The start page's item. A visitor session holds it until it ends. */
+  private held: RuntimeItem | null = null;
+  /** The linked page that replaces the start page on the stage. */
+  private linked: { page: InteractionPage; items: RuntimeItem[] } | null = null;
+  private lastPageEvidenceMs = -Infinity;
 
   constructor(private readonly options: ControllerOptions) {
     this.clock = options.clock;
@@ -119,9 +182,18 @@ export class PlaybackController {
       options.diagnostics ?? new PlaybackDiagnostics({ clock: options.clock });
     const reporter: EngineReporter = {
       evidence: (kind, itemId, zoneId) =>
-        this.reports.evidence(this.activation, kind, itemId, zoneId),
+        this.linked
+          ? this.pageEvidence(kind)
+          : this.reports.evidence(this.activation, kind, itemId, zoneId),
+      // The host recovers the root presentation. A linked page that fails is
+      // not its fault, and the visitor gets a message instead.
       playbackError: (itemId, message) =>
-        this.reports.playbackError(this.activation, itemId, message),
+        this.linked
+          ? this.diagnostics.note("page-errors", {
+              item: itemId ?? "",
+              reason: message.slice(0, 120),
+            })
+          : this.reports.playbackError(this.activation, itemId, message),
       websiteRecovered: () => this.reports.websiteRecovered(),
     };
     this.player = createActor(playerMachine, {
@@ -139,6 +211,9 @@ export class PlaybackController {
     );
     this.projectionTimers = new TimerGroup(this.clock);
     this.expiryTimers = new TimerGroup(this.clock);
+    this.interaction = options.interaction
+      ? this.createInteraction(options.interaction.sessionId)
+      : null;
     this.player.subscribe(() => this.onPlayerSnapshot());
     this.player.start();
   }
@@ -169,6 +244,9 @@ export class PlaybackController {
       return;
     }
 
+    // The host waits for the end of a session before an ordinary change, so
+    // what arrives during one replaces it.
+    this.interaction?.end("replaced");
     this.activation = activation;
     // Accepted before anything plays, so no evidence for this activation can
     // reach the host ahead of its acceptance.
@@ -192,6 +270,15 @@ export class PlaybackController {
 
   /** Project again; only a changed projection restarts playback. */
   private refresh(expired = false): void {
+    if (this.interaction?.active) {
+      // The content of a session changes only when it is no longer valid. The
+      // end of the session projects the start page again.
+      if (!this.sessionContentValid(expired)) {
+        this.interaction.end("content_ended");
+      }
+      if (expired) this.releaseExpired();
+      return;
+    }
     const current = this.projected;
     let next: RuntimePresentation | null = null;
     if (current) {
@@ -211,12 +298,39 @@ export class PlaybackController {
       this.timeline.stop();
       this.start(next, current.message);
     }
-    if (expired) {
-      // In the same task, so the expired content is never painted again while
-      // its replacement prepares.
-      const keys = new Set(this.items.map(contentKey));
-      for (const listener of this.expiryListeners) listener(keys);
+    if (expired) this.releaseExpired();
+  }
+
+  private releaseExpired(): void {
+    // In the same task, so the expired content is never painted again while
+    // its replacement prepares.
+    const items = this.linked?.items ?? this.items;
+    const keys = new Set(items.map(contentKey));
+    for (const listener of this.expiryListeners) listener(keys);
+  }
+
+  private sessionContentValid(expired: boolean): boolean {
+    const projector = this.projected?.projector;
+    if (!projector) return true;
+    const now = this.clock.wallNow();
+    const shown = this.linked?.items ?? (this.held ? [this.held] : []);
+    let current: RuntimeItem[] | null;
+    if (this.linked) {
+      current = projector.page(this.linked.page, now);
+    } else {
+      const root = projector.project(this.projected!.message.presentation, now);
+      current =
+        root.state === "playing"
+          ? root.items.filter((item) => item.id === this.held?.id)
+          : null;
     }
+    if (!current || current.length === 0) return shown.length === 0;
+    if (expired) {
+      const keys = new Set(current.map(contentKey));
+      return shown.every((item) => keys.has(contentKey(item)));
+    }
+    const media = mediaOf(current);
+    return [...mediaOf(shown)].every((uri) => media.has(uri));
   }
 
   /**
@@ -249,16 +363,43 @@ export class PlaybackController {
   }
 
   retry(): void {
+    if (this.interaction?.active) {
+      // The end of a session mounts the start page again, which is the retry.
+      this.interaction.end("command");
+      return;
+    }
     this.player.send({ type: "RETRY" });
   }
 
   skip(): void {
+    this.interaction?.end("command");
     this.player.send({ type: "SKIP" });
   }
 
   /** Events from item surfaces. */
   surface(event: SurfaceEvent): void {
     this.player.send(event);
+  }
+
+  /** The stage finished the transition to an occurrence. */
+  settled(mount: number): void {
+    this.interaction?.settled(mount);
+  }
+
+  /** Visitor input from the view. */
+  interact(input: InteractionInput): void {
+    this.interaction?.input(input);
+  }
+
+  onInteraction(listener: (view: InteractionView | null) => void): () => void {
+    this.interactionListeners.add(listener);
+    listener(this.interactionView);
+    return () => this.interactionListeners.delete(listener);
+  }
+
+  /** The language of the start page's region, for text the Runtime draws. */
+  get locale(): string {
+    return this.projected?.projector.locale ?? "en-US";
   }
 
   /**
@@ -315,12 +456,16 @@ export class PlaybackController {
       index: childSnapshot?.context["index"] ?? null,
       synchronized: this.timeline.active,
       activation: this.activation,
+      ...(this.interaction?.active
+        ? { interaction: this.interaction.describe() }
+        : {}),
     };
   }
 
   stop(): void {
     this.projectionTimers.cancelAll();
     this.expiryTimers.cancelAll();
+    this.interaction?.stop();
     this.timeline.stop();
     // Stopping the parent does not run the presentation's exit actions;
     // let it cancel its own deadlines and heartbeats first.
@@ -350,10 +495,136 @@ export class PlaybackController {
     }
   }
 
-  private run(presentation: RuntimePresentation | Playing): void {
+  private run(
+    presentation: RuntimePresentation | Playing,
+    mode: PlayMode = {},
+  ): void {
     this.presentKey += 1;
     this.diagnostics.count("presentation-actors");
-    this.player.send({ type: "PRESENT", presentation });
+    this.player.send({ type: "PRESENT", presentation, mode });
+  }
+
+  private createInteraction(sessionId: () => string): VisitorInteraction {
+    return new VisitorInteraction({
+      clock: this.clock,
+      sessionId,
+      targets: () =>
+        this.projected?.projector.targets ?? { layoutIds: [], playlistIds: [] },
+      startPage: (item) => {
+        const root = this.projected?.message.presentation;
+        const layout =
+          root?.state === "playing"
+            ? root.items.find((candidate) => candidate.id === item.id)?.layout
+            : undefined;
+        return {
+          kind: "layout",
+          layoutId: layout && "layoutId" in layout ? layout.layoutId : "",
+        };
+      },
+      show: (page) => this.showPage(page),
+      started: (id, limits) => {
+        this.held = this.view.mode === "playing" ? this.view.stage!.item : null;
+        this.player.send({ type: "HOLD" });
+        this.reports.interactionSession?.({
+          activation: this.activation,
+          sessionId: id,
+          state: "active",
+          maxSessionSeconds: limits.maxSessionSeconds,
+        });
+      },
+      ended: (id, reason) => this.endInteraction(id, reason),
+      changed: (view) => {
+        this.interactionView = view;
+        for (const listener of this.interactionListeners) listener(view);
+      },
+    });
+  }
+
+  private showPage(page: InteractionPage | null): boolean {
+    if (!page) {
+      this.presentStartPage({ held: true });
+      return true;
+    }
+    let items: RuntimeItem[] | null = null;
+    try {
+      items =
+        this.projected?.projector.page(page, this.clock.wallNow()) ?? null;
+    } catch (error) {
+      this.diagnostics.note("page-errors", {
+        item: page.kind,
+        reason: String((error as Error)?.message ?? error).slice(0, 120),
+      });
+    }
+    if (!items) return false;
+    this.linked = { page, items };
+    this.lastPageEvidenceMs = -Infinity;
+    this.run(
+      { state: "playing", items, generation: ++this.generation },
+      { once: page.kind === "playlist" },
+    );
+    return true;
+  }
+
+  /**
+   * Present the start page from the beginning: the item that the session held,
+   * then the rest of its Playlist.
+   */
+  private presentStartPage(mode: PlayMode): void {
+    this.linked = null;
+    const current = this.projected;
+    if (!current) return;
+    const next = current.projector.project(
+      current.message.presentation,
+      this.clock.wallNow(),
+    );
+    current.key = JSON.stringify(next);
+    this.items = next.state === "playing" ? next.items : [];
+    if (next.state !== "playing") return this.run(next);
+    const at = next.items.findIndex((item) => item.id === this.held?.id);
+    if (at >= 0) this.held = next.items[at]!;
+    const items =
+      at > 0
+        ? [...next.items.slice(at), ...next.items.slice(0, at)]
+        : next.items;
+    this.run({ ...next, items, generation: ++this.generation }, mode);
+  }
+
+  private endInteraction(
+    sessionId: string,
+    reason: InteractionEndReason,
+  ): void {
+    this.reports.interactionSession?.({
+      activation: this.activation,
+      sessionId,
+      state: "ended",
+      reason,
+    });
+    // A new host presentation follows on its own.
+    if (reason === "replaced") this.linked = null;
+    else this.presentStartPage({});
+    this.held = null;
+  }
+
+  /**
+   * A linked page that plays proves that the renderer is healthy. The host
+   * knows only the root presentation, so the report is for the item and the
+   * zones that it waits for. Without this, a long visit is a playback stall.
+   */
+  private pageEvidence(kind: EvidenceKind): void {
+    const held = this.held;
+    if (!held || !PAGE_PROGRESS.has(kind)) return;
+    const now = this.clock.monotonicNow();
+    if (now - this.lastPageEvidenceMs < PAGE_EVIDENCE_INTERVAL_MS) return;
+    this.lastPageEvidenceMs = now;
+    this.reports.evidence(this.activation, "layout-alive", held.id);
+    for (const zone of layoutPayload(held)?.zones ?? []) {
+      this.reports.evidence(
+        this.activation,
+        "layout-zone-rendered",
+        held.id,
+        zone.id,
+      );
+    }
   }
 
   /**
@@ -386,6 +657,7 @@ export class PlaybackController {
     }
     const presentation = snapshot.context.presentation;
     if (!presentation) return;
+    if (!snapshot.matches("playing")) this.interaction?.stageChanged(null);
     if (snapshot.matches("playing")) {
       this.publishPlaying();
     } else if (presentation.state === "sleep") {
@@ -398,10 +670,13 @@ export class PlaybackController {
   private publishPlaying(): void {
     const child = this.childRef as {
       getSnapshot(): {
+        value: unknown;
         context: { stage: StageEntry | null; nextMount: number };
       };
     } | null;
-    const context = child?.getSnapshot().context;
+    const snapshot = child?.getSnapshot();
+    const context = snapshot?.context;
+    if (this.linked) this.watchPage(snapshot?.value);
     const stage = context?.stage ?? null;
     if (context) {
       this.memory.nextMount = Math.max(
@@ -418,6 +693,29 @@ export class PlaybackController {
       return;
     }
     this.publish({ mode: "playing", stage, key: this.presentKey });
+    this.interaction?.stageChanged(this.interactive() ? stage : null);
+  }
+
+  /** One visitor must not move the content of the other screens of a group. */
+  private interactive(): boolean {
+    const root = this.projected?.message.presentation;
+    return root?.state === "playing" && root.synchronized !== true;
+  }
+
+  private watchPage(state: unknown): void {
+    const { page } = this.linked!;
+    if (
+      state === "completed" ||
+      (state === "failed" && page.kind === "layout")
+    ) {
+      const key = this.presentKey;
+      // In its own task: this runs while the actor that ended still settles.
+      this.clock.soon(() => {
+        if (key !== this.presentKey) return;
+        if (state === "completed") this.interaction?.playlistEnded();
+        else this.interaction?.pageFailed();
+      });
+    }
   }
 
   private publish(state: RuntimeViewState): void {

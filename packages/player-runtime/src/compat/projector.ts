@@ -32,7 +32,12 @@ import type {
   ManifestDataSource,
   ManifestWidget,
 } from "./projection/content-types";
-import type { Manifest } from "./projection/types";
+import type { Manifest, ManifestPlaylist } from "./projection/types";
+import { projectManifestItems } from "./projection/items";
+import type {
+  InteractionPage,
+  InteractionTargets,
+} from "@tilecast/presentation-model";
 
 /** The reference player's re-selection cadence. */
 export const PROJECTION_INTERVAL_MS = 30_000;
@@ -55,6 +60,16 @@ export interface Projector {
   ): RuntimePresentation;
   /** The next wall-clock time at which shown data expires, if any does. */
   nextExpiry(wallNowMs: number): number | null;
+  /** The locale that dates and numbers use, for text the Runtime draws. */
+  readonly locale: string;
+  /** The pages a visitor can open. */
+  readonly targets: InteractionTargets;
+  /**
+   * The items of a linked page, or null when the page cannot show now. Every
+   * linked page and its media arrive with the start page, so this needs no
+   * request to the host.
+   */
+  page(page: InteractionPage, wallNowMs: number): RuntimeItem[] | null;
 }
 
 const UNAVAILABLE: RuntimePresentation = {
@@ -231,9 +246,62 @@ export function createProjector(
     playback?.["regionalFormat"],
   );
 
-  return {
+  const playlists = new Map<string, ManifestPlaylist>();
+  for (const playlist of [
+    ...manifest.playlists,
+    manifest.playlist,
+    manifest.directFallbackPlaylist,
+  ]) {
+    if (playlist) playlists.set(playlist.id, playlist);
+  }
+
+  const projector: Projector = {
     offsetMs,
     needsProjection: presentationNeedsProjection,
+    locale: regionalFormat.locale,
+    targets: {
+      layoutIds: [...layouts.keys()],
+      playlistIds: [...playlists.keys()],
+    },
+    page(page, wallNowMs) {
+      let items: RuntimeItem[];
+      if (page.kind === "layout") {
+        items = [
+          {
+            id: `page:${page.layoutId}`,
+            kind: "layout",
+            src: "",
+            durationMs: null,
+            fitMode: "contain",
+            transition: "fade",
+            audioEnabled: false,
+            volume: 0,
+            videoStartOffsetMs: null,
+            videoEndOffsetMs: null,
+            layout: { layoutId: page.layoutId },
+          },
+        ];
+      } else if (page.kind === "playlist") {
+        const playlist = playlists.get(page.playlistId);
+        if (!playlist) return null;
+        items = projectManifestItems(
+          manifest,
+          playlist.items,
+          playback,
+          new Date(wallNowMs + offsetMs),
+          context.media ?? [],
+        );
+      } else {
+        return null;
+      }
+      const projected = projector.project(
+        { state: "playing", items, generation: 0 },
+        wallNowMs,
+      );
+      return projected.state === "playing" && projected.items.length > 0
+        ? projected.items
+        : null;
+    },
     nextExpiry(wallNowMs) {
       const { next } = expireDataSources(
         sources,
@@ -347,4 +415,5 @@ export function createProjector(
       return items.length > 0 ? { ...presentation, items } : UNAVAILABLE;
     },
   };
+  return projector;
 }
