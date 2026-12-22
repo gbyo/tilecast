@@ -55,6 +55,8 @@ export interface StageOptions {
   clock: RuntimeClock;
   capabilities: RuntimeCapabilitiesV1;
   send: (event: SurfaceEvent) => void;
+  /** The transition to an occurrence is over, and it is still the current one. */
+  settled?: (mount: number) => void;
   /** 0 makes transitions instant (snapshot conformance runs). */
   animationScale: number;
   /** Present when the host advertises `remoteWeb: "host-view"`. */
@@ -323,6 +325,8 @@ export class Stage {
     });
     void transition.finished.then(() => {
       if (this.transition === transition) this.transition = null;
+      if (this.currentMount === entry.mount)
+        this.options.settled?.(entry.mount);
       if (shouldPauseOutgoingLayer(state())) outgoing.surface?.pause();
       if (shouldClearOutgoingLayer(state())) this.empty(outgoing);
     });

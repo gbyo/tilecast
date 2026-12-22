@@ -6,6 +6,8 @@
  * schema-11/12 record values arrive as strings; only DataDocument (v13)
  * carries real typed scalars.
  */
+import type { InteractionAction } from "@tilecast/presentation-model";
+import type { RuntimeInteractionLimitsV1 } from "../../host/contract";
 
 // ---------------------------------------------------------------------------
 // Manifest widget + data source entries
@@ -338,6 +340,10 @@ export interface LayoutPlacement {
   overrides?: Record<string, unknown> | null;
   primitive?: LayoutPrimitive | null;
   playback?: LayoutPlayback | null;
+  interaction?: {
+    label: string;
+    on: { activate?: InteractionAction | null };
+  } | null;
 }
 
 export interface LayoutCanvas {
@@ -354,6 +360,7 @@ export interface LayoutDocument {
   schemaVersion: number;
   canvas: LayoutCanvas;
   placements: LayoutPlacement[];
+  interaction?: RuntimeInteractionLimitsV1 | null;
 }
 
 export interface ManifestLayoutFontFace {

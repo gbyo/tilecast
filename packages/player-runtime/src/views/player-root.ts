@@ -25,8 +25,10 @@ import type { RuntimeWidgetHost } from "../widgets/host";
 import type { StartupSignals } from "../startup/sequence";
 import type { WakeAnimation } from "../startup/wake";
 import { Stage } from "../surfaces/stage";
+import type { InteractionInput, InteractionView } from "../engine/interaction";
 import type { SetupBridge, StatusSurface } from "./status-surface";
 import { TouchMarks } from "./touch-marks";
+import "./interaction-layer";
 import "./outside-hours";
 import "./status-surface";
 
@@ -62,6 +64,7 @@ export class PlayerRoot extends LitElement {
     servers: { state: true },
     identifyName: { state: true },
     providerOwned: { state: true },
+    interaction: { state: true },
   };
 
   declare status: RuntimePresentation | null;
@@ -71,6 +74,8 @@ export class PlayerRoot extends LitElement {
   declare identifyName: string | null;
   /** A presentation provider holds the screen instead of the status surface. */
   declare providerOwned: boolean;
+  /** What a visitor can do with the content on screen. */
+  declare interaction: InteractionView | null;
 
   private bindings: PlayerRootBindings | null = null;
   private stage: Stage | null = null;
@@ -88,6 +93,7 @@ export class PlayerRoot extends LitElement {
     this.servers = [];
     this.identifyName = null;
     this.providerOwned = false;
+    this.interaction = null;
   }
 
   protected override createRenderRoot(): HTMLElement {
@@ -105,6 +111,7 @@ export class PlayerRoot extends LitElement {
         clock: bindings.clock,
         capabilities: bindings.capabilities,
         send: (event) => bindings.controller.surface(event),
+        settled: (mount) => bindings.controller.settled(mount),
         animationScale: bindings.animationScale,
         remoteWeb: bindings.remoteWeb,
         widgets: bindings.widgets,
@@ -112,6 +119,7 @@ export class PlayerRoot extends LitElement {
       });
       this.unsubscribers.push(
         bindings.controller.subscribe((view) => this.onView(view)),
+        bindings.controller.onInteraction((view) => this.onInteraction(view)),
         bindings.controller.onExpired((current) => this.stage?.expire(current)),
         bindings.controller.onSyncPosition((position) =>
           this.stage?.correct(position),
@@ -162,9 +170,21 @@ export class PlayerRoot extends LitElement {
   override render() {
     const b = this.bindings;
     return html`
-      <div id="content-stage">
+      <div
+        id="content-stage"
+        class=${classMap({
+          "with-way-back":
+            this.interaction?.remoteWeb === true &&
+            this.interaction.wayBack !== null,
+        })}
+      >
         <div id="layer-a" class="layer"></div>
         <div id="layer-b" class="layer"></div>
+        <tc-interaction
+          .view=${this.interaction}
+          .send=${this.sendInteraction}
+          .locale=${b?.controller.locale ?? "en"}
+        ></tc-interaction>
         <div
           id="provider-stage"
           class=${classMap({ visible: this.providerOwned })}
@@ -191,6 +211,20 @@ export class PlayerRoot extends LitElement {
         .logo=${b?.capabilities.outsideHoursLogo}
       ></tc-outside-hours>
     `;
+  }
+
+  private readonly sendInteraction = (input: InteractionInput): void =>
+    this.bindings?.controller.interact(input);
+
+  private onInteraction(view: InteractionView | null): void {
+    const covers = (candidate: InteractionView | null) =>
+      candidate !== null &&
+      (candidate.problem || candidate.warningSeconds !== null);
+    // A host layer draws above this document and would hide a message.
+    if (covers(view) !== covers(this.interaction)) {
+      this.bindings?.remoteWeb?.holdHostLayers(covers(view));
+    }
+    this.interaction = view;
   }
 
   /**

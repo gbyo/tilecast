@@ -95,6 +95,110 @@ body {
     top 240ms ease,
     bottom 240ms ease;
 }
+/* Visitor input over the stage (src/views/interaction-layer.ts). */
+#interaction {
+  --tc-touch: clamp(56px, 8vmin, 112px);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+#interaction.mouse {
+  cursor: default;
+}
+.interaction-hits {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+/* Input goes to the layer, which knows what is on top. The button is there for
+   keys and assistive technology. */
+.interaction-control {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  pointer-events: none;
+}
+.interaction-control.pressed {
+  background: rgba(255, 255, 255, 0.22);
+}
+.interaction-control:focus-visible,
+.interaction-button:focus-visible {
+  outline: max(4px, 0.5vmin) solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 max(8px, 1vmin) #000;
+}
+.interaction-button {
+  min-width: calc(var(--tc-touch) * 1.6);
+  min-height: var(--tc-touch);
+  padding: 0 calc(var(--tc-touch) * 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: calc(var(--tc-touch) / 2);
+  background: #14181f;
+  color: #fff;
+  font: 600 calc(var(--tc-touch) * 0.36) / 1.2 var(--tc-font-ui);
+  cursor: inherit;
+  touch-action: manipulation;
+}
+.interaction-button:active {
+  background: #fff;
+  color: #14181f;
+}
+.interaction-way-back {
+  position: absolute;
+  bottom: calc(var(--tc-touch) * 0.35);
+  left: calc(var(--tc-touch) * 0.35);
+  display: flex;
+  gap: calc(var(--tc-touch) * 0.25);
+  pointer-events: auto;
+}
+.interaction-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--tc-touch) * 0.35);
+  padding: 6vmin;
+  background: #0d1117;
+  color: #fff;
+  text-align: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.interaction-warning {
+  background: rgba(13, 17, 23, 0.9);
+}
+.interaction-title,
+.interaction-detail {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.interaction-title {
+  font-size: clamp(28px, 6vmin, 84px);
+  font-weight: 650;
+}
+.interaction-detail {
+  font-size: clamp(20px, 3.4vmin, 48px);
+  font-variant-numeric: tabular-nums;
+}
+/* Web content can draw above this document, so the way back gets its own space
+   below it instead of a place on top of it. */
+#content-stage.with-way-back {
+  --tc-way-back-space: calc(clamp(56px, 8vmin, 112px) * 1.7);
+}
+#content-stage.with-way-back > .layer,
+#content-stage.with-way-back .interaction-hits {
+  bottom: var(--tc-way-back-space);
+}
 /* Runtime plugin surfaces. The host owns this geometry: each plugin draws
    inside its container and never moves the content stage. Strips are
    full-width bands at the height their plugin claimed; corner containers

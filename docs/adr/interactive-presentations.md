@@ -2,8 +2,9 @@
 
 Status: proposed. The pure rules, the fixture corpus, and the touch test of phase 0
 are implemented. The Server stores and validates level 1 actions, and sends linked
-pages to a Player that reports `interaction.session@1`. No Player reports that
-capability or accepts visitor input yet.
+pages to a Player that reports `interaction.session@1`. The Runtime runs visitor
+sessions when its host sets the `interaction` capability. No host sets it yet, so
+no Player accepts visitor input.
 [ADR: Plugin Model V3](plugin-model-v3.md) defers interactive and touch Players
 to a separate core record. This is that record.
 
@@ -265,6 +266,8 @@ the monotonic clock.
 
 The idle time does not run while a visitor watches a Playlist that an action
 opened. It starts again when the Playlist ends. The maximum length always applies.
+An opened Playlist plays one time and then shows the page before it. A Layout
+inside it is display-only.
 
 The session ends at the idle limit, at the maximum length, or for an event in the
 table below. The Runtime then deletes the history and the form values, creates
