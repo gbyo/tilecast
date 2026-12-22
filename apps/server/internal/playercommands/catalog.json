@@ -1,68 +1,371 @@
 {
   "schemaVersion": 1,
-  "groups": ["playback", "display", "recovery", "player", "maintenance", "presentation", "updates"],
+  "groups": [
+    "playback",
+    "display",
+    "recovery",
+    "player",
+    "maintenance",
+    "presentation",
+    "updates"
+  ],
   "commands": [
-    { "type": "identify_screen", "group": "playback", "icon": "identify", "role": "normal", "native": true, "selection": "any",
-      "parameters": [{ "name": "durationSeconds", "type": "integer", "min": 10, "max": 600, "maxFrom": "identify", "default": 30, "unit": "seconds", "control": "stepper", "step": 5 }] },
-    { "type": "sync_now", "group": "playback", "icon": "sync", "role": "normal", "native": true, "selection": "any" },
-    { "type": "reload_playback", "group": "playback", "icon": "reload", "role": "disruptive", "native": true, "selection": "any" },
-    { "type": "retry_current_item", "group": "playback", "icon": "retry", "role": "disruptive", "native": true, "selection": "any" },
-    { "type": "skip_current_item", "group": "playback", "icon": "skip", "role": "disruptive", "native": true, "selection": "any",
-      "requires": ["screen.not_synchronized"] },
-    { "type": "disable_playback", "group": "playback", "icon": "pause", "role": "destructive", "confirm": true, "native": true, "selection": "any",
-      "requires": ["playback.enabled"] },
-    { "type": "enable_playback", "group": "playback", "icon": "play", "role": "normal", "native": true, "selection": "any",
-      "requires": ["playback.disabled"] },
+    {
+      "type": "identify_screen",
+      "group": "playback",
+      "icon": "identify",
+      "role": "normal",
+      "native": true,
+      "selection": "any",
+      "parameters": [
+        {
+          "name": "durationSeconds",
+          "type": "integer",
+          "min": 10,
+          "max": 600,
+          "maxFrom": "identify",
+          "default": 30,
+          "unit": "seconds",
+          "control": "stepper",
+          "step": 5
+        }
+      ]
+    },
+    {
+      "type": "sync_now",
+      "group": "playback",
+      "icon": "sync",
+      "role": "normal",
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "reload_playback",
+      "group": "playback",
+      "icon": "reload",
+      "role": "disruptive",
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "retry_current_item",
+      "group": "playback",
+      "icon": "retry",
+      "role": "disruptive",
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "skip_current_item",
+      "group": "playback",
+      "icon": "skip",
+      "role": "disruptive",
+      "native": true,
+      "selection": "any",
+      "requires": ["screen.not_synchronized"]
+    },
+    {
+      "type": "disable_playback",
+      "group": "playback",
+      "icon": "pause",
+      "role": "destructive",
+      "confirm": true,
+      "native": true,
+      "selection": "any",
+      "requires": ["playback.enabled"]
+    },
+    {
+      "type": "enable_playback",
+      "group": "playback",
+      "icon": "play",
+      "role": "normal",
+      "native": true,
+      "selection": "any",
+      "requires": ["playback.disabled"]
+    },
 
-    { "type": "display_power_on", "group": "display", "icon": "power_on", "role": "normal", "native": true, "selection": "any",
-      "requires": ["display.power"] },
-    { "type": "display_power_off", "group": "display", "icon": "power_off", "role": "disruptive", "confirm": true, "native": true, "selection": "any",
-      "requires": ["display.power"] },
-    { "type": "display_set_input", "group": "display", "icon": "input", "role": "disruptive", "native": true, "selection": "single",
+    {
+      "type": "display_power_on",
+      "group": "display",
+      "icon": "power_on",
+      "role": "normal",
+      "native": true,
+      "selection": "any",
+      "requires": ["display.power"]
+    },
+    {
+      "type": "display_power_off",
+      "group": "display",
+      "icon": "power_off",
+      "role": "disruptive",
+      "confirm": true,
+      "native": true,
+      "selection": "any",
+      "requires": ["display.power"]
+    },
+    {
+      "type": "display_set_input",
+      "group": "display",
+      "icon": "input",
+      "role": "disruptive",
+      "native": true,
+      "selection": "single",
       "requires": ["display.input"],
-      "parameters": [{ "name": "input", "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,32}$", "maxLength": 32, "control": "field" }] },
-    { "type": "display_set_volume", "group": "display", "icon": "volume", "role": "normal", "native": true, "selection": "any",
+      "parameters": [
+        {
+          "name": "input",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,32}$",
+          "maxLength": 32,
+          "control": "field"
+        }
+      ]
+    },
+    {
+      "type": "display_set_volume",
+      "group": "display",
+      "icon": "volume",
+      "role": "normal",
+      "native": true,
+      "selection": "any",
       "requires": ["display.volume"],
-      "parameters": [{ "name": "volume", "type": "integer", "min": 0, "max": 100, "default": 50, "unit": "percent", "control": "slider", "step": 1 }] },
-    { "type": "display_mute", "group": "display", "icon": "mute", "role": "normal", "native": true, "selection": "any",
-      "requires": ["display.mute"] },
-    { "type": "display_unmute", "group": "display", "icon": "unmute", "role": "normal", "native": true, "selection": "any",
-      "requires": ["display.mute"] },
-    { "type": "display_set_brightness", "group": "display", "icon": "brightness", "role": "normal", "native": true, "selection": "any",
+      "parameters": [
+        {
+          "name": "volume",
+          "type": "integer",
+          "min": 0,
+          "max": 100,
+          "default": 50,
+          "unit": "percent",
+          "control": "slider",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "type": "display_mute",
+      "group": "display",
+      "icon": "mute",
+      "role": "normal",
+      "native": true,
+      "selection": "any",
+      "requires": ["display.mute"]
+    },
+    {
+      "type": "display_unmute",
+      "group": "display",
+      "icon": "unmute",
+      "role": "normal",
+      "native": true,
+      "selection": "any",
+      "requires": ["display.mute"]
+    },
+    {
+      "type": "display_set_brightness",
+      "group": "display",
+      "icon": "brightness",
+      "role": "normal",
+      "native": true,
+      "selection": "any",
       "requires": ["display.brightness"],
-      "parameters": [{ "name": "brightness", "type": "integer", "min": 0, "max": 100, "default": 50, "unit": "percent", "control": "slider", "step": 1 }] },
-    { "type": "display_probe", "group": "display", "icon": "probe", "role": "normal", "native": true, "selection": "single",
-      "requires": ["display.probe"] },
-    { "type": "power_assist_sleep", "group": "display", "icon": "sleep", "role": "disruptive", "confirm": true, "native": true, "selection": "single",
-      "requires": ["platform.android"] },
-    { "type": "power_assist_wake", "group": "display", "icon": "wake", "role": "normal", "native": true, "selection": "single",
-      "requires": ["platform.android"] },
+      "parameters": [
+        {
+          "name": "brightness",
+          "type": "integer",
+          "min": 0,
+          "max": 100,
+          "default": 50,
+          "unit": "percent",
+          "control": "slider",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "type": "display_probe",
+      "group": "display",
+      "icon": "probe",
+      "role": "normal",
+      "native": true,
+      "selection": "single",
+      "requires": ["display.probe"]
+    },
+    {
+      "type": "power_assist_sleep",
+      "group": "display",
+      "icon": "sleep",
+      "role": "disruptive",
+      "confirm": true,
+      "native": true,
+      "selection": "single",
+      "requires": ["platform.android"]
+    },
+    {
+      "type": "power_assist_wake",
+      "group": "display",
+      "icon": "wake",
+      "role": "normal",
+      "native": true,
+      "selection": "single",
+      "requires": ["platform.android"]
+    },
 
-    { "type": "recreate_renderer", "group": "recovery", "icon": "renderer", "role": "disruptive", "native": true, "selection": "any" },
-    { "type": "recreate_playback_session", "group": "recovery", "icon": "session", "role": "disruptive", "native": true, "selection": "any" },
-    { "type": "restart_activity", "group": "recovery", "icon": "app_restart", "role": "disruptive", "native": true, "selection": "any" },
-    { "type": "restart_player_process", "group": "recovery", "icon": "restart", "role": "disruptive", "confirm": true, "native": true, "selection": "any" },
-    { "type": "resynchronize_player", "group": "recovery", "icon": "resync", "role": "disruptive", "native": true, "selection": "any" },
-    { "type": "retry_player_recovery", "group": "recovery", "icon": "retry", "role": "normal", "native": true, "selection": "single" },
-    { "type": "exit_safe_mode", "group": "recovery", "icon": "safe_mode", "role": "disruptive", "confirm": true, "native": true, "selection": "single",
-      "requires": ["reliability.safe_mode"] },
+    {
+      "type": "recreate_renderer",
+      "group": "recovery",
+      "icon": "renderer",
+      "role": "disruptive",
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "recreate_playback_session",
+      "group": "recovery",
+      "icon": "session",
+      "role": "disruptive",
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "restart_activity",
+      "group": "recovery",
+      "icon": "app_restart",
+      "role": "disruptive",
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "restart_player_process",
+      "group": "recovery",
+      "icon": "restart",
+      "role": "disruptive",
+      "confirm": true,
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "resynchronize_player",
+      "group": "recovery",
+      "icon": "resync",
+      "role": "disruptive",
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "retry_player_recovery",
+      "group": "recovery",
+      "icon": "retry",
+      "role": "normal",
+      "native": true,
+      "selection": "single"
+    },
+    {
+      "type": "exit_safe_mode",
+      "group": "recovery",
+      "icon": "safe_mode",
+      "role": "disruptive",
+      "confirm": true,
+      "native": true,
+      "selection": "single",
+      "requires": ["reliability.safe_mode"]
+    },
 
-    { "type": "run_player_self_test", "group": "player", "icon": "self_test", "role": "normal", "native": true, "selection": "single" },
-    { "type": "install_autostart", "group": "player", "icon": "autostart", "role": "normal", "native": true, "selection": "single",
-      "requires": ["reliability.autostart"] },
-    { "type": "remove_autostart", "group": "player", "icon": "autostart_remove", "role": "destructive", "confirm": true, "native": true, "selection": "single",
-      "requires": ["reliability.autostart"] },
-    { "type": "test_airplay_support", "group": "player", "icon": "airplay", "role": "normal", "native": true, "selection": "single",
-      "requires": ["platform.linux"] },
+    {
+      "type": "run_player_self_test",
+      "group": "player",
+      "icon": "self_test",
+      "role": "normal",
+      "native": true,
+      "selection": "single"
+    },
+    {
+      "type": "install_autostart",
+      "group": "player",
+      "icon": "autostart",
+      "role": "normal",
+      "native": true,
+      "selection": "single",
+      "requires": ["reliability.autostart"]
+    },
+    {
+      "type": "remove_autostart",
+      "group": "player",
+      "icon": "autostart_remove",
+      "role": "destructive",
+      "confirm": true,
+      "native": true,
+      "selection": "single",
+      "requires": ["reliability.autostart"]
+    },
+    {
+      "type": "test_airplay_support",
+      "group": "player",
+      "icon": "airplay",
+      "role": "normal",
+      "native": true,
+      "selection": "single",
+      "requires": ["platform.linux"]
+    },
 
-    { "type": "clear_media_cache", "group": "maintenance", "icon": "clear_cache", "role": "destructive", "confirm": true, "native": true, "selection": "any" },
-    { "type": "clear_website_data", "group": "maintenance", "icon": "clear_website", "role": "destructive", "confirm": true, "native": true, "selection": "any" },
+    {
+      "type": "clear_media_cache",
+      "group": "maintenance",
+      "icon": "clear_cache",
+      "role": "destructive",
+      "confirm": true,
+      "native": true,
+      "selection": "any"
+    },
+    {
+      "type": "clear_website_data",
+      "group": "maintenance",
+      "icon": "clear_website",
+      "role": "destructive",
+      "confirm": true,
+      "native": true,
+      "selection": "any"
+    },
 
-    { "type": "prepare_airplay_session", "group": "presentation", "icon": "airplay", "role": "disruptive", "native": false, "selection": "single" },
-    { "type": "stop_airplay_session", "group": "presentation", "icon": "airplay", "role": "disruptive", "native": false, "selection": "single" },
-    { "type": "provision_presentation_network", "group": "presentation", "icon": "network", "role": "normal", "native": false, "selection": "single" },
-    { "type": "test_presentation_network", "group": "presentation", "icon": "network", "role": "normal", "native": false, "selection": "single" },
+    {
+      "type": "prepare_airplay_session",
+      "group": "presentation",
+      "icon": "airplay",
+      "role": "disruptive",
+      "native": false,
+      "selection": "single"
+    },
+    {
+      "type": "stop_airplay_session",
+      "group": "presentation",
+      "icon": "airplay",
+      "role": "disruptive",
+      "native": false,
+      "selection": "single"
+    },
+    {
+      "type": "provision_presentation_network",
+      "group": "presentation",
+      "icon": "network",
+      "role": "normal",
+      "native": false,
+      "selection": "single"
+    },
+    {
+      "type": "test_presentation_network",
+      "group": "presentation",
+      "icon": "network",
+      "role": "normal",
+      "native": false,
+      "selection": "single"
+    },
 
-    { "type": "install_player_update", "group": "updates", "icon": "update", "role": "disruptive", "native": false, "selection": "single" }
+    {
+      "type": "install_player_update",
+      "group": "updates",
+      "icon": "update",
+      "role": "disruptive",
+      "native": false,
+      "selection": "single"
+    }
   ]
 }

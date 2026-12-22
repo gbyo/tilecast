@@ -37,16 +37,16 @@ validators agree at every bound.
 
 Each entry has these fields:
 
-| Field | Meaning |
-| --- | --- |
-| `type` | The command type that the Player receives. |
-| `group` | One of the groups at the top of the file. Clients group menus by it. |
-| `icon` | A semantic icon token. The Go loader refuses a token that is not in `knownIcons`. |
-| `role` | `normal`, `disruptive` (interrupts what the screen shows), or `destructive`. |
-| `confirm` | `true` when a client must ask before it sends the command. The loader refuses a destructive command without `confirm`. |
-| `native` | `true` when native clients may offer the command. |
-| `selection` | `any` for one or more screens, `single` for one screen only. |
-| `requires` | Screen-state conditions, for example `display.volume` or `playback.enabled`. |
+| Field        | Meaning                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | The command type that the Player receives.                                                                                                                                                                                |
+| `group`      | One of the groups at the top of the file. Clients group menus by it.                                                                                                                                                      |
+| `icon`       | A semantic icon token. The Go loader refuses a token that is not in `knownIcons`.                                                                                                                                         |
+| `role`       | `normal`, `disruptive` (interrupts what the screen shows), or `destructive`.                                                                                                                                              |
+| `confirm`    | `true` when a client must ask before it sends the command. The loader refuses a destructive command without `confirm`.                                                                                                    |
+| `native`     | `true` when native clients may offer the command.                                                                                                                                                                         |
+| `selection`  | `any` for one or more screens, `single` for one screen only.                                                                                                                                                              |
+| `requires`   | Screen-state conditions, for example `display.volume` or `playback.enabled`.                                                                                                                                              |
 | `parameters` | The payload fields: `name`, `type` (`integer`, `string`, `boolean`, or `enum`), bounds, `default`, `unit`, `pattern`, `maxLength`, `options`, `control`, and `optional`. `maxFrom` takes the maximum from a Server limit. |
 
 Labels are not in the catalog file. Studio's locale files hold them below
@@ -186,32 +186,32 @@ credential and no API access through the native bridge.
 
 These tests show that metadata alone drives a native client:
 
-| Fixture | Test |
-| --- | --- |
-| A Boolean setting renders as a toggle. | `ScreenManagementTests` and `TestOperationsPlayerSettingsProjection` |
-| A bounded number keeps its bounds and unit. | `ScreenManagementTests` and `TestOperationsPlayerSettingsProjection` |
-| A new command with a parameter is clamped, validated, and sent by type. | `ScreenManagementTests` (`display_set_color_temperature`) |
-| A plugin destination opens in Studio. | `ServerNavigationTests` (`plugin:rooms:book`) |
-| An unknown action kind or parameter type falls back. | `ScreenManagementTests` |
+| Fixture                                                                 | Test                                                                 |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| A Boolean setting renders as a toggle.                                  | `ScreenManagementTests` and `TestOperationsPlayerSettingsProjection` |
+| A bounded number keeps its bounds and unit.                             | `ScreenManagementTests` and `TestOperationsPlayerSettingsProjection` |
+| A new command with a parameter is clamped, validated, and sent by type. | `ScreenManagementTests` (`display_set_color_temperature`)            |
+| A plugin destination opens in Studio.                                   | `ServerNavigationTests` (`plugin:rooms:book`)                        |
+| An unknown action kind or parameter type falls back.                    | `ScreenManagementTests`                                              |
 
 ## iOS and iPadOS parity
 
 This table records the native state of each Studio screen-management area.
 "Studio" means that the app opens the Studio page in its own stack.
 
-| Area | Native state |
-| --- | --- |
-| Screen commands, including display controls with parameters | Native, from the command catalog |
-| Commands for a selection of screens | Native for commands without parameters, from the catalog; with parameters, one screen at a time |
-| Player settings of a screen or a Display Group | Native for the controls listed above; other controls open Studio |
-| Default content, with the group scope confirmation | Native |
-| Show Now and Watch Live | Studio presentations |
-| Overrides and Takeovers | Native end of Show Now and operator Takeovers |
-| Incidents | Native acknowledge |
-| Edit screen name, location, and map position | Studio |
-| Upcoming schedule changes of a screen | Read-only native list; schedules are edited in Studio |
-| Fleet list, grid, iPad table, status filters, search, sort, and selection | Native |
-| Pair a screen | Studio presentation |
-| Fleet map and archive | Studio |
-| Activity history and proof of play | Studio |
-| Player updates and AirPlay session commands | Studio (`native` is `false`) |
+| Area                                                                      | Native state                                                                                    |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Screen commands, including display controls with parameters               | Native, from the command catalog                                                                |
+| Commands for a selection of screens                                       | Native for commands without parameters, from the catalog; with parameters, one screen at a time |
+| Player settings of a screen or a Display Group                            | Native for the controls listed above; other controls open Studio                                |
+| Default content, with the group scope confirmation                        | Native                                                                                          |
+| Show Now and Watch Live                                                   | Studio presentations                                                                            |
+| Overrides and Takeovers                                                   | Native end of Show Now and operator Takeovers                                                   |
+| Incidents                                                                 | Native acknowledge                                                                              |
+| Edit screen name, location, and map position                              | Studio                                                                                          |
+| Upcoming schedule changes of a screen                                     | Read-only native list; schedules are edited in Studio                                           |
+| Fleet list, grid, iPad table, status filters, search, sort, and selection | Native                                                                                          |
+| Pair a screen                                                             | Studio presentation                                                                             |
+| Fleet map and archive                                                     | Studio                                                                                          |
+| Activity history and proof of play                                        | Studio                                                                                          |
+| Player updates and AirPlay session commands                               | Studio (`native` is `false`)                                                                    |

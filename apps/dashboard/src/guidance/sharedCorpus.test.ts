@@ -87,7 +87,7 @@ describe("guidance corpus", () => {
         attention: testCase.attention.map((item) => ({
           screen: screens.find((candidate) => candidate.id === item.screenId)!,
           reasons: item.reasons,
-        })) as AttentionItem[],
+        })),
         insecure: testCase.insecure,
         canManage: testCase.canManage,
         canAssign: testCase.canAssign,

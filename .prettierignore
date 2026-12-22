@@ -46,3 +46,6 @@ packages/plugin-sdk/server-services.json
 apps/docs/src/catalog/marketplace/packages.json
 # Normalized wire fixture from the isolated Go demo exporter.
 apps/dashboard/demo/seed.json
+# Written from Studio's translations; a Vitest test compares the bytes.
+apps/server/internal/playercommands/labels.gen.json
+apps/server/internal/settings/native_labels.gen.json
