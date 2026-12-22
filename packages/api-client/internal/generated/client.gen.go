@@ -2019,6 +2019,30 @@ func (e LayoutOrientation) Valid() bool {
 	}
 }
 
+// Defines values for LayoutActionAction.
+const (
+	Back         LayoutActionAction = "back"
+	Home         LayoutActionAction = "home"
+	OpenLayout   LayoutActionAction = "open_layout"
+	OpenPlaylist LayoutActionAction = "open_playlist"
+)
+
+// Valid indicates whether the value is a known member of the LayoutActionAction enum.
+func (e LayoutActionAction) Valid() bool {
+	switch e {
+	case Back:
+		return true
+	case Home:
+		return true
+	case OpenLayout:
+		return true
+	case OpenPlaylist:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LayoutCanvasOrientation.
 const (
 	LayoutCanvasOrientationCustom    LayoutCanvasOrientation = "custom"
@@ -11131,6 +11155,16 @@ type Layout struct {
 // LayoutOrientation defines model for Layout.Orientation.
 type LayoutOrientation string
 
+// LayoutAction open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404.
+type LayoutAction struct {
+	Action     LayoutActionAction  `json:"action"`
+	LayoutId   *openapi_types.UUID `json:"layoutId,omitempty"`
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+}
+
+// LayoutActionAction defines model for LayoutAction.Action.
+type LayoutActionAction string
+
 // LayoutCanvas defines model for LayoutCanvas.
 type LayoutCanvas struct {
 	BackgroundAssetId   *openapi_types.UUID     `json:"backgroundAssetId,omitempty"`
@@ -11156,8 +11190,11 @@ type LayoutDependencyType string
 
 // LayoutDocument defines model for LayoutDocument.
 type LayoutDocument struct {
-	Canvas     LayoutCanvas      `json:"canvas"`
-	Placements []LayoutPlacement `json:"placements"`
+	Canvas LayoutCanvas `json:"canvas"`
+
+	// Interaction Session limits that this Layout supplies when it is the start page. An absent value uses the Player default.
+	Interaction *LayoutInteraction `json:"interaction,omitempty"`
+	Placements  []LayoutPlacement  `json:"placements"`
 
 	// SchemaVersion Only schema version 2 is accepted.
 	SchemaVersion LayoutDocumentSchemaVersion `json:"schemaVersion"`
@@ -11165,6 +11202,13 @@ type LayoutDocument struct {
 
 // LayoutDocumentSchemaVersion Only schema version 2 is accepted.
 type LayoutDocumentSchemaVersion int
+
+// LayoutInteraction Session limits that this Layout supplies when it is the start page. An absent value uses the Player default.
+type LayoutInteraction struct {
+	IdleSeconds       *int `json:"idleSeconds,omitempty"`
+	MaxSessionSeconds *int `json:"maxSessionSeconds,omitempty"`
+	WarningSeconds    *int `json:"warningSeconds,omitempty"`
+}
 
 // LayoutList defines model for LayoutList.
 type LayoutList struct {
@@ -11180,10 +11224,13 @@ type LayoutPlacement struct {
 	GroupId *openapi_types.UUID `json:"groupId,omitempty"`
 	Height  float32             `json:"height"`
 	Id      openapi_types.UUID  `json:"id"`
-	Layer   int                 `json:"layer"`
-	Locked  bool                `json:"locked"`
-	Name    string              `json:"name"`
-	Opacity float32             `json:"opacity"`
+
+	// Interaction The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it.
+	Interaction *LayoutPlacementInteraction `json:"interaction,omitempty"`
+	Layer       int                         `json:"layer"`
+	Locked      bool                        `json:"locked"`
+	Name        string                      `json:"name"`
+	Opacity     float32                     `json:"opacity"`
 
 	// Overrides Legacy Widget placement override bag. The listed values are accepted for saved-document compatibility but are ignored by Studio and Player.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -11202,6 +11249,16 @@ type LayoutPlacement struct {
 
 // LayoutPlacementType defines model for LayoutPlacement.Type.
 type LayoutPlacementType string
+
+// LayoutPlacementInteraction The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it.
+type LayoutPlacementInteraction struct {
+	// Label The accessible name of the control.
+	Label string `json:"label"`
+	On    struct {
+		// Activate open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404.
+		Activate LayoutAction `json:"activate"`
+	} `json:"on"`
+}
 
 // LayoutPlacementOverrides Legacy Widget placement override bag. The listed values are accepted for saved-document compatibility but are ignored by Studio and Player.
 //
@@ -11347,8 +11404,11 @@ type LayoutSummaryOrientation string
 // LayoutUsage defines model for LayoutUsage.
 type LayoutUsage struct {
 	Campaigns []LayoutUsageItem `json:"campaigns"`
-	Schedules []LayoutUsageItem `json:"schedules"`
-	Screens   []LayoutUsageItem `json:"screens"`
+
+	// LinkedFrom Layouts with an action that opens this content. A link does not block deletion.
+	LinkedFrom []LayoutUsageItem `json:"linkedFrom"`
+	Schedules  []LayoutUsageItem `json:"schedules"`
+	Screens    []LayoutUsageItem `json:"screens"`
 }
 
 // LayoutUsageItem defines model for LayoutUsageItem.
@@ -14555,8 +14615,11 @@ type PlaylistTagRuleInputMatch string
 // PlaylistUsage Screens, schedules, and campaigns that play a playlist. Populated on the detail read only, and shaped like the Layout usage read so one panel renders both.
 type PlaylistUsage struct {
 	Campaigns []PlaylistUsageItem `json:"campaigns"`
-	Schedules []PlaylistUsageItem `json:"schedules"`
-	Screens   []PlaylistUsageItem `json:"screens"`
+
+	// LinkedFrom Layouts with an action that opens this content. A link does not block deletion.
+	LinkedFrom []PlaylistUsageItem `json:"linkedFrom"`
+	Schedules  []PlaylistUsageItem `json:"schedules"`
+	Screens    []PlaylistUsageItem `json:"screens"`
 }
 
 // PlaylistUsageItem defines model for PlaylistUsageItem.

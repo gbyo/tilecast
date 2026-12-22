@@ -22146,7 +22146,7 @@ components:
       additionalProperties: false
       description: >-
         Screens, schedules, and campaigns that play a playlist. Populated on the detail read only, and shaped like the Layout usage read so one panel renders both.
-      required: [screens, schedules, campaigns]
+      required: [screens, schedules, campaigns, linkedFrom]
       properties:
         screens:
           type: array
@@ -22156,6 +22156,11 @@ components:
           items: { $ref: "#/components/schemas/PlaylistUsageItem" }
         campaigns:
           type: array
+          items: { $ref: "#/components/schemas/PlaylistUsageItem" }
+        linkedFrom:
+          type: array
+          description: >-
+            Layouts with an action that opens this content. A link does not block deletion.
           items: { $ref: "#/components/schemas/PlaylistUsageItem" }
     PlaylistTagRule:
       type: object
@@ -22817,6 +22822,44 @@ components:
         overrides: { $ref: "#/components/schemas/LayoutPlacementOverrides" }
         primitive: { $ref: "#/components/schemas/LayoutPrimitive" }
         playback: { $ref: "#/components/schemas/LayoutPlayback" }
+        interaction: { $ref: "#/components/schemas/LayoutPlacementInteraction" }
+    LayoutPlacementInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it.
+      required: [label, on]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: The accessible name of the control.
+        on:
+          type: object
+          additionalProperties: false
+          required: [activate]
+          properties:
+            activate: { $ref: "#/components/schemas/LayoutAction" }
+    LayoutAction:
+      type: object
+      additionalProperties: false
+      description: >-
+        open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404.
+      required: [action]
+      properties:
+        action: { type: string, enum: [open_layout, open_playlist, back, home] }
+        layoutId: { type: string, format: uuid }
+        playlistId: { type: string, format: uuid }
+    LayoutInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        Session limits that this Layout supplies when it is the start page. An absent value uses the Player default.
+      properties:
+        idleSeconds: { type: integer, minimum: 15, maximum: 600 }
+        warningSeconds: { type: integer, minimum: 5, maximum: 30 }
+        maxSessionSeconds: { type: integer, minimum: 60, maximum: 1800 }
     LayoutCanvas:
       type: object
       additionalProperties: false
@@ -22845,6 +22888,7 @@ components:
           type: array
           maxItems: 200
           items: { $ref: "#/components/schemas/LayoutPlacement" }
+        interaction: { $ref: "#/components/schemas/LayoutInteraction" }
     LayoutDependency:
       type: object
       additionalProperties: false
@@ -22862,7 +22906,7 @@ components:
     LayoutUsage:
       type: object
       additionalProperties: false
-      required: [screens, schedules, campaigns]
+      required: [screens, schedules, campaigns, linkedFrom]
       properties:
         screens:
           type: array
@@ -22872,6 +22916,11 @@ components:
           items: { $ref: "#/components/schemas/LayoutUsageItem" }
         campaigns:
           type: array
+          items: { $ref: "#/components/schemas/LayoutUsageItem" }
+        linkedFrom:
+          type: array
+          description: >-
+            Layouts with an action that opens this content. A link does not block deletion.
           items: { $ref: "#/components/schemas/LayoutUsageItem" }
     Layout:
       type: object

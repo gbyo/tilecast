@@ -39,6 +39,8 @@ type Usage struct {
 	Screens   []UsageItem `json:"screens"`
 	Schedules []UsageItem `json:"schedules"`
 	Campaigns []UsageItem `json:"campaigns"`
+	// LinkedFrom names the Layouts with an action that opens this Layout.
+	LinkedFrom []UsageItem `json:"linkedFrom"`
 }
 type UsageItem struct {
 	ID   uuid.UUID `json:"id"`
@@ -95,9 +97,10 @@ type RevisionList struct {
 }
 
 type Document struct {
-	SchemaVersion int         `json:"schemaVersion"`
-	Canvas        Canvas      `json:"canvas"`
-	Placements    []Placement `json:"placements"`
+	SchemaVersion int                  `json:"schemaVersion"`
+	Canvas        Canvas               `json:"canvas"`
+	Placements    []Placement          `json:"placements"`
+	Interaction   *DocumentInteraction `json:"interaction,omitempty"`
 }
 
 type Canvas struct {
@@ -130,6 +133,8 @@ type Placement struct {
 	Overrides  json.RawMessage `json:"overrides,omitempty"`
 	Primitive  *Primitive      `json:"primitive,omitempty"`
 	Playback   *Playback       `json:"playback,omitempty"`
+	// Interaction gives the placement an action that a visitor can start.
+	Interaction *PlacementInteraction `json:"interaction,omitempty"`
 }
 
 type Primitive struct {

@@ -13059,6 +13059,8 @@ export interface components {
       screens: components["schemas"]["PlaylistUsageItem"][];
       schedules: components["schemas"]["PlaylistUsageItem"][];
       campaigns: components["schemas"]["PlaylistUsageItem"][];
+      /** @description Layouts with an action that opens this content. A link does not block deletion. */
+      linkedFrom: components["schemas"]["PlaylistUsageItem"][];
     };
     PlaylistTagRule: {
       /** @enum {string} */
@@ -13553,6 +13555,30 @@ export interface components {
       overrides?: components["schemas"]["LayoutPlacementOverrides"];
       primitive?: components["schemas"]["LayoutPrimitive"];
       playback?: components["schemas"]["LayoutPlayback"];
+      interaction?: components["schemas"]["LayoutPlacementInteraction"];
+    };
+    /** @description The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it. */
+    LayoutPlacementInteraction: {
+      /** @description The accessible name of the control. */
+      label: string;
+      on: {
+        activate: components["schemas"]["LayoutAction"];
+      };
+    };
+    /** @description open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404. */
+    LayoutAction: {
+      /** @enum {string} */
+      action: "open_layout" | "open_playlist" | "back" | "home";
+      /** Format: uuid */
+      layoutId?: string;
+      /** Format: uuid */
+      playlistId?: string;
+    };
+    /** @description Session limits that this Layout supplies when it is the start page. An absent value uses the Player default. */
+    LayoutInteraction: {
+      idleSeconds?: number;
+      warningSeconds?: number;
+      maxSessionSeconds?: number;
     };
     LayoutCanvas: {
       width: number;
@@ -13574,6 +13600,7 @@ export interface components {
       schemaVersion: 2;
       canvas: components["schemas"]["LayoutCanvas"];
       placements: components["schemas"]["LayoutPlacement"][];
+      interaction?: components["schemas"]["LayoutInteraction"];
     };
     LayoutDependency: {
       /** @enum {string} */
@@ -13590,6 +13617,8 @@ export interface components {
       screens: components["schemas"]["LayoutUsageItem"][];
       schedules: components["schemas"]["LayoutUsageItem"][];
       campaigns: components["schemas"]["LayoutUsageItem"][];
+      /** @description Layouts with an action that opens this content. A link does not block deletion. */
+      linkedFrom: components["schemas"]["LayoutUsageItem"][];
     };
     Layout: {
       /** Format: uuid */

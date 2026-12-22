@@ -303,9 +303,12 @@ func (s *server) rollbackPublication(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) writeEditorialError(w http.ResponseWriter, r *http.Request, err error) {
 	var zone *layouts.PlaylistZoneUnsupportedError
+	var linkLimit *layouts.LinkLimitError
 	switch {
 	case errors.As(err, &zone):
 		writeError(w, http.StatusUnprocessableEntity, "layout_playlist_zone_unsupported", zone.Error())
+	case errors.As(err, &linkLimit):
+		writeError(w, http.StatusUnprocessableEntity, "layout_link_limit", linkLimit.Error())
 	case errors.Is(err, approvals.ErrNotFound):
 		writeError(w, http.StatusNotFound, "submission_not_found", "The requested editorial resource was not found.")
 	case errors.Is(err, approvals.ErrNotApproved):

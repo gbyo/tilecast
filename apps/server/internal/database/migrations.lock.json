@@ -994,5 +994,11 @@
     "file": "00169_operations_group_actions.sql",
     "owner": "core",
     "sha256": "deb24c5cdb27533ec97f64c7c3968075d20638196425bea288979b60ca2ee41e"
+  },
+  {
+    "version": 170,
+    "file": "00170_layout_links.sql",
+    "owner": "core",
+    "sha256": "3776c06a9f5f60d17e3f63af8463dc8299d44128b0e8cab67b17208e7e7cce1b"
   }
 ]

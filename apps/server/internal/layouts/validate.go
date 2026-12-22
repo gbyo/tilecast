@@ -43,6 +43,9 @@ func ValidateDocument(document Document) error {
 	if canvas.BackgroundVariantID != nil && canvas.BackgroundAssetID == nil {
 		return errors.New("layout backgroundVariantId requires backgroundAssetId")
 	}
+	if err := validateDocumentInteraction(document.Interaction); err != nil {
+		return err
+	}
 	if len(document.Placements) > 200 {
 		return errors.New("layouts may contain at most 200 placements")
 	}
@@ -162,7 +165,7 @@ func validatePlacement(p Placement, canvas Canvas) error {
 			return errors.New("playback corner radius is invalid")
 		}
 	}
-	return nil
+	return validatePlacementInteraction(p.Interaction)
 }
 
 func validatePrimitive(p Primitive) error {
