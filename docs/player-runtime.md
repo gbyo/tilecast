@@ -100,7 +100,7 @@ A presentation provider is a Runtime service, so it needs no host capability. Th
 
 `externalPresentationVideo` is optional. A host sets it when it relays a connected AirPlay sender's stream to `tcpresent://cap/<sourceId>`. The external-presentation view then shows that stream in a `<video>` element when the presentation has a `sourceId` of 64 lowercase hexadecimal characters. The view mounts the element when the session starts, under the ready page, and shows it when `connected` is true. If a host does not set the capability, or the presentation has no valid `sourceId`, the external receiver owns the screen while a sender is connected. The Edge WPE bridge sets it. See [`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §5.
 
-`interaction` is optional. A host sets it when it delivers visitor input to the document, holds an ordinary content change until a visitor session ends, and provides `interaction.reportSession`. Only then does the Runtime accept input on an interactive Layout and report `interaction.session@1`. No host sets it yet. See section 5.2.
+`interaction` is optional. A host sets it when it delivers visitor input to the document, holds an ordinary content change until a visitor session ends, and provides `interaction.reportSession`. Only then does the Runtime accept input on an interactive Layout and report `interaction.session@1`. The Edge WPE bridge, the Browser Player host, the shared Windows and macOS host, and the Android install script set it. See section 5.2.
 
 `info` (host name and version, engine name and version) is for diagnostics only.
 
@@ -291,6 +291,10 @@ A host layer can draw above the document. If a page shows remote web content, th
 `interaction.reportSession` receives `active` with the session limit, or `ended` with one of these reasons: `idle_timeout`, `session_limit`, `content_ended`, `command`, or `replaced`. A new host presentation, a retry command, and a skip command end a session immediately.
 
 The words that the Runtime draws use the language of the regional format. The languages are the languages of Studio.
+
+The projection context carries the `websites` of the manifest and the Website defaults of the Player configuration (`website`). A Website in a Playlist that a visitor opened uses them.
+
+[Player Core](player-core.md#visitor-sessions) and the Browser Player host decide what a session holds.
 
 ## 6. Compatibility code and the widget seam
 

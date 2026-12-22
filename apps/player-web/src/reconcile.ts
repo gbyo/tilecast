@@ -65,6 +65,11 @@ export interface ReconcileDependencies {
   storeOptions: StoreOptions;
   /** A clock step or resume invalidated the last accepted offset. */
   reanchor?: boolean;
+  /**
+   * Whether a change of content waits for the visitor on the screen. It is
+   * asked only about a change that nothing else makes urgent.
+   */
+  holdsChange?(next: PresentationPlan): boolean;
   /** The profile-wide lock that serializes preparation and restoration. */
   exclusively<T>(run: () => Promise<T>): Promise<T>;
   now?(): number;
@@ -74,7 +79,7 @@ export type ReconcileResult = {
   upcoming?: Upcoming[];
   config: PlayerConfig;
 } & (
-  | { changed: false; plan: PresentationPlan }
+  | { changed: false; plan: PresentationPlan; held?: true }
   | {
       changed: true;
       plan: PresentationPlan;
@@ -307,6 +312,16 @@ export async function reconcileSelection(
       pluginOnly: true,
     };
   }
+  // Without an accepted key, with a new clock anchor or configuration, or
+  // with expired media, the active activation is not a valid one to stay on.
+  if (
+    memory.key &&
+    !dependencies.reanchor &&
+    memory.configRevision === config.configRevision &&
+    !(memory.plan && mediaExpired(memory.plan, correctedNow)) &&
+    dependencies.holdsChange?.(plan)
+  )
+    return { changed: false, held: true, plan, config };
   const result = await dependencies.exclusively(async () => {
     const release = await prepare(await openStore(), claims);
     try {
@@ -326,6 +341,19 @@ export async function reconcileSelection(
   });
   remember();
   return { changed: true, plan, upcoming, config, ...result };
+}
+
+/** Whether the availability of any media the plan shows has ended. */
+function mediaExpired(plan: PresentationPlan, at: number): boolean {
+  const required = new Set(
+    plan.requirements.map(({ assetId, variantId }) => assetId + variantId),
+  );
+  return plan.input.manifest.assets.some(
+    ({ assetId, variantId, expiresAt }) =>
+      expiresAt &&
+      Date.parse(expiresAt) <= at &&
+      required.has(assetId + variantId),
+  );
 }
 
 /** The manifest fields a plugin-only revision may change. */

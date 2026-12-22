@@ -2,9 +2,10 @@
 
 Status: proposed. The pure rules, the fixture corpus, and the touch test of phase 0
 are implemented. The Server stores and validates level 1 actions, and sends linked
-pages to a Player that reports `interaction.session@1`. The Runtime runs visitor
-sessions when its host sets the `interaction` capability. No host sets it yet, so
-no Player accepts visitor input.
+pages to a Player that reports `interaction.session@1`. The Android, Edge, Windows,
+and Browser Player hosts run visitor sessions and hold an ordinary change for the
+visitor. macOS shares the Windows implementation and waits for its renderer.
+Studio cannot author an action yet, and no real touchscreen passed the touch test.
 [ADR: Plugin Model V3](plugin-model-v3.md) defers interactive and touch Players
 to a separate core record. This is that record.
 
@@ -298,7 +299,8 @@ The wait has these limits:
   Quick Present, the session ends immediately.
 - When a held session ends, Core applies the change before the Runtime accepts
   input again. A line of visitors therefore cannot hold a change repeatedly.
-- The Browser Player host applies the same rule to a new Server decision.
+- The Browser Player host applies the same rule to a new Server decision. It
+  downloads the content of a decision that waits after the session ends.
 
 One pure predicate defines the wait. Core and the Browser Player host use the same
 fixtures for it.

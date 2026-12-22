@@ -223,6 +223,30 @@ Core accepts a target with a lower version than the committed manifest. A
 Server that restores its database from a backup reports lower versions, and
 the Player must converge to that answer without another Server change.
 
+### Visitor sessions
+
+A Runtime reports when a visitor starts and stops the use of an
+[interactive presentation](adr/interactive-presentations.md). Each native host
+sends the report to `RendererCoordinator::interaction_reported`. Core keeps one
+session in `RendererTracker` and measures it on the monotonic clock. A report for
+a different renderer connection or activation has no effect. A new activation, a
+cleared presentation, and a renderer that disconnects remove the session.
+
+`interaction_holds_change` is the one rule for a change during a session:
+
+- A schedule change, an item boundary, the end of the grace period, and a new
+  manifest wait until the session ends. They wait for at most the limit that the
+  Runtime reported, which Core keeps between 60 seconds and 30 minutes.
+- A takeover, a Quick Present, AirPlay, a disabled screen, and the end of active
+  hours do not wait. The end of one of them does not wait.
+- A plugin-only refresh does not wait, because the presentation does not change.
+- A change waits for one session. A visitor who starts a session after that cannot
+  hold the same change.
+
+When a session ends, `interaction_reported` returns `true`. The host then wakes
+the activation driver, and Core applies the change that waited without a wait
+for an item boundary.
+
 Core also owns the plugin-only manifest refresh decision. The full manifest
 comparison permits changes only to `plugins`, `manifestVersion`, `generatedAt`,
 and `serverTime`. Every other field must be equal, including unknown fields.

@@ -364,6 +364,7 @@ impl<'a> Projector<'a> {
             "playlist",
             "directFallbackPlaylist",
             "playlists",
+            "websites",
             "widgets",
             "dataSources",
             "layouts",
@@ -395,6 +396,7 @@ impl<'a> Projector<'a> {
         if !config.runtime.playback.context.is_empty() {
             context["playback"] = Value::Object(config.runtime.playback.context.clone());
         }
+        context["website"] = config.runtime.website.projection_context();
         Ok((context, content))
     }
 

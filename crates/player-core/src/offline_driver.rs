@@ -1,7 +1,8 @@
 //! Offline activation ordering. Hosts project opaque Runtime documents.
 use crate::{
-    ActivationGate, NativeConfiguration, NativeManifest, OfflineActivationCoordinator, RendererActivationRef,
-    RendererRequirement, Source, TrialDecision, TrialEvidence, activation_gate, activation_grace_ms,
+    ActivationGate, ActiveInteraction, NativeConfiguration, NativeManifest, OfflineActivationCoordinator,
+    RendererActivationRef, RendererRequirement, Source, TrialDecision, TrialEvidence, activation_gate,
+    activation_grace_ms, interaction_holds_change, offline_activation::interaction_hold_remaining_ms,
     overrides_activation_gate, should_activate_pending,
 };
 use player_state::repo::cas::PinReason;
@@ -65,6 +66,47 @@ pub struct OfflineCurrent<K> {
     pub accepted: bool,
     pub evidence: bool,
     pub playing: bool,
+    /// The visitor session on this activation, if one is active.
+    pub interaction: Option<ActiveInteraction>,
+}
+
+/// Which content the driver put on screen, and which visitor session a change
+/// already waited for.
+#[derive(Debug, Default)]
+struct VisitorHold {
+    shown: Option<Source>,
+    waited_for: Option<u64>,
+}
+
+impl VisitorHold {
+    /// A Takeover or Quick Present starts, or ends, without waiting.
+    fn urgent(&self, next: Source) -> bool {
+        overrides_activation_gate(next)
+            || self.shown.is_some_and(|shown| shown != next && overrides_activation_gate(shown))
+    }
+
+    /// The change waited, and the session it waited for ended.
+    fn released(&self, interaction: Option<ActiveInteraction>) -> bool {
+        self.waited_for.is_some_and(|number| interaction.is_none_or(|interaction| interaction.number != number))
+    }
+
+    /// Returns how long the change can still wait, or `None` to apply it now.
+    fn wait_ms(&mut self, interaction: Option<ActiveInteraction>, urgent: bool) -> Option<i64> {
+        let active = interaction?;
+        if !interaction_holds_change(Some(active.session), urgent, self.released(interaction)) {
+            return None;
+        }
+        if self.waited_for.is_none() {
+            tracing::info!(component = "activation", event = "change_waits_for_visitor");
+        }
+        self.waited_for = Some(active.number);
+        Some(interaction_hold_remaining_ms(active.session))
+    }
+
+    fn applied(&mut self, source: Source) {
+        self.shown = Some(source);
+        self.waited_for = None;
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -152,9 +194,10 @@ pub async fn drive_offline_activation<H: OfflineActivationHost>(
     host: &H,
     signals: OfflineActivationSignals<'_>,
 ) {
+    let mut hold = VisitorHold::default();
     loop {
         let boundary = signals.item_boundary.swap(false, Ordering::Relaxed);
-        let next_at = tick(&mut state, host, boundary).await;
+        let next_at = tick(&mut state, &mut hold, host, boundary).await;
         let now_ms = state.now_ms();
         let delay = next_at
             .map(|at| Duration::from_millis(at.saturating_sub(now_ms).max(50) as u64).min(MAX_SLEEP))
@@ -179,6 +222,7 @@ fn earliest(a: Option<i64>, b: Option<i64>) -> Option<i64> {
 
 async fn show<H: OfflineActivationHost>(
     state: &OfflineActivationCoordinator,
+    hold: &mut VisitorHold,
     host: &H,
     candidate: &NativeManifest,
     current: Option<&OfflineCurrent<H::Key>>,
@@ -203,12 +247,22 @@ async fn show<H: OfflineActivationHost>(
             && current.key == resolved.key
     });
     let next = resolved.next_transition_ms.map(|at| at.saturating_sub(time.offset_ms));
-    if !same {
+    if same {
+        hold.applied(resolved.source);
+    } else {
+        // A visitor can delay a schedule change of the manifest on screen.
+        // Any other replacement, such as the end of a failed trial, cannot wait.
+        let (interaction, replaces) =
+            current.map_or((None, true), |current| (current.interaction, current.manifest != Some(candidate.digest)));
+        if let Some(wait) = hold.wait_ms(interaction, replaces || hold.urgent(resolved.source)) {
+            return earliest(Some(time.local_ms.saturating_add(wait)), next);
+        }
         if state.pin(PinReason::ActivePresentation, candidate).await.is_err() {
             return next;
         }
-        if let Err(reason) = host.activate(candidate, resolved.projection, time).await {
-            tracing::warn!(component = "activation", event = "activation_rejected", reason);
+        match host.activate(candidate, resolved.projection, time).await {
+            Ok(_) => hold.applied(resolved.source),
+            Err(reason) => tracing::warn!(component = "activation", event = "activation_rejected", reason),
         }
     }
     next
@@ -216,6 +270,7 @@ async fn show<H: OfflineActivationHost>(
 
 async fn tick<H: OfflineActivationHost>(
     state: &mut OfflineActivationCoordinator,
+    hold: &mut VisitorHold,
     host: &H,
     item_boundary: bool,
 ) -> Option<i64> {
@@ -319,7 +374,7 @@ async fn tick<H: OfflineActivationHost>(
                         return earliest(Some(deadline), retry_at);
                     }
                     TrialDecision::AwaitEvidence { deadline_ms } => {
-                        let next = show(state, host, &candidate, Some(current), &configuration, time).await;
+                        let next = show(state, hold, host, &candidate, Some(current), &configuration, time).await;
                         return earliest(Some(next.unwrap_or(deadline_ms).min(deadline_ms)), hours_wake);
                     }
                     TrialDecision::NotCurrent => return None,
@@ -403,7 +458,15 @@ async fn tick<H: OfflineActivationHost>(
             } else {
                 stored_at.saturating_add(activation_grace_ms(&stored.document))
             };
-            if should_activate_pending(playing, takeover, item_boundary, time.local_ms, grace_at) {
+            let interaction = current.as_ref().and_then(|current| current.interaction);
+            // The Runtime returned to the start page when the session ended,
+            // which is a boundary for a change that waited.
+            let boundary = item_boundary || hold.released(interaction);
+            if let Some(wait) = hold.wait_ms(interaction, !playing || hold.urgent(resolved.source)) {
+                let next = resolved.next_transition_ms.map(|at| at.saturating_sub(time.offset_ms));
+                return earliest(earliest(Some(time.local_ms.saturating_add(wait)), next), hours_wake);
+            }
+            if should_activate_pending(playing, takeover, boundary, time.local_ms, grace_at) {
                 if state.pin(PinReason::PendingPresentation, &candidate).await.is_err() {
                     held_until = retry_at;
                     break 'pending;
@@ -416,8 +479,9 @@ async fn tick<H: OfflineActivationHost>(
                 }
                 match host.activate(&candidate, resolved.projection, time).await {
                     Ok(reference) => {
+                        hold.applied(resolved.source);
                         tracing::info!(component = "activation", event = "activation_started", manifest = %stored.digest.short(),
-                            version = stored.version, generation = reference.generation, boundary = item_boundary,
+                            version = stored.version, generation = reference.generation, boundary,
                             grace_expired = time.local_ms >= grace_at, takeover);
                     }
                     Err(reason) => {
@@ -471,7 +535,7 @@ async fn tick<H: OfflineActivationHost>(
             resolved.ok().and_then(|resolved| resolved.next_transition_ms).map(|at| at.saturating_sub(time.offset_ms));
         return earliest(hours_wake, next);
     }
-    earliest(show(state, host, &candidate, current.as_ref(), &configuration, time).await, hours_wake)
+    earliest(show(state, hold, host, &candidate, current.as_ref(), &configuration, time).await, hours_wake)
 }
 
 #[cfg(test)]
@@ -509,6 +573,7 @@ mod tests {
         plugin_updates: AtomicUsize,
         fail_plugin_update: AtomicBool,
         refused: AtomicBool,
+        interaction: Mutex<Option<ActiveInteraction>>,
     }
     impl Host {
         fn new() -> Self {
@@ -524,6 +589,7 @@ mod tests {
                 plugin_updates: AtomicUsize::new(0),
                 fail_plugin_update: AtomicBool::new(false),
                 refused: AtomicBool::new(false),
+                interaction: Mutex::new(None),
             }
         }
         fn showing(&self) -> Option<Sha256Digest> {
@@ -565,6 +631,7 @@ mod tests {
                 accepted: true,
                 evidence: self.evidence.load(Ordering::Relaxed),
                 playing: true,
+                interaction: *self.interaction.lock().unwrap(),
             })
         }
         fn preserve_plugin_generation(&self, _: &NativeManifest, _: &Value, _: &mut OfflineProjection<Value, Value>) {}
@@ -604,6 +671,7 @@ mod tests {
             self.activations.fetch_add(1, Ordering::Relaxed);
             // A new activation starts without the previous one's refusal.
             self.refused.store(false, Ordering::Relaxed);
+            *self.interaction.lock().unwrap() = None;
             *self.current.lock().unwrap() = Some((candidate.digest, payload));
             Ok(RendererActivationRef {
                 activation_id: player_types::ActivationId::from_uuid(uuid::Uuid::from_u128(3)),
@@ -632,6 +700,11 @@ mod tests {
         fn promoted(&self) {
             self.promotions.fetch_add(1, Ordering::Relaxed);
         }
+    }
+
+    /// One tick with no visitor session to remember.
+    async fn tick(state: &mut OfflineActivationCoordinator, host: &Host, item_boundary: bool) -> Option<i64> {
+        super::tick(state, &mut VisitorHold::default(), host, item_boundary).await
     }
 
     #[tokio::test]
@@ -1065,6 +1138,87 @@ mod tests {
     /// The old Core rejected a failed trial only in memory: the replacement
     /// (a takeover, say) was never tried again in that process, was tried at
     /// once after any restart, and the screen kept superseded content.
+    #[tokio::test]
+    async fn an_ordinary_change_waits_for_one_visitor_and_no_more() {
+        let rig = rig().await;
+        let host = Host::new();
+        host.supported.store(true, Ordering::Relaxed);
+        host.evidence.store(true, Ordering::Relaxed);
+        let mut state = rig.coordinator();
+        let first = rig.committed(&host, &mut state, 1).await;
+        let mut hold = VisitorHold::default();
+        let visit = |number, elapsed_ms| {
+            *host.interaction.lock().unwrap() = Some(ActiveInteraction {
+                number,
+                session: crate::InteractionSession { elapsed_ms, max_session_seconds: 300 },
+            });
+        };
+        let stage = |version, label: &'static str| {
+            stage_pending(&rig.db, &rig.binding, manifest_document(&rig.binding, version, label), rig.clock.now())
+        };
+        super::tick(&mut state, &mut hold, &host, false).await;
+
+        // An item boundary and a newer manifest do not interrupt the visitor.
+        visit(1, 60_000);
+        stage(2, "second").await;
+        let wake = super::tick(&mut state, &mut hold, &host, true).await;
+        assert_eq!(wake, Some(state.now_ms() + 240_000), "wakes when the longest session is over");
+        let third = stage(3, "third").await;
+        super::tick(&mut state, &mut hold, &host, true).await;
+        assert_eq!(host.showing(), Some(first));
+
+        // The next visitor in the line does not hold it again, and it does
+        // not wait for an item boundary either.
+        visit(2, 0);
+        super::tick(&mut state, &mut hold, &host, false).await;
+        assert_eq!(host.showing(), Some(third));
+        super::tick(&mut state, &mut hold, &host, false).await;
+
+        // A later change waits again, but never longer than the session limit.
+        visit(3, 1_000);
+        let fourth = stage(4, "fourth").await;
+        super::tick(&mut state, &mut hold, &host, true).await;
+        assert_eq!(host.showing(), Some(third));
+        visit(3, 300_000);
+        super::tick(&mut state, &mut hold, &host, true).await;
+        assert_eq!(host.showing(), Some(fourth));
+        super::tick(&mut state, &mut hold, &host, false).await;
+
+        // A Takeover does not wait to start or to end.
+        visit(4, 1_000);
+        let takeover = stage(5, "takeover").await;
+        super::tick(&mut state, &mut hold, &host, false).await;
+        assert_eq!(host.showing(), Some(takeover));
+        super::tick(&mut state, &mut hold, &host, false).await;
+        visit(5, 1_000);
+        let after = stage(6, "after").await;
+        super::tick(&mut state, &mut hold, &host, true).await;
+        assert_eq!(host.showing(), Some(after));
+    }
+
+    #[test]
+    fn a_change_is_released_only_by_the_end_of_the_session_it_waited_for() {
+        let visit = |number| {
+            Some(ActiveInteraction {
+                number,
+                session: crate::InteractionSession { elapsed_ms: 0, max_session_seconds: 300 },
+            })
+        };
+        let mut hold = VisitorHold::default();
+        assert!(!hold.released(None), "nothing waited");
+        assert_eq!(hold.wait_ms(None, false), None);
+        assert_eq!(hold.wait_ms(visit(7), false), Some(300_000));
+        assert!(!hold.released(visit(7)));
+        assert!(hold.released(None) && hold.released(visit(8)));
+        assert_eq!(hold.wait_ms(visit(8), false), None);
+        hold.applied(Source::Schedule);
+        assert_eq!(hold.wait_ms(visit(8), false), Some(300_000));
+        hold.applied(Source::QuickPresent);
+        assert!(hold.urgent(Source::Schedule), "the end of a Quick Present does not wait");
+        hold.applied(Source::Schedule);
+        assert!(!hold.urgent(Source::Direct) && hold.urgent(Source::Takeover));
+    }
+
     #[tokio::test]
     async fn a_failed_trial_restores_the_committed_presentation_then_retries_on_backoff_and_promotes() {
         let rig = rig().await;

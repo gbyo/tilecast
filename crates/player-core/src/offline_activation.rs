@@ -116,6 +116,26 @@ pub struct InteractionSession {
     pub max_session_seconds: u64,
 }
 
+/// The visitor session the renderer reported for the current activation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActiveInteraction {
+    /// Counts the sessions of this process, so a change can tell the session
+    /// it waited for from the next one.
+    pub number: u64,
+    pub session: InteractionSession,
+}
+
+/// The declarative capability a Player reports when its renderer runs visitor
+/// sessions and its host holds content changes for them.
+pub const INTERACTION_SESSION_CAPABILITY: &str = "interaction.session";
+pub const INTERACTION_SESSION_VERSION: u32 = 1;
+
+/// Longest time a change can still wait for this session.
+pub(crate) fn interaction_hold_remaining_ms(session: InteractionSession) -> i64 {
+    let limit = session.max_session_seconds.clamp(60, 1_800) * 1_000;
+    i64::try_from(limit.saturating_sub(session.elapsed_ms)).unwrap_or(i64::MAX)
+}
+
 /// Whether an ordinary content change waits for a visitor. `urgent` is a
 /// Takeover, Quick Present, external presentation, disable, rest, an operator
 /// command, or the end of the content's validity. A change that already waited

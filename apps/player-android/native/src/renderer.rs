@@ -1586,6 +1586,32 @@ impl PresentationEngine {
         first
     }
 
+    /// The visitor session on the screen, if there is one.
+    pub fn interaction(&self) -> Option<player_core::ActiveInteraction> {
+        self.native.tracker().interaction()
+    }
+
+    /// A visitor session started or ended for the live connection. Returns
+    /// whether the report names the live renderer and a valid activation.
+    pub fn interaction_reported(
+        &mut self,
+        generation: i64,
+        activation_id: &str,
+        activation_generation: u64,
+        report: player_core::InteractionReport,
+    ) -> bool {
+        let (Some(connection), Some(reference)) =
+            (self.live_connection(generation), activation_ref(activation_id, activation_generation))
+        else {
+            return false;
+        };
+        if self.native.interaction_reported(connection, reference, report) {
+            // A change may have waited for this visitor.
+            self.manifest_wake.notify_one();
+        }
+        true
+    }
+
     /// One evidence report for the live connection. Returns whether the
     /// report was current and whether it was meaningful.
     #[allow(clippy::too_many_arguments)]
@@ -2224,6 +2250,34 @@ mod tests {
         assert_eq!(parse_media_uri("tcmedia:not-a-uuid/also-not"), None);
         assert_eq!(evidence_kind("frame-changed"), None);
         assert_eq!(evidence_kind("bogus"), None);
+    }
+
+    #[tokio::test]
+    async fn a_visitor_session_belongs_to_the_live_renderer_and_the_shown_activation() {
+        use player_core::InteractionReport;
+        let mut test = scratch().await;
+        let bytes = b"pixels";
+        let digest = seed(&test.engine.port.cas, bytes).await;
+        test.engine.renderer_connected(1, now(BASE_MS));
+        assert!(test.engine.renderer_ready(1, &ready_report(FULL_FEATURES)).await);
+        let raw = playing_request(&digest, bytes.len() as u64, "image");
+        let shown = test.engine.activate(&raw, now(BASE_MS)).await.expect("activation");
+        assert!(test.engine.accepted(1, &shown.activation_id, shown.generation));
+        let session_id = ShortToken::new("visitor-1").expect("session");
+        let active = InteractionReport::Active { session_id: session_id.clone(), max_session_seconds: 300 };
+        let other = uuid::Uuid::from_u128(9).to_string();
+        assert!(!test.engine.interaction_reported(2, &shown.activation_id, shown.generation, active.clone()));
+        test.engine.interaction_reported(1, &other, shown.generation, active.clone());
+        assert!(test.engine.interaction().is_none());
+        assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active.clone()));
+        assert!(test.engine.interaction().is_some());
+        let ended = InteractionReport::Ended { session_id };
+        assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, ended));
+        assert!(test.engine.interaction().is_none());
+        // A renderer that goes away takes its visitor session with it.
+        test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active);
+        test.engine.renderer_disconnected(1);
+        assert!(test.engine.interaction().is_none());
     }
 
     #[tokio::test]
