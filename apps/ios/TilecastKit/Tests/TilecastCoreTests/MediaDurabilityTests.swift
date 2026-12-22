@@ -91,7 +91,7 @@ extension StubbedHTTPTests {
             let uploader = try await uploader()
             let file = try media.file(bytes: bytes)
             await #expect(throws: MediaUploadError.insufficientStorage) {
-                try await uploader.upload(file, step: { (_) throws(MediaUploadError) in throw MediaUploadError.insufficientStorage })
+                try await uploader.upload(file, step: { _ in throw MediaUploadError.insufficientStorage })
             }
             #expect(upload.cancelled)
             #expect(patchOffsets().isEmpty)
@@ -221,7 +221,7 @@ extension StubbedHTTPTests {
 
             gate.open()
             #expect(await waitUntil { coordinator.phase == .finished })
-            #expect(coordinator.items.allSatisfy { $0.isUploaded })
+            #expect(coordinator.items.allSatisfy(\.isUploaded))
             #expect(stagedEntries(staging).isEmpty)
         }
 

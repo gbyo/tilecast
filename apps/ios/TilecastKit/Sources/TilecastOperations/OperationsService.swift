@@ -19,17 +19,11 @@ public protocol OperationsService: Sendable {
 
     /// Starts or renews the screenshot lease of a visible preview.
     func renewPreview(screenID: String, forceCapture: Bool) async throws(OperationsError)
-    /// The screenshot state of one screen, without the rest of its detail.
-    func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview
     func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage
 
     /// Queues one Player command. The answer means only that the Server
     /// queued it.
     func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand
-    /// Queues one Player command with the payload its catalog parameters
-    /// describe. The Server validates the type and payload.
-    func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
-                     idempotencyKey: String) async throws(OperationsError) -> QueuedCommand
     /// Queues one command for each eligible member of a Display Group. The
     /// Server decides the members; the client never fans out a group action.
     func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome
@@ -41,30 +35,6 @@ public protocol OperationsService: Sendable {
     func endTakeover(id: String) async throws(OperationsError)
     func setDefaultContent(_ request: DefaultContentRequest) async throws(OperationsError)
     func acknowledgeIncident(id: String) async throws(OperationsError)
-}
-
-extension OperationsService {
-    /// A relayed service sends no payload: the Watch offers only commands
-    /// without parameters.
-    public func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
-                            idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
-        guard payload?.isEmpty != false else { throw .invalid }
-        return try await sendCommand(screenID: screenID, commandType: commandType, idempotencyKey: idempotencyKey)
-    }
-
-    /// Reads the screen detail and keeps its preview block. A relayed
-    /// service and an older Server use this.
-    public func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview {
-        try await screen(id: screenID).preview ?? ScreenPreview(status: "unavailable", imageAvailable: false)
-    }
-}
-
-extension ScreenPreview {
-    /// Whether the Player withheld the image because the content is
-    /// protected. An unknown sensitive status counts as protected.
-    public var isProtected: Bool {
-        protected == true || failureStatus?.hasPrefix("sensitive_") == true
-    }
 }
 
 /// Calls the Server directly with a bearer credential.
@@ -173,49 +143,13 @@ public struct DirectOperationsService: OperationsService {
         }
     }
 
-    /// Reads the small preview metadata endpoint. Its schema is closed, so
-    /// an answer from a newer Server that this client cannot decode falls
-    /// back to the screen detail, whose schema is open.
-    public func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview {
-        let output: Operations.GetScreenPreview.Output
-        do {
-            output = try await call { try await client.getScreenPreview(path: .init(id: screenID)) }
-        } catch .unexpectedResponse {
-            return try await screen(id: screenID).preview ?? ScreenPreview(status: "unavailable", imageAvailable: false)
-        }
-        switch output {
-        case .ok(let ok):
-            let metadata: PreviewMetadata
-            do {
-                metadata = try ok.body.json.data
-            } catch {
-                return try await screen(id: screenID).preview ?? ScreenPreview(status: "unavailable", imageAvailable: false)
-            }
-            let failure = metadata.captureFailureStatus.flatMap { $0.isEmpty ? nil : $0 }
-            return ScreenPreview(
-                status: metadata.status.rawValue, imageAvailable: metadata.imageAvailable, capturedAt: metadata.capturedAt,
-                width: metadata.width, height: metadata.height, failureStatus: failure,
-                protected: failure?.hasPrefix("sensitive_") == true
-            )
-        case .unauthorized: throw .unauthenticated
-        case .forbidden: throw .forbidden
-        case .undocumented(let status, _): throw OperationsError(status: status)
-        }
-    }
-
     public func previewImage(screenID: String, maxWidth: Int) async throws(OperationsError) -> PreviewImage {
         let output = try await call {
             try await client.getScreenPreviewImage(path: .init(id: screenID), query: .init(maxWidth: maxWidth))
         }
         switch output {
         case .ok(let ok):
-            // The Server sends the stored JPEG or WebP, or a scaled JPEG.
-            // Each declared type is its own case; every one is image bytes.
-            let (body, contentType): (HTTPBody, String) = switch ok.body {
-            case .jpeg(let body): (body, "image/jpeg")
-            case .imageWebp(let body): (body, "image/webp")
-            case .binary(let body): (body, "application/octet-stream")
-            }
+            guard case .binary(let body) = ok.body else { throw .unexpectedResponse }
             let data: Data
             do {
                 data = try await Data(collecting: body, upTo: 600 * 1024)
@@ -224,7 +158,7 @@ public struct DirectOperationsService: OperationsService {
             }
             // The capture time comes from the preview metadata, which the
             // screen detail already carries.
-            return PreviewImage(data: data, contentType: contentType, capturedAt: nil)
+            return PreviewImage(data: data, contentType: "image/jpeg", capturedAt: nil)
         case .unauthorized: throw .unauthenticated
         case .forbidden: throw .forbidden
         case .notFound: throw .notFound
@@ -235,32 +169,13 @@ public struct DirectOperationsService: OperationsService {
     }
 
     public func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
-        try await sendCommand(screenID: screenID, commandType: commandType, payload: nil, idempotencyKey: idempotencyKey)
-    }
-
-    public func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
-                            idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
-        // Identify requires a bounded duration; an omitted payload is
-        // rejected by the Server. Ten seconds is the minimum accepted
-        // duration, and the one-tap action uses it.
-        var payload = payload ?? [:]
-        if commandType == "identify_screen", payload.isEmpty {
-            payload["durationSeconds"] = .integer(10)
-        }
-        let request: Components.Schemas.PlayerCommandRequest
-        do {
-            request = .init(_type: commandType,
-                            payload: payload.isEmpty ? nil : .init(additionalProperties: try CommandValue.container(payload)),
-                            idempotencyKey: idempotencyKey)
-        } catch {
-            throw .invalid
-        }
+        guard let type = Components.Schemas.PlayerCommandType(rawValue: commandType) else { throw .invalid }
         let sentAt = Date()
         let output: Operations.SendScreenCommand.Output
         do {
             output = try await client.sendScreenCommand(
                 path: .init(id: screenID),
-                body: .json(request)
+                body: .json(.init(_type: type, idempotencyKey: idempotencyKey))
             )
         } catch {
             let mapped = OperationsError(thrown: error)
@@ -376,7 +291,6 @@ public struct DirectOperationsService: OperationsService {
         case .ok: return
         case .forbidden: throw .forbidden
         case .notFound: throw .notFound
-        case .conflict: throw .conflict
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
     }
@@ -392,42 +306,6 @@ public struct DirectOperationsService: OperationsService {
         case .unauthorized: throw .unauthenticated
         case .forbidden: throw .forbidden
         case .notFound: throw .notFound
-        case .undocumented(let status, _): throw OperationsError(status: status)
-        }
-    }
-
-    // MARK: Overview
-
-    /// The Overview sections the fleet projection does not carry. The iPhone
-    /// reads them directly; the Watch has no Overview.
-    public func overview() async throws(OperationsError) -> OperationsOverview {
-        let output = try await call { try await client.getOperationsOverview() }
-        switch output {
-        case .ok(let ok): return try json { try ok.body.json.data }
-        case .unauthorized: throw .unauthenticated
-        case .forbidden: throw .forbidden
-        case .undocumented(let status, _): throw OperationsError(status: status)
-        }
-    }
-
-    /// The Server's content health report, filtered to what the caller may
-    /// read. An account without any of its capabilities gets `.forbidden`.
-    public func contentHealth() async throws(OperationsError) -> ContentHealthReport {
-        let output = try await call { try await client.getContentHealth() }
-        switch output {
-        case .ok(let ok): return try json { try ok.body.json.data }
-        case .unauthorized: throw .unauthenticated
-        case .undocumented(let status, _): throw OperationsError(status: status)
-        }
-    }
-
-    /// Fleet availability over one window, from Activity.
-    public func uptime(window: UptimeWindow) async throws(OperationsError) -> UptimeReport {
-        let output = try await call { try await client.getActivityUptime(query: .init(window: window.query)) }
-        switch output {
-        case .ok(let ok): return try json { try ok.body.json.data }
-        case .unauthorized: throw .unauthenticated
-        case .unprocessableContent: throw .invalid
         case .undocumented(let status, _): throw OperationsError(status: status)
         }
     }

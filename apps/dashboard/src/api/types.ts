@@ -1808,8 +1808,7 @@ export type Schedule = {
   oneTimeEnd?: string;
   dailyStart?: string;
   dailyEnd?: string;
-  /** Weekdays for a weekly schedule; omitted for one-time schedules. */
-  daysOfWeek?: number[];
+  daysOfWeek: number[];
   displayAction?: DisplayControlAction;
   targets: SavedScheduleTarget[];
   createdAt: string;
