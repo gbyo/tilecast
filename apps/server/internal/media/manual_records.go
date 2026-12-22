@@ -25,6 +25,8 @@ import (
 //	expiresAt  datetime  the row is hidden from this moment onward
 //	priority   integer   higher values sort first
 //
+// A definition with recordOrder "next_yearly" is reordered each day instead.
+//
 // Because visibility depends on the clock rather than on an edit, the projection also
 // reports the next moment at which the visible set changes. Callers schedule the Data
 // Source's next refresh for exactly that moment instead of polling.
@@ -84,6 +86,11 @@ func manualRecordsPayload(definition contentdefs.DataSourceDefinition, configura
 		records = append(records, TypedRecord{ID: "row-" + strconv.Itoa(index+1), Values: values})
 	}
 	sortManualRecords(definition, declared, records)
+	if definition.RecordOrder == contentdefs.RecordOrderNextYearly {
+		sortByNextYearlyDate(definition, records, now)
+		tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+		boundary = earlierBoundary(boundary, tomorrow)
+	}
 
 	dataset := TypedDataset{
 		ID: "records", Kind: "records", Fields: fields, Records: records,
@@ -174,6 +181,35 @@ func sortManualRecords(definition contentdefs.DataSourceDefinition, declared map
 		}
 		return records[i].Values[dateKey] < records[j].Values[dateKey]
 	})
+}
+
+// yearlyLeadDays keeps a date that has just passed ahead of the coming ones: a new
+// person stays on screen for a week, and a screen's day can differ from the UTC day.
+const yearlyLeadDays = 8
+
+// sortByNextYearlyDate orders rows by the next yearly occurrence of their first date
+// field, counted from yearlyLeadDays ago. Rows without a date go last.
+func sortByNextYearlyDate(definition contentdefs.DataSourceDefinition, records []TypedRecord, now time.Time) {
+	dateKey := ""
+	for _, field := range definition.OutputSchema.Fields {
+		if field.Type == "date" {
+			dateKey = field.Key
+			break
+		}
+	}
+	from := time.Date(now.Year(), now.Month(), now.Day()-yearlyLeadDays, 0, 0, 0, 0, time.UTC)
+	next := func(record TypedRecord) time.Time {
+		date, err := time.Parse("2006-01-02", record.Values[dateKey])
+		if err != nil {
+			return from.AddDate(2, 0, 0)
+		}
+		occurrence := time.Date(from.Year(), date.Month(), date.Day(), 0, 0, 0, 0, time.UTC)
+		if occurrence.Before(from) {
+			occurrence = time.Date(from.Year()+1, date.Month(), date.Day(), 0, 0, 0, 0, time.UTC)
+		}
+		return occurrence
+	}
+	sort.SliceStable(records, func(i, j int) bool { return next(records[i]).Before(next(records[j])) })
 }
 
 func manualRecordsNumber(raw string) float64 {

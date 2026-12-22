@@ -26,7 +26,7 @@ import { Steps } from "@astrojs/starlight/components";
 <Steps>
 
 1. Open **Content** > **Data Sources**, then select **Create Data Source**.
-2. Choose a provider from the catalog offered by your Tilecast Server. Providers include **RSS / Atom Feed**, **Calendar**, **Google Sheet**, **JSON**, **CSV**, **Weather**, **Transit**, **Status Message**, alerts, and tables you edit in Studio, such as **Manual Table**, **Announcements**, **Events**, and **Menu Items**.
+2. Choose a provider from the catalog offered by your Tilecast Server. Providers include **RSS / Atom Feed**, **Calendar**, **Google Sheet**, **JSON**, **CSV**, **Weather**, **Transit**, **Status Message**, alerts, and tables you edit in Studio, such as **Manual Table**, **Announcements**, **Events**, **Opening Hours**, **Celebrations**, and **Menu Items**.
 3. Follow the setup checklist for that provider. Enter its connection details, map the values to typed fields when prompted, and review the preview when one is available.
 4. Select **Save Data Source**.
 
@@ -43,6 +43,8 @@ Use **RSS / Atom Feed** for news, blog posts, and other published updates. Tilec
 Tilecast marks what each feed field means: the title is the headline, the description is the summary, and the date is the publication time. Feeds also carry the source name, author, and link when the publisher provides them. News, Ticker, and other Widgets use these meanings to fill in their fields, so you rarely map feed fields by hand. Tilecast removes HTML from feed text and never displays it as a web page.
 
 Feed content belongs to its publisher. Confirm that you may show a feed before you use it, and credit the publisher on screen. News can show the source name for this.
+
+To use the pictures of a feed, turn on **Store pictures on the Server**. Your Server then keeps the pictures of the first 16 items, and screens show them offline without contacting the publisher. Turn it on only if the publisher's terms allow it. Pictures use space in your media storage, up to 256 MB for each feed, and the Server removes them a day after their item leaves the feed.
 
 Studio used to offer separate **RSS** and **Atom** providers. Sources you created with them keep refreshing and working. New feeds use **RSS / Atom Feed**.
 

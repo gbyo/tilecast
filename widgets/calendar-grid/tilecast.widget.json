@@ -1,0 +1,393 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "calendar-grid",
+  "version": 1,
+  "name": "Calendar",
+  "description": "Show events on a month, week or day calendar.",
+  "category": "Information",
+  "icon": "calendar",
+  "keywords": ["month", "week", "day", "events", "schedule", "planner"],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "dataSourceId",
+        "label": "Data Source",
+        "labelKey": "definitions:calendar-grid.fields.dataSourceId.label",
+        "description": "Connect a calendar or another records source. Leave it empty for a plain calendar.",
+        "descriptionKey": "definitions:calendar-grid.fields.dataSourceId.description",
+        "control": "data_source",
+        "acceptedDataSourceKinds": ["records"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 1,
+          "needs": ["titleField", "startField"]
+        }
+      },
+      {
+        "key": "titleField",
+        "label": "Title field",
+        "labelKey": "definitions:calendar-grid.fields.titleField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 2,
+          "semanticRole": "title",
+          "legacyKeys": ["title", "name", "event", "headline"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "startField",
+        "label": "Start field",
+        "labelKey": "definitions:calendar-grid.fields.startField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["datetime", "date"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 3,
+          "semanticRole": "start",
+          "legacyKeys": ["startTime", "start", "date"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "endField",
+        "label": "End field",
+        "labelKey": "definitions:calendar-grid.fields.endField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["datetime", "date"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 4,
+          "semanticRole": "end",
+          "legacyKeys": ["endTime", "end"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "locationField",
+        "label": "Location field",
+        "labelKey": "definitions:calendar-grid.fields.locationField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 5,
+          "semanticRole": "location",
+          "legacyKeys": ["location"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "view",
+        "label": "View",
+        "labelKey": "definitions:calendar-grid.fields.view.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "month",
+            "label": "Month",
+            "labelKey": "definitions:calendar-grid.fields.view.options.month"
+          },
+          {
+            "value": "weeks",
+            "label": "Next five weeks",
+            "labelKey": "definitions:calendar-grid.fields.view.options.weeks"
+          },
+          {
+            "value": "week",
+            "label": "Week",
+            "labelKey": "definitions:calendar-grid.fields.view.options.week"
+          },
+          {
+            "value": "day",
+            "label": "Day",
+            "labelKey": "definitions:calendar-grid.fields.view.options.day"
+          }
+        ],
+        "default": "month",
+        "ui": {
+          "section": "appearance",
+          "order": 1,
+          "styleCard": true
+        }
+      },
+      {
+        "key": "heading",
+        "label": "Heading",
+        "labelKey": "definitions:calendar-grid.fields.heading.label",
+        "description": "Leave empty to show the month or dates as the heading.",
+        "descriptionKey": "definitions:calendar-grid.fields.heading.description",
+        "control": "text",
+        "maxLength": 120,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "weekStart",
+        "label": "Week starts on",
+        "labelKey": "definitions:calendar-grid.fields.weekStart.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "locale",
+            "label": "Regional default",
+            "labelKey": "definitions:calendar-grid.fields.weekStart.options.locale"
+          },
+          {
+            "value": "sunday",
+            "label": "Sunday",
+            "labelKey": "definitions:calendar-grid.fields.weekStart.options.sunday"
+          },
+          {
+            "value": "monday",
+            "label": "Monday",
+            "labelKey": "definitions:calendar-grid.fields.weekStart.options.monday"
+          },
+          {
+            "value": "saturday",
+            "label": "Saturday",
+            "labelKey": "definitions:calendar-grid.fields.weekStart.options.saturday"
+          }
+        ],
+        "default": "locale",
+        "ui": {
+          "section": "content",
+          "order": 2,
+          "visibleWhen": {
+            "key": "view",
+            "notEquals": "day"
+          }
+        }
+      },
+      {
+        "key": "showWeekends",
+        "label": "Show weekends",
+        "labelKey": "definitions:calendar-grid.fields.showWeekends.label",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 3,
+          "visibleWhen": {
+            "key": "view",
+            "notEquals": "day"
+          }
+        }
+      },
+      {
+        "key": "firstHour",
+        "label": "First hour",
+        "labelKey": "definitions:calendar-grid.fields.firstHour.label",
+        "description": "The hour the day starts at, from 0 to 23. Earlier events extend the day.",
+        "descriptionKey": "definitions:calendar-grid.fields.firstHour.description",
+        "control": "integer",
+        "minimum": 0,
+        "maximum": 23,
+        "default": 8,
+        "ui": {
+          "section": "content",
+          "order": 4,
+          "visibleWhen": [
+            {
+              "key": "view",
+              "notEquals": "month"
+            },
+            {
+              "key": "view",
+              "notEquals": "weeks"
+            }
+          ]
+        }
+      },
+      {
+        "key": "lastHour",
+        "label": "Last hour",
+        "labelKey": "definitions:calendar-grid.fields.lastHour.label",
+        "description": "The hour the day ends at, from 1 to 24. Later events extend the day.",
+        "descriptionKey": "definitions:calendar-grid.fields.lastHour.description",
+        "control": "integer",
+        "minimum": 1,
+        "maximum": 24,
+        "default": 18,
+        "ui": {
+          "section": "content",
+          "order": 5,
+          "visibleWhen": [
+            {
+              "key": "view",
+              "notEquals": "month"
+            },
+            {
+              "key": "view",
+              "notEquals": "weeks"
+            }
+          ]
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:calendar-grid.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:calendar-grid.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:calendar-grid.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:calendar-grid.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:calendar-grid.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "dataSourceId": "",
+    "titleField": "",
+    "startField": "",
+    "endField": "",
+    "locationField": "",
+    "view": "month",
+    "heading": "",
+    "weekStart": "locale",
+    "showWeekends": true,
+    "firstHour": 8,
+    "lastHour": 18,
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "time": true,
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.calendar-grid",
+    "version": 1,
+    "tagName": "tc-widget-calendar-grid",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "dataSourceId": {
+        "$config": "dataSourceId",
+        "default": ""
+      },
+      "titleField": {
+        "$config": "titleField",
+        "default": ""
+      },
+      "startField": {
+        "$config": "startField",
+        "default": ""
+      },
+      "endField": {
+        "$config": "endField",
+        "default": ""
+      },
+      "locationField": {
+        "$config": "locationField",
+        "default": ""
+      },
+      "view": {
+        "$config": "view",
+        "default": "month"
+      },
+      "heading": {
+        "$config": "heading",
+        "default": ""
+      },
+      "weekStart": {
+        "$config": "weekStart",
+        "default": "locale"
+      },
+      "showWeekends": {
+        "$config": "showWeekends",
+        "default": true
+      },
+      "firstHour": {
+        "$config": "firstHour",
+        "default": 8
+      },
+      "lastHour": {
+        "$config": "lastHour",
+        "default": 18
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
+    },
+    "dataSourceFields": ["dataSourceId"],
+    "empty": "skip-eligible"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

@@ -282,5 +282,464 @@
         "label": "Image de secours"
       }
     }
+  },
+  "calendar-grid": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Source de données",
+        "description": "Connectez un calendrier ou une autre source d'enregistrements. Laissez vide pour un calendrier sans événements."
+      },
+      "titleField": {
+        "label": "Champ de titre"
+      },
+      "startField": {
+        "label": "Champ de début"
+      },
+      "endField": {
+        "label": "Champ de fin"
+      },
+      "locationField": {
+        "label": "Champ de lieu"
+      },
+      "view": {
+        "label": "Affichage",
+        "options": {
+          "month": "Mois",
+          "weeks": "Cinq prochaines semaines",
+          "week": "Semaine",
+          "day": "Jour"
+        }
+      },
+      "heading": {
+        "label": "Titre",
+        "description": "Laissez vide pour afficher le mois ou les dates comme titre."
+      },
+      "weekStart": {
+        "label": "La semaine commence le",
+        "options": {
+          "locale": "Selon la région",
+          "sunday": "Dimanche",
+          "monday": "Lundi",
+          "saturday": "Samedi"
+        }
+      },
+      "showWeekends": {
+        "label": "Afficher les week-ends"
+      },
+      "firstHour": {
+        "label": "Première heure",
+        "description": "Heure de début de la journée, de 0 à 23. Les événements plus tôt prolongent la journée."
+      },
+      "lastHour": {
+        "label": "Dernière heure",
+        "description": "Heure de fin de la journée, de 1 à 24. Les événements plus tard prolongent la journée."
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "celebrations": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Source de données",
+        "description": "Connectez une source Célébrations ou une autre liste avec un nom et une date."
+      },
+      "nameField": {
+        "label": "Champ de nom"
+      },
+      "dateField": {
+        "label": "Champ de date"
+      },
+      "typeField": {
+        "label": "Champ d'occasion",
+        "description": "Texte comme birthday, anniversary ou welcome. Sans ce champ, chaque ligne est un anniversaire."
+      },
+      "noteField": {
+        "label": "Champ de note"
+      },
+      "photoField": {
+        "label": "Champ de photo",
+        "description": "Une photo de la personne. Les écrans reçoivent les photos des 16 dates les plus proches ; les autres personnes ont l'icône de l'occasion."
+      },
+      "heading": {
+        "label": "Titre"
+      },
+      "daysAhead": {
+        "label": "Jours à venir",
+        "description": "Nombre de jours à l'avance pour afficher les personnes. Choisissez 0 pour n'afficher que le jour même."
+      },
+      "showYears": {
+        "label": "Afficher les années de service",
+        "description": "L'âge n'est jamais affiché pour un anniversaire."
+      },
+      "emptyText": {
+        "label": "Message si vide",
+        "description": "Affiché quand il n'y a personne sur la période. Les playlists peuvent aussi ignorer le widget."
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "daily-quote": {
+    "fields": {
+      "collection": {
+        "label": "Collection",
+        "description": "Les citations et les faits intégrés sont en anglais. Utilisez une source de données pour votre propre liste.",
+        "options": {
+          "quotes": "Citations",
+          "facts": "Faits",
+          "source": "Depuis une source de données"
+        }
+      },
+      "dataSourceId": {
+        "label": "Source de données",
+        "description": "Une liste avec une citation par ligne."
+      },
+      "textField": {
+        "label": "Champ de texte"
+      },
+      "authorField": {
+        "label": "Champ d'auteur"
+      },
+      "change": {
+        "label": "Changer chaque",
+        "options": {
+          "day": "Jour",
+          "hour": "Heure"
+        }
+      },
+      "heading": {
+        "label": "Titre"
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "wifi": {
+    "fields": {
+      "network": {
+        "label": "Nom du réseau",
+        "description": "Le nom exact, avec les mêmes majuscules."
+      },
+      "security": {
+        "label": "Sécurité",
+        "options": {
+          "wpa": "WPA, WPA2 ou WPA3",
+          "wep": "WEP",
+          "open": "Sans mot de passe"
+        }
+      },
+      "password": {
+        "label": "Mot de passe",
+        "description": "Toute personne qui voit l'écran peut le lire. Utilisez un réseau invité."
+      },
+      "showPassword": {
+        "label": "Afficher le mot de passe",
+        "description": "Le code contient toujours le mot de passe quand cette option est désactivée."
+      },
+      "hidden": {
+        "label": "Réseau masqué",
+        "description": "Activez cette option si le réseau ne diffuse pas son nom."
+      },
+      "heading": {
+        "label": "Titre",
+        "description": "Laissez vide pour afficher Wi-Fi."
+      },
+      "note": {
+        "label": "Note"
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "word-clock": {
+    "fields": {
+      "language": {
+        "label": "Langue",
+        "description": "Les autres langues régionales utilisent l'anglais.",
+        "options": {
+          "auto": "Langue de l'écran",
+          "en": "Anglais",
+          "es": "Espagnol",
+          "fr": "Français"
+        }
+      },
+      "timezone": {
+        "label": "Fuseau horaire",
+        "description": "Laissez vide pour utiliser le fuseau horaire de l'organisation."
+      },
+      "showMinutes": {
+        "label": "Afficher les points des minutes",
+        "description": "Quatre points comptent les minutes entre les pas de cinq minutes."
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "departures": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Source de données",
+        "description": "Connectez une source Transports en commun, ou un horaire avec une destination et une heure de départ."
+      },
+      "heading": {
+        "label": "Titre",
+        "description": "Laissez vide pour afficher le nom de l'arrêt."
+      },
+      "timeStyle": {
+        "label": "Heure",
+        "options": {
+          "minutes": "Minutes restantes",
+          "time": "Heure de départ",
+          "both": "Les deux"
+        }
+      },
+      "format": {
+        "label": "Format de l'heure",
+        "options": {
+          "locale": "Selon la région",
+          "12": "12 heures",
+          "24": "24 heures"
+        }
+      },
+      "maximumDepartures": {
+        "label": "Départs"
+      },
+      "minimumMinutes": {
+        "label": "Temps de marche",
+        "description": "Masque les départs prévus dans moins de minutes que cette valeur."
+      },
+      "showPlatform": {
+        "label": "Afficher le quai"
+      },
+      "showAlerts": {
+        "label": "Afficher les alertes de service",
+        "description": "Ajoute la première alerte de la source Transports en commun sous les départs."
+      },
+      "showClock": {
+        "label": "Afficher l'heure actuelle"
+      },
+      "emptyText": {
+        "label": "Message si vide",
+        "description": "Affiché quand aucun départ n'est proche. Les playlists peuvent aussi ignorer le widget."
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "opening-hours": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Source de données",
+        "description": "Connectez une source Horaires d'ouverture, ou une liste avec un jour, une heure d'ouverture et une heure de fermeture."
+      },
+      "dayField": {
+        "label": "Champ de jour",
+        "description": "Texte comme Monday, Weekdays ou Mon-Fri."
+      },
+      "dateField": {
+        "label": "Champ de date",
+        "description": "Une date remplace les horaires habituels de ce jour."
+      },
+      "opensField": {
+        "label": "Champ d'ouverture",
+        "description": "Texte comme 9:00 ou 9 AM. Un jour sans heures est fermé."
+      },
+      "closesField": {
+        "label": "Champ de fermeture"
+      },
+      "noteField": {
+        "label": "Champ de note"
+      },
+      "heading": {
+        "label": "Titre"
+      },
+      "showStatus": {
+        "label": "Afficher ouvert ou fermé"
+      },
+      "specialDaysAhead": {
+        "label": "Jours particuliers à venir",
+        "description": "Nombre de jours à l'avance pour lister les dates avec d'autres horaires. Choisissez 0 pour n'afficher que cette semaine."
+      },
+      "format": {
+        "label": "Format de l'heure",
+        "options": {
+          "locale": "Selon la région",
+          "12": "12 heures",
+          "24": "24 heures"
+        }
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "directory": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Source de données",
+        "description": "Connectez une source Annuaire, ou une autre liste avec un nom par ligne."
+      },
+      "nameField": {
+        "label": "Champ de nom"
+      },
+      "detailField": {
+        "label": "Champ de fonction"
+      },
+      "locationField": {
+        "label": "Champ de salle"
+      },
+      "contactField": {
+        "label": "Champ de contact"
+      },
+      "groupField": {
+        "label": "Champ de groupe",
+        "description": "Regroupe les lignes sous un titre, comme un étage ou un service."
+      },
+      "heading": {
+        "label": "Titre"
+      },
+      "sort": {
+        "label": "Ordre",
+        "options": {
+          "source": "Comme dans la source",
+          "name": "Par nom"
+        }
+      },
+      "pageSeconds": {
+        "label": "Secondes par page",
+        "description": "Une liste trop longue change de page toute seule."
+      },
+      "emptyText": {
+        "label": "Message si vide"
+      },
+      "backgroundColor": {
+        "label": "Couleur de fond"
+      },
+      "foregroundColor": {
+        "label": "Couleur du texte"
+      },
+      "accentColor": {
+        "label": "Couleur d'accent"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "weather": {
+    "fields": {
+      "iconStyle": {
+        "label": "Style des icônes",
+        "options": {
+          "color": "Couleur",
+          "line": "Trait"
+        }
+      },
+      "hourlyCount": {
+        "label": "Prévisions horaires",
+        "description": "Nombre d'heures à venir affichées. Choisissez 0 pour ne pas afficher les prévisions horaires."
+      },
+      "showForecastRain": {
+        "label": "Afficher la probabilité de pluie",
+        "description": "Hors de la zone nordique, les prévisions n'ont pas de probabilité de pluie. Les jours affichent alors la quantité prévue."
+      },
+      "showSunTimes": {
+        "label": "Afficher le lever et le coucher du soleil"
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
+  },
+  "news": {
+    "fields": {
+      "imageField": {
+        "label": "Champ d'image",
+        "description": "L'image de l'article dans le style Images. Une source RSS ou Atom a ce champ une fois l'option Stocker les images sur le serveur activée."
+      },
+      "fontId": {
+        "label": "Police",
+        "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      }
+    }
   }
 }

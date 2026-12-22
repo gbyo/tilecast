@@ -1,0 +1,23 @@
+{
+  "records": [
+    {
+      "day": "weekdays",
+      "opens": "09:00",
+      "closes": "18:00",
+      "note": ""
+    },
+    {
+      "day": "saturday",
+      "opens": "10:00",
+      "closes": "16:00",
+      "note": ""
+    },
+    {
+      "day": "date",
+      "date": "2026-12-25",
+      "opens": "",
+      "closes": "",
+      "note": "Christmas Day"
+    }
+  ]
+}

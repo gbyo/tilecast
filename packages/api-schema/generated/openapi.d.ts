@@ -14764,6 +14764,8 @@ export interface components {
       dateSelection?: components["schemas"]["DataSourceDateSelection"];
       dateField?: string;
       attribution?: string;
+      /** @description Further named datasets beside the records, such as an hourly forecast. */
+      series?: components["schemas"]["TypedPreviewDataset"][];
     };
     TypedPreviewDataset: {
       id: string;

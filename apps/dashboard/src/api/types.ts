@@ -2591,6 +2591,8 @@ export type StructuredSourceConfig = {
   uploaded?: boolean;
   presentation: "list" | "agenda" | "cards" | "ticker";
   maxItems: number;
+  /** Stores the pictures of an RSS or Atom feed on the Server for Players. */
+  downloadImages?: boolean;
   fields: {
     title: boolean;
     subtitle: boolean;

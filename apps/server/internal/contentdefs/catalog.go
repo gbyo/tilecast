@@ -386,12 +386,20 @@ type DataSourceDefinition struct {
 	Fetch                *FetchSpec          `json:"fetch,omitempty"`
 	AdapterID            string              `json:"adapterId"`
 	RefreshBehavior      string              `json:"refreshBehavior"`
-	Attribution          string              `json:"attribution,omitempty"`
-	LegacyEditor         bool                `json:"legacyEditor,omitempty"`
-	RequiresManifestV13  bool                `json:"requiresManifestV13,omitempty"`
-	Setup                Setup               `json:"setup,omitempty"`
-	Deprecation          Deprecation         `json:"deprecation"`
+	// RecordOrder orders a manual_records list for Players. Empty keeps the
+	// adapter's own order; RecordOrderNextYearly puts the row whose date
+	// comes round next first.
+	RecordOrder         string      `json:"recordOrder,omitempty"`
+	Attribution         string      `json:"attribution,omitempty"`
+	LegacyEditor        bool        `json:"legacyEditor,omitempty"`
+	RequiresManifestV13 bool        `json:"requiresManifestV13,omitempty"`
+	Setup               Setup       `json:"setup,omitempty"`
+	Deprecation         Deprecation `json:"deprecation"`
 }
+
+// RecordOrderNextYearly orders rows by the next yearly occurrence of their
+// first date field.
+const RecordOrderNextYearly = "next_yearly"
 
 var (
 	defaultOnce    sync.Once

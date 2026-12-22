@@ -1,0 +1,17 @@
+{
+  "name": "Password network",
+  "description": "A guest network with a heading and a note.",
+  "configuration": {
+    "network": "Riverside Guest",
+    "security": "wpa",
+    "password": "bright-otter-42",
+    "showPassword": true,
+    "hidden": false,
+    "heading": "Guest Wi-Fi",
+    "note": "Free for visitors. Ask the front desk for help.",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "expect": "ready"
+}

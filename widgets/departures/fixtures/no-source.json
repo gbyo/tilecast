@@ -1,0 +1,23 @@
+{
+  "name": "No Data Source",
+  "description": "Nothing connected yet.",
+  "configuration": {
+    "dataSourceId": "",
+    "heading": "",
+    "timeStyle": "minutes",
+    "format": "locale",
+    "maximumDepartures": 6,
+    "minimumMinutes": 0,
+    "showPlatform": true,
+    "showAlerts": true,
+    "showClock": true,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "empty"
+}

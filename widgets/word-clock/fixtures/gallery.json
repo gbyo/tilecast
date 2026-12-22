@@ -1,0 +1,20 @@
+{
+  "name": "Gallery",
+  "description": "Ten to ten.",
+  "configuration": {
+    "language": "auto",
+    "timezone": "",
+    "showMinutes": true,
+    "backgroundColor": "#2A1520",
+    "foregroundColor": "#F9E9DC",
+    "accentColor": "#FF9B71"
+  },
+  "context": {
+    "now": "2026-12-15T15:52:00Z"
+  },
+  "expect": "ready",
+  "frame": {
+    "width": 440,
+    "height": 340
+  }
+}

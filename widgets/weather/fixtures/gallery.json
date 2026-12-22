@@ -23,7 +23,10 @@
     "showDetailLabels": false,
     "emptyText": "",
     "backgroundColor": "#1769C2",
-    "foregroundColor": "#FFFFFF"
+    "foregroundColor": "#FFFFFF",
+    "iconStyle": "color",
+    "showForecastRain": true,
+    "showSunTimes": true
   },
   "context": {
     "now": "2026-06-20T18:00:00Z"
@@ -75,6 +78,21 @@
               "key": "low",
               "label": "Low",
               "type": "number"
+            },
+            {
+              "key": "precipitationChance",
+              "label": "Chance of precipitation",
+              "type": "percent"
+            },
+            {
+              "key": "sunrise",
+              "label": "Sunrise",
+              "type": "datetime"
+            },
+            {
+              "key": "sunset",
+              "label": "Sunset",
+              "type": "datetime"
             }
           ],
           "records": [
@@ -100,6 +118,14 @@
                 "temperatureUnit": {
                   "kind": "text",
                   "text": "°F"
+                },
+                "sunrise": {
+                  "kind": "datetime",
+                  "datetime": "2026-09-28T11:46:00Z"
+                },
+                "sunset": {
+                  "kind": "datetime",
+                  "datetime": "2026-09-28T23:37:00Z"
                 }
               }
             },
@@ -133,6 +159,14 @@
                 "low": {
                   "kind": "number",
                   "number": 61
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                },
+                "precipitationUnit": {
+                  "kind": "text",
+                  "text": "mm"
                 }
               }
             },
@@ -166,6 +200,18 @@
                 "low": {
                   "kind": "number",
                   "number": 59
+                },
+                "precipitationChance": {
+                  "kind": "percent",
+                  "number": 0.2
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 1.2
+                },
+                "precipitationUnit": {
+                  "kind": "text",
+                  "text": "mm"
                 }
               }
             },
@@ -199,6 +245,18 @@
                 "low": {
                   "kind": "number",
                   "number": 58
+                },
+                "precipitationChance": {
+                  "kind": "percent",
+                  "number": 0.85
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 8.4
+                },
+                "precipitationUnit": {
+                  "kind": "text",
+                  "text": "mm"
                 }
               }
             }

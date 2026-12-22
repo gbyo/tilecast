@@ -1,0 +1,335 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "departures",
+  "version": 1,
+  "name": "Departures",
+  "description": "Show the next buses, trains or trams from a stop.",
+  "category": "Information",
+  "icon": "bus",
+  "keywords": [
+    "transit",
+    "bus",
+    "train",
+    "tram",
+    "timetable",
+    "gtfs",
+    "schedule"
+  ],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "dataSourceId",
+        "label": "Data Source",
+        "labelKey": "definitions:departures.fields.dataSourceId.label",
+        "description": "Connect a Transit source, or a timetable with a destination and a departure time.",
+        "descriptionKey": "definitions:departures.fields.dataSourceId.description",
+        "control": "data_source",
+        "acceptedDataSourceKinds": ["records"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 1,
+          "needs": ["headsign"]
+        }
+      },
+      {
+        "key": "heading",
+        "label": "Heading",
+        "labelKey": "definitions:departures.fields.heading.label",
+        "description": "Leave empty to show the name of the stop.",
+        "descriptionKey": "definitions:departures.fields.heading.description",
+        "control": "text",
+        "maxLength": 120,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "timeStyle",
+        "label": "Time",
+        "labelKey": "definitions:departures.fields.timeStyle.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "minutes",
+            "label": "Minutes left",
+            "labelKey": "definitions:departures.fields.timeStyle.options.minutes"
+          },
+          {
+            "value": "time",
+            "label": "Clock time",
+            "labelKey": "definitions:departures.fields.timeStyle.options.time"
+          },
+          {
+            "value": "both",
+            "label": "Both",
+            "labelKey": "definitions:departures.fields.timeStyle.options.both"
+          }
+        ],
+        "default": "minutes",
+        "ui": {
+          "section": "content",
+          "order": 2
+        }
+      },
+      {
+        "key": "format",
+        "label": "Clock format",
+        "labelKey": "definitions:departures.fields.format.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "locale",
+            "label": "Locale",
+            "labelKey": "definitions:departures.fields.format.options.locale"
+          },
+          {
+            "value": "12",
+            "label": "12-hour",
+            "labelKey": "definitions:departures.fields.format.options.12"
+          },
+          {
+            "value": "24",
+            "label": "24-hour",
+            "labelKey": "definitions:departures.fields.format.options.24"
+          }
+        ],
+        "default": "locale",
+        "ui": {
+          "section": "content",
+          "order": 3
+        }
+      },
+      {
+        "key": "maximumDepartures",
+        "label": "Departures",
+        "labelKey": "definitions:departures.fields.maximumDepartures.label",
+        "control": "integer",
+        "minimum": 1,
+        "maximum": 16,
+        "default": 6,
+        "ui": {
+          "section": "content",
+          "order": 4,
+          "slider": true
+        }
+      },
+      {
+        "key": "minimumMinutes",
+        "label": "Walking time",
+        "labelKey": "definitions:departures.fields.minimumMinutes.label",
+        "description": "Hides departures that leave in fewer minutes than this.",
+        "descriptionKey": "definitions:departures.fields.minimumMinutes.description",
+        "control": "integer",
+        "minimum": 0,
+        "maximum": 60,
+        "default": 0,
+        "ui": {
+          "section": "content",
+          "order": 5,
+          "slider": true
+        }
+      },
+      {
+        "key": "showPlatform",
+        "label": "Show platform",
+        "labelKey": "definitions:departures.fields.showPlatform.label",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 6
+        }
+      },
+      {
+        "key": "showAlerts",
+        "label": "Show service alerts",
+        "labelKey": "definitions:departures.fields.showAlerts.label",
+        "description": "Adds the first alert of the Transit source below the departures.",
+        "descriptionKey": "definitions:departures.fields.showAlerts.description",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 7
+        }
+      },
+      {
+        "key": "showClock",
+        "label": "Show current time",
+        "labelKey": "definitions:departures.fields.showClock.label",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 8
+        }
+      },
+      {
+        "key": "emptyText",
+        "label": "Empty message",
+        "labelKey": "definitions:departures.fields.emptyText.label",
+        "description": "Shown when nothing leaves soon. Playlists can skip the Widget instead.",
+        "descriptionKey": "definitions:departures.fields.emptyText.description",
+        "control": "text",
+        "maxLength": 200,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 9
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:departures.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:departures.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:departures.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:departures.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:departures.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "dataSourceId": "",
+    "heading": "",
+    "timeStyle": "minutes",
+    "format": "locale",
+    "maximumDepartures": 6,
+    "minimumMinutes": 0,
+    "showPlatform": true,
+    "showAlerts": true,
+    "showClock": true,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "time": true,
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.departures",
+    "version": 1,
+    "tagName": "tc-widget-departures",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "dataSourceId": {
+        "$config": "dataSourceId",
+        "default": ""
+      },
+      "heading": {
+        "$config": "heading",
+        "default": ""
+      },
+      "timeStyle": {
+        "$config": "timeStyle",
+        "default": "minutes"
+      },
+      "format": {
+        "$config": "format",
+        "default": "locale"
+      },
+      "maximumDepartures": {
+        "$config": "maximumDepartures",
+        "default": 6
+      },
+      "minimumMinutes": {
+        "$config": "minimumMinutes",
+        "default": 0
+      },
+      "showPlatform": {
+        "$config": "showPlatform",
+        "default": true
+      },
+      "showAlerts": {
+        "$config": "showAlerts",
+        "default": true
+      },
+      "showClock": {
+        "$config": "showClock",
+        "default": true
+      },
+      "emptyText": {
+        "$config": "emptyText",
+        "default": ""
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
+    },
+    "dataSourceFields": ["dataSourceId"],
+    "empty": "skip-eligible"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

@@ -282,5 +282,464 @@
         "label": "Terugval afbeelding"
       }
     }
+  },
+  "calendar-grid": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Gegevensbron",
+        "description": "Sluit een agenda of een andere recordbron aan. Laat leeg voor een kalender zonder afspraken."
+      },
+      "titleField": {
+        "label": "Titelveld"
+      },
+      "startField": {
+        "label": "Startveld"
+      },
+      "endField": {
+        "label": "Eindveld"
+      },
+      "locationField": {
+        "label": "Locatieveld"
+      },
+      "view": {
+        "label": "Weergave",
+        "options": {
+          "month": "Maand",
+          "weeks": "Komende vijf weken",
+          "week": "Week",
+          "day": "Dag"
+        }
+      },
+      "heading": {
+        "label": "Kop",
+        "description": "Laat leeg om de maand of de datums als kop te tonen."
+      },
+      "weekStart": {
+        "label": "Week begint op",
+        "options": {
+          "locale": "Standaard van de regio",
+          "sunday": "Zondag",
+          "monday": "Maandag",
+          "saturday": "Zaterdag"
+        }
+      },
+      "showWeekends": {
+        "label": "Weekenden tonen"
+      },
+      "firstHour": {
+        "label": "Eerste uur",
+        "description": "Het uur waarop de dag begint, van 0 tot 23. Eerdere afspraken verlengen de dag."
+      },
+      "lastHour": {
+        "label": "Laatste uur",
+        "description": "Het uur waarop de dag eindigt, van 1 tot 24. Latere afspraken verlengen de dag."
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "celebrations": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Gegevensbron",
+        "description": "Sluit een bron Vieringen aan, of een andere lijst met een naam en een datum."
+      },
+      "nameField": {
+        "label": "Naamveld"
+      },
+      "dateField": {
+        "label": "Datumveld"
+      },
+      "typeField": {
+        "label": "Gelegenheidsveld",
+        "description": "Tekst zoals birthday, anniversary of welcome. Zonder dit veld is elke rij een verjaardag."
+      },
+      "noteField": {
+        "label": "Notitieveld"
+      },
+      "photoField": {
+        "label": "Fotoveld",
+        "description": "Een foto van de persoon. Schermen krijgen de foto's van de 16 eerstvolgende datums; de anderen krijgen het pictogram van de gelegenheid."
+      },
+      "heading": {
+        "label": "Kop"
+      },
+      "daysAhead": {
+        "label": "Dagen vooruit",
+        "description": "Hoe ver vooruit mensen worden getoond. Kies 0 om alleen vandaag te tonen."
+      },
+      "showYears": {
+        "label": "Dienstjaren tonen",
+        "description": "Bij verjaardagen wordt nooit een leeftijd getoond."
+      },
+      "emptyText": {
+        "label": "Bericht bij leeg",
+        "description": "Wordt getoond als er niemand in de periode is. Afspeellijsten kunnen de widget ook overslaan."
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "daily-quote": {
+    "fields": {
+      "collection": {
+        "label": "Collectie",
+        "description": "De ingebouwde citaten en feiten zijn in het Engels. Gebruik een gegevensbron voor je eigen lijst.",
+        "options": {
+          "quotes": "Citaten",
+          "facts": "Feiten",
+          "source": "Uit een gegevensbron"
+        }
+      },
+      "dataSourceId": {
+        "label": "Gegevensbron",
+        "description": "Een lijst met één citaat per rij."
+      },
+      "textField": {
+        "label": "Tekstveld"
+      },
+      "authorField": {
+        "label": "Auteursveld"
+      },
+      "change": {
+        "label": "Wisselen per",
+        "options": {
+          "day": "Dag",
+          "hour": "Uur"
+        }
+      },
+      "heading": {
+        "label": "Kop"
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "wifi": {
+    "fields": {
+      "network": {
+        "label": "Netwerknaam",
+        "description": "De exacte naam, met dezelfde hoofdletters."
+      },
+      "security": {
+        "label": "Beveiliging",
+        "options": {
+          "wpa": "WPA, WPA2 of WPA3",
+          "wep": "WEP",
+          "open": "Geen wachtwoord"
+        }
+      },
+      "password": {
+        "label": "Wachtwoord",
+        "description": "Iedereen die het scherm ziet, kan dit lezen. Gebruik een gastnetwerk."
+      },
+      "showPassword": {
+        "label": "Wachtwoord tonen",
+        "description": "De code bevat het wachtwoord nog steeds als dit uit staat."
+      },
+      "hidden": {
+        "label": "Verborgen netwerk",
+        "description": "Zet dit aan als het netwerk zijn naam niet uitzendt."
+      },
+      "heading": {
+        "label": "Kop",
+        "description": "Laat leeg om Wi-Fi te tonen."
+      },
+      "note": {
+        "label": "Notitie"
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "word-clock": {
+    "fields": {
+      "language": {
+        "label": "Taal",
+        "description": "Andere regionale talen gebruiken Engels.",
+        "options": {
+          "auto": "Taal van het scherm",
+          "en": "Engels",
+          "es": "Spaans",
+          "fr": "Frans"
+        }
+      },
+      "timezone": {
+        "label": "Tijdzone",
+        "description": "Laat leeg om de tijdzone van de organisatie te gebruiken."
+      },
+      "showMinutes": {
+        "label": "Minuutstippen tonen",
+        "description": "Vier stippen tellen de minuten tussen de stappen van vijf minuten."
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "departures": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Gegevensbron",
+        "description": "Sluit een bron Openbaar vervoer aan, of een dienstregeling met een bestemming en een vertrektijd."
+      },
+      "heading": {
+        "label": "Kop",
+        "description": "Laat leeg om de naam van de halte te tonen."
+      },
+      "timeStyle": {
+        "label": "Tijd",
+        "options": {
+          "minutes": "Resterende minuten",
+          "time": "Kloktijd",
+          "both": "Beide"
+        }
+      },
+      "format": {
+        "label": "Tijdnotatie",
+        "options": {
+          "locale": "Standaard van de regio",
+          "12": "12 uur",
+          "24": "24 uur"
+        }
+      },
+      "maximumDepartures": {
+        "label": "Vertrektijden"
+      },
+      "minimumMinutes": {
+        "label": "Looptijd",
+        "description": "Verbergt vertrektijden die eerder zijn dan dit aantal minuten."
+      },
+      "showPlatform": {
+        "label": "Perron tonen"
+      },
+      "showAlerts": {
+        "label": "Storingen tonen",
+        "description": "Toont de eerste melding van de bron Openbaar vervoer onder de vertrektijden."
+      },
+      "showClock": {
+        "label": "Huidige tijd tonen"
+      },
+      "emptyText": {
+        "label": "Bericht bij leeg",
+        "description": "Wordt getoond als er binnenkort niets vertrekt. Afspeellijsten kunnen de widget ook overslaan."
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "opening-hours": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Gegevensbron",
+        "description": "Sluit een bron Openingstijden aan, of een lijst met een dag, een openingstijd en een sluitingstijd."
+      },
+      "dayField": {
+        "label": "Dagveld",
+        "description": "Tekst zoals Monday, Weekdays of Mon-Fri."
+      },
+      "dateField": {
+        "label": "Datumveld",
+        "description": "Een datum vervangt de gewone tijden van die dag."
+      },
+      "opensField": {
+        "label": "Openingsveld",
+        "description": "Tekst zoals 9:00 of 9 AM. Een dag zonder tijden is gesloten."
+      },
+      "closesField": {
+        "label": "Sluitingsveld"
+      },
+      "noteField": {
+        "label": "Notitieveld"
+      },
+      "heading": {
+        "label": "Kop"
+      },
+      "showStatus": {
+        "label": "Open of gesloten tonen"
+      },
+      "specialDaysAhead": {
+        "label": "Bijzondere dagen vooruit",
+        "description": "Hoeveel dagen vooruit datums met andere tijden worden getoond. Kies 0 om alleen deze week te tonen."
+      },
+      "format": {
+        "label": "Tijdnotatie",
+        "options": {
+          "locale": "Standaard van de regio",
+          "12": "12 uur",
+          "24": "24 uur"
+        }
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "directory": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Gegevensbron",
+        "description": "Sluit een bron Adreslijst aan, of een andere lijst met een naam in elke rij."
+      },
+      "nameField": {
+        "label": "Naamveld"
+      },
+      "detailField": {
+        "label": "Functieveld"
+      },
+      "locationField": {
+        "label": "Kamerveld"
+      },
+      "contactField": {
+        "label": "Contactveld"
+      },
+      "groupField": {
+        "label": "Groepsveld",
+        "description": "Zet rijen onder een kop, zoals een verdieping of een afdeling."
+      },
+      "heading": {
+        "label": "Kop"
+      },
+      "sort": {
+        "label": "Volgorde",
+        "options": {
+          "source": "Zoals in de bron",
+          "name": "Op naam"
+        }
+      },
+      "pageSeconds": {
+        "label": "Seconden per pagina",
+        "description": "Een lijst die niet past, bladert vanzelf."
+      },
+      "emptyText": {
+        "label": "Bericht bij leeg"
+      },
+      "backgroundColor": {
+        "label": "Achtergrondkleur"
+      },
+      "foregroundColor": {
+        "label": "Tekstkleur"
+      },
+      "accentColor": {
+        "label": "Accentkleur"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "weather": {
+    "fields": {
+      "iconStyle": {
+        "label": "Stijl van pictogrammen",
+        "options": {
+          "color": "Kleur",
+          "line": "Lijn"
+        }
+      },
+      "hourlyCount": {
+        "label": "Verwachting per uur",
+        "description": "Hoeveel van de komende uren worden getoond. Kies 0 om de verwachting per uur weg te laten."
+      },
+      "showForecastRain": {
+        "label": "Kans op regen tonen",
+        "description": "Buiten het Noordse gebied bevat de verwachting geen kans op regen. De dagen tonen dan de verwachte hoeveelheid."
+      },
+      "showSunTimes": {
+        "label": "Zonsopkomst en zonsondergang tonen"
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
+  },
+  "news": {
+    "fields": {
+      "imageField": {
+        "label": "Afbeeldingsveld",
+        "description": "De afbeelding bij het bericht in de stijl Afbeeldingen. Een RSS- of Atom-bron heeft dit veld nadat je daar Afbeeldingen op de server opslaan aanzet."
+      },
+      "fontId": {
+        "label": "Lettertype",
+        "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      }
+    }
   }
 }

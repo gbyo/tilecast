@@ -1,0 +1,537 @@
+{
+  "name": "Hourly",
+  "description": "Current conditions, three days and the next eight hours, into the night.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "showLocation": true,
+    "showCurrent": true,
+    "showCondition": true,
+    "showIcons": true,
+    "showTemperatureDecimals": false,
+    "showTemperatureUnit": true,
+    "forecastDays": 3,
+    "showForecastDay": true,
+    "showForecastCondition": false,
+    "showForecastHighLow": true,
+    "showHumidity": true,
+    "showWind": true,
+    "showPrecipitation": true,
+    "showDetailLabels": false,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "hourlyCount": 8
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "kind",
+              "label": "Kind",
+              "type": "text"
+            },
+            {
+              "key": "location",
+              "label": "Location",
+              "type": "text"
+            },
+            {
+              "key": "date",
+              "label": "Date",
+              "type": "date"
+            },
+            {
+              "key": "condition",
+              "label": "Condition",
+              "type": "text"
+            },
+            {
+              "key": "temperature",
+              "label": "Temperature",
+              "type": "number"
+            },
+            {
+              "key": "temperatureUnit",
+              "label": "Unit",
+              "type": "text"
+            },
+            {
+              "key": "high",
+              "label": "High",
+              "type": "number"
+            },
+            {
+              "key": "low",
+              "label": "Low",
+              "type": "number"
+            },
+            {
+              "key": "humidity",
+              "label": "Humidity",
+              "type": "percent"
+            },
+            {
+              "key": "windSpeed",
+              "label": "Wind",
+              "type": "number"
+            },
+            {
+              "key": "windUnit",
+              "label": "Wind unit",
+              "type": "text"
+            },
+            {
+              "key": "precipitation",
+              "label": "Rain",
+              "type": "number"
+            },
+            {
+              "key": "precipitationUnit",
+              "label": "Rain unit",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "current",
+              "values": {
+                "kind": {
+                  "kind": "text",
+                  "text": "current"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Riverside"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-09-28"
+                },
+                "condition": {
+                  "kind": "text",
+                  "text": "Partly Cloudy"
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 21.5
+                },
+                "temperatureUnit": {
+                  "kind": "text",
+                  "text": "°C"
+                },
+                "humidity": {
+                  "kind": "percent",
+                  "number": 0.62
+                },
+                "windSpeed": {
+                  "kind": "number",
+                  "number": 3.2
+                },
+                "windUnit": {
+                  "kind": "text",
+                  "text": "m/s"
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                },
+                "precipitationUnit": {
+                  "kind": "text",
+                  "text": "mm"
+                }
+              }
+            },
+            {
+              "id": "day-2026-09-28",
+              "values": {
+                "kind": {
+                  "kind": "text",
+                  "text": "forecast"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Riverside"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-09-28"
+                },
+                "condition": {
+                  "kind": "text",
+                  "text": "Clear Sky"
+                },
+                "high": {
+                  "kind": "number",
+                  "number": 24
+                },
+                "low": {
+                  "kind": "number",
+                  "number": 15
+                },
+                "temperatureUnit": {
+                  "kind": "text",
+                  "text": "°C"
+                }
+              }
+            },
+            {
+              "id": "day-2026-09-29",
+              "values": {
+                "kind": {
+                  "kind": "text",
+                  "text": "forecast"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Riverside"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-09-29"
+                },
+                "condition": {
+                  "kind": "text",
+                  "text": "Light Rain"
+                },
+                "high": {
+                  "kind": "number",
+                  "number": 19
+                },
+                "low": {
+                  "kind": "number",
+                  "number": 13
+                },
+                "temperatureUnit": {
+                  "kind": "text",
+                  "text": "°C"
+                }
+              }
+            },
+            {
+              "id": "day-2026-09-30",
+              "values": {
+                "kind": {
+                  "kind": "text",
+                  "text": "forecast"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Riverside"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-09-30"
+                },
+                "condition": {
+                  "kind": "text",
+                  "text": "Cloudy"
+                },
+                "high": {
+                  "kind": "number",
+                  "number": 20
+                },
+                "low": {
+                  "kind": "number",
+                  "number": 14
+                },
+                "temperatureUnit": {
+                  "kind": "text",
+                  "text": "°C"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "hourly",
+          "kind": "time_series",
+          "fields": [
+            {
+              "key": "condition",
+              "label": "Condition",
+              "type": "text"
+            },
+            {
+              "key": "daylight",
+              "label": "Daylight",
+              "type": "boolean"
+            },
+            {
+              "key": "temperature",
+              "label": "Temperature",
+              "type": "number"
+            },
+            {
+              "key": "precipitation",
+              "label": "Precipitation",
+              "type": "number"
+            }
+          ],
+          "points": [
+            {
+              "at": "2026-09-28T19:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Partlycloudy"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 23
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-28T20:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Partlycloudy"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 22.4
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-28T21:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Fair"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 21
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-28T22:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Clearsky"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 19.6
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-28T23:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Clearsky"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": true
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 18.2
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-29T00:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Fair"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 17
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-29T01:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Partlycloudy"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 16.1
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-29T02:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Cloudy"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 15.4
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-29T03:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Lightrainshowers"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 14.8
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-29T04:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Rain"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 14.2
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-29T05:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Cloudy"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 13.9
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            },
+            {
+              "at": "2026-09-29T06:00:00Z",
+              "values": {
+                "condition": {
+                  "kind": "text",
+                  "text": "Fair"
+                },
+                "daylight": {
+                  "kind": "boolean",
+                  "boolean": false
+                },
+                "temperature": {
+                  "kind": "number",
+                  "number": 13.5
+                },
+                "precipitation": {
+                  "kind": "number",
+                  "number": 0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": "ready",
+  "context": {
+    "now": "2026-09-28T21:20:00Z"
+  }
+}

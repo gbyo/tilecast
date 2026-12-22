@@ -43,6 +43,7 @@ func (worker *DataSourceRefreshWorker) Start(parent context.Context) {
 		defer worker.wg.Done()
 		ticker := time.NewTicker(2 * time.Second)
 		defer ticker.Stop()
+		nextCollection := time.Now()
 		for {
 			if worker.gate != nil && !worker.gate() {
 				select {
@@ -51,6 +52,12 @@ func (worker *DataSourceRefreshWorker) Start(parent context.Context) {
 				case <-ticker.C:
 				}
 				continue
+			}
+			if now := time.Now(); !now.Before(nextCollection) {
+				nextCollection = now.Add(sourceImageCollection)
+				if _, err := worker.service.CollectSourceImages(ctx); err != nil && ctx.Err() == nil {
+					worker.logger.Error("feed picture cleanup failed", "error", err)
+				}
 			}
 			worked, err := worker.runOne(ctx)
 			if err != nil && ctx.Err() == nil {
@@ -178,7 +185,18 @@ func (worker *DataSourceRefreshWorker) runOne(ctx context.Context) (bool, error)
 		var config StructuredSourceConfig
 		if err = json.Unmarshal(raw, &config); err == nil {
 			refreshSeconds = config.RefreshIntervalSeconds
-			prepared, diagnostics, refreshErr = worker.service.refreshStructured(ctx, dataSourceID, provider, config)
+			var structured StructuredPreparedData
+			structured, diagnostics, refreshErr = worker.service.refreshStructured(ctx, dataSourceID, provider, config)
+			if refreshErr == nil && config.DownloadImages {
+				pending, imageErr := worker.service.attachSourceImages(ctx, dataSourceID, structured.Records)
+				if imageErr != nil {
+					worker.logger.Warn("feed pictures were not attached", "data_source_id", dataSourceID, "error", imageErr)
+				}
+				if pending {
+					refreshSeconds = min(refreshSeconds, sourceImageRecheck)
+				}
+			}
+			prepared = structured
 		}
 	}
 	if err != nil {

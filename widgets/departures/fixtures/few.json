@@ -1,0 +1,152 @@
+{
+  "name": "Two departures",
+  "description": "A quiet evening.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "heading": "",
+    "timeStyle": "minutes",
+    "format": "locale",
+    "maximumDepartures": 6,
+    "minimumMinutes": 0,
+    "showPlatform": true,
+    "showAlerts": true,
+    "showClock": true,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "departures",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "route",
+              "label": "Route",
+              "type": "text"
+            },
+            {
+              "key": "headsign",
+              "label": "Destination",
+              "type": "text"
+            },
+            {
+              "key": "stopName",
+              "label": "Stop",
+              "type": "text"
+            },
+            {
+              "key": "scheduledTime",
+              "label": "Scheduled time",
+              "type": "datetime"
+            },
+            {
+              "key": "predictedTime",
+              "label": "Predicted time",
+              "type": "datetime"
+            },
+            {
+              "key": "status",
+              "label": "Status",
+              "type": "text"
+            },
+            {
+              "key": "platform",
+              "label": "Platform",
+              "type": "text"
+            },
+            {
+              "key": "routeColor",
+              "label": "Route color",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "route": {
+                  "kind": "text",
+                  "text": "7"
+                },
+                "headsign": {
+                  "kind": "text",
+                  "text": "Airport via Terminal 2"
+                },
+                "stopName": {
+                  "kind": "text",
+                  "text": "Riverside & 4th"
+                },
+                "scheduledTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:51:20Z"
+                },
+                "predictedTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:54:20Z"
+                },
+                "status": {
+                  "kind": "text",
+                  "text": "delayed"
+                },
+                "platform": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "routeColor": {
+                  "kind": "text",
+                  "text": "#C8102E"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "route": {
+                  "kind": "text",
+                  "text": "12X"
+                },
+                "headsign": {
+                  "kind": "text",
+                  "text": "University Express"
+                },
+                "stopName": {
+                  "kind": "text",
+                  "text": "Riverside & 4th"
+                },
+                "scheduledTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:59:20Z"
+                },
+                "predictedTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:59:20Z"
+                },
+                "status": {
+                  "kind": "text",
+                  "text": "on_time"
+                },
+                "platform": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "routeColor": {
+                  "kind": "text",
+                  "text": "#0B6E4F"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready"
+}

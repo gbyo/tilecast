@@ -24514,6 +24514,10 @@ components:
         dateSelection: { $ref: "#/components/schemas/DataSourceDateSelection" }
         dateField: { type: string }
         attribution: { type: string }
+        series:
+          type: array
+          description: Further named datasets beside the records, such as an hourly forecast.
+          items: { $ref: "#/components/schemas/TypedPreviewDataset" }
     TypedPreviewDataset:
       type: object
       additionalProperties: false

@@ -923,6 +923,27 @@ export function StructuredDataSourceEditor({
             />
           </Field>
         </div>
+        {!mapped && (
+          <label className="flex items-start gap-2 text-sm">
+            <Switch
+              checked={configuration.downloadImages === true}
+              disabled={readOnly}
+              onCheckedChange={(checked) =>
+                updateConfiguration({ downloadImages: checked === true })
+              }
+              aria-label={t("dataSources.structured.storePictures")}
+              className="mt-0.5"
+            />
+            <span className="grid gap-0.5">
+              <strong className="font-medium">
+                {t("dataSources.structured.storePictures")}
+              </strong>
+              <small className="text-xs text-muted-foreground">
+                {t("dataSources.structured.storePicturesHint")}
+              </small>
+            </span>
+          </label>
+        )}
         {/* Feeds publish a fixed record, so the author chooses which parts of it to
               show — but only from the parts this feed actually carries. Mapped Sources
               have no such list: what they map is what they display. */}

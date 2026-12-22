@@ -1,0 +1,321 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "opening-hours",
+  "version": 1,
+  "name": "Opening Hours",
+  "description": "Show whether you are open now and the hours of the week.",
+  "category": "Information",
+  "icon": "clock",
+  "keywords": ["hours", "open", "closed", "business", "holiday", "store"],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "dataSourceId",
+        "label": "Data Source",
+        "labelKey": "definitions:opening-hours.fields.dataSourceId.label",
+        "description": "Connect an Opening Hours source, or a list with a day, an opening time and a closing time.",
+        "descriptionKey": "definitions:opening-hours.fields.dataSourceId.description",
+        "control": "data_source",
+        "acceptedDataSourceKinds": ["records"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 1,
+          "needs": ["dayField", "opensField", "closesField"]
+        }
+      },
+      {
+        "key": "dayField",
+        "label": "Day field",
+        "labelKey": "definitions:opening-hours.fields.dayField.label",
+        "description": "Text such as Monday, Weekdays or Mon-Fri.",
+        "descriptionKey": "definitions:opening-hours.fields.dayField.description",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 2,
+          "legacyKeys": ["day", "days", "weekday"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "dateField",
+        "label": "Date field",
+        "labelKey": "definitions:opening-hours.fields.dateField.label",
+        "description": "A date replaces the usual hours of that day.",
+        "descriptionKey": "definitions:opening-hours.fields.dateField.description",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["date"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 3,
+          "legacyKeys": ["date"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "opensField",
+        "label": "Opens field",
+        "labelKey": "definitions:opening-hours.fields.opensField.label",
+        "description": "Text such as 9:00 or 9 AM. A day without times is closed.",
+        "descriptionKey": "definitions:opening-hours.fields.opensField.description",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 4,
+          "legacyKeys": ["opens", "open", "start", "from"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "closesField",
+        "label": "Closes field",
+        "labelKey": "definitions:opening-hours.fields.closesField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 5,
+          "legacyKeys": ["closes", "close", "end", "to"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "noteField",
+        "label": "Note field",
+        "labelKey": "definitions:opening-hours.fields.noteField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 6,
+          "legacyKeys": ["note", "reason", "description"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "heading",
+        "label": "Heading",
+        "labelKey": "definitions:opening-hours.fields.heading.label",
+        "control": "text",
+        "maxLength": 120,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "showStatus",
+        "label": "Show open or closed",
+        "labelKey": "definitions:opening-hours.fields.showStatus.label",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 2
+        }
+      },
+      {
+        "key": "specialDaysAhead",
+        "label": "Special days ahead",
+        "labelKey": "definitions:opening-hours.fields.specialDaysAhead.label",
+        "description": "How many days ahead to list dates with other hours. Set 0 to show only this week.",
+        "descriptionKey": "definitions:opening-hours.fields.specialDaysAhead.description",
+        "control": "integer",
+        "minimum": 0,
+        "maximum": 90,
+        "default": 30,
+        "ui": {
+          "section": "content",
+          "order": 3,
+          "slider": true
+        }
+      },
+      {
+        "key": "format",
+        "label": "Clock format",
+        "labelKey": "definitions:opening-hours.fields.format.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "locale",
+            "label": "Locale",
+            "labelKey": "definitions:opening-hours.fields.format.options.locale"
+          },
+          {
+            "value": "12",
+            "label": "12-hour",
+            "labelKey": "definitions:opening-hours.fields.format.options.12"
+          },
+          {
+            "value": "24",
+            "label": "24-hour",
+            "labelKey": "definitions:opening-hours.fields.format.options.24"
+          }
+        ],
+        "default": "locale",
+        "ui": {
+          "section": "content",
+          "order": 4
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:opening-hours.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:opening-hours.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:opening-hours.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:opening-hours.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:opening-hours.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "dataSourceId": "",
+    "dayField": "",
+    "dateField": "",
+    "opensField": "",
+    "closesField": "",
+    "noteField": "",
+    "heading": "",
+    "showStatus": true,
+    "specialDaysAhead": 30,
+    "format": "locale",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "time": true,
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.opening-hours",
+    "version": 1,
+    "tagName": "tc-widget-opening-hours",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "dataSourceId": {
+        "$config": "dataSourceId",
+        "default": ""
+      },
+      "dayField": {
+        "$config": "dayField",
+        "default": ""
+      },
+      "dateField": {
+        "$config": "dateField",
+        "default": ""
+      },
+      "opensField": {
+        "$config": "opensField",
+        "default": ""
+      },
+      "closesField": {
+        "$config": "closesField",
+        "default": ""
+      },
+      "noteField": {
+        "$config": "noteField",
+        "default": ""
+      },
+      "heading": {
+        "$config": "heading",
+        "default": ""
+      },
+      "showStatus": {
+        "$config": "showStatus",
+        "default": true
+      },
+      "specialDaysAhead": {
+        "$config": "specialDaysAhead",
+        "default": 30
+      },
+      "format": {
+        "$config": "format",
+        "default": "locale"
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
+    },
+    "dataSourceFields": ["dataSourceId"],
+    "empty": "render"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

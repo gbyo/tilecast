@@ -1,0 +1,226 @@
+{
+  "name": "Trains",
+  "description": "Long route names, platforms and both times.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "heading": "Trains from Central Station",
+    "timeStyle": "both",
+    "format": "24",
+    "maximumDepartures": 6,
+    "minimumMinutes": 0,
+    "showPlatform": true,
+    "showAlerts": true,
+    "showClock": true,
+    "emptyText": "",
+    "backgroundColor": "#0A2342",
+    "foregroundColor": "#FFFFFF",
+    "accentColor": "#F5B83D"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "departures",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "route",
+              "label": "Route",
+              "type": "text"
+            },
+            {
+              "key": "headsign",
+              "label": "Destination",
+              "type": "text"
+            },
+            {
+              "key": "stopName",
+              "label": "Stop",
+              "type": "text"
+            },
+            {
+              "key": "scheduledTime",
+              "label": "Scheduled time",
+              "type": "datetime"
+            },
+            {
+              "key": "predictedTime",
+              "label": "Predicted time",
+              "type": "datetime"
+            },
+            {
+              "key": "status",
+              "label": "Status",
+              "type": "text"
+            },
+            {
+              "key": "platform",
+              "label": "Platform",
+              "type": "text"
+            },
+            {
+              "key": "routeColor",
+              "label": "Route color",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "route": {
+                  "kind": "text",
+                  "text": "RE1"
+                },
+                "headsign": {
+                  "kind": "text",
+                  "text": "Magdeburg Hauptbahnhof"
+                },
+                "stopName": {
+                  "kind": "text",
+                  "text": "Central Station"
+                },
+                "scheduledTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:53:20Z"
+                },
+                "predictedTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:53:20Z"
+                },
+                "status": {
+                  "kind": "text",
+                  "text": "on_time"
+                },
+                "platform": {
+                  "kind": "text",
+                  "text": "4"
+                },
+                "routeColor": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "route": {
+                  "kind": "text",
+                  "text": "S7"
+                },
+                "headsign": {
+                  "kind": "text",
+                  "text": "Potsdam"
+                },
+                "stopName": {
+                  "kind": "text",
+                  "text": "Central Station"
+                },
+                "scheduledTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:56:20Z"
+                },
+                "predictedTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:56:20Z"
+                },
+                "status": {
+                  "kind": "text",
+                  "text": "on_time"
+                },
+                "platform": {
+                  "kind": "text",
+                  "text": "11"
+                },
+                "routeColor": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "route": {
+                  "kind": "text",
+                  "text": "ICE 1602"
+                },
+                "headsign": {
+                  "kind": "text",
+                  "text": "Hamburg-Altona"
+                },
+                "stopName": {
+                  "kind": "text",
+                  "text": "Central Station"
+                },
+                "scheduledTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T16:54:20Z"
+                },
+                "predictedTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T17:02:20Z"
+                },
+                "status": {
+                  "kind": "text",
+                  "text": "delayed"
+                },
+                "platform": {
+                  "kind": "text",
+                  "text": "7"
+                },
+                "routeColor": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "route": {
+                  "kind": "text",
+                  "text": "RB14"
+                },
+                "headsign": {
+                  "kind": "text",
+                  "text": "Nauen"
+                },
+                "stopName": {
+                  "kind": "text",
+                  "text": "Central Station"
+                },
+                "scheduledTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T17:08:20Z"
+                },
+                "predictedTime": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-15T17:08:20Z"
+                },
+                "status": {
+                  "kind": "text",
+                  "text": "on_time"
+                },
+                "platform": {
+                  "kind": "text",
+                  "text": "2"
+                },
+                "routeColor": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready"
+}

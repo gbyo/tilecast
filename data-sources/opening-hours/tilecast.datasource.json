@@ -1,0 +1,160 @@
+{
+  "$schema": "../../packages/data-source-sdk/schema/tilecast-datasource.schema.json",
+  "apiVersion": 1,
+  "id": "opening-hours",
+  "version": 1,
+  "name": "Opening Hours",
+  "description": "Keep your weekly hours, and the holidays that differ.",
+  "category": "Structured",
+  "icon": "clock",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "records",
+        "label": "Hours",
+        "description": "One row for each set of hours. A single day replaces Weekdays or Every day, and a date replaces both.",
+        "control": "repeating_group",
+        "maximumItems": 100,
+        "itemFields": [
+          {
+            "key": "day",
+            "label": "Day",
+            "control": "select",
+            "required": true,
+            "default": "weekdays",
+            "options": [
+              {
+                "value": "weekdays",
+                "label": "Weekdays"
+              },
+              {
+                "value": "weekend",
+                "label": "Weekend"
+              },
+              {
+                "value": "daily",
+                "label": "Every day"
+              },
+              {
+                "value": "monday",
+                "label": "Monday"
+              },
+              {
+                "value": "tuesday",
+                "label": "Tuesday"
+              },
+              {
+                "value": "wednesday",
+                "label": "Wednesday"
+              },
+              {
+                "value": "thursday",
+                "label": "Thursday"
+              },
+              {
+                "value": "friday",
+                "label": "Friday"
+              },
+              {
+                "value": "saturday",
+                "label": "Saturday"
+              },
+              {
+                "value": "sunday",
+                "label": "Sunday"
+              },
+              {
+                "value": "date",
+                "label": "A date"
+              }
+            ]
+          },
+          {
+            "key": "date",
+            "label": "Date",
+            "description": "Only when Day is set to A date, such as a holiday.",
+            "control": "date"
+          },
+          {
+            "key": "opens",
+            "label": "Opens",
+            "description": "A time such as 09:00 or 9 AM. Leave both times empty when closed.",
+            "control": "text",
+            "default": "",
+            "maxLength": 40
+          },
+          {
+            "key": "closes",
+            "label": "Closes",
+            "description": "A time before the opening time means the next morning.",
+            "control": "text",
+            "default": "",
+            "maxLength": 40
+          },
+          {
+            "key": "note",
+            "label": "Note",
+            "description": "The reason for other hours, such as a holiday name.",
+            "control": "text",
+            "default": "",
+            "maxLength": 120
+          }
+        ]
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "records": [
+      {
+        "day": "weekdays",
+        "opens": "09:00",
+        "closes": "17:00",
+        "note": ""
+      }
+    ]
+  },
+  "outputSchema": {
+    "kind": "records",
+    "fields": [
+      {
+        "key": "day",
+        "label": "Day",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Date",
+        "type": "date"
+      },
+      {
+        "key": "opens",
+        "label": "Opens",
+        "type": "text"
+      },
+      {
+        "key": "closes",
+        "label": "Closes",
+        "type": "text"
+      },
+      {
+        "key": "note",
+        "label": "Note",
+        "type": "text"
+      }
+    ]
+  },
+  "adapterId": "manual_records",
+  "refreshBehavior": "manual",
+  "requiresManifestV13": true,
+  "setup": {
+    "eyebrow": "Maintained in Studio",
+    "tip": "Add holidays for the whole year at once. Each one replaces the usual hours on its own date.",
+    "steps": [
+      "Set your weekly hours. Add a second row for a day with a break.",
+      "Add a row for each holiday or other special date.",
+      "Select it from an Opening Hours Widget."
+    ]
+  },
+  "deprecation": {}
+}

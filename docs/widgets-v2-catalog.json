@@ -10,6 +10,78 @@
   },
   "providers": [
     {
+      "provider": "calendar-grid",
+      "name": "Calendar",
+      "fate": "v2",
+      "component": "tilecast.calendar-grid",
+      "creation": true,
+      "pr": "Calendar",
+      "status": "done"
+    },
+    {
+      "provider": "celebrations",
+      "name": "Celebrations",
+      "fate": "v2",
+      "component": "tilecast.celebrations",
+      "creation": true,
+      "pr": "Celebrations",
+      "status": "done"
+    },
+    {
+      "provider": "daily-quote",
+      "name": "Daily Quote",
+      "fate": "v2",
+      "component": "tilecast.daily-quote",
+      "creation": true,
+      "pr": "Daily Quote",
+      "status": "done"
+    },
+    {
+      "provider": "wifi",
+      "name": "Wi-Fi",
+      "fate": "v2",
+      "component": "tilecast.wifi",
+      "creation": true,
+      "pr": "Wi-Fi",
+      "status": "done"
+    },
+    {
+      "provider": "word-clock",
+      "name": "Word Clock",
+      "fate": "v2",
+      "component": "tilecast.word-clock",
+      "creation": true,
+      "pr": "Word Clock",
+      "status": "done"
+    },
+    {
+      "provider": "departures",
+      "name": "Departures",
+      "fate": "v2",
+      "component": "tilecast.departures",
+      "creation": true,
+      "pr": "Departures",
+      "status": "done"
+    },
+    {
+      "provider": "directory",
+      "name": "Directory",
+      "fate": "v2",
+      "component": "tilecast.directory",
+      "creation": true,
+      "pr": "Directory",
+      "status": "done"
+    },
+    {
+      "provider": "opening-hours",
+      "name": "Opening Hours",
+      "fate": "v2",
+      "component": "tilecast.opening-hours",
+      "creation": true,
+      "pr": "Opening Hours",
+      "status": "done"
+    },
+    {
       "provider": "event-scroller",
       "name": "Event Scroller",
       "fate": "v2",

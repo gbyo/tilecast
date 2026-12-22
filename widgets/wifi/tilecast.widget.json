@@ -1,0 +1,263 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "wifi",
+  "version": 1,
+  "name": "Wi-Fi",
+  "description": "Show a network name, its password and a code to join.",
+  "category": "Essentials",
+  "icon": "wifi",
+  "keywords": ["wifi", "guest", "network", "password", "internet", "qr"],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "network",
+        "label": "Network name",
+        "labelKey": "definitions:wifi.fields.network.label",
+        "description": "The exact name, with the same capital letters.",
+        "descriptionKey": "definitions:wifi.fields.network.description",
+        "control": "text",
+        "maxLength": 32,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "security",
+        "label": "Security",
+        "labelKey": "definitions:wifi.fields.security.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "wpa",
+            "label": "WPA, WPA2 or WPA3",
+            "labelKey": "definitions:wifi.fields.security.options.wpa"
+          },
+          {
+            "value": "wep",
+            "label": "WEP",
+            "labelKey": "definitions:wifi.fields.security.options.wep"
+          },
+          {
+            "value": "open",
+            "label": "No password",
+            "labelKey": "definitions:wifi.fields.security.options.open"
+          }
+        ],
+        "default": "wpa",
+        "ui": {
+          "section": "content",
+          "order": 2
+        }
+      },
+      {
+        "key": "password",
+        "label": "Password",
+        "labelKey": "definitions:wifi.fields.password.label",
+        "description": "Anyone who can see the screen can read this. Use a guest network.",
+        "descriptionKey": "definitions:wifi.fields.password.description",
+        "control": "text",
+        "maxLength": 63,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 3,
+          "visibleWhen": {
+            "key": "security",
+            "notEquals": "open"
+          }
+        }
+      },
+      {
+        "key": "showPassword",
+        "label": "Show the password",
+        "labelKey": "definitions:wifi.fields.showPassword.label",
+        "description": "The code still contains the password when this is off.",
+        "descriptionKey": "definitions:wifi.fields.showPassword.description",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 4,
+          "visibleWhen": {
+            "key": "security",
+            "notEquals": "open"
+          }
+        }
+      },
+      {
+        "key": "hidden",
+        "label": "Hidden network",
+        "labelKey": "definitions:wifi.fields.hidden.label",
+        "description": "Turn on when the network does not broadcast its name.",
+        "descriptionKey": "definitions:wifi.fields.hidden.description",
+        "control": "boolean",
+        "default": false,
+        "ui": {
+          "section": "content",
+          "order": 5,
+          "advanced": true
+        }
+      },
+      {
+        "key": "heading",
+        "label": "Heading",
+        "labelKey": "definitions:wifi.fields.heading.label",
+        "description": "Leave empty to show Wi-Fi.",
+        "descriptionKey": "definitions:wifi.fields.heading.description",
+        "control": "text",
+        "maxLength": 80,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 6
+        }
+      },
+      {
+        "key": "note",
+        "label": "Note",
+        "labelKey": "definitions:wifi.fields.note.label",
+        "control": "multiline_text",
+        "maxLength": 200,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 7
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:wifi.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:wifi.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:wifi.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:wifi.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:wifi.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "network": "",
+    "security": "wpa",
+    "password": "",
+    "showPassword": true,
+    "hidden": false,
+    "heading": "",
+    "note": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.wifi",
+    "version": 1,
+    "tagName": "tc-widget-wifi",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "network": {
+        "$config": "network",
+        "default": ""
+      },
+      "security": {
+        "$config": "security",
+        "default": "wpa"
+      },
+      "password": {
+        "$config": "password",
+        "default": ""
+      },
+      "showPassword": {
+        "$config": "showPassword",
+        "default": true
+      },
+      "hidden": {
+        "$config": "hidden",
+        "default": false
+      },
+      "heading": {
+        "$config": "heading",
+        "default": ""
+      },
+      "note": {
+        "$config": "note",
+        "default": ""
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
+    },
+    "empty": "render"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

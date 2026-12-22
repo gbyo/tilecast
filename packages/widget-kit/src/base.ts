@@ -28,6 +28,7 @@ import {
   type WidgetElementInputs,
   type WidgetTheme,
 } from "@tilecast/widget-sdk";
+import type { LibraryFontData } from "./library-font.ts";
 import { emptyState, statusStyles } from "./templates.ts";
 import {
   BUNDLED_FONT_STACK,
@@ -97,11 +98,12 @@ export abstract class TilecastWidgetElement<Config, Data>
 
   /**
    * A library family that resolveData() received from
-   * `resources.font()`, or null for the bundled face. Only generated
-   * `tcf-<id>` names are applied; the bundled stack stays the fallback.
+   * `resources.font()`, or null for the bundled face. The default is what
+   * withLibraryFont() resolved. Only generated `tcf-<id>` names are applied;
+   * the bundled stack stays the fallback.
    */
   protected libraryFont(): string | null {
-    return null;
+    return (this.data as Partial<LibraryFontData> | null)?.font ?? null;
   }
 
   protected abstract renderContent(data: Data | null): TemplateResult;
@@ -176,8 +178,10 @@ export abstract class TilecastWidgetElement<Config, Data>
         "--tc-font-family",
         `"${font}", ${BUNDLED_FONT_STACK}`,
       );
+      this.style.setProperty("--tc-tracking-scale", "0");
     } else {
       this.style.removeProperty("--tc-font-family");
+      this.style.removeProperty("--tc-tracking-scale");
     }
   }
 

@@ -834,6 +834,9 @@ func (s *Service) availableDataSourceFields(provider string, raw json.RawMessage
 			{Key: "windUnit", Label: "Wind unit", Type: "text"},
 			{Key: "precipitation", Label: "Precipitation", Type: "number"},
 			{Key: "precipitationUnit", Label: "Precipitation unit", Type: "text"},
+			{Key: "precipitationChance", Label: "Chance of precipitation", Type: "percent"},
+			{Key: "sunrise", Label: "Sunrise", Type: "datetime"},
+			{Key: "sunset", Label: "Sunset", Type: "datetime"},
 		}
 	}
 	if provider == "transit" {
@@ -877,6 +880,7 @@ func (s *Service) availableDataSourceFields(provider string, raw json.RawMessage
 	add(config.Fields.Description, "description", "Description", "text")
 	add(provider == "rss" || provider == "atom" || provider == "feed", "source", "Source", "text")
 	add(config.Fields.Image, "imageUrl", "Image", "url")
+	add(config.DownloadImages, "picture", "Picture", "asset")
 	add(config.Fields.Link, "link", "Link", "url")
 	if config.Mapping != nil {
 		// Map iteration order is random, and these become the options in a Widget's field

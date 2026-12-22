@@ -282,5 +282,464 @@
         "label": "फ़ॉलबैक छवि"
       }
     }
+  },
+  "calendar-grid": {
+    "fields": {
+      "dataSourceId": {
+        "label": "डेटा स्रोत",
+        "description": "कैलेंडर या अन्य रिकॉर्ड स्रोत कनेक्ट करें। बिना कार्यक्रमों वाला कैलेंडर दिखाने के लिए खाली छोड़ें।"
+      },
+      "titleField": {
+        "label": "शीर्षक फ़ील्ड"
+      },
+      "startField": {
+        "label": "प्रारंभ फ़ील्ड"
+      },
+      "endField": {
+        "label": "समाप्ति फ़ील्ड"
+      },
+      "locationField": {
+        "label": "स्थान फ़ील्ड"
+      },
+      "view": {
+        "label": "दृश्य",
+        "options": {
+          "month": "महीना",
+          "weeks": "अगले पाँच सप्ताह",
+          "week": "सप्ताह",
+          "day": "दिन"
+        }
+      },
+      "heading": {
+        "label": "शीर्षक",
+        "description": "महीने या तारीखों को शीर्षक के रूप में दिखाने के लिए खाली छोड़ें।"
+      },
+      "weekStart": {
+        "label": "सप्ताह की शुरुआत",
+        "options": {
+          "locale": "क्षेत्र के अनुसार",
+          "sunday": "रविवार",
+          "monday": "सोमवार",
+          "saturday": "शनिवार"
+        }
+      },
+      "showWeekends": {
+        "label": "सप्ताहांत दिखाएँ"
+      },
+      "firstHour": {
+        "label": "पहला घंटा",
+        "description": "दिन शुरू होने का घंटा, 0 से 23। पहले के कार्यक्रम दिन को बढ़ा देते हैं।"
+      },
+      "lastHour": {
+        "label": "अंतिम घंटा",
+        "description": "दिन समाप्त होने का घंटा, 1 से 24। बाद के कार्यक्रम दिन को बढ़ा देते हैं।"
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "celebrations": {
+    "fields": {
+      "dataSourceId": {
+        "label": "डेटा स्रोत",
+        "description": "उत्सव स्रोत, या नाम और तारीख वाली कोई अन्य सूची कनेक्ट करें।"
+      },
+      "nameField": {
+        "label": "नाम फ़ील्ड"
+      },
+      "dateField": {
+        "label": "तारीख फ़ील्ड"
+      },
+      "typeField": {
+        "label": "अवसर फ़ील्ड",
+        "description": "जैसे birthday, anniversary या welcome। इसके बिना हर पंक्ति जन्मदिन मानी जाती है।"
+      },
+      "noteField": {
+        "label": "नोट फ़ील्ड"
+      },
+      "photoField": {
+        "label": "फ़ोटो फ़ील्ड",
+        "description": "व्यक्ति की फ़ोटो। स्क्रीन को सबसे नज़दीकी 16 तारीखों की फ़ोटो मिलती हैं; बाकी लोगों के लिए अवसर का आइकन दिखता है।"
+      },
+      "heading": {
+        "label": "शीर्षक"
+      },
+      "daysAhead": {
+        "label": "कितने दिन आगे",
+        "description": "कितने दिन पहले से लोगों को दिखाना है। केवल आज के लिए 0 रखें।"
+      },
+      "showYears": {
+        "label": "सेवा के वर्ष दिखाएँ",
+        "description": "जन्मदिन पर उम्र कभी नहीं दिखाई जाती।"
+      },
+      "emptyText": {
+        "label": "खाली होने पर संदेश",
+        "description": "अवधि में कोई न होने पर दिखता है। प्लेलिस्ट विजेट को छोड़ भी सकती हैं।"
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "daily-quote": {
+    "fields": {
+      "collection": {
+        "label": "संग्रह",
+        "description": "अंतर्निहित उद्धरण और तथ्य अंग्रेज़ी में हैं। अपनी सूची के लिए डेटा स्रोत का उपयोग करें।",
+        "options": {
+          "quotes": "उद्धरण",
+          "facts": "तथ्य",
+          "source": "डेटा स्रोत से"
+        }
+      },
+      "dataSourceId": {
+        "label": "डेटा स्रोत",
+        "description": "ऐसी सूची जिसकी हर पंक्ति में एक उद्धरण हो।"
+      },
+      "textField": {
+        "label": "टेक्स्ट फ़ील्ड"
+      },
+      "authorField": {
+        "label": "लेखक फ़ील्ड"
+      },
+      "change": {
+        "label": "कब बदलें",
+        "options": {
+          "day": "दिन",
+          "hour": "घंटा"
+        }
+      },
+      "heading": {
+        "label": "शीर्षक"
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "wifi": {
+    "fields": {
+      "network": {
+        "label": "नेटवर्क का नाम",
+        "description": "सटीक नाम, उन्हीं बड़े अक्षरों के साथ।"
+      },
+      "security": {
+        "label": "सुरक्षा",
+        "options": {
+          "wpa": "WPA, WPA2 या WPA3",
+          "wep": "WEP",
+          "open": "कोई पासवर्ड नहीं"
+        }
+      },
+      "password": {
+        "label": "पासवर्ड",
+        "description": "स्क्रीन देखने वाला कोई भी इसे पढ़ सकता है। अतिथि नेटवर्क का उपयोग करें।"
+      },
+      "showPassword": {
+        "label": "पासवर्ड दिखाएँ",
+        "description": "इसे बंद करने पर भी कोड में पासवर्ड रहता है।"
+      },
+      "hidden": {
+        "label": "छिपा हुआ नेटवर्क",
+        "description": "यदि नेटवर्क अपना नाम प्रसारित नहीं करता तो चालू करें।"
+      },
+      "heading": {
+        "label": "शीर्षक",
+        "description": "Wi-Fi दिखाने के लिए खाली छोड़ें।"
+      },
+      "note": {
+        "label": "नोट"
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "word-clock": {
+    "fields": {
+      "language": {
+        "label": "भाषा",
+        "description": "अन्य क्षेत्रीय भाषाएँ अंग्रेज़ी का उपयोग करती हैं।",
+        "options": {
+          "auto": "स्क्रीन की भाषा",
+          "en": "अंग्रेज़ी",
+          "es": "स्पेनिश",
+          "fr": "फ़्रेंच"
+        }
+      },
+      "timezone": {
+        "label": "समय क्षेत्र",
+        "description": "संगठन के समय क्षेत्र का उपयोग करने के लिए खाली छोड़ें।"
+      },
+      "showMinutes": {
+        "label": "मिनट के बिंदु दिखाएँ",
+        "description": "चार बिंदु पाँच-मिनट के चरणों के बीच के मिनट गिनते हैं।"
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "departures": {
+    "fields": {
+      "dataSourceId": {
+        "label": "डेटा स्रोत",
+        "description": "सार्वजनिक परिवहन स्रोत, या गंतव्य और प्रस्थान समय वाली समय-सारणी कनेक्ट करें।"
+      },
+      "heading": {
+        "label": "शीर्षक",
+        "description": "स्टॉप का नाम दिखाने के लिए खाली छोड़ें।"
+      },
+      "timeStyle": {
+        "label": "समय",
+        "options": {
+          "minutes": "शेष मिनट",
+          "time": "घड़ी का समय",
+          "both": "दोनों"
+        }
+      },
+      "format": {
+        "label": "समय का प्रारूप",
+        "options": {
+          "locale": "क्षेत्र के अनुसार",
+          "12": "12-घंटे",
+          "24": "24-घंटे"
+        }
+      },
+      "maximumDepartures": {
+        "label": "प्रस्थान"
+      },
+      "minimumMinutes": {
+        "label": "पैदल समय",
+        "description": "इससे कम मिनट में निकलने वाले प्रस्थान छिपाता है।"
+      },
+      "showPlatform": {
+        "label": "प्लेटफ़ॉर्म दिखाएँ"
+      },
+      "showAlerts": {
+        "label": "सेवा सूचनाएँ दिखाएँ",
+        "description": "प्रस्थानों के नीचे सार्वजनिक परिवहन स्रोत की पहली सूचना जोड़ता है।"
+      },
+      "showClock": {
+        "label": "वर्तमान समय दिखाएँ"
+      },
+      "emptyText": {
+        "label": "खाली होने पर संदेश",
+        "description": "जल्द कोई प्रस्थान न होने पर दिखता है। प्लेलिस्ट विजेट को छोड़ भी सकती हैं।"
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "opening-hours": {
+    "fields": {
+      "dataSourceId": {
+        "label": "डेटा स्रोत",
+        "description": "खुलने का समय स्रोत, या दिन, खुलने और बंद होने के समय वाली सूची कनेक्ट करें।"
+      },
+      "dayField": {
+        "label": "दिन फ़ील्ड",
+        "description": "जैसे Monday, Weekdays या Mon-Fri।"
+      },
+      "dateField": {
+        "label": "तारीख फ़ील्ड",
+        "description": "तारीख उस दिन के सामान्य समय की जगह लेती है।"
+      },
+      "opensField": {
+        "label": "खुलने का फ़ील्ड",
+        "description": "जैसे 9:00 या 9 AM। बिना समय वाला दिन बंद माना जाता है।"
+      },
+      "closesField": {
+        "label": "बंद होने का फ़ील्ड"
+      },
+      "noteField": {
+        "label": "नोट फ़ील्ड"
+      },
+      "heading": {
+        "label": "शीर्षक"
+      },
+      "showStatus": {
+        "label": "खुला या बंद दिखाएँ"
+      },
+      "specialDaysAhead": {
+        "label": "आगे के विशेष दिन",
+        "description": "अलग समय वाली तारीखें कितने दिन पहले से दिखानी हैं। केवल यह सप्ताह दिखाने के लिए 0 रखें।"
+      },
+      "format": {
+        "label": "समय का प्रारूप",
+        "options": {
+          "locale": "क्षेत्र के अनुसार",
+          "12": "12-घंटे",
+          "24": "24-घंटे"
+        }
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "directory": {
+    "fields": {
+      "dataSourceId": {
+        "label": "डेटा स्रोत",
+        "description": "निर्देशिका स्रोत, या हर पंक्ति में नाम वाली कोई अन्य सूची कनेक्ट करें।"
+      },
+      "nameField": {
+        "label": "नाम फ़ील्ड"
+      },
+      "detailField": {
+        "label": "पद फ़ील्ड"
+      },
+      "locationField": {
+        "label": "कमरा फ़ील्ड"
+      },
+      "contactField": {
+        "label": "संपर्क फ़ील्ड"
+      },
+      "groupField": {
+        "label": "समूह फ़ील्ड",
+        "description": "पंक्तियों को एक शीर्षक के नीचे रखता है, जैसे मंज़िल या विभाग।"
+      },
+      "heading": {
+        "label": "शीर्षक"
+      },
+      "sort": {
+        "label": "क्रम",
+        "options": {
+          "source": "स्रोत के अनुसार",
+          "name": "नाम के अनुसार"
+        }
+      },
+      "pageSeconds": {
+        "label": "प्रति पेज सेकंड",
+        "description": "जो सूची नहीं समाती, वह अपने आप पेज बदलती है।"
+      },
+      "emptyText": {
+        "label": "खाली होने पर संदेश"
+      },
+      "backgroundColor": {
+        "label": "पृष्ठभूमि का रंग"
+      },
+      "foregroundColor": {
+        "label": "टेक्स्ट का रंग"
+      },
+      "accentColor": {
+        "label": "मुख्य रंग"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "weather": {
+    "fields": {
+      "iconStyle": {
+        "label": "आइकन की शैली",
+        "options": {
+          "color": "रंगीन",
+          "line": "रेखा"
+        }
+      },
+      "hourlyCount": {
+        "label": "प्रति घंटे का पूर्वानुमान",
+        "description": "अगले कितने घंटे दिखाने हैं। प्रति घंटे का पूर्वानुमान हटाने के लिए 0 रखें।"
+      },
+      "showForecastRain": {
+        "label": "बारिश की संभावना दिखाएँ",
+        "description": "नॉर्डिक क्षेत्र के बाहर पूर्वानुमान में बारिश की संभावना नहीं होती। तब दिनों में अनुमानित मात्रा दिखती है।"
+      },
+      "showSunTimes": {
+        "label": "सूर्योदय और सूर्यास्त दिखाएँ"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
+  },
+  "news": {
+    "fields": {
+      "imageField": {
+        "label": "चित्र फ़ील्ड",
+        "description": "चित्र शैली में समाचार का चित्र। RSS या Atom स्रोत में यह फ़ील्ड तब आता है जब आप उसमें सर्वर पर चित्र सहेजें चालू करते हैं।"
+      },
+      "fontId": {
+        "label": "फ़ॉन्ट",
+        "description": "संगठन की फ़ॉन्ट लाइब्रेरी का फ़ॉन्ट। Tilecast फ़ॉन्ट के लिए खाली छोड़ें।"
+      }
+    }
   }
 }

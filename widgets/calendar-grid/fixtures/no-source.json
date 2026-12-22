@@ -1,0 +1,25 @@
+{
+  "name": "Source not delivered",
+  "description": "A connected source with no data yet.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "titleField": "title",
+    "startField": "startTime",
+    "endField": "endTime",
+    "locationField": "location",
+    "view": "month",
+    "heading": "",
+    "weekStart": "locale",
+    "showWeekends": true,
+    "firstHour": 8,
+    "lastHour": 18,
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "documents": {},
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "empty"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "No network",
+  "description": "Nothing entered yet.",
+  "configuration": {
+    "network": "",
+    "security": "wpa",
+    "password": "",
+    "showPassword": true,
+    "hidden": false,
+    "heading": "",
+    "note": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "expect": "empty"
+}

@@ -282,5 +282,464 @@
         "label": "বিকল্প ছবি"
       }
     }
+  },
+  "calendar-grid": {
+    "fields": {
+      "dataSourceId": {
+        "label": "ডেটা সোর্স",
+        "description": "ক্যালেন্ডার বা অন্য রেকর্ডের উৎস সংযোগ করুন। ইভেন্ট ছাড়া ক্যালেন্ডার দেখাতে খালি রাখুন।"
+      },
+      "titleField": {
+        "label": "শিরোনামের ফিল্ড"
+      },
+      "startField": {
+        "label": "শুরুর ফিল্ড"
+      },
+      "endField": {
+        "label": "শেষের ফিল্ড"
+      },
+      "locationField": {
+        "label": "অবস্থানের ফিল্ড"
+      },
+      "view": {
+        "label": "ভিউ",
+        "options": {
+          "month": "মাস",
+          "weeks": "আগামী পাঁচ সপ্তাহ",
+          "week": "সপ্তাহ",
+          "day": "দিন"
+        }
+      },
+      "heading": {
+        "label": "শিরোনাম",
+        "description": "মাস বা তারিখকে শিরোনাম হিসেবে দেখাতে খালি রাখুন।"
+      },
+      "weekStart": {
+        "label": "সপ্তাহ শুরু হয়",
+        "options": {
+          "locale": "অঞ্চল অনুযায়ী",
+          "sunday": "রবিবার",
+          "monday": "সোমবার",
+          "saturday": "শনিবার"
+        }
+      },
+      "showWeekends": {
+        "label": "সপ্তাহান্ত দেখান"
+      },
+      "firstHour": {
+        "label": "প্রথম ঘণ্টা",
+        "description": "দিন শুরু হওয়ার ঘণ্টা, ০ থেকে ২৩। আগের ইভেন্ট দিনকে বাড়িয়ে দেয়।"
+      },
+      "lastHour": {
+        "label": "শেষ ঘণ্টা",
+        "description": "দিন শেষ হওয়ার ঘণ্টা, ১ থেকে ২৪। পরের ইভেন্ট দিনকে বাড়িয়ে দেয়।"
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "celebrations": {
+    "fields": {
+      "dataSourceId": {
+        "label": "ডেটা সোর্স",
+        "description": "উদ্‌যাপনের উৎস, অথবা নাম ও তারিখসহ অন্য কোনো তালিকা সংযোগ করুন।"
+      },
+      "nameField": {
+        "label": "নামের ফিল্ড"
+      },
+      "dateField": {
+        "label": "তারিখের ফিল্ড"
+      },
+      "typeField": {
+        "label": "উপলক্ষের ফিল্ড",
+        "description": "যেমন birthday, anniversary বা welcome। এটি ছাড়া প্রতিটি সারি জন্মদিন হিসেবে ধরা হয়।"
+      },
+      "noteField": {
+        "label": "নোটের ফিল্ড"
+      },
+      "photoField": {
+        "label": "ফটোর ফিল্ড",
+        "description": "ব্যক্তির ছবি। স্ক্রিন সবচেয়ে কাছের ১৬টি তারিখের ছবি পায়; বাকিদের জন্য উপলক্ষের আইকন দেখায়।"
+      },
+      "heading": {
+        "label": "শিরোনাম"
+      },
+      "daysAhead": {
+        "label": "কত দিন আগে",
+        "description": "কত দিন আগে থেকে মানুষের নাম দেখাবে। শুধু আজকের জন্য ০ দিন।"
+      },
+      "showYears": {
+        "label": "চাকরির বছর দেখান",
+        "description": "জন্মদিনে কখনও বয়স দেখানো হয় না।"
+      },
+      "emptyText": {
+        "label": "খালি থাকলে বার্তা",
+        "description": "সময়সীমার মধ্যে কেউ না থাকলে দেখানো হয়। প্লেলিস্ট উইজেটটি এড়িয়েও যেতে পারে।"
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "daily-quote": {
+    "fields": {
+      "collection": {
+        "label": "সংগ্রহ",
+        "description": "অন্তর্নির্মিত উক্তি ও তথ্য ইংরেজিতে। নিজের তালিকার জন্য ডেটা সোর্স ব্যবহার করুন।",
+        "options": {
+          "quotes": "উক্তি",
+          "facts": "তথ্য",
+          "source": "ডেটা সোর্স থেকে"
+        }
+      },
+      "dataSourceId": {
+        "label": "ডেটা সোর্স",
+        "description": "এমন তালিকা যার প্রতি সারিতে একটি উক্তি আছে।"
+      },
+      "textField": {
+        "label": "লেখার ফিল্ড"
+      },
+      "authorField": {
+        "label": "লেখকের ফিল্ড"
+      },
+      "change": {
+        "label": "কখন বদলাবে",
+        "options": {
+          "day": "দিন",
+          "hour": "ঘণ্টা"
+        }
+      },
+      "heading": {
+        "label": "শিরোনাম"
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "wifi": {
+    "fields": {
+      "network": {
+        "label": "নেটওয়ার্কের নাম",
+        "description": "সঠিক নাম, একই বড় হাতের অক্ষরসহ।"
+      },
+      "security": {
+        "label": "নিরাপত্তা",
+        "options": {
+          "wpa": "WPA, WPA2 বা WPA3",
+          "wep": "WEP",
+          "open": "পাসওয়ার্ড নেই"
+        }
+      },
+      "password": {
+        "label": "পাসওয়ার্ড",
+        "description": "স্ক্রিন দেখতে পায় এমন যে কেউ এটি পড়তে পারে। অতিথি নেটওয়ার্ক ব্যবহার করুন।"
+      },
+      "showPassword": {
+        "label": "পাসওয়ার্ড দেখান",
+        "description": "এটি বন্ধ থাকলেও কোডে পাসওয়ার্ড থাকে।"
+      },
+      "hidden": {
+        "label": "লুকানো নেটওয়ার্ক",
+        "description": "নেটওয়ার্ক তার নাম সম্প্রচার না করলে চালু করুন।"
+      },
+      "heading": {
+        "label": "শিরোনাম",
+        "description": "Wi-Fi দেখাতে খালি রাখুন।"
+      },
+      "note": {
+        "label": "নোট"
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "word-clock": {
+    "fields": {
+      "language": {
+        "label": "ভাষা",
+        "description": "অন্যান্য আঞ্চলিক ভাষায় ইংরেজি ব্যবহৃত হয়।",
+        "options": {
+          "auto": "স্ক্রিনের ভাষা",
+          "en": "ইংরেজি",
+          "es": "স্প্যানিশ",
+          "fr": "ফরাসি"
+        }
+      },
+      "timezone": {
+        "label": "সময় অঞ্চল",
+        "description": "প্রতিষ্ঠানের সময় অঞ্চল ব্যবহার করতে খালি রাখুন।"
+      },
+      "showMinutes": {
+        "label": "মিনিটের বিন্দু দেখান",
+        "description": "চারটি বিন্দু পাঁচ মিনিটের ধাপগুলোর মাঝের মিনিট গোনে।"
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "departures": {
+    "fields": {
+      "dataSourceId": {
+        "label": "ডেটা সোর্স",
+        "description": "গণপরিবহনের উৎস, অথবা গন্তব্য ও ছাড়ার সময়সহ সময়সূচি সংযোগ করুন।"
+      },
+      "heading": {
+        "label": "শিরোনাম",
+        "description": "স্টপের নাম দেখাতে খালি রাখুন।"
+      },
+      "timeStyle": {
+        "label": "সময়",
+        "options": {
+          "minutes": "বাকি মিনিট",
+          "time": "ঘড়ির সময়",
+          "both": "দুটোই"
+        }
+      },
+      "format": {
+        "label": "সময়ের বিন্যাস",
+        "options": {
+          "locale": "অঞ্চল অনুযায়ী",
+          "12": "১২ ঘণ্টা",
+          "24": "২৪ ঘণ্টা"
+        }
+      },
+      "maximumDepartures": {
+        "label": "ছাড়ার সময়"
+      },
+      "minimumMinutes": {
+        "label": "হাঁটার সময়",
+        "description": "এর চেয়ে কম মিনিটে ছাড়বে এমন যাত্রা লুকায়।"
+      },
+      "showPlatform": {
+        "label": "প্ল্যাটফর্ম দেখান"
+      },
+      "showAlerts": {
+        "label": "সেবার সতর্কতা দেখান",
+        "description": "ছাড়ার সময়ের নিচে গণপরিবহন উৎসের প্রথম সতর্কতা যোগ করে।"
+      },
+      "showClock": {
+        "label": "বর্তমান সময় দেখান"
+      },
+      "emptyText": {
+        "label": "খালি থাকলে বার্তা",
+        "description": "শিগগির কিছু না ছাড়লে দেখানো হয়। প্লেলিস্ট উইজেটটি এড়িয়েও যেতে পারে।"
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "opening-hours": {
+    "fields": {
+      "dataSourceId": {
+        "label": "ডেটা সোর্স",
+        "description": "খোলার সময়ের উৎস, অথবা দিন, খোলার ও বন্ধের সময়সহ তালিকা সংযোগ করুন।"
+      },
+      "dayField": {
+        "label": "দিনের ফিল্ড",
+        "description": "যেমন Monday, Weekdays বা Mon-Fri।"
+      },
+      "dateField": {
+        "label": "তারিখের ফিল্ড",
+        "description": "তারিখ সেই দিনের সাধারণ সময়ের জায়গা নেয়।"
+      },
+      "opensField": {
+        "label": "খোলার ফিল্ড",
+        "description": "যেমন 9:00 বা 9 AM। সময় ছাড়া দিন মানে বন্ধ।"
+      },
+      "closesField": {
+        "label": "বন্ধের ফিল্ড"
+      },
+      "noteField": {
+        "label": "নোটের ফিল্ড"
+      },
+      "heading": {
+        "label": "শিরোনাম"
+      },
+      "showStatus": {
+        "label": "খোলা না বন্ধ দেখান"
+      },
+      "specialDaysAhead": {
+        "label": "সামনের বিশেষ দিন",
+        "description": "ভিন্ন সময়ের তারিখ কত দিন আগে থেকে দেখাবে। শুধু এই সপ্তাহের জন্য ০ দিন।"
+      },
+      "format": {
+        "label": "সময়ের বিন্যাস",
+        "options": {
+          "locale": "অঞ্চল অনুযায়ী",
+          "12": "১২ ঘণ্টা",
+          "24": "২৪ ঘণ্টা"
+        }
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "directory": {
+    "fields": {
+      "dataSourceId": {
+        "label": "ডেটা সোর্স",
+        "description": "ডিরেক্টরির উৎস, অথবা প্রতি সারিতে নামসহ অন্য কোনো তালিকা সংযোগ করুন।"
+      },
+      "nameField": {
+        "label": "নামের ফিল্ড"
+      },
+      "detailField": {
+        "label": "পদের ফিল্ড"
+      },
+      "locationField": {
+        "label": "কক্ষের ফিল্ড"
+      },
+      "contactField": {
+        "label": "যোগাযোগের ফিল্ড"
+      },
+      "groupField": {
+        "label": "দলের ফিল্ড",
+        "description": "সারিগুলো একটি শিরোনামের নিচে রাখে, যেমন তলা বা বিভাগ।"
+      },
+      "heading": {
+        "label": "শিরোনাম"
+      },
+      "sort": {
+        "label": "ক্রম",
+        "options": {
+          "source": "উৎসের মতো",
+          "name": "নাম অনুযায়ী"
+        }
+      },
+      "pageSeconds": {
+        "label": "প্রতি পৃষ্ঠার সেকেন্ড",
+        "description": "যে তালিকা আঁটে না, তা নিজে থেকেই পৃষ্ঠা বদলায়।"
+      },
+      "emptyText": {
+        "label": "খালি থাকলে বার্তা"
+      },
+      "backgroundColor": {
+        "label": "পটভূমির রং"
+      },
+      "foregroundColor": {
+        "label": "লেখার রং"
+      },
+      "accentColor": {
+        "label": "প্রধান রং"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "weather": {
+    "fields": {
+      "iconStyle": {
+        "label": "আইকনের ধরন",
+        "options": {
+          "color": "রঙিন",
+          "line": "রেখা"
+        }
+      },
+      "hourlyCount": {
+        "label": "ঘণ্টাভিত্তিক পূর্বাভাস",
+        "description": "আগামী কত ঘণ্টা দেখাবে। ঘণ্টাভিত্তিক পূর্বাভাস বাদ দিতে ০ দিন।"
+      },
+      "showForecastRain": {
+        "label": "বৃষ্টির সম্ভাবনা দেখান",
+        "description": "নর্ডিক অঞ্চলের বাইরে পূর্বাভাসে বৃষ্টির সম্ভাবনা থাকে না। তখন দিনগুলোতে প্রত্যাশিত পরিমাণ দেখায়।"
+      },
+      "showSunTimes": {
+        "label": "সূর্যোদয় ও সূর্যাস্ত দেখান"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
+  },
+  "news": {
+    "fields": {
+      "imageField": {
+        "label": "ছবির ফিল্ড",
+        "description": "ছবি শৈলীতে খবরের ছবি। RSS বা Atom উৎসে সার্ভারে ছবি সংরক্ষণ করুন চালু করলে এই ফিল্ড আসে।"
+      },
+      "fontId": {
+        "label": "ফন্ট",
+        "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      }
+    }
   }
 }

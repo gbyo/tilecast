@@ -101,6 +101,10 @@ export type DateStyle =
   | "day-month"
   | "year"
   | "medium-year"
+  | "month-year"
+  | "short"
+  | "weekday-short"
+  | "weekday-narrow"
   | "numeric";
 
 const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
@@ -111,6 +115,10 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   "day-month": { month: "long", day: "numeric" },
   year: { year: "numeric" },
   "medium-year": { month: "short", day: "numeric", year: "numeric" },
+  "month-year": { month: "long", year: "numeric" },
+  short: { month: "short", day: "numeric" },
+  "weekday-short": { weekday: "short" },
+  "weekday-narrow": { weekday: "narrow" },
   numeric: { month: "numeric", day: "numeric", year: "2-digit" },
 };
 
@@ -139,6 +147,33 @@ export function formatTime(
     minute: "2-digit",
     ...(options.hourCycle === "locale" ? {} : { hourCycle: options.hourCycle }),
   }).format(epochMs);
+}
+
+/** One hour of the day without minutes ("2 PM", "14"), for hour axes. */
+export function formatHour(
+  epochMs: number,
+  options: { locale: string; timeZone: string; hourCycle: HourCycle },
+): string {
+  return dateFormat(options.locale, {
+    timeZone: options.timeZone,
+    hour: "numeric",
+    ...(options.hourCycle === "locale" ? {} : { hourCycle: options.hourCycle }),
+  }).format(epochMs);
+}
+
+/** Two dates as one range ("Dec 20 – 26"), in the locale's own order. */
+export function formatDateRange(
+  startMs: number,
+  endMs: number,
+  options: { locale: string; timeZone: string },
+): string {
+  const format = dateFormat(options.locale, {
+    timeZone: options.timeZone,
+    ...DATE_OPTIONS.short,
+  });
+  return typeof format.formatRange === "function"
+    ? format.formatRange(startMs, endMs)
+    : `${format.format(startMs)} – ${format.format(endMs)}`;
 }
 
 /** A key that changes exactly when the local calendar day changes. */

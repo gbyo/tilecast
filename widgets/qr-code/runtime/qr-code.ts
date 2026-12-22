@@ -14,11 +14,13 @@
  * author picks are validated, and anything unusable falls back to a dark
  * code on a light background so the code always scans.
  */
-import { css, html, nothing, svg, type TemplateResult } from "lit";
-import qrcode from "qrcode-generator";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { parseHexColor, type ConfigResult } from "@tilecast/widget-sdk";
 import { empty, ready, type WidgetResolution } from "@tilecast/widget-sdk";
 import { TilecastWidgetElement } from "@tilecast/widget-kit";
+import { encodeQrCode, renderQrMatrix } from "./matrix.ts";
+
+export { encodeQrCode } from "./matrix.ts";
 
 export const QR_CODE_STYLES = ["standard", "code"] as const;
 export type QrCodeStyle = (typeof QR_CODE_STYLES)[number];
@@ -37,9 +39,6 @@ export interface QrCodeConfig {
 
 /** Compat parity: the legacy QR compiler encodes at most this much text. */
 export const MAX_PAYLOAD_LENGTH = 2048;
-
-/** Quiet-zone width in modules; the component always reserves it. */
-const QUIET_ZONE = 4;
 
 function boundedText(value: unknown, maxLength: number): string | null {
   if (value === undefined || value === null) return "";
@@ -99,22 +98,6 @@ export function resolveQrCodeData(
 ): WidgetResolution<null> {
   if (config.payload === "") return empty("no_payload");
   return ready(null);
-}
-
-interface QrMatrix {
-  readonly count: number;
-  readonly dark: (row: number, col: number) => boolean;
-}
-
-export function encodeQrCode(payload: string): QrMatrix | null {
-  if (payload === "") return null;
-  const code = qrcode(0, "M");
-  code.addData(payload);
-  code.make();
-  return {
-    count: code.getModuleCount(),
-    dark: (row, col) => code.isDark(row, col),
-  };
 }
 
 export class TilecastQrCodeWidget extends TilecastWidgetElement<
@@ -253,7 +236,7 @@ export class TilecastQrCodeWidget extends TilecastWidgetElement<
     const matrix = encodeQrCode(this.config.payload);
     if (!matrix) return html``;
     const label = this.config.heading || this.config.shortLabel || "QR code";
-    const code = this.renderCode(matrix, label);
+    const code = renderQrMatrix(matrix, label);
     if (this.config.style === "code") {
       return html`<div class="qr"><div class="stack">${code}</div></div>`;
     }
@@ -279,27 +262,5 @@ export class TilecastQrCodeWidget extends TilecastWidgetElement<
         </div>
       </div>
     </div>`;
-  }
-
-  private renderCode(matrix: QrMatrix, label: string): TemplateResult {
-    const cells: string[] = [];
-    for (let row = 0; row < matrix.count; row++) {
-      for (let col = 0; col < matrix.count; col++) {
-        if (matrix.dark(row, col)) {
-          cells.push(`M${col + QUIET_ZONE} ${row + QUIET_ZONE}h1v1h-1z`);
-        }
-      }
-    }
-    const size = matrix.count + QUIET_ZONE * 2;
-    return svg`<svg
-      class="code"
-      viewBox="0 0 ${size} ${size}"
-      shape-rendering="crispEdges"
-      role="img"
-      aria-label=${label}
-    >
-      <rect width=${size} height=${size} fill="var(--tc-color-bg)" />
-      <path d=${cells.join("")} fill="var(--tc-color-fg)" />
-    </svg>`;
   }
 }
