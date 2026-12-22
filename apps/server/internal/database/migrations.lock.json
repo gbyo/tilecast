@@ -994,5 +994,11 @@
     "file": "00169_operations_group_actions.sql",
     "owner": "core",
     "sha256": "deb24c5cdb27533ec97f64c7c3968075d20638196425bea288979b60ca2ee41e"
+  },
+  {
+    "version": 170,
+    "file": "00170_activity_retention_indexes.sql",
+    "owner": "core",
+    "sha256": "0dee9418ece9e951cccbed0994fc0c16c48cc3ebf75e657038f51c5d2bf984e4"
   }
 ]

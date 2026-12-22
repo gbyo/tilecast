@@ -65,6 +65,29 @@ const (
 	activityRetentionRetry    = 5 * time.Minute
 )
 
+type activitySweep int
+
+const (
+	activitySweepDone activitySweep = iota
+	// A full batch suggests that more expired rows remain.
+	activitySweepBacklog
+	activitySweepFailed
+)
+
+// activityRetentionDelay is the wait before the next sweep. A backlog runs
+// again after the cooldown: at the failure delay, 500 rows per sweep would
+// fall behind a fleet that records more than 144,000 events a day.
+func activityRetentionDelay(result activitySweep) (next, earliest time.Duration) {
+	switch result {
+	case activitySweepBacklog:
+		return activityRetentionCooldown, activityRetentionCooldown
+	case activitySweepFailed:
+		return activityRetentionRetry, activityRetentionRetry
+	default:
+		return activityRetentionInterval, activityRetentionCooldown
+	}
+}
+
 // Settings changes request a sweep without creating a goroutine or building
 // an unbounded queue. Player ingestion must never request maintenance.
 func (s *server) requestActivityRetention() {
@@ -94,22 +117,16 @@ func (s *server) runActivityRetentionWorker() {
 		case <-s.activityRetentionWake:
 		default:
 		}
-		retry := s.cleanupActivityBounded(context.Background(), 500)
+		delay, minimum := activityRetentionDelay(s.cleanupActivityBounded(context.Background(), 500))
 		now := time.Now()
-		earliest = now.Add(activityRetentionCooldown)
-		next = now.Add(activityRetentionInterval)
-		if retry {
-			earliest = now.Add(activityRetentionRetry)
-			next = earliest
-		}
+		next, earliest = now.Add(delay), now.Add(minimum)
 	}
 }
 
-// A sweep returns true when it failed or a full batch suggests more expired
-// rows remain. Even explicit callers cannot run concurrent local sweeps.
-func (s *server) cleanupActivityBounded(ctx context.Context, batch int) bool {
+// Even explicit callers cannot run concurrent local sweeps.
+func (s *server) cleanupActivityBounded(ctx context.Context, batch int) activitySweep {
 	if !s.activityRetentionMu.TryLock() {
-		return true
+		return activitySweepFailed
 	}
 	defer s.activityRetentionMu.Unlock()
 	if batch < 1 || batch > 5000 {
@@ -119,12 +136,12 @@ func (s *server) cleanupActivityBounded(ctx context.Context, batch int) bool {
 	defer cancel()
 	if _, err := s.db.Exec(ctx, `INSERT INTO activity_retention_settings(singleton) VALUES(TRUE) ON CONFLICT(singleton) DO NOTHING`); err != nil {
 		s.logger.Warn("activity retention defaults unavailable", "error", err)
-		return true
+		return activitySweepFailed
 	}
 	var rawDays, sessionDays, stateDays, auditDays, diagnosticDays, telemetryDays int
 	if err := s.db.QueryRow(ctx, `SELECT raw_event_days,playback_session_days,screen_state_days,audit_log_days,diagnostic_metadata_days,telemetry_rollup_days FROM activity_retention_settings WHERE singleton=TRUE`).Scan(&rawDays, &sessionDays, &stateDays, &auditDays, &diagnosticDays, &telemetryDays); err != nil {
 		s.logger.Warn("activity retention settings unavailable", "error", err)
-		return true
+		return activitySweepFailed
 	}
 
 	counts := map[string]int64{}
@@ -162,5 +179,11 @@ func (s *server) cleanupActivityBounded(ctx context.Context, batch int) bool {
 	if total > 0 {
 		s.logger.Info("activity retention batch completed", "rows_changed", total, "playback_sessions", counts["playback_sessions"], "screen_state_intervals", counts["screen_state_intervals"], "player_activity_events", counts["player_activity_events"], "audit_logs", counts["audit_logs"], "telemetry_rollups", counts["telemetry_rollups"], "diagnostic_rows", counts["player_diagnostics"]+counts["audit_diagnostics"])
 	}
-	return failed || more
+	switch {
+	case failed:
+		return activitySweepFailed
+	case more:
+		return activitySweepBacklog
+	}
+	return activitySweepDone
 }
