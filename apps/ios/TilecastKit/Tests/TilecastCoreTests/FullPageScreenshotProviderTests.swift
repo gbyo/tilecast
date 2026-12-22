@@ -29,7 +29,7 @@ import UIKit
             dataStores: FakeDataStores(),
             identityClient: FakeIdentityClient(),
             credentials: InMemoryCredentialStore(),
-            serverNavigation: { _ in .unsupported }, applicationName: "TilecastTests"
+            applicationName: "TilecastTests"
         )
         let pdf = pdfData(width: 393, pageHeights: [2000])
         let rect = CGRect(x: 0, y: 1148, width: 393, height: 852)

@@ -364,13 +364,7 @@ func (s *server) assignPlaylist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := principal.User
-	// expectedScope is the scope fingerprint the caller confirmed.
-	expectedScope := r.URL.Query().Get("expectedScope")
-	if len(expectedScope) > 64 {
-		writeError(w, http.StatusBadRequest, "invalid_request", "expectedScope is invalid.")
-		return
-	}
-	result, err := s.playlists.AssignPresentationInScope(r.Context(), id, body.PlaylistID, body.LayoutID, user.ID, expectedScope)
+	result, err := s.playlists.AssignPresentation(r.Context(), id, body.PlaylistID, body.LayoutID, user.ID)
 	if err != nil {
 		s.writePlaylistError(w, r, err)
 		return
@@ -388,12 +382,7 @@ func (s *server) unassignPlaylist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := principal.User
-	expected := r.URL.Query().Get("expectedScope")
-	if len(expected) > 64 {
-		writeError(w, http.StatusBadRequest, "invalid_request", "expectedScope is invalid.")
-		return
-	}
-	result, err := s.playlists.UnassignInScope(r.Context(), id, user.ID, expected)
+	result, err := s.playlists.Unassign(r.Context(), id, user.ID)
 	if err != nil {
 		s.writePlaylistError(w, r, err)
 		return
@@ -414,8 +403,6 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 		}
 		writeError(w, http.StatusConflict, "content_not_approved",
 			strings.TrimSpace(reason+" Approve it under Content review first."))
-	case errors.Is(err, playlists.ErrScopeChanged):
-		writeError(w, http.StatusConflict, "assignment_scope_changed", "The screens this change reaches have changed. Check them and confirm again.")
 	case errors.Is(err, playlists.ErrNotFound):
 		writeError(w, http.StatusNotFound, "playlist_not_found", "The requested playlist was not found.")
 	case errors.Is(err, playlists.ErrInvalidAsset):
