@@ -351,12 +351,15 @@ export function PlacementInspector({
   ungroup,
   canGroup,
   zoneIssue,
+  tapAction,
 }: {
   item: LayoutPlacement;
   content?: Asset;
   playlist?: Playlist;
   /** Items in this playlist zone's Playlist that the zone cannot play. */
   zoneIssue?: PlaylistZoneIssue;
+  /** The tap action fields, when one item is selected. */
+  tapAction?: ReactNode;
   dataSources: DataSource[];
   update: (change: (item: LayoutPlacement) => void) => void;
   duplicate: () => void;
@@ -397,6 +400,7 @@ export function PlacementInspector({
   const primitive = item.primitive;
   const openSections = [
     t("inspector.sectionLayer"),
+    t("tap.title"),
     t("inspector.sectionPosition"),
     t("inspector.sectionAppearance"),
     t("inspector.widgetTitle"),
@@ -500,6 +504,9 @@ export function PlacementInspector({
           </Button>
         )}
       </InspectorSection>
+      {tapAction && (
+        <InspectorSection title={t("tap.title")}>{tapAction}</InspectorSection>
+      )}
       <InspectorSection title={t("inspector.sectionPosition")}>
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField

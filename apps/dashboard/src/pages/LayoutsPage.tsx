@@ -31,6 +31,7 @@ import { FilterBar, type FilterDefinition } from "../components/FilterBar";
 import { LayoutPreview } from "../components/PresentationPreview";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { useConfirm } from "../components/ConfirmDialog";
+import { useLinkedFromNotice } from "../content/useLinkedFromNotice";
 import { Button } from "../components/ui/button";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import {
@@ -357,6 +358,7 @@ export function LayoutsPage() {
   const [renaming, setRenaming] = useState<LayoutSummary>();
   const [renameName, setRenameName] = useState("");
   const { confirm, dialog: confirmDialog } = useConfirm();
+  const withLinkedFrom = useLinkedFromNotice();
 
   const layouts = useInfiniteQuery(layoutQueries.pages(search));
   const create = useMutation({
@@ -482,11 +484,18 @@ export function LayoutsPage() {
       ),
   });
   const requestDelete = async (layout: LayoutSummary) => {
+    // The list has no usage. Without it, the confirmation is still correct.
+    const detail = await queryClient
+      .fetchQuery(layoutQueries.detail(layout.id))
+      .catch(() => undefined);
     const confirmed = await confirm({
       title: t("library.deleteTitle", {
         name: layout.name || t("library.deleteFallbackName"),
       }),
-      body: t("library.deleteDescription"),
+      body: withLinkedFrom(
+        t("library.deleteDescription"),
+        detail?.usage.linkedFrom,
+      ),
       action: t("library.deleteSubmit"),
       destructive: true,
     });

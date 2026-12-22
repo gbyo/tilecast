@@ -5,7 +5,8 @@ are implemented. The Server stores and validates level 1 actions, and sends link
 pages to a Player that reports `interaction.session@1`. The Android, Edge, Windows,
 and Browser Player hosts run visitor sessions and hold an ordinary change for the
 visitor. macOS shares the Windows implementation and waits for its renderer.
-Studio cannot author an action yet, and no real touchscreen passed the touch test.
+Studio authors level 1 actions and session limits, and its preview follows them.
+No real touchscreen passed the touch test.
 [ADR: Plugin Model V3](plugin-model-v3.md) defers interactive and touch Players
 to a separate core record. This is that record.
 
@@ -443,11 +444,13 @@ maintenance screen. The PIN stays on the Player as a hash.
 
 ### 11. Studio
 
-- The placement inspector gets an **Interaction** section: **When tapped**, a
-  target, and a label. **Create page** makes a linked Layout with the same canvas
-  and background.
-- The preview gets an **Interact** mode. It uses the session rules from the
-  Presentation Model, so navigation and idle behavior match a Player.
+- The placement inspector gets a **When tapped** section: an action, a target, and
+  a label. **Create a new Layout** makes a linked Layout with the same canvas and
+  background. A group stores its action on one member, because a Player does not
+  receive the group itself. Studio saves only a complete action.
+- The preview accepts taps. It uses the session rules from the Presentation Model
+  and the visitor text of the Runtime, so navigation and idle behavior match a
+  Player. It shows drafts, and it reports a page that a Player would not open.
 - A page map shows each linked page, unreachable pages, and links to unpublished
   pages.
 - Screen Detail shows input devices, lockdown state, and the interaction policy.

@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { api } from "../../api/client";
 import type { LayoutDocument } from "../../api/types";
 import { useLibraryFonts } from "../../fonts/libraryFonts";
@@ -13,6 +13,7 @@ export function LayoutPreviewCanvas({
   previewDate,
   paused,
   muted,
+  children,
 }: {
   document: LayoutDocument;
   data?: LayoutPreviewData;
@@ -20,6 +21,8 @@ export function LayoutPreviewCanvas({
   previewDate?: string;
   paused?: boolean;
   muted?: boolean;
+  /** Drawn over the content. */
+  children?: ReactNode;
 }) {
   useLibraryFonts();
   const assetsById = useMemo(
@@ -65,6 +68,7 @@ export function LayoutPreviewCanvas({
             muted={muted}
           />
         ))}
+      {children}
     </div>
   );
 }

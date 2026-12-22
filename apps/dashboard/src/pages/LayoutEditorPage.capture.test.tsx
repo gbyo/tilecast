@@ -59,7 +59,7 @@ function buildLayout(): Layout {
     draftRevision: 1,
     hasUnpublishedChanges: false,
     dependencies: [],
-    usage: { screens: [], schedules: [], campaigns: [] },
+    usage: { screens: [], schedules: [], campaigns: [], linkedFrom: [] },
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
   };

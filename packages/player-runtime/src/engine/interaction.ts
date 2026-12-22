@@ -11,6 +11,7 @@ import {
   applyInteractionAction,
   completeInteractionPlaylist,
   currentInteractionPage,
+  interactionControlBounds,
   interactionPhase,
   PAGE_SETTLE_MS,
   recordInteractionInput,
@@ -348,28 +349,28 @@ export class VisitorInteraction {
     });
   }
 
+  private placements(layout: RuntimeLayoutPayload): InteractionPlacement[] {
+    const offered = new Set(this.offered(layout).map((zone) => zone.id));
+    return layout.zones.map((zone) => ({
+      id: zone.id,
+      x: zone.x,
+      y: zone.y,
+      width: zone.width,
+      height: zone.height,
+      layer: zone.layer,
+      visible: true,
+      ...(zone.groupId ? { groupId: zone.groupId } : {}),
+      interactive: offered.has(zone.id),
+    }));
+  }
+
   private controls(layout: RuntimeLayoutPayload): InteractionControl[] {
-    const offered = this.offered(layout);
-    return offered.map((zone) => {
-      // A single action on a group applies to each member, so its control
-      // covers them all.
-      const alone =
-        zone.groupId !== undefined &&
-        offered.filter((other) => other.groupId === zone.groupId).length === 1;
-      const parts = alone
-        ? layout.zones.filter((other) => other.groupId === zone.groupId)
-        : [zone];
-      const x = Math.min(...parts.map((part) => part.x));
-      const y = Math.min(...parts.map((part) => part.y));
-      return {
-        id: zone.id,
-        label: zone.interaction!.label,
-        x,
-        y,
-        width: Math.max(...parts.map((part) => part.x + part.width)) - x,
-        height: Math.max(...parts.map((part) => part.y + part.height)) - y,
-      };
-    });
+    const placements = this.placements(layout);
+    return this.offered(layout).map((zone) => ({
+      id: zone.id,
+      label: zone.interaction!.label,
+      ...interactionControlBounds(placements, zone.id)!,
+    }));
   }
 
   private view(): InteractionView | null {
@@ -402,17 +403,7 @@ export class VisitorInteraction {
         width: layout?.canvasWidth || 1920,
         height: layout?.canvasHeight || 1080,
       },
-      placements: (layout?.zones ?? []).map((zone) => ({
-        id: zone.id,
-        x: zone.x,
-        y: zone.y,
-        width: zone.width,
-        height: zone.height,
-        layer: zone.layer,
-        visible: true,
-        ...(zone.groupId ? { groupId: zone.groupId } : {}),
-        interactive: offered.has(zone.id),
-      })),
+      placements: layout ? this.placements(layout) : [],
       controls,
       wayBack: this.wayBack,
       remoteWeb: web || (layout?.zones.some((zone) => zone.remoteWeb) ?? false),

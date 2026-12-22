@@ -64,6 +64,9 @@ export function normalizeLayout(layout: Layout | null | undefined): Layout {
       campaigns: Array.isArray(source.usage?.campaigns)
         ? source.usage.campaigns
         : [],
+      linkedFrom: Array.isArray(source.usage?.linkedFrom)
+        ? source.usage.linkedFrom
+        : [],
     },
   };
 }
