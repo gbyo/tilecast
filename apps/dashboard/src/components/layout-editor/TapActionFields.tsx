@@ -32,22 +32,17 @@ import { toast } from "../ui/toast";
 import {
   defaultTapLabel,
   TAP_LABEL_LIMIT,
+  tapActionLabelKeys,
   tapActionOf,
   tapActionOwner,
   tapAreaIsSmall,
   type TapAction,
+  type TapKind,
 } from "./tapActions";
 
-type TapKind = "none" | TapAction["action"];
 type Target = { id: string; name: string; published: boolean };
 
-const kinds = [
-  { value: "none", labelKey: "tap.none" },
-  { value: "open_layout", labelKey: "tap.openLayout" },
-  { value: "open_playlist", labelKey: "tap.openPlaylist" },
-  { value: "back", labelKey: "tap.back" },
-  { value: "home", labelKey: "tap.home" },
-] as const;
+const kinds = Object.keys(tapActionLabelKeys) as TapKind[];
 
 /**
  * What a tap on the selected item does. The draft saves by itself and the
@@ -156,9 +151,9 @@ export function TapActionFields({
       <p className="text-sm text-muted-foreground">{t("tap.groupSeparate")}</p>
     );
   if (!owner) return null;
-  const options = kinds.map((option) => ({
-    value: option.value,
-    label: t(option.labelKey),
+  const options = kinds.map((value) => ({
+    value,
+    label: t(tapActionLabelKeys[value]),
   }));
   const kindId = `${fieldId}-kind`;
   const labelId = `${fieldId}-label`;
@@ -198,24 +193,26 @@ export function TapActionFields({
             }
             open={open}
           />
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={createPage.isPending}
-            onClick={() =>
-              createPage.mutate(
-                t("tap.newPageName", {
-                  layout: layoutName,
-                  name:
-                    owner.interaction?.label ??
-                    defaultTapLabel(owner, item.name),
-                }).slice(0, TAP_LABEL_LIMIT),
-              )
-            }
-          >
-            <FilePlus2 size={16} aria-hidden="true" />
-            {t("tap.createPage")}
-          </Button>
+          {action?.action !== "open_layout" && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={createPage.isPending}
+              onClick={() =>
+                createPage.mutate(
+                  t("tap.newPageName", {
+                    layout: layoutName,
+                    name:
+                      owner.interaction?.label ??
+                      defaultTapLabel(owner, item.name),
+                  }).slice(0, TAP_LABEL_LIMIT),
+                )
+              }
+            >
+              <FilePlus2 size={16} aria-hidden="true" />
+              {t("tap.createPage")}
+            </Button>
+          )}
         </>
       )}
       {kind === "open_playlist" && (

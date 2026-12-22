@@ -228,6 +228,7 @@ test("tap action and interactive preview", async ({ page, context }) => {
   await button(page, "Layers").click();
   await button(page, "Details").click();
   await page.keyboard.press("Escape");
+  await button(page, "When tapped Do nothing").click();
   await page.getByRole("combobox", { name: "Action", exact: true }).click();
   await page.getByRole("option", { name: "Open a Layout" }).click();
   await page.getByRole("combobox", { name: "Layout", exact: true }).click();

@@ -135,16 +135,13 @@ export function CanvasInspector({
       : document.canvas.orientation === "portrait"
         ? t("orientation.portrait")
         : t("orientation.custom");
-  const sizeTitle = t("canvas.sizeTitle");
-  const backgroundTitle = t("canvas.backgroundTitle");
-  const sessionTitle = t("tap.sessionTitle");
   return (
     <Accordion
       multiple
-      defaultValue={[sizeTitle, backgroundTitle, sessionTitle]}
+      defaultValue={["size", "background"]}
       className="grid gap-0"
     >
-      <InspectorSection title={sizeTitle}>
+      <InspectorSection value="size" title={t("canvas.sizeTitle")}>
         <Field>
           <FieldLabel htmlFor="canvas-preset">
             {t("canvas.presetLabel")}
@@ -213,7 +210,7 @@ export function CanvasInspector({
           />
         </div>
       </InspectorSection>
-      <InspectorSection title={backgroundTitle}>
+      <InspectorSection value="background" title={t("canvas.backgroundTitle")}>
         <Field>
           <FieldLabel htmlFor="canvas-background">
             {t("inspector.fields.background")}
@@ -250,7 +247,7 @@ export function CanvasInspector({
         </div>
       </InspectorSection>
       {hasTapActions(document) && (
-        <InspectorSection title={sessionTitle}>
+        <InspectorSection value="session" title={t("tap.sessionTitle")}>
           <SessionLimitFields document={document} update={update} />
         </InspectorSection>
       )}

@@ -56,6 +56,7 @@ it("keeps an unlisted limit, and stores nothing for a default", async () => {
     <CanvasInspector document={draft} update={(change) => change(draft)} />,
   );
   const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Visitor session" }));
   const idle = screen.getByRole("combobox", { name: "Start over after" });
   expect(idle).toHaveTextContent("45 seconds");
   await user.click(idle);

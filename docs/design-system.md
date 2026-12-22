@@ -449,7 +449,11 @@ Schedule Editor are composed from the generated components by these rules:
   failed save offers Retry. A revision conflict shows a persistent `Alert`.
   The desktop library, canvas, and inspector panes keep their sizes when the
   selection changes: the inspector shows Layout settings when nothing is
-  selected.
+  selected. The inspector header is the name of the selected layer. The
+  settings of its kind come first and do not fold. Position and size starts
+  open. Appearance, spacing, live data, and the tap action start folded, and a
+  folded section shows its value when that value is not the default. The
+  inspector does not repeat the commands of the selection toolbar.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)
   that uses the Studio editor header. The header holds the save state, Save

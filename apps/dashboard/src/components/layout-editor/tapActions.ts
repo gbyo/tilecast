@@ -11,6 +11,17 @@ export type TapAction = Extract<
   { action: "open_layout" | "open_playlist" | "back" | "home" }
 >;
 
+export type TapKind = "none" | TapAction["action"];
+
+/** The choices for an item, in the order that Studio lists them. */
+export const tapActionLabelKeys = {
+  none: "tap.none",
+  open_layout: "tap.openLayout",
+  open_playlist: "tap.openPlaylist",
+  back: "tap.back",
+  home: "tap.home",
+} as const satisfies Record<TapKind, string>;
+
 /** The Server accepts a label of 1 to 120 characters. */
 export const TAP_LABEL_LIMIT = 120;
 /** A finger needs about this much on a Full HD screen. */
