@@ -8620,18 +8620,6 @@ type AssetVariant struct {
 	Width            *int               `json:"width,omitempty"`
 }
 
-// AssignmentScope The screens a default-content change reaches. A screen in a Display Group writes the group default, so the change reaches every member.
-type AssignmentScope struct {
-	// Fingerprint Identifies the scope. A client that showed the scope sends it back in the expectedScope query parameter, and the Server refuses the change with 409 assignment_scope_changed when the scope differs.
-	Fingerprint string              `json:"fingerprint"`
-	GroupId     *openapi_types.UUID `json:"groupId,omitempty"`
-	GroupName   *string             `json:"groupName,omitempty"`
-
-	// Kind screen or group.
-	Kind        string `json:"kind"`
-	MemberCount int    `json:"memberCount"`
-}
-
 // AuditActivityPage defines model for AuditActivityPage.
 type AuditActivityPage struct {
 	Items      []AuditActivityRecord `json:"items"`
@@ -11133,7 +11121,6 @@ type Layout struct {
 	Orientation           LayoutOrientation   `json:"orientation"`
 	PreviewCaptureVersion *int                `json:"previewCaptureVersion,omitempty"`
 	PreviewImageUrl       *string             `json:"previewImageUrl,omitempty"`
-	PreviewUpdatedAt      *time.Time          `json:"previewUpdatedAt,omitempty"`
 	PublishedAt           *time.Time          `json:"publishedAt,omitempty"`
 	PublishedRevision     *int64              `json:"publishedRevision,omitempty"`
 	PublishedRevisionId   *openapi_types.UUID `json:"publishedRevisionId,omitempty"`
@@ -11348,7 +11335,6 @@ type LayoutSummary struct {
 	Orientation           LayoutSummaryOrientation `json:"orientation"`
 	PreviewCaptureVersion *int                     `json:"previewCaptureVersion,omitempty"`
 	PreviewImageUrl       *string                  `json:"previewImageUrl,omitempty"`
-	PreviewUpdatedAt      *time.Time               `json:"previewUpdatedAt,omitempty"`
 	PublishedAt           *time.Time               `json:"publishedAt,omitempty"`
 	PublishedRevision     *int64                   `json:"publishedRevision,omitempty"`
 	PublishedRevisionId   *openapi_types.UUID      `json:"publishedRevisionId,omitempty"`
@@ -12997,38 +12983,6 @@ type OperationsAction struct {
 	Reason *string `json:"reason,omitempty"`
 }
 
-// OperationsActionConfirmation The command asks the user to confirm before it is sent.
-type OperationsActionConfirmation struct {
-	Message string `json:"message"`
-	Title   string `json:"title"`
-}
-
-// OperationsActionParameter One payload field. The Server bounds the value again when the command arrives.
-type OperationsActionParameter struct {
-	// Control A suggested control: stepper, slider, picker, toggle, or text.
-	Control *string `json:"control,omitempty"`
-
-	// Default The suggested value, of the parameter's type.
-	Default   interface{}                  `json:"default,omitempty"`
-	Label     string                       `json:"label"`
-	Max       *int64                       `json:"max,omitempty"`
-	MaxLength *int                         `json:"maxLength,omitempty"`
-	Min       *int64                       `json:"min,omitempty"`
-	Name      string                       `json:"name"`
-	Optional  *bool                        `json:"optional,omitempty"`
-	Options   *[]OperationsParameterOption `json:"options,omitempty"`
-
-	// Pattern A regular expression that a string value matches.
-	Pattern *string `json:"pattern,omitempty"`
-	Step    *int64  `json:"step,omitempty"`
-
-	// Type integer, string, boolean, or enum.
-	Type string `json:"type"`
-
-	// Unit seconds, minutes, or percent. A client formats it.
-	Unit *string `json:"unit,omitempty"`
-}
-
 // OperationsActivityItem defines model for OperationsActivityItem.
 type OperationsActivityItem struct {
 	CommandState   *string             `json:"commandState,omitempty"`
@@ -13088,45 +13042,6 @@ type OperationsCommand struct {
 	// State pending, delivered, acknowledged, running, succeeded, failed, cancelled, or expired.
 	State string `json:"state"`
 	Type  string `json:"type"`
-}
-
-// OperationsCommandAction One Player command, with its labels, confirmation, and parameter form. A client sends it to POST /api/v1/screens/{id}/commands, or to the bulk command operation, and the Server validates the type and payload again. Every vocabulary is an open string.
-type OperationsCommandAction struct {
-	Available   bool   `json:"available"`
-	CommandType string `json:"commandType"`
-
-	// Confirmation The command asks the user to confirm before it is sent.
-	Confirmation *OperationsActionConfirmation `json:"confirmation,omitempty"`
-	Description  *string                       `json:"description,omitempty"`
-
-	// Group playback, display, recovery, player, maintenance, presentation, or updates.
-	Group      string `json:"group"`
-	GroupTitle string `json:"groupTitle"`
-
-	// Icon A semantic icon token, for example refresh, restart, or volume. A client maps it to its own symbols and has a fallback.
-	Icon string `json:"icon"`
-
-	// Id command.<commandType>
-	Id string `json:"id"`
-
-	// Kind command. A client ignores an action of another kind.
-	Kind string `json:"kind"`
-
-	// Parameters The payload fields. An empty list sends no payload.
-	Parameters []OperationsActionParameter `json:"parameters"`
-
-	// Reason Why the command is unavailable: permission_denied, no_active_credential, screen_disabled, command_limit_reached, not_in_safe_mode, synchronized_playback, or unsupported_by_display.
-	Reason *string `json:"reason,omitempty"`
-
-	// Role normal, disruptive, or destructive.
-	Role string `json:"role"`
-
-	// Selection single, or any when the command also applies to a selection of screens.
-	Selection string `json:"selection"`
-
-	// StudioPath The Studio page that offers the same command.
-	StudioPath *string `json:"studioPath,omitempty"`
-	Title      string  `json:"title"`
 }
 
 // OperationsContentItem defines model for OperationsContentItem.
@@ -13381,26 +13296,11 @@ type OperationsPermissions struct {
 	// AssignContent write scope and screen.assign
 	AssignContent bool `json:"assignContent"`
 
-	// DeployUpdates write scope and player.releases
-	DeployUpdates *bool `json:"deployUpdates,omitempty"`
-
-	// EditSchedules write scope and schedule.edit
-	EditSchedules *bool `json:"editSchedules,omitempty"`
-
 	// ManageIncidents write scope and activity.manage
 	ManageIncidents bool `json:"manageIncidents"`
 
-	// ManageScreens write scope and screen.manage: edit a screen, its Player settings, and its Display Group membership, and enable, disable, or archive it. Older Servers omit it.
-	ManageScreens *bool `json:"manageScreens,omitempty"`
-
-	// PairScreens write scope and screen.pair
-	PairScreens *bool `json:"pairScreens,omitempty"`
-
 	// ReadActivity activity.read
 	ReadActivity bool `json:"readActivity"`
-
-	// ReadSchedules schedule.read
-	ReadSchedules *bool `json:"readSchedules,omitempty"`
 
 	// SendCommands write scope and screen.manage
 	SendCommands bool `json:"sendCommands"`
@@ -13423,9 +13323,6 @@ type OperationsScreen struct {
 		LastHealthyPlayback *time.Time         `json:"lastHealthyPlayback,omitempty"`
 		Presentation        *OperationsSession `json:"presentation,omitempty"`
 	} `json:"actual"`
-
-	// CommandActions The Player commands a native client may offer for this screen, from the Server's command catalog, localized for the caller, in catalog order. Older Servers omit the list. A client shows no action of a kind it does not know.
-	CommandActions *[]OperationsCommandAction `json:"commandActions,omitempty"`
 
 	// Commands The five most recent commands for the screen.
 	Commands []OperationsCommand `json:"commands"`
@@ -14155,9 +14052,7 @@ type PlayerCommandRequest struct {
 
 	// Payload Per-type command arguments validated at queue time.
 	Payload *map[string]interface{} `json:"payload,omitempty"`
-
-	// Type A command type from the Server's command catalog, which GET /api/v1/operations/commands describes. The Server refuses a type it does not know with 422, so a client can send a command that a newer Server added without a client release.
-	Type string `json:"type"`
+	Type    PlayerCommandType       `json:"type"`
 }
 
 // PlayerCommandResultRequest defines model for PlayerCommandResultRequest.
@@ -16121,13 +16016,11 @@ type RoomSignUpdate struct {
 
 // Schedule defines model for Schedule.
 type Schedule struct {
-	CreatedAt  time.Time `json:"createdAt"`
-	DailyEnd   *string   `json:"dailyEnd,omitempty"`
-	DailyStart *string   `json:"dailyStart,omitempty"`
-
-	// DaysOfWeek Weekdays for a weekly schedule; omitted for one-time schedules.
-	DaysOfWeek  *[]int `json:"daysOfWeek,omitempty"`
-	Description string `json:"description"`
+	CreatedAt   time.Time `json:"createdAt"`
+	DailyEnd    *string   `json:"dailyEnd,omitempty"`
+	DailyStart  *string   `json:"dailyStart,omitempty"`
+	DaysOfWeek  []int     `json:"daysOfWeek"`
+	Description string    `json:"description"`
 
 	// DisplayAction A bounded Display Control action. A schedule may contain one action instead of a playlist or Layout. The server validates that only the field belonging to the selected type is present.
 	DisplayAction    *DisplayControlAction    `json:"displayAction,omitempty"`
@@ -16533,47 +16426,44 @@ type ScreenMapPositionSource string
 
 // ScreenPlaylistAssignment defines model for ScreenPlaylistAssignment.
 type ScreenPlaylistAssignment struct {
-	ActiveConfigRevision         *int64                                    `json:"activeConfigRevision,omitempty"`
-	ActiveTakeoverId             *openapi_types.UUID                       `json:"activeTakeoverId,omitempty"`
-	CacheLimitBytes              *int64                                    `json:"cacheLimitBytes,omitempty"`
-	CacheUsedBytes               *int64                                    `json:"cacheUsedBytes,omitempty"`
-	ClockSkewWarningSeconds      int                                       `json:"clockSkewWarningSeconds"`
-	ConfigurationError           *string                                   `json:"configurationError,omitempty"`
-	CurrentAssetId               *openapi_types.UUID                       `json:"currentAssetId,omitempty"`
-	CurrentItemId                *openapi_types.UUID                       `json:"currentItemId,omitempty"`
-	CurrentPlaylistId            *openapi_types.UUID                       `json:"currentPlaylistId,omitempty"`
-	CurrentScheduleId            *openapi_types.UUID                       `json:"currentScheduleId,omitempty"`
-	CurrentWebsiteAssetId        *openapi_types.UUID                       `json:"currentWebsiteAssetId,omitempty"`
-	DeviceClockOffsetSeconds     *int64                                    `json:"deviceClockOffsetSeconds,omitempty"`
-	DownloadQueueCount           *int                                      `json:"downloadQueueCount,omitempty"`
-	DownloadedBytes              *int64                                    `json:"downloadedBytes,omitempty"`
-	Groups                       []ScreenAssignmentGroup                   `json:"groups"`
-	LastCommandCompletedAt       *time.Time                                `json:"lastCommandCompletedAt,omitempty"`
-	LastCommandId                *openapi_types.UUID                       `json:"lastCommandId,omitempty"`
-	LastCommandResult            *string                                   `json:"lastCommandResult,omitempty"`
-	LastCommandState             *string                                   `json:"lastCommandState,omitempty"`
-	LastPlaybackError            *string                                   `json:"lastPlaybackError,omitempty"`
-	LastSynchronizationError     *string                                   `json:"lastSynchronizationError,omitempty"`
-	LayoutId                     *openapi_types.UUID                       `json:"layoutId,omitempty"`
-	LayoutName                   *string                                   `json:"layoutName,omitempty"`
-	LayoutRevision               *int64                                    `json:"layoutRevision,omitempty"`
-	ManifestVersion              int64                                     `json:"manifestVersion"`
-	NextTransitionAt             *time.Time                                `json:"nextTransitionAt,omitempty"`
-	PlaybackDisabled             bool                                      `json:"playbackDisabled"`
-	PlaybackState                *string                                   `json:"playbackState,omitempty"`
-	PlayerActiveManifestVersion  *int64                                    `json:"playerActiveManifestVersion,omitempty"`
-	PlayerPendingManifestVersion *int64                                    `json:"playerPendingManifestVersion,omitempty"`
-	PlaylistId                   *openapi_types.UUID                       `json:"playlistId,omitempty"`
-	PlaylistName                 *string                                   `json:"playlistName,omitempty"`
-	PlaylistRevision             *int64                                    `json:"playlistRevision,omitempty"`
-	PresentationType             *ScreenPlaylistAssignmentPresentationType `json:"presentationType,omitempty"`
-	RelevantSchedules            []ScreenAssignmentSchedule                `json:"relevantSchedules"`
-	RequiredBytes                *int64                                    `json:"requiredBytes,omitempty"`
-	ScheduleEvaluationError      *string                                   `json:"scheduleEvaluationError,omitempty"`
-	ScheduleManifestVersion      *int64                                    `json:"scheduleManifestVersion,omitempty"`
-
-	// Scope The screens a default-content change reaches. A screen in a Display Group writes the group default, so the change reaches every member.
-	Scope                         *AssignmentScope                              `json:"scope,omitempty"`
+	ActiveConfigRevision          *int64                                        `json:"activeConfigRevision,omitempty"`
+	ActiveTakeoverId              *openapi_types.UUID                           `json:"activeTakeoverId,omitempty"`
+	CacheLimitBytes               *int64                                        `json:"cacheLimitBytes,omitempty"`
+	CacheUsedBytes                *int64                                        `json:"cacheUsedBytes,omitempty"`
+	ClockSkewWarningSeconds       int                                           `json:"clockSkewWarningSeconds"`
+	ConfigurationError            *string                                       `json:"configurationError,omitempty"`
+	CurrentAssetId                *openapi_types.UUID                           `json:"currentAssetId,omitempty"`
+	CurrentItemId                 *openapi_types.UUID                           `json:"currentItemId,omitempty"`
+	CurrentPlaylistId             *openapi_types.UUID                           `json:"currentPlaylistId,omitempty"`
+	CurrentScheduleId             *openapi_types.UUID                           `json:"currentScheduleId,omitempty"`
+	CurrentWebsiteAssetId         *openapi_types.UUID                           `json:"currentWebsiteAssetId,omitempty"`
+	DeviceClockOffsetSeconds      *int64                                        `json:"deviceClockOffsetSeconds,omitempty"`
+	DownloadQueueCount            *int                                          `json:"downloadQueueCount,omitempty"`
+	DownloadedBytes               *int64                                        `json:"downloadedBytes,omitempty"`
+	Groups                        []ScreenAssignmentGroup                       `json:"groups"`
+	LastCommandCompletedAt        *time.Time                                    `json:"lastCommandCompletedAt,omitempty"`
+	LastCommandId                 *openapi_types.UUID                           `json:"lastCommandId,omitempty"`
+	LastCommandResult             *string                                       `json:"lastCommandResult,omitempty"`
+	LastCommandState              *string                                       `json:"lastCommandState,omitempty"`
+	LastPlaybackError             *string                                       `json:"lastPlaybackError,omitempty"`
+	LastSynchronizationError      *string                                       `json:"lastSynchronizationError,omitempty"`
+	LayoutId                      *openapi_types.UUID                           `json:"layoutId,omitempty"`
+	LayoutName                    *string                                       `json:"layoutName,omitempty"`
+	LayoutRevision                *int64                                        `json:"layoutRevision,omitempty"`
+	ManifestVersion               int64                                         `json:"manifestVersion"`
+	NextTransitionAt              *time.Time                                    `json:"nextTransitionAt,omitempty"`
+	PlaybackDisabled              bool                                          `json:"playbackDisabled"`
+	PlaybackState                 *string                                       `json:"playbackState,omitempty"`
+	PlayerActiveManifestVersion   *int64                                        `json:"playerActiveManifestVersion,omitempty"`
+	PlayerPendingManifestVersion  *int64                                        `json:"playerPendingManifestVersion,omitempty"`
+	PlaylistId                    *openapi_types.UUID                           `json:"playlistId,omitempty"`
+	PlaylistName                  *string                                       `json:"playlistName,omitempty"`
+	PlaylistRevision              *int64                                        `json:"playlistRevision,omitempty"`
+	PresentationType              *ScreenPlaylistAssignmentPresentationType     `json:"presentationType,omitempty"`
+	RelevantSchedules             []ScreenAssignmentSchedule                    `json:"relevantSchedules"`
+	RequiredBytes                 *int64                                        `json:"requiredBytes,omitempty"`
+	ScheduleEvaluationError       *string                                       `json:"scheduleEvaluationError,omitempty"`
+	ScheduleManifestVersion       *int64                                        `json:"scheduleManifestVersion,omitempty"`
 	ScreenId                      openapi_types.UUID                            `json:"screenId"`
 	SelectionSource               *ScreenPlaylistAssignmentSelectionSource      `json:"selectionSource,omitempty"`
 	SynchronizationStatus         ScreenPlaylistAssignmentSynchronizationStatus `json:"synchronizationStatus"`
@@ -16799,19 +16689,16 @@ type SessionCreated struct {
 
 // SettingDefinition defines model for SettingDefinition.
 type SettingDefinition struct {
-	Allowed       *[]string   `json:"allowed,omitempty"`
-	Category      string      `json:"category"`
-	Default       interface{} `json:"default"`
-	Description   *string     `json:"description,omitempty"`
-	Documentation *string     `json:"documentation,omitempty"`
-	FutureOnly    bool        `json:"futureOnly"`
-	Immediate     bool        `json:"immediate"`
-	Key           string      `json:"key"`
-	Max           *float32    `json:"max,omitempty"`
-	Min           *float32    `json:"min,omitempty"`
-
-	// Platforms The Player families that read a policy setting: android, edge, or linux. Absent means every Player.
-	Platforms       *[]string              `json:"platforms,omitempty"`
+	Allowed         *[]string              `json:"allowed,omitempty"`
+	Category        string                 `json:"category"`
+	Default         interface{}            `json:"default"`
+	Description     *string                `json:"description,omitempty"`
+	Documentation   *string                `json:"documentation,omitempty"`
+	FutureOnly      bool                   `json:"futureOnly"`
+	Immediate       bool                   `json:"immediate"`
+	Key             string                 `json:"key"`
+	Max             *float32               `json:"max,omitempty"`
+	Min             *float32               `json:"min,omitempty"`
 	RestartRequired bool                   `json:"restartRequired"`
 	Scope           SettingDefinitionScope `json:"scope"`
 	Sensitive       bool                   `json:"sensitive"`
@@ -17920,9 +17807,6 @@ type CSRFToken = string
 
 // ConnectionOwnerID defines model for ConnectionOwnerID.
 type ConnectionOwnerID = string
-
-// ExpectedAssignmentScope defines model for ExpectedAssignmentScope.
-type ExpectedAssignmentScope = string
 
 // MaintenanceAction defines model for MaintenanceAction.
 type MaintenanceAction string
@@ -19770,18 +19654,12 @@ type GetScreenPlaybackPlanParams struct {
 
 // RemovePlaylistAssignmentParams defines parameters for RemovePlaylistAssignment.
 type RemovePlaylistAssignmentParams struct {
-	// ExpectedScope The AssignmentScope fingerprint the caller showed and confirmed. The Server refuses the change with 409 assignment_scope_changed when the screens it reaches differ. Without it, the Server does not check.
-	ExpectedScope *ExpectedAssignmentScope `form:"expectedScope,omitempty" json:"expectedScope,omitempty"`
-
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
 // AssignPresentationParams defines parameters for AssignPresentation.
 type AssignPresentationParams struct {
-	// ExpectedScope The AssignmentScope fingerprint the caller showed and confirmed. The Server refuses the change with 409 assignment_scope_changed when the screens it reaches differ. Without it, the Server does not check.
-	ExpectedScope *ExpectedAssignmentScope `form:"expectedScope,omitempty" json:"expectedScope,omitempty"`
-
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
@@ -23552,13 +23430,6 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/operations/activity (the `ListOperationsActivity` operationId).
 	ListOperationsActivity(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListOperationsCommands List the Player command catalog for native clients
-	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Lists every Player command a native client may offer, localized, for a selection of screens. available reflects only the caller's permission; the bulk command preview decides which selected screens can run a command.
-	//
-	// Corresponds with GET /api/v1/operations/commands (the `ListOperationsCommands` operationId).
-	ListOperationsCommands(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// ListOperationsContent List content a native client can show or assign
 	//
 	// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
@@ -23618,13 +23489,6 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/operations/screens/{id} (the `GetOperationsScreen` operationId).
 	GetOperationsScreen(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetOperationsScreenSettings Read one screen's Player settings for native clients
-	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the screen. Returns the screen's Player settings grouped as Studio groups them, with each setting's control, bounds, localized labels, effective value, and where that value comes from. Labels follow the account language, else Accept-Language.
-	//
-	// Corresponds with GET /api/v1/operations/screens/{id}/settings (the `GetOperationsScreenSettings` operationId).
-	GetOperationsScreenSettings(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPackagePlaylists performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
 	//
@@ -25198,7 +25062,7 @@ type ClientInterface interface {
 
 	// RemovePlaylistAssignment performs a DELETE /api/v1/screens/{id}/playlist-assignment (the `RemovePlaylistAssignment` operationId) request.
 	//
-	// Remove playlist assignment. Requires an authenticated dashboard user. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+	// Remove playlist assignment. Requires an authenticated dashboard user.
 	RemovePlaylistAssignment(ctx context.Context, id ResourceID, params *RemovePlaylistAssignmentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPlaylistAssignment performs a GET /api/v1/screens/{id}/playlist-assignment (the `GetPlaylistAssignment` operationId) request.
@@ -25209,13 +25073,13 @@ type ClientInterface interface {
 	// AssignPresentationWithBody performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+	// Assign presentation. Requires an authenticated dashboard user.
 	AssignPresentationWithBody(ctx context.Context, id ResourceID, params *AssignPresentationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AssignPresentation performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+	// Assign presentation. Requires an authenticated dashboard user.
 	AssignPresentation(ctx context.Context, id ResourceID, params *AssignPresentationParams, body AssignPresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteScreenPolicy Reset screen policy
@@ -30867,23 +30731,6 @@ func (c *Client) ListOperationsActivity(ctx context.Context, reqEditors ...Reque
 	return c.Client.Do(req)
 }
 
-// ListOperationsCommands List the Player command catalog for native clients
-//
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Lists every Player command a native client may offer, localized, for a selection of screens. available reflects only the caller's permission; the bulk command preview decides which selected screens can run a command.
-//
-// Corresponds with GET /api/v1/operations/commands (the `ListOperationsCommands` operationId).
-func (c *Client) ListOperationsCommands(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListOperationsCommandsRequest(c.Server)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 // ListOperationsContent List content a native client can show or assign
 //
 // Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
@@ -31014,23 +30861,6 @@ func (c *Client) ListOperationsScreens(ctx context.Context, reqEditors ...Reques
 // Corresponds with GET /api/v1/operations/screens/{id} (the `GetOperationsScreen` operationId).
 func (c *Client) GetOperationsScreen(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetOperationsScreenRequest(c.Server, id)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetOperationsScreenSettings Read one screen's Player settings for native clients
-//
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the screen. Returns the screen's Player settings grouped as Studio groups them, with each setting's control, bounds, localized labels, effective value, and where that value comes from. Labels follow the account language, else Accept-Language.
-//
-// Corresponds with GET /api/v1/operations/screens/{id}/settings (the `GetOperationsScreenSettings` operationId).
-func (c *Client) GetOperationsScreenSettings(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetOperationsScreenSettingsRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -35263,7 +35093,7 @@ func (c *Client) ListScreenPlayerHistory(ctx context.Context, id openapi_types.U
 
 // RemovePlaylistAssignment performs a DELETE /api/v1/screens/{id}/playlist-assignment (the `RemovePlaylistAssignment` operationId) request.
 //
-// Remove playlist assignment. Requires an authenticated dashboard user. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+// Remove playlist assignment. Requires an authenticated dashboard user.
 func (c *Client) RemovePlaylistAssignment(ctx context.Context, id ResourceID, params *RemovePlaylistAssignmentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRemovePlaylistAssignmentRequest(c.Server, id, params)
 	if err != nil {
@@ -35294,7 +35124,7 @@ func (c *Client) GetPlaylistAssignment(ctx context.Context, id ResourceID, reqEd
 // AssignPresentationWithBody performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request,
 // with any type of body and a specified content type.
 //
-// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+// Assign presentation. Requires an authenticated dashboard user.
 func (c *Client) AssignPresentationWithBody(ctx context.Context, id ResourceID, params *AssignPresentationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAssignPresentationRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
@@ -35310,7 +35140,7 @@ func (c *Client) AssignPresentationWithBody(ctx context.Context, id ResourceID, 
 // AssignPresentation performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+// Assign presentation. Requires an authenticated dashboard user.
 func (c *Client) AssignPresentation(ctx context.Context, id ResourceID, params *AssignPresentationParams, body AssignPresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAssignPresentationRequest(c.Server, id, params, body)
 	if err != nil {
@@ -49330,33 +49160,6 @@ func NewListOperationsActivityRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewListOperationsCommandsRequest constructs an http.Request for the ListOperationsCommands method
-func NewListOperationsCommandsRequest(server string) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/operations/commands")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
 // NewListOperationsContentRequest constructs an http.Request for the ListOperationsContent method
 func NewListOperationsContentRequest(server string, params *ListOperationsContentParams) (*http.Request, error) {
 	var err error
@@ -49624,40 +49427,6 @@ func NewGetOperationsScreenRequest(server string, id ResourceID) (*http.Request,
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/operations/screens/%s", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewGetOperationsScreenSettingsRequest constructs an http.Request for the GetOperationsScreenSettings method
-func NewGetOperationsScreenSettingsRequest(server string, id ResourceID) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/operations/screens/%s/settings", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -58680,33 +58449,6 @@ func NewRemovePlaylistAssignmentRequest(server string, id ResourceID, params *Re
 		return nil, err
 	}
 
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.ExpectedScope != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "expectedScope", *params.ExpectedScope, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -58799,33 +58541,6 @@ func NewAssignPresentationRequestWithBody(server string, id ResourceID, params *
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.ExpectedScope != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "expectedScope", *params.ExpectedScope, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
@@ -66870,15 +66585,6 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/operations/activity (the `ListOperationsActivity` operationId).
 	ListOperationsActivityWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListOperationsActivityResponse, error)
 
-	// ListOperationsCommandsWithResponse List the Player command catalog for native clients
-	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Lists every Player command a native client may offer, localized, for a selection of screens. available reflects only the caller's permission; the bulk command preview decides which selected screens can run a command.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with GET /api/v1/operations/commands (the `ListOperationsCommands` operationId).
-	ListOperationsCommandsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListOperationsCommandsResponse, error)
-
 	// ListOperationsContentWithResponse List content a native client can show or assign
 	//
 	// Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
@@ -66950,15 +66656,6 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/operations/screens/{id} (the `GetOperationsScreen` operationId).
 	GetOperationsScreenWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetOperationsScreenResponse, error)
-
-	// GetOperationsScreenSettingsWithResponse Read one screen's Player settings for native clients
-	//
-	// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the screen. Returns the screen's Player settings grouped as Studio groups them, with each setting's control, bounds, localized labels, effective value, and where that value comes from. Labels follow the account language, else Accept-Language.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with GET /api/v1/operations/screens/{id}/settings (the `GetOperationsScreenSettings` operationId).
-	GetOperationsScreenSettingsWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetOperationsScreenSettingsResponse, error)
 
 	// ListPackagePlaylistsWithResponse performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
 	//
@@ -68900,7 +68597,7 @@ type ClientWithResponsesInterface interface {
 
 	// RemovePlaylistAssignmentWithResponse performs a DELETE /api/v1/screens/{id}/playlist-assignment (the `RemovePlaylistAssignment` operationId) request.
 	//
-	// Remove playlist assignment. Requires an authenticated dashboard user. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+	// Remove playlist assignment. Requires an authenticated dashboard user.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	RemovePlaylistAssignmentWithResponse(ctx context.Context, id ResourceID, params *RemovePlaylistAssignmentParams, reqEditors ...RequestEditorFn) (*RemovePlaylistAssignmentResponse, error)
@@ -68915,7 +68612,7 @@ type ClientWithResponsesInterface interface {
 	// AssignPresentationWithBodyWithResponse performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+	// Assign presentation. Requires an authenticated dashboard user.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	AssignPresentationWithBodyWithResponse(ctx context.Context, id ResourceID, params *AssignPresentationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AssignPresentationResponse, error)
@@ -68923,7 +68620,7 @@ type ClientWithResponsesInterface interface {
 	// AssignPresentationWithResponse performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+	// Assign presentation. Requires an authenticated dashboard user.
 	AssignPresentationWithResponse(ctx context.Context, id ResourceID, params *AssignPresentationParams, body AssignPresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*AssignPresentationResponse, error)
 
 	// DeleteScreenPolicyWithResponse Reset screen policy
@@ -79401,55 +79098,6 @@ func (r ListOperationsActivityResponse) ContentType() string {
 	return ""
 }
 
-type ListOperationsCommandsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *struct {
-		Data struct {
-			Items []OperationsCommandAction `json:"items"`
-		} `json:"data"`
-	}
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListOperationsCommandsResponse) GetJSON200() *struct {
-	Data struct {
-		Items []OperationsCommandAction `json:"items"`
-	} `json:"data"`
-} {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r ListOperationsCommandsResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ListOperationsCommandsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ListOperationsCommandsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListOperationsCommandsResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type ListOperationsContentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -79824,53 +79472,6 @@ func (r GetOperationsScreenResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetOperationsScreenResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type GetOperationsScreenSettingsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *struct {
-		// Data The Player settings of one screen or Display Group, for a native editor. A change goes through PUT /api/v1/screens/{id}/policy or PUT /api/v1/screen-groups/{id}/policy with revision and the whole overrides document.
-		Data OperationsPlayerSettings `json:"data"`
-	}
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetOperationsScreenSettingsResponse) GetJSON200() *struct {
-	// Data The Player settings of one screen or Display Group, for a native editor. A change goes through PUT /api/v1/screens/{id}/policy or PUT /api/v1/screen-groups/{id}/policy with revision and the whole overrides document.
-	Data OperationsPlayerSettings `json:"data"`
-} {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r GetOperationsScreenSettingsResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetOperationsScreenSettingsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetOperationsScreenSettingsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetOperationsScreenSettingsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -98410,21 +98011,6 @@ func (c *ClientWithResponses) ListOperationsActivityWithResponse(ctx context.Con
 	return ParseListOperationsActivityResponse(rsp)
 }
 
-// ListOperationsCommandsWithResponse List the Player command catalog for native clients
-//
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Lists every Player command a native client may offer, localized, for a selection of screens. available reflects only the caller's permission; the bulk command preview decides which selected screens can run a command.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /api/v1/operations/commands (the `ListOperationsCommands` operationId).
-func (c *ClientWithResponses) ListOperationsCommandsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListOperationsCommandsResponse, error) {
-	rsp, err := c.ListOperationsCommands(ctx, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseListOperationsCommandsResponse(rsp)
-}
-
 // ListOperationsContentWithResponse List content a native client can show or assign
 //
 // Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
@@ -98543,21 +98129,6 @@ func (c *ClientWithResponses) GetOperationsScreenWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseGetOperationsScreenResponse(rsp)
-}
-
-// GetOperationsScreenSettingsWithResponse Read one screen's Player settings for native clients
-//
-// Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the screen. Returns the screen's Player settings grouped as Studio groups them, with each setting's control, bounds, localized labels, effective value, and where that value comes from. Labels follow the account language, else Accept-Language.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /api/v1/operations/screens/{id}/settings (the `GetOperationsScreenSettings` operationId).
-func (c *ClientWithResponses) GetOperationsScreenSettingsWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetOperationsScreenSettingsResponse, error) {
-	rsp, err := c.GetOperationsScreenSettings(ctx, id, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetOperationsScreenSettingsResponse(rsp)
 }
 
 // ListPackagePlaylistsWithResponse performs a GET /api/v1/package-playlists (the `ListPackagePlaylists` operationId) request.
@@ -102090,7 +101661,7 @@ func (c *ClientWithResponses) ListScreenPlayerHistoryWithResponse(ctx context.Co
 
 // RemovePlaylistAssignmentWithResponse performs a DELETE /api/v1/screens/{id}/playlist-assignment (the `RemovePlaylistAssignment` operationId) request.
 //
-// Remove playlist assignment. Requires an authenticated dashboard user. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+// Remove playlist assignment. Requires an authenticated dashboard user.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) RemovePlaylistAssignmentWithResponse(ctx context.Context, id ResourceID, params *RemovePlaylistAssignmentParams, reqEditors ...RequestEditorFn) (*RemovePlaylistAssignmentResponse, error) {
@@ -102117,7 +101688,7 @@ func (c *ClientWithResponses) GetPlaylistAssignmentWithResponse(ctx context.Cont
 // AssignPresentationWithBodyWithResponse performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request,
 // with any type of body and a specified content type.
 //
-// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+// Assign presentation. Requires an authenticated dashboard user.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) AssignPresentationWithBodyWithResponse(ctx context.Context, id ResourceID, params *AssignPresentationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AssignPresentationResponse, error) {
@@ -102131,7 +101702,7 @@ func (c *ClientWithResponses) AssignPresentationWithBodyWithResponse(ctx context
 // AssignPresentationWithResponse performs a PUT /api/v1/screens/{id}/playlist-assignment (the `AssignPresentation` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Assign presentation. Requires an authenticated dashboard user. A screen in a Display Group writes the group default. With expectedScope, the Server refuses the change when the scope fingerprint no longer matches.
+// Assign presentation. Requires an authenticated dashboard user.
 func (c *ClientWithResponses) AssignPresentationWithResponse(ctx context.Context, id ResourceID, params *AssignPresentationParams, body AssignPresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*AssignPresentationResponse, error) {
 	rsp, err := c.AssignPresentation(ctx, id, params, body, reqEditors...)
 	if err != nil {
@@ -110733,42 +110304,6 @@ func ParseListOperationsActivityResponse(rsp *http.Response) (*ListOperationsAct
 	return response, nil
 }
 
-// ParseListOperationsCommandsResponse parses an HTTP response from a ListOperationsCommandsWithResponse call
-func ParseListOperationsCommandsResponse(rsp *http.Response) (*ListOperationsCommandsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ListOperationsCommandsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Data struct {
-				Items []OperationsCommandAction `json:"items"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case rsp.StatusCode == 401:
-		break // No content-type
-
-	case rsp.StatusCode == 403:
-		break // No content-type
-
-	}
-
-	return response, nil
-}
-
 // ParseListOperationsContentResponse parses an HTTP response from a ListOperationsContentWithResponse call
 func ParseListOperationsContentResponse(rsp *http.Response) (*ListOperationsContentResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -111056,44 +110591,6 @@ func ParseGetOperationsScreenResponse(rsp *http.Response) (*GetOperationsScreenR
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Data OperationsScreen `json:"data"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case rsp.StatusCode == 401:
-		break // No content-type
-
-	case rsp.StatusCode == 403:
-		break // No content-type
-
-	case rsp.StatusCode == 404:
-		break // No content-type
-
-	}
-
-	return response, nil
-}
-
-// ParseGetOperationsScreenSettingsResponse parses an HTTP response from a GetOperationsScreenSettingsWithResponse call
-func ParseGetOperationsScreenSettingsResponse(rsp *http.Response) (*GetOperationsScreenSettingsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetOperationsScreenSettingsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			// Data The Player settings of one screen or Display Group, for a native editor. A change goes through PUT /api/v1/screens/{id}/policy or PUT /api/v1/screen-groups/{id}/policy with revision and the whole overrides document.
-			Data OperationsPlayerSettings `json:"data"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -117361,9 +116858,6 @@ func ParseRemovePlaylistAssignmentResponse(rsp *http.Response) (*RemovePlaylistA
 	case rsp.StatusCode == 404:
 		break // No content-type
 
-	case rsp.StatusCode == 409:
-		break // No content-type
-
 	}
 
 	return response, nil
@@ -117427,9 +116921,6 @@ func ParseAssignPresentationResponse(rsp *http.Response) (*AssignPresentationRes
 		break // No content-type
 
 	case rsp.StatusCode == 404:
-		break // No content-type
-
-	case rsp.StatusCode == 409:
 		break // No content-type
 
 	}
@@ -117503,9 +116994,6 @@ func ParsePutScreenPolicyResponse(rsp *http.Response) (*PutScreenPolicyResponse,
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	case rsp.StatusCode == 409:
-		break // No content-type
 
 	}
 
