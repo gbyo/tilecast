@@ -118,7 +118,11 @@ import {
 import { CanvasInspector } from "../components/layout-editor/CanvasInspector";
 import { PlacementInspector } from "../components/layout-editor/PlacementInspector";
 import { TapActionFields } from "../components/layout-editor/TapActionFields";
-import { tapActionOf } from "../components/layout-editor/tapActions";
+import {
+  tapActionLabelKeys,
+  tapActionOf,
+  tapActionOwner,
+} from "../components/layout-editor/tapActions";
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
 import { LayoutSelectionLayer } from "../components/layout-editor/LayoutSelectionLayer";
@@ -801,7 +805,10 @@ function LayoutEditor({ id }: { id: string }) {
   const [layersOpen, setLayersOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const mobileInspectorBody = useRef<HTMLDivElement>(null);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  // Kept here so that a section stays open while the author moves between items.
+  const [inspectorSections, setInspectorSections] = useState(["position"]);
   const [toolDraft, setToolDraft] = useState<{
     x0: number;
     y0: number;
@@ -2662,6 +2669,9 @@ function LayoutEditor({ id }: { id: string }) {
   const primaryProvider = primary?.widgetId
     ? contentByID.get(primary.widgetId)?.widget?.provider
     : undefined;
+  const tapOwner =
+    primary && document ? tapActionOwner(document, primary) : undefined;
+  const itemKind = (item: LayoutPlacement) => item.primitive?.kind ?? item.type;
   const placementInspector = primary && (
     <PlacementInspector
       item={primary}
@@ -2678,10 +2688,18 @@ function LayoutEditor({ id }: { id: string }) {
       zoneIssue={zoneIssues.byPlacement.get(primary.id)}
       dataSources={dataSources}
       update={(change) => mutateSelected(change)}
-      duplicate={duplicateSelection}
+      arrange={arrangeSelection}
       group={groupSelection}
       ungroup={ungroupSelection}
       canGroup={selection.size > 1}
+      sameKind={selected.every((item) => itemKind(item) === itemKind(primary))}
+      openSections={inspectorSections}
+      onOpenSectionsChange={setInspectorSections}
+      tapSummary={
+        tapOwner === "separate"
+          ? undefined
+          : t(tapActionLabelKeys[tapActionOf(tapOwner)?.action ?? "none"])
+      }
       tapAction={
         selection.size === 1 ? (
           <TapActionFields
@@ -3223,6 +3241,32 @@ function LayoutEditor({ id }: { id: string }) {
       </Button>
     </div>
   );
+  /** Says what the inspector edits. One item can be renamed in place. */
+  const inspectorSubject = primary && (
+    <div className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground [&>svg]:size-4 [&>svg]:shrink-0">
+      {selected.length > 1 ? (
+        <>
+          <BoxSelect aria-hidden="true" />
+          <span className="truncate text-sm font-medium text-foreground">
+            {t("editor.selectedCount", { count: selected.length })}
+          </span>
+        </>
+      ) : (
+        <>
+          {placementIcon(primary)}
+          <Input
+            aria-label={t("inspector.layerName")}
+            title={t("inspector.layerName")}
+            className="h-8 border-transparent bg-transparent px-1.5 font-medium text-foreground shadow-none hover:border-input dark:bg-transparent"
+            value={primary.name}
+            onChange={(event) =>
+              mutateSelected((item) => (item.name = event.target.value))
+            }
+          />
+        </>
+      )}
+    </div>
+  );
   const inspectorCard = desktop && (primary || settingsOpen) && (
     <aside
       aria-label={
@@ -3231,16 +3275,16 @@ function LayoutEditor({ id }: { id: string }) {
       className="absolute top-3 right-3 z-20 flex max-h-[calc(100%-24px)] w-70 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-md"
     >
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
+        <h2
+          className={
+            primary ? "sr-only" : "min-w-0 flex-1 truncate text-sm font-medium"
+          }
+        >
           {primary
             ? t("editor.panesInspectorTitle")
             : t("editor.sectionSettings")}
         </h2>
-        {primary && (
-          <Badge variant="secondary">
-            {t("editor.selectedCount", { count: selected.length })}
-          </Badge>
-        )}
+        {inspectorSubject}
         {primary ? (
           <Button
             type="button"
@@ -3293,23 +3337,23 @@ function LayoutEditor({ id }: { id: string }) {
     >
       <SheetContent
         side="bottom"
+        // The name field comes first; focus there would open the keyboard.
+        initialFocus={mobileInspectorBody}
         className="max-h-[78dvh] gap-0 overflow-hidden rounded-t-xl"
       >
         <SheetHeader className="border-b">
-          <SheetTitle className="flex min-w-0 items-center gap-2">
-            <span className="truncate">
-              {primary
-                ? t("editor.panesInspectorTitle")
-                : t("editor.sectionSettings")}
-            </span>
-            {primary && (
-              <Badge variant="secondary">
-                {t("editor.selectedCount", { count: selected.length })}
-              </Badge>
-            )}
+          <SheetTitle className={primary ? "sr-only" : "truncate"}>
+            {primary
+              ? t("editor.panesInspectorTitle")
+              : t("editor.sectionSettings")}
           </SheetTitle>
+          {primary && <div className="flex pe-10">{inspectorSubject}</div>}
         </SheetHeader>
-        <div className="min-h-0 overflow-y-auto">
+        <div
+          ref={mobileInspectorBody}
+          tabIndex={-1}
+          className="min-h-0 overflow-y-auto outline-none"
+        >
           {primary ? (
             <div className="p-3">{placementInspector}</div>
           ) : (
