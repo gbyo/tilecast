@@ -12,7 +12,8 @@
       "type": "array",
       "maxItems": 200,
       "items": { "$ref": "#/$defs/placement" }
-    }
+    },
+    "interaction": { "$ref": "#/$defs/documentInteraction" }
   },
   "$defs": {
     "canvas": {
@@ -69,8 +70,66 @@
         "playlistId": { "type": "string", "format": "uuid" },
         "overrides": { "type": "object", "maxProperties": 12 },
         "primitive": { "$ref": "#/$defs/primitive" },
-        "playback": { "$ref": "#/$defs/playback" }
+        "playback": { "$ref": "#/$defs/playback" },
+        "interaction": { "$ref": "#/$defs/placementInteraction" }
       }
+    },
+    "documentInteraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Session limits that this Layout supplies when it is the start page.",
+      "properties": {
+        "idleSeconds": { "type": "integer", "minimum": 15, "maximum": 600 },
+        "warningSeconds": { "type": "integer", "minimum": 5, "maximum": 30 },
+        "maxSessionSeconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 1800
+        }
+      }
+    },
+    "placementInteraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The action that a visitor starts with this placement. The label is the accessible name.",
+      "required": ["label", "on"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "on": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["activate"],
+          "properties": { "activate": { "$ref": "#/$defs/action" } }
+        }
+      }
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "layoutId"],
+          "properties": {
+            "action": { "const": "open_layout" },
+            "layoutId": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "playlistId"],
+          "properties": {
+            "action": { "const": "open_playlist" },
+            "playlistId": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action"],
+          "properties": { "action": { "enum": ["back", "home"] } }
+        }
+      ]
     },
     "primitive": {
       "type": "object",

@@ -90,6 +90,9 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	if _, err = tx.Exec(ctx, `UPDATE layouts SET published_revision_id=$1,updated_by=$2,updated_at=now() WHERE id=$3`, revisionID, userID, id); err != nil {
 		return editorial.Published{}, err
 	}
+	if err = publishLinksTx(ctx, tx, id, revisionID, document); err != nil {
+		return editorial.Published{}, err
+	}
 	var changes []manifestchanges.Change
 	if transactional, ok := s.invalidator.(TransactionalManifestInvalidator); ok {
 		changes, err = transactional.LayoutChangedInTx(ctx, tx, id, "layout.published")
@@ -125,7 +128,10 @@ func (s *Service) RestoreDraftTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, r
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return s.replaceDraftDependencies(ctx, tx, id, deps)
+	if err = s.replaceDraftDependencies(ctx, tx, id, deps); err != nil {
+		return err
+	}
+	return replaceDraftLinksTx(ctx, tx, id, document)
 }
 
 func (s *Service) NotifyPublication(changes []manifestchanges.Change) {

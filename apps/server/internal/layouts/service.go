@@ -19,6 +19,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
@@ -207,7 +208,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 	if err != nil {
 		return Layout{}, err
 	}
-	result.Usage = Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}}
+	result.Usage = Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}, LinkedFrom: []UsageItem{}}
 	rows, err := s.db.Query(ctx, `SELECT DISTINCT sc.id,sc.name FROM screens sc LEFT JOIN screen_playlist_assignments a ON a.screen_id=sc.id LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id LEFT JOIN screen_group_playlist_assignments ga ON ga.screen_group_id=m.screen_group_id WHERE a.layout_id=$1 OR ga.layout_id=$1 ORDER BY sc.name`, id)
 	if err != nil {
 		return Layout{}, err
@@ -254,7 +255,11 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 		}
 		result.Usage.Campaigns = append(result.Usage.Campaigns, item)
 	}
-	return result, campaignRows.Err()
+	if err = campaignRows.Err(); err != nil {
+		return Layout{}, err
+	}
+	result.Usage.LinkedFrom, err = LinkedFrom(ctx, s.db, layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: id})
+	return result, err
 }
 
 func (s *Service) UpdateDetails(ctx context.Context, id, userID uuid.UUID, name, description string) (Layout, error) {
@@ -278,6 +283,12 @@ func (s *Service) UpdateDetails(ctx context.Context, id, userID uuid.UUID, name,
 }
 
 func (s *Service) SaveDraft(ctx context.Context, id, userID uuid.UUID, expected int64, document Document) (Layout, error) {
+	return s.saveDraft(ctx, id, userID, expected, document, true)
+}
+
+// saveDraft stores the draft. A copy or an old revision can contain a link to
+// content that was deleted, so those callers do not check link targets.
+func (s *Service) saveDraft(ctx context.Context, id, userID uuid.UUID, expected int64, document Document, checkLinks bool) (Layout, error) {
 	if err := ValidateDocument(document); err != nil {
 		return Layout{}, err
 	}
@@ -297,6 +308,11 @@ func (s *Service) SaveDraft(ctx context.Context, id, userID uuid.UUID, expected 
 	if err := s.validateDependenciesTx(ctx, tx, deps); err != nil {
 		return Layout{}, err
 	}
+	if checkLinks {
+		if err := validateNewLinksTx(ctx, tx, id, document); err != nil {
+			return Layout{}, err
+		}
+	}
 	command, err := tx.Exec(ctx, `UPDATE layouts SET draft_document=$1,draft_revision=draft_revision+1,orientation=$2,canvas_width=$3,canvas_height=$4,preview_image=NULL,preview_content_type=NULL,preview_width=NULL,preview_height=NULL,preview_updated_at=NULL,preview_capture_version=NULL,updated_by=$5,updated_at=now() WHERE id=$6 AND deleted_at IS NULL AND draft_revision=$7`, encoded, document.Canvas.Orientation, document.Canvas.Width, document.Canvas.Height, userID, id, expected)
 	if err != nil {
 		return Layout{}, err
@@ -310,6 +326,9 @@ func (s *Service) SaveDraft(ctx context.Context, id, userID uuid.UUID, expected 
 		return Layout{}, ErrConflict
 	}
 	if err = s.replaceDraftDependencies(ctx, tx, id, deps); err != nil {
+		return Layout{}, err
+	}
+	if err = replaceDraftLinksTx(ctx, tx, id, document); err != nil {
 		return Layout{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -448,6 +467,9 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 	if err != nil {
 		return Revision{}, err
 	}
+	if err = publishLinksTx(ctx, tx, id, revisionID, document); err != nil {
+		return Revision{}, err
+	}
 	if err = insertAuditTx(ctx, tx, userID, "layout.published", id); err != nil {
 		return Revision{}, err
 	}
@@ -537,7 +559,7 @@ func (s *Service) Restore(ctx context.Context, id, revisionID, userID uuid.UUID,
 	if err != nil {
 		return Layout{}, err
 	}
-	return s.SaveDraft(ctx, id, userID, expected, revision.Document)
+	return s.saveDraft(ctx, id, userID, expected, revision.Document, false)
 }
 
 func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Layout, error) {
@@ -549,7 +571,7 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Layout, 
 	if err != nil {
 		return Layout{}, err
 	}
-	return s.SaveDraft(ctx, copy.ID, userID, copy.DraftRevision, source.Draft)
+	return s.saveDraft(ctx, copy.ID, userID, copy.DraftRevision, source.Draft, false)
 }
 
 func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {

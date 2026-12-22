@@ -1,7 +1,9 @@
 # ADR: Interactive presentations
 
 Status: proposed. The pure rules, the fixture corpus, and the touch test of phase 0
-are implemented. No Player accepts visitor input yet.
+are implemented. The Server stores and validates level 1 actions, and sends linked
+pages to a Player that reports `interaction.session@1`. No Player reports that
+capability or accepts visitor input yet.
 [ADR: Plugin Model V3](plugin-model-v3.md) defers interactive and touch Players
 to a separate core record. This is that record.
 
@@ -162,6 +164,8 @@ apply:
 
 - An author can select only a target that the author can access. An inaccessible
   target answers `404`.
+- The Server checks a target when an author adds the link. A target that is deleted
+  later does not block an edit of the page that links to it.
 - A link can point to a Layout without a published revision. The Runtime does not
   offer an action for a target that is not in the manifest.
 - Studio names the pages that link to a target before an operator archives or
@@ -232,6 +236,11 @@ that exceeds the limit. The message names only pages that the author can access.
 The manifest projection also stops at the limit, so an old document cannot create
 an unbounded manifest.
 
+The Server examines each linked page for the target Player. It leaves out a page
+that is not published, not approved, not ready, or not supported. If the manifest
+still cannot be built, the Server builds it without linked pages. The start page
+therefore plays when a page behind it is broken.
+
 #### Device facts and policy
 
 A capability states software support. An input device is a separate fact:
@@ -245,8 +254,8 @@ default `automatic` accepts input when interactive content shows. `off` makes a
 public screen display-only without a content change.
 
 An interactive placement on a synchronized Display Group or a Span wall has no
-effect. One visitor would move the content of the other screens. Studio shows this
-reason.
+effect. One visitor would move the content of the other screens. The Server does
+not send actions or linked pages to these screens. Studio shows this reason.
 
 ### 6. Session and precedence
 

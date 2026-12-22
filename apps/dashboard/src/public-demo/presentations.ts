@@ -141,6 +141,7 @@ function usage(s: State, id: string) {
       .map((a) => summary(find(s.screens, a.screenId))),
     schedules: s.schedules.filter(assigned).map(summary),
     campaigns: [],
+    linkedFrom: [],
   };
 }
 export async function presentations(c: Context) {
@@ -180,7 +181,7 @@ export async function presentations(c: Context) {
       hasUnpublishedChanges: true,
       updatedAt: now,
       createdAt: now,
-      usage: { screens: [], schedules: [], campaigns: [] },
+      usage: { screens: [], schedules: [], campaigns: [], linkedFrom: [] },
     };
     if (playlist) {
       if (body.sourceType && body.sourceType !== "static") unsupported();

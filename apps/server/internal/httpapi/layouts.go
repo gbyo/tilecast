@@ -312,11 +312,16 @@ func layoutETag(revision int64) string {
 }
 func (s *server) writeLayoutError(w http.ResponseWriter, r *http.Request, err error) {
 	var zone *layouts.PlaylistZoneUnsupportedError
+	var linkLimit *layouts.LinkLimitError
 	switch {
 	case errors.As(err, &zone):
 		// The message names the Playlist and the offending items. It used to
 		// miss the substring match below and surface as a bare server error.
 		writeError(w, http.StatusUnprocessableEntity, "layout_playlist_zone_unsupported", zone.Error())
+	case errors.As(err, &linkLimit):
+		writeError(w, http.StatusUnprocessableEntity, "layout_link_limit", linkLimit.Error())
+	case errors.Is(err, layouts.ErrLinkTargetNotFound):
+		writeError(w, http.StatusNotFound, "layout_link_target_not_found", "An action opens a Layout or Playlist that does not exist.")
 	case errors.Is(err, approvals.ErrNotApproved):
 		writeError(w, http.StatusConflict, "content_not_approved", err.Error())
 	case errors.Is(err, layouts.ErrNotFound):
