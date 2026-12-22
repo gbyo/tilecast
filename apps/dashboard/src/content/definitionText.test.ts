@@ -147,7 +147,7 @@ describe("the shipped localized definitions", () => {
       for (const [literal, key] of keysOf(
         definition.configurationSchema.fields,
       ))
-        expect(definitionText(literal, key as string)).toBe(literal);
+        expect(definitionText(literal, key)).toBe(literal);
   });
 
   it.each(["es", "ru"] as const)(

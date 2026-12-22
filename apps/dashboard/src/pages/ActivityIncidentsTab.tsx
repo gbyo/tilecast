@@ -54,10 +54,7 @@ import {
   useIncidentAction,
   type Incident,
 } from "./ActivityIncidentShared";
-import {
-  type IncidentAction,
-  type IncidentFilters,
-} from "../api/domains/activity";
+import { type IncidentAction } from "../api/domains/activity";
 import { screenActivityLink } from "./activityLinks";
 
 /**
@@ -104,9 +101,7 @@ export function IncidentsTab({
         Object.entries(filters).filter(([, value]) => Boolean(value)),
       );
   const query = useQuery({
-    ...activityQueries.incidents(
-      Object.fromEntries(params.entries()) as IncidentFilters,
-    ),
+    ...activityQueries.incidents(Object.fromEntries(params.entries())),
     refetchInterval: 30_000,
   });
 

@@ -22,7 +22,8 @@ type GuidanceCase = {
     nowPlayingType: string | null;
     syncGroupId: string | null;
   }[];
-  updates: { screenId: string; releaseId: string | null; status: string }[] | null;
+  updates:
+    { screenId: string; releaseId: string | null; status: string }[] | null;
   backups: {
     running: boolean;
     lastSuccessful: { id: string; createdAt: string } | null;
@@ -36,12 +37,20 @@ type GuidanceCase = {
   canUpdate: boolean;
   canActivity: boolean;
   groupCount: number | null;
-  expected: { id: string; studioPath: string; count?: number; subject: string }[];
+  expected: {
+    id: string;
+    studioPath: string;
+    count?: number;
+    subject: string;
+  }[];
 };
 
 const { cases } = JSON.parse(
   readFileSync(
-    resolve(__dirname, "../../../../packages/api-schema/operations/guidance.json"),
+    resolve(
+      __dirname,
+      "../../../../packages/api-schema/operations/guidance.json",
+    ),
     "utf8",
   ),
 ) as { cases: GuidanceCase[] };
@@ -73,7 +82,9 @@ describe("guidance corpus", () => {
         : undefined;
       const contentHealth = testCase.unassignedScreenIds
         ? ({
-            unassignedScreens: testCase.unassignedScreenIds.map((id) => ({ id })),
+            unassignedScreens: testCase.unassignedScreenIds.map((id) => ({
+              id,
+            })),
           } as unknown as ContentHealthReport)
         : undefined;
       const items = deriveGuidance({
@@ -87,7 +98,7 @@ describe("guidance corpus", () => {
         attention: testCase.attention.map((item) => ({
           screen: screens.find((candidate) => candidate.id === item.screenId)!,
           reasons: item.reasons,
-        })) as AttentionItem[],
+        })),
         insecure: testCase.insecure,
         canManage: testCase.canManage,
         canAssign: testCase.canAssign,

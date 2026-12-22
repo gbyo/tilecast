@@ -34,7 +34,7 @@ await copyFile(show + "source/CREDITS.md", root + "samples/credits.txt");
 const script = root + "mockServiceWorker.js";
 const worker = await readFile(script, "utf8");
 const version = createRequire(import.meta.url)("msw/package.json").version;
-assert.equal(version, "3.0.10");
+assert.equal(version, "3.0.11");
 assert(worker.includes("PACKAGE_VERSION = '" + version + "'"));
 // Even MSW's no-client fallback may only ask Pages for this build's static files.
 const files = ["/demo/", "/demo/index.html"];
@@ -51,7 +51,7 @@ const isStaticRequest = request => {
   const url = new URL(request.url)
   return request.method === "GET" && url.origin === self.location.origin && !url.search && staticPaths.has(url.pathname)
 }
-// MSW 3.0.10 bypasses some clientless document navigations before calling fetch.
+// MSW 3.0.11 bypasses some clientless document navigations before calling fetch.
 // Answer them here with a synthetic page. Firefox treats a navigation that a
 // worker answers with Response.error() as a worker fault and fetches it from
 // the network instead, so a network error would reach Pages.

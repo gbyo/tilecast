@@ -118,7 +118,7 @@ describe("Schedule draft", () => {
       oneTimeEnd: "2026-11-01T05:00:00Z",
       dailyStart: undefined,
       dailyEnd: undefined,
-      daysOfWeek: undefined as unknown as number[],
+      daysOfWeek: undefined,
     });
     expect(draft.presentationMode).toBe("display_control");
     expect(draft.displayAction).toEqual({

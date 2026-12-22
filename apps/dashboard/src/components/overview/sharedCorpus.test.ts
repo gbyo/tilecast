@@ -111,7 +111,7 @@ describe("upcoming changes corpus", () => {
               key,
               value ?? undefined,
             ]),
-          ) as Partial<Schedule>,
+          ),
         ),
       );
       const changes = upcomingChanges(
