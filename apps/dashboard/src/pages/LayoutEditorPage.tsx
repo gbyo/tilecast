@@ -117,6 +117,8 @@ import {
 } from "../components/ui/dialog";
 import { CanvasInspector } from "../components/layout-editor/CanvasInspector";
 import { PlacementInspector } from "../components/layout-editor/PlacementInspector";
+import { TapActionFields } from "../components/layout-editor/TapActionFields";
+import { tapActionOf } from "../components/layout-editor/tapActions";
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
 import { LayoutSelectionLayer } from "../components/layout-editor/LayoutSelectionLayer";
@@ -174,6 +176,7 @@ import {
   Lock,
   LockOpen,
   ListVideo,
+  Pointer,
   Magnet,
   Maximize2,
   Minus,
@@ -650,8 +653,16 @@ export function createPrimitivePlacement(
   };
 }
 
+/**
+ * One editor for each Layout. A link from one Layout to another keeps the
+ * route, and a reused editor would save the first draft over the second.
+ */
 export function LayoutEditorPage() {
   const { id = "" } = useParams();
+  return <LayoutEditor key={id} id={id} />;
+}
+
+function LayoutEditor({ id }: { id: string }) {
   const navigate = useNavigate();
   const { t } = useTranslation(["layouts", "common"]);
   const { t: tReview } = useTranslation("review");
@@ -2613,6 +2624,14 @@ export function LayoutEditorPage() {
     setHistoryOpen(true);
     void revisions.refetch();
   };
+  /** Leaves for another editor after the pending edits are saved. */
+  const openEditor = async (path: string) => {
+    while (savingRef.current)
+      // Each check waits for the save that is running.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    if (await save()) void navigate(path);
+  };
   const layoutUsage = layoutQuery.data && (
     <UsedByPanel
       emptyMessage={t("editor.usageEmpty")}
@@ -2632,9 +2651,17 @@ export function LayoutEditorPage() {
           items: layoutQuery.data.usage.campaigns,
           to: (campaignId) => `/campaigns/${campaignId}`,
         },
+        {
+          label: t("tap.linkedFrom"),
+          items: layoutQuery.data.usage.linkedFrom,
+          to: (layoutId) => `/layouts/${layoutId}`,
+        },
       ]}
     />
   );
+  const primaryProvider = primary?.widgetId
+    ? contentByID.get(primary.widgetId)?.widget?.provider
+    : undefined;
   const placementInspector = primary && (
     <PlacementInspector
       item={primary}
@@ -2655,6 +2682,29 @@ export function LayoutEditorPage() {
       group={groupSelection}
       ungroup={ungroupSelection}
       canGroup={selection.size > 1}
+      tapAction={
+        selection.size === 1 ? (
+          <TapActionFields
+            key={primary.id}
+            item={primary}
+            document={document}
+            layoutId={id}
+            layoutName={layoutQuery.data?.name ?? ""}
+            webContent={
+              primaryProvider === "website" || primaryProvider === "youtube"
+            }
+            update={(placementId, change) =>
+              update((draft) => {
+                const target = draft.placements.find(
+                  (placement) => placement.id === placementId,
+                );
+                if (target) change(target);
+              })
+            }
+            open={(path) => void openEditor(path)}
+          />
+        ) : undefined
+      }
     />
   );
   const layoutSettings = (
@@ -2721,6 +2771,15 @@ export function LayoutEditorPage() {
                     <BoxSelect aria-hidden="true" />
                   )}
                   <span className="truncate">{item.name}</span>
+                  {tapActionOf(item) && (
+                    <>
+                      <Pointer
+                        className="ms-auto text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="sr-only">{t("tap.layerBadge")}</span>
+                    </>
+                  )}
                 </Button>
                 <ItemActions className="gap-0.5">
                   <Button

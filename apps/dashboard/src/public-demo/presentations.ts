@@ -141,7 +141,14 @@ function usage(s: State, id: string) {
       .map((a) => summary(find(s.screens, a.screenId))),
     schedules: s.schedules.filter(assigned).map(summary),
     campaigns: [],
-    linkedFrom: [],
+    linkedFrom: s.layouts
+      .filter((layout) =>
+        layout.draft.placements.some(({ interaction }) => {
+          const action = interaction?.on.activate;
+          return action?.layoutId === id || action?.playlistId === id;
+        }),
+      )
+      .map(summary),
   };
 }
 export async function presentations(c: Context) {

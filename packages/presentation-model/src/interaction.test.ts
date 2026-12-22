@@ -4,6 +4,7 @@ import {
   applyInteractionAction,
   completeInteractionPlaylist,
   currentInteractionPage,
+  interactionControlBounds,
   INTERACTION_HISTORY_LIMIT,
   interactionHoldsChange,
   interactionPhase,
@@ -115,5 +116,40 @@ it("bounds the history and keeps the start page", () => {
   expect(currentInteractionPage(session)).toEqual({
     kind: "layout",
     layoutId: "page-49",
+  });
+});
+
+describe("the area of a control", () => {
+  const part = (id: string, x: number, interactive: boolean) => ({
+    id,
+    x,
+    y: 10,
+    width: 100,
+    height: 50,
+    layer: 0,
+    visible: true,
+    groupId: "g",
+    interactive,
+  });
+
+  it("covers a group that has one action", () =>
+    expect(
+      interactionControlBounds(
+        [part("a", 0, true), part("b", 200, false)],
+        "a",
+      ),
+    ).toEqual({ x: 0, y: 10, width: 300, height: 50 }));
+
+  it("is the item itself when more items in the group have an action", () =>
+    expect(
+      interactionControlBounds([part("a", 0, true), part("b", 200, true)], "b"),
+    ).toEqual({ x: 200, y: 10, width: 100, height: 50 }));
+
+  it("does not include what is not visible", () => {
+    const hidden = { ...part("b", 200, false), visible: false };
+    expect(interactionControlBounds([part("a", 0, true), hidden], "a")).toEqual(
+      { x: 0, y: 10, width: 100, height: 50 },
+    );
+    expect(interactionControlBounds([hidden], "b")).toBeNull();
   });
 });

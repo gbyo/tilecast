@@ -1,7 +1,10 @@
+import { useMemo } from "react";
 import { AlignCenter } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { LayoutDocument } from "../../api/types";
-import { Field, FieldLabel } from "../ui/field";
+import { resolveInteractionLimits } from "@tilecast/presentation-model";
+import type { LayoutDocument, LayoutInteractionLimits } from "../../api/types";
+import { useFormatLocale } from "../../i18n";
+import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { ColorInput } from "../ColorInput";
 import {
   Select,
@@ -12,6 +15,7 @@ import {
 } from "../ui/select";
 import { Accordion } from "../ui/accordion";
 import { InspectorSection, NumberField } from "./PlacementInspector";
+import { hasTapActions } from "./tapActions";
 
 const canvasPresetOptions = [
   { value: "1920x1080", label: "1920 × 1080" },
@@ -19,6 +23,102 @@ const canvasPresetOptions = [
   { value: "3840x2160", label: "3840 × 2160" },
   { value: "2160x3840", label: "2160 × 3840" },
 ];
+
+/** The Server accepts 15 to 600, 5 to 30 and 60 to 1,800 seconds. */
+const sessionLimits = [
+  {
+    key: "idleSeconds",
+    labelKey: "tap.idle",
+    hintKey: "tap.idleHint",
+    choices: [15, 30, 60, 120, 300, 600],
+  },
+  {
+    key: "warningSeconds",
+    labelKey: "tap.warning",
+    hintKey: "tap.warningHint",
+    choices: [5, 10, 15, 20, 30],
+  },
+  {
+    key: "maxSessionSeconds",
+    labelKey: "tap.maximum",
+    hintKey: "tap.maximumHint",
+    choices: [60, 300, 600, 1_200, 1_800],
+  },
+] as const satisfies readonly {
+  key: keyof LayoutInteractionLimits;
+  labelKey: string;
+  hintKey: string;
+  choices: readonly number[];
+}[];
+
+function SessionLimitFields({
+  document,
+  update,
+}: {
+  document: LayoutDocument;
+  update: (change: (draft: LayoutDocument) => void) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  const locale = useFormatLocale();
+  const defaults = resolveInteractionLimits();
+  const formats = useMemo(() => {
+    const unit = (name: "minute" | "second") =>
+      new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: name,
+        unitDisplay: "long",
+      });
+    return { minute: unit("minute"), second: unit("second") };
+  }, [locale]);
+  const duration = (seconds: number) =>
+    seconds >= 60 && seconds % 60 === 0
+      ? formats.minute.format(seconds / 60)
+      : formats.second.format(seconds);
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">{t("tap.sessionHint")}</p>
+      {sessionLimits.map(({ key, labelKey, hintKey, choices }) => {
+        const value = document.interaction?.[key] ?? defaults[key];
+        const options = [...new Set([...choices, value])]
+          .sort((a, b) => a - b)
+          .map((seconds) => ({
+            value: String(seconds),
+            label: duration(seconds),
+          }));
+        return (
+          <Field key={key}>
+            <FieldLabel htmlFor={`session-${key}`}>{t(labelKey)}</FieldLabel>
+            <Select
+              value={String(value)}
+              items={options}
+              onValueChange={(next) =>
+                update((draft) => {
+                  const limits = { ...draft.interaction };
+                  if (Number(next) === defaults[key]) delete limits[key];
+                  else limits[key] = Number(next);
+                  if (Object.keys(limits).length) draft.interaction = limits;
+                  else delete draft.interaction;
+                })
+              }
+            >
+              <SelectTrigger id={`session-${key}`} aria-label={t(labelKey)}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>{t(hintKey)}</FieldDescription>
+          </Field>
+        );
+      })}
+    </>
+  );
+}
 
 export function CanvasInspector({
   document,
@@ -37,10 +137,11 @@ export function CanvasInspector({
         : t("orientation.custom");
   const sizeTitle = t("canvas.sizeTitle");
   const backgroundTitle = t("canvas.backgroundTitle");
+  const sessionTitle = t("tap.sessionTitle");
   return (
     <Accordion
       multiple
-      defaultValue={[sizeTitle, backgroundTitle]}
+      defaultValue={[sizeTitle, backgroundTitle, sessionTitle]}
       className="grid gap-0"
     >
       <InspectorSection title={sizeTitle}>
@@ -148,6 +249,11 @@ export function CanvasInspector({
           </span>
         </div>
       </InspectorSection>
+      {hasTapActions(document) && (
+        <InspectorSection title={sessionTitle}>
+          <SessionLimitFields document={document} update={update} />
+        </InspectorSection>
+      )}
     </Accordion>
   );
 }

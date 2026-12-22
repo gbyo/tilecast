@@ -449,6 +449,8 @@ export type Playlist = {
     screens: { id: string; name: string }[];
     schedules: { id: string; name: string }[];
     campaigns: { id: string; name: string }[];
+    /** Layouts with a tap action that opens this playlist. */
+    linkedFrom?: { id: string; name: string }[];
   };
   /** Compact visual metadata returned by playlist list requests. */
   previewItems?: PlaylistPreviewItem[];
@@ -517,6 +519,20 @@ export type LayoutPlayback = {
   fallback?: "hide" | "background" | "previous";
   cornerRadius?: number;
 };
+/** What a visitor's tap does (docs/adr/interactive-presentations.md). */
+export type LayoutTapAction = {
+  action: "open_layout" | "open_playlist" | "back" | "home";
+  /** The target of `open_layout`. */
+  layoutId?: string;
+  /** The target of `open_playlist`. */
+  playlistId?: string;
+};
+/** Limits of a visitor session. An absent limit uses the shared default. */
+export type LayoutInteractionLimits = {
+  idleSeconds?: number;
+  warningSeconds?: number;
+  maxSessionSeconds?: number;
+};
 export type LayoutPlacement = {
   id: string;
   type: LayoutPlacementType;
@@ -538,6 +554,8 @@ export type LayoutPlacement = {
   overrides?: Record<string, unknown>;
   primitive?: LayoutPrimitive;
   playback?: LayoutPlayback;
+  /** The label is the accessible name of the control on the screen. */
+  interaction?: { label: string; on: { activate: LayoutTapAction } };
 };
 export type LayoutDocument = {
   schemaVersion: 2;
@@ -551,6 +569,7 @@ export type LayoutDocument = {
     safeAreaPercent: number;
   };
   placements: LayoutPlacement[];
+  interaction?: LayoutInteractionLimits;
 };
 export type LayoutDependency = {
   type: "widget" | "asset" | "playlist" | "data_source";
@@ -578,6 +597,8 @@ export type Layout = {
     screens: { id: string; name: string }[];
     schedules: { id: string; name: string }[];
     campaigns: { id: string; name: string }[];
+    /** Other Layouts with a tap action that opens this Layout. */
+    linkedFrom: { id: string; name: string }[];
   };
 };
 export type LayoutSummary = Omit<

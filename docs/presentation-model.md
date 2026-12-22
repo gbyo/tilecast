@@ -22,6 +22,7 @@ consumer. It has no production dependencies.
 - `resolveZoneFallback()` selects current media, previous media, background,
   or a hidden zone from failure state and the presence of previous media.
 - `resolveHitTarget()` selects the placement that receives input at a point.
+- `interactionControlBounds()` gives the area of a control, also for a group.
 - `isTap()` separates a tap from a scroll.
 - `resolveInteractionLimits()` applies the defaults and limits of a session.
 - `interactionPhase()`, `applyInteractionAction()`, and the related functions
@@ -29,7 +30,7 @@ consumer. It has no production dependencies.
 - `interactionHoldsChange()` decides if an ordinary content change waits for a
   visitor.
 
-The Runtime does not use the interaction rules yet. The
+The Player Runtime and the Studio preview use the interaction rules. The
 [interactive presentations record](adr/interactive-presentations.md) defines them.
 
 Availability starts are inclusive. Expiration is exclusive. Bounds contain
