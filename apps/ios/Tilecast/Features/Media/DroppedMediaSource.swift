@@ -30,14 +30,17 @@ struct DroppedMediaSource: MediaIntakeSource {
 /// A single-consumer item provider result. Claiming and discarding are
 /// mutually exclusive; late results are removed rather than retained.
 nonisolated private final class PendingTransfer: @unchecked Sendable {
+    private typealias Waiter = CheckedContinuation<PickedMedia, any Error>
+
     private let lock = NSLock()
     private var result: Result<PickedMedia, any Error>?
-    private var waiting: CheckedContinuation<PickedMedia, any Error>?
+    private var waiting: Waiter?
     private var discarded = false
     private var finished = false
 
     func finish(_ result: Result<PickedMedia, any Error>) {
-        let (discarded, waiter) = lock.withLock {
+        // The closure types are written out: Xcode 26.6 fails to infer them.
+        let (discarded, waiter) = lock.withLock { () -> (Bool, Waiter?) in
             finished = true
             let waiter = waiting
             waiting = nil
@@ -68,7 +71,7 @@ nonisolated private final class PendingTransfer: @unchecked Sendable {
     }
 
     func discard() {
-        let (result, waiter) = lock.withLock {
+        let (result, waiter) = lock.withLock { () -> (Result<PickedMedia, any Error>?, Waiter?) in
             discarded = true
             let result = self.result
             let waiter = waiting
