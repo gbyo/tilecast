@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, Upload, X } from "lucide-react";
 import { uploadFont } from "../../api/fonts";
 import { useAuth } from "../../auth/AuthProvider";
 import { Alert, AlertDescription } from "../../components/ui/alert";
@@ -17,7 +17,8 @@ import {
 import { Field, FieldDescription, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Spinner } from "../../components/ui/spinner";
-import { apiErrorMessage } from "../../i18n";
+import { apiErrorMessage, useFormatLocale } from "../../i18n";
+import { formatBytes } from "../../lib/formatBytes";
 
 type UploadOutcome = {
   name: string;
@@ -43,9 +44,19 @@ export function UploadFontDialog({
   const [files, setFiles] = useState<File[]>([]);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The file input is uncontrolled; a new key clears what it displays.
-  const [inputKey, setInputKey] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [outcomes, setOutcomes] = useState<UploadOutcome[]>([]);
+  const choose = (chosen: FileList | null) => {
+    const known = new Set(files.map((file) => file.name + file.size));
+    setFiles([
+      ...files,
+      ...Array.from(chosen ?? []).filter(
+        (file) => !known.has(file.name + file.size),
+      ),
+    ]);
+    setOutcomes([]);
+  };
   const upload = async () => {
     setBusy(true);
     const results: UploadOutcome[] = [];
@@ -78,7 +89,6 @@ export function UploadFontDialog({
     }
     setBusy(false);
     setFiles([]);
-    setInputKey((key) => key + 1);
     if (results.some((result) => result.ok)) await onUploaded();
   };
   return (
@@ -109,21 +119,82 @@ export function UploadFontDialog({
             <FieldLabel htmlFor="font-upload-files">
               {t("fonts.uploadDialog.filesLabel")}
             </FieldLabel>
-            <Input
-              key={inputKey}
-              id="font-upload-files"
-              type="file"
-              multiple
-              accept=".ttf,.otf,font/ttf,font/otf"
-              disabled={busy}
-              onChange={(event) =>
-                setFiles(Array.from(event.target.files ?? []))
-              }
-            />
+            {/* The whole area takes a drop. The button and the input stay for
+                a keyboard and for touch. */}
+            <div
+              data-dragging={dragging || undefined}
+              className="grid justify-items-center gap-3 rounded-lg border border-dashed border-input p-5 text-center data-dragging:border-ring data-dragging:bg-muted"
+              onDragOver={(event) => {
+                event.preventDefault();
+                if (!busy) setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                if (!busy) choose(event.dataTransfer.files);
+              }}
+            >
+              <p className="text-sm text-muted-foreground">
+                {t("fonts.uploadDialog.drop")}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Upload size={16} aria-hidden="true" />
+                {t("fonts.uploadDialog.choose")}
+              </Button>
+              <Input
+                ref={fileInput}
+                id="font-upload-files"
+                className="visually-hidden"
+                tabIndex={-1}
+                type="file"
+                multiple
+                accept=".ttf,.otf,font/ttf,font/otf"
+                disabled={busy}
+                onChange={(event) => {
+                  choose(event.target.files);
+                  // The same file can be chosen again after a correction.
+                  event.target.value = "";
+                }}
+              />
+            </div>
             <FieldDescription>
               {t("fonts.uploadDialog.filesHint")}
             </FieldDescription>
           </Field>
+          {files.length > 0 && (
+            <ul className="grid gap-2">
+              {files.map((file) => (
+                <li
+                  key={file.name + file.size}
+                  className="flex items-center gap-3 rounded-lg border border-border px-3 py-1.5"
+                >
+                  <FilePreview file={file} />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    disabled={busy}
+                    aria-label={t("fonts.uploadDialog.removeFile", {
+                      name: file.name,
+                    })}
+                    onClick={() =>
+                      setFiles((current) =>
+                        current.filter((entry) => entry !== file),
+                      )
+                    }
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
           <Field orientation="horizontal" className="items-start">
             <Checkbox
               id="font-upload-rights"
@@ -171,11 +242,66 @@ export function UploadFontDialog({
               {busy && <Spinner aria-hidden="true" />}
               {busy
                 ? t("fonts.uploadDialog.uploading")
-                : t("fonts.uploadDialog.submit", { count: files.length })}
+                : files.length > 0
+                  ? t("fonts.uploadDialog.submit", { count: files.length })
+                  : t("fonts.upload")}
             </Button>
           </WorkflowFooter>
         </form>
       </WorkflowContent>
     </WorkflowDialog>
+  );
+}
+
+/** A chosen file, with its name drawn in the font itself. */
+function FilePreview({ file }: { file: File }) {
+  const locale = useFormatLocale();
+  const [family, setFamily] = useState<string>();
+  useEffect(() => {
+    if (typeof FontFace === "undefined") return;
+    let face: FontFace | undefined;
+    let active = true;
+    // The Server checks the file again. A file the browser cannot read
+    // only stays without a preview here.
+    void file
+      .arrayBuffer()
+      .then((data) => {
+        const name = `tcu-${crypto.randomUUID()}`;
+        return new FontFace(name, data).load();
+      })
+      .then((loaded) => {
+        if (!active) return;
+        face = loaded;
+        (document.fonts as unknown as { add(face: FontFace): void }).add(face);
+        setFamily(face.family);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      if (face)
+        (document.fonts as unknown as { delete(face: FontFace): void }).delete(
+          face,
+        );
+    };
+  }, [file]);
+  return (
+    <div className="grid min-w-0 flex-1">
+      <p
+        className="truncate text-xl leading-tight"
+        aria-hidden="true"
+        style={
+          family ? { fontFamily: `"${family}", var(--font-sans)` } : undefined
+        }
+      >
+        {/* i18n-ignore: a type specimen, hidden from assistive technology */}
+        Aa Bb 0123
+      </p>
+      <p className="truncate text-sm">
+        {file.name}{" "}
+        <span className="text-muted-foreground">
+          {formatBytes(file.size, locale)}
+        </span>
+      </p>
+    </div>
   );
 }

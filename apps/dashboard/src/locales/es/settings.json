@@ -695,7 +695,7 @@
       },
       "fonts": {
         "title": "Fuentes",
-        "description": "Tipografías que su organización puede elegir para el texto de los diseños. Los reproductores descargan una fuente solo cuando el contenido publicado la usa."
+        "description": "Tipografías que tu organización puede elegir para los textos de los diseños y para los widgets. Los reproductores descargan una fuente solo cuando la usa contenido publicado."
       },
       "users": {
         "title": "Usuarios",
@@ -2111,17 +2111,14 @@
     "upload": "Subir archivos de fuente",
     "loading": "Cargando fuentes…",
     "empty": "Todavía no hay fuentes de la organización",
-    "emptyHint": "Agregue una familia desde Google Fonts o suba sus propios archivos TTF u OTF. Luego el texto de los diseños podrá usarla.",
+    "emptyHint": "Añade una familia de Google Fonts o sube tus propios archivos TTF u OTF. Los textos de los diseños y los widgets podrán usarla.",
     "sourceGoogle": "Google Fonts",
     "sourceUpload": "Subida",
     "sample": "El veloz murciélago hindú comía feliz cardillo y kiwi 0123456789",
     "licenseAttested": "Derechos confirmados al subir",
-    "files_one": "{{count}} archivo",
-    "files_many": "{{count}} archivos",
-    "files_other": "{{count}} archivos",
     "deleteFamily": "Quitar {{family}}",
     "deleteTitle": "¿Quitar {{family}}?",
-    "deleteDescription": "Los diseños que usan esta fuente deben elegir otra primero. Las pantallas conservan su copia hasta su próxima actualización.",
+    "deleteDescription": "Los diseños y widgets que usan esta fuente deben elegir otra antes. Las pantallas conservan su copia hasta la próxima actualización.",
     "deleted": "Se quitó {{family}}",
     "added": "Se agregó {{family}}",
     "offlineNote": "Tilecast guarda todas las fuentes en este servidor. Los reproductores descargan una fuente junto con el contenido que la usa y la conservan para reproducir sin conexión. Ni los reproductores ni Studio se conectan con Google.",
@@ -2174,7 +2171,10 @@
       "submit_other": "Subir {{count}} archivos",
       "uploading": "Subiendo…",
       "stored": "Se agregó a {{family}}.",
-      "restricted": "Se agregó a {{family}}. Los indicadores de licencia de la fuente dicen que no se puede incrustar; confirme que su licencia permite mostrarla en pantallas."
+      "restricted": "Se agregó a {{family}}. Los indicadores de licencia de la fuente dicen que no se puede incrustar; confirme que su licencia permite mostrarla en pantallas.",
+      "drop": "Suelta aquí archivos TTF u OTF",
+      "choose": "Elegir archivos",
+      "removeFile": "Quitar {{name}}"
     },
     "picker": {
       "libraryGroup": "Fuentes de la organización",
@@ -2183,7 +2183,23 @@
       "manage": "Agregar o quitar fuentes de la organización",
       "missing": "Fuente eliminada (usa la alternativa)",
       "loadingFont": "Cargando fuente…"
-    }
+    },
+    "weightNames": {
+      "100": "Fina",
+      "200": "Extrafina",
+      "300": "Ligera",
+      "400": "Normal",
+      "500": "Media",
+      "600": "Seminegrita",
+      "700": "Negrita",
+      "800": "Extranegrita",
+      "900": "Negra"
+    },
+    "weightRange": "Grosores {{min}}–{{max}}",
+    "subsetExtended": "{{name}}, ampliado",
+    "sampleLabel": "Texto de muestra",
+    "samplePlaceholder": "Escribe tu propio texto",
+    "noBold": "Esta fuente no tiene negrita. El texto en negrita se ve normal."
   },
   "mosaic": {
     "title": "Mosaic",

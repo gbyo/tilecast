@@ -2,7 +2,7 @@ import {
   presentationPath,
   useOpenNativeWorkflow,
 } from "@/native-presentation/openNativePresentation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CloudDownload, Trash2, Type, Upload } from "lucide-react";
@@ -20,34 +20,30 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/ui/empty";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "../../components/ui/item";
+import { Field, FieldLabel } from "../../components/ui/field";
+import { Input } from "../../components/ui/input";
 import { Spinner } from "../../components/ui/spinner";
 import { toast } from "../../components/ui/toast";
 import { fontKeys } from "../../data/fonts";
+import { fontStyles, subsetName, weightName } from "../../fonts/fontText";
 import { libraryFamilyName, useLibraryFonts } from "../../fonts/libraryFonts";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatBytes } from "../../lib/formatBytes";
+import { FontSpecimen } from "./FontSpecimen";
 import { GoogleFontDialog } from "./GoogleFontDialog";
 import { UploadFontDialog } from "./UploadFontDialog";
 
 /**
  * The organization font library: families copied from Google Fonts or
  * uploaded. A role that can read screens or manage settings can see it;
- * settings.manage can change it. Players receive a family only when a published Layout uses it.
+ * settings.manage can change it. Players receive a family only when published
+ * content uses it.
  */
 export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation(["settings", "common"]);
   const auth = useAuth();
   const client = useQueryClient();
-  const locale = useFormatLocale();
+  const [sample, setSample] = useState("");
   const { confirm, dialog: confirmDialog } = useConfirm();
   const library = useLibraryFonts();
   const [dialog, setDialog] = useState<"google" | "upload">();
@@ -90,7 +86,7 @@ export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
   return (
     <>
       {confirmDialog}
-      <section className="grid gap-4">
+      <section className="grid gap-4 pt-6">
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="default" onClick={() => void openFont("google")}>
@@ -131,80 +127,46 @@ export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ItemGroup className="gap-2">
-            {library.families.map((family) => (
-              <Item key={family.id} variant="outline">
-                <ItemMedia
-                  variant="icon"
-                  className="size-10 rounded-lg bg-muted text-lg"
-                  style={{
-                    fontFamily: `"${libraryFamilyName(family.id)}", var(--font-sans)`,
-                  }}
-                  aria-hidden="true"
-                >
-                  {/* i18n-ignore: a decorative type specimen, hidden from assistive technology */}
-                  Aa
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>
-                    {family.family}
-                    <Badge variant="secondary">
-                      {family.source === "google"
-                        ? t("fonts.sourceGoogle")
-                        : t("fonts.sourceUpload")}
-                    </Badge>
-                  </ItemTitle>
-                  <p
-                    className="truncate text-base"
-                    style={{
-                      fontFamily: `"${libraryFamilyName(family.id)}", var(--font-sans)`,
-                    }}
-                  >
-                    {t("fonts.sample")}
-                  </p>
-                  <ItemDescription>
-                    {[
-                      family.license || t("fonts.licenseAttested"),
-                      t("fonts.files", { count: family.faces.length }),
-                      formatBytes(family.totalBytes, locale),
-                      family.subsets.length
-                        ? family.subsets.join(", ")
-                        : undefined,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </ItemDescription>
-                </ItemContent>
-                {canManage && (
-                  <ItemActions>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t("fonts.deleteFamily", {
-                        family: family.family,
-                      })}
-                      disabled={remove.isPending}
-                      onClick={() =>
-                        void confirm({
-                          title: t("fonts.deleteTitle", {
-                            family: family.family,
-                          }),
-                          body: t("fonts.deleteDescription"),
-                          action: t("common:actions.delete"),
-                          destructive: true,
-                        }).then((ok) => {
-                          if (ok) remove.mutate(family);
-                        })
-                      }
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </Button>
-                  </ItemActions>
-                )}
-              </Item>
-            ))}
-          </ItemGroup>
+          <>
+            <Field className="max-w-md">
+              <FieldLabel htmlFor="font-library-sample">
+                {t("fonts.sampleLabel")}
+              </FieldLabel>
+              <Input
+                id="font-library-sample"
+                value={sample}
+                maxLength={120}
+                placeholder={t("fonts.sample")}
+                onChange={(event) => setSample(event.target.value)}
+              />
+            </Field>
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {library.families.map((family) => (
+                <li key={family.id} className="min-w-0">
+                  <FamilyCard
+                    family={family}
+                    sample={sample.trim() || t("fonts.sample")}
+                    onRemove={
+                      canManage
+                        ? () =>
+                            void confirm({
+                              title: t("fonts.deleteTitle", {
+                                family: family.family,
+                              }),
+                              body: t("fonts.deleteDescription"),
+                              action: t("common:actions.delete"),
+                              destructive: true,
+                            }).then((ok) => {
+                              if (ok) remove.mutate(family);
+                            })
+                        : undefined
+                    }
+                    removing={remove.isPending}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <p className="max-w-[760px] text-sm text-muted-foreground">
           {t("fonts.offlineNote")}
@@ -225,5 +187,82 @@ export function FontLibraryPanel({ canManage }: { canManage: boolean }) {
         />
       )}
     </>
+  );
+}
+
+function FamilyCard({
+  family,
+  sample,
+  onRemove,
+  removing,
+}: {
+  family: FontFamily;
+  sample: string;
+  /** Absent for a person who cannot change the library. */
+  onRemove: (() => void) | undefined;
+  removing: boolean;
+}) {
+  const { t } = useTranslation(["settings", "common"]);
+  const locale = useFormatLocale();
+  const headingId = useId();
+  const styles = fontStyles(family.faces);
+  const styleNames = [
+    ...(styles.range
+      ? [
+          t("fonts.weightRange", {
+            min: styles.range[0],
+            max: styles.range[1],
+          }),
+        ]
+      : styles.weights.map((weight) => weightName(t, weight))),
+    ...(styles.italic ? [t("fonts.google.style.italic")] : []),
+  ];
+  return (
+    <article
+      aria-labelledby={headingId}
+      className="grid h-full content-start gap-4 rounded-xl border border-border bg-card p-4"
+    >
+      <header className="flex min-h-9 items-center gap-2">
+        <h3 id={headingId} className="min-w-0 truncate font-medium">
+          {family.family}
+        </h3>
+        <Badge variant="secondary">
+          {family.source === "google"
+            ? t("fonts.sourceGoogle")
+            : t("fonts.sourceUpload")}
+        </Badge>
+        {onRemove && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="ml-auto shrink-0"
+            aria-label={t("fonts.deleteFamily", { family: family.family })}
+            disabled={removing}
+            onClick={onRemove}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </Button>
+        )}
+      </header>
+      <FontSpecimen fontFamily={libraryFamilyName(family.id)} text={sample} />
+      <div className="mt-auto grid gap-1 text-sm">
+        <p>{styleNames.join(", ")}</p>
+        {styles.lacksBold && (
+          <p className="text-muted-foreground">{t("fonts.noBold")}</p>
+        )}
+        <p className="text-muted-foreground">
+          {[
+            family.subsets
+              .map((subset) => subsetName(t, subset, locale))
+              .join(", "),
+            formatBytes(family.totalBytes, locale),
+            family.license || t("fonts.licenseAttested"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+    </article>
   );
 }
