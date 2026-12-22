@@ -679,6 +679,7 @@ fn projection(
         "playlist",
         "directFallbackPlaylist",
         "playlists",
+        "websites",
         "widgets",
         "dataSources",
         "layouts",
@@ -711,6 +712,7 @@ fn projection(
     if !config.runtime.playback.context.is_empty() {
         context["playback"] = Value::Object(config.runtime.playback.context.clone());
     }
+    context["website"] = config.runtime.website.projection_context();
     Ok((context, content))
 }
 
@@ -966,6 +968,7 @@ impl OfflineActivationHost for SelectionHost {
             },
             accepted: engine.current_is_accepted(),
             evidence: engine.current_has_activation_evidence(),
+            interaction: engine.interaction(),
             playing: activation.presentation.get("state").and_then(Value::as_str) == Some("playing")
                 && activation
                     .presentation

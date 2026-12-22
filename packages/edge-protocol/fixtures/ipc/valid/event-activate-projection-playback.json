@@ -47,6 +47,9 @@
             "timeFormat": "12-hour",
             "firstDayOfWeek": "sunday"
           }
+        },
+        "website": {
+          "defaultZoomPercent": 125
         }
       }
     }

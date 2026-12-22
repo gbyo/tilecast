@@ -109,7 +109,8 @@ class RendererReadyReportTest {
         val declarative = PresentationCapabilities.SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES +
             capability("webRemote") +
             expectedPluginCapabilities() +
-            capability("externalPluginRuntime")
+            capability("externalPluginRuntime") +
+            capability("interactionSession")
         assertEquals(declarative, table(support["declarativeCapabilities"]!!.jsonObject))
 
         val widgets = WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES + capability("externalWidgetRuntime")

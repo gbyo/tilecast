@@ -139,6 +139,12 @@ pub(crate) fn packaged_profile() -> player_core::PackagedRendererProfile {
                 // The packaged bridge forwards Plugin API v2 state, so the
                 // Runtime hosts v2 contributions with its own services.
                 .chain(player_core::shared_runtime_plugin_capabilities().map(|(name, version)| (token(name), version)))
+                // The packaged bridge sets interaction, so the Runtime runs
+                // visitor sessions.
+                .chain(std::iter::once((
+                    token(player_core::INTERACTION_SESSION_CAPABILITY),
+                    player_core::INTERACTION_SESSION_VERSION,
+                )))
                 .collect(),
             crate::widget_capabilities::WIDGET_COMPONENTS
                 .iter()
@@ -740,6 +746,7 @@ mod tests {
             clock_offset_ms: 0,
             media: vec![],
             playback: None,
+            website: None,
             widget_frames: None,
             widget_media: None,
             manifest: json!({"widgets": [{"presentation": {"schemaVersion": 2, "kind": "component",
@@ -999,6 +1006,7 @@ mod tests {
         // aliases in the current plugin state, so the Runtime may use it.
         assert_eq!(bridge.matches("variantMedia: true").count(), 1);
         assert!(!bridge.contains("pluginEvents"), "no event transport is wired on this host");
+        assert_eq!(bridge.matches("interaction: true").count(), 1);
         let declarative = |name: &str, version| RendererRequirement::Declarative {
             name: edge_protocol::bounded::ShortToken::new(name).unwrap(),
             version,
@@ -1180,6 +1188,7 @@ mod tests {
             clock_offset_ms: 0,
             media: vec![alias.clone()],
             playback: None,
+            website: None,
             widget_frames: None,
             widget_media: None,
             manifest: json!({}),

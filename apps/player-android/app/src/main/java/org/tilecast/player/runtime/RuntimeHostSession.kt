@@ -167,6 +167,7 @@ class RuntimeHostSession(
             is RuntimeBridgeProtocol.RuntimeReport.PresentationResult -> report.activationId
             is RuntimeBridgeProtocol.RuntimeReport.Evidence -> report.activationId
             is RuntimeBridgeProtocol.RuntimeReport.PlaybackError -> report.activationId
+            is RuntimeBridgeProtocol.RuntimeReport.InteractionSession -> report.activationId
         }
         router.handle(report, activation)
     }

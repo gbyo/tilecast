@@ -290,6 +290,7 @@ export function createProjector(
           playback,
           new Date(wallNowMs + offsetMs),
           context.media ?? [],
+          { website: context.website },
         );
       } else {
         return null;

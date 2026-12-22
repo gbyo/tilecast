@@ -561,6 +561,18 @@ impl PresentationEngine {
         }
     }
 
+    /// The visitor session on the screen, if there is one.
+    pub fn interaction(&self) -> Option<player_core::ActiveInteraction> {
+        self.native.tracker().interaction()
+    }
+
+    /// Returns true when a visitor session of the current activation ended.
+    pub fn interaction_reported(&mut self, session: uuid::Uuid, report: &bridge::InteractionSessionReport) -> bool {
+        report.activation.as_ref().is_some_and(|activation| {
+            self.native.interaction_reported(session, semantic_ref(activation), report.report.clone())
+        })
+    }
+
     /// Feeds one evidence report into Core. Returns whether it was
     /// meaningful for the current activation.
     pub fn progress(&mut self, session: uuid::Uuid, report: &bridge::EvidenceReport, now_ms: i64) -> bool {
@@ -1206,6 +1218,9 @@ fn host_capabilities() -> Value {
         // authorized against it.
         "pluginState": true,
         "variantMedia": true,
+        // The document receives touch and pointer input, and Player Core
+        // holds an ordinary change while a visitor uses the screen.
+        "interaction": true,
     })
 }
 
@@ -1613,6 +1628,12 @@ async fn handle_runtime_message(context: &DaemonContext, ui: &UiHandle, message:
         bridge::RuntimeMessage::PlaybackError(report) => {
             engine.item_error(session, &report);
         }
+        bridge::RuntimeMessage::InteractionSession(report) => {
+            // A change may have waited for this visitor.
+            if engine.interaction_reported(session, &report) {
+                context.manifest_wake.notify_one();
+            }
+        }
         bridge::RuntimeMessage::Request(_) => {}
     }
 }
@@ -1629,6 +1650,7 @@ mod tests {
         assert_eq!(capabilities["externalPluginFrames"], serde_json::json!(true));
         assert_eq!(capabilities["pluginState"], serde_json::json!(true));
         assert_eq!(capabilities["variantMedia"], serde_json::json!(true));
+        assert_eq!(capabilities["interaction"], serde_json::json!(true));
         assert!(capabilities.get("pluginEvents").is_none(), "no event transport is wired on this host");
         // Attribute sandboxing is the contract default; the host only
         // names it when the serving layer needs bare navigations.

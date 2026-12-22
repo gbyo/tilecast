@@ -103,9 +103,10 @@ pub use network_assignment::{
     obsolete_profiles as obsolete_network_profiles, parse_assignment as parse_network_assignment,
 };
 pub use offline_activation::{
-    ACTIVATION_TRIAL_TIMEOUT_MS, ActivationGate, InteractionSession, OfflineActivationCoordinator,
-    OfflineManifestState, TrialDecision, TrialEvidence, TrialFailure, activation_gate, activation_grace_ms,
-    interaction_holds_change, overrides_activation_gate, should_activate_pending, trial_retry_delay_ms,
+    ACTIVATION_TRIAL_TIMEOUT_MS, ActivationGate, ActiveInteraction, INTERACTION_SESSION_CAPABILITY,
+    INTERACTION_SESSION_VERSION, InteractionSession, OfflineActivationCoordinator, OfflineManifestState, TrialDecision,
+    TrialEvidence, TrialFailure, activation_gate, activation_grace_ms, interaction_holds_change,
+    overrides_activation_gate, should_activate_pending, trial_retry_delay_ms,
 };
 pub use offline_driver::{
     ActivationSource, ActivationTime, OfflineActivationHost, OfflineActivationSignals, OfflineCurrent,
@@ -149,7 +150,7 @@ pub use renderer_profile::{
     RendererRequirement, RendererSupport, WEB_REMOTE_CAPABILITY,
 };
 pub use renderer_resources::{ObjectBinding, ResourceError, RuntimePayload};
-pub use renderer_tracking::{RendererProgressDecision, RendererTracker, SemanticRendererProgress};
+pub use renderer_tracking::{InteractionReport, RendererProgressDecision, RendererTracker, SemanticRendererProgress};
 pub use schedule::{
     DisplayPolicy, ScheduleError, Selection, Source, resolve, resolve_display_policy, validate_schedules,
 };

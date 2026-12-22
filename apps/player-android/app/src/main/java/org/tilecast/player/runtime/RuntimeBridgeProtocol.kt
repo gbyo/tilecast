@@ -68,6 +68,11 @@ object RuntimeBridgeProtocol {
         "website-loaded", "website-unverifiable", "website-alive", "surface-shown",
     )
 
+    /** Why a visitor session ended (contract `InteractionEndReason`). */
+    private val interactionEndReasons: Set<String> = setOf(
+        "idle_timeout", "session_limit", "content_ended", "command", "replaced",
+    )
+
     sealed interface RuntimeReport {
         /** [support] is the Runtime's own `RuntimeSupportV1`, or null when the
          * Runtime sent none. A malformed support report refuses the whole
@@ -80,6 +85,13 @@ object RuntimeBridgeProtocol {
         data class PresentationResult(val activationId: String?, val outcome: String) : RuntimeReport
         data class Evidence(val activationId: String?, val itemId: String?, val kind: String, val zoneId: String?) : RuntimeReport
         data class PlaybackError(val activationId: String?, val itemId: String?, val message: String) : RuntimeReport
+
+        /** A visitor session started, with its limit, or ended when [maxSessionSeconds] is null. */
+        data class InteractionSession(
+            val activationId: String?,
+            val sessionId: String,
+            val maxSessionSeconds: Long?,
+        ) : RuntimeReport
     }
 
     /** Validates one runtime-originated report. Returns null when refused. */
@@ -128,6 +140,19 @@ object RuntimeBridgeProtocol {
                     itemId = obj["itemId"]?.jsonPrimitive?.contentOrNull?.take(128),
                     message = message,
                 )
+            }
+            "interaction-session" -> {
+                val sessionId = obj["sessionId"]?.jsonPrimitive?.contentOrNull
+                    ?.takeIf { it.isNotBlank() && it.length <= 64 } ?: return null
+                val limit = when (obj["state"]?.jsonPrimitive?.contentOrNull) {
+                    "active" -> obj["maxSessionSeconds"]?.let(::uint32) ?: return null
+                    "ended" -> {
+                        if (obj["reason"]?.jsonPrimitive?.contentOrNull !in interactionEndReasons) return null
+                        null
+                    }
+                    else -> return null
+                }
+                RuntimeReport.InteractionSession(activationOf(obj), sessionId, limit)
             }
             else -> null
         }

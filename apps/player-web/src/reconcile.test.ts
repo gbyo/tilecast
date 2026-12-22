@@ -4,7 +4,11 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RuntimeSupportV1 } from "@tilecast/player-runtime/host-contract";
 import { PlayerAPI, serverUnreachable } from "./api";
-import { reconcileSelection, type ReconcileMemory } from "./reconcile";
+import {
+  reconcileSelection,
+  type ReconcileDependencies,
+  type ReconcileMemory,
+} from "./reconcile";
 import { openDatabase } from "./storage/database";
 import { IndexedObjects } from "./storage/index";
 import { activeGrant, loadActivation } from "./storage/activation";
@@ -246,10 +250,14 @@ async function setup(
     validUntilMs: null,
     clockOffsetMs: 0,
   };
-  const reconcile = (reanchor = false) =>
+  const reconcile = (
+    reanchor = false,
+    holdsChange?: ReconcileDependencies["holdsChange"],
+  ) =>
     reconcileSelection(
       {
         reanchor,
+        holdsChange,
         api: remote.api,
         database,
         files: memory.files,
@@ -691,6 +699,38 @@ describe("activation stability", () => {
     expect(first.plan.validUntil?.toISOString()).toBe(opens);
     clock.ms += 120_000;
     expect((await h.reconcile()).changed).toBe(true);
+  });
+});
+
+describe("a visitor on the screen", () => {
+  it("holds a selection change without a download, then applies it", async () => {
+    const h = await setup(PLAYLIST_A);
+    // The first activation has nothing to stay on, so nothing holds it.
+    expect((await h.reconcile(false, () => true)).changed).toBe(true);
+    h.remote.downloads.length = 0;
+    h.remote.select(PLAYLIST_B);
+    expect(await h.reconcile(false, () => true)).toMatchObject({
+      changed: false,
+      held: true,
+      plan: { selection: { contentId: PLAYLIST_B } },
+    });
+    expect(h.remote.downloads).toEqual([]);
+    expect((await loadActivation(h.database, "slot"))?.generation).toBe(1);
+    expect((await h.reconcile(false, () => false)).changed).toBe(true);
+    expect((await loadActivation(h.database, "slot"))?.generation).toBe(2);
+  });
+
+  it("does not hold a clock correction or expired media", async () => {
+    const h = await setup(PLAYLIST_A, {
+      1: { expiresAt: new Date(Date.now() + 60_000).toISOString() },
+    });
+    await h.reconcile();
+    h.remote.select(PLAYLIST_B);
+    expect((await h.reconcile(false, () => true)).changed).toBe(false);
+    clock.ms += 61_000;
+    expect((await h.reconcile(false, () => true)).changed).toBe(true);
+    h.remote.select(PLAYLIST_A);
+    expect((await h.reconcile(true, () => true)).changed).toBe(true);
   });
 });
 
