@@ -1,0 +1,67 @@
+name: Sync public mirror
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - '**'
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-source-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.repository == 'gbyo/tilecast'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure mirror credentials
+        id: credentials
+        env:
+          MIRROR_SSH_KEY: ${{ secrets.MIRROR_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$MIRROR_SSH_KEY" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              echo "::error::Configure MIRROR_SSH_KEY before manually syncing the mirror."
+              exit 1
+            fi
+            echo "::notice::Mirror not configured; skipping synchronization."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          install -m 700 -d "$RUNNER_TEMP/tilecast-mirror-ssh"
+          umask 077
+          printf '%s\n' "$MIRROR_SSH_KEY" > "$RUNNER_TEMP/tilecast-mirror-ssh/key"
+          # GitHub's published Ed25519 host key (docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/tilecast-mirror-ssh/known_hosts"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Synchronize branches and tags
+        if: steps.credentials.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/tilecast-mirror-ssh/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/tilecast-mirror-ssh/known_hosts"
+          git clone --bare https://github.com/gbyo/tilecast.git "$RUNNER_TEMP/tilecast-upstream.git"
+          # Do not mirror GitHub-managed refs (such as refs/pull/*).
+          # The destination is disposable: upstream updates and deletions win.
+          git -C "$RUNNER_TEMP/tilecast-upstream.git" push --atomic --prune \
+            git@github.com:tilecast/tilecast.git \
+            '+refs/heads/*:refs/heads/*' \
+            '+refs/tags/*:refs/tags/*'
+
+      - name: Remove mirror credentials
+        if: always()
+        shell: bash
+        run: rm -rf -- "$RUNNER_TEMP/tilecast-mirror-ssh"
