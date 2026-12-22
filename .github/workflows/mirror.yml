@@ -6,7 +6,7 @@ on:
       - main
   # Tags sync with the next push or hourly run. No workflow starts from a tag.
   schedule:
-    - cron: '17 * * * *'
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
