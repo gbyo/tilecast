@@ -1,6 +1,7 @@
 # ADR: Interactive presentations
 
-Status: proposed. No part of this record is implemented.
+Status: proposed. The pure rules, the fixture corpus, and the touch test of phase 0
+are implemented. No Player accepts visitor input yet.
 [ADR: Plugin Model V3](plugin-model-v3.md) defers interactive and touch Players
 to a separate core record. This is that record.
 
@@ -118,6 +119,9 @@ required. The Runtime uses it as the accessible name.
 - The Runtime ignores input during a page transition and for 300 ms after it. A
   double tap therefore cannot start an action on the next page.
 
+An action that opens the page on the screen does nothing. A link to the start page
+has the same result as `home`, so a loop of links does not fill the history.
+
 #### Way back
 
 The Runtime draws a Back and Home control when a page has no visible `back` or
@@ -140,6 +144,9 @@ session:
 | `idleSeconds`       | 60      | 15 to 600   | Time without input before the session ends         |
 | `warningSeconds`    | 10      | 5 to 30     | Time that the "Are you still there?" message shows |
 | `maxSessionSeconds` | 600     | 60 to 1,800 | Maximum session length with continuous input       |
+
+The warning starts at least 5 seconds after the last input. If the idle time is
+short, the Presentation Model decreases the warning time.
 
 A Playlist can set `interaction.startLayoutId` for an attract loop. The first
 input on the Playlist opens that Layout. That input does not start an action on
@@ -247,6 +254,9 @@ The first input on an interactive start page or an attract Playlist starts a
 session. The session has a random ID, a history of at most 32 pages, and timers on
 the monotonic clock.
 
+The idle time does not run while a visitor watches a Playlist that an action
+opened. It starts again when the Playlist ends. The maximum length always applies.
+
 The session ends at the idle limit, at the maximum length, or for an event in the
 table below. The Runtime then deletes the history and the form values, creates
 each interactive Widget again, and shows the start page. It does not reset a
@@ -256,15 +266,16 @@ A session is not a source of content. It exists inside the current Quick Present
 scheduled, or assigned content. The order in
 [Cross-feature behavior](../feature-integration.md) does not change.
 
-| Event                                                                     | Result during a session                   |
-| ------------------------------------------------------------------------- | ----------------------------------------- |
-| Takeover, AirPlay Present, Quick Present, disable, or end of active hours | The session ends immediately              |
-| Command that skips, reloads, or restarts                                  | The session ends immediately              |
-| End of the validity of the content that shows                             | The session ends immediately              |
-| Schedule change, item boundary, end of the grace period, or new manifest  | The change waits for the end of a session |
-| Plugin strip, corner surface, or `identify`                               | It shows. The session continues           |
-| A page cannot show                                                        | The Runtime shows a message with Home     |
-| The renderer stops or disconnects                                         | The session ends. Normal recovery applies |
+| Event                                                                     | Result during a session                               |
+| ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Takeover, AirPlay Present, Quick Present, disable, or end of active hours | The session ends immediately                          |
+| Command that skips, reloads, or restarts                                  | The session ends immediately                          |
+| End of the validity of the content that shows                             | The session ends immediately                          |
+| Schedule change, item boundary, end of the grace period, or new manifest  | The change waits for the end of a session             |
+| Plugin strip or corner surface                                            | It shows. The session continues                       |
+| `identify`                                                                | It shows. Touch marks receive the input until it ends |
+| A page cannot show                                                        | The Runtime shows a message with Home                 |
+| The renderer stops or disconnects                                         | The session ends. Normal recovery applies             |
 
 The wait has these limits:
 
@@ -476,6 +487,11 @@ gate. macOS joins when its renderer is qualified.
 | 2     | Level 2: Widget events, SDK controllers, bridge 2, details pages, keyboard, Directory Widget | A hostile frame cannot start a session, select another target, or keep a session active after its maximum time |
 | 3     | Level 3: receiver, Forms, form pages, submissions, retention                                 | Security and privacy review, and a test that finds no visitor value outside its record                         |
 | 4     | Isolated Website input                                                                       | Edge helper threat review, and no session data after the session ends                                          |
+
+The touch test is part of `identify`. While a screen identifies itself, the Runtime
+draws a ring where each touch or click lands. A host-owned Website view can be above
+the ring layer, so do the test on other content. Touch each corner and the center.
+Do the test again after a change of rotation.
 
 Phase 0 decides the Edge approach. Complete it before phase 1. Phase 3 needs the
 keyboard from phase 2. Phase 4 needs phase 1 only.

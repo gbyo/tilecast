@@ -108,6 +108,25 @@ pub fn overrides_activation_gate(source: crate::Source) -> bool {
     matches!(source, crate::Source::Takeover | crate::Source::QuickPresent)
 }
 
+/// A visitor's interaction session on the current content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InteractionSession {
+    /// Measured by the host on its monotonic clock.
+    pub elapsed_ms: u64,
+    pub max_session_seconds: u64,
+}
+
+/// Whether an ordinary content change waits for a visitor. `urgent` is a
+/// Takeover, Quick Present, external presentation, disable, rest, an operator
+/// command, or the end of the content's validity. A change that already waited
+/// for one session does not wait for the next. The Presentation Model has the
+/// same rule as `interactionHoldsChange`.
+pub fn interaction_holds_change(session: Option<InteractionSession>, urgent: bool, already_waited: bool) -> bool {
+    session.is_some_and(|session| {
+        !urgent && !already_waited && session.elapsed_ms < session.max_session_seconds.clamp(60, 1_800) * 1_000
+    })
+}
+
 pub fn activation_grace_ms(document: &serde_json::Value) -> i64 {
     let seconds = document
         .get("activationGraceSeconds")
