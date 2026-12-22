@@ -26,6 +26,7 @@ import type { StartupSignals } from "../startup/sequence";
 import type { WakeAnimation } from "../startup/wake";
 import { Stage } from "../surfaces/stage";
 import type { SetupBridge, StatusSurface } from "./status-surface";
+import { TouchMarks } from "./touch-marks";
 import "./outside-hours";
 import "./status-surface";
 
@@ -74,6 +75,7 @@ export class PlayerRoot extends LitElement {
   private bindings: PlayerRootBindings | null = null;
   private stage: Stage | null = null;
   private identifyTimer: { cancel(): void } | null = null;
+  private touchMarks: TouchMarks | null = null;
   /** The signals of a wake animation that is playing, if one is. */
   private wakeSignals: StartupSignals | null = null;
   private unsubscribers: (() => void)[] = [];
@@ -134,9 +136,15 @@ export class PlayerRoot extends LitElement {
     this.identifyName = name;
     this.identifyTimer?.cancel();
     if (!clock) return;
+    const layer = this.querySelector<HTMLElement>("#touch-marks");
+    if (layer) this.touchMarks ??= new TouchMarks(layer, clock);
+    this.touchMarks?.start();
     this.identifyTimer = clock.at(
       clock.monotonicNow() + Math.max(0, durationSeconds) * 1_000,
-      () => (this.identifyName = null),
+      () => {
+        this.identifyName = null;
+        this.touchMarks?.stop();
+      },
     );
   }
 
@@ -177,6 +185,7 @@ export class PlayerRoot extends LitElement {
       >
         ${this.identifyName ?? ""}
       </div>
+      <div id="touch-marks"></div>
       <tc-outside-hours
         .presentation=${this.sleep}
         .logo=${b?.capabilities.outsideHoursLogo}
