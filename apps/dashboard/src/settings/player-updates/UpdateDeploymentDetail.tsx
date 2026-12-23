@@ -367,19 +367,19 @@ function DeploymentScreenRows({ state }: { state: UpdateDeploymentState }) {
                 (deployment.status === "active" ||
                   deployment.status === "completed" ||
                   (deployment.status === "paused" && item.isCanary)) && (
-                <ItemActions>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={state.retryPending}
-                    onClick={() => state.retryScreen(item.screenId)}
-                  >
-                    {state.retryPending &&
-                      state.retryScreenId === item.screenId && <Spinner />}
-                    {t("common:actions.retry")}
-                  </Button>
-                </ItemActions>
-              )}
+                  <ItemActions>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={state.retryPending}
+                      onClick={() => state.retryScreen(item.screenId)}
+                    >
+                      {state.retryPending &&
+                        state.retryScreenId === item.screenId && <Spinner />}
+                      {t("common:actions.retry")}
+                    </Button>
+                  </ItemActions>
+                )}
             </Item>
           );
         })}

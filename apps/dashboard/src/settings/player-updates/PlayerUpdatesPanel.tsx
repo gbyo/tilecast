@@ -57,10 +57,7 @@ import {
   familyLabel,
   relativeTime,
 } from "./model";
-import {
-  screenUpdateMeaning,
-  type ScreenFilter,
-} from "../playerUpdateStates";
+import { screenUpdateMeaning, type ScreenFilter } from "../playerUpdateStates";
 import { hasCapability } from "../../auth/capabilities";
 type FamilyFilter = UpdateFamilyTab | "all";
 
@@ -260,7 +257,10 @@ function PlayerUpdatesWorkspace({
         />
       )}
       {attentionElsewhere.length > 0 && (
-        <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 text-sm"
+        >
           <span>
             {t("updates.console.attentionElsewhere", {
               count: attentionElsewhere.length,
@@ -268,7 +268,9 @@ function PlayerUpdatesWorkspace({
           </span>
           {families
             .filter((value) =>
-              attentionElsewhere.some((item) => releaseUpdateTab(item) === value),
+              attentionElsewhere.some(
+                (item) => releaseUpdateTab(item) === value,
+              ),
             )
             .map((value) => (
               <Button

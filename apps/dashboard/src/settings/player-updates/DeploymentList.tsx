@@ -116,7 +116,7 @@ export function DeploymentList({
                             item.failedCount +
                               (item.incompatibleCount ?? 0) +
                               item.waitingForUserCount >
-                            0
+                              0
                               ? "attention"
                               : "all",
                           )
@@ -151,9 +151,9 @@ export function DeploymentList({
                   </CardContent>
                 </Card>
               ))}
-          </div>
-        </section>
-      ))}
+            </div>
+          </section>
+        ))}
 
       <section
         className="grid gap-3"
