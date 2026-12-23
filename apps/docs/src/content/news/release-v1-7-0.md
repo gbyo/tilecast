@@ -2,6 +2,7 @@
 title: "Tilecast 1.7.0"
 description: "Run Tilecast Player in a web browser, show Marketplace extensions on every Player, and build Widgets from plugin data."
 publishedAt: 2026-12-16T00:00:00Z
+draft: true
 category: release
 version: "1.7.0"
 edition: "Tilecast 1.7"
