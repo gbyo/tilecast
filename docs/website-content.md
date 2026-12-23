@@ -104,7 +104,7 @@ Browser Player does not run the clear-data command. Clear browser data from the 
 
 Zoom is a CSS scale of the page frame.
 
-A page that refuses framing with `X-Frame-Options` or `frame-ancestors` cannot be detected. The browser shows its own error document and reports a normal load. Test each page in the browser before assignment.
+A page that refuses framing with `X-Frame-Options` or `frame-ancestors` cannot be detected. The browser shows its own error document and fires a normal load event. Browser Player therefore reports every page load as unverifiable: the page was attempted, but nothing proves it rendered. Studio marks those plays **Unverified**, apart from failures. Test each page in the browser before assignment.
 
 YouTube plays in the same container type. The container embeds `www.youtube-nocookie.com` with the IFrame Player API (`enablejsapi=1`) and the Player origin. The container sends the API messages itself. No YouTube script runs at the Player origin. The embed gets `autoplay` and `encrypted-media`, and sends the Player origin as its `Referer`. YouTube controls, attribution, and advertisements stay as YouTube shows them. When the browser blocks audible autoplay, the video continues muted.
 
@@ -113,6 +113,16 @@ Browser Player supports four remote web surfaces at the same time.
 ## Reliability and offline behavior
 
 Each Website playlist item requires an explicit duration; Layout zones follow their Layout's duration and lifecycle. Tilecast reports a category for each load failure.
+
+Every Player reports one of three outcomes for a page:
+
+| Outcome      | Meaning                                                                                                                                                    | Who reports it                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Verified     | The host saw the main frame's navigation succeed: no network, TLS or HTTP error, and nothing refused. Runtime evidence `website-loaded`.                   | Edge, Windows and Android, from the engine's own navigation result. YouTube on every Player, from the player's own ready event. |
+| Unverifiable | The frame loaded, but the host cannot tell a rendered page from an error page or a refused frame. Runtime evidence `website-unverifiable`. Never progress. | Browser Player pages.                                                                                                           |
+| Failed       | A known failure, with its category.                                                                                                                        | Every Player.                                                                                                                   |
+
+A frame load event alone never counts as verified presentation or as meaningful progress. The remote web contract carries the distinction on the `loaded` event as `presentation: "unverifiable"`; a host that omits it asserts that it verified the navigation. In Activity, a content session that only ever saw unverifiable loads ends with `presentationEvidence: "unverifiable"`, and proof-of-play records expose it as `presentationEvidence`.
 
 Failure categories include DNS, connection, TLS, HTTP, redirect, timeout, and renderer errors. Reports do not contain raw URLs or page content.
 

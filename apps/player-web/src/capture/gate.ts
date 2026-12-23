@@ -11,7 +11,15 @@ import type { HostMessageV1 } from "@tilecast/player-runtime/host-contract";
  *
  * Capture reads presented pixels, and the browser paints a new surface a
  * little after the Host sends it. So capture stays refused for
- * `SETTLE_MS` after a protected surface or the identify overlay ends.
+ * `SETTLE_MS` after a protected surface or the identify overlay ends. The
+ * timer alone does not prove that fresh pixels exist: `clearSince` tells
+ * the capture source how new its frame must be (`TabCaptureSource`).
+ *
+ * `epoch` changes whenever what may be captured changes: a protected
+ * surface or the identify overlay starts, or the Host revokes capture
+ * because its binding changed. Asynchronous work (encoding a still, a
+ * WebCodecs output callback) records the epoch when it reads pixels and
+ * drops its result if the epoch moved before it leaves the page.
  */
 export type CaptureBlock = "nothing_shown" | "protected_state";
 
@@ -28,6 +36,10 @@ export class CaptureGate {
   private shown: string | undefined;
   private identifyUntil = 0;
   private protectedUntil = 0;
+  /** When the last protected surface or identify overlay ended. */
+  private clearAt = -Infinity;
+  private revoked = false;
+  private generation = 0;
   private readonly listeners = new Set<() => void>();
 
   constructor(private readonly now: () => number = () => performance.now()) {}
@@ -36,24 +48,49 @@ export class CaptureGate {
   observe(message: HostMessageV1): void {
     if (message.type === "presentation") {
       const next = message.presentation.state;
-      if (
-        this.shown !== undefined &&
-        PROTECTED.has(this.shown) &&
-        !PROTECTED.has(next)
-      ) {
-        this.protectedUntil = this.now() + SETTLE_MS;
+      const was = this.shown !== undefined && PROTECTED.has(this.shown);
+      if (was && !PROTECTED.has(next)) {
+        this.clearAt = Math.max(this.clearAt, this.now());
+        this.protectedUntil = this.clearAt + SETTLE_MS;
       }
+      if (!was && PROTECTED.has(next)) this.generation += 1;
       this.shown = next;
       this.changed();
     } else if (message.type === "identify") {
-      this.identifyUntil =
-        this.now() + message.durationSeconds * 1000 + SETTLE_MS;
+      const ends = this.now() + message.durationSeconds * 1000;
+      this.clearAt = Math.max(this.clearAt, ends);
+      this.identifyUntil = ends + SETTLE_MS;
+      this.generation += 1;
       this.changed();
     }
   }
 
+  /**
+   * The binding changed or the Host is stopping: nothing may be captured
+   * again on this page, and work already started is void.
+   */
+  revoke(): void {
+    this.revoked = true;
+    this.generation += 1;
+    this.changed();
+  }
+
+  /** Changes whenever what may be captured changes. */
+  get epoch(): number {
+    return this.generation;
+  }
+
+  /**
+   * Pixels presented before this time may still show a protected surface or
+   * the identify overlay. A frame used for capture must be newer.
+   */
+  clearSince(): number {
+    return this.clearAt;
+  }
+
   /** Why capture is refused now, or undefined when it may proceed. */
   block(): CaptureBlock | undefined {
+    if (this.revoked) return "protected_state";
     if (this.shown === undefined) return "nothing_shown";
     if (PROTECTED.has(this.shown)) return "protected_state";
     const now = this.now();

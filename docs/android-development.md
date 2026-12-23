@@ -129,7 +129,7 @@ tests:
 bash scripts/ci/cargo-player-android.sh test
 ```
 
-Extended validation runs `CoreHostQualification` on an API 34 emulator.
+Extended validation runs `CoreHostQualification` nightly on an API 34 emulator. It includes the MediaCodec H.264 Watch Live test and the production WebView host and byte-range tests. The H.264 test skips if no encoder passes the probe; a skipped encoder test does not qualify H.264 on physical devices.
 The suite starts the native host and tests enrollment, reconnect, commands,
 storage, offline activation, renderer recovery, Activity, preview and Watch Live.
 The artifact includes the OS fingerprint and WebView version.
@@ -329,33 +329,60 @@ update retains the previous grants. A successful update replaces only plugin
 grants and keeps media and Widget grants. Plugin responses deny all passive
 loads. The native message listener accepts only the main Runtime frame, and
 the host bootstrap runs only in the entry document. Child navigation cannot
-enter the trusted Runtime tree. Android does not report
-`plugin.external-runtime@1` and does not set `externalPluginFrames` in its
-Runtime host. Qualification on a physical device must pass first. See
+enter the trusted Runtime tree. Android reports `plugin.external-runtime@1`
+and its Runtime host sets `externalPluginFrames`. See
 [external Player plugins](external-player-plugins.md) for the shared contract,
-the support matrix, and the qualification gates.
+the support matrix, and the hardware runs that remain.
 
 `apps/player-android/renderer-profile.json` is the one definition of what the
 Android renderer host provides: renderer features, the baseline presentation
-schema, and the `web.remote` and `widget.external-runtime` capabilities. The
+schema, and the `web.remote`, `widget.external-runtime`, and
+`plugin.external-runtime` capabilities. The
 player contracts generator turns it into `native/src/renderer_profile.rs` and
 `RendererProfile.gen.kt`. Declarative presentation capabilities, Widget
 components, and component presentation schemas keep their existing generated
 sources; the generator refuses a component schema list in the profile.
 
-`externalWidgetRuntime.qualified` gates third-party Widget execution. It is
-`false`: Android reports schema 3 but not `widget.external-runtime@2`, so the
-Server sends it no executable external Widget, and a stored manifest that
-claims one is incompatible. The frame verification, grant, and sandbox code
-stays built and tested. Set the flag to `true` only together with the Android
-WebView passive-network evidence that
-[the Widget sandbox threat model](widget-sandbox-threat-model.md#passive-resource-exfiltration)
-requires.
+`externalWidgetRuntime` is the external Widget frame ABI, and
+`externalPluginRuntime` is the external Plugin surface ABI. Each entry has
+only a name and a version. Nothing in the profile gates them. Android reports
+schema 3 and `widget.external-runtime@2` where its WebView proves the
+component runtime, and `plugin.external-runtime@1` where the trusted Runtime
+runs. A host that cannot keep the contract must not announce the ABI.
+
+The shared extension security corpus runs on Android through
+`ExtensionSecurityCorpusTest` and `conformance/run-security.sh`. Attach one
+device or emulator, build the shared Runtime, and run:
+
+```sh
+node packages/player-runtime/conformance/security.mjs --engine android --out /tmp/security
+```
+
+Device tests reach host stubs and the canary at 127.0.0.1 through
+`adb reverse`. The merged manifest takes its `networkSecurityConfig` from the
+`rustls-platform-verifier` AAR. Its base config refuses cleartext and overrides
+`android:usesCleartextTraffic`. `app/src/debug/res/xml/network_security_config.xml`
+is a copy of that file with loopback added. Update it whenever the verifier
+version changes. Release builds use the library's file. There, cleartext from
+WebView and the platform HTTP stack reaches only the verifier's revocation
+hosts. Player Core's own Server connections are unaffected, because they do
+not use the platform stack.
+
+The run fails if the device cannot reach the canary through `adb reverse`, if
+a vector reaches the canary, or if a weakened control does not leak. Extended
+validation runs it on an API 34 phone emulator and an API 34 Android TV
+emulator. The TV image is 32-bit x86, so that run adds the x86 Player Core with
+`-PtilecastEmulatorAbis=x86`. Release builds never set that property.
 
 The native crate prepares manifests against `profile::packaged()`. The live
-renderer advertises `RendererReadyReport` after its WebView proves support.
-Both are built from the definitions above, so a manifest that preparation
-accepts is a manifest the live renderer advertises. Two tests enforce this:
+renderer sends `RendererReadyReport` after its WebView proves support. That
+report is the shared Runtime's own support report, kept inside a host ceiling:
+the Runtime decides what it can render, and the host removes what its WebView
+did not prove (the trusted Runtime, the Widget component probe, and the
+external Widget runtime qualification). The ceiling and the packaged profile
+are built from the definitions above, so the live renderer never advertises
+more than preparation accepts. A Runtime that sends no support report gets
+the ceiling itself. Two tests enforce this:
 `packaged_profile_equals_the_live_report_contract` in `manifest_host.rs` and
 `RendererReadyReportTest`. Both rebuild the expected report from
 `renderer-profile.json`. Change a capability in the definitions, then run

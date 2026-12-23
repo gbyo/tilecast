@@ -1184,8 +1184,9 @@ Implemented and verified:
 
 Not qualified:
 
-- External Player plugin surfaces on Windows and Android. Both stay gated.
-  See [External Player plugins](../external-player-plugins.md#windows-and-android-qualification).
+- External Player plugin surfaces on Windows and Android. Both stayed gated
+  at this decision. Tilecast 1.7 enables them. See
+  [External Player plugins](../external-player-plugins.md#windows-and-android-enablement).
   The Browser Player has no external Plugin surface.
 - No package is in the Marketplace catalog. A listing waits for a published
   artifact that has been installed on a Tilecast release in its range.

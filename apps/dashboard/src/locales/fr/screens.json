@@ -50,7 +50,6 @@
   "browser": {
     "add": "Ajouter un navigateur Player",
     "createBody": "Connectez un écran de navigateur à ce serveur Tilecast.",
-    "experimentalNote": "Le navigateur Player est expérimental. Il a été testé avec Chromium, pas encore avec Chrome et Edge. Conservez les écrans de production sur un Player natif.",
     "readyTitle": "Navigateur Player prêt à se connecter",
     "readyBody": "Ouvrez ce lien sur l'écran :",
     "open": "Joueur ouvert",
@@ -212,26 +211,38 @@
         },
         "watchLive": {
           "title": "Regarder en direct et les aperçus nécessitent la capture",
-          "body": "Activez la capture dans Tilecast Browser Companion sur l'ordinateur du lecteur. Tant que la capture est activée, l'écran apparaît en ligne et Regarder en direct est disponible."
+          "body": "Connectez Tilecast Browser Companion sur l'ordinateur du lecteur. Si la capture s'arrête, ouvrez Companion dans l'onglet du lecteur pour réessayer. Tant que la capture est activée, l'écran apparaît en ligne et Regarder en direct est disponible."
         }
       }
     },
     "commands": {
       "title": "Commandes Player",
-      "body": "Un navigateur Player exécute ces commandes. Les commandes pour d'autres types de Player, telles que le redémarrage, le contrôle de l'affichage ou la suppression du cache, ne s'appliquent pas.",
+      "body": "Browser Player exécute ces commandes. Les commandes qui nécessitent l’appareil ou l’écran, comme le redémarrage de l’appareil, le contrôle de l’écran ou l’effacement des données de sites web, ne s’appliquent pas.",
       "labels": {
         "sync_now": "Synchronisez maintenant",
+        "resynchronize_player": "Resynchroniser",
         "reload_playback": "Recharger la lecture",
+        "disable_playback": "Désactiver la lecture",
+        "enable_playback": "Activer la lecture",
         "identify_screen": "Écran d'identification",
         "retry_current_item": "Réessayer l'élément actuel",
-        "skip_current_item": "Passer l'élément actuel"
+        "skip_current_item": "Passer l'élément actuel",
+        "clear_media_cache": "Vider le cache multimédia",
+        "run_player_self_test": "Lancer l’autotest",
+        "restart_player_process": "Redémarrer le lecteur"
       },
       "details": {
         "sync_now": "Actualise le manifeste, la configuration et le contenu sélectionné par le serveur.",
+        "resynchronize_player": "Actualise le manifeste, la configuration et le contenu sélectionné par le serveur, comme Synchronisez maintenant.",
         "reload_playback": "Redémarre le contenu actuel.",
+        "disable_playback": "Affiche l'écran désactivé à la place du contenu programmé jusqu'à ce que la lecture soit réactivée, même après un rechargement.",
+        "enable_playback": "Lit de nouveau le contenu sélectionné.",
         "identify_screen": "Affiche le nom de l'écran sur l'écran pendant 30 secondes.",
         "retry_current_item": "Redémarre l'élément à l'écran.",
-        "skip_current_item": "Passe à l'élément suivant."
+        "skip_current_item": "Passe à l'élément suivant.",
+        "clear_media_cache": "Supprime les médias en cache dont le contenu actuel et sa programmation préparée n’ont pas besoin.",
+        "run_player_self_test": "Vérifie le stockage, le cache multimédia, l’affichage, la connexion au serveur et la configuration.",
+        "restart_player_process": "Recharge la page du lecteur."
       }
     }
   },
@@ -1650,7 +1661,7 @@
       "hours": "Il y a {{value}}h",
       "days": "Il y a {{value}}d"
     },
-    "captureOff": "Activez la capture dans Tilecast Browser Companion sur l'ordinateur du lecteur. La capture s'arrête quand la page du lecteur se recharge ou que le navigateur redémarre."
+    "captureOff": "Ouvrez Tilecast Browser Companion sur l'ordinateur du lecteur, avec l'onglet du lecteur au premier plan, pour réessayer la capture."
   },
   "snapshots": {
     "label": "Historique des instantanés",
@@ -1750,7 +1761,6 @@
         "description": "Créez un lien de lancement privé. Aucune installation du lecteur."
       }
     },
-    "experimental": "Expérimental",
     "install": {
       "edge": {
         "title": "Configurer Tilecast Edge",

@@ -52,6 +52,12 @@ export type StudioRouteHandle = {
    * route is a convenience; the API decides every request on its own.
    */
   capabilities?: readonly Capability[];
+  /**
+   * A native host may take a full-page screenshot of this page. Only
+   * operational pages that show no secret say so: Fleet, a Screen, Activity,
+   * Diagnostics, and Player updates. Read from the deepest matching route.
+   */
+  fullPageCapture?: boolean;
   search?: {
     label: string;
     description: string;

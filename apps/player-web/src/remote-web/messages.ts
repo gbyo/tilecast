@@ -24,6 +24,8 @@ export interface FrameEvent {
   token: string;
   kind: FrameEventKind;
   code?: string;
+  /** With `loaded`: the container saw only its frame's `load` event. */
+  presentation?: "unverifiable";
 }
 
 /** A container event, or null for anything else. */
@@ -31,15 +33,21 @@ export function frameEvent(data: unknown): FrameEvent | null {
   if (!data || typeof data !== "object") return null;
   const value = data as Record<string, unknown>;
   if (value["type"] !== EVENT_TYPE) return null;
-  const { token, kind, code } = value;
+  const { token, kind, code, presentation } = value;
   if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token)) return null;
   if (typeof kind !== "string" || !EVENT_KINDS.has(kind)) return null;
   if (code !== undefined && (typeof code !== "string" || !CODE.test(code)))
+    return null;
+  if (
+    presentation !== undefined &&
+    (presentation !== "unverifiable" || kind !== "loaded")
+  )
     return null;
   return {
     token,
     kind: kind as FrameEventKind,
     ...(code !== undefined ? { code: code as string } : {}),
+    ...(presentation !== undefined ? { presentation } : {}),
   };
 }
 

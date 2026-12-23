@@ -458,6 +458,8 @@
     },
     "openDetails": "Abrir detalhes",
     "inProgress": "Em andamento",
+    "unverified": "Não verificado",
+    "unverifiedDescription": "O player tentou exibir este conteúdo, mas não conseguiu confirmar que ele foi exibido.",
     "openRecordDetails": "Detalhes abertos para reprodução {{screen}}",
     "emptyFilteredTitle": "Nenhuma reprodução corresponde aos filtros atuais",
     "emptyNoneTitle": "Nenhuma reprodução confirmada encontrada",

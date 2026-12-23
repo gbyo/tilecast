@@ -443,6 +443,8 @@
     },
     "openDetails": "Details openen",
     "inProgress": "In uitvoering",
+    "unverified": "Niet geverifieerd",
+    "unverifiedDescription": "De speler probeerde deze inhoud te tonen, maar kon niet bevestigen dat die werd weergegeven.",
     "openRecordDetails": "Details openen voor afspelen van {{screen}}",
     "emptyFilteredTitle": "Geen enkele weergave komt overeen met de huidige filters",
     "emptyNoneTitle": "Geen bevestigde weergave gevonden",

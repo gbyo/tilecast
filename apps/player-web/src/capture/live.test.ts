@@ -45,6 +45,9 @@ function rig(overrides: Partial<LiveDependencies> = {}) {
   const requests: string[] = [];
   let accept = true;
   let blocked: "protected_state" | undefined;
+  let now = 0;
+  let fresh = true;
+  const authority = { epoch: 1, generation: 1 };
   const encoders: {
     encoded: boolean[];
     closed: boolean;
@@ -79,19 +82,30 @@ function rig(overrides: Partial<LiveDependencies> = {}) {
       return session() as T;
     },
     socket: {
-      start: vi.fn(),
-      stop: vi.fn(),
       send: (frame) => {
         if (accept) sent.push(frame);
         return accept;
       },
     },
-    source: { state: "on", frame: () => video },
-    gate: { block: () => blocked },
+    source: {
+      state: "on",
+      frame: () => video,
+      get generation() {
+        return authority.generation;
+      },
+      freshSince: () => fresh,
+    },
+    gate: {
+      block: () => blocked,
+      get epoch() {
+        return authority.epoch;
+      },
+      clearSince: () => 0,
+    },
     probe: async () => new Map([["h264-540p15", "prefer-software" as const]]),
     openEncoder,
     canvas,
-    monotonicNow: () => 0,
+    monotonicNow: () => now,
     wallNow: () => 1_000,
     setTimer: () => undefined,
     clearTimer: () => {},
@@ -103,6 +117,10 @@ function rig(overrides: Partial<LiveDependencies> = {}) {
     requests,
     encoders,
     refuse: (value: boolean) => (accept = !value),
+    /** Moves the monotonic clock to `ms`. */
+    at: (ms: number) => (now = ms),
+    stale: (value: boolean) => (fresh = !value),
+    authority,
     block: (value: boolean) =>
       (blocked = value ? "protected_state" : undefined),
   };
@@ -158,14 +176,19 @@ describe("sessionProfile", () => {
 
 describe("LiveCoordinator", () => {
   it("does nothing without capture, and offers probed profiles when it is on", async () => {
-    const off = rig({ source: { state: "off", frame: () => undefined } });
+    const off = rig({
+      source: {
+        state: "off",
+        generation: 0,
+        frame: () => undefined,
+        freshSince: () => true,
+      },
+    });
     await new LiveCoordinator(off.deps).step();
     expect(off.requests).toEqual([]);
-    expect(off.deps.socket.stop).toHaveBeenCalled();
 
     const on = rig();
     await new LiveCoordinator(on.deps).step();
-    expect(on.deps.socket.start).toHaveBeenCalled();
     expect(on.requests).toEqual([
       "/api/v1/player/live-stream-session?profile=h264-540p15&profile=mjpeg-360p8",
     ]);
@@ -202,28 +225,39 @@ async function h264Stream(live: ReturnType<typeof rig>, failed = vi.fn()) {
   return { stream, failed };
 }
 
+/** Ticks the stream at each time, in milliseconds since it started. */
+async function ticks(
+  live: ReturnType<typeof rig>,
+  stream: LiveStream,
+  times: number[],
+) {
+  for (const time of times) {
+    live.at(time);
+    await stream.tick();
+  }
+}
+
 describe("LiveStream (H.264)", () => {
   it("starts on a keyframe and frames units as TCLS version 2", async () => {
     const live = rig();
     const { stream } = await h264Stream(live);
-    await stream.tick();
-    await stream.tick();
-    expect(live.encoders[0]!.encoded).toEqual([true, false]);
+    await ticks(live, stream, [67, 134, 201]);
+    expect(live.encoders[0]!.encoded).toEqual([true, false, false]);
     live.encoders[0]!.output({
       payload: DELTA,
       keyframe: false,
-      timestampMicros: 0,
+      timestampMicros: 67_000,
     });
     expect(live.sent).toHaveLength(0);
     live.encoders[0]!.output({
       payload: KEY,
       keyframe: true,
-      timestampMicros: 67_000,
+      timestampMicros: 134_000,
     });
     live.encoders[0]!.output({
       payload: DELTA,
       keyframe: false,
-      timestampMicros: 134_000,
+      timestampMicros: 201_000,
     });
     expect(live.sent).toHaveLength(2);
     const view = new DataView(live.sent[0]!.buffer);
@@ -239,56 +273,132 @@ describe("LiveStream (H.264)", () => {
   it("waits for a keyframe after a refused unit, and asks for one", async () => {
     const live = rig();
     const { stream } = await h264Stream(live);
-    await stream.tick();
+    await ticks(live, stream, [67, 134, 201]);
     live.encoders[0]!.output({
       payload: KEY,
       keyframe: true,
-      timestampMicros: 0,
+      timestampMicros: 67_000,
     });
     live.refuse(true);
     live.encoders[0]!.output({
       payload: DELTA,
       keyframe: false,
-      timestampMicros: 1,
+      timestampMicros: 134_000,
     });
     live.refuse(false);
     live.encoders[0]!.output({
       payload: DELTA,
       keyframe: false,
-      timestampMicros: 2,
+      timestampMicros: 201_000,
     });
     expect(live.sent).toHaveLength(1);
-    await stream.tick();
+    await ticks(live, stream, [268]);
     expect(live.encoders[0]!.encoded.at(-1)).toBe(true);
   });
 
   it("stops the encoder in a protected state and sends nothing from it", async () => {
     const live = rig();
     const { stream } = await h264Stream(live);
-    await stream.tick();
+    await ticks(live, stream, [67]);
     live.block(true);
     live.encoders[0]!.output({
       payload: KEY,
       keyframe: true,
-      timestampMicros: 0,
+      timestampMicros: 67_000,
     });
-    await stream.tick();
+    await ticks(live, stream, [134]);
     expect(live.sent).toHaveLength(0);
     expect(live.encoders[0]!.closed).toBe(true);
     live.block(false);
-    await stream.tick();
+    await ticks(live, stream, [201]);
     await Promise.resolve();
     expect(live.encoders).toHaveLength(2);
+  });
+
+  it("drops a unit whose authority changed while it was encoded", async () => {
+    for (const change of [
+      (authority: { epoch: number }) => (authority.epoch += 1),
+      (authority: { generation: number }) => (authority.generation += 1),
+    ]) {
+      const live = rig();
+      const { stream } = await h264Stream(live);
+      await ticks(live, stream, [67]);
+      change(live.authority);
+      live.encoders[0]!.output({
+        payload: KEY,
+        keyframe: true,
+        timestampMicros: 67_000,
+      });
+      expect(live.sent).toHaveLength(0);
+      // A unit the encoder never received has no authority either.
+      live.encoders[0]!.output({
+        payload: KEY,
+        keyframe: true,
+        timestampMicros: 999_000,
+      });
+      expect(live.sent).toHaveLength(0);
+      await ticks(live, stream, [134]);
+      expect(live.encoders[0]!.encoded.at(-1)).toBe(true);
+    }
+  });
+
+  it("never reads a frame older than the last protected surface", async () => {
+    const live = rig();
+    const { stream } = await h264Stream(live);
+    live.stale(true);
+    await ticks(live, stream, [67, 134]);
+    expect(live.encoders[0]!.encoded).toEqual([]);
+    live.stale(false);
+    await ticks(live, stream, [201]);
+    expect(live.encoders[0]!.encoded).toEqual([true]);
+  });
+
+  it("degrades a profile whose output stays too low, and not before", async () => {
+    const live = rig();
+    const { stream, failed } = await h264Stream(live);
+    live.refuse(true);
+    let time = 0;
+    // Every unit is refused: no output. Warm-up, then two bad windows.
+    while (time < 12_900) {
+      time += 67;
+      await ticks(live, stream, [time]);
+      live.encoders.at(-1)!.output({
+        payload: KEY,
+        keyframe: true,
+        timestampMicros: time * 1000,
+      });
+    }
+    expect(failed).not.toHaveBeenCalled();
+    while (time < 13_400) {
+      time += 67;
+      await ticks(live, stream, [time]);
+    }
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a profile that delivers its rate", async () => {
+    const live = rig();
+    const { stream, failed } = await h264Stream(live);
+    for (let time = 67; time < 30_000; time += 67) {
+      await ticks(live, stream, [time]);
+      live.encoders[0]!.output({
+        payload: KEY,
+        keyframe: true,
+        timestampMicros: time * 1000,
+      });
+    }
+    expect(failed).not.toHaveBeenCalled();
+    expect(live.sent.length).toBeGreaterThan(400);
   });
 
   it("fails the stream on output that is not Constrained Baseline", async () => {
     const live = rig();
     const { stream, failed } = await h264Stream(live);
-    await stream.tick();
+    await ticks(live, stream, [67]);
     live.encoders[0]!.output({
       payload: PLAIN_BASELINE_KEY,
       keyframe: true,
-      timestampMicros: 0,
+      timestampMicros: 67_000,
     });
     expect(failed).toHaveBeenCalledTimes(1);
     expect(live.sent).toHaveLength(0);

@@ -62,17 +62,14 @@ pub mod profile {
             .collect()
     }
 
-    /// The Widget frame execution ABI, offered only once this release is
-    /// qualified for third-party Widget execution (the Android WebView
-    /// passive-network containment run in
-    /// docs/widget-sandbox-threat-model.md). Component schemas never imply
-    /// it: without it the Server sends no executable Widget, and a stored
-    /// manifest that claims one is incompatible.
-    pub fn external_widget_runtime() -> Option<(&'static str, u32)> {
-        crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED.then_some((
+    /// The Widget frame execution ABI and its response policy are part of
+    /// the renderer host, so the packaged profile always offers it. Component
+    /// schemas do not imply it.
+    pub fn external_widget_runtime() -> (&'static str, u32) {
+        (
             crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_CAPABILITY,
             crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_VERSION,
-        ))
+        )
     }
 
     /// Declarative capabilities the heartbeat reports: the shared
@@ -104,6 +101,12 @@ pub mod profile {
                         token(crate::renderer_profile::WEB_REMOTE_CAPABILITY),
                         WEB_RUNTIME_VERSION,
                     )))
+                    // The install script sets externalPluginFrames, so the
+                    // shared Runtime announces external Plugin surfaces.
+                    .chain(std::iter::once((
+                        token(crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY),
+                        crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_VERSION,
+                    )))
                     // The install script sets pluginState, so the shared
                     // Runtime hosts Plugin API v2 on a trusted WebView.
                     .chain(
@@ -114,9 +117,11 @@ pub mod profile {
                     .iter()
                     .map(|(name, version)| (token(name), *version))
                     // The frame execution ABI is one capability for every
-                    // downloaded Widget, not a discovered component, and has
-                    // its own qualification gate.
-                    .chain(external_widget_runtime().map(|(name, version)| (token(name), version)))
+                    // downloaded Widget, not a discovered component.
+                    .chain(std::iter::once({
+                        let (name, version) = external_widget_runtime();
+                        (token(name), version)
+                    }))
                     .collect(),
             )
             .expect("bounded installed runtime profile"),
@@ -694,12 +699,14 @@ mod tests {
         for (name, version) in WIDGET_COMPONENTS {
             components.insert((*name).to_owned(), serde_json::json!(version));
         }
-        if contract["externalWidgetRuntime"]["qualified"].as_bool().expect("qualified") {
-            components.insert(
-                contract["externalWidgetRuntime"]["name"].as_str().expect("name").to_owned(),
-                contract["externalWidgetRuntime"]["version"].clone(),
-            );
-        }
+        components.insert(
+            contract["externalWidgetRuntime"]["name"].as_str().expect("name").to_owned(),
+            contract["externalWidgetRuntime"]["version"].clone(),
+        );
+        declarative.insert(
+            contract["externalPluginRuntime"]["name"].as_str().expect("name").to_owned(),
+            contract["externalPluginRuntime"]["version"].clone(),
+        );
         let live = serde_json::json!({
             "features": contract["features"],
             "support": {
@@ -735,18 +742,14 @@ mod tests {
     }
 
     #[test]
-    fn the_frame_execution_abi_follows_its_own_qualification_gate() {
+    fn the_frame_execution_abi_is_offered_at_its_version_and_not_above() {
         let packaged = profile::packaged();
         let name = || ShortToken::new(player_types::frames::EXTERNAL_RUNTIME_CAPABILITY).expect("token");
         let offered = packaged.check(&RendererRequirement::WidgetComponent {
             name: name(),
             version: player_types::frames::EXTERNAL_RUNTIME_FRAME_VERSION,
         });
-        assert_eq!(offered.is_ok(), crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED);
-        assert_eq!(
-            profile::external_widget_runtime().is_some(),
-            crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED
-        );
+        assert!(offered.is_ok(), "{offered:?}");
         assert!(
             packaged
                 .check(&RendererRequirement::WidgetComponent {
@@ -755,8 +758,13 @@ mod tests {
                 })
                 .is_err()
         );
-        // Schema 3 is offered either way: it is not the execution gate.
+        // Schema 3 is a separate capability from the execution ABI.
         assert!(packaged.check(&RendererRequirement::PresentationSchema(3)).is_ok());
+        let plugin = RendererRequirement::Declarative {
+            name: ShortToken::new(crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY).expect("token"),
+            version: crate::renderer_profile::EXTERNAL_PLUGIN_RUNTIME_VERSION,
+        };
+        assert!(packaged.check(&plugin).is_ok());
     }
 
     const COMPONENT_WIDGET: &str = "0c3e1d2f-7a55-4b1e-9c33-6f0d2e8a4b91";
@@ -804,8 +812,8 @@ mod tests {
             json!({"widget.external-runtime": 2}),
         );
         document["schemaVersion"] = json!(19);
-        // Even a renderer that claims the ABI cannot unlock it: the
-        // packaged release has to offer it as well.
+        // The packaged release offers the ABI, so a renderer that claims it
+        // is compatible.
         let token = |name: &str| ShortToken::new(name).expect("token");
         let claiming = ConnectedRendererProfile(
             RendererSupport::new(
@@ -821,11 +829,7 @@ mod tests {
             .expect("bounded profile"),
         );
         let found = check_as(document, &claiming);
-        if crate::renderer_profile::EXTERNAL_WIDGET_RUNTIME_QUALIFIED {
-            assert!(found.is_empty(), "{found:?}");
-        } else {
-            assert_eq!(found, vec![Incompatibility::WidgetCapability("widget.external-runtime".to_owned())]);
-        }
+        assert!(found.is_empty(), "{found:?}");
     }
 
     const INSTALLATION: &str = "39e0c9bd-0e84-4e4d-a1f9-4cdbc1e96035";

@@ -718,4 +718,58 @@ mod tests {
         }
         assert_eq!(monitor.tick(DowngradeMonitor::WINDOW + Duration::from_millis(1)), Sustainability::Sustainable);
     }
+
+    /// The shared corpus the Browser Player runs too.
+    #[test]
+    fn degradation_matches_the_shared_corpus() {
+        let corpus: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../packages/player-contracts/fixtures/watch-live-degradation.json"
+        ))
+        .unwrap();
+        assert_eq!(corpus["warmUpMs"].as_u64(), Some(DowngradeMonitor::WARM_UP.as_millis() as u64));
+        assert_eq!(corpus["windowMs"].as_u64(), Some(DowngradeMonitor::WINDOW.as_millis() as u64));
+        assert_eq!(corpus["badWindows"].as_u64(), Some(u64::from(DowngradeMonitor::BAD_WINDOWS)));
+        assert_eq!(corpus["maxResyncs"].as_u64(), Some(u64::from(DowngradeMonitor::MAX_RESYNCS)));
+        for (id, name) in corpus["profilePolicies"].as_object().unwrap() {
+            let profile = WatchLiveProfile::from_id(id).unwrap();
+            let policy = &corpus["policies"][name.as_str().unwrap()];
+            assert_eq!(
+                SustainabilityPolicy::for_profile(profile),
+                SustainabilityPolicy {
+                    min_fps_ratio: policy["minFpsRatio"].as_f64().unwrap(),
+                    max_late_ratio: policy["maxLateRatio"].as_f64().unwrap(),
+                },
+                "{id}"
+            );
+        }
+        for scenario in corpus["scenarios"].as_array().unwrap() {
+            let name = scenario["name"].as_str().unwrap();
+            let profile = WatchLiveProfile::from_id(scenario["profile"].as_str().unwrap()).unwrap();
+            let mut monitor = DowngradeMonitor::new(profile);
+            assert_eq!(monitor.tick(DowngradeMonitor::WARM_UP), Sustainability::Measuring, "{name}");
+            let mut verdicts = Vec::new();
+            for window in scenario["windows"].as_array().unwrap() {
+                let count = |field: &str| window[field].as_u64().unwrap();
+                for _ in 0..count("chunks") {
+                    monitor.chunk();
+                }
+                for index in 0..count("samples") {
+                    monitor
+                        .sample(EncoderSample { missed_deadline: index < count("late"), ..EncoderSample::default() });
+                }
+                for _ in 0..count("resyncs") {
+                    monitor.resync();
+                }
+                verdicts.push(match monitor.tick(DowngradeMonitor::WINDOW) {
+                    Sustainability::Measuring => "measuring".to_owned(),
+                    Sustainability::Sustainable => "sustainable".to_owned(),
+                    Sustainability::Unsustainable(reason) => format!("unsustainable:{reason}"),
+                    Sustainability::Degrade(reason) => format!("degrade:{reason}"),
+                });
+            }
+            let expected: Vec<String> =
+                scenario["verdicts"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_owned()).collect();
+            assert_eq!(verdicts, expected, "{name}");
+        }
+    }
 }

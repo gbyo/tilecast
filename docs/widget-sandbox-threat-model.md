@@ -131,16 +131,32 @@ Evidence by engine:
   (`widgetMedia`), never `tcmedia:`. WebKit writes no page console messages
   for the renderer's ephemeral session, so the proof is the canary, not a
   violation log.
-- **Android WebView and WebView2: header pinned, engine run outstanding.**
-  Their headers equal the contract and are unit tested, but no run has yet
-  shown that the engine enforces the header inside an opaque-origin frame
-  loaded from a custom scheme. Android therefore does not report
-  `widget.external-runtime@2` (`externalWidgetRuntime.qualified` is `false`
-  in `apps/player-android/renderer-profile.json`), although it reports
-  component presentation schema 3 for built-in and bundled-plugin Widgets.
-  The Server sends it no executable external Widget, and Android preparation
-  refuses a stored manifest that claims one. Change the flag only together
-  with the evidence this section requires.
+- **WebView2 (Windows): proven by the shared corpus.**
+  `packages/player-runtime/conformance/security.mjs --engine webview2`
+  imports both corpus frames through the verified content store, mints the
+  production frame and media grants, and serves them through the production
+  `tcwidget` handler and navigation guard. It passed 114 cases on Windows
+  Server 2025 (build 26100) and Windows 11 on ARM (build 26200) with WebView2
+  158.0.4370.61. The weakened controls leaked, so the run detects the weakness.
+- **Android WebView: shared corpus on emulators.**
+  `security.mjs --engine android` runs `ExtensionSecurityCorpusTest` through
+  the production `TrustedRuntimeWebView` and the `TcWidgetBridge` response
+  headers. The device reaches the canary through `adb reverse`. Extended
+  validation runs it on an API 34 phone emulator and an API 34 Android TV
+  emulator. WebView does not report a child frame's own `http(s)`
+  navigation to the host, so `TrustedRuntimeWebView` sends
+  `frame-src tcwidget:` as a response header with the Runtime document.
+  Android shows Websites in a separate native view and needs no other frames.
+  Android reports `widget.external-runtime@2` where its WebView
+  proves the component runtime. A physical TV device run remains a hardware
+  qualification step.
+  The first emulator runs proved nothing: the device could not reach the
+  canary. The `rustls-platform-verifier` AAR's network security config refuses
+  cleartext, and it overrode the manifest's `usesCleartextTraffic`. Debug
+  builds, which every device test uses, now permit loopback cleartext in
+  addition to that config. The canary therefore tests the frame sandbox and
+  the bridge, not the platform's refusal of cleartext. Release builds keep
+  the library's config unchanged.
 
 Remaining limits:
 
@@ -176,11 +192,10 @@ Each host adapter runs the production delivery path of that host and
 records the engine name and version, the commit, the frame digests, and the
 result of each case. See the corpus README for the adapter list.
 
-**Release gate for untrusted external packages:** run the passive-vector
-Widget on Android WebView and WebView2, with each engine showing a policy
-violation and no outbound request (WPE has passed this gate). Until then,
-`widget.external-runtime@2` is not security-qualified for general
-third-party execution on those hosts, regardless of unit-test success.
+**Release evidence for untrusted external packages:** each host runs the
+shared corpus through its own production delivery path: WPE, WebView2, Android
+WebView, and the Browser Player. A host that fails a case has a containment
+defect. Fix the host. Do not remove the capability.
 A malicious Widget may also consume CPU/memory or render misleading content
-inside its own tile. Physical DRM/KMS, WebView and WebView2 qualification
-remain separate gates.
+inside its own tile. Physical DRM/KMS, Windows 10, and physical Android TV,
+Google TV, and Fire TV runs remain hardware qualification steps.

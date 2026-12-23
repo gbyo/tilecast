@@ -273,6 +273,14 @@ export interface RemoteWebEventV1 {
   kind: RemoteWebEventKindV1;
   /** A stable reason token for failures. */
   code?: string;
+  /**
+   * With `loaded`: what the host observed. A host that saw the main frame's
+   * navigation succeed (no network, TLS or HTTP error, nothing refused)
+   * omits it or sends `verified`. A host that sees only a frame's `load`
+   * event, which also fires for an error page and for a page that refused
+   * to be framed, sends `unverifiable`: the page was attempted, not proven.
+   */
+  presentation?: "verified" | "unverifiable";
 }
 
 /**
@@ -777,6 +785,11 @@ export const EVIDENCE_KINDS = [
   "layout-zone-declared",
   "layout-zone-rotating",
   "website-loaded",
+  /**
+   * A website was attempted and its frame loaded, but the host cannot tell a
+   * rendered page from an error page or a refusal. Not progress.
+   */
+  "website-unverifiable",
   "website-alive",
   "surface-shown",
 ] as const;

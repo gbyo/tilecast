@@ -257,8 +257,9 @@ viewer.
 
 The Browser Player streams its own tab, which the Browser Companion gives it
 after a person turns capture on ([Browser Companion
-architecture](browser-companion.md#tab-capture)). It opens the Player socket
-only while capture is on, so the Screen is `online` only then. It polls
+architecture](browser-companion.md#tab-capture)). It sends frames on the
+Player socket that the Host keeps open for its binding, with or without
+capture ([Browser Player](browser-player.md#player-socket)). It polls
 `/api/v1/player/live-stream-session` every 15 seconds, or every 5 seconds
 while a session is active, and wakes at once on a session-change nudge.
 
@@ -275,17 +276,31 @@ Each frame slot draws the tab to a canvas at the session size, with even
 sides for H.264, and encodes it in real time with an IDR about once a second.
 The Player checks the capture gate for each frame. A protected state closes
 the encoder, and the first frame after it is a keyframe from a new encoder.
+The Player reads a frame only when the frame is newer than the end of the last
+protected surface or identify overlay (see
+[Browser Player capture](browser-player.md#capture)).
+Each frame that goes to the encoder keeps the capture authority of the moment
+the Player read it. When the WebCodecs output callback gives the access unit,
+the Player sends the unit only if that authority did not change. A changed
+authority makes the stream wait for the next keyframe.
 The Player drops a frame before encoding when the encoder holds more than two
 frames. Each access unit takes a sequence number and passes the same Annex B
 checks as on the server before it is sent. The socket refuses a frame when
-it already holds 2 MiB. After a refused unit, deltas wait for the next
-keyframe and the Player asks the encoder for one. An encoder that fails to
-open, reports an error, or emits a unit that fails the checks degrades the
-session at once with the next poll.
+the bytes that wait in it are more than one maximum frame for the session.
+Thus little data can leave after capture stops. After a refused unit, deltas
+wait for the next keyframe and the Player asks the encoder for one. An
+encoder that fails to open, reports an error, or emits a unit that fails the
+checks degrades the session at once with the next poll.
 
-The Browser Player does not run Core's output-rate windows, so it does not
-degrade for a low frame rate. A background tab gets fewer timer callbacks
-from the browser, which lowers the frame rate.
+The Browser Player runs the output-rate windows of Core with the same
+constants and policies. Both run
+`packages/player-contracts/fixtures/watch-live-degradation.json` in their
+tests. Each frame slot is a timing sample: a slot that comes more than two
+frame intervals late, a slot that the encoder is too busy for, or a slot whose
+draw and encode take longer than one frame interval is late. An access unit
+that goes into the socket counts as output, and a unit that the socket
+refuses counts as a transport resync. A background tab gets fewer timer
+callbacks from the browser, so it can degrade for a low frame rate.
 
 ### Edge encoder
 

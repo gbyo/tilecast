@@ -37,7 +37,12 @@ export interface OfflineAgenda {
   claims: ResourceClaim[];
 }
 
-const windowMs = 30 * 60_000;
+/** The Server forecasts at most this far ahead of its evaluation. */
+export const FORECAST_HORIZON_MS = 24 * 60 * 60_000;
+/** The Server's evaluation budget bounds the intervals it sends. */
+export const MAX_FORECAST_INTERVALS = 64;
+/** Availability windows split Server intervals; this bounds the result. */
+export const MAX_PREPARED_INTERVALS = 128;
 
 /** Validate the interval chain before any speculative resource fetch. */
 export function validateIntervals(
@@ -48,7 +53,7 @@ export function validateIntervals(
   if (
     !Array.isArray(intervals) ||
     intervals.length === 0 ||
-    intervals.length > 16 ||
+    intervals.length > MAX_FORECAST_INTERVALS ||
     !Number.isFinite(evaluated) ||
     next <= evaluated
   )
@@ -59,7 +64,7 @@ export function validateIntervals(
       Date.parse(start) !== next ||
       !Number.isFinite(until) ||
       until <= next ||
-      until > evaluated + windowMs
+      until > evaluated + FORECAST_HORIZON_MS
     )
       return false;
     if (
@@ -79,6 +84,8 @@ export function validateIntervals(
   }
   return true;
 }
+
+type Resource = ReturnType<typeof resources>[number];
 
 function resources(plan: PresentationPlan) {
   return [
@@ -130,49 +137,86 @@ export async function prepareAgenda(
       60_000
   )
     return prior;
-  const future: ReturnType<typeof resources> = [];
-  const intervals: Upcoming[] = [];
-  for (const interval of upcoming) {
+  // Plan every interval first, as far as the forecast stays usable. An
+  // interval that cannot be planned ends the agenda there: past it the Host
+  // keeps the last verified activation, as with no forecast at all.
+  const planned: { interval: Upcoming; resources: Resource[] }[] = [];
+  plan: for (const interval of upcoming) {
     let start = Date.parse(interval.start);
     const end = Date.parse(interval.end);
     while (start < end) {
       // Availability windows can split a single Server selection.
-      if (intervals.length === 32) return;
+      if (planned.length === MAX_PREPARED_INTERVALS) break plan;
       const next = planPresentation({
         ...input,
         selection: interval.selected ?? null,
         at: new Date(start),
         nextEvaluationAt: new Date(end),
       });
-      if (next.compatibility.failures.length) return;
+      if (next.compatibility.failures.length) break plan;
+      // Content validity is never extended to reach the horizon.
       const until = Math.min(end, next.validUntil?.getTime() ?? end);
-      if (!(until > start)) return;
-      intervals.push({
-        ...interval,
-        start: new Date(start).toISOString(),
-        end: new Date(until).toISOString(),
+      if (!(until > start)) break plan;
+      planned.push({
+        interval: {
+          ...interval,
+          start: new Date(start).toISOString(),
+          end: new Date(until).toISOString(),
+        },
+        resources: resources(next),
       });
-      future.push(...resources(next));
       start = until;
     }
   }
-  const paths = new Map(future.map((r) => [r.digest, r.downloadPath]));
-  const claims = future.map(({ digest, size, mimeType }) => ({
-    digest,
-    size,
-    mimeType,
-  }));
-  const release = await prepareResources(
-    store,
-    index,
-    [...resources(plan), ...claims],
-    (claim) => {
+  // The active and future objects must fit in the cache together. Keep the
+  // longest prefix that does; a later interval never displaces an earlier one.
+  const current = resources(plan);
+  const sizes = new Map(current.map((r) => [r.digest, r.size]));
+  let total = [...sizes.values()].reduce((sum, size) => sum + size, 0);
+  let fits = 0;
+  for (const { resources: needed } of planned) {
+    let added = 0;
+    for (const r of needed) if (!sizes.has(r.digest)) added += r.size;
+    if (total + added > store.limitBytes) break;
+    for (const r of needed) sizes.set(r.digest, r.size);
+    total += added;
+    fits += 1;
+  }
+  if (!planned.length) return;
+  if (fits === 0)
+    throw new Error("Presentation exceeds the Browser Player cache limit");
+  // Prepare interval by interval. A download that fails keeps what is already
+  // prepared: the next poll, after the connection returns, resumes from there.
+  const releases: (() => Promise<void>)[] = [];
+  const intervals: Upcoming[] = [];
+  const claims: ResourceClaim[] = [];
+  try {
+    const paths = new Map(
+      planned
+        .slice(0, fits)
+        .flatMap((p) => p.resources.map((r) => [r.digest, r.downloadPath])),
+    );
+    const fetchClaim = (claim: ResourceClaim) => {
       const path = paths.get(claim.digest);
       if (!path) throw new Error("Current playback object missing");
       return download(path);
-    },
-  );
-  try {
+    };
+    releases.push(await prepareResources(store, index, current, fetchClaim));
+    for (const { interval, resources: needed } of planned.slice(0, fits)) {
+      const wanted = needed.map(({ digest, size, mimeType }) => ({
+        digest,
+        size,
+        mimeType,
+      }));
+      try {
+        releases.push(await prepareResources(store, index, wanted, fetchClaim));
+      } catch (error) {
+        if (!intervals.length) throw error;
+        break;
+      }
+      intervals.push(interval);
+      claims.push(...wanted);
+    }
     const { configRevision, branding, power, playback, website } = config;
     const agenda = {
       manifest: input.manifest,
@@ -183,7 +227,7 @@ export async function prepareAgenda(
     await saveAgenda(database, active, agenda);
     return agenda;
   } finally {
-    await release();
+    for (const release of releases.reverse()) await release();
   }
 }
 

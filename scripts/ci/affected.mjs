@@ -229,13 +229,21 @@ const rules = [
   // adapters deliver, so they select the same lanes.
   [
     /^(packages\/player-contracts\/fixtures\/extension-security\/|apps\/server\/internal\/extensions\/sandbox\/|packages\/widget-sdk\/src\/(sandboxed-executor|sandbox-bridge)\.ts$)/,
-    ["browser_player", "widgets", "protocol", "player_core", "windows"],
+    [
+      "browser_player",
+      "widgets",
+      "protocol",
+      "player_core",
+      "windows",
+      "android",
+    ],
   ],
   // The native security adapters inject the shared security host into the
-  // production Runtime. WebView2 runs it in the Windows lane.
+  // production Runtime. WebView2 runs it in the Windows lane and the
+  // Android WebView in the Android lane.
   [
     /^packages\/player-runtime\/(conformance\/security|vite\.security\.config\.ts$)/,
-    ["windows"],
+    ["windows", "android"],
   ],
   // The Studio preview adapter of the same corpus runs in the Browser Player
   // lane under the Server preview frame policy, the Studio policy, and
@@ -256,6 +264,18 @@ const rules = [
   [
     /^packages\/player-contracts\/fixtures\/watch-live\.json$/,
     ["server", "dashboard", "player_core"],
+  ],
+  // The progress evidence corpus is replayed by Player Core, the WebView2
+  // renderer adapter, the Android native renderer and the Browser Player.
+  [
+    /^packages\/player-contracts\/fixtures\/progress-evidence\.json$/,
+    ["player_core", "windows", "android", "browser_player"],
+  ],
+  // The Watch Live degradation ladder is replayed by Player Core's live
+  // stream client and the Browser Player's capture downgrade.
+  [
+    /^packages\/player-contracts\/fixtures\/watch-live-degradation\.json$/,
+    ["player_core", "browser_player"],
   ],
   // The iOS app's navigation icons are generated from Studio's icon mapping.
   [/^apps\/dashboard\/src\/navigation\/NavigationIcon\.tsx$/, ["ios"]],
@@ -299,6 +319,12 @@ const rules = [
     /^(packages\/manifest-schema\/presentation-capabilities\.json|packages\/player-contracts\/fixtures\/server-url-policy\.json|scripts\/generate-player-contracts\.mjs|packages\/player-runtime\/src\/compat\/projection\/presentation-capabilities\.gen\.ts|apps\/player-android\/app\/src\/main\/java\/org\/tilecast\/player\/network\/PresentationCapabilities\.gen\.kt|apps\/edge\/tilecastd\/src\/presentation_capabilities\.rs|apps\/server\/internal\/presentationcaps\/capabilities\.gen\.go)$/,
     ["protocol", "ci"],
   ],
+  // The Server forecast, native selection and the Browser Host check the
+  // same 24-hour timelines.
+  [
+    /^packages\/manifest-schema\/schedule-forecast-fixtures\.json$/,
+    ["protocol", "player_core", "browser_player"],
+  ],
   // These packages contain transport JSON, not shared application code.
   // README/metadata edits do not change the player wire contract.
   [
@@ -310,6 +336,8 @@ const rules = [
     ["server", "dashboard", "cli", "docs"],
   ],
   [/^packages\/api-schema\/activity\//, ["activity"]],
+  // Server and Studio share operations fixtures, not Player wire contracts.
+  [/^packages\/api-schema\/operations\//, ["server", "dashboard"]],
   // Generated OpenAPI TypeScript is consumed by Studio. The source OpenAPI
   // files have their own broader consumer rule below; generated output alone
   // must not fan out to native Players.

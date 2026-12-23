@@ -18,6 +18,12 @@ import {
 } from "./messages";
 
 const LISTEN_INTERVAL_MS = 250;
+
+type Send = (
+  kind: FrameEventKind,
+  code?: string,
+  presentation?: "unverifiable",
+) => void;
 /**
  * How long a committed load waits for this document's policy to report a
  * refused redirect. Chromium can deliver that violation after the error
@@ -74,9 +80,15 @@ export function startContainer(
     element.style.overflow = "hidden";
     element.style.background = plan.kind === "page" ? plan.background : "#000";
   }
-  const send = (kind: FrameEventKind, code?: string) =>
+  const send: Send = (kind, code, presentation) =>
     win.parent.postMessage(
-      { type: EVENT_TYPE, token: plan.token, kind, ...(code ? { code } : {}) },
+      {
+        type: EVENT_TYPE,
+        token: plan.token,
+        kind,
+        ...(code ? { code } : {}),
+        ...(presentation ? { presentation } : {}),
+      },
       win.location.origin,
     );
   const driver =
@@ -124,13 +136,14 @@ function styleFrame(frame: HTMLIFrameElement, zoomPercent = 100): void {
  * that a document committed: a page that refuses framing commits the engine's
  * error document and fires it too, and the browser does not tell an embedder
  * which one it got. The only failure this document can observe is its own
- * policy refusing a navigation.
+ * policy refusing a navigation, so every load is reported as unverifiable:
+ * attempted, never proven. YouTube's own onReady is real evidence.
  */
 function pageDriver(
   plan: Extract<FramePlan, { kind: "page" }>,
   win: Window,
   doc: Document,
-  send: (kind: FrameEventKind, code?: string) => void,
+  send: Send,
 ): Driver {
   let current: HTMLIFrameElement | null = null;
   let pending: HTMLIFrameElement | null = null;
@@ -183,7 +196,7 @@ function pageDriver(
     if (disposed || blocked) return;
     loaded = true;
     send("stream-ready");
-    send("loaded");
+    send("loaded", undefined, "unverifiable");
   });
 
   return {
@@ -214,7 +227,7 @@ function pageDriver(
         next.style.visibility = "";
         current?.remove();
         current = next;
-        send("loaded");
+        send("loaded", undefined, "unverifiable");
       });
     },
   };
@@ -230,7 +243,7 @@ function youtubeDriver(
   plan: Extract<FramePlan, { kind: "youtube" }>,
   win: Window,
   doc: Document,
-  send: (kind: FrameEventKind, code?: string) => void,
+  send: Send,
 ): Driver {
   const frame = doc.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin");

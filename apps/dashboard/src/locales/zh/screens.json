@@ -50,7 +50,6 @@
   "browser": {
     "add": "添加浏览器 Player",
     "createBody": "将浏览器显示连接到此 Tilecast 服务器。",
-    "experimentalNote": "浏览器 Player 是实验性的。它已经使用 Chromium 进行了测试，尚未使用 Chrome 和 Edge 进行测试。将生产显示保留在本机 Player 上。",
     "readyTitle": "浏览器 Player 准备连接",
     "readyBody": "在显示屏上打开此链接：",
     "open": "开放玩家",
@@ -212,26 +211,38 @@
         },
         "watchLive": {
           "title": "观看直播和预览需要捕获",
-          "body": "请在播放器电脑上的 Tilecast Browser Companion 中打开捕获。捕获打开时，屏幕显示为在线，并可观看直播。"
+          "body": "在播放器电脑上连接 Tilecast Browser Companion。如果捕获停止，请在播放器标签页打开 Companion 重试。捕获开启时，屏幕显示为在线，并可观看直播。"
         }
       }
     },
     "commands": {
       "title": "Player命令",
-      "body": "浏览器 Player 运行这些命令。其他类型 Player 的命令，例如重新启动、显示控制或清除缓存，不适用。",
+      "body": "Browser Player 运行这些命令。需要设备或显示器的命令（例如重启设备、显示器控制或清除网站数据）不适用。",
       "labels": {
         "sync_now": "立即同步",
+        "resynchronize_player": "重新同步",
         "reload_playback": "重新加载播放",
+        "disable_playback": "禁用播放",
+        "enable_playback": "启用播放",
         "identify_screen": "识别屏",
         "retry_current_item": "重试当前项目",
-        "skip_current_item": "跳过当前项目"
+        "skip_current_item": "跳过当前项目",
+        "clear_media_cache": "清除媒体缓存",
+        "run_player_self_test": "运行自检",
+        "restart_player_process": "重启播放器"
       },
       "details": {
         "sync_now": "刷新服务器选择的清单、配置和内容。",
+        "resynchronize_player": "刷新清单、配置以及服务器选择的内容，与“立即同步”相同。",
         "reload_playback": "再次开始当前内容。",
+        "disable_playback": "在重新启用播放之前显示已禁用画面而不是计划内容，重新加载后也是如此。",
+        "enable_playback": "重新播放所选内容。",
         "identify_screen": "在显示屏上显示屏幕名称 30 秒。",
         "retry_current_item": "重新启动屏幕上的项目。",
-        "skip_current_item": "移至下一个项目。"
+        "skip_current_item": "移至下一个项目。",
+        "clear_media_cache": "删除当前内容及其已准备的排程不需要的缓存媒体。",
+        "run_player_self_test": "检查存储、媒体缓存、显示、服务器连接和配置。",
+        "restart_player_process": "重新加载播放器页面。"
       }
     }
   },
@@ -1576,7 +1587,7 @@
       "hours": "{{value}}h 前",
       "days": "{{value}}d 前"
     },
-    "captureOff": "请在播放器电脑上的 Tilecast Browser Companion 中打开捕获。播放器页面重新加载或浏览器重启后，捕获会停止。"
+    "captureOff": "在播放器电脑上打开 Tilecast Browser Companion，并让播放器标签页位于最前，以重试捕获。"
   },
   "snapshots": {
     "label": "快照历史记录",
@@ -1676,7 +1687,6 @@
         "description": "创建私密启动链接，无需安装播放器。"
       }
     },
-    "experimental": "实验性",
     "install": {
       "edge": {
         "title": "设置 Tilecast Edge",

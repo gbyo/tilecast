@@ -1,6 +1,27 @@
 import Foundation
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
+
+extension StubbedHTTPTests {
+    @Test func identityRejectsRedirectsAndSendsNoCredentials() async throws {
+        StubProtocol.reset()
+        let config = InstallationIdentityClient.makeSession().configuration
+        #expect(config.urlCredentialStorage == nil)
+        config.protocolClasses = [StubProtocol.self]
+        let client = InstallationIdentityClient(session: URLSession(configuration: config))
+        StubProtocol.answer("/api/v1/system/identity", .init(
+            status: 302, headers: ["Location": "http://studio.local/"], redirects: true
+        ))
+        await #expect(throws: InstallationIdentityError.notTilecast) {
+            try await client.identity(at: address("https://studio.local"))
+        }
+        #expect(StubProtocol.requests.count == 1)
+        let request = try #require(StubProtocol.requests.first)
+        #expect(request.headers["Authorization"] == nil)
+        #expect(request.headers["Cookie"] == nil)
+    }
+}
 
 @Suite struct InstallationIdentityTests {
     func body(_ fields: [String: Any]) throws -> Data {

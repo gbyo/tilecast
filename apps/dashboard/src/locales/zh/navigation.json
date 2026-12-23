@@ -42,7 +42,12 @@
       "critical": "紧急",
       "warning": "需要处理",
       "info": "信息"
-    }
+    },
+    "skipContent": "跳转到内容",
+    "sidebarMode": "侧边栏布局",
+    "sidebarExpanded": "展开",
+    "sidebarCompact": "紧凑",
+    "sidebarHidden": "隐藏"
   },
   "palette": {
     "title": "搜索 Tilecast",
@@ -102,7 +107,8 @@
     "settingsSearch": {
       "dependencyGraph": "追踪内容、演示、日程、分组和屏幕",
       "sectionFallback": "{{label}}设置"
-    }
+    },
+    "recent": "最近打开"
   },
   "error": {
     "title": "无法显示此页面。",

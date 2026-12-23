@@ -6,9 +6,13 @@ export const STORES = [
   "grants",
   "outbox",
   "commands",
+  "flags",
 ] as const;
-/** Version 2 added the `commands` store. An upgrade only creates what is missing. */
-export const DATABASE_VERSION = 2;
+/**
+ * Version 2 added the `commands` store and version 3 the `flags` store. An
+ * upgrade only creates what is missing.
+ */
+export const DATABASE_VERSION = 3;
 export type Store = (typeof STORES)[number];
 
 export function openDatabase(

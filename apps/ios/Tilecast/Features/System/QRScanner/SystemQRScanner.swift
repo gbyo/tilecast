@@ -36,6 +36,10 @@ enum SystemQRScanner {
     /// The outcome of one scan. The request id stays with the scan's
     /// owner; the driver only reports how scanning ended.
     static func scan(_: QRScanRequest) async -> QRScanOutcome {
+        await scan()
+    }
+
+    static func scan() async -> QRScanOutcome {
         #if DEBUG
         if FixtureLaunch.qrScanner || FixtureLaunch.qrUnavailable { return await FixtureQRScanner.scan() }
         #endif
@@ -91,7 +95,7 @@ enum SystemQRScanner {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             let alert = UIAlertController(
                 title: String(localized: "Camera Unavailable"),
-                message: String(localized: "Tilecast can’t scan QR codes without camera access. Enter the pairing code from the Player instead, or allow the camera in Settings."),
+                message: String(localized: "To scan QR codes, allow Tilecast to use the camera in Settings."),
                 preferredStyle: .alert
             )
             alert.addAction(UIAlertAction(title: String(localized: "Open Settings"), style: .default) { _ in

@@ -131,6 +131,8 @@
     },
     "openDetails": "打开详情",
     "inProgress": "进行中",
+    "unverified": "未验证",
+    "unverifiedDescription": "播放器尝试显示此内容，但无法确认其已显示。",
     "openRecordDetails": "打开 {{screen}} 的播放详情",
     "emptyFilteredTitle": "没有符合当前筛选条件的播放",
     "emptyNoneTitle": "未找到已确认的播放",

@@ -28,6 +28,6 @@ pub const WEB_REMOTE_VERSION: u32 = 3;
 pub const EXTERNAL_WIDGET_RUNTIME_CAPABILITY: &str = "widget.external-runtime";
 pub const EXTERNAL_WIDGET_RUNTIME_VERSION: u32 = 2;
 
-/// Whether this release offers third-party Widget execution: only once the
-/// Android WebView passive-network containment run has passed.
-pub const EXTERNAL_WIDGET_RUNTIME_QUALIFIED: bool = false;
+/// The Plugin surface ABI capability.
+pub const EXTERNAL_PLUGIN_RUNTIME_CAPABILITY: &str = "plugin.external-runtime";
+pub const EXTERNAL_PLUGIN_RUNTIME_VERSION: u32 = 1;

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// A catalog in the shape Studio sends, with made-up destinations: the model

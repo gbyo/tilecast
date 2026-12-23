@@ -9,7 +9,7 @@ const good = {
   credentials: "Releases come only from gbyo/tilecast",
   android: "SDKs are pinned in app/build.gradle.kts",
   architecture: "Core stores verified active manifests",
-  core: "Android production uses native Core; Browser Player is experimental",
+  core: "Android production uses native Core; Browser Player uses its own host",
   plugins: "Stages 8 and 9 are historical, shipped under other contracts",
   edge: [
     "Current readiness sources",

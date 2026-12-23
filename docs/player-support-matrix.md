@@ -18,27 +18,15 @@ host test with `TILECAST_UPDATE_PLAYER_SUPPORT=1` and run
 
 ## Content features
 
-All platforms have the same 12 features. These features are different:
-
-| Name               | Android | Edge | Windows and macOS |
-| ------------------ | ------- | ---- | ----------------- |
-| `plugin.brand_bug` | No      | Yes  | Yes               |
+All platforms have the same 12 features.
 
 ## Presentation schemas
 
-All platforms have the same 2 schema versions. These schema versions are different:
-
-| Version | Android | Edge | Windows and macOS |
-| ------- | ------- | ---- | ----------------- |
-| `3`     | No      | Yes  | Yes               |
+All platforms have the same 3 schema versions.
 
 ## Declarative capabilities
 
-All platforms have the same 37 capabilities. These capabilities are different:
-
-| Name                      | Android | Edge | Windows and macOS |
-| ------------------------- | ------- | ---- | ----------------- |
-| `plugin.external-runtime` | No      | v1   | No                |
+All platforms have the same 38 capabilities.
 
 ## Widget components
 

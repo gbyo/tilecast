@@ -563,6 +563,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "无法显示二维码。请输入下方地址。",
+    "addToTilecast": "添加到 Tilecast",
+    "scanServer": "在 iPhone 或 iPad 上打开“添加服务器”并扫描此二维码。确认前请核对地址。",
     "addressTitle": "地址",
     "addressHint": "浏览器和屏幕访问 Tilecast 的地址。",
     "address": "Tilecast 地址",

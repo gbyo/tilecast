@@ -20,6 +20,7 @@ import "./styles/screens.css";
 import "./styles/data-sources.css";
 import "./styles/studio-density.css";
 import "./styles/overlay-accessibility.css";
+import "./styles/full-page-capture.css";
 import { observeVisualViewport } from "./lib/visualViewport";
 import { RootErrorElement } from "./components/RootErrorElement";
 import { DrawerIndentShell } from "./components/ui/drawer";

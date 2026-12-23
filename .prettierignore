@@ -24,6 +24,7 @@ apps/ios/**/DerivedData/
 packages/player-contracts/fixtures/widget-package/*.js
 packages/player-contracts/fixtures/extension-security/*.js
 apps/player-android/app/src/androidTest/assets/widget-*-frame.html
+apps/player-android/app/src/androidTest/assets/plugin-security-frame.html
 apps/setup-relay/.wrangler/
 apps/setup-relay/dist/
 apps/setup-relay/build/

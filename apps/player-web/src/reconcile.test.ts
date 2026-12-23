@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RuntimeSupportV1 } from "@tilecast/player-runtime/host-contract";
@@ -346,6 +347,122 @@ describe("exact-closure reconciliation", () => {
       expect(await activeGrant(h.database, binding.uri)).toBeUndefined();
   });
 
+  it("keeps the prepared prefix of a long agenda and resumes it after a failure", async () => {
+    const PLAYLIST_C = id(904);
+    const base = manifest(1);
+    const h = await setup(
+      PLAYLIST_A,
+      {},
+      {
+        ...base,
+        playlists: [
+          ...base.playlists,
+          { id: PLAYLIST_C, revision: 1, name: "C", items: [item(5), item(6)] },
+        ],
+      },
+    );
+    const result = await h.reconcile();
+    if (!result.changed) throw new Error("Initial activation missing");
+    const start = clock.ms + 60_000;
+    const middle = start + 6 * 60 * 60_000;
+    const end = clock.ms + 24 * 60 * 60_000;
+    const selected = (contentId: string, n: number) => ({
+      source: "schedule",
+      contentType: "playlist",
+      contentId,
+      selectionId: id(n),
+    });
+    result.plan.input.nextEvaluationAt = new Date(start);
+    result.upcoming = [
+      {
+        start: new Date(start).toISOString(),
+        end: new Date(middle).toISOString(),
+        selected: selected(PLAYLIST_B, 721),
+      },
+      {
+        start: new Date(middle).toISOString(),
+        end: new Date(end).toISOString(),
+        selected: selected(PLAYLIST_C, 722),
+      },
+    ];
+    const index = new IndexedObjects(h.database);
+    const prepare = (limit: number) =>
+      prepareAgenda(
+        h.database,
+        index,
+        new VerifiedStore(index, h.memory.files, limit),
+        result.activation,
+        result,
+        (path) => h.remote.api.media(path, new AbortController().signal),
+      );
+    const fetched = (n: number) =>
+      h.remote.downloads.filter((path) => path.includes(id(n))).length;
+    const saved = async () =>
+      (await loadActivation(h.database, "slot"))?.agenda?.intervals.map(
+        (interval) => interval.selected?.contentId,
+      );
+
+    // The cache holds the active content and the next interval, not the
+    // one after it: the agenda stops where the content stops fitting.
+    expect((await prepare(52))?.intervals).toHaveLength(1);
+    expect(await saved()).toEqual([PLAYLIST_B]);
+    expect(fetched(5)).toBe(0);
+
+    // A later interval that cannot download keeps the earlier one.
+    h.remote.fail(id(5));
+    expect((await prepare(1024))?.intervals).toHaveLength(1);
+    expect(await saved()).toEqual([PLAYLIST_B]);
+
+    // After reconnection the rest is fetched; nothing prepared is refetched.
+    h.remote.fail(undefined);
+    expect((await prepare(1024))?.intervals).toHaveLength(2);
+    expect(await saved()).toEqual([PLAYLIST_B, PLAYLIST_C]);
+    expect(fetched(3)).toBe(1);
+    expect(fetched(5)).toBe(2);
+    // Preparation holds no pins of its own once the agenda is saved.
+    for (const n of [3, 5])
+      expect((await index.get(digestOf(n)))?.pins).toEqual(["active:slot"]);
+  });
+
+  it("accepts the shared 24-hour forecast and nothing past it", () => {
+    const fixtures = JSON.parse(
+      readFileSync(
+        new URL(
+          "../../../packages/manifest-schema/schedule-forecast-fixtures.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ) as {
+      from: string;
+      segments: {
+        start: string;
+        end: string;
+        scheduleId?: string;
+        playlistId: string;
+      }[];
+    }[];
+    for (const { from, segments } of fixtures) {
+      const upcoming = segments.slice(1).map((segment) => ({
+        start: segment.start,
+        end: segment.end,
+        selected: {
+          source: segment.scheduleId ? "schedule" : "assignment",
+          contentType: "playlist",
+          contentId: segment.playlistId,
+          ...(segment.scheduleId ? { selectionId: segment.scheduleId } : {}),
+        },
+      }));
+      const next = Date.parse(upcoming[0]!.start);
+      expect(validateIntervals(upcoming, next, Date.parse(from))).toBe(true);
+      const beyond = structuredClone(upcoming);
+      beyond.at(-1)!.end = new Date(
+        Date.parse(beyond.at(-1)!.end) + 1,
+      ).toISOString();
+      expect(validateIntervals(beyond, next, Date.parse(from))).toBe(false);
+    }
+  });
+
   it("refuses gaps, overlapping intervals, invalid selections and excessive lookahead", () => {
     const at = Date.parse("2026-11-01T05:50:00Z");
     const iso = (minutes: number) =>
@@ -360,7 +477,8 @@ describe("exact-closure reconciliation", () => {
     expect(valid(10, 30)).toBe(true);
     expect(valid(9, 30)).toBe(false);
     expect(valid(11, 30)).toBe(false);
-    expect(valid(10, 31)).toBe(false);
+    expect(valid(10, 24 * 60)).toBe(true);
+    expect(valid(10, 24 * 60 + 1)).toBe(false);
     expect(valid(10, 10)).toBe(false);
     expect(
       validateIntervals(

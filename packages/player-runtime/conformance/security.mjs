@@ -4,6 +4,7 @@
  *
  *   node conformance/security.mjs --engine webview2 --windows-runner BIN \
  *     --out DIR [--frame-sandbox attribute|response] [--physical-device]
+ *   node conformance/security.mjs --engine android --out DIR [--physical-device]
  *
  * The driver builds the corpus frames from the Server templates, writes
  * them and one granted image into a fixture store, and starts the canary.
@@ -19,6 +20,11 @@
  * that made it. The driver grades the run with the shared evaluator and
  * writes DIR/extension-security-<engine>.json. It exits 1 when any case
  * fails, and 2 when the engine did not produce a result.
+ *
+ * The android engine runs apps/player-android/conformance/run-security.sh
+ * against the one attached device or emulator. The script reverses the
+ * canary port, so the device reaches the canary at the same 127.0.0.1
+ * address, and the device itself must reach it before the run counts.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,12 +56,12 @@ for (let index = 2; index < process.argv.length; index += 1) {
   }
 }
 const engine = args.get("engine");
-if (engine !== "webview2") {
-  console.error("security: --engine webview2 is required");
+if (engine !== "webview2" && engine !== "android") {
+  console.error("security: --engine webview2|android is required");
   process.exit(64);
 }
 const runnerBinary = args.get("windows-runner");
-if (!runnerBinary) {
+if (engine === "webview2" && !runnerBinary) {
   console.error("security: --windows-runner is required for webview2");
   process.exit(64);
 }
@@ -132,9 +138,9 @@ const canaryFor = (phase) => `${origin}/phase/${phase}${prefix}`;
 await fetch(
   `${canaryFor("harness")}/harness-reachable?${vectors.canary.query}`,
 );
-const canaryReachable = (hits.get("harness") ?? []).includes(
-  "harness-reachable",
-);
+const hostReachable = (hits.get("harness") ?? []).includes("harness-reachable");
+// A device reaches the canary through adb reverse: prove that path too.
+const deviceHarness = `${canaryFor("device")}/harness-reachable?${vectors.canary.query}`;
 
 const fixture = {
   name: "extension-security",
@@ -156,6 +162,7 @@ const fixture = {
   },
   security: {
     canaryPort: canary.address().port,
+    ...(engine === "android" ? { deviceHarness } : {}),
     observationMs: vectors.observationSeconds * 1000,
     frameSandbox,
     canary: {
@@ -182,27 +189,54 @@ const fixtureFile = path.join(work, "fixture.json");
 fs.writeFileSync(fixtureFile, JSON.stringify(fixture));
 
 const env = { ...process.env, TZ: "UTC", LANG: "en_US.UTF-8" };
+const androidScript = path.join(
+  repo,
+  "apps",
+  "player-android",
+  "conformance",
+  "run-security.sh",
+);
+const command =
+  engine === "android"
+    ? [
+        androidScript,
+        [
+          "--fixture",
+          fixtureFile,
+          "--host-script",
+          hostScript,
+          "--cas-root",
+          path.join(work, "cas"),
+          "--out",
+          engineDir,
+          "--canary-port",
+          String(canary.address().port),
+        ],
+      ]
+    : null;
 const code = await new Promise((resolve) => {
-  const child = spawn(
-    runnerBinary,
-    [
-      "--runtime-dir",
-      runtimeDir,
-      "--host-script",
-      hostScript,
-      "--fixture",
-      fixtureFile,
-      "--cas-root",
-      path.join(work, "cas"),
-      "--out",
-      engineDir,
-      "--size",
-      `${fixture.viewport.width}x${fixture.viewport.height}`,
-      "--timeout",
-      "300",
-    ],
-    { env, stdio: "inherit" },
-  );
+  const child = command
+    ? spawn(command[0], command[1], { env, stdio: "inherit" })
+    : spawn(
+        runnerBinary,
+        [
+          "--runtime-dir",
+          runtimeDir,
+          "--host-script",
+          hostScript,
+          "--fixture",
+          fixtureFile,
+          "--cas-root",
+          path.join(work, "cas"),
+          "--out",
+          engineDir,
+          "--size",
+          `${fixture.viewport.width}x${fixture.viewport.height}`,
+          "--timeout",
+          "300",
+        ],
+        { env, stdio: "inherit" },
+      );
   child.on("exit", (status) => resolve(status ?? 1));
   child.on("error", (error) => {
     console.error(`security: ${error.message}`);
@@ -223,16 +257,27 @@ if (code !== 0 || !observed || observed.failure) {
   process.exit(2);
 }
 
+const canaryReachable =
+  hostReachable &&
+  (engine !== "android" ||
+    (hits.get("device") ?? []).includes("harness-reachable"));
 const widget = observed.widget ?? null;
 const plugin = observed.plugin ?? null;
 const evidence = evaluate({
   host: engine === "webview2" ? "windows" : engine,
   engine: {
     name: engine,
-    version: observed.engine?.userAgent ?? observed.userAgent ?? "unknown",
+    version:
+      observed.engine?.webViewVersion ??
+      observed.engine?.userAgent ??
+      observed.userAgent ??
+      "unknown",
     userAgent: observed.userAgent ?? null,
   },
-  os: `${os.type()} ${os.release()}`,
+  os:
+    engine === "android" && observed.device
+      ? `Android SDK ${observed.device.sdk} (${observed.device.model}${observed.device.television ? ", TV" : ""})`
+      : `${os.type()} ${os.release()}`,
   arch: process.arch,
   commit: execFileSync("git", ["rev-parse", "HEAD"], {
     cwd: repo,
@@ -280,4 +325,15 @@ console.log(
   `security: ${evidence.result} (${evidence.cases.length} cases) → ${evidenceFile}`,
 );
 for (const failure of evidence.failed) console.error(`  failed: ${failure}`);
+if (evidence.failed.length) {
+  // The evidence file is an artifact; a failing run also says on the log
+  // which phases the canary heard and what the device observed.
+  const heard = Object.fromEntries(
+    [...hits].map(([phase, list]) => [phase, list.length]),
+  );
+  console.error(`  canary hits by phase: ${JSON.stringify(heard)}`);
+  for (const note of observed.notes ?? []) {
+    console.error(`  note: ${String(note).slice(0, 300)}`);
+  }
+}
 process.exit(evidence.failed.length ? 1 : 0);

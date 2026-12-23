@@ -15,6 +15,8 @@ export interface HeartbeatInputs {
   playing: boolean;
   /** The screen rests outside active hours. */
   resting?: boolean;
+  /** An operator disabled playback (`disable_playback`). */
+  playbackDisabled?: boolean;
   support: RuntimeReadyV1["support"];
   selection?: SelectionFacts | null;
   manifestVersion?: number;
@@ -70,7 +72,17 @@ export function heartbeatPayload(input: HeartbeatInputs) {
     ...(input.currentItemId && UUID.test(input.currentItemId)
       ? { currentItemId: input.currentItemId }
       : {}),
-    playbackState: input.resting ? "sleep" : input.playing ? "playing" : "idle",
+    // A Takeover or Quick Present plays on a disabled Screen.
+    playbackState: input.resting
+      ? "sleep"
+      : input.playing
+        ? "playing"
+        : input.playbackDisabled
+          ? "disabled"
+          : "idle",
+    ...(input.playbackDisabled !== undefined
+      ? { playbackDisabled: input.playbackDisabled }
+      : {}),
     ...(input.support ? presentationReport(input.support) : {}),
     uptimeSeconds: Math.floor(input.uptimeSeconds),
     ...(input.manifestVersion !== undefined

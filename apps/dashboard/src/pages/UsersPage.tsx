@@ -55,6 +55,7 @@ import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -571,161 +572,165 @@ function UserCreateDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
+      <DialogContent scrollable className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("users.addForm.title")}</DialogTitle>
           <DialogDescription>
             {t("users.addForm.passwordHint")}
           </DialogDescription>
         </DialogHeader>
-        <form
-          className="grid gap-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            create.mutate({
-              name: name.trim(),
-              username: username.trim(),
-              password,
-              role,
-            });
-          }}
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="users-add-name">
-                {t("users.addForm.nameLabel")}
-              </FieldLabel>
-              <Input
-                id="users-add-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="users-add-username">
-                {t("users.addForm.usernameLabel")}
-              </FieldLabel>
-              <Input
-                id="users-add-username"
-                value={username}
-                autoCapitalize="none"
-                autoCorrect="off"
-                onChange={(event) => setUsername(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="users-add-password">
-                {t("users.addForm.passwordLabel")}
-              </FieldLabel>
-              <Input
-                id="users-add-password"
-                type="password"
-                value={password}
-                autoComplete="new-password"
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </Field>
-          </div>
-          <AccessSection
-            title={t("users.access.roleTitle")}
-            description={t("users.access.roleDescription")}
+        <DialogBody>
+          <form
+            id="users-add-form"
+            className="grid gap-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              create.mutate({
+                name: name.trim(),
+                username: username.trim(),
+                password,
+                role,
+              });
+            }}
           >
-            <Field>
-              <FieldLabel htmlFor="users-add-role">
-                {t("users.addForm.roleLabel")}
-              </FieldLabel>
-              <RoleSelect
-                id="users-add-role"
-                roles={roles}
-                allowedRoles={allowedRoles}
-                value={role}
-                onChange={setRole}
-              />
-              <FieldDescription>{labels.description(role)}</FieldDescription>
-            </Field>
-          </AccessSection>
-          {usesMedia && role !== "owner" && (
-            <AccessSection
-              title={t("users.access.contentTitle")}
-              description={t("users.access.contentDescription")}
-            >
-              {folders.error || tags.error ? (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {apiErrorMessage(folders.error ?? tags.error)}
-                  </AlertDescription>
-                </Alert>
-              ) : content && folders.data && tags.data ? (
-                <ContentAccessFields
-                  value={content}
-                  onChange={setContent}
-                  folders={folders.data}
-                  tags={tags.data}
-                  idPrefix="users-add-content"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="users-add-name">
+                  {t("users.addForm.nameLabel")}
+                </FieldLabel>
+                <Input
+                  id="users-add-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
                 />
-              ) : (
-                <Spinner aria-label={t("contentAccess.loading")} />
-              )}
-              {restrictedEmpty && (
-                <p className="text-sm text-muted-foreground" role="note">
-                  {t("contentAccess.library.emptyNote")}
-                </p>
-              )}
-            </AccessSection>
-          )}
-          {usesScreens && (
-            <AccessSection
-              title={t("users.access.screensTitle")}
-              description={t("users.access.screensCreateDescription")}
-            >
-              {locations.error || groups.error ? (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {apiErrorMessage(locations.error ?? groups.error)}
-                  </AlertDescription>
-                </Alert>
-              ) : screens && locations.data && groups.data ? (
-                <ScreenAccessFields
-                  value={screens}
-                  onChange={setScreens}
-                  locations={offered.locations}
-                  groups={offered.groups}
-                  allowAll={offered.allowAll}
-                  idPrefix="users-add-screens"
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="users-add-username">
+                  {t("users.addForm.usernameLabel")}
+                </FieldLabel>
+                <Input
+                  id="users-add-username"
+                  value={username}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  onChange={(event) => setUsername(event.target.value)}
                 />
-              ) : (
-                <Spinner aria-label={t("screens:scope.loading")} />
-              )}
-            </AccessSection>
-          )}
-          {create.error && (
-            <Alert variant="destructive">
-              <AlertDescription role="alert">
-                {apiErrorMessage(create.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t("common:actions.cancel")}
-            </Button>
-            <Button
-              type="submit"
-              variant="default"
-              disabled={
-                create.isPending ||
-                name.trim().length < 2 ||
-                username.trim().length < 3 ||
-                password.length < 12
-              }
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="users-add-password">
+                  {t("users.addForm.passwordLabel")}
+                </FieldLabel>
+                <Input
+                  id="users-add-password"
+                  type="password"
+                  value={password}
+                  autoComplete="new-password"
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </Field>
+            </div>
+            <AccessSection
+              title={t("users.access.roleTitle")}
+              description={t("users.access.roleDescription")}
             >
-              <Plus size={16} aria-hidden="true" />{" "}
-              {create.isPending
-                ? t("users.addForm.submitting")
-                : t("users.addForm.submit")}
-            </Button>
-          </DialogFooter>
-        </form>
+              <Field>
+                <FieldLabel htmlFor="users-add-role">
+                  {t("users.addForm.roleLabel")}
+                </FieldLabel>
+                <RoleSelect
+                  id="users-add-role"
+                  roles={roles}
+                  allowedRoles={allowedRoles}
+                  value={role}
+                  onChange={setRole}
+                />
+                <FieldDescription>{labels.description(role)}</FieldDescription>
+              </Field>
+            </AccessSection>
+            {usesMedia && role !== "owner" && (
+              <AccessSection
+                title={t("users.access.contentTitle")}
+                description={t("users.access.contentDescription")}
+              >
+                {folders.error || tags.error ? (
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {apiErrorMessage(folders.error ?? tags.error)}
+                    </AlertDescription>
+                  </Alert>
+                ) : content && folders.data && tags.data ? (
+                  <ContentAccessFields
+                    value={content}
+                    onChange={setContent}
+                    folders={folders.data}
+                    tags={tags.data}
+                    idPrefix="users-add-content"
+                  />
+                ) : (
+                  <Spinner aria-label={t("contentAccess.loading")} />
+                )}
+                {restrictedEmpty && (
+                  <p className="text-sm text-muted-foreground" role="note">
+                    {t("contentAccess.library.emptyNote")}
+                  </p>
+                )}
+              </AccessSection>
+            )}
+            {usesScreens && (
+              <AccessSection
+                title={t("users.access.screensTitle")}
+                description={t("users.access.screensCreateDescription")}
+              >
+                {locations.error || groups.error ? (
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {apiErrorMessage(locations.error ?? groups.error)}
+                    </AlertDescription>
+                  </Alert>
+                ) : screens && locations.data && groups.data ? (
+                  <ScreenAccessFields
+                    value={screens}
+                    onChange={setScreens}
+                    locations={offered.locations}
+                    groups={offered.groups}
+                    allowAll={offered.allowAll}
+                    idPrefix="users-add-screens"
+                  />
+                ) : (
+                  <Spinner aria-label={t("screens:scope.loading")} />
+                )}
+              </AccessSection>
+            )}
+            {create.error && (
+              <Alert variant="destructive">
+                <AlertDescription role="alert">
+                  {apiErrorMessage(create.error)}
+                </AlertDescription>
+              </Alert>
+            )}
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form="users-add-form"
+            variant="default"
+            disabled={
+              create.isPending ||
+              name.trim().length < 2 ||
+              username.trim().length < 3 ||
+              password.length < 12
+            }
+          >
+            <Plus size={16} aria-hidden="true" />{" "}
+            {create.isPending
+              ? t("users.addForm.submitting")
+              : t("users.addForm.submit")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -867,7 +872,7 @@ function UserEditorDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
+      <DialogContent scrollable className="max-w-2xl">
         {confirmDialog}
         <DialogHeader>
           <DialogTitle>
@@ -877,218 +882,220 @@ function UserEditorDialog({
             {user.username} · {labels.name(user.role)}
           </DialogDescription>
         </DialogHeader>
-        <Tabs
-          value={tab}
-          onValueChange={(next) => setTab(next as EditorTab)}
-          className="w-full min-w-0"
-        >
-          <TabsList
-            variant="line"
-            aria-label={t("users.editDialog.tabsLabel")}
-            className="min-h-10 w-full max-w-full justify-start gap-4 overflow-x-auto rounded-none border-b border-border p-0"
+        <DialogBody>
+          <Tabs
+            value={tab}
+            onValueChange={(next) => setTab(next as EditorTab)}
+            className="w-full min-w-0"
           >
-            <TabsTrigger value="account" className="flex-none px-2">
-              {t("users.editDialog.tabs.account")}
-            </TabsTrigger>
-            <TabsTrigger value="role" className="flex-none px-2">
-              {t("users.editDialog.tabs.role")}
-            </TabsTrigger>
-            <TabsTrigger value="content" className="flex-none px-2">
-              {t("users.editDialog.tabs.content")}
-            </TabsTrigger>
-            <TabsTrigger value="screens" className="flex-none px-2">
-              {t("users.editDialog.tabs.screens")}
-            </TabsTrigger>
-          </TabsList>
-          {/* Account and Role save together with the footer; content and
-              screen access are separate policies with their own Save. */}
-          <form
-            id="users-edit-form"
-            className="grid"
-            onSubmit={(event) => {
-              event.preventDefault();
-              update.mutate();
-            }}
-          >
-            <TabsContent
-              value="account"
-              keepMounted
-              className="grid gap-4 pt-4"
+            <TabsList
+              variant="line"
+              aria-label={t("users.editDialog.tabsLabel")}
+              className="sticky top-0 z-10 min-h-10 w-full max-w-full justify-start gap-4 overflow-x-auto rounded-none border-b border-border bg-popover p-0"
             >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="users-edit-name">
-                    {t("users.editDialog.nameLabel")}
-                  </FieldLabel>
-                  <Input
-                    id="users-edit-name"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
+              <TabsTrigger value="account" className="flex-none px-2">
+                {t("users.editDialog.tabs.account")}
+              </TabsTrigger>
+              <TabsTrigger value="role" className="flex-none px-2">
+                {t("users.editDialog.tabs.role")}
+              </TabsTrigger>
+              <TabsTrigger value="content" className="flex-none px-2">
+                {t("users.editDialog.tabs.content")}
+              </TabsTrigger>
+              <TabsTrigger value="screens" className="flex-none px-2">
+                {t("users.editDialog.tabs.screens")}
+              </TabsTrigger>
+            </TabsList>
+            {/* Account and Role save together with the footer; content and
+                screen access are separate policies with their own Save. */}
+            <form
+              id="users-edit-form"
+              className="grid"
+              onSubmit={(event) => {
+                event.preventDefault();
+                update.mutate();
+              }}
+            >
+              <TabsContent
+                value="account"
+                keepMounted
+                className="grid gap-4 pt-4"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="users-edit-name">
+                      {t("users.editDialog.nameLabel")}
+                    </FieldLabel>
+                    <Input
+                      id="users-edit-name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="users-edit-username">
+                      {t("users.editDialog.usernameLabel")}
+                    </FieldLabel>
+                    <Input
+                      id="users-edit-username"
+                      value={username}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      onChange={(event) => setUsername(event.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="users-edit-password">
+                      {t("users.editDialog.passwordLabel")}
+                    </FieldLabel>
+                    <Input
+                      id="users-edit-password"
+                      type="password"
+                      value={password}
+                      placeholder={t("users.editDialog.passwordPlaceholder")}
+                      autoComplete="new-password"
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                    <FieldDescription>
+                      {t("users.editDialog.passwordHint")}
+                    </FieldDescription>
+                  </Field>
+                </div>
+                <Field
+                  data-disabled={isSelf}
+                  orientation="horizontal"
+                  className="items-center"
+                >
+                  <Checkbox
+                    id="users-edit-active"
+                    checked={active}
+                    disabled={isSelf}
+                    onCheckedChange={(checked) => setActive(checked === true)}
                   />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="users-edit-username">
-                    {t("users.editDialog.usernameLabel")}
+                  <FieldLabel htmlFor="users-edit-active">
+                    {t("users.editDialog.activeLabel")}
                   </FieldLabel>
-                  <Input
-                    id="users-edit-username"
-                    value={username}
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    onChange={(event) => setUsername(event.target.value)}
-                  />
                 </Field>
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 p-4">
+                  <div className="grid gap-0.5">
+                    <strong className="text-sm font-semibold">
+                      {t("users.editDialog.mfaTitle")}
+                    </strong>
+                    <p className="text-sm text-muted-foreground">
+                      {user.mfaEnrolled
+                        ? t("users.editDialog.mfaEnrolled")
+                        : t("users.editDialog.mfaNotEnrolled")}
+                    </p>
+                  </div>
+                  {isSelf ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t("myAccount.title")} /{" "}
+                      {t("myAccount.sections.security.title")}
+                    </p>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      disabled={!user.mfaEnrolled || resetSecurity.isPending}
+                      onClick={() => {
+                        void confirm({
+                          title: t("users.editDialog.resetConfirmTitle", {
+                            name: user.name,
+                          }),
+                          body: t("users.editDialog.resetConfirmBody"),
+                          action: t("users.editDialog.resetAction"),
+                          destructive: true,
+                        }).then((ok) => {
+                          if (ok) resetSecurity.mutate();
+                        });
+                      }}
+                    >
+                      <ShieldOff size={15} aria-hidden="true" />{" "}
+                      {resetSecurity.isPending
+                        ? t("users.editDialog.resetting")
+                        : t("users.editDialog.resetAction")}
+                    </Button>
+                  )}
+                </section>
+              </TabsContent>
+              <TabsContent value="role" keepMounted className="grid gap-4 pt-4">
+                <p className="text-sm text-muted-foreground">
+                  {t("users.access.roleDescription")}
+                </p>
                 <Field>
-                  <FieldLabel htmlFor="users-edit-password">
-                    {t("users.editDialog.passwordLabel")}
+                  <FieldLabel htmlFor="users-edit-role">
+                    {t("users.editDialog.roleLabel")}
                   </FieldLabel>
-                  <Input
-                    id="users-edit-password"
-                    type="password"
-                    value={password}
-                    placeholder={t("users.editDialog.passwordPlaceholder")}
-                    autoComplete="new-password"
-                    onChange={(event) => setPassword(event.target.value)}
+                  <RoleSelect
+                    id="users-edit-role"
+                    roles={roles}
+                    allowedRoles={
+                      isSelf && savedRole ? [savedRole] : allowedRoles
+                    }
+                    value={effectiveRole}
+                    onChange={setRole}
+                    disabled={isSelf}
                   />
                   <FieldDescription>
-                    {t("users.editDialog.passwordHint")}
+                    {labels.description(effectiveRole)}
                   </FieldDescription>
                 </Field>
-              </div>
-              <Field
-                data-disabled={isSelf}
-                orientation="horizontal"
-                className="items-center"
-              >
-                <Checkbox
-                  id="users-edit-active"
-                  checked={active}
-                  disabled={isSelf}
-                  onCheckedChange={(checked) => setActive(checked === true)}
+                <RoleCapabilitySummary
+                  capabilities={chosenRole?.capabilities ?? []}
                 />
-                <FieldLabel htmlFor="users-edit-active">
-                  {t("users.editDialog.activeLabel")}
-                </FieldLabel>
-              </Field>
-              <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 p-4">
-                <div className="grid gap-0.5">
-                  <strong className="text-sm font-semibold">
-                    {t("users.editDialog.mfaTitle")}
-                  </strong>
-                  <p className="text-sm text-muted-foreground">
-                    {user.mfaEnrolled
-                      ? t("users.editDialog.mfaEnrolled")
-                      : t("users.editDialog.mfaNotEnrolled")}
-                  </p>
-                </div>
-                {isSelf ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("myAccount.title")} /{" "}
-                    {t("myAccount.sections.security.title")}
-                  </p>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="text-destructive hover:text-destructive"
-                    disabled={!user.mfaEnrolled || resetSecurity.isPending}
-                    onClick={() => {
-                      void confirm({
-                        title: t("users.editDialog.resetConfirmTitle", {
-                          name: user.name,
-                        }),
-                        body: t("users.editDialog.resetConfirmBody"),
-                        action: t("users.editDialog.resetAction"),
-                        destructive: true,
-                      }).then((ok) => {
-                        if (ok) resetSecurity.mutate();
-                      });
-                    }}
-                  >
-                    <ShieldOff size={15} aria-hidden="true" />{" "}
-                    {resetSecurity.isPending
-                      ? t("users.editDialog.resetting")
-                      : t("users.editDialog.resetAction")}
-                  </Button>
-                )}
-              </section>
-            </TabsContent>
-            <TabsContent value="role" keepMounted className="grid gap-4 pt-4">
+              </TabsContent>
+            </form>
+            <TabsContent value="content" className="grid gap-4 pt-4">
               <p className="text-sm text-muted-foreground">
-                {t("users.access.roleDescription")}
+                {t("users.access.contentDescription")}
               </p>
-              <Field>
-                <FieldLabel htmlFor="users-edit-role">
-                  {t("users.editDialog.roleLabel")}
-                </FieldLabel>
-                <RoleSelect
-                  id="users-edit-role"
-                  roles={roles}
-                  allowedRoles={
-                    isSelf && savedRole ? [savedRole] : allowedRoles
-                  }
-                  value={effectiveRole}
-                  onChange={setRole}
-                  disabled={isSelf}
+              {isSelf ? (
+                <p className="text-sm text-muted-foreground" role="note">
+                  {t("users.access.selfNote")}
+                </p>
+              ) : (
+                <ContentAccessEditor
+                  userId={user.id}
+                  csrf={csrf}
+                  roleUsesMedia={roleUsesMedia(savedRole)}
                 />
-                <FieldDescription>
-                  {labels.description(effectiveRole)}
-                </FieldDescription>
-              </Field>
-              <RoleCapabilitySummary
-                capabilities={chosenRole?.capabilities ?? []}
-              />
-            </TabsContent>
-          </form>
-          <TabsContent value="content" className="grid gap-4 pt-4">
-            <p className="text-sm text-muted-foreground">
-              {t("users.access.contentDescription")}
-            </p>
-            {isSelf ? (
-              <p className="text-sm text-muted-foreground" role="note">
-                {t("users.access.selfNote")}
-              </p>
-            ) : (
-              <ContentAccessEditor
-                userId={user.id}
-                csrf={csrf}
-                roleUsesMedia={roleUsesMedia(savedRole)}
-              />
-            )}
-          </TabsContent>
-          <TabsContent value="screens" className="grid gap-4 pt-4">
-            <p className="text-sm text-muted-foreground">
-              {t("users.access.screensDescription")}
-            </p>
-            {isSelf ? (
-              <p className="text-sm text-muted-foreground" role="note">
-                {t("users.access.selfNote")}
-              </p>
-            ) : (
-              <ScreenScopeEditor
-                userId={user.id}
-                userRole={user.role}
-                csrf={csrf}
-                disabled={user.role === "owner"}
-              />
-            )}
-          </TabsContent>
-        </Tabs>
-        {(update.error ||
-          deactivate.error ||
-          permanentlyDelete.error ||
-          resetSecurity.error) && (
-          <Alert variant="destructive">
-            <AlertDescription role="alert">
-              {apiErrorMessage(
-                update.error ??
-                  deactivate.error ??
-                  permanentlyDelete.error ??
-                  resetSecurity.error,
               )}
-            </AlertDescription>
-          </Alert>
-        )}
+            </TabsContent>
+            <TabsContent value="screens" className="grid gap-4 pt-4">
+              <p className="text-sm text-muted-foreground">
+                {t("users.access.screensDescription")}
+              </p>
+              {isSelf ? (
+                <p className="text-sm text-muted-foreground" role="note">
+                  {t("users.access.selfNote")}
+                </p>
+              ) : (
+                <ScreenScopeEditor
+                  userId={user.id}
+                  userRole={user.role}
+                  csrf={csrf}
+                  disabled={user.role === "owner"}
+                />
+              )}
+            </TabsContent>
+          </Tabs>
+          {(update.error ||
+            deactivate.error ||
+            permanentlyDelete.error ||
+            resetSecurity.error) && (
+            <Alert variant="destructive">
+              <AlertDescription role="alert">
+                {apiErrorMessage(
+                  update.error ??
+                    deactivate.error ??
+                    permanentlyDelete.error ??
+                    resetSecurity.error,
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+        </DialogBody>
         <DialogFooter className="flex-wrap">
           {profileTab &&
             (user.active ? (

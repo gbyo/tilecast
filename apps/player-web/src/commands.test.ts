@@ -67,6 +67,16 @@ function controls(): CommandControls & { calls: string[] } {
     retryItem: () => (calls.push("retry"), true),
     skipItem: () => (calls.push("skip"), "skipped"),
     identify: (seconds) => (calls.push(`identify:${seconds}`), true),
+    clearMediaCache: async () => (calls.push("clear"), 2048),
+    selfTest: async () => (
+      calls.push("self-test"),
+      ["state:ok", "cache:ok", "renderer:ready", "server:connected"]
+    ),
+    restart: () => void calls.push("restart"),
+    setPlaybackDisabled: async (disabled) => (
+      calls.push(disabled ? "disable" : "enable"),
+      true
+    ),
   };
 }
 
@@ -91,10 +101,125 @@ describe("Browser Player commands", () => {
     expect(handlerGaps(browserCommandHandlers(controls()))).toEqual([]);
     expect(BROWSER_COMMANDS.map((entry) => entry.type)).toEqual([
       "sync_now",
+      "resynchronize_player",
       "reload_playback",
+      "disable_playback",
+      "enable_playback",
       "identify_screen",
       "retry_current_item",
       "skip_current_item",
+      "clear_media_cache",
+      "run_player_self_test",
+      "restart_player_process",
+    ]);
+  });
+
+  it("restarts only after the result is stored and reported", async () => {
+    const h = await setup(() => [command("restart_player_process", "k1")]);
+    const order: string[] = [];
+    h.handlers.restart = () =>
+      void order.push(`restart after ${h.remote.results.length} result`);
+    await h.runner.poll();
+    expect(order).toEqual(["restart after 1 result"]);
+    expect(h.remote.results).toEqual([
+      { success: true, code: "restart_initiated", message: "" },
+    ]);
+    expect((await h.store.get("k1"))?.result).toEqual(h.remote.results[0]);
+  });
+
+  it("restarts even when the report is lost, and reports after the reload", async () => {
+    const database = await openDatabase(new IDBFactory());
+    const handlers = controls();
+    const first = server(() => [command("restart_player_process", "k1")], {
+      result: 502,
+    });
+    await expect(
+      new CommandRunner(
+        first.api,
+        new CommandStore(database, "slot"),
+        browserCommandHandlers(handlers),
+      ).poll(),
+    ).rejects.toBeDefined();
+    expect(handlers.calls).toEqual(["restart"]);
+    const second = server(() => [command("restart_player_process", "k1")]);
+    await new CommandRunner(
+      second.api,
+      new CommandStore(database, "slot"),
+      browserCommandHandlers(handlers),
+    ).poll();
+    expect(handlers.calls).toEqual(["restart"]);
+    expect(second.results).toEqual([
+      { success: true, code: "restart_initiated", message: "" },
+    ]);
+  });
+
+  it("reports what a cache clear released and each self-test part", async () => {
+    const h = await setup(() => [
+      command("clear_media_cache", "k1"),
+      command("run_player_self_test", "k2"),
+    ]);
+    await h.runner.poll();
+    expect(h.remote.results).toEqual([
+      {
+        success: true,
+        code: "cache_cleared",
+        message: "Released 2048 bytes of unpinned media.",
+      },
+      {
+        success: true,
+        code: "self_test_passed",
+        message: "state:ok cache:ok renderer:ready server:connected",
+      },
+    ]);
+  });
+
+  it("fails the self-test when a part failed", async () => {
+    const handlers = {
+      ...controls(),
+      selfTest: async () => ["state:ok", "cache:failed", "server:retrying"],
+    };
+    const h = await setup(
+      () => [command("run_player_self_test", "k1")],
+      {},
+      handlers,
+    );
+    await h.runner.poll();
+    expect(h.remote.results).toEqual([
+      {
+        success: false,
+        code: "self_test_failed",
+        message: "state:ok cache:failed server:retrying",
+      },
+    ]);
+  });
+
+  it("disables and enables playback with the result codes the Server records", async () => {
+    const h = await setup(() => [
+      command("disable_playback", "k1"),
+      command("enable_playback", "k2"),
+      command("resynchronize_player", "k3"),
+    ]);
+    await h.runner.poll();
+    expect(h.handlers.calls).toEqual(["disable", "enable", "sync"]);
+    expect(h.remote.results).toEqual([
+      { success: true, code: "playback_disabled", message: "" },
+      { success: true, code: "playback_enabled", message: "" },
+      { success: true, code: "synchronized", message: "" },
+    ]);
+    const unpaired = controls();
+    unpaired.setPlaybackDisabled = async () => false;
+    const refused = await setup(
+      () => [command("disable_playback", "k4")],
+      {},
+      unpaired,
+    );
+    await refused.runner.poll();
+    expect(refused.remote.results).toEqual([
+      {
+        success: false,
+        code: "state_unavailable",
+        message: "The Player is not paired.",
+      },
     ]);
   });
 
@@ -165,7 +290,7 @@ describe("Browser Player commands", () => {
   it("refuses a command a browser cannot perform", async () => {
     const h = await setup(() => [
       command("display_power_off", "k1"),
-      command("restart_player_process", "k2"),
+      command("clear_website_data", "k2"),
       command("install_player_update", "k3"),
     ]);
     await h.runner.poll();

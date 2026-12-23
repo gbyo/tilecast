@@ -93,7 +93,7 @@ It never returns a permanent bearer credential to JavaScript.
 A single-use P-256 device-key challenge can restore a lost session cookie.
 Managed recovery advances the binding epoch and invalidates older bindings.
 Browser cookie requests require the same HTTPS origin.
-The Browser selection response can include up to 30 minutes of Server decisions.
+The Browser selection response can include up to 24 hours of Server decisions, in at most 64 intervals.
 The Host must match the manifest version before it prepares a decision.
 An older Server can omit these intervals. An older Player can ignore them.
 They reach the shared Player handlers only through an explicit route allowlist.

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { ScreenGroup } from "../api/types";
 import { Alert, AlertDescription } from "./ui/alert";
-import { Button } from "./ui/button";
+import { SettingsActionBar } from "../settings/SettingsActionBar";
 import { SpanCanvasControls } from "./span-wall/SpanCanvasControls";
 import { SpanPanelAccordion } from "./span-wall/SpanPanelAccordion";
 import { SpanPreparationStatus } from "./span-wall/SpanPreparationStatus";
@@ -114,38 +114,26 @@ export function SpanWallEditor({
         </Alert>
       )}
 
-      {manageable && (dirty || save.isPending) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-4 py-3">
-          <p className="text-sm font-medium" role="status">
-            {saved ? t("spanWall.unsavedChanges") : t("spanWall.unsavedWall")}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={save.isPending}
-              onClick={discard}
-            >
-              {t("spanWall.discardAction")}
-            </Button>
-            <Button
-              type="button"
-              disabled={save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {save.isPending
-                ? t("common:actions.saving")
-                : t("spanWall.saveAction")}
-            </Button>
-          </div>
-        </div>
-      )}
-
       {saved && panels.length > 0 && (
         <SpanPreparationStatus
           panels={panels}
           preparations={status.data?.preparations ?? []}
           screenNames={screenNames}
+        />
+      )}
+
+      {manageable && (
+        <SettingsActionBar
+          dirty={dirty || save.isPending}
+          saving={save.isPending}
+          unsavedTitle={
+            saved ? t("spanWall.unsavedChanges") : t("spanWall.unsavedWall")
+          }
+          description={null}
+          cancelLabel={t("spanWall.discardAction")}
+          saveLabel={t("spanWall.saveAction")}
+          onCancel={discard}
+          onSave={() => save.mutate()}
         />
       )}
     </section>

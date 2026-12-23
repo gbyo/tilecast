@@ -629,6 +629,14 @@ test("the widget-frames fixture selects the protocol lane and the shared crates"
   assert.equal(result.ios, false);
   assert.equal(result.docs, false);
 });
+test("the shared forecast timelines run every walker that reads them", () => {
+  const result = affected([
+    "packages/manifest-schema/schedule-forecast-fixtures.json",
+  ]);
+  for (const area of ["server", "player_core", "browser_player", "android"])
+    assert.equal(result[area], true, area);
+  assert.equal(result.dashboard, false);
+});
 test("shared schema contracts distinguish players from ordinary API consumers", () => {
   for (const path of [
     "packages/manifest-schema/schema-v16.json",
@@ -660,6 +668,17 @@ test("shared schema contracts distinguish players from ordinary API consumers", 
     "packages/settings-schema/README.md",
   ])
     assert.deepEqual(selected([path]), ["docs"], path);
+});
+test("shared operations fixtures select Server and Studio without native Players", () => {
+  for (const path of [
+    "packages/api-schema/operations/fleet-attention.json",
+    "packages/api-schema/operations/studio-paths.json",
+  ])
+    assert.deepEqual(
+      selected([path]),
+      ["container", "dashboard", "e2e", "server", "supervisor"],
+      path,
+    );
 });
 test("OpenAPI contract changes run server route parity", () => {
   for (const path of ["docs/openapi/core.yaml", "docs/openapi.yaml"]) {
@@ -961,4 +980,30 @@ test("the shared security host and corpus select the Windows lane", () => {
     "packages/player-runtime/src/widgets/host.ts",
   ])
     assert.ok(selected([path]).includes("windows"), path);
+});
+
+test("the progress evidence corpus selects every host that replays it", () => {
+  const lanes = selected([
+    "packages/player-contracts/fixtures/progress-evidence.json",
+  ]);
+  for (const lane of ["player_core", "windows", "android", "browser_player"])
+    assert.ok(lanes.includes(lane), lane);
+});
+
+test("the Watch Live degradation ladder selects Player Core and the Browser Player", () => {
+  const lanes = selected([
+    "packages/player-contracts/fixtures/watch-live-degradation.json",
+  ]);
+  for (const lane of ["player_core", "browser_player"])
+    assert.ok(lanes.includes(lane), lane);
+});
+
+test("the shared security host and corpus select the Android lane", () => {
+  for (const path of [
+    "packages/player-contracts/fixtures/extension-security/probe.js",
+    "packages/player-runtime/conformance/security/security-host.ts",
+    "packages/player-runtime/conformance/security.mjs",
+    "apps/player-android/conformance/run-security.sh",
+  ])
+    assert.ok(selected([path]).includes("android"), path);
 });

@@ -88,7 +88,11 @@ export default defineConfig({
       "/readyz": devServer,
     },
   },
-  build: { sourcemap: dashboardSourceMap },
+  build: {
+    sourcemap: dashboardSourceMap,
+    assetsInlineLimit: (filePath) =>
+      /[\\/]favicon(?:-dark)?\.png$/.test(filePath) ? false : undefined,
+  },
   test: {
     coverage: {
       provider: "v8",

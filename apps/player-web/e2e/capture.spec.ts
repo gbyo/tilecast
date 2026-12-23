@@ -1,6 +1,7 @@
 // Browser Player capture through the production Browser Companion, against the
-// real server. The extension is the built MV3 package. Two test-only changes
-// stand in for what a person does at the player:
+// real server. The extension is the built MV3 package. Capture is always on
+// while the player is connected. Two test-only changes stand in for what a
+// person does at the player:
 //
 // - the copy's manifest grants the test origin at install time, because a
 //   headless browser cannot answer Chrome's host permission prompt; the popup
@@ -202,8 +203,11 @@ const near = (actual: number[], expected: number[], tolerance = 24) =>
     (value, index) => Math.abs(value - expected[index]!) <= tolerance,
   );
 
+const CAPTURE_DETAIL = "#step-capture .detail";
+const CAPTURE_ON = "On. Studio can show previews";
+
 /**
- * Waits for the popup's capture line to contain `text`. Chrome closes a
+ * Waits for the popup's capture step to contain `text`. Chrome closes a
  * popup that loses focus, which can happen as the player tab starts its
  * capture, so a closed popup is opened again.
  */
@@ -215,7 +219,7 @@ async function expectCapture(rig: Rig, text: string) {
           rig.popup && !rig.popup.isClosed() ? rig.popup : await popup(rig);
         return (
           (await open
-            .locator("#capture-status")
+            .locator(CAPTURE_DETAIL)
             .textContent({ timeout: 2_000 })
             .catch(() => "")) ?? ""
         );
@@ -256,7 +260,15 @@ function connections(rig: Rig): Promise<string[]> {
   });
 }
 
-async function connectedPlayer(rig: Rig): Promise<Launch> {
+/**
+ * Pairs a player, then connects it from the popup. The popup runs the
+ * bridge in the open page, so no reload is needed, and capture starts
+ * without another click.
+ */
+async function connectedPlayer(
+  rig: Rig,
+  capture: string = CAPTURE_ON,
+): Promise<Launch> {
   const slot = await studio.createSlot("Companion capture");
   await launch(rig.player, slot);
   const { playlist } = await imagePlaylist(
@@ -266,36 +278,30 @@ async function connectedPlayer(rig: Rig): Promise<Launch> {
     30,
   );
   await studio.assign(slot.screenId, { playlistId: playlist });
+  const before = await connections(rig);
   const connect = await popup(rig);
-  await expect(connect.locator("#status")).toContainText("This player runs at");
-  await connect.click("#action");
-  await expect(connect.locator("#status")).toContainText(
-    "Reload the player page",
+  await expect(connect.locator("#step-open")).toHaveAttribute(
+    "data-state",
+    "done",
   );
-  await reloadConnected(rig);
+  await expect(connect.locator("#step-connect")).toHaveAttribute(
+    "data-state",
+    "current",
+  );
+  await connect.click("#step-connect button");
+  await expect
+    .poll(async () =>
+      (await connections(rig)).find((id) => !before.includes(id)),
+    )
+    .toBeTruthy();
+  await expectCapture(rig, capture);
   return slot;
 }
 
-test("captures only after capture is turned on, and stops when it is turned off", async () => {
+test("connects without a reload, captures at once, and stops on Disconnect", async () => {
   const setup = await rig(true);
   try {
     const slot = await connectedPlayer(setup);
-
-    // Connected but not capturing: Studio is told why, and sees no image.
-    await requestCapture(slot.screenId);
-    await expect
-      .poll(async () => (await preview(slot.screenId)).captureFailureStatus, {
-        timeout: 30_000,
-      })
-      .toBe("capture_not_authorized");
-    expect((await preview(slot.screenId)).imageAvailable).toBe(false);
-
-    const control = await popup(setup);
-    await expect(control.locator("#capture-status")).toHaveText(
-      "Capture is off.",
-    );
-    await control.click("#capture-action");
-    await expectCapture(setup, "Capture is on for this player tab.");
 
     await requestCapture(slot.screenId);
     await expect
@@ -306,13 +312,27 @@ test("captures only after capture is turned on, and stops when it is turned off"
     const captured = await preview(slot.screenId);
     expect(captured.captureFailureStatus ?? "").toBe("");
     expect(Date.now() - Date.parse(captured.capturedAt!)).toBeLessThan(60_000);
+    // The presented pixels: the red image the Runtime shows, after video
+    // encoding and JPEG compression, which move a channel by a few dozen.
+    // The page connected without a reload, so the first still can come
+    // before the assigned playlist shows.
+    await expect
+      .poll(
+        async () => {
+          await requestCapture(slot.screenId);
+          return near(
+            (await centerOfPreview(slot.screenId)).rgb,
+            [255, 0, 0],
+            48,
+          );
+        },
+        { timeout: 60_000, intervals: [3_000] },
+      )
+      .toBe(true);
     const center = await centerOfPreview(slot.screenId);
     expect(center.width).toBeLessThanOrEqual(960);
     expect(center.height).toBeLessThanOrEqual(540);
     expect(center.width / center.height).toBeCloseTo(1280 / 720, 1);
-    // The presented pixels: the red image the Runtime shows, after video
-    // encoding and JPEG compression, which move a channel by a few dozen.
-    expect(near(center.rgb, [255, 0, 0], 48), String(center.rgb)).toBe(true);
 
     // The identify overlay is protected: no pixels leave while it shows.
     await studio.command(slot.screenId, "identify_screen", {
@@ -325,15 +345,15 @@ test("captures only after capture is turned on, and stops when it is turned off"
       })
       .toBe("protected_state");
     expect((await preview(slot.screenId)).imageAvailable).toBe(false);
+    await expectCapture(setup, CAPTURE_ON);
 
-    const afterIdentify = await popup(setup);
-    await expect(afterIdentify.locator("#capture-status")).toHaveText(
-      "Capture is on for this player tab.",
+    // Disconnect is the one way to turn capture off; it withdraws it at once.
+    const control = await popup(setup);
+    await control.click("#disconnect");
+    await expect(control.locator("#step-connect")).toHaveAttribute(
+      "data-state",
+      "current",
     );
-
-    // Turning capture off withdraws it from the page at once.
-    await afterIdentify.click("#capture-action");
-    await expectCapture(setup, "Capture was turned off.");
     await expect
       .poll(
         async () => {
@@ -366,12 +386,7 @@ test("streams Watch Live as H.264 from the captured tab, and holds it while prot
           `/api/v1/screens/${slot.screenId}`,
         )
       ).status;
-    expect(await status()).not.toBe("online");
-
-    const control = await popup(setup);
-    await control.click("#capture-action");
-    await expectCapture(setup, "Capture is on for this player tab.");
-    // The Player socket opens only while capture is on.
+    // The Host owns the Player socket: the Screen is online before capture.
     await expect.poll(status, { timeout: 30_000 }).toBe("online");
 
     const started = await studio.call<LiveSession>(
@@ -415,36 +430,42 @@ test("streams Watch Live as H.264 from the captured tab, and holds it while prot
       .poll(async () => (await renew()).frameSequence, { timeout: 30_000 })
       .toBeGreaterThan(held);
 
-    // Turning capture off ends the stream and closes the socket.
+    // Disconnecting ends the stream; the Screen stays online.
     const off = await popup(setup);
-    await off.click("#capture-action");
-    await expect.poll(status, { timeout: 30_000 }).not.toBe("online");
+    await off.click("#disconnect");
+    await expect(off.locator("#step-connect")).toHaveAttribute(
+      "data-state",
+      "current",
+    );
+    await setup.player.waitForTimeout(3_000);
     const stopped = (await renew()).frameSequence;
     await setup.player.waitForTimeout(3_000);
     expect((await renew()).frameSequence).toBe(stopped);
+    expect(await status()).toBe("online");
   } finally {
     await dispose(setup);
   }
 });
 
-test("a reload ends capture, and capture needs the user again", async () => {
+test("capture continues after a reload without the popup", async () => {
   const setup = await rig(true);
   try {
     const slot = await connectedPlayer(setup);
-    const control = await popup(setup);
-    await control.click("#capture-action");
-    await expectCapture(setup, "Capture is on for this player tab.");
+    await setup.popup?.close();
     await reloadConnected(setup);
-    const after = await popup(setup);
-    await expect(after.locator("#capture-status")).toHaveText(
-      "Capture stopped because the player page reloaded. Capture is off.",
-    );
-    await requestCapture(slot.screenId);
+    const reloadedAt = Date.now();
     await expect
-      .poll(async () => (await preview(slot.screenId)).captureFailureStatus, {
-        timeout: 40_000,
-      })
-      .toBe("capture_not_authorized");
+      .poll(
+        async () => {
+          await requestCapture(slot.screenId);
+          const latest = await preview(slot.screenId);
+          return latest.imageAvailable && latest.capturedAt
+            ? Date.parse(latest.capturedAt) >= reloadedAt - 1_000
+            : false;
+        },
+        { timeout: 60_000, intervals: [5_000] },
+      )
+      .toBe(true);
   } finally {
     await dispose(setup);
   }
@@ -453,11 +474,11 @@ test("a reload ends capture, and capture needs the user again", async () => {
 test("Chrome refuses capture from a popup that no person opened", async () => {
   const setup = await rig(false);
   try {
-    await connectedPlayer(setup);
+    await connectedPlayer(setup, "Chrome refused to capture this tab.");
     const control = await popup(setup);
-    await control.click("#capture-action");
-    await expect(control.locator("#capture-status")).toHaveText(
-      "The browser refused to capture this tab.",
+    await expect(control.locator("#step-capture")).toHaveAttribute(
+      "data-state",
+      "problem",
     );
   } finally {
     await dispose(setup);

@@ -50,7 +50,6 @@
   "browser": {
     "add": "Add Browser Player",
     "createBody": "Connect a browser display to this Tilecast server.",
-    "experimentalNote": "Browser Player is experimental. It has been tested with Chromium, not yet with Chrome and Edge. Keep production displays on a native Player.",
     "readyTitle": "Browser Player ready to connect",
     "readyBody": "Open this link on the display:",
     "open": "Open player",
@@ -212,26 +211,38 @@
         },
         "watchLive": {
           "title": "Watch Live and previews need capture",
-          "body": "Turn on capture in the Tilecast Browser Companion on the player's computer. While capture is on, the Screen shows as online and Watch Live is available."
+          "body": "Connect the Tilecast Browser Companion on the player's computer. If capture stops, open the Companion on the player tab to retry. While capture is on, the Screen shows as online and Watch Live is available."
         }
       }
     },
     "commands": {
       "title": "Player commands",
-      "body": "A Browser Player runs these commands. Commands for other kinds of Player, such as restart, display control, or clearing the cache, do not apply.",
+      "body": "A Browser Player runs these commands. Commands that need the device or the display, such as restarting the device, display control, or clearing website data, do not apply.",
       "labels": {
         "sync_now": "Sync now",
+        "resynchronize_player": "Resynchronize",
         "reload_playback": "Reload playback",
+        "disable_playback": "Disable playback",
+        "enable_playback": "Enable playback",
         "identify_screen": "Identify screen",
         "retry_current_item": "Retry current item",
-        "skip_current_item": "Skip current item"
+        "skip_current_item": "Skip current item",
+        "clear_media_cache": "Clear media cache",
+        "run_player_self_test": "Run self-test",
+        "restart_player_process": "Restart Player"
       },
       "details": {
         "sync_now": "Refreshes the manifest, configuration, and content the server selected.",
+        "resynchronize_player": "Refreshes the manifest, configuration, and content the server selected, as Sync now does.",
         "reload_playback": "Starts the current content again.",
+        "disable_playback": "Shows the disabled screen instead of scheduled content until playback is enabled, even after a reload.",
+        "enable_playback": "Plays the selected content again.",
         "identify_screen": "Shows the Screen name on the display for 30 seconds.",
         "retry_current_item": "Restarts the item on screen.",
-        "skip_current_item": "Moves to the next item."
+        "skip_current_item": "Moves to the next item.",
+        "clear_media_cache": "Removes cached media that the current content and its prepared schedule do not need.",
+        "run_player_self_test": "Checks storage, the media cache, the display, the Server connection, and the configuration.",
+        "restart_player_process": "Loads the Player page again."
       }
     }
   },
@@ -1613,7 +1624,7 @@
       "hours": "{{value}}h ago",
       "days": "{{value}}d ago"
     },
-    "captureOff": "Turn on capture in the Tilecast Browser Companion on the player's computer. Capture stops when the player page reloads or the browser restarts."
+    "captureOff": "Open the Tilecast Browser Companion on the player's computer while the player tab is in front to retry capture."
   },
   "snapshots": {
     "label": "Snapshot history",
@@ -1713,7 +1724,6 @@
         "description": "Create a private launch link. No player installation."
       }
     },
-    "experimental": "Experimental",
     "install": {
       "edge": {
         "title": "Set up Tilecast Edge",

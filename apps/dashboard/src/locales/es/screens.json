@@ -50,7 +50,6 @@
   "browser": {
     "add": "Añadir Browser Player",
     "createBody": "Conecta una pantalla del navegador a este servidor Tilecast.",
-    "experimentalNote": "Browser Player es experimental. Se ha probado con Chromium, todavía no con Chrome ni Edge. Mantén las pantallas de producción en un Player nativo.",
     "readyTitle": "Browser Player listo para conectarse",
     "readyBody": "Abre este enlace en la pantalla:",
     "open": "Abrir reproductor",
@@ -212,26 +211,38 @@
         },
         "watchLive": {
           "title": "La vista en directo y las vistas previas necesitan la captura",
-          "body": "Activa la captura en Tilecast Browser Companion en el ordenador del reproductor. Mientras la captura está activada, la pantalla aparece en línea y la vista en directo está disponible."
+          "body": "Conecta Tilecast Browser Companion en el ordenador del reproductor. Si la captura se detiene, abre Companion en la pestaña del reproductor para reintentarla. Mientras la captura está activada, la pantalla aparece en línea y la vista en directo está disponible."
         }
       }
     },
     "commands": {
       "title": "Comandos del reproductor",
-      "body": "Browser Player ejecuta estos comandos. Los comandos de otros tipos de reproductor, como reiniciar, controlar la pantalla o borrar la caché, no se aplican.",
+      "body": "Browser Player ejecuta estos comandos. Los comandos que necesitan el dispositivo o la pantalla, como reiniciar el dispositivo, controlar la pantalla o borrar los datos de sitios web, no se aplican.",
       "labels": {
         "sync_now": "Sincronizar ahora",
+        "resynchronize_player": "Resincronizar",
         "reload_playback": "Recargar reproducción",
+        "disable_playback": "Deshabilitar reproducción",
+        "enable_playback": "Habilitar reproducción",
         "identify_screen": "Identificar pantalla",
         "retry_current_item": "Reintentar elemento actual",
-        "skip_current_item": "Omitir elemento actual"
+        "skip_current_item": "Omitir elemento actual",
+        "clear_media_cache": "Borrar caché multimedia",
+        "run_player_self_test": "Ejecutar autodiagnóstico",
+        "restart_player_process": "Reiniciar reproductor"
       },
       "details": {
         "sync_now": "Actualiza el manifiesto, la configuración y el contenido que seleccionó el servidor.",
+        "resynchronize_player": "Actualiza el manifiesto, la configuración y el contenido que seleccionó el servidor, como Sincronizar ahora.",
         "reload_playback": "Inicia de nuevo el contenido actual.",
+        "disable_playback": "Muestra la pantalla deshabilitada en lugar del contenido programado hasta que se habilite la reproducción, incluso después de recargar.",
+        "enable_playback": "Vuelve a reproducir el contenido seleccionado.",
         "identify_screen": "Muestra el nombre de la pantalla durante 30 segundos.",
         "retry_current_item": "Reinicia el elemento en pantalla.",
-        "skip_current_item": "Pasa al siguiente elemento."
+        "skip_current_item": "Pasa al siguiente elemento.",
+        "clear_media_cache": "Elimina los archivos multimedia en caché que el contenido actual y su programación preparada no necesitan.",
+        "run_player_self_test": "Comprueba el almacenamiento, la caché multimedia, la pantalla, la conexión con el servidor y la configuración.",
+        "restart_player_process": "Vuelve a cargar la página del reproductor."
       }
     }
   },
@@ -1650,7 +1661,7 @@
       "hours": "hace {{value}} h",
       "days": "hace {{value}} d"
     },
-    "captureOff": "Activa la captura en Tilecast Browser Companion en el ordenador del reproductor. La captura se detiene cuando la página del reproductor se recarga o el navegador se reinicia."
+    "captureOff": "Abre Tilecast Browser Companion en el ordenador del reproductor con la pestaña del reproductor en primer plano para reintentar la captura."
   },
   "snapshots": {
     "label": "Historial de capturas",
@@ -1750,7 +1761,6 @@
         "description": "Crea un enlace de inicio privado. Sin instalar un reproductor."
       }
     },
-    "experimental": "Experimental",
     "install": {
       "edge": {
         "title": "Configurar Tilecast Edge",

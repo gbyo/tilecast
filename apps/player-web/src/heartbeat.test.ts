@@ -167,3 +167,26 @@ it("carries the generic capability report when the caller sends one", () => {
     heartbeatPayload({ ...base, capabilities: {} }).playerCapabilities,
   ).toEqual({});
 });
+
+it("reports a disabled screen as disabled unless an override plays", () => {
+  const base = {
+    screenWidth: 1280,
+    screenHeight: 720,
+    hostVersion: "0.1.0",
+    uptimeSeconds: 1,
+    support,
+    playbackDisabled: true,
+  };
+  const held = heartbeatPayload({ ...base, playing: false });
+  expect(held).toMatchObject({
+    playbackState: "disabled",
+    playbackDisabled: true,
+  });
+  // A Takeover or Quick Present still plays on a disabled Screen.
+  expect(heartbeatPayload({ ...base, playing: true }).playbackState).toBe(
+    "playing",
+  );
+  expect(
+    heartbeatPayload({ ...base, playing: false, resting: true }).playbackState,
+  ).toBe("sleep");
+});

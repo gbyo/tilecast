@@ -58,6 +58,12 @@ pub(crate) fn packaged_profile() -> player_core::PackagedRendererProfile {
                 .iter()
                 .map(|(name, version)| (token(*name), *version))
                 .chain(std::iter::once((token("web.remote"), profile::WEB_RUNTIME_VERSION)))
+                // The host script sets externalPluginFrames, so the Runtime
+                // announces external Plugin surfaces.
+                .chain(std::iter::once((
+                    token(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY),
+                    player_types::frames::EXTERNAL_PLUGIN_RUNTIME_VERSION,
+                )))
                 // The host script sets pluginState, so the Runtime hosts
                 // Plugin API v2 contributions with its own services.
                 .chain(player_core::shared_runtime_plugin_capabilities().map(|(name, version)| (token(name), version)))
@@ -213,6 +219,7 @@ pub fn evidence(kind: &str) -> Option<player_core::ProgressEvidence> {
         "layout-zone-declared" => Semantic::LayoutZoneDeclared,
         "layout-zone-rotating" => Semantic::LayoutZoneRotating,
         "website-loaded" => Semantic::WebsiteLoaded,
+        "website-unverifiable" => Semantic::WebsiteUnverifiable,
         "website-alive" => Semantic::WebsiteAlive,
         "surface-shown" => Semantic::SurfaceShown,
         _ => return None,
@@ -518,6 +525,25 @@ pub fn content_refs(content: &[VerifiedContentRef]) -> Vec<VerifiedContentRef> {
 mod tests {
     use super::*;
 
+    /// Item kinds owe what the shared progress corpus says.
+    #[test]
+    fn item_expectations_match_the_shared_progress_corpus() {
+        let corpus: serde_json::Value =
+            serde_json::from_str(include_str!("../../../packages/player-contracts/fixtures/progress-evidence.json"))
+                .expect("progress corpus JSON");
+        let expectations = corpus["itemExpectations"].as_object().expect("itemExpectations object");
+        for (kind, owed) in expectations {
+            let expected = match owed.as_str().expect("expectation name") {
+                "still" => Expectation::Still,
+                "video" => Expectation::Video,
+                "website" => Expectation::Website,
+                "layout" => Expectation::Layout,
+                other => panic!("unexpected expectation {other}"),
+            };
+            assert_eq!(expectation_for(kind), expected, "{kind}");
+        }
+    }
+
     /// The generated platform support matrix reads this snapshot. Set
     /// TILECAST_UPDATE_PLAYER_SUPPORT=1 to record a deliberate change, then
     /// run `npm run player-contracts:generate`.
@@ -627,6 +653,21 @@ mod tests {
         // The projector's join key survives the round trip.
         let parsed = crate::schemes::parse_widget_url(uri).expect("parses");
         assert_eq!(parsed.capability, "c".repeat(64));
+    }
+
+    #[test]
+    fn packaged_profile_offers_external_plugin_surfaces_at_one() {
+        let name = || {
+            player_types::bounded::ShortToken::new(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY)
+                .expect("test fixture")
+        };
+        let required = |version| player_core::RendererRequirement::Declarative { name: name(), version };
+        packaged_profile()
+            .check(&required(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_VERSION))
+            .expect("plugin.external-runtime @1");
+        assert!(
+            packaged_profile().check(&required(player_types::frames::EXTERNAL_PLUGIN_RUNTIME_VERSION + 1)).is_err()
+        );
     }
 
     #[test]

@@ -28,7 +28,12 @@ origin in extension storage and registers the isolated content bridge
 for `/player/*` on the granted origins only. One registration covers
 all granted origins, and each connect or disconnect rewrites it from
 the full list, so a change to one origin keeps the bridge on the
-others. The player page reloads and the bridge handshakes.
+others. The registration applies only to documents that load after
+it. The popup therefore also runs the bridge once in the open player
+tab with `chrome.scripting.executeScript`. The page answers the first
+hello it gets while it has no connection, so it handshakes without a
+reload. If the page does not answer in 6 seconds, the popup offers to
+reload the tab.
 
 The extension never uses `externally_connectable` for arbitrary
 self-hosted servers and adds no Native Messaging permission or
@@ -97,11 +102,30 @@ for Studio previews and snapshots. The extension requests the
 `tabCapture` permission. It does not request `<all_urls>`,
 `desktopCapture`, or Native Messaging.
 
-Chrome gives a tab stream ID only after the user invokes the extension.
-The user opens the popup on the player tab and selects "Turn on
-capture". The popup requests a stream ID for that tab, with that tab
-as the consumer, and gives it to the worker. A remote command cannot
-start capture. The page cannot start capture without the popup.
+Capture is always on while a player tab is connected. Only
+"Disconnect" turns it off.
+
+Chrome gives a tab stream ID only after the user invokes the extension
+on that tab. Opening the popup is that invocation. Chrome keeps it
+through a same-origin navigation, which includes a reload. Chrome
+removes it when the tab goes to another origin, when the tab closes,
+and when the browser restarts.
+
+The worker requests a stream ID for the tab, with the same tab as the
+consumer, at these times:
+
+- When a page completes the handshake. A new connection gets a new
+  grant, so capture continues after a reload.
+- When the page ends a capture with `expired`, `track_ended`, or
+  `capture_failed`, or claims a grant after it expired. Each connection
+  gets a maximum of 3 grants in this way.
+
+If Chrome refuses, capture stays off. When the popup opens on a
+connected tab with capture off, the popup requests the stream ID and
+gives it to the worker. Ends that the page or the Server decides
+(`binding_replaced`, `session_ended`) get no new grant until the popup
+opens. A remote command cannot start capture in a tab where the user
+did not invoke the extension.
 
 The worker keeps one grant for each tab, in session storage, bound to
 the live connection of that tab. It then pushes a `described` message
@@ -123,14 +147,21 @@ and uploads them through its own Browser session
 
 The worker withdraws `capture.tab` and removes the grant when:
 
-- the user selects "Turn off capture" or disconnects the origin;
+- the user disconnects the origin;
+- a document starts to load in the tab, which includes a reload and a
+  navigation. Chrome can keep a tab capture across a navigation, and a page
+  that is not the Player never makes a new connection. The popup reports
+  `page_changed`;
 - the page reloads or navigates, because the new connection replaces the old one;
+- the page ends the capture because its binding changed (`binding_replaced`)
+  or the Server ended its session (`session_ended`);
 - the page says goodbye or ends the capture;
 - the tab closes;
 - the browser restarts, because session storage does not persist.
 
 A withdrawn capability makes the page stop its tracks at once. The
-popup shows the reason. The worker keeps at most 32 ended records.
+worker can then grant a new stream as the list above shows. When a
+capture does not start, the popup shows the reason. The worker keeps at most 32 ended records.
 The capability does not go into the heartbeat capability report: the
 Browser Player uses it for its own previews.
 
@@ -142,3 +173,19 @@ capabilities, and packages never receive raw Native Messaging access.
 The Offscreen API is not part of the capability ABI; it may serve as
 an internal provider detail if a future capability genuinely needs
 DOM, media, WebRTC, or geolocation work.
+
+## Distribution
+
+The Companion is distributed through the Chrome Web Store. Microsoft
+Edge can install it from that store. The Companion is not part of a
+coordinated Tilecast release, and `release.yml` does not build it.
+
+`npm run package --workspace @tilecast/browser-companion` builds the
+extension and writes an archive with `manifest.json` at its root. The
+Chrome Web Store refuses an upload that does not have a higher
+`version` than the published one. A test fails when the manifest
+changes its permissions, names an icon that is missing, or exceeds the
+store limits for the name and the description. If you change a
+permission, also change the justifications in
+`apps/browser-companion/store/listing.md`, the README, and the privacy
+page of the public docs.

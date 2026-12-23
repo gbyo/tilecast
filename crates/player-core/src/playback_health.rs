@@ -281,7 +281,10 @@ impl PlaybackHealthTracker {
                     item.last_progress_ms = now_ms;
                 }
             }
-            ProgressEvidence::WidgetEmpty | ProgressEvidence::FrameChanged | ProgressEvidence::ItemStarted => {}
+            ProgressEvidence::WidgetEmpty
+            | ProgressEvidence::FrameChanged
+            | ProgressEvidence::ItemStarted
+            | ProgressEvidence::WebsiteUnverifiable => {}
         }
         true
     }

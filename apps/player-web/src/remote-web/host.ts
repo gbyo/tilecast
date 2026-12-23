@@ -161,6 +161,7 @@ export class BrowserRemoteWeb {
       surfaceId: surface.surfaceId,
       kind: message.kind,
       ...(message.code ? { code: message.code } : {}),
+      ...(message.presentation ? { presentation: message.presentation } : {}),
     });
   }
 

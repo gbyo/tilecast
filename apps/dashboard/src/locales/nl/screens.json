@@ -50,7 +50,6 @@
   "browser": {
     "add": "Browser Player toevoegen",
     "createBody": "Verbind een browserscherm met deze Tilecast-server.",
-    "experimentalNote": "Browser Player is experimenteel. Het is getest met Chromium, nog niet met Chrome en Edge. Bewaar productiedisplays op een native Player.",
     "readyTitle": "Browser Player klaar om verbinding te maken",
     "readyBody": "Open deze link op het display:",
     "open": "Open speler",
@@ -212,26 +211,38 @@
         },
         "watchLive": {
           "title": "Bekijk live en voorbeelden hebben vastleggen nodig",
-          "body": "Zet vastleggen aan in Tilecast Browser Companion op de computer van de player. Zolang vastleggen aanstaat, is het scherm online en is Bekijk live beschikbaar."
+          "body": "Verbind Tilecast Browser Companion op de computer van de player. Als vastleggen stopt, open Companion op het playertabblad om het opnieuw te proberen. Zolang vastleggen aanstaat, is het scherm online en is Bekijk live beschikbaar."
         }
       }
     },
     "commands": {
       "title": "Player-opdrachten",
-      "body": "Een browser Player voert deze opdrachten uit. Commando's voor andere soorten Player, zoals opnieuw opstarten, weergavebeheer of het wissen van de cache, zijn niet van toepassing.",
+      "body": "Een Browser Player voert deze opdrachten uit. Opdrachten die het apparaat of het scherm nodig hebben, zoals het apparaat herstarten, schermbediening of websitegegevens wissen, zijn niet van toepassing.",
       "labels": {
         "sync_now": "Synchroniseer nu",
+        "resynchronize_player": "Opnieuw synchroniseren",
         "reload_playback": "Afspelen opnieuw laden",
+        "disable_playback": "Schakel afspelen uit",
+        "enable_playback": "Schakel afspelen in",
         "identify_screen": "Identificeer het scherm",
         "retry_current_item": "Probeer het huidige item opnieuw",
-        "skip_current_item": "Huidig item overslaan"
+        "skip_current_item": "Huidig item overslaan",
+        "clear_media_cache": "Mediacache wissen",
+        "run_player_self_test": "Zelftest uitvoeren",
+        "restart_player_process": "Player herstarten"
       },
       "details": {
         "sync_now": "Vernieuwt het manifest, de configuratie en de inhoud die de server heeft geselecteerd.",
+        "resynchronize_player": "Vernieuwt het manifest, de configuratie en de inhoud die de server heeft gekozen, zoals Nu synchroniseren.",
         "reload_playback": "Start de huidige inhoud opnieuw.",
+        "disable_playback": "Toont het uitgeschakelde scherm in plaats van geplande inhoud totdat afspelen weer is ingeschakeld, ook na opnieuw laden.",
+        "enable_playback": "Speelt de gekozen inhoud weer af.",
         "identify_screen": "Toont de schermnaam gedurende 30 seconden op het display.",
         "retry_current_item": "Start het item opnieuw op het scherm.",
-        "skip_current_item": "Gaat naar het volgende item."
+        "skip_current_item": "Gaat naar het volgende item.",
+        "clear_media_cache": "Verwijdert media in de cache die de huidige inhoud en de voorbereide planning niet nodig hebben.",
+        "run_player_self_test": "Controleert de opslag, de mediacache, de weergave, de serververbinding en de configuratie.",
+        "restart_player_process": "Laadt de Player-pagina opnieuw."
       }
     }
   },
@@ -1613,7 +1624,7 @@
       "hours": "{{value}}h geleden",
       "days": "{{value}}d geleden"
     },
-    "captureOff": "Zet vastleggen aan in Tilecast Browser Companion op de computer van de player. Vastleggen stopt wanneer de playerpagina opnieuw laadt of de browser opnieuw start."
+    "captureOff": "Open Tilecast Browser Companion op de computer van de player terwijl het playertabblad vooraan staat om vastleggen opnieuw te proberen."
   },
   "snapshots": {
     "label": "Geschiedenis van momentopnamen",
@@ -1713,7 +1724,6 @@
         "description": "Maak een privéstartlink. Geen spelerinstallatie."
       }
     },
-    "experimental": "Experimenteel",
     "install": {
       "edge": {
         "title": "Tilecast Edge instellen",

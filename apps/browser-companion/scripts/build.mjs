@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,7 +27,19 @@ for (const entry of ["background", "content", "popup"]) {
     { stdio: "inherit" },
   );
 }
+// The popup's stylesheet inlines Studio's design tokens.
+execFileSync(
+  esbuild,
+  [
+    join(root, "src", "popup.css"),
+    "--bundle",
+    "--log-level=warning",
+    `--outfile=${join(dist, "popup.css")}`,
+  ],
+  { stdio: "inherit" },
+);
 for (const file of ["manifest.json", "popup.html"]) {
   copyFileSync(join(root, file), join(dist, file));
 }
+cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
 console.log("companion built");

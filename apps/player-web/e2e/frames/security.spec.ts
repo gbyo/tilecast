@@ -219,7 +219,7 @@ test("the shared security corpus stays contained in the Browser Player", async (
   await page.evaluate(
     async ({ frame, plugin, media }) => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
-        const open = indexedDB.open("tilecast-browser-player-v1", 2);
+        const open = indexedDB.open("tilecast-browser-player-v1", 3);
         open.onupgradeneeded = () => {
           for (const name of [
             "identity",
@@ -228,6 +228,7 @@ test("the shared security corpus stays contained in the Browser Player", async (
             "grants",
             "outbox",
             "commands",
+            "flags",
           ]) {
             if (!open.result.objectStoreNames.contains(name))
               open.result.createObjectStore(name);

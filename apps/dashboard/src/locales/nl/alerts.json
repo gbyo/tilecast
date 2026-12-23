@@ -102,6 +102,14 @@
     }
   },
   "quickPresent": {
+    "active": "Snelle presentatie actief",
+    "endsAt": "Eindigt {{time}}",
+    "end": "Snelle presentatie beëindigen",
+    "stopped": "Snelle presentatie beëindigd.",
+    "endGroup": "Snelle groepspresentatie beëindigen?",
+    "endGroupBody": "Dit beëindigt de tijdelijke sessie op alle schermen in {{name}}.",
+    "loadFailed": "Kan snelle presentaties niet laden.",
+    "retry": "Opnieuw proberen",
     "title": "Laat nu zien",
     "description": "Tijdelijk inhoud weergeven op <destination>{{name}}</destination>. De normale inhoud wordt hervat wanneer deze sessie eindigt. Noodovernames en AirPlay blijven een hogere prioriteit.",
     "contentLabel": "Inhoud",

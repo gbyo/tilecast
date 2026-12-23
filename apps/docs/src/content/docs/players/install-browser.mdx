@@ -5,13 +5,9 @@ description: Show signage in Chrome or Edge from a launch link, install it as an
 
 import { Steps } from "@astrojs/starlight/components";
 
-:::caution[Experimental]
-Browser Player is experimental. It has been tested with Chromium, not yet with specific versions of Chrome and Edge. Keep production displays on a native Player until a Tilecast release lists Browser Player as supported.
-:::
-
 Browser Player runs Tilecast Player inside a browser tab. You open a private launch link on the display, and the browser shows the Screen's content. Nothing is installed beyond the browser, and the browser can install the page as its own app.
 
-A Browser Player plays images, videos, playlists, Layouts, Widgets, takeovers, and the schedules Tilecast Server chooses. If the connection drops, it can follow up to 30 minutes of schedule changes that the server sent before the outage. The browser needs enough space to download and verify that content in advance. If it has no prepared change, it keeps playing the last verified content.
+A Browser Player plays images, videos, playlists, Layouts, built-in and Marketplace Widgets, external Plugin surfaces, takeovers, and the schedules Tilecast Server chooses. Marketplace frames require a controlling service worker, which Browser Player sets up automatically. If the connection drops, it can follow up to 24 hours of schedule changes that the server sent before the outage. A schedule with many changes gets a shorter window. The browser needs enough space to download and verify that content in advance. If it has no prepared change, it keeps playing the last verified content.
 
 ## Before you start
 
@@ -71,7 +67,7 @@ A web page can't control the computer or the TV, so these are unavailable:
 
 The optional [Browser Companion](../browser-companion/) extension adds what a tab can't reach alone. Today that is previews, snapshots, and Watch live of the player tab, after someone at the display turns on capture.
 
-A Browser Player runs **Sync now**, **Reload playback**, **Identify screen**, and **Retry current item**. **Skip current item** works only when the Screen plays independently. A synchronized Screen follows the Display Group timeline.
+A Browser Player runs **Sync now**, **Resynchronize Player**, **Reload playback**, **Disable playback**, **Enable playback**, **Identify screen**, **Retry current item**, **Clear media cache**, **Run self-test**, and **Restart Player**. **Skip current item** works only when the Screen plays independently. A synchronized Screen follows the Display Group timeline. **Disable playback** keeps the Screen on the disabled surface, after a reload too, until **Enable playback**; a takeover or Quick Present still shows. **Restart Player** loads the player page again; it doesn't restart the computer. **Clear media cache** keeps the media that the current content and its prepared schedule need.
 
 The Screen's detail page shows a **Browser Player** card with what the browser reports about itself, such as wake lock, fullscreen, storage, and offline content, and suggests changes that make the display more reliable.
 

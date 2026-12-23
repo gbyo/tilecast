@@ -4,6 +4,7 @@ import OpenAPIRuntime
 import OpenAPIURLSession
 import Testing
 import TilecastAPI
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// Answers requests from a script and records exactly what URLSession sent,

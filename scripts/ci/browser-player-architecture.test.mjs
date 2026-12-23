@@ -216,14 +216,18 @@ test("Browser Host offers no arbitrary-script or generic command bridge", () => 
       `${path}: no generic script or command escape hatch`,
     );
   // Every command is a typed server command type from the generated matrix.
+  // A page can clear its own media cache, test itself, load itself again
+  // and keep an operator's disable for its binding; it cannot reach the
+  // device, the display, native updates, another origin's website storage
+  // or the native renderer and recovery machinery.
   const matrix = JSON.parse(text("apps/player-web/capabilities.json"));
   const native = [
     /^display_/,
     /^install_/,
     /^power_assist_/,
-    /^(?:clear_media_cache|clear_website_data|disable_playback|enable_playback)$/,
-    /^(?:restart_player_process|restart_activity|recreate_renderer|recreate_playback_session)$/,
-    /^(?:exit_safe_mode|retry_player_recovery|run_player_self_test|resynchronize_player)$/,
+    /^clear_website_data$/,
+    /^(?:restart_activity|recreate_renderer|recreate_playback_session)$/,
+    /^(?:exit_safe_mode|retry_player_recovery)$/,
     /airplay|presentation_network|autostart/,
   ];
   for (const { type } of matrix.commands.supported)

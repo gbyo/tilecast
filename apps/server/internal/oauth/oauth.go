@@ -61,14 +61,18 @@ const (
 	ClientCLI = "tilecast-cli"
 	ClientMCP = "tilecast-mcp"
 	ClientIOS = "tilecast-ios"
+	// ClientWatch is Tilecast for Apple Watch. It has no browser
+	// authorization: the iPhone app delegates its grant. See Delegate.
+	ClientWatch = "tilecast-watchos"
 )
 
 // Display names for first-party clients. The client_id is the identity;
 // the display name is presentation only.
 const (
-	ClientCLIDisplayName = "Tilecast CLI"
-	ClientMCPDisplayName = "Tilecast MCP"
-	ClientIOSDisplayName = "Tilecast for iOS"
+	ClientCLIDisplayName   = "Tilecast CLI"
+	ClientMCPDisplayName   = "Tilecast MCP"
+	ClientIOSDisplayName   = "Tilecast for iOS"
+	ClientWatchDisplayName = "Tilecast for Apple Watch"
 )
 
 // DisplayNameForClient returns the presentation name for a first-party
@@ -81,6 +85,8 @@ func DisplayNameForClient(clientID string) (string, bool) {
 		return ClientMCPDisplayName, true
 	case ClientIOS:
 		return ClientIOSDisplayName, true
+	case ClientWatch:
+		return ClientWatchDisplayName, true
 	}
 	return "", false
 }
@@ -215,7 +221,7 @@ const IOSRedirectURI = "tilecast-ios://oauth/callback"
 // not a database lookup.
 func (s *Service) ValidateAuthorize(ctx context.Context, clientID, redirectURI, scope, state, challenge, method string) (AuthorizeRequest, error) {
 	display, ok := DisplayNameForClient(clientID)
-	if !ok {
+	if !ok || clientID == ClientWatch {
 		return AuthorizeRequest{}, ErrUnknownClient
 	}
 	if (clientID == ClientIOS && redirectURI != IOSRedirectURI) || (clientID != ClientIOS && !isLoopback(redirectURI)) {

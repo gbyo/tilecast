@@ -131,9 +131,24 @@
         "note": "Refreshes the manifest, the configuration and the server selection."
       },
       {
+        "type": "resynchronize_player",
+        "label": "Resynchronize Player",
+        "note": "Refreshes the manifest, the configuration and the server selection, as Sync now does."
+      },
+      {
         "type": "reload_playback",
         "label": "Reload playback",
         "note": "Activates the current content again from the start."
+      },
+      {
+        "type": "disable_playback",
+        "label": "Disable playback",
+        "note": "Shows the disabled surface instead of content until playback is enabled again, after a reload too. A Takeover or Quick Present still shows."
+      },
+      {
+        "type": "enable_playback",
+        "label": "Enable playback",
+        "note": "Plays the selected content again after playback was disabled."
       },
       {
         "type": "identify_screen",
@@ -149,6 +164,21 @@
         "type": "skip_current_item",
         "label": "Skip current item",
         "note": "Advances to the next item only during independent playback."
+      },
+      {
+        "type": "clear_media_cache",
+        "label": "Clear media cache",
+        "note": "Removes cached media that the current content and its prepared schedule do not need."
+      },
+      {
+        "type": "run_player_self_test",
+        "label": "Run self-test",
+        "note": "Checks local storage, the media cache, the Runtime, the Server connection and the configuration."
+      },
+      {
+        "type": "restart_player_process",
+        "label": "Restart Player",
+        "note": "Reports the result, then loads the Player page again."
       }
     ]
   }

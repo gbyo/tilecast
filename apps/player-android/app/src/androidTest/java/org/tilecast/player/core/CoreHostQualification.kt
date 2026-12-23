@@ -2,6 +2,9 @@ package org.tilecast.player.core
 
 import org.junit.runner.RunWith
 import org.junit.runners.Suite
+import org.tilecast.player.conformance.MediaRangeWebViewTest
+import org.tilecast.player.conformance.SecureHostPathTest
+import org.tilecast.player.live.LiveH264DeviceTest
 
 /** Extended validation uses the installed debug APK and its production Core. */
 @RunWith(Suite::class)
@@ -30,5 +33,10 @@ import org.junit.runners.Suite
     PreviewDeviceTest::class,
     LiveStreamDeviceTest::class,
     WatchLiveReplaceDeviceTest::class,
+    LiveH264DeviceTest::class,
+    WidgetFrameDeviceTest::class,
+    PluginFrameDeviceTest::class,
+    SecureHostPathTest::class,
+    MediaRangeWebViewTest::class,
 )
 class CoreHostQualification

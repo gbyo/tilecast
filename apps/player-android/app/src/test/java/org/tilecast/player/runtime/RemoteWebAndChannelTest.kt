@@ -205,9 +205,9 @@ class HostChannelTest {
         assertFalse(script.contains("id:\"\""))
     }
 
-    @Test fun onlyTheProductionChannelFollowsTheWidgetFrameQualificationGate() {
+    @Test fun onlyTheProductionChannelEnablesExternalFrames() {
         val script = HostChannel.installScript("1", "WebView/1")
-        assertTrue(script.contains("externalFrames:${RendererProfile.EXTERNAL_WIDGET_RUNTIME_QUALIFIED}"))
+        assertTrue(script.contains("externalFrames:true,externalPluginFrames:true"))
         assertTrue(RuntimeBridgeProtocol.bootstrapScript().contains("externalFrames:false"))
         assertEquals(false, RuntimeBridgeProtocol.pr1Capabilities()["externalFrames"])
     }

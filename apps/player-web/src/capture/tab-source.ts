@@ -37,21 +37,38 @@ export const openTabStream: OpenStream = (streamId) =>
 
 export type CaptureSourceState = "off" | "starting" | "on";
 
+/** When the browser says the frame this source holds was captured. */
+interface FrameTime {
+  /** The capture time the browser reported, on the `performance.now` clock. */
+  at: number;
+}
+
+type FrameCallbackVideo = HTMLVideoElement & {
+  requestVideoFrameCallback?: (
+    callback: (
+      now: number,
+      metadata: { captureTime?: number; presentedFrames?: number },
+    ) => void,
+  ) => number;
+};
+
 /**
  * The presented pixels of this Player tab, while the operator allows it.
  *
  * Capture starts only when the Companion describes `capture.tab` to this
- * page, which happens after someone turns capture on in the Companion
- * popup on this computer. It stops when the capability disappears (capture
- * turned off, origin disconnected, Companion disabled or gone), when the
- * browser ends the track, or when the page goes away. The source never
- * restarts capture by itself: a new grant needs the user again.
+ * page, after the user invokes the Companion on this computer. It stops
+ * when the capability disappears, the browser ends the track, or the page
+ * goes away. The Companion can issue replacement grants automatically,
+ * within its retry limit and Chrome's permission rules.
  */
 export class TabCaptureSource {
   private current: CaptureSourceState = "off";
   private stream: MediaStream | undefined;
   private video: HTMLVideoElement | undefined;
   private attempt = 0;
+  private latest: FrameTime | undefined;
+  /** When the current stream was requested. None of its frames is older. */
+  private requestedAt = -Infinity;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -59,10 +76,46 @@ export class TabCaptureSource {
     private readonly open: OpenStream = openTabStream,
     private readonly createVideo: () => HTMLVideoElement = () =>
       document.createElement("video"),
+    private readonly now: () => number = () => performance.now(),
   ) {}
 
   get state(): CaptureSourceState {
     return this.current;
+  }
+
+  /**
+   * Changes whenever the stream starts or stops. A capture that began with
+   * one stream never uploads after another replaced it.
+   */
+  get generation(): number {
+    return this.attempt;
+  }
+
+  /**
+   * Whether the frame this source holds was captured after `since`, the
+   * moment a protected surface or the identify overlay left the screen.
+   * Two facts prove it: the browser reported a later capture time for the
+   * frame, or the whole stream was requested after `since`, since no frame
+   * predates the request that opened its stream. Arrival time proves
+   * nothing: a stalled capture pipeline can deliver an old frame late. A
+   * browser that reports no capture time therefore stops capturing after a
+   * protected surface until the user grants capture again.
+   */
+  freshSince(since: number): boolean {
+    if (since === -Infinity) return true;
+    if (this.current === "on" && this.requestedAt > since) return true;
+    const latest = this.latest;
+    return latest !== undefined && latest.at > since;
+  }
+
+  /**
+   * Ends capture for a reason the page knows and the Companion does not:
+   * the binding changed, so the grant must not carry over to it. A new
+   * grant needs the user again.
+   */
+  revoke(reason: string): void {
+    if (this.current === "off" && !this.channel.has(TAB_CAPTURE)) return;
+    this.end(reason);
   }
 
   /** Follows the Companion's capability set. Call once. */
@@ -106,6 +159,7 @@ export class TabCaptureSource {
       return;
     }
     let stream: MediaStream;
+    const requestedAt = this.now();
     try {
       stream = await this.open(streamId);
     } catch {
@@ -131,6 +185,8 @@ export class TabCaptureSource {
     video.srcObject = stream;
     this.stream = stream;
     this.video = video;
+    this.requestedAt = requestedAt;
+    this.watchFrames(video);
     try {
       await video.play();
     } catch {
@@ -140,6 +196,26 @@ export class TabCaptureSource {
     if (attempt !== this.attempt) return;
     this.set("on");
     void this.channel.invoke(TAB_CAPTURE, { action: "active" });
+  }
+
+  /**
+   * Records when each frame of the captured stream was taken. Chrome
+   * reports `captureTime` for tab capture. A frame without one leaves no
+   * capture time behind: an older reported time must not vouch for it.
+   */
+  private watchFrames(video: FrameCallbackVideo): void {
+    if (typeof video.requestVideoFrameCallback !== "function") return;
+    const next = () =>
+      video.requestVideoFrameCallback!((_now, metadata) => {
+        if (this.video !== video) return;
+        this.latest =
+          typeof metadata.captureTime === "number" &&
+          Number.isFinite(metadata.captureTime)
+            ? { at: metadata.captureTime }
+            : undefined;
+        next();
+      });
+    next();
   }
 
   /** Stops capture and tells the Companion why, while it still listens. */
@@ -156,6 +232,8 @@ export class TabCaptureSource {
     if (this.video) this.video.srcObject = null;
     this.stream = undefined;
     this.video = undefined;
+    this.latest = undefined;
+    this.requestedAt = -Infinity;
     this.set("off");
   }
 

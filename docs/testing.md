@@ -7,7 +7,7 @@
 CI has two tiers. Use the tier to decide where a check belongs.
 
 - **Pull request checks** are fast and deterministic. They fail only because of the change under review. They are the lint, format, type, build, and unit-test checks, the Demo Mode functional suite, and the documentation build. Only these checks can block a merge.
-- **Extended validation** checks are slow, need a special runner, or depend on the environment more than on the change. They include the Studio screenshot comparison, iOS CI, Android emulator conformance, the Android Core host device suite, and WebView2 conformance. They run every night and on demand. They never block a PR.
+- **Extended validation** checks are slow, need a special runner, or depend on the environment more than on the change. They include the Studio screenshot comparison, iOS CI, Android emulator conformance, the Android Core host device suite, Browser Player integration, WPE conformance, and WebView2 conformance. They run every night and on demand. They never block a PR.
 
 Add a check to the PR tier only when a contributor can reproduce a failure on an ordinary machine. A check that fails for reasons outside the change belongs in Extended validation.
 
@@ -90,7 +90,7 @@ Use `make test` for the full unit suites. Use `make check` for merge-grade valid
 
 ## Required checks
 
-Require these stable check names in the branch ruleset:
+The `Main branch ruleset` requires these stable check names from GitHub Actions before a PR can merge into `main`:
 
 - `Required PR validation`
 - `Required Edge validation`
@@ -98,7 +98,9 @@ Require these stable check names in the branch ruleset:
 
 All three workflows run for every PR. An aggregate fails when detection fails, a selected job fails or is cancelled, or a selected job is skipped. The aggregate uses only the runner shell after its dependencies finish; it does not check out the repository or install Node. The contract tests require every validation job to appear in the aggregate dependencies and exercise the fail-closed shell logic.
 
-**Historical configuration observation (2026-09-28, not a present-day guarantee):** the active `Main branch ruleset` required a PR but contained no required status checks. There is no separate legacy protection rule on `main`. These workflows define the intended check contract. Repository administrators must configure the required checks in the ruleset.
+The ruleset requires a PR branch to be up to date with `main`, so the three checks must pass on the code that will merge. After another PR merges, update the branch from `main` and let the checks run again before you merge. CodeQL is not a required check: its workflows run only for some paths, so a PR that does not touch those paths would never receive a result.
+
+The ruleset also requires a PR, resolved review threads, and a merge commit or squash merge. It refuses rebase merges, deletion of `main`, and force pushes. Only the Admin repository role can bypass the ruleset, and only when it merges a PR. No role, app, or deploy key can push to `main` directly. When you rename an aggregate job, change the ruleset when the rename merges. Otherwise every PR waits for a check that does not report.
 
 The documentation formatting check on a PR covers the Markdown files that the PR changes. It does not fail a PR for formatting that was already wrong on `main`. The runs on `main` and the manual runs check every document.
 
@@ -348,19 +350,20 @@ Android runtime conformance caches its API 34 Google APIs x86_64 Nexus 6 AVD sna
 
 `Extended validation` runs every night at 03:17 UTC and on demand. It is not part of PR validation, and it has no aggregate check. A failure appears on the run for `main`. It does not block a PR.
 
-| Job                | What it runs                                                              |
-| ------------------ | ------------------------------------------------------------------------- |
-| `studio_visual`    | The Studio screenshot comparison in Demo Mode                             |
-| `ios_ci`           | The iOS build, unit, WebKit, and UI tests                                 |
-| `android_emulator` | Android Runtime conformance and the Core host device suite on an emulator |
+| Job                | What it runs                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `studio_visual`    | The Studio screenshot comparison in Demo Mode                                                |
+| `ios_ci`           | The iOS build, unit, WebKit, and UI tests                                                    |
+| `android_emulator` | Android Runtime conformance and the Core host device suite on an emulator                    |
+| `browser_player`   | Production Browser Player, Companion, real-Server integration and browser extension security |
 
-To run these checks on your branch, open Actions, choose `Extended validation`, and run it on that branch. Run `make demo` and `npm run test:visual` locally to reproduce the screenshot comparison. For iOS, use the commands in [the iOS README](../apps/ios/README.md). The WebView2 conformance check lives in `Windows Player CI`. It runs on `main`, every week, and on demand. It does not run on PRs.
+To run these checks on your branch, open Actions, choose `Extended validation`, and run it on that branch. Run `make demo` and `npm run test:visual` locally to reproduce the screenshot comparison. For iOS, use the commands in [the iOS README](../apps/ios/README.md). Edge CI and Windows Player CI run separately every night at 04:17 and 05:42 UTC respectively, and on demand, using their existing full-validation paths. WebView2 visual conformance does not run on PRs. These scheduled jobs test the current source and CI engines, not packaged physical devices or a 72-hour soak.
 
 ## Deep platform validation
 
-Edge PRs select Rust, WPE, runtime, conformance, real-server, migration, and activity parity jobs from the same graph. Relevant changes on `main` run the full Edge suite. Dispatch and twice-weekly scheduled runs also run the full suite. Documentation-only changes do not start platform images.
+Edge PRs select Rust, WPE, runtime, conformance, real-server, migration, and activity parity jobs from the same graph. Relevant changes on `main` run the full Edge suite. Dispatch and nightly scheduled runs also run the full suite. Documentation-only changes do not start platform images.
 
-Windows PRs select the `windows` area: native Rust unit tests on Windows x64 and Windows ARM64 (including the MSIX, envelope, package-identity, and version-mapping contract tests), a Windows-only code cross-check on Linux, and, on `main`, the WebView2 conformance engine against the Chromium reference. A weekly scheduled run exercises the current Evergreen WebView2. Shared Player crate changes also select Windows validation through the `player_core` graph edge. Run `make windows-check` and `make windows-test` locally; unit tests run on any host.
+Windows PRs select the `windows` area: native Rust unit tests on Windows x64 and Windows ARM64 (including the MSIX, envelope, package-identity, and version-mapping contract tests), a Windows-only code cross-check on Linux, and, on `main`, the WebView2 conformance engine against the Chromium reference. A nightly scheduled run exercises the current Evergreen WebView2. Shared Player crate changes also select Windows validation through the `player_core` graph edge. Run `make windows-check` and `make windows-test` locally; unit tests run on any host.
 
 The image dependency chain is in `scripts/ci/edge-images.hcl`. Bake uses explicit parent targets and separate GHA cache scopes. Run a selected image build locally:
 

@@ -41,7 +41,7 @@ capability assessment. These reports do not prove actual playback. See
 
 ## Browser Player authentication
 
-Browser Player is implemented as an experimental host, not generally qualified for production deployment. See [Browser Player](browser-player.md) for the implemented behavior and remaining qualification gates.
+Browser Player is available by default. See [Browser Player](browser-player.md) for its host contract, features and remaining validation coverage.
 The `/api/v1/player/browser/` endpoints provide recovery, enrollment,
 single-use key challenges, session renewal, session metadata, and current Server selection.
 They require same-origin HTTPS requests.
@@ -244,7 +244,7 @@ These endpoints require the session cookie, and mutations require `X-CSRF-Token`
 
 ### First-party OAuth clients
 
-The installation acts as its own authorization server for first-party clients. It uses authorization codes with PKCE S256 and approval in Studio at `/oauth/approve`. The CLI and MCP use loopback redirects. The iOS app uses the fixed `tilecast-ios://oauth/callback` redirect. There is no client registration UI. The client IDs `tilecast-cli`, `tilecast-mcp`, and `tilecast-ios` are constants in code, not database rows. Personal access tokens use the generic grant table without an OAuth client.
+The installation acts as its own authorization server for first-party clients. It uses authorization codes with PKCE S256 and approval in Studio at `/oauth/approve`. The CLI and MCP use loopback redirects. The iOS app uses the fixed `tilecast-ios://oauth/callback` redirect. There is no client registration UI. The client IDs `tilecast-cli`, `tilecast-mcp`, `tilecast-ios`, and `tilecast-watchos` are constants in code, not database rows. `tilecast-watchos` has no browser authorization: the iPhone app delegates it. Personal access tokens use the generic grant table without an OAuth client.
 
 - `GET /api/v1/oauth/authorize` — enrolled session. Describes the request (client, scopes, redirect) for the approval screen. Stores nothing.
 - `POST /api/v1/oauth/approve` — enrolled session plus CSRF. Records the grant and returns the validated redirect carrying the single-use, ten-minute code, the state, and `iss` (RFC 9207): the approval page's origin from the browser's `Origin` header. A `tilecast-ios` approval without a usable `Origin` is refused with `invalid_request` instead of returning a redirect without `iss`.
@@ -252,6 +252,7 @@ The installation acts as its own authorization server for first-party clients. I
 - `POST /api/v1/oauth/token` — public and rate-limited. Exchanges a code with its verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when the exchange fails for another client, redirect, or verifier. Access tokens live fifteen minutes; refresh tokens live thirty days and rotate on every use. Reusing a rotated refresh token revokes the whole grant.
 - `POST /api/v1/oauth/ios-session` — public and rate-limited. The Tilecast for iOS bootstrap. `authorization_code` exchanges an iOS code with its verifier, sets a normal Studio cookie, and returns the grant's native credential in an optional `credential` object. `refresh_token` rotates a `tilecast-ios` refresh token, and sets a new Studio cookie only with `studio_session: true`. When the session cannot start during a refresh, the rotated credential is still returned with `authenticated: false` and no cookie. A Studio session passes every scope check, so the grant must hold the `read`, `write`, and `admin` scopes. A narrower code is refused with `invalid_scope` and its grant is revoked. A narrower refresh returns the rotated credential with `authenticated: false`. A refresh token of another client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The `tilecast-ios` client cannot use the general token endpoint for codes or refresh tokens.
 - `POST /api/v1/oauth/revoke` — public and rate-limited. Revokes the grant behind the presented credential.
+- `POST /api/v1/oauth/watch-delegations` — rate-limited. It requires the bearer credential of a live `tilecast-ios` grant and `read` scope. A Studio session and every other client are refused with `403 ios_credential_required`. The body carries the PKCE S256 `codeChallenge` that the Apple Watch made. The Server creates a `tilecast-watchos` grant as a child of the presenting grant, with at most `read` and `write` scope, and returns a single-use code that expires after five minutes. The Watch redeems the code at `POST /api/v1/oauth/token` with `client_id` `tilecast-watchos`, `redirect_uri` `urn:tilecast:watch-delegation`, and its verifier, and then rotates its own refresh token at the same endpoint. A new delegation revokes the earlier Watch grants of the same parent. A database trigger revokes every child grant when its parent is revoked, on every revocation path: sign-out, account security, refresh token reuse, a password change, and deactivation.
 
 Scopes are `read`, `write`, and `admin`. Grants always intersect the user's current role and screen access at use time, so disabling an account or narrowing its access takes effect immediately.
 
@@ -266,6 +267,10 @@ Grant scopes are hierarchical — `admin` implies `write` implies `read` — and
 CSRF depends on the credential type. Cookie-backed browser requests require `X-CSRF-Token` on unsafe methods, exactly as before. Bearer requests never send it and are never asked for it. Browser security ceremonies stay session-only: MFA enrollment and removal, passkeys, recovery codes, logout, and OAuth approval/denial refuse bearer credentials outright.
 
 Audit rows follow the grant, never the ambient cookie. OAuth calls from the CLI carry the `cli` surface. MCP calls carry `mcp`, including when the MCP process uses a stored CLI OAuth grant and sends its fixed `tilecast-mcp` agent. This caller label is audit metadata only; the grant still controls authorization. Personal access tokens, usable by any API client, carry the `api` surface with the token name.
+
+### Native operational status
+
+Native clients read the fleet through `GET /api/v1/operations/fleet`, `GET /api/v1/operations/screens`, `GET /api/v1/operations/screens/{id}`, `GET /api/v1/operations/content`, `GET /api/v1/operations/activity`, `GET /api/v1/operations/groups/{id}`, `POST /api/v1/operations/groups/{id}/commands`, and `GET /api/v1/operations/deployments/{id}`. The Apple Watch app, its widgets, and Player update Live Activities use them with a bearer credential. The responses use open schemas and come from the same authorities as Studio. See [Operational status for native clients](operations-status.md).
 
 ### Administrative reset
 

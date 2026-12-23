@@ -551,6 +551,32 @@ describe("presentation machine", () => {
     expect(h.log).toContain("website-loaded:yt");
   });
 
+  it("reports a website its host could not verify as attempted, not loaded", () => {
+    const remoteWeb = specFromYouTube(
+      { videoId: "M7lc1UVf-VE", fixedDurationSeconds: 20 },
+      null,
+    )!;
+    const h = harness([
+      item("site", { kind: "youtube", src: "", remoteWeb, durationMs: 20_000 }),
+      item("b"),
+    ]);
+    h.actor.send({
+      type: "SURFACE_READY",
+      mount: h.mount(),
+      unverifiable: true,
+    });
+    expect(h.log).toContain("website-unverifiable:site");
+    expect(h.log).not.toContain("website-loaded:site");
+    h.actor.send({
+      type: "WEBSITE_RECOVERED",
+      mount: h.mount(),
+      unverifiable: true,
+    });
+    expect(h.log).not.toContain("website-loaded:site");
+    h.actor.send({ type: "WEBSITE_RECOVERED", mount: h.mount() });
+    expect(h.log).toContain("website-loaded:site");
+  });
+
   it("keeps the Website duration for YouTube with a fixed duration", () => {
     const remoteWeb = specFromYouTube(
       { videoId: "M7lc1UVf-VE", fixedDurationSeconds: 20 },

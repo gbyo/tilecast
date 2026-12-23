@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -44,8 +45,27 @@ await build({
     target: "es2022",
     sourcemap: false,
     modulePreload: false,
+    assetsInlineLimit: (filePath) =>
+      /[\\\/]favicon(?:-dark)?\.png$/.test(filePath) ? false : undefined,
   },
 });
+// The HTML and scheme selector must refer to fingerprinted, same-origin
+// assets. The shell file list below includes both for offline use.
+const html = await readFile(join(root, "dist/index.html"), "utf8");
+const light = html.match(/href="\/player\/(assets\/favicon-[\w-]+\.png)"/)?.[1];
+assert(light, "missing fingerprinted light favicon");
+assert.deepEqual(
+  await readFile(join(root, "dist", light)),
+  await readFile(join(root, "icons/favicon.png")),
+);
+const dark = (await readdir(join(root, "dist/assets"))).find((name) =>
+  /^favicon-dark-[\w-]+\.png$/.test(name),
+);
+assert(dark, "missing fingerprinted dark favicon");
+assert.deepEqual(
+  await readFile(join(root, "dist/assets", dark)),
+  await readFile(join(root, "icons/favicon-dark.png")),
+);
 // The remote web container's script: a cached shell file, so a container
 // document runs only code of this build.
 await build({

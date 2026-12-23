@@ -121,10 +121,13 @@ describe("Browser Player command panel", () => {
       "Identify screen",
       "Retry current item",
       "Skip current item",
+      "Clear media cache",
+      "Run self-test",
+      "Restart Player",
     ])
       expect(screen.getByRole("button", { name })).toBeTruthy();
     expect(
-      screen.queryByText(/restart|cache|display power/i, {
+      screen.queryByText(/website data|display power|update/i, {
         selector: "button",
       }),
     ).toBeNull();

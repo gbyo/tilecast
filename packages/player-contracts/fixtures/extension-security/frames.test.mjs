@@ -149,3 +149,14 @@ test("a canary hit, an unreachable canary, or a silent control fails", () => {
   media.frames.widget.authorizedMedia = "failed";
   assert.deepEqual(evaluate(media).failed, ["widget:authorized-media"]);
 });
+
+test("the Android Plugin device test runs the current corpus Plugin frame", () => {
+  const asset = path.join(
+    here,
+    "../../../../apps/player-android/app/src/androidTest/assets/plugin-security-frame.html",
+  );
+  assert.ok(
+    fs.readFileSync(asset).equals(Buffer.from(buildFrames().plugin.document)),
+    "regenerate with: node frames.mjs build --out DIR, then copy plugin-frame.html",
+  );
+});

@@ -21,9 +21,12 @@ function harness(options: {
   state?: CaptureSourceState;
   block?: CaptureBlock;
   blockAfter?: CaptureBlock;
+  fresh?: boolean;
+  duringStill?: (authority: { epoch: number; generation: number }) => void;
 }) {
   let now = 100_000;
   let block = options.block;
+  const authority = { epoch: 1, generation: 1 };
   const uploads: Record<string, unknown>[] = [];
   const dependencies: PreviewDependencies = {
     request: async <T>() =>
@@ -38,14 +41,25 @@ function harness(options: {
     },
     source: {
       state: options.state ?? "on",
+      get generation() {
+        return authority.generation;
+      },
       frame: () => (options.state === "starting" ? undefined : video),
+      freshSince: () => options.fresh ?? true,
     },
-    gate: { block: () => block },
+    gate: {
+      block: () => block,
+      get epoch() {
+        return authority.epoch;
+      },
+      clearSince: () => 0,
+    },
     playerVersion: "0.27.0",
     wallNow: () => Date.UTC(2026, 11, 14, 12),
     monotonicNow: () => now,
     still: async () => {
       if (options.blockAfter) block = options.blockAfter;
+      options.duringStill?.(authority);
       return image;
     },
   };
@@ -58,6 +72,24 @@ function harness(options: {
 }
 
 describe("preview capture", () => {
+  it("waits for a frame newer than the last protected surface", async () => {
+    const { coordinator, uploads, dependencies } = harness({ fresh: false });
+    expect((await captureOnce(dependencies)).kind).toBe("retry");
+    expect(await coordinator.step()).toBe(STARTING_RETRY_MS);
+    expect(uploads).toEqual([]);
+  });
+
+  it("drops a still when the stream or the authority changed while it encoded", async () => {
+    for (const change of [
+      (authority: { epoch: number }) => (authority.epoch += 1),
+      (authority: { generation: number }) => (authority.generation += 1),
+    ]) {
+      const { coordinator, uploads } = harness({ duringStill: change });
+      expect(await coordinator.step()).toBe(STARTING_RETRY_MS);
+      expect(uploads).toEqual([]);
+    }
+  });
+
   it("uploads the captured tab with its size and capture time", async () => {
     const { coordinator, uploads } = harness({});
     expect(await coordinator.step()).toBe(IDLE_POLL_MS);

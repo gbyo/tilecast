@@ -151,4 +151,68 @@ describe("tab capture source", () => {
     expect(track.stopped).toBe(true);
     expect(source.state).toBe("off");
   });
+
+  it("knows how fresh its frame is only from capture time or stream order", async () => {
+    let deliver!: (now: number, metadata: { captureTime?: number }) => void;
+    const video = () =>
+      ({
+        videoWidth: 1280,
+        videoHeight: 720,
+        play: async () => undefined,
+        requestVideoFrameCallback: (
+          callback: (now: number, metadata: { captureTime?: number }) => void,
+        ) => {
+          deliver = callback;
+          return 1;
+        },
+      }) as unknown as HTMLVideoElement;
+    const clock = { ms: 500 };
+    const channel = new FakeChannel();
+    const source = new TabCaptureSource(
+      channel,
+      async () => fakeStream().stream,
+      video,
+      () => clock.ms,
+    );
+    source.attach();
+    await settle();
+    // Nothing protected was shown: any frame will do.
+    expect(source.freshSince(-Infinity)).toBe(true);
+    // The stream was requested at 500: none of its frames is older.
+    expect(source.freshSince(400)).toBe(true);
+    // A protected surface left at 1000. No frame seen yet proves nothing.
+    expect(source.freshSince(1_000)).toBe(false);
+    deliver(1_500, { captureTime: 1_200 });
+    expect(source.freshSince(1_000)).toBe(true);
+    expect(source.freshSince(1_200)).toBe(false);
+    // Arrival alone never proves freshness, however late the frame arrives,
+    // and an earlier capture time does not vouch for a frame without one.
+    deliver(60_000, {});
+    expect(source.freshSince(1_000)).toBe(false);
+    // A stream the user granted again after the protected surface is fresh.
+    channel.set(false);
+    clock.ms = 61_000;
+    channel.set(true);
+    await settle();
+    expect(source.state).toBe("on");
+    expect(source.freshSince(1_000)).toBe(true);
+    expect(source.freshSince(61_000)).toBe(false);
+  });
+
+  it("revokes for the page's own reason and moves its generation", async () => {
+    const channel = new FakeChannel();
+    const { stream, track } = fakeStream();
+    const source = new TabCaptureSource(channel, async () => stream, fakeVideo);
+    source.attach();
+    await settle();
+    const generation = source.generation;
+    source.revoke("binding_replaced");
+    expect(source.state).toBe("off");
+    expect(track.stopped).toBe(true);
+    expect(source.generation).toBeGreaterThan(generation);
+    expect(channel.calls.at(-1)).toEqual({
+      action: "ended",
+      reason: "binding_replaced",
+    });
+  });
 });

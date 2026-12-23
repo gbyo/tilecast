@@ -78,3 +78,6 @@ apps/player-web/e2e/frames/test-results/
 widgets/storybook-static/
 widgets/visual/test-results/
 widgets/visual/playwright-report/
+
+# Browser Companion store upload
+apps/browser-companion/release/

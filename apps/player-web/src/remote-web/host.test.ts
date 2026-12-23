@@ -119,6 +119,14 @@ describe("Browser remote web host", () => {
       { surfaceId: "rw-1", kind: "stream-ready" },
       { surfaceId: "rw-1", kind: "loaded" },
     ]);
+    // A container that saw only a frame load says so; the qualifier belongs
+    // to loads alone.
+    message({ ...event("loaded"), presentation: "unverifiable" }, container);
+    message({ ...event("failed"), presentation: "unverifiable" }, container);
+    message({ ...event("loaded"), presentation: "verified" }, container);
+    expect(delivered.splice(2)).toEqual([
+      { surfaceId: "rw-1", kind: "loaded", presentation: "unverifiable" },
+    ]);
 
     members.setMuted!("rw-1", false);
     members.reload!("rw-1");

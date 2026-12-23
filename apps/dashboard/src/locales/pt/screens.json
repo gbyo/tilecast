@@ -50,7 +50,6 @@
   "browser": {
     "add": "Adicionar navegador Player",
     "createBody": "Conecte uma tela de navegador a este servidor Tilecast.",
-    "experimentalNote": "O navegador Player é experimental. Foi testado com Chromium, ainda não com Chrome e Edge. Mantenha os displays de produção em um Player nativo.",
     "readyTitle": "Navegador Player pronto para conectar",
     "readyBody": "Abra este link no display:",
     "open": "Jogador aberto",
@@ -212,26 +211,38 @@
         },
         "watchLive": {
           "title": "Assistir ao vivo e as pré-visualizações precisam da captura",
-          "body": "Ligue a captura no Tilecast Browser Companion no computador do player. Enquanto a captura está ligada, a tela aparece online e Assistir ao vivo fica disponível."
+          "body": "Conecte o Tilecast Browser Companion no computador do player. Se a captura parar, abra o Companion na aba do player para tentar novamente. Enquanto a captura está ligada, a tela aparece online e Assistir ao vivo fica disponível."
         }
       }
     },
     "commands": {
       "title": "Comandos Player",
-      "body": "Um navegador Player executa esses comandos. Comandos para outros tipos de Player, como reinicialização, controle de exibição ou limpeza de cache, não se aplicam.",
+      "body": "O Browser Player executa estes comandos. Comandos que precisam do dispositivo ou da tela, como reiniciar o dispositivo, controlar a tela ou limpar dados de sites, não se aplicam.",
       "labels": {
         "sync_now": "Sincronize agora",
+        "resynchronize_player": "Ressincronizar",
         "reload_playback": "Recarregar a reprodução",
+        "disable_playback": "Desativar reprodução",
+        "enable_playback": "Habilitar reprodução",
         "identify_screen": "Tela de identificação",
         "retry_current_item": "Tentar novamente o item atual",
-        "skip_current_item": "Pular item atual"
+        "skip_current_item": "Pular item atual",
+        "clear_media_cache": "Limpar cache de mídia",
+        "run_player_self_test": "Executar autoteste",
+        "restart_player_process": "Reiniciar player"
       },
       "details": {
         "sync_now": "Atualiza o manifesto, a configuração e o conteúdo selecionado pelo servidor.",
+        "resynchronize_player": "Atualiza o manifesto, a configuração e o conteúdo selecionado pelo servidor, como Sincronizar agora.",
         "reload_playback": "Inicia o conteúdo atual novamente.",
+        "disable_playback": "Mostra a tela desativada em vez do conteúdo programado até que a reprodução seja habilitada, mesmo após recarregar.",
+        "enable_playback": "Reproduz novamente o conteúdo selecionado.",
         "identify_screen": "Mostra o nome da tela no display por 30 segundos.",
         "retry_current_item": "Reinicia o item na tela.",
-        "skip_current_item": "Passa para o próximo item."
+        "skip_current_item": "Passa para o próximo item.",
+        "clear_media_cache": "Remove as mídias em cache de que o conteúdo atual e sua programação preparada não precisam.",
+        "run_player_self_test": "Verifica o armazenamento, o cache de mídia, a exibição, a conexão com o servidor e a configuração.",
+        "restart_player_process": "Carrega a página do player novamente."
       }
     }
   },
@@ -1650,7 +1661,7 @@
       "hours": "{{value}}h atrás",
       "days": "{{value}}d atrás"
     },
-    "captureOff": "Ligue a captura no Tilecast Browser Companion no computador do player. A captura para quando a página do player é recarregada ou o navegador reinicia."
+    "captureOff": "Abra o Tilecast Browser Companion no computador do player com a aba do player em primeiro plano para tentar capturar novamente."
   },
   "snapshots": {
     "label": "Histórico de instantâneos",
@@ -1750,7 +1761,6 @@
         "description": "Crie um link de inicialização privado. Sem instalar o player."
       }
     },
-    "experimental": "Experimental",
     "install": {
       "edge": {
         "title": "Configurar Tilecast Edge",

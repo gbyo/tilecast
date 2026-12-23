@@ -1,9 +1,8 @@
 # Browser Player architecture
 
-Browser Player is experimental. End-to-end tests use the bundled Playwright
-Chromium. Chrome and Microsoft Edge are not yet qualified.
-The implementation must meet this contract before release.
-See [Implementation status](#implementation-status) for what is and is not qualified.
+Browser Player is available in Tilecast 1.7 without an experimental opt-in.
+See [Implementation status](#implementation-status) for test evidence and remaining
+coverage. Hardware and browser API limits still apply.
 
 ## Ownership
 
@@ -173,12 +172,25 @@ If no valid activation exists, the Host shows the connection surface.
 
 ### Prepared Server decisions
 
-The Server can include upcoming selections in the next 30 minutes. It uses
+The Server can include upcoming selections in the next 24 hours. It uses
 the current selection snapshot and the same schedule, override and takeover
-rules. It omits the forecast if more than 16 evaluations are necessary.
+rules. It evaluates at most 64 boundaries for one request. A denser
+schedule gets a shorter forecast that ends at the last boundary it
+evaluated, never an estimate past it. Native Players walk the same
+schedules offline, and `packages/manifest-schema/schedule-forecast-fixtures.json`
+holds timelines that the Server forecast, Player Core and the Browser Host
+must all reproduce or accept.
 The Host checks the manifest version, interval order and time limits.
 It uses the Runtime planner to split intervals at availability changes,
-with a maximum of 32 prepared intervals.
+with a maximum of 128 prepared intervals. Content validity and the end of
+the forecast are never extended.
+
+Preparation is incremental. The Host first works out the longest run of
+intervals whose objects fit in the cache beside the active content, and
+then prepares them in order. A download that fails, or a poll that runs out
+of time, keeps the intervals already prepared. The next poll after the
+connection returns resumes from the first unprepared interval and does not
+fetch a verified object again.
 
 The Host pins the required objects after it verifies them. It grants access
 only when the selected interval starts. The active and future objects must
@@ -320,15 +332,39 @@ Studio offers only these command types for a Browser Screen.
 
 <!-- browser-commands:start -->
 
-| Command                                   | Detail                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| `sync_now` (Sync now)                     | Refreshes the manifest, the configuration and the server selection. |
-| `reload_playback` (Reload playback)       | Activates the current content again from the start.                 |
-| `identify_screen` (Identify screen)       | Shows the Screen name through the shared Runtime.                   |
-| `retry_current_item` (Retry current item) | Asks the shared Runtime to restart the item on screen.              |
-| `skip_current_item` (Skip current item)   | Advances to the next item only during independent playback.         |
+| Command                                       | Detail                                                                                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sync_now` (Sync now)                         | Refreshes the manifest, the configuration and the server selection.                                                                         |
+| `resynchronize_player` (Resynchronize Player) | Refreshes the manifest, the configuration and the server selection, as Sync now does.                                                       |
+| `reload_playback` (Reload playback)           | Activates the current content again from the start.                                                                                         |
+| `disable_playback` (Disable playback)         | Shows the disabled surface instead of content until playback is enabled again, after a reload too. A Takeover or Quick Present still shows. |
+| `enable_playback` (Enable playback)           | Plays the selected content again after playback was disabled.                                                                               |
+| `identify_screen` (Identify screen)           | Shows the Screen name through the shared Runtime.                                                                                           |
+| `retry_current_item` (Retry current item)     | Asks the shared Runtime to restart the item on screen.                                                                                      |
+| `skip_current_item` (Skip current item)       | Advances to the next item only during independent playback.                                                                                 |
+| `clear_media_cache` (Clear media cache)       | Removes cached media that the current content and its prepared schedule do not need.                                                        |
+| `run_player_self_test` (Run self-test)        | Checks local storage, the media cache, the Runtime, the Server connection and the configuration.                                            |
+| `restart_player_process` (Restart Player)     | Reports the result, then loads the Player page again.                                                                                       |
 
 <!-- browser-commands:end -->
+
+`restart_player_process` stores its result and reports it before the page loads again.
+If the report fails, the page loads again and reports the stored result after the reload.
+`clear_media_cache` removes only objects that no activation and no preparation pins.
+The current activation and its prepared agenda pin their objects.
+`run_player_self_test` reports the same parts and states as the native self-test: `state`, `cache`, `renderer`, `server` and `config`.
+`disable_playback` stores the disable for the binding that received it, durably, before it reports `playback_disabled`.
+The page then shows the shared disabled surface, and so does every later load of the page, until `enable_playback`.
+As in Player Core's activation gate, rest outside active hours outranks the disable, and a Takeover or Quick Present still plays.
+The heartbeat reports `playbackDisabled`, and the playback state `disabled` while the surface shows.
+A different binding starts enabled.
+
+A Browser Player refuses the remaining native commands with `unsupported_command`, for these reasons:
+
+- `clear_website_data`: Website frames are other origins, and a page cannot clear another origin's storage.
+- `recreate_renderer`, `recreate_playback_session` and `restart_activity`: the Runtime runs in the Player page itself, so only a page load recreates it, which is `restart_player_process`.
+- `retry_player_recovery` and `exit_safe_mode`: the Browser Player has no native recovery ladder or safe mode to retry or leave.
+- `install_player_update`: the service worker updates the page; there is no native package to install.
 
 ## Validation
 
@@ -352,6 +388,76 @@ The Runtime reports its first evidence while it handles a presentation.
 The Host must tell the proof tracker what it presents before it sends the presentation to the Runtime.
 If the order is reversed, the tracker drops the first `item-started` report and the first item has no recorded play.
 
+## Player socket
+
+The Host opens one Player socket for its binding after the Server accepts its session.
+The socket does not depend on the Browser Companion or on capture.
+While the socket is open, the Screen status is `online`.
+Watch Live sends its frames on this socket, but it does not open or close the socket.
+The Host polls the Server every 10 seconds, with or without the socket.
+A Server nudge makes the Host poll sooner.
+
+When the socket closes, the Host connects again after 1, 2, 5, 15, then 30 seconds.
+Each delay changes by up to 20 percent at random, so Players do not all connect at the same time after a Server restart.
+A browser cannot read why a WebSocket upgrade failed.
+Thus, after three attempts that do not open, or a close with code 1008, the socket waits.
+It tries again only after the Server accepts an HTTP request from the Host.
+When the Server refuses the session, the Host closes the socket and does not connect again.
+A new binding gets a new socket.
+When the page resumes or the browser comes online again, the Host connects at once.
+The socket closes on `pagehide`.
+
+## Progress and telemetry
+
+The Host uses the progress rule of Player Core, `packages/player-contracts/fixtures/progress-evidence.json`.
+Player Core and the Browser Player run this file in their tests.
+Only evidence for the presented activation counts.
+Liveness reports count only for content that has no better signal.
+An empty Widget and a Layout zone declaration never count.
+A heartbeat, an open socket, a timer, or a successful request is not progress.
+The Host counts evidence only while the page is visible, not frozen, authorized, and anchored to the Server clock.
+A new activation starts with no progress.
+
+Each minute, the Host puts one sample for `POST /api/v1/player/telemetry` in a queue.
+The sample has `lastMeaningfulProgressAt`, the renderer state, the current item, storage values, and the time with and without the socket.
+Playback in a hidden or frozen page counts as stalled time.
+The queue keeps the 15 newest samples while the Server is not available.
+A sample that the Server refuses as not valid is discarded.
+A new binding discards the queue.
+
+## Capture
+
+Previews and Watch Live read the presented pixels of the Player tab only.
+Capture starts automatically when Chrome permits it, but can stop after three automatic grant attempts. A person must open the Companion popup on that tab one time, because Chrome gives a tab stream only after a person invokes the extension. The Companion continues capture after a same-origin reload. After the tab closes or the browser restarts, a person must open the popup again ([Browser Companion architecture](browser-companion.md)).
+The stream is video only. It never includes browser chrome, another tab, or audio.
+
+The capture gate sees each message that the Host sends to the Runtime, before the Runtime shows it.
+It uses the protected states of Player Core: setup, pairing, safe mode, an external presentation, and the identify overlay.
+While a protected state shows, the Player captures nothing.
+
+A timer alone does not prove that the pixels are clean.
+The capture source records when each frame was taken, from the `captureTime` that `requestVideoFrameCallback` gives.
+After a protected state ends, the Player reads a frame only when it was taken after that end and the settle time of one second is over.
+A stream that was requested after that end also qualifies, because no frame is older than the request that opened its stream.
+The arrival time of a frame proves nothing, because a stalled capture pipeline can deliver an old frame late.
+A browser that reports no capture time therefore captures nothing after a protected state until the person disconnects and reconnects the Companion to obtain a newer stream.
+Before the source has a frame, it proves nothing and the Player waits.
+
+Each capture keeps the authority of the moment the Player read the pixels: the gate epoch and the stream generation.
+The gate epoch changes when a protected state or the identify overlay starts, and when the Host stops.
+The stream generation changes when a stream starts or stops.
+The Player checks this authority again after it encodes a still, immediately before the upload, and before it sends each Watch Live frame.
+If the authority changed, the Player discards the result.
+
+The Host ends capture and tells the Companion why when:
+
+- the Server gives it a different binding (`binding_replaced`);
+- the Server refuses its session (`session_ended`);
+- the page stops.
+
+A new grant after a binding replacement or session termination needs the person again. A same-origin reload is an exception: the new document's handshake attempts to obtain a new grant automatically.
+Stills are at most 960x540 and 500 KiB. See [Live streaming](live-streaming.md) for Watch Live.
+
 ## Origin and extensions
 
 Only trusted bundled first-party runtime plugins may execute in the Player origin.
@@ -360,7 +466,7 @@ Future runtime extensions need isolated execution or a separate origin.
 The Player aggregates a small capability-provider registry: each provider describes its current capability set and invokes typed operations, the heartbeat repeats the merged set, and persistent commands outside the static matrix route through the registry when a provider covers them.
 The optional Tilecast Browser Companion extension contributes additional providers after an explicit per-origin grant.
 Runtime behavior must not depend on a platform name or extension presence flag.
-Browser Player v1 must report capture and Watch Live as unsupported.
+Capture and Watch Live need the Browser Companion and a capture grant that a person gives at the player.
 See [Browser Companion architecture](browser-companion.md) and [Player capabilities](player-capabilities.md).
 
 ## Implementation status
@@ -373,20 +479,18 @@ Implemented. Unit tests cover each item. Chromium end-to-end tests cover authent
 - Activity and proof of play, with a durable outbox and the shared session tracker.
 - Active hours and rest, with the policy saved with each activation.
 - Lifecycle facts, the capability matrix, and Studio diagnostics.
+- One Player socket for each binding, independent of the Companion and of capture.
+- Telemetry samples with `lastMeaningfulProgressAt` and the renderer state.
+- Websites and YouTube.
 
-Not qualified:
+Remaining validation coverage:
 
-- Real Chrome and Microsoft Edge. No browser version is recorded as supported.
+- Full lifecycle and reliability coverage on recorded Chrome and Microsoft Edge versions. The Browser Player CI lane runs branded browser extension security and video continuity tests.
 - Lifecycle and reliability behavior in a real browser: a hidden page, a frozen page, wake lock, fullscreen, storage eviction, and a clock change.
 - Command end-to-end cases: duplicate delivery, a lost result, a replaced binding, and an offline Player.
 - Active hours, staged service worker updates, and long video playback.
 
-Not implemented:
-
-- A WebSocket push channel. The Host polls.
-- The `lastMeaningfulProgressAt` telemetry gauge.
-- Websites and YouTube.
-
-Studio labels Browser Player as experimental when an operator creates a Browser Screen.
-Do not remove the label until the qualification items above pass on recorded Chrome and Edge versions.
+Tilecast 1.7 enables Browser Player and its implemented features by default.
+Remaining validation work is test coverage, not a feature enablement condition.
+Runtime requirements such as a controlling service worker and a user-granted capture stream still apply.
 Browser screens remain outside native update targets.

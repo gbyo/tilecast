@@ -62,9 +62,10 @@ The [installed parity matrix](https://github.com/gbyo/tilecast/blob/main/docs/pl
 
 A package's server code runs on Tilecast Server, so it works with every Player. What reaches a screen depends on how the package presents it.
 
-| Presentation                                          | Edge | Windows           | Android           | Browser |
-| ----------------------------------------------------- | ---- | ----------------- | ----------------- | ------- |
-| Managed presentation with a built-in Widget           | Yes  | Yes               | Yes               | Yes     |
-| External Plugin surface (`plugin.external-runtime@1`) | Yes  | Not yet qualified | Not yet qualified | No      |
+| Presentation                                          | Edge | Windows | Android | Browser                     |
+| ----------------------------------------------------- | ---- | ------- | ------- | --------------------------- |
+| Managed presentation with a built-in Widget           | Yes  | Yes     | Yes     | Yes                         |
+| External Widget (`widget.external-runtime@2`)         | Yes  | Yes     | Yes     | Yes, under a service worker |
+| External Plugin surface (`plugin.external-runtime@1`) | Yes  | Yes     | Yes     | Yes, under a service worker |
 
-Windows and Android have the frame code for external Plugin surfaces but don't report the capability, so they receive no surface until their own qualification passes. External package Widgets (`widget.external-runtime@2`) have a separate security gate on WebView2 and Android WebView. See [External Player plugins](https://github.com/gbyo/tilecast/blob/main/docs/external-player-plugins.md#support-matrix) and the [Widget sandbox threat model](https://github.com/gbyo/tilecast/blob/main/docs/widget-sandbox-threat-model.md).
+Every Player that reports `plugin.external-runtime@1` receives external Plugin surfaces. All four hosts enable the ABI and use verified, sandboxed frames. External package Widgets (`widget.external-runtime@2`) are a separate capability enabled on all four hosts. Browser Player requires a controlling service worker for both. Test results and hardware coverage are tracked separately from feature availability. See [External Player plugins](https://github.com/gbyo/tilecast/blob/main/docs/external-player-plugins.md#support-matrix) and the [Widget sandbox threat model](https://github.com/gbyo/tilecast/blob/main/docs/widget-sandbox-threat-model.md).

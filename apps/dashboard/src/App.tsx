@@ -1,7 +1,18 @@
-import { Navigate, useRoutes, type RouteObject } from "react-router";
+import {
+  matchRoutes,
+  Navigate,
+  useLocation,
+  useRoutes,
+  type RouteObject,
+} from "react-router";
 import { api } from "./api/client";
 import { Toaster } from "./components/ui/toast";
 import { StudioRoutesProvider } from "./navigation/studioRoutes";
+import { useBreadcrumbs } from "./navigation/useBreadcrumbs";
+import {
+  formatStudioTitle,
+  useDocumentTitle,
+} from "./navigation/documentTitle";
 import type { StudioNavigationMetadata } from "./navigation/studioNavigation";
 import { NativeHostProvider } from "./native-host/NativeHostProvider";
 import { NativeAuthLifecycle } from "./native-host/useNativeAuthLifecycle";
@@ -70,6 +81,7 @@ import { LayoutsPage } from "./pages/LayoutsPage";
 import { LayoutEditorPage } from "./pages/LayoutEditorPage";
 import { LayoutPreviewPage } from "./pages/LayoutPreviewPage";
 import { PlaylistPickerPresentation } from "./components/content-picker/PlaylistPickerPresentation";
+import { ActionMenuPresentation } from "./components/studio/ActionMenuPresentation";
 import { ContentPickerPresentation } from "./components/content-picker/ContentPicker";
 import { DataSourcePickerPresentation } from "./content/DataSourcePicker";
 import { WidgetsPage } from "./pages/WidgetsPage";
@@ -139,6 +151,7 @@ const presentationRoutes: RouteObject[] = [
   { path: "asset/:id", element: <MediaAssetPresentation /> },
   { path: "playlist-create", element: <PlaylistCreatePresentation /> },
   { path: "playlist-picker", element: <PlaylistPickerPresentation /> },
+  { path: "action-menu", element: <ActionMenuPresentation /> },
   { path: "content-picker", element: <ContentPickerPresentation /> },
   { path: "data-source-picker", element: <DataSourcePickerPresentation /> },
   { path: "playlist-history/:id", element: <PlaylistHistoryPresentation /> },
@@ -199,9 +212,30 @@ const applicationRoutes: RouteObject[] = [
     element: <NativePresentationHost routes={presentationRoutes} />,
     children: presentationRoutes,
   },
-  { path: "/setup", element: <AuthPage mode="setup" /> },
-  { path: "/login", element: <AuthPage mode="login" /> },
-  { path: "/welcome", element: <OnboardingPage /> },
+  {
+    path: "/setup",
+    element: <AuthPage mode="setup" />,
+    handle: {
+      breadcrumb: "Set up Tilecast",
+      breadcrumbKey: { ns: "auth", key: "setup.title" },
+    },
+  },
+  {
+    path: "/login",
+    element: <AuthPage mode="login" />,
+    handle: {
+      breadcrumb: "Sign in",
+      breadcrumbKey: { ns: "auth", key: "login.title" },
+    },
+  },
+  {
+    path: "/welcome",
+    element: <OnboardingPage />,
+    handle: {
+      breadcrumb: "Getting started",
+      breadcrumbKey: { ns: "system", key: "onboarding.eyebrow" },
+    },
+  },
   { path: "/playlists/:id/preview", element: <PlaylistPreviewPage /> },
   { path: "/layouts/:id/preview", element: <LayoutPreviewPage /> },
   {
@@ -223,6 +257,7 @@ const applicationRoutes: RouteObject[] = [
             end: true,
           }),
           breadcrumb: "Overview",
+          breadcrumbKey: { ns: "navigation", key: "overview" },
           search: search(
             "Overview",
             "Installation health and current player status",
@@ -246,6 +281,7 @@ const applicationRoutes: RouteObject[] = [
             excludeActiveOn: ["/screens/archive"],
           }),
           breadcrumb: "Screens",
+          breadcrumbKey: { ns: "screens", key: "page.title" },
           search: search(
             "Screens",
             "Pair and monitor signage players",
@@ -257,12 +293,17 @@ const applicationRoutes: RouteObject[] = [
           {
             element: <ScreensWorkspacePage />,
             children: [
-              { index: true, element: <ScreensPage /> },
+              {
+                index: true,
+                element: <ScreensPage />,
+                handle: { fullPageCapture: true },
+              },
               {
                 path: "archive",
                 element: <ArchivedScreensPage />,
                 handle: {
                   breadcrumb: "Archive",
+                  breadcrumbKey: { ns: "screens", key: "page.archiveTab" },
                   search: search(
                     "Screen archive",
                     "Review players whose pairings were revoked",
@@ -276,6 +317,7 @@ const applicationRoutes: RouteObject[] = [
                 element: <ScreensPairRoute guided />,
                 handle: {
                   breadcrumb: "Add screen",
+                  breadcrumbKey: { ns: "screens", key: "setup.title" },
                   capabilities: ["screen.pair"],
                 },
               },
@@ -284,6 +326,7 @@ const applicationRoutes: RouteObject[] = [
                 element: <ScreensPairRoute phoneSetup />,
                 handle: {
                   breadcrumb: "Pair screen",
+                  breadcrumbKey: { ns: "screens", key: "page.pairScreen" },
                   capabilities: ["screen.pair"],
                 },
               },
@@ -292,6 +335,7 @@ const applicationRoutes: RouteObject[] = [
                 element: <ScreensPairRoute />,
                 handle: {
                   breadcrumb: "Pair screen",
+                  breadcrumbKey: { ns: "screens", key: "page.pairScreen" },
                   capabilities: ["screen.pair"],
                 },
               },
@@ -300,6 +344,7 @@ const applicationRoutes: RouteObject[] = [
                 element: <ScreensPairRoute />,
                 handle: {
                   breadcrumb: "Pair screen",
+                  breadcrumbKey: { ns: "screens", key: "page.pairScreen" },
                   capabilities: ["screen.pair"],
                 },
               },
@@ -308,6 +353,7 @@ const applicationRoutes: RouteObject[] = [
                 element: <ScreensPairRoute />,
                 handle: {
                   breadcrumb: "Pair screen",
+                  breadcrumbKey: { ns: "screens", key: "page.pairScreen" },
                   capabilities: ["screen.pair"],
                 },
               },
@@ -318,6 +364,7 @@ const applicationRoutes: RouteObject[] = [
             element: <FleetBulkPage />,
             handle: {
               breadcrumb: "Bulk changes",
+              breadcrumbKey: { ns: "screens", key: "bulk.title" },
               capabilities: ["screen.manage"],
               search: search(
                 "Bulk changes",
@@ -330,7 +377,11 @@ const applicationRoutes: RouteObject[] = [
           {
             path: ":id",
             element: <ScreenDetailWithPreviewPage />,
-            handle: { breadcrumb: "Screen", resource: "screen" },
+            handle: {
+              breadcrumb: "Screen",
+              resource: "screen",
+              fullPageCapture: true,
+            },
           },
         ],
       },
@@ -346,6 +397,7 @@ const applicationRoutes: RouteObject[] = [
             order: 20,
           }),
           breadcrumb: "Display Groups",
+          breadcrumbKey: { ns: "navigation", key: "items.displayGroups" },
           search: search(
             "Display Groups",
             "Keep multiple screens playing in lockstep",
@@ -376,6 +428,7 @@ const applicationRoutes: RouteObject[] = [
             mobilePlacement: "primary",
           }),
           breadcrumb: "Media",
+          breadcrumbKey: { ns: "navigation", key: "items.media" },
           search: search(
             "Content: Media",
             "Browse uploaded images, videos, and website content",
@@ -401,6 +454,7 @@ const applicationRoutes: RouteObject[] = [
             order: 20,
           }),
           breadcrumb: "Widgets",
+          breadcrumbKey: { ns: "navigation", key: "items.widgets" },
           search: search(
             "Content: Widgets",
             "Manage reusable dynamic signage content",
@@ -415,6 +469,10 @@ const applicationRoutes: RouteObject[] = [
             element: <WidgetEditorPage />,
             handle: {
               breadcrumb: "Create widget",
+              breadcrumbKey: {
+                ns: "content",
+                key: "picker.dialog.createWidget",
+              },
               capabilities: ["widget.edit"],
             },
           },
@@ -423,6 +481,10 @@ const applicationRoutes: RouteObject[] = [
             element: <WidgetEditorPage />,
             handle: {
               breadcrumb: "Create widget",
+              breadcrumbKey: {
+                ns: "content",
+                key: "picker.dialog.createWidget",
+              },
               immersiveEditor: true,
               capabilities: ["widget.edit"],
             },
@@ -450,6 +512,7 @@ const applicationRoutes: RouteObject[] = [
             order: 30,
           }),
           breadcrumb: "Data Sources",
+          breadcrumbKey: { ns: "navigation", key: "items.dataSources" },
           search: search(
             "Content: Data",
             "Manage reusable data connections",
@@ -492,6 +555,7 @@ const applicationRoutes: RouteObject[] = [
             "campaign.edit",
           ],
           breadcrumb: "Content review",
+          breadcrumbKey: { ns: "review", key: "contentReview.title" },
           search: search(
             "Content review",
             "Approve content before it reaches a screen",
@@ -520,6 +584,7 @@ const applicationRoutes: RouteObject[] = [
             order: 10,
           }),
           breadcrumb: "Playlists",
+          breadcrumbKey: { ns: "navigation", key: "items.playlists" },
           search: search(
             "Presentations: Playlists",
             "Build ordered fullscreen playback",
@@ -548,6 +613,7 @@ const applicationRoutes: RouteObject[] = [
             order: 20,
           }),
           breadcrumb: "Layouts",
+          breadcrumbKey: { ns: "navigation", key: "items.layouts" },
           search: search(
             "Presentations: Layouts",
             "Arrange content on a presentation canvas",
@@ -580,6 +646,7 @@ const applicationRoutes: RouteObject[] = [
             order: 30,
           }),
           breadcrumb: "Campaigns",
+          breadcrumbKey: { ns: "navigation", key: "items.campaigns" },
           search: search(
             "Presentations: Campaigns",
             "Coordinate reviewed releases across screens and groups",
@@ -608,6 +675,7 @@ const applicationRoutes: RouteObject[] = [
             order: 10,
           }),
           breadcrumb: "Schedules",
+          breadcrumbKey: { ns: "navigation", key: "items.schedules" },
           search: search(
             "Schedules",
             "Deploy content to screens at the right time",
@@ -621,6 +689,7 @@ const applicationRoutes: RouteObject[] = [
             element: <ScheduleEditorPage />,
             handle: {
               breadcrumb: "Create schedule",
+              breadcrumbKey: { ns: "schedules", key: "editor.header.create" },
               immersiveEditor: true,
               capabilities: ["schedule.edit"],
             },
@@ -648,6 +717,7 @@ const applicationRoutes: RouteObject[] = [
             order: 20,
           }),
           breadcrumb: "Plugins",
+          breadcrumbKey: { ns: "navigation", key: "items.plugins" },
           search: search(
             "Plugins",
             "Add and manage optional Tilecast features",
@@ -667,6 +737,7 @@ const applicationRoutes: RouteObject[] = [
                 element: <PluginStorePage />,
                 handle: {
                   breadcrumb: "Explore",
+                  breadcrumbKey: { ns: "plugins", key: "tabs.explore" },
                   search: search(
                     "Plugins: Explore",
                     "Browse optional Tilecast plugins and integrations",
@@ -757,6 +828,8 @@ const applicationRoutes: RouteObject[] = [
             order: 100,
           }),
           breadcrumb: "Activity",
+          breadcrumbKey: { ns: "navigation", key: "items.activity" },
+          fullPageCapture: true,
           search: search(
             "Activity",
             "Review recent system and playback events",
@@ -770,6 +843,7 @@ const applicationRoutes: RouteObject[] = [
         element: <MyAccountPage />,
         handle: {
           breadcrumb: "My Account",
+          breadcrumbKey: { ns: "account", key: "myAccount.title" },
           search: search(
             "My Account",
             "Manage your profile and preferences",
@@ -782,11 +856,23 @@ const applicationRoutes: RouteObject[] = [
           {
             path: "preferences",
             element: <PreferencesPage />,
+            handle: {
+              breadcrumb: "Preferences",
+              breadcrumbKey: {
+                ns: "account",
+                key: "myAccount.sections.preferences.title",
+              },
+            },
           },
           {
             path: "security",
             element: <SecurityPage />,
             handle: {
+              breadcrumb: "Sign-in security",
+              breadcrumbKey: {
+                ns: "account",
+                key: "myAccount.sections.security.title",
+              },
               search: search(
                 "Sign-in security",
                 "Manage authenticators, passkeys, recovery codes, and account tokens",
@@ -840,6 +926,7 @@ const applicationRoutes: RouteObject[] = [
             order: 900,
           }),
           breadcrumb: "Settings",
+          breadcrumbKey: { ns: "navigation", key: "items.settings" },
           search: search(
             "Settings",
             "Configure this Tilecast installation",
@@ -855,7 +942,9 @@ const applicationRoutes: RouteObject[] = [
               element: <SettingsPage />,
               handle: {
                 breadcrumb: item.label,
+                breadcrumbKey: { ns: "settings", key: item.labelKey },
                 capabilities: item.capabilities,
+                fullPageCapture: item.fullPageCapture,
                 search: {
                   ...search(
                     item.label,
@@ -918,7 +1007,11 @@ export const studioRoutes: RouteObject[] = __PUBLIC_DEMO__
                     handle: route.handle,
                     children: [
                       { index: true, element: <ScreensPage /> },
-                      { path: ":id", element: <ScreenDetailWithPreviewPage /> },
+                      {
+                        path: ":id",
+                        element: <ScreenDetailWithPreviewPage />,
+                        handle: { breadcrumb: "Screen", resource: "screen" },
+                      },
                     ],
                   }
                 : route,
@@ -935,8 +1028,29 @@ export const studioRoutes: RouteObject[] = __PUBLIC_DEMO__
 // overriding Studio.
 assertStudioRouteCollisions(studioRoutes);
 
+function StandaloneRouteTitle({ pathname }: { pathname: string }) {
+  // Standalone plugin pages can be public. Do not fetch management resources
+  // just to name a tab.
+  const breadcrumbs = useBreadcrumbs(studioRoutes, pathname, false);
+  useDocumentTitle(formatStudioTitle(breadcrumbs.at(-1)?.label));
+  return null;
+}
+
 function RoutedApp() {
-  return useRoutes(studioRoutes);
+  const page = useRoutes(studioRoutes);
+  const { pathname } = useLocation();
+  const rootPath = matchRoutes(studioRoutes, pathname)?.[0]?.route.path;
+  // Studio chrome and the standalone preview pages own their own titles.
+  const standalone =
+    rootPath !== "/" &&
+    rootPath !== PRESENTATION_ROOT &&
+    !rootPath?.endsWith("/:id/preview");
+  return (
+    <>
+      {standalone && <StandaloneRouteTitle pathname={pathname} />}
+      {page}
+    </>
+  );
 }
 
 export function App() {
