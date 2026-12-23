@@ -165,7 +165,11 @@ Evidence by engine:
   the production `TrustedRuntimeWebView` and the `TcWidgetBridge` response
   headers. The device reaches the canary through `adb reverse`. Extended
   validation runs it on an API 34 phone emulator and an API 34 Android TV
-  emulator. Android reports `widget.external-runtime@2` where its WebView
+  emulator. WebView does not report a child frame's own `http(s)`
+  navigation to the host, so `TrustedRuntimeWebView` sends
+  `frame-src tcwidget:` as a response header with the Runtime document.
+  Android shows Websites in a separate native view and needs no other frames.
+  Android reports `widget.external-runtime@2` where its WebView
   proves the component runtime. A physical TV device run remains a hardware
   qualification step.
   The first emulator runs proved nothing: the device could not reach the
