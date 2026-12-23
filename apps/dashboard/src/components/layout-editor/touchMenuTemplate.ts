@@ -1,6 +1,5 @@
 import { api } from "../../api/client";
 import type {
-  Layout,
   LayoutDocument,
   LayoutPlacement,
   LayoutPrimitive,
@@ -19,11 +18,13 @@ export type TouchMenuCopy = {
 };
 
 type TouchMenuPage = {
+  /** The ID that each attempt gives to the new Layout. */
+  id: string;
   cardId: string;
   title: string;
   name: string;
-  layout?: Layout;
-  ready?: boolean;
+  /** The Layout, once it is complete. */
+  layoutId?: string;
 };
 
 export type TouchMenu = {
@@ -116,6 +117,7 @@ export function buildTouchMenu(
     document,
     placementIds: [heading.id, ...cards.map((card) => card.id)],
     pages: cards.map((card, index) => ({
+      id: newUuid(),
       cardId: card.id,
       title: copy.cards[index]!,
       name: fitName(copy.pageName(copy.cards[index]!)),
@@ -176,57 +178,61 @@ function pageDocument(
 }
 
 /**
- * Creates the pages of a menu and links each card to its page. A page that
- * exists is kept in the menu, so a retry continues where the last attempt
- * stopped.
+ * Creates the pages of a menu and links each card to its page. Each page keeps
+ * its ID, so a retry continues where the last attempt stopped, also when the
+ * answer of the Server was lost.
  */
 export async function createTouchMenuPages(
   menu: TouchMenu,
   csrf: string,
 ): Promise<LayoutDocument> {
-  const { canvas } = menu.document;
-  for (const page of menu.pages) {
-    if (page.ready) continue;
-    // In order, so an error leaves at most one page unfinished.
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop
-    const layout: Layout = page.layout
-      ? await api.layout(page.layout.id)
-      : await api.createLayout(
-          {
-            name: page.name,
-            description: "",
-            orientation: canvas.orientation,
-            canvasWidth: canvas.width,
-            canvasHeight: canvas.height,
-          },
-          csrf,
-        );
-    page.layout = layout;
-    // The Server can have saved the page although its answer was lost.
-    if (layout.draft.placements.length === 0)
-      await api.saveLayoutDraft(
-        layout.id,
-        layout.draftRevision,
-        pageDocument(layout.draft, canvas, page.title, menu.pageBody),
-        csrf,
-      );
-    page.ready = true;
-  }
+  // All of them finish before an error is reported, so a retry never runs
+  // beside a request of the last attempt.
+  const results = await Promise.allSettled(
+    menu.pages.map((page) => createPage(menu, page, csrf)),
+  );
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
   return {
     ...menu.document,
     placements: menu.document.placements.map((placement) => {
       const page = menu.pages.find((item) => item.cardId === placement.id);
-      return page?.layout
+      return page?.layoutId
         ? {
             ...placement,
             interaction: {
               label: page.title,
               on: {
-                activate: { action: "open_layout", layoutId: page.layout.id },
+                activate: { action: "open_layout", layoutId: page.layoutId },
               },
             },
           }
         : placement;
     }),
   };
+}
+
+async function createPage(menu: TouchMenu, page: TouchMenuPage, csrf: string) {
+  if (page.layoutId) return;
+  const { canvas } = menu.document;
+  const layout = await api.createLayout(
+    {
+      id: page.id,
+      name: page.name,
+      description: "",
+      orientation: canvas.orientation,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+    },
+    csrf,
+  );
+  // The Server can have saved the page although its answer was lost.
+  if (layout.draft.placements.length === 0)
+    await api.saveLayoutDraft(
+      layout.id,
+      layout.draftRevision,
+      pageDocument(layout.draft, canvas, page.title, menu.pageBody),
+      csrf,
+    );
+  page.layoutId = layout.id;
 }

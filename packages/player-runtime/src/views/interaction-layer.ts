@@ -335,7 +335,7 @@ export class InteractionLayer extends LitElement {
     const keyboard = this.view?.keyboard;
     if (!keyboard) return;
     const value = this.open?.value ?? keyboard.value;
-    this.emit({ type: "close_keyboard" });
+    this.emit({ type: "close_keyboard", empty: value === "" });
     this.deliver?.(keyboard.controlId, { type: "text", value, done: true });
   }
 

@@ -4,7 +4,8 @@
  *
  * - `data-tc-item="<record id>"` on what a visitor can select;
  * - `data-tc-control` on the Widget's own controls, which receive a click;
- * - `data-tc-scroller` on the one element that scrolls.
+ * - `data-tc-scroller` on the one element that scrolls;
+ * - `data-tc-cover` on what stays over the items while they scroll.
  *
  * It resolves a point by geometry. The host draws its input layer above the
  * Widget, so `elementFromPoint` would find the layer.
@@ -155,15 +156,17 @@ export class VisitorController implements ReactiveController {
     const scale = box.width / this.host.offsetWidth || 1;
     const at = { x: box.left + x * scale, y: box.top + y * scale };
     const scroller = this.scroller;
+    const below = (element: Element) =>
+      contains(element.getBoundingClientRect(), at.x, at.y);
     const inside =
-      !scroller || contains(scroller.getBoundingClientRect(), at.x, at.y);
+      !scroller ||
+      (below(scroller) &&
+        ![...scroller.querySelectorAll("[data-tc-cover]")].some(below));
     return (
       this.targets()
         .reverse()
         .find(
-          (target) =>
-            contains(target.getBoundingClientRect(), at.x, at.y) &&
-            (inside || !scroller!.contains(target)),
+          (target) => below(target) && (inside || !scroller!.contains(target)),
         ) ?? null
     );
   }

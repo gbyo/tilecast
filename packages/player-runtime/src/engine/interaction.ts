@@ -107,7 +107,8 @@ export type InteractionInput =
   | { type: "activate"; controlId: string }
   /** Input for a Widget. `selects`: the Widget can answer with an event. */
   | { type: "widget"; controlId: string; selects: boolean }
-  | { type: "close_keyboard" }
+  /** `empty`: the field has no text now. The text itself stays in the page. */
+  | { type: "close_keyboard"; empty: boolean }
   | { type: "back" }
   | { type: "home" };
 
@@ -134,10 +135,11 @@ export interface InteractionPorts {
   startPage: (item: RuntimeItem) => InteractionPage;
   /**
    * The start page of the attract loop that plays, or null when the content is
-   * not one or its start page cannot show now.
+   * not one. A loop takes no input while its start page cannot show.
    */
   attract: () => {
     layoutId: string;
+    available: boolean;
     interaction: RuntimeInteractionLimitsV1 | undefined;
   } | null;
   /** Present a page; null is the start page. False when it cannot show. */
@@ -150,6 +152,16 @@ export interface InteractionPorts {
   ended(reason: InteractionEndReason): void;
   changed(view: InteractionView | null): void;
 }
+
+/** What a visitor left on a page that Back can open again. */
+interface PageView {
+  /** What each Widget keeps, such as its scroll position. */
+  readonly views: Map<string, unknown>;
+  /** The Widgets that can show text that the visitor entered. */
+  readonly texts: Set<string>;
+}
+
+const pageView = (): PageView => ({ views: new Map(), texts: new Set() });
 
 interface Shown {
   mount: number;
@@ -166,13 +178,16 @@ export class VisitorInteraction {
   private startCorner: WayBackCorner | null | undefined;
   private limits: InteractionLimits = resolveInteractionLimits();
   private shown: Shown | null = null;
+  /** The Playlist item that prepares behind the one on screen. */
+  private incoming: number | null = null;
   /** The start page accepts a first input from this time. */
   private readyAtMs: number | null = null;
   private problem = false;
   private wayBack: InteractionView["wayBack"] = null;
   private published = "null";
   private pages = 0;
-  private depth = 1;
+  /** The page that the visitor opened did not show yet. */
+  private arriving = false;
   private readonly actions = new Map<string, InteractionActionCountV1>();
   private reported = "";
   /** The Widget that can answer, after a visitor selected something in it. */
@@ -180,7 +195,7 @@ export class VisitorInteraction {
   private keyboard: InteractionKeyboard | null = null;
   private keyboards = 0;
   /** What Widgets keep for the visitor's way back, for each history entry. */
-  private widgetViews: Map<string, unknown>[] = [];
+  private widgetViews: PageView[] = [];
 
   constructor(private readonly ports: InteractionPorts) {
     this.timers = new TimerGroup(ports.clock);
@@ -217,12 +232,17 @@ export class VisitorInteraction {
       // What is still on screen is about to be replaced.
       this.shown = null;
     }
+    this.watchPlaylistItem(stage);
     this.publish();
   }
 
   /** The transition to an occurrence is over. */
   settled(mount: number): void {
     if (mount !== this.shown?.mount) return;
+    if (this.incoming === mount) {
+      this.incoming = null;
+      this.pageTimer.cancelAll();
+    }
     const now = this.ports.clock.monotonicNow();
     this.readyAtMs = now + PAGE_SETTLE_MS;
     // A page that was late replaces the message that stood in for it.
@@ -269,7 +289,7 @@ export class VisitorInteraction {
       this.publish();
       return takes;
     }
-    if (input.type === "close_keyboard") this.closeKeyboard();
+    if (input.type === "close_keyboard") this.closeKeyboard(input.empty);
     const from = currentInteractionPage(session);
     const action =
       // Input during the warning means "I am still here", and nothing more: the
@@ -288,7 +308,7 @@ export class VisitorInteraction {
       this.session = result.session;
       if (result.result === "navigated") {
         if (input.type === "activate") this.count(from, input.controlId);
-        this.opened(input.type === "home");
+        this.opened(action);
       }
     }
     this.schedule();
@@ -310,7 +330,7 @@ export class VisitorInteraction {
     // The page that this Widget is on is about to be replaced.
     if (session.acceptsInputAtMs === null) return;
     if (message.type === "view") {
-      this.widgetViews[session.history.length - 1]?.set(
+      this.widgetViews[session.history.length - 1]?.views.set(
         controlId,
         message.view,
       );
@@ -336,6 +356,7 @@ export class VisitorInteraction {
         value,
         dock: y > middle ? "top" : "bottom",
       };
+      this.widgetViews[session.history.length - 1]?.texts.add(controlId);
       // The host protects the screen before the keyboard shows.
       this.announce();
       this.publish();
@@ -361,7 +382,7 @@ export class VisitorInteraction {
     if (result.result !== "navigated") return;
     this.session = { ...result.session, lastInputAtMs: session.lastInputAtMs };
     this.count(from, controlId);
-    this.opened(action.action === "home");
+    this.opened(action);
     this.schedule();
     this.publish();
   }
@@ -369,24 +390,31 @@ export class VisitorInteraction {
   /** What a Widget kept when the visitor left the page that shows now. */
   widgetView(controlId: string): unknown {
     return this.session
-      ? this.widgetViews[this.session.history.length - 1]?.get(controlId)
+      ? this.widgetViews[this.session.history.length - 1]?.views.get(controlId)
       : undefined;
   }
 
-  private closeKeyboard(): void {
+  private closeKeyboard(empty: boolean): void {
     if (!this.keyboard) return;
+    if (empty) this.widgetViews.at(-1)?.texts.delete(this.keyboard.controlId);
     this.keyboard = null;
     this.announce();
   }
 
-  /** Another page is on top. Back keeps what the page below it showed. */
-  private opened(home: boolean): void {
+  /**
+   * Another page is on top. The saved views follow the history: Back keeps what
+   * the page below it showed, and a visitor who starts again finds nothing.
+   */
+  private opened(action: InteractionAction): void {
     const depth = this.session!.history.length;
-    this.widgetViews = home ? [] : this.widgetViews.slice(0, depth);
-    if (depth > this.depth) this.widgetViews[depth - 1] = new Map();
-    this.depth = depth;
-    for (let at = 0; at < depth; at += 1) this.widgetViews[at] ??= new Map();
-    this.pages += 1;
+    if (action.action === "back") this.widgetViews.length = depth;
+    else if (depth === 1) this.widgetViews = [pageView()];
+    else {
+      this.widgetViews.push(pageView());
+      // A full history drops the page after the start page.
+      if (this.widgetViews.length > depth) this.widgetViews.splice(1, 1);
+    }
+    this.arriving = true;
     this.navigate();
   }
 
@@ -420,8 +448,7 @@ export class VisitorInteraction {
       this.session!,
       this.ports.clock.monotonicNow(),
     );
-    this.depth = this.session.history.length;
-    this.widgetViews.length = this.depth;
+    this.widgetViews.length = this.session.history.length;
     this.navigate();
     this.schedule();
     this.publish();
@@ -438,6 +465,7 @@ export class VisitorInteraction {
     this.asked = null;
     this.keyboard = null;
     this.widgetViews = [];
+    this.incoming = null;
     this.problem = false;
     this.wayBack = null;
     this.shown = null;
@@ -472,6 +500,7 @@ export class VisitorInteraction {
     if (!this.shown || this.readyAtMs === null || now < this.readyAtMs)
       return false;
     const loop = this.ports.attract();
+    if (loop && !loop.available) return false;
     const layout = loop ?? layoutPayload(this.shown.item);
     if (!layout) return false;
     if (!loop && this.controls(layout as RuntimeLayoutPayload).length === 0)
@@ -488,9 +517,10 @@ export class VisitorInteraction {
       now,
       this.fromLoop,
     );
-    this.pages = 1;
-    this.depth = 1;
-    this.widgetViews = [new Map()];
+    this.widgetViews = [pageView()];
+    // A linked page counts when it first shows.
+    this.arriving = this.fromLoop;
+    this.pages = this.fromLoop ? 0 : 1;
     this.actions.clear();
     this.reported = "";
     this.ports.started();
@@ -519,7 +549,9 @@ export class VisitorInteraction {
 
   private announce(): void {
     const visit = this.visit(this.page !== null);
-    const privateInput = this.keyboard !== null;
+    // The text stays on the page after the keyboard closes, and Back shows it
+    // again.
+    const privateInput = (this.widgetViews.at(-1)?.texts.size ?? 0) > 0;
     const key = JSON.stringify([visit, privateInput]);
     if (key === this.reported) return;
     this.reported = key;
@@ -535,11 +567,34 @@ export class VisitorInteraction {
   private navigate(): void {
     this.problem = false;
     this.keyboard = null;
+    this.incoming = null;
     this.pageTimer.cancelAll();
     this.announce();
     if (!this.ports.show(this.page)) return this.fail();
     // The start page is the root presentation, which recovers on its own.
     if (!this.page) return;
+    this.limitPreparation();
+  }
+
+  /**
+   * Each later item of an opened Playlist also has a limited time to prepare.
+   * Until the first one shows, the limit of the page applies to all of them.
+   */
+  private watchPlaylistItem(stage: StageEntry | null): void {
+    if (
+      stage?.phase !== "preparing" ||
+      stage.mount === this.incoming ||
+      this.page?.kind !== "playlist" ||
+      this.problem ||
+      this.session!.acceptsInputAtMs === null
+    )
+      return;
+    this.incoming = stage.mount;
+    this.limitPreparation();
+  }
+
+  private limitPreparation(): void {
+    this.pageTimer.cancelAll();
     this.pageTimer.after(PAGE_PREPARE_LIMIT_MS, () => {
       this.fail();
       this.schedule();
@@ -551,6 +606,11 @@ export class VisitorInteraction {
     this.pageTimer.cancelAll();
     this.problem = false;
     this.session = settleInteractionPage(this.session!, now);
+    if (this.arriving) {
+      this.arriving = false;
+      this.pages += 1;
+      this.announce();
+    }
     this.schedule();
     this.publish();
   }
@@ -561,10 +621,11 @@ export class VisitorInteraction {
     // Nothing is behind the start page but the loop.
     if (this.session!.history.length === 1) return this.end("content_ended");
     this.problem = true;
-    this.session = settleInteractionPage(
-      this.session!,
-      this.ports.clock.monotonicNow(),
-    );
+    const now = this.ports.clock.monotonicNow();
+    this.session = settleInteractionPage(this.session!, now);
+    // The idle time did not run while the Playlist played.
+    if (this.page?.kind === "playlist")
+      this.session = { ...this.session, lastInputAtMs: now };
   }
 
   private schedule(): void {
@@ -671,7 +732,7 @@ export class VisitorInteraction {
     if (!shown) return null;
     const layout = this.layout();
     const controls = layout ? this.controls(layout) : [];
-    const attract = !session && this.ports.attract() !== null;
+    const attract = !session && (this.ports.attract()?.available ?? false);
     if (!session && !attract && controls.length === 0) return null;
     const offered = new Set(controls.map((control) => control.id));
     const now = this.ports.clock.monotonicNow();
@@ -712,7 +773,12 @@ export class VisitorInteraction {
       controls,
       attract,
       wayBack: this.wayBack,
-      remoteWeb: web || (layout?.zones.some((zone) => zone.remoteWeb) ?? false),
+      // Read from what is on screen: a Layout in an opened Playlist offers no
+      // controls, but its web content can still cover the way back.
+      remoteWeb:
+        web ||
+        (layoutPayload(shown.item)?.zones.some((zone) => zone.remoteWeb) ??
+          false),
       passThrough: web && !this.problem && !attract,
       problem: this.problem,
       keyboard: this.keyboard,

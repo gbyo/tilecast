@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
 )
@@ -61,6 +63,16 @@ func (f directoryFixture) detailsPage(actions ...*layouts.InteractionAction) lay
 	name.Primitive = &layouts.Primitive{Kind: "text", Binding: &layouts.Binding{DataSourceID: f.source, Field: "name", Record: "selected"}}
 	document.Placements = append(document.Placements, name)
 	return document
+}
+
+// submit publishes a draft as the HTTP API does.
+func (f directoryFixture) submit(contentType string, id uuid.UUID, revision int64) error {
+	workflow := approvals.NewService(f.pool, editorialTestSettings{values: map[string]any{"content.review_policy": "off"}})
+	workflow.SetProvider(approvals.TypeLayout, f.layouts)
+	workflow.SetProvider(approvals.TypePlaylist, f.service)
+	authority, _ := auth.BuiltinCapabilities(auth.RoleOwner)
+	_, err := workflow.SubmitAndPublish(f.ctx, f.user, authority, contentType, id, revision)
+	return err
 }
 
 func opensRecord(id uuid.UUID) map[string]layouts.InteractionAction {
@@ -129,8 +141,12 @@ func TestPublishChecksWidgetInput(t *testing.T) {
 		"unknown event":       {widgetPage(f.widget, map[string]layouts.InteractionAction{"swipe": {Action: "home"}}), "does not send the event"},
 	} {
 		page := f.page(t, name)
-		if _, err := f.layouts.Publish(f.ctx, page, f.user, f.draft(t, page, test.document)); err == nil || !strings.Contains(err.Error(), test.want) {
+		revision := f.draft(t, page, test.document)
+		if _, err := f.layouts.Publish(f.ctx, page, f.user, revision); err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Errorf("%s: %v", name, err)
+		}
+		if err := f.submit(approvals.TypeLayout, page, revision); !errors.Is(err, approvals.ErrValidation) || !strings.Contains(err.Error(), test.want) {
+			t.Errorf("%s through the approval service: %v", name, err)
 		}
 	}
 	f.publish(t, f.page(t, "Directory"), widgetPage(f.widget, opensRecord(person)))
@@ -140,6 +156,20 @@ func TestDetailsPageNeverPlaysByItself(t *testing.T) {
 	f := setupDirectoryFixture(t)
 	person := f.page(t, "Person")
 	f.publish(t, person, f.detailsPage())
+	// The draft of an ordinary page can become a details page, and back.
+	tour := f.page(t, "Tour")
+	f.publish(t, tour, pageDocument())
+	f.draft(t, tour, f.detailsPage())
+	f.draft(t, person, pageDocument())
+	rows, err := f.layouts.List(f.ctx, "", 1, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows.Items {
+		if row.PublishedDetailsPage != (row.ID == person) || (row.RecordDataSourceID != nil) != (row.ID == tour) {
+			t.Fatalf("a row describes the wrong revision: %+v", row)
+		}
+	}
 	if err := f.service.ValidatePresentation(f.ctx, "layout", person, time.Now()); !errors.Is(err, ErrDetailsPageAlone) || !errors.Is(err, ErrPresentationNotReady) {
 		t.Fatalf("a details page can be assigned: %v", err)
 	}
@@ -162,7 +192,59 @@ func TestDetailsPageNeverPlaysByItself(t *testing.T) {
 		t.Fatal(err)
 	}
 	var inUse *layouts.DetailsPageInUseError
-	if _, err = f.layouts.Publish(f.ctx, assigned, f.user, f.draft(t, assigned, f.detailsPage())); !errors.As(err, &inUse) {
+	revision := f.draft(t, assigned, f.detailsPage())
+	if _, err = f.layouts.Publish(f.ctx, assigned, f.user, revision); !errors.As(err, &inUse) {
 		t.Fatalf("a Layout in use became a details page: %v", err)
+	}
+	if err = f.submit(approvals.TypeLayout, assigned, revision); !errors.As(err, &inUse) {
+		t.Fatalf("a Layout in use became a details page through the approval service: %v", err)
+	}
+
+	// Quick Present counts while it runs.
+	presented := f.page(t, "Presented")
+	f.publish(t, presented, pageDocument())
+	present := uuid.New()
+	if _, err = f.pool.Exec(f.ctx, `INSERT INTO presentation_overrides(id,organization_id,target_type,target_id,content_type,content_id,duration_seconds,created_by)VALUES($1,$2,'screen',$3,'layout',$4,0,$5)`, present, f.org, f.screen, presented, f.user); err != nil {
+		t.Fatal(err)
+	}
+	revision = f.draft(t, presented, f.detailsPage())
+	if err = f.submit(approvals.TypeLayout, presented, revision); !errors.As(err, &inUse) {
+		t.Fatalf("a Layout in Quick Present became a details page: %v", err)
+	}
+	if _, err = f.pool.Exec(f.ctx, `UPDATE presentation_overrides SET stopped_at=now() WHERE id=$1`, present); err != nil {
+		t.Fatal(err)
+	}
+	if err = f.submit(approvals.TypeLayout, presented, revision); err != nil {
+		t.Fatalf("a stopped Quick Present still counts: %v", err)
+	}
+}
+
+func TestRestoredStartPageCannotBeADetailsPage(t *testing.T) {
+	f := setupDirectoryFixture(t)
+	home := f.page(t, "Home")
+	f.publish(t, home, pageDocument())
+	loop := f.loop(t, "Lobby", &home)
+	first, err := f.service.Get(f.ctx, loop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.service.SetInteraction(f.ctx, loop, f.user, InteractionInput{}); err != nil {
+		t.Fatal(err)
+	}
+	publishDraftForTest(t, f.ctx, f.service, loop, f.user)
+	f.publish(t, home, f.detailsPage())
+	restored, err := f.service.RestoreRevision(f.ctx, loop, first.Revision, f.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = f.submit(approvals.TypePlaylist, loop, restored.Playlist.DraftRevision); err == nil || !strings.Contains(err.Error(), ErrDetailsPageAlone.Error()) {
+		t.Fatalf("a restored playlist opens a details page: %v", err)
+	}
+	// A deleted start page does not block a publication.
+	if err = f.layouts.Delete(f.ctx, home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	if err = f.submit(approvals.TypePlaylist, loop, restored.Playlist.DraftRevision); err != nil {
+		t.Fatal(err)
 	}
 }

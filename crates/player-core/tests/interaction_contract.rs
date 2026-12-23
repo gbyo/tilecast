@@ -27,7 +27,7 @@ fn a_waiting_change_follows_the_shared_interaction_corpus() {
 }
 
 #[test]
-fn an_attract_loop_needs_its_layout_and_an_unsynchronized_screen() {
+fn an_attract_loop_needs_an_unsynchronized_screen() {
     let playlist = serde_json::json!({"id": "loop", "interaction": {"startLayoutId": "start"}});
     let document = serde_json::json!({"syncGroup": null, "layouts": [{"id": "start"}]});
     assert_eq!(player_core::attract_start_layout(&document, &playlist), Some("start"));
@@ -35,7 +35,9 @@ fn an_attract_loop_needs_its_layout_and_an_unsynchronized_screen() {
         player_core::attract_start_layout(&document, &serde_json::json!({"id": "loop", "interaction": null})),
         None
     );
-    assert_eq!(player_core::attract_start_layout(&serde_json::json!({"layouts": [{"id": "other"}]}), &playlist), None);
+    // The items of a loop stay display-only without the start page.
+    let unavailable = serde_json::json!({"layouts": [{"id": "other"}]});
+    assert_eq!(player_core::attract_start_layout(&unavailable, &playlist), Some("start"));
     let synchronized = serde_json::json!({"syncGroup": {"id": "lobby"}, "layouts": [{"id": "start"}]});
     assert_eq!(player_core::attract_start_layout(&synchronized, &playlist), None);
 }

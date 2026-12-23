@@ -1081,6 +1081,45 @@ func TestPlaylistAuthorWithoutWidgetReadCannotAddWidget(t *testing.T) {
 	})
 }
 
+// The start page of a playlist does not reveal a Layout to a role that cannot
+// read Layouts.
+func TestPlaylistAuthorWithoutLayoutReadCannotSeeStartLayout(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		owner := env.owner
+		layout := uuid.NewString()
+		if _, err := env.pool.Exec(context.Background(), `INSERT INTO layouts(id,organization_id,name,orientation,canvas_width,canvas_height,draft_document,created_by) SELECT $1,id,'Secret floor plan','landscape',1920,1080,'{}'::jsonb,$2 FROM organization_settings`, layout, env.ownerID); err != nil {
+			t.Fatal(err)
+		}
+		playlist := env.id(env.must("playlist", owner.post("/api/v1/playlists", map[string]any{"name": "Lobby loop"}), http.StatusCreated))
+		path := "/api/v1/playlists/" + playlist
+		input := map[string]any{"startLayoutId": layout}
+		if response := env.must("set start page", owner.put(path+"/interaction", input), http.StatusOK); !strings.Contains(response.raw, "Secret floor plan") {
+			t.Fatalf("the owner cannot see the start page: %s", response.raw)
+		}
+		role := env.must("author role", owner.post("/api/v1/roles", map[string]any{
+			"name": "Playlist only", "capabilities": []string{"playlist.read", "playlist.edit"},
+		}), http.StatusCreated).data()["key"].(string)
+		env.must("create author", owner.post("/api/v1/users", map[string]any{
+			"name": "Playlist Author", "username": "playlist-author", "password": env.password, "role": role,
+			"contentAccess": map[string]any{"libraryMode": "all", "tagMode": "all"},
+		}), http.StatusCreated)
+		author := env.login("playlist-author")
+		env.must("set start page without layout.read", author.put(path+"/interaction", input), http.StatusForbidden)
+		for label, response := range map[string]rbacResponse{
+			"read":      env.must("read", author.get(path), http.StatusOK),
+			"rename":    env.must("rename", author.patch(path, map[string]any{"name": "Lobby", "description": ""}), http.StatusOK),
+			"duplicate": env.must("duplicate", author.post(path+"/duplicate", nil), http.StatusCreated),
+		} {
+			if strings.Contains(response.raw, "Secret floor plan") || !strings.Contains(response.raw, layout) {
+				t.Errorf("%s: %s", label, response.raw)
+			}
+		}
+		if response := env.must("remove start page", author.put(path+"/interaction", map[string]any{"startLayoutId": nil}), http.StatusOK); strings.Contains(response.raw, layout) {
+			t.Fatalf("start page not removed: %s", response.raw)
+		}
+	})
+}
+
 // TestSideRoutersRequireEnrollment covers the routes served in front of the
 // main router: a session that still owes a second factor is refused there
 // exactly as in the dashboard group.

@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
-import { layoutKeys, layoutQueries } from "../data/layouts";
+import { layoutKeys, layoutQueries, playsAlone } from "../data/layouts";
 import type {
   Layout,
   LayoutDocument,
@@ -631,8 +631,7 @@ export function LayoutsPage() {
     setPublication("all");
   };
   const actionsFor = (layout: LayoutSummary): StudioActionGroup[] => {
-    // Only a selected item can open a details page.
-    const playable = layout.publishedRevision && !layout.recordDataSourceId;
+    const playable = playsAlone(layout);
     const primary: StudioAction[] = [
       {
         id: "open",

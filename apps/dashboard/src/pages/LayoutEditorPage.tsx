@@ -2752,9 +2752,7 @@ function LayoutEditor({ id }: { id: string }) {
           <TapActionFields
             key={primary.id}
             item={primary}
-            content={
-              primary.widgetId ? contentByID.get(primary.widgetId) : undefined
-            }
+            contentOf={(widgetId) => contentByID.get(widgetId)}
             document={document}
             layoutId={id}
             layoutName={layoutQuery.data?.name ?? ""}
@@ -3319,6 +3317,9 @@ function LayoutEditor({ id }: { id: string }) {
             className="h-8 border-transparent bg-transparent px-1.5 font-medium text-foreground shadow-none hover:border-input dark:bg-transparent"
             value={primary.name}
             onChange={(event) =>
+              // mutateSelected() runs this once on a copy, outside React; it
+              // is not a state updater.
+              // react-doctor-disable-next-line react-doctor/no-impure-state-updater
               mutateSelected((item) => (item.name = event.target.value))
             }
           />

@@ -1,18 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { FilePlus2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api } from "../../api/client";
 import type {
   Asset,
   LayoutDocument,
   LayoutPlacement,
   LayoutWidgetAction,
 } from "../../api/types";
-import { useAuth } from "../../auth/AuthProvider";
 import { contentQueries } from "../../data/content";
-import { layoutKeys } from "../../data/layouts";
-import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
@@ -24,23 +20,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { toast } from "../ui/toast";
-import { detailsPageDocument } from "./detailsPage";
-import { loadRecordFields } from "./sourceRecords";
 import { LayoutTarget, PlaylistTarget } from "./TargetPicker";
 import {
   defaultTapLabel,
   eventSourceOf,
+  isSameChoice,
   TAP_LABEL_LIMIT,
   tapActionLabelKeys,
   tapActionOwner,
   tapAreaIsSmall,
-  tapKindOf,
+  tapChoiceOf,
   widgetInteractionOf,
   type TapAction,
+  type TapChoice,
   type TapKind,
+  type WidgetInteraction,
 } from "./tapActions";
-import { fitName } from "./touchMenuTemplate";
+import { useCreatePage, type PageAction } from "./useCreatePage";
 
 const actionKinds = [
   "open_layout",
@@ -56,6 +52,16 @@ type ActionContext = {
   /** Saves this draft, then opens another editor. */
   open: (path: string) => void;
 };
+type UpdatePlacement = (
+  placementId: string,
+  change: (placement: LayoutPlacement) => void,
+) => void;
+/**
+ * With `replaces`, the action applies only while that choice is still there.
+ * The author can leave this item and choose another action before a new Layout
+ * is ready, and that choice stays.
+ */
+type ChangeAction = (action?: LayoutWidgetAction, replaces?: TapChoice) => void;
 
 /**
  * Chooses an action and its target. The draft saves by itself and the Server
@@ -65,103 +71,53 @@ function ActionFields({
   label,
   hint,
   itemName,
-  kind: saved,
-  value,
+  choice,
   offersWidget = false,
   recordDataSourceId,
   onChange,
   onUseWidget,
-  document,
-  layoutId,
-  layoutName,
-  open,
+  ...context
 }: ActionContext & {
   label: string;
   hint?: string;
   /** Names a Layout that the author creates here. */
   itemName: string;
-  kind: TapKind;
-  value?: LayoutWidgetAction;
+  choice: TapChoice;
   offersWidget?: boolean;
   /** The source of the item that a visitor selects. */
   recordDataSourceId?: string;
-  onChange: (action?: LayoutWidgetAction) => void;
+  onChange: ChangeAction;
   onUseWidget?: () => void;
 }) {
   const { t } = useTranslation("layouts");
   const fieldId = useId();
-  const csrf = useAuth().status?.csrfToken ?? "";
-  const queryClient = useQueryClient();
   // An "open" choice that has no target yet.
   const [pendingKind, setPendingKind] = useState<TapKind>();
+  const { kind: saved, action: value } = choice;
   const kind = pendingKind ?? saved;
-
-  const choose = (next: TapKind) => {
-    if (next === saved) setPendingKind(undefined);
-    else if (
-      next === "none" ||
-      next === "widget" ||
-      next === "back" ||
-      next === "home"
-    ) {
-      setPendingKind(undefined);
-      if (next === "widget") onUseWidget?.();
-      else onChange(next === "none" ? undefined : { action: next });
-    } else setPendingKind(next);
-  };
-  const setTarget = (action: LayoutWidgetAction) => {
+  const setTarget: ChangeAction = (action, replaces) => {
     setPendingKind(undefined);
-    onChange(action);
+    onChange(action, replaces);
   };
-
-  const createPage = useMutation({
-    mutationFn: async (action: "open_layout" | "open_record") => {
-      const { canvas } = document;
-      const details = action === "open_record" ? recordDataSourceId : undefined;
-      // First, so a source that cannot be read leaves no empty Layout.
-      const fields = details ? await loadRecordFields(details) : [];
-      const created = await api.createLayout(
-        {
-          name: fitName(
-            t(details ? "tap.detailsPageName" : "tap.newPageName", {
-              layout: layoutName,
-              name: itemName,
-            }),
-          ),
-          description: "",
-          orientation: canvas.orientation,
-          canvasWidth: canvas.width,
-          canvasHeight: canvas.height,
-        },
-        csrf,
-      );
-      const page = await api.saveLayoutDraft(
-        created.id,
-        created.draftRevision,
-        details
-          ? detailsPageDocument(created.draft, canvas, details, fields)
-          : { ...created.draft, canvas },
-        csrf,
-      );
-      return { action, page };
-    },
-    onSuccess: ({ action, page }) => {
-      setTarget({ action, layoutId: page.id });
-      toast.add({
-        title: t("tap.pageCreated", { name: page.name }),
-        type: "success",
-      });
-    },
-    onError: (error) =>
-      toast.add({
-        title: t("tap.pageCreateFailed"),
-        description: apiErrorMessage(error),
-        type: "error",
-      }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: layoutKeys.all }),
+  const createPage = useCreatePage({
+    document: context.document,
+    layoutName: context.layoutName,
+    itemName,
+    recordDataSourceId,
+    onCreated: (action, layoutId, replaces) =>
+      setTarget({ action, layoutId }, replaces),
   });
 
+  const choose = (next: TapKind) => {
+    const needsTarget = next.startsWith("open_") && next !== saved;
+    setPendingKind(needsTarget ? next : undefined);
+    if (needsTarget || next === saved) return;
+    if (next === "widget") onUseWidget?.();
+    else
+      onChange(
+        next === "back" || next === "home" ? { action: next } : undefined,
+      );
+  };
   const options = [
     "none" as const,
     ...(offersWidget ? (["widget"] as const) : []),
@@ -175,6 +131,7 @@ function ActionFields({
         <Select
           value={kind}
           items={options}
+          disabled={createPage.isPending}
           onValueChange={(next) => choose(next ?? kind)}
         >
           <SelectTrigger id={fieldId} aria-label={label}>
@@ -194,33 +151,20 @@ function ActionFields({
         {hint && <FieldDescription>{hint}</FieldDescription>}
       </Field>
       {(kind === "open_layout" || kind === "open_record") && (
-        <>
-          <LayoutTarget
-            label={kind === "open_record" ? t("tap.detailsPage") : undefined}
-            currentLayoutId={layoutId}
-            recordDataSourceId={
-              kind === "open_record" ? recordDataSourceId : undefined
-            }
-            value={kind === saved ? value?.layoutId : undefined}
-            onChange={(id) => setTarget({ action: kind, layoutId: id })}
-            open={open}
-          />
-          {kind !== saved && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={createPage.isPending}
-              onClick={() => createPage.mutate(kind)}
-            >
-              <FilePlus2 size={16} aria-hidden="true" />
-              {t(
-                kind === "open_record"
-                  ? "tap.createDetailsPage"
-                  : "tap.createPage",
-              )}
-            </Button>
-          )}
-        </>
+        <PageTarget
+          action={kind}
+          layoutId={context.layoutId}
+          recordDataSourceId={recordDataSourceId}
+          value={kind === saved ? value?.layoutId : undefined}
+          creating={createPage.isPending}
+          onChange={(id) => setTarget({ action: kind, layoutId: id })}
+          onCreate={
+            kind === saved
+              ? undefined
+              : () => createPage.mutate({ action: kind, replaces: choice })
+          }
+          open={context.open}
+        />
       )}
       {kind === "open_playlist" && (
         <PlaylistTarget
@@ -228,70 +172,173 @@ function ActionFields({
           onChange={(id) =>
             setTarget({ action: "open_playlist", playlistId: id })
           }
-          open={open}
+          open={context.open}
         />
       )}
     </>
   );
 }
 
+/** The Layout or the details page that an action opens, or a new one. */
+function PageTarget({
+  action,
+  layoutId,
+  recordDataSourceId,
+  value,
+  creating,
+  onChange,
+  onCreate,
+  open,
+}: {
+  action: PageAction;
+  layoutId: string;
+  recordDataSourceId?: string;
+  value?: string;
+  creating: boolean;
+  onChange: (id: string) => void;
+  /** Absent when the action has a target. */
+  onCreate?: () => void;
+  open: (path: string) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  const details = action === "open_record";
+  return (
+    <>
+      <LayoutTarget
+        label={details ? t("tap.detailsPage") : undefined}
+        disabled={creating}
+        currentLayoutId={layoutId}
+        recordDataSourceId={details ? recordDataSourceId : undefined}
+        value={value}
+        onChange={onChange}
+        open={open}
+      />
+      {onCreate && (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={creating}
+          onClick={onCreate}
+        >
+          <FilePlus2 size={16} aria-hidden="true" />
+          {t(details ? "tap.createDetailsPage" : "tap.createPage")}
+        </Button>
+      )}
+    </>
+  );
+}
+
+const widgetHintKey = (interaction: WidgetInteraction) =>
+  interaction.input.includes("text")
+    ? ("tap.widgetSearch" as const)
+    : interaction.input.includes("scroll")
+      ? ("tap.widgetScroll" as const)
+      : undefined;
+
 /** What a tap on the selected item does, or how visitors use its Widget. */
 export function TapActionFields({
   item,
-  content,
+  contentOf,
   webContent,
   update,
   ...context
 }: ActionContext & {
   item: LayoutPlacement;
-  /** The library item of the selected Widget. */
-  content?: Asset;
+  /** The library item of a Widget. A group stores the action in a member. */
+  contentOf: (widgetId: string) => Asset | undefined;
   /** The item shows a web page, which can receive the tap itself. */
   webContent: boolean;
-  update: (
-    placementId: string,
-    change: (placement: LayoutPlacement) => void,
-  ) => void;
+  update: UpdatePlacement;
 }) {
   const { t } = useTranslation("layouts");
-  const labelId = useId();
-  const definitions = useQuery({
-    ...contentQueries.definitions(),
-    enabled: Boolean(content?.widget),
-  });
-  // A label that is empty while the author types a new one.
-  const [emptyLabel, setEmptyLabel] = useState(false);
-
-  const { document } = context;
-  const found = tapActionOwner(document, item);
+  const found = tapActionOwner(context.document, item);
   if (found === "separate")
     return (
       <p className="text-sm text-muted-foreground">{t("tap.groupSeparate")}</p>
     );
   if (!found) return null;
-  const owner = found;
-  const interaction =
-    owner === item ? widgetInteractionOf(definitions.data, content) : undefined;
-  const control = owner.widgetInput ?? owner.interaction;
-  const newLabel =
-    control?.label || defaultTapLabel(owner, item.name) || t("tap.title");
-  const setAction = (action?: LayoutWidgetAction) => {
-    setEmptyLabel(false);
-    if (!action && !control) return;
+  const control = found.widgetInput ?? found.interaction;
+  return (
+    <>
+      <OwnerFields
+        {...context}
+        owner={found}
+        content={found.widgetId ? contentOf(found.widgetId) : undefined}
+        newLabel={
+          control?.label || defaultTapLabel(found, item.name) || t("tap.title")
+        }
+        update={update}
+      />
+      {control && (
+        <TapLabelField
+          label={control.label}
+          onChange={(label) =>
+            update(found.id, (placement) => {
+              const target = placement.widgetInput ?? placement.interaction;
+              if (target) target.label = label;
+            })
+          }
+        />
+      )}
+      {found.interaction && webContent && (
+        <Alert>
+          <AlertDescription>{t("tap.webContent")}</AlertDescription>
+        </Alert>
+      )}
+      {control && tapAreaIsSmall(context.document, found.id) && (
+        <Alert>
+          <AlertDescription>{t("tap.small")}</AlertDescription>
+        </Alert>
+      )}
+    </>
+  );
+}
+
+/** The action of a placement, and the events of its Widget. */
+function OwnerFields({
+  owner,
+  content,
+  newLabel,
+  update,
+  ...context
+}: ActionContext & {
+  owner: LayoutPlacement;
+  content?: Asset;
+  newLabel: string;
+  update: UpdatePlacement;
+}) {
+  const { t } = useTranslation("layouts");
+  const definitions = useQuery({
+    ...contentQueries.definitions(),
+    enabled: Boolean(content?.widget),
+  });
+  const interaction = widgetInteractionOf(definitions.data, content);
+  const hintKey =
+    owner.widgetInput && interaction && widgetHintKey(interaction);
+
+  const setAction: ChangeAction = (action, replaces) => {
+    if (!action && !owner.widgetInput && !owner.interaction) return;
     update(owner.id, (placement) => {
+      if (replaces && !isSameChoice(tapChoiceOf(placement), replaces)) return;
+      const { label } = placement.widgetInput ?? placement.interaction ?? {};
       delete placement.widgetInput;
       delete placement.interaction;
       if (action)
         placement.interaction = {
-          label: newLabel,
+          label: label ?? newLabel,
           on: { activate: action as TapAction },
         };
     });
   };
-  const setEvent = (name: string, action?: LayoutWidgetAction) =>
+  const setEvent = (
+    name: string,
+    action?: LayoutWidgetAction,
+    replaces?: TapChoice,
+  ) =>
     update(owner.id, ({ widgetInput }) => {
       if (!widgetInput) return;
       const on = { ...widgetInput.on };
+      if (replaces && !isSameChoice(eventChoice(on[name]), replaces)) return;
       if (action) on[name] = action;
       else delete on[name];
       widgetInput.on = on;
@@ -301,18 +348,9 @@ export function TapActionFields({
       <ActionFields
         {...context}
         label={t("tap.action")}
-        hint={
-          owner.widgetInput && interaction
-            ? interaction.input.includes("text")
-              ? t("tap.widgetSearch")
-              : interaction.input.includes("scroll")
-                ? t("tap.widgetScroll")
-                : undefined
-            : undefined
-        }
+        hint={hintKey && t(hintKey)}
         itemName={newLabel}
-        kind={tapKindOf(owner)}
-        value={owner.interaction?.on.activate}
+        choice={tapChoiceOf(owner)}
         offersWidget={Boolean(interaction ?? owner.widgetInput)}
         onChange={setAction}
         onUseWidget={() =>
@@ -323,56 +361,57 @@ export function TapActionFields({
         }
       />
       {owner.widgetInput &&
-        interaction?.events?.map((event) => {
-          const action = owner.widgetInput?.on?.[event.name];
-          return (
-            <ActionFields
-              {...context}
-              key={event.name}
-              // Tilecast's own Widgets send this event. The label of another
-              // one comes from its manifest.
-              label={
-                event.name === "select" ? t("tap.whenSelected") : event.label
-              }
-              itemName={newLabel}
-              kind={action?.action ?? "none"}
-              value={action}
-              recordDataSourceId={eventSourceOf(content, event)}
-              onChange={(next) => setEvent(event.name, next)}
-            />
-          );
-        })}
-      {control && (
-        <Field>
-          <FieldLabel htmlFor={labelId}>{t("tap.label")}</FieldLabel>
-          <Input
-            id={labelId}
-            maxLength={TAP_LABEL_LIMIT}
-            value={emptyLabel ? "" : control.label}
-            onChange={(event) => {
-              const label = event.target.value;
-              setEmptyLabel(!label.trim());
-              if (label.trim())
-                update(owner.id, (placement) => {
-                  const target = placement.widgetInput ?? placement.interaction;
-                  if (target) target.label = label;
-                });
-            }}
-            onBlur={() => setEmptyLabel(false)}
+        interaction?.events?.map((event) => (
+          <ActionFields
+            {...context}
+            key={event.name}
+            // Tilecast's own Widgets send this event. The label of another
+            // one comes from its manifest.
+            label={
+              event.name === "select" ? t("tap.whenSelected") : event.label
+            }
+            itemName={newLabel}
+            choice={eventChoice(owner.widgetInput?.on?.[event.name])}
+            recordDataSourceId={eventSourceOf(content, event)}
+            onChange={(next, replaces) => setEvent(event.name, next, replaces)}
           />
-          <FieldDescription>{t("tap.labelHint")}</FieldDescription>
-        </Field>
-      )}
-      {owner.interaction && webContent && (
-        <Alert>
-          <AlertDescription>{t("tap.webContent")}</AlertDescription>
-        </Alert>
-      )}
-      {control && tapAreaIsSmall(document, owner.id) && (
-        <Alert>
-          <AlertDescription>{t("tap.small")}</AlertDescription>
-        </Alert>
-      )}
+        ))}
     </>
+  );
+}
+
+const eventChoice = (action?: LayoutWidgetAction): TapChoice => ({
+  kind: action?.action ?? "none",
+  action,
+});
+
+/** The label of an action. The draft never receives an empty one. */
+function TapLabelField({
+  label,
+  onChange,
+}: {
+  label: string;
+  onChange: (label: string) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  const id = useId();
+  // The label is empty while the author types a new one.
+  const [empty, setEmpty] = useState(false);
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{t("tap.label")}</FieldLabel>
+      <Input
+        id={id}
+        maxLength={TAP_LABEL_LIMIT}
+        value={empty ? "" : label}
+        onChange={(event) => {
+          const next = event.target.value;
+          setEmpty(!next.trim());
+          if (next.trim()) onChange(next);
+        }}
+        onBlur={() => setEmpty(false)}
+      />
+      <FieldDescription>{t("tap.labelHint")}</FieldDescription>
+    </Field>
   );
 }

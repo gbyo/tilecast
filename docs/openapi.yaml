@@ -7752,7 +7752,7 @@ paths:
     put:
       operationId: setPlaylistInteraction
       description: >-
-        Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+        Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
       parameters:
         - $ref: "#/components/parameters/ResourceID"
         - $ref: "#/components/parameters/CSRFToken"
@@ -9030,6 +9030,11 @@ paths:
               type: object
               required: [name, orientation, canvasWidth, canvasHeight]
               properties:
+                id:
+                  type: string
+                  format: uuid
+                  description: >-
+                    Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
                 name: { type: string, minLength: 1, maxLength: 180 }
                 description: { type: string, maxLength: 2000 }
                 orientation:
@@ -9046,6 +9051,7 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Layout" }
+        "409": { description: Another Layout already uses the ID }
         "422": { description: Layout details rejected }
   /api/v1/layouts/{id}:
     get:
@@ -22413,7 +22419,7 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists.
+        The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts.
       required: [startLayoutId, startLayoutName, published]
       properties:
         startLayoutId: { type: string, format: uuid }
@@ -23278,6 +23284,10 @@ components:
           type: string
           format: uuid
           description: Set when the draft is a details page.
+        publishedDetailsPage:
+          type: boolean
+          description: >-
+            True when the published revision is a details page, which cannot play by itself. The draft can differ.
     LayoutPageMap:
       type: object
       additionalProperties: false

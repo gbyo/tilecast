@@ -8,6 +8,7 @@ import type {
   ContentDefinitionCatalog,
   LayoutDocument,
   LayoutPlacement,
+  LayoutWidgetAction,
   WidgetDefinition,
 } from "../../api/types";
 
@@ -56,6 +57,19 @@ export const isTapControl = (item?: LayoutPlacement): boolean =>
 
 export const tapKindOf = (item?: LayoutPlacement): TapKind =>
   item?.widgetInput ? "widget" : (tapActionOf(item)?.action ?? "none");
+
+/** What the author chose for a tap or for an event of a Widget. */
+export type TapChoice = { kind: TapKind; action?: LayoutWidgetAction };
+
+export const tapChoiceOf = (item: LayoutPlacement): TapChoice => ({
+  kind: tapKindOf(item),
+  action: item.interaction?.on.activate,
+});
+
+export const isSameChoice = (a: TapChoice, b: TapChoice): boolean =>
+  a.kind === b.kind &&
+  a.action?.layoutId === b.action?.layoutId &&
+  a.action?.playlistId === b.action?.playlistId;
 
 export type WidgetInteraction = NonNullable<
   NonNullable<WidgetDefinition["component"]>["interaction"]

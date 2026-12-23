@@ -159,10 +159,13 @@ describe("PlaylistPicker", () => {
     list();
     listLayouts([
       layout("hero", "Hero wall", 3),
-      { ...layout("person", "Person", 3), recordDataSourceId: "staff" },
+      { ...layout("person", "Person", 3), publishedDetailsPage: true },
+      // The next revision is a details page. Screens still have this one.
+      { ...layout("tour", "Tour", 3), recordDataSourceId: "staff" },
     ]);
     picker(vi.fn(), true);
     await screen.findByRole("button", { name: /Hero wall/ });
+    expect(screen.getByRole("button", { name: /Tour/ })).toBeVisible();
     expect(screen.queryByRole("button", { name: /Person/ })).toBeNull();
   });
 
