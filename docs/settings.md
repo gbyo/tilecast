@@ -58,8 +58,6 @@ Effective player values resolve in this order:
 
 Because each screen belongs to at most one sync group, group-policy conflict precedence is no longer exposed in Studio. Studio’s effective-policy view shows every value and source plus organization, sync group, screen, and final configuration revisions.
 
-A definition may set `platforms`, the Player platform families that read it. Native clients read the policy of one screen or Display Group from the settings projection in [Native screen management](native-screen-management.md).
-
 ## Player configuration
 
 `GET /api/v1/player/config` is device-authenticated and independent of content manifests. Schema v1 has a monotonic per-screen revision and stable ETag. It contains effective branding, playback, cache, synchronization, website, reliability, power, Android Managed Kiosk, Linux kiosk, and accessibility policy only—never inheritance metadata, credentials, unrelated groups, or deployment paths.

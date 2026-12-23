@@ -125,7 +125,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Resources/AppIcon.icon,
-				Shared/OperationsVocabulary.swift,
 			);
 			target = A12000000000000000000010 /* TilecastWatch */;
 		};
