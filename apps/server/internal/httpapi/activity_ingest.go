@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"strings"
@@ -255,9 +256,9 @@ func (s *server) insertPlayerActivityEvent(r *http.Request, tx pgx.Tx, screenID 
 	// Sequence is nullable for server-origin events and report APIs already model
 	// it as optional. Keep the Player's reported number in metadata so recovery is
 	// diagnosable while the UUID remains the authoritative idempotency key.
-	recoveryMetadata := make(map[string]any, len(event.Metadata)+2)
-	for key, value := range event.Metadata {
-		recoveryMetadata[key] = value
+	recoveryMetadata := maps.Clone(event.Metadata)
+	if recoveryMetadata == nil {
+		recoveryMetadata = map[string]any{}
 	}
 	recoveryMetadata["reportedSequence"] = event.Sequence
 	recoveryMetadata["sequenceCollision"] = true
