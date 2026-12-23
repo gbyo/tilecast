@@ -3,6 +3,12 @@
   "strings": {
     "Import": {"localizations":{"es":{"stringUnit":{"state":"translated","value":"Importar"}},"ru":{"stringUnit":{"state":"translated","value":"Импортировать"}}}},
     "Shared Media": {"localizations":{"es":{"stringUnit":{"state":"translated","value":"Contenido compartido"}},"ru":{"stringUnit":{"state":"translated","value":"Общие медиафайлы"}}}},
+    "Couldn’t Save Edited Copy": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo guardar la copia editada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось сохранить отредактированную копию" } }
+      }
+    },
     "No servers found yet": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "Aún no se han encontrado servidores" } },
@@ -135,6 +141,12 @@
             "value": "Если сервер не появился, введите его адрес или отсканируйте QR-код."
           }
         }
+      }
+    },
+    "The edited file could not be copied.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo copiar el archivo editado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось скопировать отредактированный файл." } }
       }
     },
     "This address belongs to a different installation. Check the server address.": {
