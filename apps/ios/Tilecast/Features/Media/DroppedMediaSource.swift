@@ -37,14 +37,16 @@ nonisolated private final class PendingTransfer: @unchecked Sendable {
     private var finished = false
 
     func finish(_ result: Result<PickedMedia, any Error>) {
-        let (discarded, waiter) = lock.withLock {
+        // Not named `discarded`: the closure reads that property, and Xcode 26.6
+        // takes the name for this binding.
+        let (wasDiscarded, waiter) = lock.withLock {
             finished = true
             let waiter = waiting
             waiting = nil
             if !discarded, waiter == nil { self.result = result }
             return (discarded, waiter)
         }
-        if discarded {
+        if wasDiscarded {
             removeCopy(result)
         } else {
             waiter?.resume(with: result)
