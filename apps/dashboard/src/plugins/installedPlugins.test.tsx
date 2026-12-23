@@ -587,6 +587,41 @@ describe("Installed plugins list", () => {
     ).toBeVisible();
   });
 
+  it("removes a retired plugin's installation record", async () => {
+    unsupported = [
+      {
+        pluginId: "noise_meter",
+        installedAt: "2026-01-01T00:00:00Z",
+        retired: true,
+      },
+    ];
+    renderPlugins();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove noise_meter" }),
+    );
+    unsupported = [];
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Remove",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Plugins removed from Tilecast")).toBeNull(),
+    );
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(
+          ([input, init]) =>
+            String(input instanceof Request ? input.url : input).endsWith(
+              "/plugins/noise_meter/installation",
+            ) &&
+            (input instanceof Request ? input.method : init?.method) ===
+              "DELETE",
+        ),
+    ).toBe(true);
+  });
+
   it("uses an empty state when nothing is installed", async () => {
     catalog = catalog.map((item) => ({ ...item, installed: false }));
     renderPlugins();

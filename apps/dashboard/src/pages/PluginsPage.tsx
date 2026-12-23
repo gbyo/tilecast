@@ -3,10 +3,11 @@ import { CircleAlert, Plus, Puzzle } from "lucide-react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import type { PluginStoreEntry, PluginSummary } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
+import { useConfirm } from "../components/ConfirmDialog";
 import { PageHeader } from "../components/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
-import { buttonVariants } from "../components/ui/button";
+import { Button, buttonVariants } from "../components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -30,8 +31,10 @@ import {
   hasStudioRoute,
   instanceSummary,
   pluginStatusKey,
+  usePluginLifecycle,
   usePluginStore,
 } from "../plugins/pluginCatalog";
+import { apiErrorMessage } from "../i18n";
 import { PluginIcon } from "../plugins/PluginIcon";
 import { PluginSourceBadge } from "@tilecast/catalog/plugins";
 import { canManage } from "../plugins/shared";
@@ -47,6 +50,8 @@ export function PluginsPage() {
   const [searchParams] = useSearchParams();
   const store = usePluginStore();
   const canInstall = canManage(auth.status);
+  const { remove } = usePluginLifecycle(auth.status?.csrfToken ?? "");
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const addParam = searchParams.get("add");
 
   if (addParam !== null) {
@@ -80,6 +85,16 @@ export function PluginsPage() {
   const retired = (store.data?.unsupportedInstallations ?? []).filter(
     (item) => item.retired,
   );
+
+  const removeRetired = async (id: string) => {
+    const confirmed = await confirm({
+      title: t("list.retiredRemoveTitle", { id }),
+      body: t("list.retiredRemoveBody", { id }),
+      action: t("list.retiredRemoveAction"),
+      destructive: true,
+    });
+    if (confirmed) remove.mutate(id);
+  };
 
   return (
     <main className="grid gap-4">
@@ -128,6 +143,26 @@ export function PluginsPage() {
               count: retired.length,
               ids: retired.map((item) => item.pluginId).join(", "),
             })}
+            {canInstall && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {retired.map((item) => (
+                  <Button
+                    key={item.pluginId}
+                    variant="outline"
+                    size="sm"
+                    disabled={remove.isPending}
+                    onClick={() => void removeRetired(item.pluginId)}
+                  >
+                    {t("list.retiredRemove", { id: item.pluginId })}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {remove.error && (
+              <p role="alert" className="mt-2 text-destructive">
+                {apiErrorMessage(remove.error)}
+              </p>
+            )}
           </AlertDescription>
         </Alert>
       )}
@@ -178,6 +213,7 @@ export function PluginsPage() {
           )}
         </>
       )}
+      {confirmDialog}
     </main>
   );
 }
