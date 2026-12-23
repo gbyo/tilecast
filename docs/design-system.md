@@ -402,8 +402,8 @@ the browser when an overlay workflow changes.
 
 #### Authoring workspaces
 
-The Playlist Editor, Content Picker, media uploader, Layout Editor, and
-Schedule Editor are composed from the generated components by these rules:
+The Playlist Editor, Content Picker, media uploader, Layout Editor, Schedule
+Editor, and Data Source editor are composed from the generated components by these rules:
 
 | Need                                        | Component                                                           |
 | ------------------------------------------- | ------------------------------------------------------------------- |
@@ -488,6 +488,32 @@ Schedule Editor are composed from the generated components by these rules:
   not read as current. The wording says "next run", never "no conflicts", since
   later runs can differ. A check that fails never blocks Save, but a check that
   finds screens that cannot run display control does.
+
+- **Data Source editor.** All Data Source types use one frame,
+  `DataSourceWorkspace`, on an immersive route. A type supplies its settings
+  and, if it has them, its data. The frame owns the header, the name and
+  description, Save, and the unsaved-changes warning. The header holds Back,
+  Used by, the save state, Save, and a More menu with Use in a Widget,
+  Duplicate, Discard, and Delete. From 1024 px, the data is on the left and the
+  settings are on the right, and the user can resize the two panes. Below
+  1024 px, Setup and Data are `Tabs`. A type with no data pane uses one
+  centered column. The setup steps for a new source are in a closed
+  `Collapsible`. Settings are in `SettingsSection` groups, in the order an author
+  uses them: Connection, Fields, and What to show. Fields and What to show appear
+  after there is data to read. Settings that most sources do not change are in
+  More options, which starts open only when a filter is set. Do not add a setting
+  outside More options unless most authors must answer it. Save stays available
+  when the name is empty, and then moves focus to the name and shows the error.
+  `useLivePreview` reads the source when its connection is complete and again
+  after an edit settles. It keeps the last result while a new one loads and
+  dims that result if the read fails. `ManualTableGrid` is the editor for typed
+  rows. Its cells are the fields, a column heading opens the settings of the
+  column, and a value that does not match the column type stays visible, is
+  marked invalid, and blocks Save. `useDataSourceDraft` keeps automatic
+  adjustments, such as regional defaults and a detected field mapping, apart
+  from edits. An adjustment can be saved, but it does not cause the
+  unsaved-changes warning. In a Widget or Layout editor, the same settings
+  show in one column with Save at the bottom.
 
 Page CSS in these workspaces is limited to what the components do not own:
 canvas geometry, guides, resize handles, placement outlines, and preview

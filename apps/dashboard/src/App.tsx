@@ -535,13 +535,18 @@ const applicationRoutes: RouteObject[] = [
             element: <DataSourceEditorPage />,
             handle: {
               breadcrumb: "Create data source",
+              immersiveEditor: true,
               capabilities: ["datasource.edit"],
             },
           },
           {
             path: ":id",
             element: <DataSourceEditorPage />,
-            handle: { breadcrumb: "Data source", resource: "data-source" },
+            handle: {
+              breadcrumb: "Data source",
+              resource: "data-source",
+              immersiveEditor: true,
+            },
           },
         ],
       },
