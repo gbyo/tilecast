@@ -225,3 +225,18 @@ func TestNextDataSourceRefreshHonorsUpstreamExpiry(t *testing.T) {
 		t.Fatalf("next=%v want=%v", next, upstream)
 	}
 }
+
+func TestStructuredRecordValuesAddPictureOnlyWhenStored(t *testing.T) {
+	mapped := map[string]string{}
+	for _, key := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+		mapped[key] = key
+	}
+	values := structuredRecordValues(StructuredRecord{ID: "1", Title: "Row", Values: mapped})
+	if _, ok := values["picture"]; ok || len(values) != 16 {
+		t.Fatalf("a record without a stored picture has %d values, picture present %v", len(values), ok)
+	}
+	values = structuredRecordValues(StructuredRecord{ID: "1", ImageAssetID: "asset", Values: mapped})
+	if values["picture"] != "asset" {
+		t.Fatalf("stored picture = %q", values["picture"])
+	}
+}

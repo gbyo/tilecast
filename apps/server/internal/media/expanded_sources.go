@@ -854,15 +854,7 @@ func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uui
 	}
 	records := make([]TypedRecord, 0, len(prepared.Records))
 	for _, record := range prepared.Records {
-		values := map[string]string{
-			"title": record.Title, "subtitle": record.Subtitle, "date": record.Date,
-			"author": record.Author, "description": record.Description, "source": record.Source,
-			"imageUrl": record.ImageURL, "link": record.Link, "picture": record.ImageAssetID,
-		}
-		for key, value := range record.Values {
-			values[key] = value
-		}
-		records = append(records, TypedRecord{ID: record.ID, Values: values})
+		records = append(records, TypedRecord{ID: record.ID, Values: structuredRecordValues(record)})
 	}
 	var selection *DateSelection
 	maxItems := 0
@@ -877,4 +869,21 @@ func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uui
 		CachedAt: &cachedAt, StaleAt: &staleAt, UsingCachedData: prepared.UsingCachedData,
 		Unavailable: prepared.Unavailable, DateSelection: selection, DateField: "date", MaxItems: maxItems,
 	})
+}
+
+// structuredRecordValues adds the picture only once one is stored, so a source
+// that has no pictures keeps the value count it had before feed pictures.
+func structuredRecordValues(record StructuredRecord) map[string]string {
+	values := map[string]string{
+		"title": record.Title, "subtitle": record.Subtitle, "date": record.Date,
+		"author": record.Author, "description": record.Description, "source": record.Source,
+		"imageUrl": record.ImageURL, "link": record.Link,
+	}
+	if record.ImageAssetID != "" {
+		values["picture"] = record.ImageAssetID
+	}
+	for key, value := range record.Values {
+		values[key] = value
+	}
+	return values
 }
