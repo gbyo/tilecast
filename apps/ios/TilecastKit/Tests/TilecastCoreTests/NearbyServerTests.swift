@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 @MainActor
