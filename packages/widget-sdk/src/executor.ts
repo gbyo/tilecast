@@ -20,6 +20,7 @@ import {
   type WidgetComponentRef,
   type WidgetMountState,
 } from "./mount.ts";
+import type { WidgetAction, WidgetInput } from "./input.ts";
 import type { WidgetResources } from "./resources.ts";
 
 /** Everything an executor needs to mount one Widget placement. */
@@ -29,6 +30,10 @@ export interface WidgetExecutionRequest {
   readonly context: WidgetContext;
   /** Called on every state change, never twice for the same state. */
   readonly onState?: (state: WidgetMountState) => void;
+  /** A declared event of an interactive Widget. The host checks it. */
+  readonly onAction?: (action: WidgetAction) => void;
+  /** What an interactive Widget wants back when the visitor returns. */
+  readonly onView?: (view: unknown) => void;
   /** Clock time a Widget has to announce its first state. */
   readonly readyTimeoutMs?: number;
 }
@@ -41,6 +46,8 @@ export interface WidgetExecution {
    * version remounts; anything else updates in place.
    */
   update(request: WidgetExecutionRequest): void;
+  /** Visitor input for an interactive Widget. */
+  input(input: WidgetInput): void;
   dispose(): void;
 }
 
@@ -96,6 +103,8 @@ class TrustedWidgetExecution implements WidgetExecution {
       resources: request.resources,
       context: request.context,
       onState: request.onState,
+      onAction: request.onAction,
+      onView: request.onView,
       requireAdoptedStyleSheets: options.requireAdoptedStyleSheets,
       readyTimeoutMs: request.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS,
     });
@@ -111,6 +120,10 @@ class TrustedWidgetExecution implements WidgetExecution {
       resources: request.resources,
       context: request.context,
     });
+  }
+
+  input(input: WidgetInput): void {
+    this.mount.input(input);
   }
 
   dispose(): void {

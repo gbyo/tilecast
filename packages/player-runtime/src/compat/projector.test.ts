@@ -599,3 +599,192 @@ describe("external frame authorization", () => {
     ).toThrow("malformed frame entry");
   });
 });
+
+describe("pages for a visitor", () => {
+  const SOURCE = "7d0b1c5e-2f1a-4a53-8f0e-3b7a5c1d9e01";
+  const START = "1f3a86f4-4d49-4a8e-b0a4-2b5c1c9f7d11";
+  const DETAILS = "2f3a86f4-4d49-4a8e-b0a4-2b5c1c9f7d12";
+  const MISSING = "3f3a86f4-4d49-4a8e-b0a4-2b5c1c9f7d13";
+  const LIST = "4f3a86f4-4d49-4a8e-b0a4-2b5c1c9f7d14";
+  const NOW = Date.UTC(2026, 8, 1);
+  const zone = (id: string, extra: object) => ({
+    id,
+    x: 0,
+    y: 0,
+    width: 1920,
+    height: 1080,
+    layer: 0,
+    opacity: 1,
+    visible: true,
+    ...extra,
+  });
+  const layout = (id: string, placement: object, interaction?: object) => ({
+    id,
+    document: {
+      schemaVersion: 2,
+      canvas: { width: 1920, height: 1080, backgroundColor: "#000000" },
+      placements: [placement],
+      ...(interaction ? { interaction } : {}),
+    },
+  });
+  const list = (extra: object = {}) => ({
+    assetId: LIST,
+    name: "Staff",
+    provider: "tilecast.list",
+    presentation: {
+      schemaVersion: 3,
+      kind: "component",
+      component: {
+        type: "tilecast.list",
+        version: 1,
+        config: { dataSourceId: SOURCE },
+        dataSources: [SOURCE],
+        media: [],
+        empty: "render",
+        interaction: { input: ["select", "scroll"], events: ["select"] },
+        ...extra,
+      },
+    },
+  });
+  const open = { action: "open_record", layoutId: DETAILS };
+  const build = (
+    on: object = { select: open },
+    component: object = {},
+    playlist?: object,
+  ) =>
+    createProjector({
+      ...projection,
+      manifest: {
+        ...manifest,
+        widgets: [list(component)],
+        playlists: playlist ? [playlist] : [],
+        dataSources: [
+          {
+            id: SOURCE,
+            provider: "csv",
+            configuration: {},
+            dataDocument: {
+              schemaVersion: 1,
+              datasets: [
+                {
+                  id: "main",
+                  kind: "records",
+                  fields: [{ key: "name", label: "Name", type: "text" }],
+                  records: [
+                    {
+                      id: "r1",
+                      values: { name: { kind: "text", text: "Ada" } },
+                    },
+                    {
+                      id: "r2",
+                      values: { name: { kind: "text", text: "Grace" } },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+        layouts: [
+          layout(
+            START,
+            zone("list", {
+              type: "widget",
+              widgetId: LIST,
+              widgetInput: { label: "Staff", on },
+            }),
+          ),
+          layout(
+            DETAILS,
+            zone("name", {
+              type: "primitive",
+              primitive: {
+                kind: "text",
+                binding: {
+                  dataSourceId: SOURCE,
+                  field: "name",
+                  record: "selected",
+                },
+              },
+            }),
+            { record: { dataSourceId: SOURCE } },
+          ),
+        ],
+      },
+    })!;
+  const root = (extra: object = {}): RuntimePresentation => ({
+    ...playing([item("start", "layout", { layout: { layoutId: START } })]),
+    ...extra,
+  });
+  const shown = (
+    projector: ReturnType<typeof build>,
+    presentation: RuntimePresentation = root(),
+  ) => {
+    const projected = projector.project(presentation, NOW);
+    if (projected.state !== "playing") throw new Error("not playing");
+    return (
+      projected.items[0]!.layout as unknown as {
+        zones: { widgetInput?: unknown; component?: unknown }[];
+      }
+    ).zones[0]!;
+  };
+
+  it("gives a Widget the input that the author turned on", () => {
+    expect(shown(build()).widgetInput).toEqual({
+      label: "Staff",
+      input: ["select", "scroll"],
+      on: { select: open },
+    });
+  });
+
+  it("leaves out an event that this Player cannot carry out", () => {
+    const on = {
+      select: { ...open, layoutId: MISSING },
+      // An ordinary link does not open a details page.
+      other: { action: "open_layout", layoutId: DETAILS },
+      undeclared: { action: "home" },
+    };
+    const component = {
+      interaction: { input: ["select"], events: ["select", "other"] },
+    };
+    expect(shown(build(on)).widgetInput).toMatchObject({ on: {} });
+    const zone = shown(build(on, component));
+    expect(zone.component).toBeDefined();
+    expect(zone).not.toHaveProperty("widgetInput");
+  });
+
+  it("shows the Widget without input where nobody can use it", () => {
+    for (const zone of [
+      shown(build(), root({ synchronized: true })),
+      shown(build(), root({ interaction: { startLayoutId: START } })),
+      shown(build(undefined, { interaction: null })),
+    ]) {
+      expect(zone.component).toBeDefined();
+      expect(zone).not.toHaveProperty("widgetInput");
+    }
+  });
+
+  it("shows the selected record, and only one that the data has", () => {
+    const projector = build();
+    const text = (recordId?: string) =>
+      JSON.stringify(
+        projector.page(
+          {
+            kind: "layout",
+            layoutId: DETAILS,
+            ...(recordId ? { recordId } : {}),
+          },
+          NOW,
+        ),
+      );
+    expect(text("r2")).toContain("Grace");
+    expect(text("r2")).not.toContain("Ada");
+    expect(text("r3")).toBe("null");
+    expect(projector.hasRecord(DETAILS, "r1", NOW)).toBe(true);
+    expect(projector.hasRecord(START, "r1", NOW)).toBe(false);
+    expect(projector.targets).toMatchObject({
+      layoutIds: [START],
+      recordLayoutIds: [DETAILS],
+    });
+  });
+});

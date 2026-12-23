@@ -1605,6 +1605,7 @@ async fn assignment_prepares_activates_and_promotes_only_after_evidence() {
         "widget.external-runtime",
         "player.events",
         "interaction.session",
+        "interaction.widget",
     ] {
         assert!(native.get(unproven).is_none(), "{unproven}");
     }

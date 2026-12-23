@@ -21,6 +21,14 @@ import {
   WIDGET_READY_EVENT,
 } from "./events.ts";
 import { boundedCode } from "./identity.ts";
+import {
+  parseWidgetAction,
+  parseWidgetView,
+  WIDGET_ACTION_EVENT,
+  WIDGET_VIEW_EVENT,
+  type WidgetAction,
+  type WidgetInput,
+} from "./input.ts";
 import type { WidgetResources } from "./resources.ts";
 
 /** The component reference a presentation carries. */
@@ -45,6 +53,10 @@ export interface WidgetMountOptions {
   readonly context: WidgetContext;
   /** Called on every state change, never twice for the same state. */
   readonly onState?: (state: WidgetMountState) => void;
+  /** A declared event of an interactive Widget. The host checks it. */
+  readonly onAction?: (action: WidgetAction) => void;
+  /** What an interactive Widget wants back when the visitor returns. */
+  readonly onView?: (view: unknown) => void;
   /**
    * Refuse to mount when the engine cannot adopt constructed stylesheets.
    * The Player Runtime sets this: its CSP refuses the `<style>` fallback,
@@ -105,6 +117,18 @@ export class WidgetMount {
       ),
     });
 
+  private readonly onAction = (event: Event) => {
+    event.stopPropagation();
+    const action = parseWidgetAction((event as CustomEvent).detail);
+    if (action && this.context.interaction) this.options.onAction?.(action);
+  };
+  private readonly onView = (event: Event) => {
+    event.stopPropagation();
+    const view = parseWidgetView((event as CustomEvent).detail);
+    if (view !== undefined && this.context.interaction)
+      this.options.onView?.(view);
+  };
+
   private readonly options: WidgetMountOptions;
 
   constructor(options: WidgetMountOptions) {
@@ -152,6 +176,11 @@ export class WidgetMount {
     this.assign(revision);
   }
 
+  /** Visitor input for this Widget. A display-only placement ignores it. */
+  input(input: WidgetInput): void {
+    if (this.context.interaction) this.node?.receiveInput?.(input);
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -189,6 +218,8 @@ export class WidgetMount {
     node.addEventListener(WIDGET_READY_EVENT, this.onReady);
     node.addEventListener(WIDGET_EMPTY_EVENT, this.onEmpty);
     node.addEventListener(WIDGET_ERROR_EVENT, this.onError);
+    node.addEventListener(WIDGET_ACTION_EVENT, this.onAction);
+    node.addEventListener(WIDGET_VIEW_EVENT, this.onView);
     this.node = node;
     setWidgetInputRevision(node, revision);
     if (!this.assign(revision)) return;
@@ -291,6 +322,8 @@ export class WidgetMount {
     node.removeEventListener(WIDGET_READY_EVENT, this.onReady);
     node.removeEventListener(WIDGET_EMPTY_EVENT, this.onEmpty);
     node.removeEventListener(WIDGET_ERROR_EVENT, this.onError);
+    node.removeEventListener(WIDGET_ACTION_EVENT, this.onAction);
+    node.removeEventListener(WIDGET_VIEW_EVENT, this.onView);
     // Disconnecting runs the element's controllers' hostDisconnected, which
     // cancels their clock timers and observers.
     node.remove();

@@ -564,12 +564,21 @@ function linkedPages(
   const visit = (items: readonly RuntimeItem[]) => {
     for (const { layout } of items) {
       if (!layout || !("zones" in layout)) continue;
-      for (const { interaction } of layout.zones) {
-        const action = interaction?.action;
-        if (action?.action === "open_layout")
-          open({ kind: "layout", layoutId: action.layoutId });
-        else if (action?.action === "open_playlist")
-          open({ kind: "playlist", playlistId: action.playlistId });
+      for (const { interaction, widgetInput } of layout.zones) {
+        for (const action of [
+          ...(interaction ? [interaction.action] : []),
+          ...Object.values(widgetInput?.on ?? {}),
+        ]) {
+          // A details page shows the same media for each record, because a
+          // record selects from the media that the Widget has.
+          if (
+            action.action === "open_layout" ||
+            action.action === "open_record"
+          )
+            open({ kind: "layout", layoutId: action.layoutId });
+          else if (action.action === "open_playlist")
+            open({ kind: "playlist", playlistId: action.playlistId });
+        }
       }
     }
   };

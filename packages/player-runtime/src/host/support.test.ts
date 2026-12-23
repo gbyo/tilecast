@@ -28,12 +28,14 @@ describe("Runtime readiness support", () => {
 });
 
 describe("visitor input", () => {
-  it("reports sessions only for a host that supports them", () => {
-    const session = (interaction: boolean) =>
-      runtimeSupport({}, false, false, false, null, interaction)
-        .declarativeCapabilities["interaction.session"];
-    expect(session(false)).toBeUndefined();
-    expect(session(true)).toBe(1);
+  it("reports input only for a host that supports sessions", () => {
+    const input = (interaction: boolean) =>
+      Object.keys(
+        runtimeSupport({}, false, false, false, null, interaction)
+          .declarativeCapabilities,
+      ).filter((name) => name.startsWith("interaction."));
+    expect(input(false)).toEqual([]);
+    expect(input(true)).toEqual(["interaction.session", "interaction.widget"]);
   });
 
   it("refuses a host that advertises input without the session report", () => {

@@ -32,6 +32,5 @@ pub const EXTERNAL_WIDGET_RUNTIME_VERSION: u32 = 2;
 pub const EXTERNAL_PLUGIN_RUNTIME_CAPABILITY: &str = "plugin.external-runtime";
 pub const EXTERNAL_PLUGIN_RUNTIME_VERSION: u32 = 1;
 
-/// Visitor sessions on interactive presentations.
-pub const INTERACTION_SESSION_CAPABILITY: &str = "interaction.session";
-pub const INTERACTION_SESSION_VERSION: u32 = 1;
+/// Visitor sessions, and Widgets that a visitor can use.
+pub const INTERACTION_CAPABILITIES: &[(&str, u32)] = &[("interaction.session", 1), ("interaction.widget", 1)];

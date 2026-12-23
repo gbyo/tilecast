@@ -711,6 +711,9 @@ class SandboxedWidgetExecution implements WidgetExecution {
     ).then(() => undefined);
   }
 
+  /** Bridge protocol 1 has no input. */
+  input(): void {}
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;

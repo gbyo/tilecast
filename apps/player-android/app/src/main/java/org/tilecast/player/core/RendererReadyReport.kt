@@ -83,7 +83,7 @@ object RendererReadyReport {
         entries[RendererProfile.EXTERNAL_PLUGIN_RUNTIME_CAPABILITY] = RendererProfile.EXTERNAL_PLUGIN_RUNTIME_VERSION
         // The install script sets interaction, so the Runtime runs visitor
         // sessions.
-        entries[RendererProfile.INTERACTION_SESSION_CAPABILITY] = RendererProfile.INTERACTION_SESSION_VERSION
+        entries.putAll(RendererProfile.INTERACTION_CAPABILITIES)
         // Plugin API v2: the same shared Runtime hosts it on this WebView,
         // with the services the generated contract names. A host-assisted
         // service such as player.events is not in that list.

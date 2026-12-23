@@ -99,18 +99,18 @@ class RendererReadyReportTest {
         )
         assertEquals(listOf(1, 2, 3), support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
 
-        fun capability(key: String): Pair<String, Int> {
-            val entry = contract[key]!!.jsonObject
+        fun capability(entry: JsonObject): Pair<String, Int> {
             // The profile names an ABI and its version; nothing gates it.
             assertEquals(setOf("name", "version"), entry.keys)
             return entry["name"]!!.jsonPrimitive.content to entry["version"]!!.jsonPrimitive.int
         }
+        fun capability(key: String) = capability(contract[key]!!.jsonObject)
 
         val declarative = PresentationCapabilities.SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES +
             capability("webRemote") +
             expectedPluginCapabilities() +
             capability("externalPluginRuntime") +
-            capability("interactionSession")
+            contract["interaction"]!!.jsonArray.map { capability(it.jsonObject) }
         assertEquals(declarative, table(support["declarativeCapabilities"]!!.jsonObject))
 
         val widgets = WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES + capability("externalWidgetRuntime")

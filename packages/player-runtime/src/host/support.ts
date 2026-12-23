@@ -29,7 +29,9 @@ export function runtimeSupport(
     declarativeCapabilities: {
       ...SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES,
       ...(remoteWeb ? { "web.remote": 3 } : {}),
-      ...(interaction ? { "interaction.session": 1 } : {}),
+      ...(interaction
+        ? { "interaction.session": 1, "interaction.widget": 1 }
+        : {}),
       ...(externalPluginFrames ? { "plugin.external-runtime": 1 } : {}),
       ...(playerServices
         ? {

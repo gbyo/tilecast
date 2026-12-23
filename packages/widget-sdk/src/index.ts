@@ -14,6 +14,7 @@ export {
   type WidgetElement,
   type WidgetElementConstructor,
   type WidgetElementInputs,
+  type WidgetInputReceiver,
 } from "./definition.ts";
 export {
   luminance,
@@ -62,6 +63,21 @@ export {
   type WidgetErrorDetail,
   type WidgetReadyDetail,
 } from "./events.ts";
+export {
+  announceAction,
+  announceView,
+  MAX_RECORD_ID_LENGTH,
+  MAX_WIDGET_VIEW_LENGTH,
+  parseWidgetAction,
+  parseWidgetView,
+  WIDGET_ACTION_EVENT,
+  WIDGET_EVENT_NAME,
+  WIDGET_VIEW_EVENT,
+  type WidgetAction,
+  type WidgetFocusMove,
+  type WidgetInput,
+  type WidgetInteraction,
+} from "./input.ts";
 export {
   boundedCode,
   componentCapability,

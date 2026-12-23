@@ -19,20 +19,25 @@ import {
   type TemplateResult,
 } from "lit";
 import {
+  announceAction,
   announceEmpty,
   announceError,
   announceReady,
+  announceView,
   LIBRARY_FONT_FAMILY,
   resolveTheme,
   type WidgetContext,
   type WidgetElementInputs,
+  type WidgetInput,
   type WidgetTheme,
 } from "@tilecast/widget-sdk";
+import { VisitorController } from "./controllers/visitor.ts";
 import { emptyState, statusStyles } from "./templates.ts";
 import {
   BUNDLED_FONT_STACK,
   displayTokens,
   hostStyles,
+  interactionStyles,
   surfaceStyles,
   themeProperties,
   withAlpha,
@@ -56,6 +61,7 @@ export abstract class TilecastWidgetElement<Config, Data>
     hostStyles,
     surfaceStyles,
     statusStyles,
+    interactionStyles,
   ];
 
   declare config: Config;
@@ -66,6 +72,13 @@ export abstract class TilecastWidgetElement<Config, Data>
   private appliedTheme = "";
   private appliedFont: string | null = null;
   private lastPresentationState = "";
+  private readonly visitor = new VisitorController(this, {
+    active: () => this.context?.interaction !== undefined,
+    selectable: () => this.offers("select"),
+    select: (id) => announceAction(this, "select", id),
+    changed: (view) =>
+      announceView(this, { ...this.visitorView(), position: view }),
+  });
 
   /** The theme after this Widget's permitted author overrides. */
   protected get theme(): WidgetTheme {
@@ -104,6 +117,35 @@ export abstract class TilecastWidgetElement<Config, Data>
     return null;
   }
 
+  /** A visitor can use this Widget, not only read it. */
+  protected get interactive(): boolean {
+    return this.context.interaction !== undefined;
+  }
+
+  /** The placement does something with this event. */
+  protected offers(event: string): boolean {
+    return this.context?.interaction?.events.includes(event) === true;
+  }
+
+  /**
+   * What the Widget keeps for a visitor who opens another page and comes back,
+   * next to the scroll position. `resumeView` receives it again.
+   */
+  protected visitorView(): Record<string, unknown> {
+    return {};
+  }
+
+  protected resumeView(_view: Record<string, unknown>): void {}
+
+  /** The items are others now, so a visitor starts at the top. */
+  protected resetPosition(): void {
+    this.visitor.reset();
+  }
+
+  receiveInput(input: WidgetInput): void {
+    this.visitor.receive(input);
+  }
+
   protected abstract renderContent(data: Data | null): TemplateResult;
 
   /** The expected-empty presentation. Override for a Widget-specific one. */
@@ -134,6 +176,7 @@ export abstract class TilecastWidgetElement<Config, Data>
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("context")) this.applyInteraction();
     if (changed.has("context") || changed.has("config")) this.applyTheme();
     if (changed.has("config") || changed.has("data")) this.applyFont();
   }
@@ -161,6 +204,16 @@ export abstract class TilecastWidgetElement<Config, Data>
     if (state.state === "empty") announceEmpty(this, state.reason);
     else if (state.state === "error") announceError(this, state.code);
     else announceReady(this);
+  }
+
+  private applyInteraction(): void {
+    this.toggleAttribute("data-interactive", this.interactive);
+    this.toggleAttribute("data-selectable", this.offers("select"));
+    const view = this.context.interaction?.view;
+    if (!view || typeof view !== "object") return;
+    const { position, ...own } = view as Record<string, unknown>;
+    this.visitor.resume(position);
+    this.resumeView(own);
   }
 
   private applyFont(): void {

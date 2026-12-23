@@ -10,6 +10,7 @@ import {
   type WidgetTheme,
   type WidgetTimer,
 } from "./context.ts";
+import type { WidgetAction, WidgetInteraction } from "./input.ts";
 import { WidgetRegistry, type AnyWidgetDefinition } from "./definition.ts";
 import {
   WidgetMount,
@@ -99,6 +100,7 @@ export interface TestContextOptions {
   theme?: WidgetTheme;
   reducedMotion?: boolean;
   mode?: "playback" | "preview";
+  interaction?: WidgetInteraction;
 }
 
 export function createTestContext(
@@ -112,6 +114,7 @@ export function createTestContext(
     theme: options.theme ?? TILECAST_DISPLAY_THEME,
     motion: Object.freeze({ reduced: options.reducedMotion ?? true }),
     mode: options.mode ?? "preview",
+    ...(options.interaction ? { interaction: options.interaction } : {}),
   });
 }
 
@@ -141,6 +144,9 @@ export interface MountedTestWidget {
   readonly mount: WidgetMount;
   readonly container: HTMLElement;
   readonly states: WidgetMountState[];
+  readonly actions: WidgetAction[];
+  /** The last view that the Widget reported. */
+  readonly view: unknown;
   readonly element: HTMLElement | null;
   dispose(): void;
 }
@@ -169,6 +175,8 @@ export function mountForTest(
     document.body.appendChild(container);
   }
   const states: WidgetMountState[] = [];
+  const actions: WidgetAction[] = [];
+  let view: unknown;
   const component: WidgetComponentRef = {
     type: definition.type,
     version: options.version ?? definition.version,
@@ -181,11 +189,17 @@ export function mountForTest(
     resources: options.resources ?? fixtureResources(),
     context: options.context ?? createTestContext(),
     onState: (state) => states.push(state),
+    onAction: (action) => actions.push(action),
+    onView: (next) => (view = next),
   });
   return {
     mount,
     container,
     states,
+    actions,
+    get view() {
+      return view;
+    },
     get element() {
       return mount.element;
     },

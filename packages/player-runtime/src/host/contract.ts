@@ -446,6 +446,18 @@ export interface RuntimeZoneInteractionV1 {
   action: InteractionAction;
 }
 
+/** Visitor input for the Widget of a placement. */
+export interface RuntimeZoneWidgetInputV1 {
+  /** The accessible name of the Widget's area. */
+  label: string;
+  /** What the Widget's manifest declares. */
+  input: readonly WidgetInputKind[];
+  /** The declared events that can do something now. */
+  on: Readonly<Record<string, InteractionAction>>;
+}
+
+export type WidgetInputKind = "select" | "scroll" | "text";
+
 /** The session limits that a start page supplies, and what a page draws. */
 export interface RuntimeInteractionLimitsV1 {
   idleSeconds?: number | null;
@@ -477,6 +489,7 @@ export interface RuntimeLayoutZone {
   /** A member of a group stands for the member that has the action. */
   groupId?: string;
   interaction?: RuntimeZoneInteractionV1;
+  widgetInput?: RuntimeZoneWidgetInputV1;
 }
 
 export interface RuntimeLayoutPayload {

@@ -25,6 +25,7 @@ import type { RuntimeWidgetHost } from "../widgets/host";
 import type { StartupSignals } from "../startup/sequence";
 import type { WakeAnimation } from "../startup/wake";
 import { Stage } from "../surfaces/stage";
+import type { WidgetInput } from "@tilecast/widget-sdk";
 import type { InteractionInput, InteractionView } from "../engine/interaction";
 import type { SetupBridge, StatusSurface } from "./status-surface";
 import { TouchMarks } from "./touch-marks";
@@ -112,6 +113,11 @@ export class PlayerRoot extends LitElement {
         capabilities: bindings.capabilities,
         send: (event) => bindings.controller.surface(event),
         settled: (mount) => bindings.controller.settled(mount),
+        visitor: {
+          view: (zoneId) => bindings.controller.widgetView(zoneId),
+          message: (mount, zoneId, message) =>
+            bindings.controller.widgetMessage(mount, zoneId, message),
+        },
         animationScale: bindings.animationScale,
         remoteWeb: bindings.remoteWeb,
         widgets: bindings.widgets,
@@ -185,6 +191,7 @@ export class PlayerRoot extends LitElement {
         <tc-interaction
           .view=${this.interaction}
           .send=${this.sendInteraction}
+          .deliver=${this.deliverInput}
           .locale=${b?.controller.locale ?? "en"}
         ></tc-interaction>
         <div
@@ -215,8 +222,13 @@ export class PlayerRoot extends LitElement {
     `;
   }
 
-  private readonly sendInteraction = (input: InteractionInput): void =>
-    this.bindings?.controller.interact(input);
+  private readonly sendInteraction = (input: InteractionInput): boolean =>
+    this.bindings?.controller.interact(input) ?? false;
+
+  private readonly deliverInput = (
+    controlId: string,
+    input: WidgetInput,
+  ): void => this.stage?.input(controlId, input);
 
   private onInteraction(view: InteractionView | null): void {
     const covers = (candidate: InteractionView | null) =>

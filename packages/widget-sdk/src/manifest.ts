@@ -410,6 +410,11 @@ export const widgetFixtureSchema = z
         locale: z.string().max(35).optional(),
         hourCycle: z.enum(["locale", "h12", "h23"]).optional(),
         reducedMotion: z.boolean().optional(),
+        /** Events that do something: the Widget as a visitor uses it. */
+        interaction: z
+          .object({ events: z.array(z.string()).max(8) })
+          .strict()
+          .optional(),
         theme: z
           .object({
             background: z.string().optional(),
