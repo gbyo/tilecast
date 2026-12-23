@@ -31,7 +31,7 @@ pub const WIDGET_COMPONENTS: &[(&str, u32)] = &[
     ("widget.tilecast.list", 1),
     ("widget.tilecast.menu-board", 1),
     ("widget.tilecast.metrics", 1),
-    ("widget.tilecast.news", 1),
+    ("widget.tilecast.news", 2),
     ("widget.tilecast.opening-hours", 1),
     ("widget.tilecast.progress", 1),
     ("widget.tilecast.qr-code", 1),

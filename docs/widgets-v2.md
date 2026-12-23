@@ -374,6 +374,17 @@ In a test, `mountForTest()` accepts `interaction`, and returns `actions` and `vi
 
 A Player reports the newest component version it renders. The registry therefore gives version N of a definition to any presentation compiled for a version from 1 to N.
 
+A component can declare `configVersions` when only some configurations need its newest version. The Server then compiles a configuration for `base`, or for the highest `version` of a rule whose `key` holds one of `equals`, and a Player that renders that version gets the component. News uses it so that only the Pictures style needs version 2:
+
+```json
+"configVersions": {
+  "base": 1,
+  "rules": [{ "key": "displayStyle", "equals": ["pictures"], "version": 2 }]
+}
+```
+
+An older provider that projects into the same component may keep naming a version from `base` up.
+
 ## 5. Context and resources
 
 ```ts

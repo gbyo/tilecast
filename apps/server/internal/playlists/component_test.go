@@ -680,3 +680,20 @@ func TestSchemaThreeWithoutTheExecutionABISelectsOnlyBuiltIns(t *testing.T) {
 		t.Fatal("schema 3 alone selected an executable external Widget")
 	}
 }
+
+// TestNewsPicturesNeedsComponentVersion2 keeps the other News styles on
+// version 1, which Players before 1.7 render, and asks for version 2 only for
+// the Pictures style that those Players reject.
+func TestNewsPicturesNeedsComponentVersion2(t *testing.T) {
+	service := &Service{definitions: contentdefs.MustLoad()}
+	for style, want := range map[string]int{"headlines": 1, "lead": 1, "compact": 1, "pictures": 2} {
+		raw := json.RawMessage(`{"dataSourceId":"11111111-1111-4111-8111-111111111111","displayStyle":"` + style + `"}`)
+		component, err := service.compileWidgetComponent("news", raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if component.Component.Version != want || component.RequiredCapabilities["widget.tilecast.news"] != want {
+			t.Fatalf("%s: version %d, required %v, want %d", style, component.Component.Version, component.RequiredCapabilities, want)
+		}
+	}
+}

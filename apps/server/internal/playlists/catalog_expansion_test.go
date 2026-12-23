@@ -93,7 +93,7 @@ func TestNewsPictureIsGrantedOnlyFromItsOwnSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	publishDraftForTest(t, f.ctx, f.service, playlist.ID, f.user)
-	f.reportCapabilities(t, "{1,2}", map[string]int{"widget.tilecast.news": 1})
+	f.reportCapabilities(t, "{1,2}", map[string]int{"widget.tilecast.news": 2})
 	if _, err = f.service.Assign(f.ctx, f.screen, playlist.ID, f.user); err != nil {
 		t.Fatal(err)
 	}
