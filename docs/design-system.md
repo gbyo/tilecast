@@ -467,6 +467,15 @@ Schedule Editor are composed from the generated components by these rules:
   decision, the next response opens and gets the focus. The confirmation is a
   status line above the decisions, because a toast covers them. A final decision
   or a required note opens a `Dialog`. J and K move through the list.
+- **Form settings.** The Settings tab shows the review choice as `RadioGroup`
+  choice cards. A change saves at once, and a `useConfirm` dialog comes first
+  when responses would skip review. Customize steps replaces the tab content
+  with the step editor. The editor lists the statuses of the form in four
+  groups. One status is open at a time, and its buttons are in it. Problems and
+  warnings are on the status that has them. Save steps is explicit, because a
+  save can change what is on screens. A dialog first states the number of
+  responses that enter or leave screens. A form with steps of its own never
+  shows the choice cards, so a preset cannot replace those steps.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)
   that uses the Studio editor header. The header holds the save state, Save

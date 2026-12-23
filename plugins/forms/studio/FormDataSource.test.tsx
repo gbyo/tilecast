@@ -207,7 +207,7 @@ describe("Form Data Source Studio", () => {
         isGlobalOwner: false,
       },
     ]);
-    renderAt("/plugins/forms/f1?tab=access", "owner");
+    renderAt("/plugins/forms/f1?tab=settings", "owner");
 
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Editor")).toBeInTheDocument();
@@ -219,7 +219,7 @@ describe("Form Data Source Studio", () => {
     vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([]);
     vi.spyOn(formsApi, "searchFormUsers").mockRejectedValue(new Error("boom"));
     const user = userEvent.setup();
-    renderAt("/plugins/forms/f1?tab=access", "owner");
+    renderAt("/plugins/forms/f1?tab=settings", "owner");
 
     await user.type(await screen.findByLabelText("Find a user"), "zoe");
     expect(await screen.findByText("User search failed")).toBeInTheDocument();

@@ -393,85 +393,6 @@
     "removeLabel": "Remove {{label}}",
     "copyName": "{{name}} (copy)"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "Submit"
-      },
-      "review": {
-        "label": "Review"
-      },
-      "approve": {
-        "label": "Approve"
-      },
-      "manage": {
-        "label": "Manage"
-      },
-      "viewAll": {
-        "label": "View all"
-      },
-      "viewOwn": {
-        "label": "View own"
-      }
-    },
-    "leaveTitle": "Leave without saving?",
-    "leaveBody": "The workflow has unsaved changes.",
-    "notSaved": "Workflow not saved",
-    "saveFallback": "Could not save the workflow.",
-    "fixBefore": "Fix these before saving",
-    "statesSection": "States",
-    "statesTitle": "States",
-    "addState": "Add state",
-    "stateLabel": "Label",
-    "stateKey": "Key",
-    "lockedHint": "In use — locked",
-    "keyHint": "Lowercase, stable",
-    "stateRecords_one": "{{count}} record",
-    "stateRecords_other": "{{count}} records",
-    "initialOption": "Initial",
-    "eligibleOption": "Output-eligible",
-    "terminalOption": "Terminal",
-    "moveUp": "Move {{label}} up",
-    "moveDown": "Move {{label}} down",
-    "deleteState": "Delete {{label}}",
-    "deleteLockedTitle": "Referenced by records",
-    "deleteTitle": "Delete state",
-    "newStateLabel": "New state",
-    "transitionsSection": "Transitions",
-    "transitionsTitle": "Transitions",
-    "addTransition": "Add transition",
-    "colFrom": "From",
-    "colTo": "To",
-    "colLabel": "Label",
-    "colCapability": "Required capability",
-    "fromStateLabel": "From state",
-    "toStateLabel": "To state",
-    "capabilityLabel": "Required capability",
-    "moveTransitionUp": "Move transition up",
-    "moveTransitionDown": "Move transition down",
-    "removeTransition": "Remove transition {{label}}",
-    "newTransitionLabel": "New transition",
-    "impactTitle": "This change affects output or submission paths",
-    "reviewAgain": "Review again",
-    "saveAnyway": "Save anyway",
-    "saveWorkflow": "Save workflow",
-    "validation": {
-      "noStates": "Add at least one state.",
-      "invalidStateKey": "State key \"{{key}}\" is invalid (lowercase letters, digits, underscores).",
-      "emptyKey": "(empty)",
-      "duplicateStateKey": "Duplicate state key \"{{key}}\".",
-      "stateNeedsLabel": "Every state needs a label.",
-      "exactlyOneInitial": "Exactly one state must be the initial state.",
-      "needEligible": "At least one state must be output-eligible.",
-      "badReference": "Every transition must reference existing states.",
-      "duplicateTransition": "Duplicate transition {{from}} → {{to}}."
-    },
-    "warnings": {
-      "lostEligible": "State \"{{key}}\" is no longer output-eligible; its records will leave signage.",
-      "gainedEligible": "State \"{{key}}\" is now output-eligible; its records may appear on signage.",
-      "submissionPaths": "Submission paths changed; this affects how submitters move records."
-    }
-  },
   "validation": {
     "imageRequired": "{{label}} requires an image.",
     "required": "{{label}} is required.",
@@ -525,10 +446,9 @@
     "tabs": {
       "responses": "Responses",
       "form": "Questions",
-      "workflow": "Workflow",
       "views": "Views",
       "outputs": "Outputs",
-      "access": "Access"
+      "settings": "Settings"
     },
     "loading": "Loading form…",
     "unavailable": "Form unavailable",
@@ -617,7 +537,8 @@
       "submissionsPages": "Your submissions pages",
       "pagination": "Page {{page}} of {{totalPages}} · {{total}} total",
       "updatedAt": "Updated {{date}}",
-      "untitled": "Untitled submission"
+      "untitled": "Untitled submission",
+      "sentLiveBody": "Your submission can now show on screens. You can follow its status below."
     },
     "submission": {
       "loading": "Loading…",
@@ -651,8 +572,7 @@
     "submissionUpdated": "Submission updated.",
     "attachmentUploaded": "Attachment uploaded.",
     "attachmentRemoved": "Attachment removed.",
-    "viewSaved": "Form view saved.",
-    "workflowSaved": "Form workflow saved."
+    "viewSaved": "Form view saved."
   },
   "templates": {
     "blank": {
@@ -737,6 +657,136 @@
       "from": "From",
       "status": "Status",
       "received": "Received"
+    }
+  },
+  "settings": {
+    "review": {
+      "title": "Review",
+      "description": "What happens after someone submits this form.",
+      "approval": "Someone approves each response",
+      "approvalHint": "A response shows on screens after a reviewer approves it.",
+      "direct": "Show responses right away",
+      "directHint": "A response shows on screens as soon as it is submitted.",
+      "requestChanges": "Reviewers can request changes",
+      "requestChangesHint": "Sends a response back to its submitter with a note.",
+      "requestChangesLabel": "Request changes",
+      "approvers_one": "{{count}} person can approve",
+      "approvers_other": "{{count}} people can approve",
+      "others_one": "{{count}} other",
+      "others_other": "{{count}} others",
+      "waiting_one": "{{count}} response still waits for a decision.",
+      "waiting_other": "{{count}} responses still wait for a decision.",
+      "openWaiting": "Open responses",
+      "custom": "This form has its own steps",
+      "path": "The way to screens",
+      "customize": "Customize steps",
+      "saved": "Review settings saved.",
+      "error": "Review settings not saved",
+      "directTitle": "Show responses right away?",
+      "directBody": "New responses show on screens without a review.",
+      "directEveryone": "Everyone with an account can submit to this form.",
+      "directWaiting_one": "{{count}} response that waits now still needs a decision.",
+      "directWaiting_other": "{{count}} responses that wait now still need a decision.",
+      "directAction": "Show right away"
+    },
+    "people": {
+      "title": "People",
+      "description": "Who can submit, review, and manage this form."
+    },
+    "steps": {
+      "title": "Customize steps",
+      "description": "A response has one status at a time. Buttons move it to the next one.",
+      "groups": {
+        "submitter": "With the submitter",
+        "submitterHint": "The submitter can edit the response.",
+        "review": "Waiting for review",
+        "reviewHint": "The response is in Approvals until someone decides.",
+        "screens": "On screens",
+        "screensHint": "Views can show the response between its dates.",
+        "closed": "Closed",
+        "closedHint": "The response is not on screens."
+      },
+      "who": {
+        "submit": "Submitter",
+        "review": "Any reviewer",
+        "approve": "Approvers",
+        "manage": "Managers",
+        "viewAll": "People who can view all responses",
+        "viewOwn": "People who can view their own responses"
+      },
+      "addStatus": "Add status",
+      "addStatusTo": "Add status to {{group}}",
+      "edit": "Edit {{name}}",
+      "newStatus": "New status",
+      "name": "Status name",
+      "group": "Where the response is",
+      "startsHere": "Starts here",
+      "responses_one": "{{count}} response",
+      "responses_other": "{{count}} responses",
+      "actionsFor": "Actions for {{name}}",
+      "startHere": "Start here",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete status",
+      "done": "Done",
+      "buttons": "Buttons",
+      "noButtons": "No buttons",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "Add button",
+      "buttonName": "Button name",
+      "buttonTo": "Moves to",
+      "buttonWho": "Who can use it",
+      "removeButton": "Remove button",
+      "newButton": "Next",
+      "newSubmit": "Submit",
+      "newApprove": "Approve",
+      "expiredHint": "A response moves here when its end date passes.",
+      "showInView": "Show in the {{view}} View",
+      "keepInitial": "New responses start here, so this status cannot be deleted.",
+      "keepRecords_one": "{{count}} response has this status, so it cannot be deleted.",
+      "keepRecords_other": "{{count}} responses have this status, so it cannot be deleted.",
+      "keepView": "A View uses this status ({{views}}), so it cannot be deleted.",
+      "useStandard": "Use the standard steps",
+      "problems": {
+        "noName": "Enter a name.",
+        "noButtonName": "Enter a name for each button.",
+        "sameTarget": "Two buttons lead to the same status.",
+        "noScreens": "Add at least one status that shows on screens."
+      },
+      "warnings": {
+        "stuck": "Responses stop here. Add a button to move them on.",
+        "unreachable": "No button leads here.",
+        "noView": "No View shows this status."
+      },
+      "unsaved": "Unsaved changes",
+      "save": "Save steps",
+      "saved": "Steps saved.",
+      "error": "Steps not saved",
+      "viewError": "Steps saved, but not the View",
+      "viewErrorBody": "Add the new status to the View on the Views tab.",
+      "leaveTitle": "Leave without saving?",
+      "leaveBody": "Your changes to the steps are not saved.",
+      "confirmTitle": "Save these steps?",
+      "confirmAction": "Save steps",
+      "effects": {
+        "leaves_one": "{{count}} “{{status}}” response comes off screens.",
+        "leaves_other": "{{count}} “{{status}}” responses come off screens.",
+        "enters_one": "{{count}} “{{status}}” response can show on screens.",
+        "enters_other": "{{count}} “{{status}}” responses can show on screens."
+      },
+      "standard": {
+        "draft": "Draft",
+        "submitted": "Submitted",
+        "changesRequested": "Changes requested",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "submit": "Submit",
+        "resubmit": "Resubmit",
+        "approve": "Approve",
+        "reject": "Reject",
+        "expire": "Expire"
+      }
     }
   }
 }

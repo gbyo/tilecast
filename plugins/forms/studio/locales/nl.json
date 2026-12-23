@@ -393,85 +393,6 @@
     "removeLabel": "Verwijder {{label}}",
     "copyName": "{{name}} (kopie)"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "Verzenden"
-      },
-      "review": {
-        "label": "Beoordeling"
-      },
-      "approve": {
-        "label": "Goedkeuren"
-      },
-      "manage": {
-        "label": "Beheer"
-      },
-      "viewAll": {
-        "label": "Bekijk alles"
-      },
-      "viewOwn": {
-        "label": "Bekijk eigen"
-      }
-    },
-    "leaveTitle": "Vertrekken zonder te sparen?",
-    "leaveBody": "De werkstroom bevat niet-opgeslagen wijzigingen.",
-    "notSaved": "Werkstroom niet opgeslagen",
-    "saveFallback": "Kan de werkstroom niet opslaan.",
-    "fixBefore": "Los deze op voordat u opslaat",
-    "statesSection": "Staten",
-    "statesTitle": "Staten",
-    "addState": "Staat toevoegen",
-    "stateLabel": "Etiket",
-    "stateKey": "Sleutel",
-    "lockedHint": "In gebruik - vergrendeld",
-    "keyHint": "Kleine letters, stabiel",
-    "stateRecords_one": "{{count}}-record",
-    "stateRecords_other": "{{count}}-records",
-    "initialOption": "Initieel",
-    "eligibleOption": "Geschikt voor output",
-    "terminalOption": "Terminal",
-    "moveUp": "Verplaats {{label}} omhoog",
-    "moveDown": "Verplaats {{label}} naar beneden",
-    "deleteState": "{{label}} verwijderen",
-    "deleteLockedTitle": "Er wordt verwezen naar records",
-    "deleteTitle": "Staat verwijderen",
-    "newStateLabel": "Nieuwe staat",
-    "transitionsSection": "Overgangen",
-    "transitionsTitle": "Overgangen",
-    "addTransition": "Overgang toevoegen",
-    "colFrom": "Van",
-    "colTo": "Aan",
-    "colLabel": "Etiket",
-    "colCapability": "Vereiste capaciteit",
-    "fromStateLabel": "Van staat",
-    "toStateLabel": "Om te vermelden",
-    "capabilityLabel": "Vereiste capaciteit",
-    "moveTransitionUp": "Verplaats de overgang naar boven",
-    "moveTransitionDown": "Verplaats de overgang naar beneden",
-    "removeTransition": "Overgang {{label}} verwijderen",
-    "newTransitionLabel": "Nieuwe transitie",
-    "impactTitle": "Deze wijziging is van invloed op de uitvoer- of indieningspaden",
-    "reviewAgain": "Opnieuw beoordelen",
-    "saveAnyway": "Toch sparen",
-    "saveWorkflow": "Werkstroom opslaan",
-    "validation": {
-      "noStates": "Voeg ten minste één staat toe.",
-      "invalidStateKey": "Staatssleutel \"{{key}}\" is ongeldig (kleine letters, cijfers, onderstrepingstekens).",
-      "emptyKey": "(leeg)",
-      "duplicateStateKey": "Dubbele statussleutel \"{{key}}\".",
-      "stateNeedsLabel": "Elke staat heeft een label nodig.",
-      "exactlyOneInitial": "Precies één toestand moet de begintoestand zijn.",
-      "needEligible": "Ten minste één staat moet in aanmerking komen voor uitvoer.",
-      "badReference": "Elke transitie moet verwijzen naar bestaande staten.",
-      "duplicateTransition": "Dupliceer de overgang {{from}} → {{to}}."
-    },
-    "warnings": {
-      "lostEligible": "Staat \"{{key}}\" komt niet langer in aanmerking voor uitvoer; de gegevens zullen bewegwijzering achterlaten.",
-      "gainedEligible": "De status \"{{key}}\" komt nu in aanmerking voor uitvoer; de gegevens ervan kunnen op bewegwijzering verschijnen.",
-      "submissionPaths": "Inzendingspaden gewijzigd; dit heeft invloed op de manier waarop indieners records verplaatsen."
-    }
-  },
   "validation": {
     "imageRequired": "Voor {{label}} is een afbeelding vereist.",
     "required": "{{label}} is vereist.",
@@ -525,10 +446,9 @@
     "tabs": {
       "responses": "Reacties",
       "form": "Vragen",
-      "workflow": "Werkstroom",
       "views": "Bekeken",
       "outputs": "Uitgangen",
-      "access": "Toegang"
+      "settings": "Instellingen"
     },
     "loading": "Formulier laden…",
     "unavailable": "Formulier niet beschikbaar",
@@ -617,7 +537,8 @@
       "submissionsPages": "Uw inzendingspagina's",
       "pagination": "Pagina {{page}} van {{totalPages}} · {{total}} totaal",
       "updatedAt": "{{date}} bijgewerkt",
-      "untitled": "Inzending zonder titel"
+      "untitled": "Inzending zonder titel",
+      "sentLiveBody": "Uw inzending kan nu op schermen verschijnen. Hieronder kunt u de status ervan volgen."
     },
     "submission": {
       "loading": "Laden…",
@@ -651,8 +572,7 @@
     "submissionUpdated": "Inzending bijgewerkt.",
     "attachmentUploaded": "Bijlage geüpload.",
     "attachmentRemoved": "Bijlage verwijderd.",
-    "viewSaved": "Formulierweergave opgeslagen.",
-    "workflowSaved": "Formulierworkflow opgeslagen."
+    "viewSaved": "Formulierweergave opgeslagen."
   },
   "templates": {
     "blank": {
@@ -737,6 +657,136 @@
       "from": "Van",
       "status": "Status",
       "received": "Ontvangen"
+    }
+  },
+  "settings": {
+    "review": {
+      "title": "Beoordeling",
+      "description": "Wat er gebeurt nadat iemand dit formulier indient.",
+      "approval": "Iemand keurt elke reactie goed",
+      "approvalHint": "Een reactie verschijnt op schermen nadat een beoordelaar deze goedkeurt.",
+      "direct": "Reacties direct tonen",
+      "directHint": "Een reactie verschijnt op schermen zodra deze is ingediend.",
+      "requestChanges": "Beoordelaars kunnen wijzigingen vragen",
+      "requestChangesHint": "Stuurt een reactie met een notitie terug naar de indiener.",
+      "requestChangesLabel": "Wijzigingen vragen",
+      "approvers_one": "{{count}} persoon kan goedkeuren",
+      "approvers_other": "{{count}} personen kunnen goedkeuren",
+      "others_one": "{{count}} andere",
+      "others_other": "{{count}} anderen",
+      "waiting_one": "{{count}} reactie wacht nog op een beslissing.",
+      "waiting_other": "{{count}} reacties wachten nog op een beslissing.",
+      "openWaiting": "Reacties openen",
+      "custom": "Dit formulier heeft eigen stappen",
+      "path": "De weg naar de schermen",
+      "customize": "Stappen aanpassen",
+      "saved": "Beoordelingsinstellingen opgeslagen.",
+      "error": "Beoordelingsinstellingen niet opgeslagen",
+      "directTitle": "Reacties direct tonen?",
+      "directBody": "Nieuwe reacties verschijnen zonder beoordeling op schermen.",
+      "directEveryone": "Iedereen met een account kan dit formulier indienen.",
+      "directWaiting_one": "{{count}} reactie die nu wacht, heeft nog een beslissing nodig.",
+      "directWaiting_other": "{{count}} reacties die nu wachten, hebben nog een beslissing nodig.",
+      "directAction": "Direct tonen"
+    },
+    "people": {
+      "title": "Personen",
+      "description": "Wie dit formulier kan indienen, beoordelen en beheren."
+    },
+    "steps": {
+      "title": "Stappen aanpassen",
+      "description": "Een reactie heeft één status tegelijk. Met knoppen gaat deze naar de volgende.",
+      "groups": {
+        "submitter": "Bij de indiener",
+        "submitterHint": "De indiener kan de reactie bewerken.",
+        "review": "Wacht op beoordeling",
+        "reviewHint": "De reactie staat in Goedkeuringen totdat iemand beslist.",
+        "screens": "Op schermen",
+        "screensHint": "Weergaven kunnen de reactie tussen de datums tonen.",
+        "closed": "Gesloten",
+        "closedHint": "De reactie staat niet op schermen."
+      },
+      "who": {
+        "submit": "Indiener",
+        "review": "Elke beoordelaar",
+        "approve": "Goedkeurders",
+        "manage": "Beheerders",
+        "viewAll": "Personen die alle reacties kunnen bekijken",
+        "viewOwn": "Personen die hun eigen reacties kunnen bekijken"
+      },
+      "addStatus": "Status toevoegen",
+      "addStatusTo": "Status toevoegen aan {{group}}",
+      "edit": "{{name}} bewerken",
+      "newStatus": "Nieuwe status",
+      "name": "Naam van de status",
+      "group": "Waar de reactie is",
+      "startsHere": "Begint hier",
+      "responses_one": "{{count}} reactie",
+      "responses_other": "{{count}} reacties",
+      "actionsFor": "Acties voor {{name}}",
+      "startHere": "Hier beginnen",
+      "moveUp": "Omhoog",
+      "moveDown": "Omlaag",
+      "delete": "Status verwijderen",
+      "done": "Gereed",
+      "buttons": "Knoppen",
+      "noButtons": "Geen knoppen",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "Knop toevoegen",
+      "buttonName": "Naam van de knop",
+      "buttonTo": "Gaat naar",
+      "buttonWho": "Wie deze kan gebruiken",
+      "removeButton": "Knop verwijderen",
+      "newButton": "Volgende",
+      "newSubmit": "Indienen",
+      "newApprove": "Goedkeuren",
+      "expiredHint": "Een reactie komt hier wanneer de einddatum voorbij is.",
+      "showInView": "Tonen in de weergave {{view}}",
+      "keepInitial": "Nieuwe reacties beginnen hier, dus deze status kan niet worden verwijderd.",
+      "keepRecords_one": "{{count}} reactie heeft deze status, dus deze kan niet worden verwijderd.",
+      "keepRecords_other": "{{count}} reacties hebben deze status, dus deze kan niet worden verwijderd.",
+      "keepView": "Een weergave gebruikt deze status ({{views}}), dus deze kan niet worden verwijderd.",
+      "useStandard": "Standaardstappen gebruiken",
+      "problems": {
+        "noName": "Voer een naam in.",
+        "noButtonName": "Voer voor elke knop een naam in.",
+        "sameTarget": "Twee knoppen leiden naar dezelfde status.",
+        "noScreens": "Voeg minstens één status toe die op schermen verschijnt."
+      },
+      "warnings": {
+        "stuck": "Reacties blijven hier steken. Voeg een knop toe om ze verder te brengen.",
+        "unreachable": "Geen enkele knop leidt hierheen.",
+        "noView": "Geen enkele weergave toont deze status."
+      },
+      "unsaved": "Niet-opgeslagen wijzigingen",
+      "save": "Stappen opslaan",
+      "saved": "Stappen opgeslagen.",
+      "error": "Stappen niet opgeslagen",
+      "viewError": "Stappen opgeslagen, maar de weergave niet",
+      "viewErrorBody": "Voeg de nieuwe status toe aan de weergave op het tabblad Bekeken.",
+      "leaveTitle": "Verlaten zonder op te slaan?",
+      "leaveBody": "Je wijzigingen in de stappen zijn niet opgeslagen.",
+      "confirmTitle": "Deze stappen opslaan?",
+      "confirmAction": "Stappen opslaan",
+      "effects": {
+        "leaves_one": "{{count}} reactie met status ‘{{status}}’ verdwijnt van de schermen.",
+        "leaves_other": "{{count}} reacties met status ‘{{status}}’ verdwijnen van de schermen.",
+        "enters_one": "{{count}} reactie met status ‘{{status}}’ kan op schermen verschijnen.",
+        "enters_other": "{{count}} reacties met status ‘{{status}}’ kunnen op schermen verschijnen."
+      },
+      "standard": {
+        "draft": "Concept",
+        "submitted": "Ingezonden",
+        "changesRequested": "Wijzigingen gevraagd",
+        "approved": "Goedgekeurd",
+        "rejected": "Afgewezen",
+        "expired": "Verlopen",
+        "submit": "Indienen",
+        "resubmit": "Opnieuw indienen",
+        "approve": "Goedkeuren",
+        "reject": "Afwijzen",
+        "expire": "Laten verlopen"
+      }
     }
   }
 }

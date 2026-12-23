@@ -397,86 +397,6 @@
     "copyName": "{{name}} (copie)",
     "previewCount_many": "Enregistrements {{count}}"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "Soumettre"
-      },
-      "review": {
-        "label": "Examen"
-      },
-      "approve": {
-        "label": "Approuver"
-      },
-      "manage": {
-        "label": "Gérer"
-      },
-      "viewAll": {
-        "label": "Voir tout"
-      },
-      "viewOwn": {
-        "label": "Voir propre"
-      }
-    },
-    "leaveTitle": "Partir sans économiser ?",
-    "leaveBody": "Le flux de travail comporte des modifications non enregistrées.",
-    "notSaved": "Flux de travail non enregistré",
-    "saveFallback": "Impossible d'enregistrer le flux de travail.",
-    "fixBefore": "Corrigez-les avant de sauvegarder",
-    "statesSection": "États",
-    "statesTitle": "États",
-    "addState": "Ajouter un état",
-    "stateLabel": "Étiquette",
-    "stateKey": "Clé",
-    "lockedHint": "En cours d'utilisation — verrouillé",
-    "keyHint": "Minuscule, stable",
-    "stateRecords_one": "Enregistrement {{count}}",
-    "stateRecords_other": "Enregistrements {{count}}",
-    "initialOption": "Initiale",
-    "eligibleOption": "Sortie éligible",
-    "terminalOption": "Borne",
-    "moveUp": "Déplacer {{label}} vers le haut",
-    "moveDown": "Déplacer {{label}} vers le bas",
-    "deleteState": "Supprimer {{label}}",
-    "deleteLockedTitle": "Référencé par des enregistrements",
-    "deleteTitle": "Supprimer l'état",
-    "newStateLabel": "Nouvel état",
-    "transitionsSection": "Transitions",
-    "transitionsTitle": "Transitions",
-    "addTransition": "Ajouter une transition",
-    "colFrom": "De",
-    "colTo": "À",
-    "colLabel": "Étiquette",
-    "colCapability": "Capacité requise",
-    "fromStateLabel": "De l'état",
-    "toStateLabel": "Pour déclarer",
-    "capabilityLabel": "Capacité requise",
-    "moveTransitionUp": "Déplacer la transition vers le haut",
-    "moveTransitionDown": "Déplacer la transition vers le bas",
-    "removeTransition": "Supprimer la transition {{label}}",
-    "newTransitionLabel": "Nouvelle transition",
-    "impactTitle": "Ce changement affecte les chemins de sortie ou de soumission",
-    "reviewAgain": "Réviser à nouveau",
-    "saveAnyway": "Enregistrer quand même",
-    "saveWorkflow": "Enregistrer le flux de travail",
-    "validation": {
-      "noStates": "Ajoutez au moins un état.",
-      "invalidStateKey": "La clé d'état \"{{key}}\" n'est pas valide (lettres minuscules, chiffres, traits de soulignement).",
-      "emptyKey": "(vide)",
-      "duplicateStateKey": "Clé d'état en double \"{{key}}\".",
-      "stateNeedsLabel": "Chaque État a besoin d'un label.",
-      "exactlyOneInitial": "Exactement un état doit être l’état initial.",
-      "needEligible": "Au moins un État doit être éligible aux résultats.",
-      "badReference": "Chaque transition doit faire référence aux états existants.",
-      "duplicateTransition": "Transition en double {{from}} → {{to}}."
-    },
-    "warnings": {
-      "lostEligible": "L'état « {{key}} » n'est plus éligible à la sortie ; ses enregistrements laisseront une signalisation.",
-      "gainedEligible": "L'état « {{key}} » est désormais éligible à la sortie ; ses enregistrements peuvent apparaître sur la signalisation.",
-      "submissionPaths": "Les chemins de soumission ont été modifiés ; cela affecte la façon dont les demandeurs déplacent les enregistrements."
-    },
-    "stateRecords_many": "Enregistrements {{count}}"
-  },
   "validation": {
     "imageRequired": "{{label}} nécessite une image.",
     "required": "{{label}} est requis.",
@@ -530,10 +450,9 @@
     "tabs": {
       "responses": "Réponses",
       "form": "Questions",
-      "workflow": "Flux de travail",
       "views": "Vues",
       "outputs": "Sorties",
-      "access": "Accès"
+      "settings": "Paramètres"
     },
     "loading": "Chargement du formulaire…",
     "unavailable": "Formulaire indisponible",
@@ -622,7 +541,8 @@
       "submissionsPages": "Vos pages de soumissions",
       "pagination": "Page {{page}} de {{totalPages}} · Total {{total}}",
       "updatedAt": "{{date}} mis à jour",
-      "untitled": "Soumission sans titre"
+      "untitled": "Soumission sans titre",
+      "sentLiveBody": "Votre soumission peut maintenant s’afficher sur les écrans. Vous pouvez suivre son statut ci-dessous."
     },
     "submission": {
       "loading": "Chargement…",
@@ -656,8 +576,7 @@
     "submissionUpdated": "Soumission mise à jour.",
     "attachmentUploaded": "Pièce jointe téléchargée.",
     "attachmentRemoved": "Pièce jointe supprimée.",
-    "viewSaved": "Vue formulaire enregistrée.",
-    "workflowSaved": "Flux de travail du formulaire enregistré."
+    "viewSaved": "Vue formulaire enregistrée."
   },
   "templates": {
     "blank": {
@@ -747,6 +666,144 @@
       "from": "De",
       "status": "État",
       "received": "Reçue"
+    }
+  },
+  "settings": {
+    "review": {
+      "title": "Examen",
+      "description": "Ce qui se passe quand quelqu’un soumet ce formulaire.",
+      "approval": "Quelqu’un approuve chaque réponse",
+      "approvalHint": "Une réponse s’affiche sur les écrans après son approbation.",
+      "direct": "Afficher les réponses immédiatement",
+      "directHint": "Une réponse s’affiche sur les écrans dès qu’elle est soumise.",
+      "requestChanges": "Demander des modifications pendant l’examen",
+      "requestChangesHint": "Renvoie la réponse à la personne qui l’a soumise, avec une note.",
+      "requestChangesLabel": "Demander des modifications",
+      "approvers_one": "{{count}} personne peut approuver",
+      "approvers_many": "{{count}} de personnes peuvent approuver",
+      "approvers_other": "{{count}} personnes peuvent approuver",
+      "others_one": "{{count}} autre",
+      "others_many": "{{count}} d’autres",
+      "others_other": "{{count}} autres",
+      "waiting_one": "{{count}} réponse attend encore une décision.",
+      "waiting_many": "{{count}} de réponses attendent encore une décision.",
+      "waiting_other": "{{count}} réponses attendent encore une décision.",
+      "openWaiting": "Ouvrir les réponses",
+      "custom": "Ce formulaire a ses propres étapes",
+      "path": "Le chemin jusqu’aux écrans",
+      "customize": "Personnaliser les étapes",
+      "saved": "Paramètres d’examen enregistrés.",
+      "error": "Paramètres d’examen non enregistrés",
+      "directTitle": "Afficher les réponses immédiatement ?",
+      "directBody": "Les nouvelles réponses s’affichent sur les écrans sans examen.",
+      "directEveryone": "Toute personne disposant d’un compte peut soumettre ce formulaire.",
+      "directWaiting_one": "{{count}} réponse déjà en attente nécessite toujours une décision.",
+      "directWaiting_many": "{{count}} de réponses déjà en attente nécessitent toujours une décision.",
+      "directWaiting_other": "{{count}} réponses déjà en attente nécessitent toujours une décision.",
+      "directAction": "Afficher immédiatement"
+    },
+    "people": {
+      "title": "Personnes",
+      "description": "Qui peut soumettre, examiner et gérer ce formulaire."
+    },
+    "steps": {
+      "title": "Personnaliser les étapes",
+      "description": "Une réponse a un seul statut à la fois. Les boutons la font passer au suivant.",
+      "groups": {
+        "submitter": "Chez l’auteur",
+        "submitterHint": "L’auteur peut modifier la réponse.",
+        "review": "En attente d’examen",
+        "reviewHint": "La réponse reste dans Approbations jusqu’à ce que quelqu’un décide.",
+        "screens": "Sur les écrans",
+        "screensHint": "Les vues peuvent afficher la réponse entre ses dates.",
+        "closed": "Fermée",
+        "closedHint": "La réponse n’est pas sur les écrans."
+      },
+      "who": {
+        "submit": "Auteur",
+        "review": "Tout évaluateur",
+        "approve": "Approbateurs",
+        "manage": "Gérants",
+        "viewAll": "Personnes pouvant voir toutes les réponses",
+        "viewOwn": "Personnes pouvant voir leurs propres réponses"
+      },
+      "addStatus": "Ajouter un statut",
+      "addStatusTo": "Ajouter un statut à {{group}}",
+      "edit": "Modifier {{name}}",
+      "newStatus": "Nouveau statut",
+      "name": "Nom du statut",
+      "group": "Où se trouve la réponse",
+      "startsHere": "Commence ici",
+      "responses_one": "{{count}} réponse",
+      "responses_many": "{{count}} de réponses",
+      "responses_other": "{{count}} réponses",
+      "actionsFor": "Actions pour {{name}}",
+      "startHere": "Commencer ici",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "delete": "Supprimer le statut",
+      "done": "Terminé",
+      "buttons": "Boutons",
+      "noButtons": "Aucun bouton",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "Ajouter un bouton",
+      "buttonName": "Nom du bouton",
+      "buttonTo": "Passe à",
+      "buttonWho": "Qui peut l’utiliser",
+      "removeButton": "Retirer le bouton",
+      "newButton": "Suivant",
+      "newSubmit": "Soumettre",
+      "newApprove": "Approuver",
+      "expiredHint": "Une réponse arrive ici quand sa date de fin est passée.",
+      "showInView": "Afficher dans la vue {{view}}",
+      "keepInitial": "Les nouvelles réponses commencent ici, ce statut ne peut donc pas être supprimé.",
+      "keepRecords_one": "{{count}} réponse a ce statut, il ne peut donc pas être supprimé.",
+      "keepRecords_many": "{{count}} de réponses ont ce statut, il ne peut donc pas être supprimé.",
+      "keepRecords_other": "{{count}} réponses ont ce statut, il ne peut donc pas être supprimé.",
+      "keepView": "Une vue utilise ce statut ({{views}}), il ne peut donc pas être supprimé.",
+      "useStandard": "Utiliser les étapes standard",
+      "problems": {
+        "noName": "Saisissez un nom.",
+        "noButtonName": "Saisissez un nom pour chaque bouton.",
+        "sameTarget": "Deux boutons mènent au même statut.",
+        "noScreens": "Ajoutez au moins un statut qui s’affiche sur les écrans."
+      },
+      "warnings": {
+        "stuck": "Les réponses s’arrêtent ici. Ajoutez un bouton pour les faire avancer.",
+        "unreachable": "Aucun bouton ne mène ici.",
+        "noView": "Aucune vue n’affiche ce statut."
+      },
+      "unsaved": "Modifications non enregistrées",
+      "save": "Enregistrer les étapes",
+      "saved": "Étapes enregistrées.",
+      "error": "Étapes non enregistrées",
+      "viewError": "Étapes enregistrées, mais pas la vue",
+      "viewErrorBody": "Ajoutez le nouveau statut à la vue dans l’onglet Vues.",
+      "leaveTitle": "Quitter sans enregistrer ?",
+      "leaveBody": "Vos modifications des étapes ne sont pas enregistrées.",
+      "confirmTitle": "Enregistrer ces étapes ?",
+      "confirmAction": "Enregistrer les étapes",
+      "effects": {
+        "leaves_one": "{{count}} réponse « {{status}} » disparaît des écrans.",
+        "leaves_many": "{{count}} de réponses « {{status}} » disparaissent des écrans.",
+        "leaves_other": "{{count}} réponses « {{status}} » disparaissent des écrans.",
+        "enters_one": "{{count}} réponse « {{status}} » peut s’afficher sur les écrans.",
+        "enters_many": "{{count}} de réponses « {{status}} » peuvent s’afficher sur les écrans.",
+        "enters_other": "{{count}} réponses « {{status}} » peuvent s’afficher sur les écrans."
+      },
+      "standard": {
+        "draft": "Brouillon",
+        "submitted": "Soumise",
+        "changesRequested": "Modifications demandées",
+        "approved": "Approuvée",
+        "rejected": "Rejetée",
+        "expired": "Expirée",
+        "submit": "Soumettre",
+        "resubmit": "Soumettre à nouveau",
+        "approve": "Approuver",
+        "reject": "Rejeter",
+        "expire": "Faire expirer"
+      }
     }
   }
 }
