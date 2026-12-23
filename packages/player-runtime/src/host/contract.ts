@@ -889,7 +889,10 @@ export type InteractionSessionReportV1 = {
   sessionId: string;
   /** A linked page shows instead of the content of the activation. */
   away: boolean;
-  /** Pages that the visitor opened, the start page included. */
+  /**
+   * Pages that showed, the start page included. A page that the visitor opened
+   * and that did not show does not count.
+   */
   pages: number;
   actions: InteractionActionCountV1[];
 } & (

@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { getVisitorReport } from "../api/domains/activity";
@@ -97,6 +97,22 @@ it("reports sessions, actions and screens, and names what is gone", async () => 
     screen: "screen-1",
     group: undefined,
   });
+});
+
+it("shows sessions that arrive while the tab is open", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    vi.mocked(getVisitorReport)
+      .mockResolvedValueOnce(empty)
+      .mockResolvedValue({ ...empty, sessions: 4 });
+    show();
+    expect(await screen.findByText("No visitor sessions")).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(await screen.findByText("4")).toBeVisible();
+    expect(screen.queryByText("No visitor sessions")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("says what starts a session when there is none", async () => {

@@ -263,10 +263,12 @@ describe("visitor sessions", () => {
     const toFloor = { layoutId: "start", placementId: "to-floor", count: 1 };
     expect(h.sessions).toEqual([
       { ...active, away: false, pages: 1, actions: [] },
-      { ...active, away: true, pages: 2, actions: [toFloor] },
+      { ...active, away: true, pages: 1, actions: [toFloor] },
     ]);
     expect(h.shown()).toBe("page:floor");
     h.show();
+    // The page counts from the time that it shows.
+    expect(h.sessions.at(-1)).toMatchObject({ away: true, pages: 2 });
     // The page has no control of its own that leaves it.
     expect(h.view()!.wayBack).toMatchObject({ back: false });
     h.tap("deeper");
@@ -281,7 +283,7 @@ describe("visitor sessions", () => {
     expect(h.sessions.at(-1)).toEqual({
       ...active,
       away: false,
-      pages: 5,
+      pages: 4,
       // The way back that the Player draws belongs to no Layout.
       actions: [
         toFloor,
@@ -497,7 +499,11 @@ describe("visitor sessions", () => {
     });
     expect(h.errors).toEqual([]);
     h.clock.advance(60_000);
-    expect(h.sessions.at(-1)).toMatchObject({ reason: "idle_timeout" });
+    // The start page is the only one that the visitor saw.
+    expect(h.sessions.at(-1)).toMatchObject({
+      reason: "idle_timeout",
+      pages: 1,
+    });
     expect(h.shown()).toBe("root");
   });
 
@@ -510,6 +516,7 @@ describe("visitor sessions", () => {
     });
     // The host is not told that its own presentation failed.
     expect(h.errors).toEqual([]);
+    expect(h.sessions.at(-1)).toMatchObject({ away: true, pages: 1 });
     h.clock.advance(300);
     h.controller.interact({ type: "home" });
     expect(h.view()!.problem).toBe(false);
@@ -521,8 +528,10 @@ describe("visitor sessions", () => {
     h.tap("to-floor");
     h.clock.advance(PAGE_PREPARE_LIMIT_MS);
     expect(h.view()).toMatchObject({ problem: true, wayBack: { back: false } });
+    expect(h.sessions.at(-1)).toMatchObject({ pages: 1 });
     h.show();
     expect(h.view()!.problem).toBe(false);
+    expect(h.sessions.at(-1)).toMatchObject({ pages: 2 });
   });
 
   it("reports the root item as playing while a linked page plays", () => {
@@ -673,7 +682,7 @@ describe("an attract loop", () => {
     h.controller.interact({ type: "touch" });
     // The item that the visitor left is not on screen from the first report.
     expect(h.sessions).toMatchObject([
-      { state: "active", away: true, pages: 1, actions: [] },
+      { state: "active", away: true, pages: 0, actions: [] },
     ]);
     expect(h.shown()).toBe("page:floor");
     h.tap("deeper");
@@ -740,7 +749,10 @@ describe("an attract loop", () => {
     h.show();
     h.controller.interact({ type: "touch" });
     h.clock.advance(PAGE_PREPARE_LIMIT_MS);
-    expect(h.sessions.at(-1)).toMatchObject({ reason: "content_ended" });
+    expect(h.sessions.at(-1)).toMatchObject({
+      reason: "content_ended",
+      pages: 0,
+    });
     expect(h.shown()).toBe("one");
   });
 });

@@ -143,6 +143,8 @@ export class VisitorInteraction {
   private wayBack: InteractionView["wayBack"] = null;
   private published = "null";
   private pages = 0;
+  /** The page that the visitor opened did not show yet. */
+  private arriving = false;
   private readonly actions = new Map<string, InteractionActionCountV1>();
   private reported = "";
 
@@ -235,7 +237,7 @@ export class VisitorInteraction {
       this.session = result.session;
       if (result.result === "navigated") {
         if (input.type === "activate") this.count(from, input.controlId);
-        this.pages += 1;
+        this.arriving = true;
         this.navigate();
       }
     }
@@ -328,7 +330,9 @@ export class VisitorInteraction {
       now,
       this.fromLoop,
     );
-    this.pages = 1;
+    // A linked page counts when it first shows.
+    this.arriving = this.fromLoop;
+    this.pages = this.fromLoop ? 0 : 1;
     this.actions.clear();
     this.reported = "";
     this.ports.started();
@@ -409,6 +413,11 @@ export class VisitorInteraction {
     this.pageTimer.cancelAll();
     this.problem = false;
     this.session = settleInteractionPage(this.session!, now);
+    if (this.arriving) {
+      this.arriving = false;
+      this.pages += 1;
+      this.announce();
+    }
     this.schedule();
     this.publish();
   }
