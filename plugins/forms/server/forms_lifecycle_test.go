@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -589,5 +590,135 @@ func TestRecordListCountsEachState(t *testing.T) {
 		if page.Total != tc.total || len(page.Items) != tc.total || !maps.Equal(page.StateCounts, tc.counts) {
 			t.Fatalf("%s: total %d, %d items, counts %v; want %d and %v", tc.name, page.Total, len(page.Items), page.StateCounts, tc.total, tc.counts)
 		}
+	}
+}
+
+// titlesOnScreens returns the titles a view's dataset carries.
+func (e formTestEnv) titlesOnScreens(t *testing.T, id uuid.UUID, view string) []string {
+	t.Helper()
+	titles := []string{}
+	for _, dataset := range e.readPayload(t, id).Datasets {
+		if dataset.ID != view {
+			continue
+		}
+		for _, record := range dataset.Records {
+			titles = append(titles, record.Values["title"])
+		}
+	}
+	return titles
+}
+
+func TestResponseShowsOnlyBetweenItsDates(t *testing.T) {
+	e := setupForms(t)
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Dates", DraftSchema: announcementSchema()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := e.approveWithExpiry(t, form.ID, "Winter concert", time.Now().UTC().Add(48*time.Hour))
+	if got := e.titlesOnScreens(t, form.ID, "approved"); !slices.Equal(got, []string{"Winter concert"}) {
+		t.Fatalf("a response inside its dates must show, got %v", got)
+	}
+
+	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Microsecond)
+	if _, err := e.service.UpdateRecord(e.ctx, form.ID, record.ID, e.owner, formserver.RecordInput{
+		Values:    record.Values,
+		DisplayAt: formserver.Optional[time.Time]{Set: true, Value: &start},
+	}, record.Version); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.titlesOnScreens(t, form.ID, "approved"); len(got) != 0 {
+		t.Fatalf("a response must not show before its start date, got %v", got)
+	}
+	var next time.Time
+	if err := e.pool.QueryRow(e.ctx, `SELECT next_refresh_at FROM data_source_refresh_states WHERE data_source_id=$1`, form.ID).Scan(&next); err != nil {
+		t.Fatal(err)
+	}
+	if !next.Equal(start) {
+		t.Fatalf("the form must refresh at the start date %v, got %v", start, next)
+	}
+
+	if _, err := e.pool.Exec(e.ctx, `UPDATE form_records SET display_at=now()-interval '1 second' WHERE id=$1`, record.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.forceDue(t, form.ID)
+	if err := e.service.RunDue(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.titlesOnScreens(t, form.ID, "approved"); !slices.Equal(got, []string{"Winter concert"}) {
+		t.Fatalf("the response must show once its start date arrives, got %v", got)
+	}
+}
+
+func TestEndDateHoldsWithoutTheExpiredState(t *testing.T) {
+	e := setupForms(t)
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "No expired state", DraftSchema: announcementSchema()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	workflow := formserver.Workflow{}
+	for _, state := range form.Workflow.States {
+		if state.Key != "expired" {
+			workflow.States = append(workflow.States, state)
+		}
+	}
+	for _, transition := range form.Workflow.Transitions {
+		if transition.To != "expired" {
+			workflow.Transitions = append(workflow.Transitions, transition)
+		}
+	}
+	if err := e.service.ConfigureWorkflow(e.ctx, form.ID, e.owner, formserver.WorkflowInput{Workflow: workflow}); err != nil {
+		t.Fatal(err)
+	}
+	record := e.approveWithExpiry(t, form.ID, "Bake sale", time.Now().UTC().Add(time.Hour))
+	if got := e.titlesOnScreens(t, form.ID, "approved"); !slices.Equal(got, []string{"Bake sale"}) {
+		t.Fatalf("a response must show until its end date, got %v", got)
+	}
+	if _, err := e.pool.Exec(e.ctx, `UPDATE form_records SET expires_at=now()-interval '1 second' WHERE id=$1`, record.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.forceDue(t, form.ID)
+	if err := e.service.RunDue(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.titlesOnScreens(t, form.ID, "approved"); len(got) != 0 {
+		t.Fatalf("a response must leave screens at its end date, got %v", got)
+	}
+}
+
+func TestExpiredStateCanShowOnScreens(t *testing.T) {
+	e := setupForms(t)
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Past events", DraftSchema: announcementSchema()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	workflow := form.Workflow
+	for i := range workflow.States {
+		if workflow.States[i].Key == "expired" {
+			workflow.States[i].EligibleForOutput = true
+		}
+	}
+	if err := e.service.ConfigureWorkflow(e.ctx, form.ID, e.owner, formserver.WorkflowInput{Workflow: workflow}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.service.UpsertView(e.ctx, form.ID, e.owner, formserver.ViewInput{
+		Key: "past", Name: "Past", IncludedStates: []string{"expired"}, RecordLimit: 10,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	record := e.approveWithExpiry(t, form.ID, "Spring play", time.Now().UTC().Add(-time.Hour))
+	for range 2 {
+		e.forceDue(t, form.ID)
+		if err := e.service.RunDue(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := e.titlesOnScreens(t, form.ID, "past"); !slices.Equal(got, []string{"Spring play"}) {
+		t.Fatalf("a view of the expired state must show it, got %v", got)
+	}
+	if got := e.titlesOnScreens(t, form.ID, "approved"); len(got) != 0 {
+		t.Fatalf("an expired response must leave the approved view, got %v", got)
+	}
+	if got := e.expiredEventCount(t, record.ID); got != 1 {
+		t.Fatalf("a response expires once, got %d events", got)
 	}
 }

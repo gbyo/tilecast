@@ -212,6 +212,17 @@ func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUI
 
 	filtered := candidates[:0]
 	for _, c := range candidates {
+		// A response shows only between its own dates, whatever the view filters. The worker moves
+		// an overdue response to the expired state, but a workflow may not have that state. A view
+		// that includes the expired state shows what already ended on purpose.
+		noteBoundary(c.displayAt)
+		noteBoundary(c.expiresAt)
+		if c.displayAt != nil && c.displayAt.After(now) {
+			continue
+		}
+		if c.expiresAt != nil && !c.expiresAt.After(now) && c.state != expiredStateKey {
+			continue
+		}
 		// Record every future window boundary so the worker can reschedule a rebuild.
 		if view.TimeFilter.Enabled {
 			if view.TimeFilter.StartBeforeNow && view.TimeFilter.StartField != "" {

@@ -110,7 +110,7 @@ func (s *Service) RunDue(ctx context.Context) error {
 // actual previous state and writing a history event and an audit event in the same transaction.
 func (s *Service) expireOverdueRecords(ctx context.Context, tx pgx.Tx, formID uuid.UUID) error {
 	var expiredEligible bool
-	err := tx.QueryRow(ctx, `SELECT eligible_for_output FROM form_workflow_states WHERE data_source_id=$1 AND state_key='expired' FOR SHARE`, formID).Scan(&expiredEligible)
+	err := tx.QueryRow(ctx, `SELECT eligible_for_output FROM form_workflow_states WHERE data_source_id=$1 AND state_key=$2 FOR SHARE`, formID, expiredStateKey).Scan(&expiredEligible)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil // No expired state configured; nothing to do.
@@ -119,7 +119,8 @@ func (s *Service) expireOverdueRecords(ctx context.Context, tx pgx.Tx, formID uu
 	}
 	rows, err := tx.Query(ctx, `SELECT id,state_key FROM form_records
 		WHERE data_source_id=$1 AND deleted_at IS NULL AND eligible AND expires_at IS NOT NULL AND expires_at<=now()
-		FOR UPDATE`, formID)
+		AND state_key<>$2
+		FOR UPDATE`, formID, expiredStateKey)
 	if err != nil {
 		return err
 	}
@@ -141,12 +142,12 @@ func (s *Service) expireOverdueRecords(ctx context.Context, tx pgx.Tx, formID uu
 		return err
 	}
 	for _, o := range due {
-		if _, err := tx.Exec(ctx, `UPDATE form_records SET state_key='expired',eligible=$2,version=version+1,updated_at=now() WHERE id=$1`, o.id, expiredEligible); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE form_records SET state_key=$3,eligible=$2,version=version+1,updated_at=now() WHERE id=$1`, o.id, expiredEligible, expiredStateKey); err != nil {
 			return err
 		}
 		// System-generated event: actor_id is NULL (no acting user), not the zero UUID.
 		if _, err := tx.Exec(ctx, `INSERT INTO form_record_events(id,record_id,data_source_id,event_type,from_state,to_state,actor_id,actor_name,note)
-			VALUES($1,$2,$3,'transition',$4,'expired',NULL,'system','Automatically expired')`, uuid.New(), o.id, formID, o.from); err != nil {
+			VALUES($1,$2,$3,'transition',$4,$5,NULL,'system','Automatically expired')`, uuid.New(), o.id, formID, o.from, expiredStateKey); err != nil {
 			return err
 		}
 		// System-generated audit: no acting user.
