@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/editorial"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
@@ -51,6 +52,9 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 }
 
 func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, raw json.RawMessage, _ int64, userID uuid.UUID) (editorial.Published, error) {
+	if err := layoutgraph.LockPublication(ctx, tx); err != nil {
+		return editorial.Published{}, err
+	}
 	if err := s.ValidateSnapshotTx(ctx, tx, id, raw); err != nil {
 		return editorial.Published{}, err
 	}

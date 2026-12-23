@@ -62,23 +62,22 @@ export function TapActionFields({
 }) {
   const { t } = useTranslation("layouts");
   const fieldId = useId();
-  const auth = useAuth();
-  const csrf = auth.status?.csrfToken ?? "";
-  const queryClient = useQueryClient();
   // An "open" choice that has no target yet.
   const [pendingKind, setPendingKind] = useState<TapKind>();
-  // A label that is empty while the author types a new one.
-  const [emptyLabel, setEmptyLabel] = useState(false);
 
   const found = tapActionOwner(document, item);
   const owner = found === "separate" ? undefined : found;
   const action = tapActionOf(owner);
   const kind: TapKind = pendingKind ?? action?.action ?? "none";
 
-  const setAction = (next: TapAction) => {
+  const setAction = (
+    next: TapAction,
+    applies: (current?: TapAction) => boolean = () => true,
+  ) => {
     if (!owner) return;
     setPendingKind(undefined);
     update(owner.id, (placement) => {
+      if (!applies(tapActionOf(placement))) return;
       placement.interaction = {
         label:
           placement.interaction?.label ??
@@ -89,7 +88,6 @@ export function TapActionFields({
   };
   const chooseKind = (next: TapKind) => {
     if (!owner) return;
-    setEmptyLabel(false);
     if (next === "none") {
       setPendingKind(undefined);
       if (owner.interaction)
@@ -98,42 +96,13 @@ export function TapActionFields({
     else setPendingKind(next === action?.action ? undefined : next);
   };
 
-  const createPage = useMutation({
-    mutationFn: async (name: string) => {
-      const { canvas } = document;
-      const created = await api.createLayout(
-        {
-          name,
-          description: "",
-          orientation: canvas.orientation,
-          canvasWidth: canvas.width,
-          canvasHeight: canvas.height,
-        },
-        csrf,
-      );
-      return api.saveLayoutDraft(
-        created.id,
-        created.draftRevision,
-        { ...created.draft, canvas },
-        csrf,
-      );
-    },
-    onSuccess: (page) => {
-      setAction({ action: "open_layout", layoutId: page.id });
-      toast.add({
-        title: t("tap.pageCreated", { name: page.name }),
-        type: "success",
-      });
-    },
-    onError: (error) =>
-      toast.add({
-        title: t("tap.pageCreateFailed"),
-        description: apiErrorMessage(error),
-        type: "error",
-      }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: layoutKeys.all }),
-  });
+  // The author can leave this item and choose another action before the new
+  // Layout is ready. That choice stays.
+  const createPage = useCreatePage(document, (id, replaces) =>
+    setAction({ action: "open_layout", layoutId: id }, (current) =>
+      isSameAction(current, replaces),
+    ),
+  );
 
   if (found === "separate")
     return (
@@ -145,7 +114,6 @@ export function TapActionFields({
     label: t(tapActionLabelKeys[value]),
   }));
   const kindId = `${fieldId}-kind`;
-  const labelId = `${fieldId}-label`;
   return (
     <>
       <Field>
@@ -153,6 +121,7 @@ export function TapActionFields({
         <Select
           value={kind}
           items={options}
+          disabled={createPage.isPending}
           onValueChange={(next) => chooseKind(next ?? kind)}
         >
           <SelectTrigger id={kindId} aria-label={t("tap.action")}>
@@ -174,6 +143,7 @@ export function TapActionFields({
         <>
           <LayoutTarget
             currentLayoutId={layoutId}
+            disabled={createPage.isPending}
             value={
               action?.action === "open_layout" ? action.layoutId : undefined
             }
@@ -188,14 +158,15 @@ export function TapActionFields({
               variant="secondary"
               disabled={createPage.isPending}
               onClick={() =>
-                createPage.mutate(
-                  t("tap.newPageName", {
+                createPage.mutate({
+                  name: t("tap.newPageName", {
                     layout: layoutName,
                     name:
                       owner.interaction?.label ??
                       defaultTapLabel(owner, item.name),
                   }).slice(0, TAP_LABEL_LIMIT),
-                )
+                  replaces: action,
+                })
               }
             >
               <FilePlus2 size={16} aria-hidden="true" />
@@ -216,25 +187,14 @@ export function TapActionFields({
         />
       )}
       {owner.interaction && !pendingKind && (
-        <Field>
-          <FieldLabel htmlFor={labelId}>{t("tap.label")}</FieldLabel>
-          <Input
-            id={labelId}
-            maxLength={TAP_LABEL_LIMIT}
-            value={emptyLabel ? "" : owner.interaction.label}
-            onChange={(event) => {
-              const label = event.target.value;
-              setEmptyLabel(!label.trim());
-              if (label.trim())
-                update(owner.id, (placement) => {
-                  if (placement.interaction)
-                    placement.interaction.label = label;
-                });
-            }}
-            onBlur={() => setEmptyLabel(false)}
-          />
-          <FieldDescription>{t("tap.labelHint")}</FieldDescription>
-        </Field>
+        <TapLabelField
+          label={owner.interaction.label}
+          onChange={(label) =>
+            update(owner.id, (placement) => {
+              if (placement.interaction) placement.interaction.label = label;
+            })
+          }
+        />
       )}
       {action && webContent && (
         <Alert>
@@ -247,5 +207,92 @@ export function TapActionFields({
         </Alert>
       )}
     </>
+  );
+}
+
+function isSameAction(a?: TapAction, b?: TapAction) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Creates a Layout with the same canvas, for an action to open. */
+function useCreatePage(
+  document: LayoutDocument,
+  onCreated: (id: string, replaces?: TapAction) => void,
+) {
+  const { t } = useTranslation("layouts");
+  const csrf = useAuth().status?.csrfToken ?? "";
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      name,
+    }: {
+      name: string;
+      /** The action that the new Layout replaces. */
+      replaces?: TapAction;
+    }) => {
+      const { canvas } = document;
+      const created = await api.createLayout(
+        {
+          name,
+          description: "",
+          orientation: canvas.orientation,
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+        },
+        csrf,
+      );
+      return api.saveLayoutDraft(
+        created.id,
+        created.draftRevision,
+        { ...created.draft, canvas },
+        csrf,
+      );
+    },
+    onSuccess: (page, { replaces }) => {
+      onCreated(page.id, replaces);
+      toast.add({
+        title: t("tap.pageCreated", { name: page.name }),
+        type: "success",
+      });
+    },
+    onError: (error) =>
+      toast.add({
+        title: t("tap.pageCreateFailed"),
+        description: apiErrorMessage(error),
+        type: "error",
+      }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: layoutKeys.all }),
+  });
+}
+
+/** The label of an action. The draft never receives an empty one. */
+function TapLabelField({
+  label,
+  onChange,
+}: {
+  label: string;
+  onChange: (label: string) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  const id = useId();
+  // The label is empty while the author types a new one.
+  const [empty, setEmpty] = useState(false);
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{t("tap.label")}</FieldLabel>
+      <Input
+        id={id}
+        maxLength={TAP_LABEL_LIMIT}
+        value={empty ? "" : label}
+        onChange={(event) => {
+          const next = event.target.value;
+          setEmpty(!next.trim());
+          if (next.trim()) onChange(next);
+        }}
+        onBlur={() => setEmpty(false)}
+      />
+      <FieldDescription>{t("tap.labelHint")}</FieldDescription>
+    </Field>
   );
 }

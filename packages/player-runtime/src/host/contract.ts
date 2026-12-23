@@ -589,7 +589,8 @@ export type RuntimePresentation =
       synchronized?: boolean;
       /**
        * An attract loop: the first input opens this Layout, which is then the
-       * start page. The items' own actions do nothing.
+       * start page. The items' own actions do nothing, also when that Layout
+       * cannot show.
        */
       interaction?: { startLayoutId: string };
     }

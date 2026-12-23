@@ -816,11 +816,11 @@ mod tests {
         let project = |native: &NativeManifest| {
             Projector::new(native).resolve(1_000, &PlayerConfig::default()).expect("projects")
         };
-        // The manifest does not carry the Layout: the Playlist still plays.
-        let plain = project(&native);
-        assert_eq!(plain.document["state"], "playing", "{}", plain.document);
-        assert!(plain.document.get("interaction").is_none());
-        assert!(plain.projection.is_none());
+        // The manifest does not carry the Layout: the Playlist still plays, and
+        // the Runtime learns that its items are display-only.
+        let unavailable = project(&native);
+        assert_eq!(unavailable.document["state"], "playing", "{}", unavailable.document);
+        assert_eq!(unavailable.document["interaction"]["startLayoutId"], START);
         native.document["layouts"] = serde_json::json!([{"id": START, "document": {"schemaVersion": 2,
             "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
         let attract = project(&native);
