@@ -278,7 +278,7 @@ fails or does not render cannot promote its pending manifest.
 - `views/interaction-layer.ts` draws that view above the stage and takes the input. The engine receives only the control that a visitor activated, or that there was input. It never receives a position or a key.
 - The controller presents each page. A linked page comes from the projection context of the activation, so navigation needs no request to the host.
 
-A playing presentation can have `interaction.startLayoutId`. Its items are then an attract loop. Any input opens that Layout, which is the start page of the session. Until then, one control covers the page, and the actions of the items do nothing. A native host copies the member from the Playlist in the manifest (`player_core::attract_start_layout`), and always sends the projection context with it. If the Layout cannot be projected, the items play without input. If the host cannot make the projection context and the items do not need it, the host sends the items without `interaction`. A native Website view that the host draws above the document receives its own input, so input on that view does not open the Layout.
+A playing presentation can have `interaction.startLayoutId`. Its items are then an attract loop. Any input opens that Layout, which is the start page of the session. Until then, one control covers the page, and the actions of the items do nothing. A native host copies the member from the Playlist in the manifest (`player_core::attract_start_layout`), and always sends the projection context with it. If the Layout is not in the manifest or cannot be projected, the items play without input, and their actions still do nothing. If the host cannot make the projection context and the items do not need it, the host sends the items without `interaction`. A native Website view that the host draws above the document receives its own input, so input on that view does not open the Layout.
 
 The layer exists only while interactive content shows. Content that is not interactive keeps its current behavior.
 
@@ -286,7 +286,7 @@ During a session, the item of the start page does not complete, and the periodic
 
 A linked page replaces the start page on the stage. The host knows only the root presentation. When a linked page reports progress, the Runtime therefore reports `layout-zone-rendered` and the normal progress evidence of the root item, such as `layout-alive` or `image-shown`, at most one time each 10 seconds. A linked page that stops sends no evidence, so the normal recovery of the host still applies. An error on a linked page is a `page-errors` diagnostic and not a playback error.
 
-A linked page that is not ready after 5 seconds, or that cannot show, gets a message with Back and Home. If the page becomes ready later, it replaces the message. A Layout inside an opened Playlist is display-only.
+A linked page that is not ready after 5 seconds, or that cannot show, gets a message with Back and Home. The same limit applies to each later item of an opened Playlist. If the page becomes ready later, it replaces the message. A Layout inside an opened Playlist is display-only.
 
 A host layer can draw above the document. If a page shows remote web content, the way back gets its own space below the page. The Runtime hides host layers while a message covers the page.
 

@@ -297,6 +297,55 @@ it("renders only ready playlist items in the popup player", async () => {
   expect(screen.getByRole("button", { name: "Pause preview" })).toBeEnabled();
 });
 
+it("skips a failed item of a linked playlist and returns after the last", async () => {
+  vi.spyOn(authModule, "useAuth").mockReturnValue({
+    status: {
+      authenticated: true,
+      setupRequired: false,
+      user: { id: "u1", name: "Owner", username: "owner", role: "owner" },
+      csrfToken: "token",
+    },
+    isLoading: false,
+  } as ReturnType<typeof authModule.useAuth>);
+  vi.spyOn(api, "playlist").mockResolvedValue({
+    id: "p1",
+    name: "Tour",
+    revision: 1,
+    items: ["first", "last"].map((id) => ({
+      id,
+      assetId: id,
+      assetType: "image",
+      assetStatus: "ready",
+      durationMs: 10_000,
+      fitMode: "contain",
+      transition: "none",
+    })),
+  } as never);
+  const onComplete = vi.fn();
+  const router = createMemoryRouter([
+    {
+      path: "/",
+      element: <PlaylistPreviewPage publishedId="p1" onComplete={onComplete} />,
+    },
+  ]);
+  const view = render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  const image = () => view.container.querySelector("img")!;
+  await waitFor(() => expect(image().src).toContain("/first/"));
+  fireEvent.error(image());
+  await waitFor(() => expect(image().src).toContain("/last/"));
+  expect(onComplete).not.toHaveBeenCalled();
+  fireEvent.error(image());
+  expect(onComplete).toHaveBeenCalledOnce();
+});
+
 it("starts each non-video duration after that item is ready", async () => {
   vi.spyOn(authModule, "useAuth").mockReturnValue({
     status: {
