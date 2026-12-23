@@ -2,6 +2,10 @@ name: validate-player-core
 
 on:
   workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: parallel
 
 permissions:
   contents: read
@@ -11,6 +15,7 @@ jobs:
     name: Shared Player Rust (${{ matrix.os }})
     strategy:
       fail-fast: false
+      max-parallel: ${{ inputs.mode == 'compact' && 1 || inputs.mode == 'reduced' && 2 || 5 }}
       matrix:
         # The shared crates build and test on every host OS and CPU the
         # native players ship on; OS-specific code must fail here, loudly.
