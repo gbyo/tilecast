@@ -1012,5 +1012,11 @@
     "file": "00172_republish_photos.sql",
     "owner": "forms",
     "sha256": "7f70aae2a9500e25e10c4ee1594e410b016db738013c8e13fcef223a6b3df2c8"
+  },
+  {
+    "version": 173,
+    "file": "00173_count_choices.sql",
+    "owner": "forms",
+    "sha256": "bea37f541abd84e9ee6b27beb5f6ba555f3efb3668fd86fd766812b45f611c74"
   }
 ]

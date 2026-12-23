@@ -24,6 +24,8 @@ type DataSourceField struct {
 	Label    string `json:"label"`
 	Type     string `json:"type"`
 	Currency string `json:"currency,omitempty"`
+	// Role says what the field holds, so Studio can map it to a Widget.
+	Role string `json:"role,omitempty"`
 }
 
 // TypedRecord is one stringified row of a projected dataset.
@@ -40,7 +42,9 @@ type TypedPoint struct {
 
 // TypedDataset is one named dataset of a cached projection payload.
 type TypedDataset struct {
-	ID       string            `json:"id"`
+	ID string `json:"id"`
+	// Label is the dataset's name in Studio, for a source with several.
+	Label    string            `json:"label,omitempty"`
 	Kind     string            `json:"kind"`
 	Fields   []DataSourceField `json:"fields,omitempty"`
 	Records  []TypedRecord     `json:"records,omitempty"`
@@ -105,9 +109,10 @@ type RefreshSeed struct {
 // its next refresh boundary. A nil NextRefresh parks the source far in the
 // future; the provider's worker wakes it explicitly instead.
 type ProjectionWrite struct {
-	Payload      TypedDatasetPayload
-	DatasetCount int
-	NextRefresh  *time.Time
+	Payload TypedDatasetPayload
+	// ItemCount is how many records Studio reports for the source.
+	ItemCount   int
+	NextRefresh *time.Time
 }
 
 // DataSourceRefresh is the projection status callers show in Studio.

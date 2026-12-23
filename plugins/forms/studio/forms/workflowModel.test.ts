@@ -322,6 +322,10 @@ describe("checks", () => {
     expect(
       stepWarnings(screens.steps, [approvedView]).get(screens.status.uid),
     ).toEqual(["unreachable", "noView"]);
+    // A form without views gives Widgets totals, so there is no view to miss.
+    expect(stepWarnings(screens.steps, []).get(screens.status.uid)).toEqual([
+      "unreachable",
+    ]);
   });
 
   it("adds a new status to the view that should show it", () => {

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
   Camera,
+  ChartColumn,
   FilePlus2,
   Megaphone,
   PartyPopper,
@@ -23,6 +24,7 @@ import { FormEditor } from "./forms/FormEditor";
 import {
   FORM_TEMPLATES,
   isFormTemplate,
+  templatePreset,
   templateSchema,
   type FormTemplateId,
 } from "./forms/formTemplates";
@@ -35,6 +37,7 @@ const TEMPLATE_ICONS: Record<FormTemplateId, LucideIcon> = {
   event: CalendarDays,
   shoutout: PartyPopper,
   photo: Camera,
+  poll: ChartColumn,
 };
 
 export function NewFormPage() {
@@ -78,8 +81,8 @@ export function NewFormPage() {
                 <ItemContent>
                   <ItemTitle>{t(`templates.${id}.name`)}</ItemTitle>
                   <ItemDescription className="line-clamp-none">
-                    {id === "blank"
-                      ? t("templates.blank.description")
+                    {id === "blank" || id === "poll"
+                      ? t(`templates.${id}.description`)
                       : templateSchema(id, t)
                           .fields.map((field) => field.label)
                           .join(" · ")}
@@ -118,6 +121,7 @@ function NewForm({ template }: { template: FormTemplateId }) {
     <FormEditor
       form={form.data}
       starter={templateSchema(template, t)}
+      preset={templatePreset(template)}
       onCreated={({ id }) => {
         setCreated(id);
         setSearchParams({ template, form: id }, { replace: true });

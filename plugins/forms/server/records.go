@@ -194,6 +194,9 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 		return Record{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := s.refuseSecondResponse(ctx, tx, formID, actor); err != nil {
+		return Record{}, err
+	}
 	submitterName := s.userNameInTx(ctx, tx, actor)
 	if _, err := tx.Exec(ctx, `INSERT INTO form_records(id,data_source_id,revision_id,state_key,values,submitted_by,submitter_name,display_title,priority,display_at,expires_at,eligible,version)
 		VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,FALSE,1)`,
@@ -207,6 +210,28 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 		return Record{}, err
 	}
 	return s.getRecordRow(ctx, s.db, recordID)
+}
+
+// refuseSecondResponse enforces the limit of one response per person. A draft counts, because its
+// owner can still send it. A deleted response does not, so a manager can let someone respond again.
+func (s *Service) refuseSecondResponse(ctx context.Context, tx pgx.Tx, formID, actor uuid.UUID) error {
+	// This read locks the form, so two responses sent together cannot both pass the check.
+	raw, err := s.host.DataSources.ConfigurationInTx(ctx, tx, formID)
+	if errors.Is(err, plugin.ErrNotFound) {
+		return ErrNotFound
+	}
+	if err != nil || !oneResponsePerPerson(raw) {
+		return err
+	}
+	var responded bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_records
+		WHERE data_source_id=$1 AND submitted_by=$2 AND deleted_at IS NULL)`, formID, actor).Scan(&responded); err != nil {
+		return err
+	}
+	if responded {
+		return ErrAlreadyResponded
+	}
+	return nil
 }
 
 // UpdateRecord edits a record's values and display metadata under optimistic concurrency. Display

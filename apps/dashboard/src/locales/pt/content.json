@@ -1023,7 +1023,9 @@
         "chooseSourceFirst": "Escolha os dados primeiro",
         "noFieldMatch": "Nenhum campo correspondente.",
         "compatible_many": "Fontes compatíveis com {{count}}",
-        "shared": "O plugin publica estes dados. Todos os widgets que os usam mostram os mesmos registros; as outras configurações valem só para este widget."
+        "shared": "O plugin publica estes dados. Todos os widgets que os usam mostram os mesmos registros; as outras configurações valem só para este widget.",
+        "firstDataset": "O primeiro ({{name}})",
+        "missingDataset": "{{name}} (não está mais disponível)"
       },
       "media": {
         "none": "Nenhum selecionado",

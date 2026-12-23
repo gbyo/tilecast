@@ -1023,7 +1023,9 @@
         "custom": "Personalizado",
         "chooseSourceFirst": "Elige datos primero",
         "noFieldMatch": "Ningún campo coincide.",
-        "shared": "El plugin publica estos datos. Todos los widgets que los usan muestran los mismos registros; los demás ajustes solo se aplican a este widget."
+        "shared": "El plugin publica estos datos. Todos los widgets que los usan muestran los mismos registros; los demás ajustes solo se aplican a este widget.",
+        "firstDataset": "El primero ({{name}})",
+        "missingDataset": "{{name}} (ya no está disponible)"
       },
       "media": {
         "none": "Nada seleccionado",

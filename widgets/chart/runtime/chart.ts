@@ -43,8 +43,8 @@ import {
   barRects,
   CHART_HEIGHT,
   CHART_WIDTH,
-  computeDomain,
   formatTick,
+  labelRoom,
   niceTicks,
   PLOT_BOTTOM,
   PLOT_LEFT,
@@ -53,6 +53,7 @@ import {
   scaleX,
   scaleY,
   seriesPaths,
+  styleDomain,
   type ChartDomain,
 } from "./chart-model.ts";
 
@@ -286,7 +287,8 @@ export function resolveChartData(
         return index === 0 ? toFiniteNumber(point.value) : null;
       }),
     }));
-    const domain = computeDomain(
+    const domain = styleDomain(
+      config.style,
       series.flatMap((entry) =>
         entry.points.filter((point): point is number => point !== null),
       ),
@@ -314,7 +316,8 @@ export function resolveChartData(
     color: item.color ?? DEFAULT_PALETTE[index % DEFAULT_PALETTE.length]!,
     points: records.map((record) => toFiniteNumber(record.values[item.field])),
   }));
-  const domain = computeDomain(
+  const domain = styleDomain(
+    config.style,
     series.flatMap((entry) =>
       entry.points.filter((point): point is number => point !== null),
     ),
@@ -479,7 +482,12 @@ export class TilecastChartWidget extends TilecastWidgetElement<
     locale: string,
   ): TemplateResult {
     if (!data.showAxes) return svg``;
-    const ticks = niceTicks(data.domain);
+    const whole = data.series.every((entry) =>
+      entry.points.every((point) => point === null || Number.isInteger(point)),
+    );
+    const ticks = niceTicks(data.domain).filter(
+      (tick, _, all) => !whole || all.length < 3 || Number.isInteger(tick),
+    );
     const stride = Math.max(1, Math.ceil(labels.length / 6));
     return svg`<line
         class="chart-axis"
@@ -514,15 +522,19 @@ export class TilecastChartWidget extends TilecastWidgetElement<
           .filter((index) => index % stride === 0);
         const first = shown[0] ?? -1;
         const last = shown[shown.length - 1] ?? -1;
+        // A label under every bar has its own space, so it stays centered.
+        const centered =
+          shown.length <= 1 || (data.style === "bar" && stride === 1);
+        const room = centered ? labelRoom(shown.length) : 10;
         return labels.map((label, index) =>
           index % stride === 0
             ? svg`<text
                 class="chart-tick chart-tick-label"
                 x=${categoryLabelX(index, labels.length, data.style)}
                 y=${PLOT_BOTTOM + 14}
-                text-anchor=${shown.length > 1 && index === first ? "start" : shown.length > 1 && index === last ? "end" : "middle"}
+                text-anchor=${centered ? "middle" : index === first ? "start" : index === last ? "end" : "middle"}
               >
-                ${label.length > 10 ? `${label.slice(0, 9)}…` : label}
+                ${boundText(label, room)}
               </text>`
             : svg``,
         );

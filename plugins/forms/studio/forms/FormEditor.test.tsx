@@ -108,9 +108,7 @@ function serve(initial = formWith()) {
       .mockImplementation((_, metadata) => save(metadata)),
     audience: vi
       .spyOn(formsApi, "updateFormAudience")
-      .mockImplementation((_, everyoneCanSubmit) =>
-        save({ everyoneCanSubmit }),
-      ),
+      .mockImplementation((_, input) => save(input)),
     publish: vi.spyOn(formsApi, "publishForm").mockImplementation(() => {
       const revision = publishedAs(stored.draftSchema);
       void save({ publishedRevision: revision });
@@ -258,7 +256,7 @@ describe("creating a form", () => {
     );
     expect(server.audience.mock.calls[0]!.slice(0, 2)).toEqual([
       "form-1",
-      true,
+      { everyoneCanSubmit: true },
     ]);
     expect(server.audience.mock.invocationCallOrder[0]).toBeLessThan(
       server.publish.mock.invocationCallOrder[0]!,

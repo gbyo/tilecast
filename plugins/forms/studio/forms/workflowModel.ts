@@ -540,7 +540,10 @@ export function stepProblems(steps: StepStatus[]): Map<string, StepProblem[]> {
 
 export type StepWarning = "stuck" | "unreachable" | "noView";
 
-/** What probably is not meant, by status. It does not stop a save. */
+/**
+ * What probably is not meant, by status. It does not stop a save. A form
+ * without views shows only totals, so no status needs one there.
+ */
 export function stepWarnings(
   steps: StepStatus[],
   views: FormView[],
@@ -565,6 +568,7 @@ export function stepWarnings(
     if (
       status.eligible &&
       !status.addToView &&
+      views.length > 0 &&
       viewsShowing(views, status.key).length === 0
     ) {
       found.push("noView");

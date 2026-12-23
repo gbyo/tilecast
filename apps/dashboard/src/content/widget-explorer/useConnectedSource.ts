@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { DataSourceDefinition, DataSourceField } from "@/api/types";
+import type {
+  DataSourceDataset,
+  DataSourceDefinition,
+  DataSourceField,
+} from "@/api/types";
 import { dataSourceDetail } from "@/components/content/widget-editor/fields/dataSourceLibrary";
 import { contentQueries } from "@/data/content";
 
@@ -10,6 +14,7 @@ export interface ConnectedSource {
   readonly name: string;
   readonly definition: DataSourceDefinition;
   readonly fields: readonly DataSourceField[];
+  readonly datasets?: readonly DataSourceDataset[];
 }
 
 /**
@@ -30,6 +35,7 @@ export function useConnectedSource(id: string) {
           name: saved.name,
           definition,
           fields: saved.fields ?? [],
+          datasets: saved.datasets,
         }
       : null;
   }, [detail.data, catalog.data]);

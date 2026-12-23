@@ -15,7 +15,7 @@ import (
 )
 
 // RebuildProjection recomputes the cached typed-dataset payload for a form (one dataset per
-// saved view) and invalidates affected manifests. Only records that are both in a view's
+// saved view, then the results of each choice question) and invalidates affected manifests. Only records that are both in a view's
 // included states and output-eligible reach the payload, so unapproved records and their
 // attachments never enter a manifest. Time-window filtering is applied at projection time and the
 // refresh state is rescheduled to the next boundary so signage updates without a Player round trip
@@ -27,11 +27,16 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
+	// Rebuilds of one form take turns. Otherwise a rebuild that read before another response arrived
+	// could write last and leave that response out.
+	if err := s.syncConfiguration(ctx, tx, formID, nil); err != nil {
+		return err
+	}
 	views, err := s.listViews(ctx, tx, formID)
 	if err != nil {
 		return err
 	}
-	specs, err := s.publishedOutputFields(ctx, tx, formID)
+	schema, specs, err := s.publishedOutput(ctx, tx, formID)
 	if err != nil {
 		return err
 	}
@@ -56,20 +61,29 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 		}
 		payload.Datasets = append(payload.Datasets, dataset)
 	}
-
-	// Schedule a wake at the next expiry among eligible records so the worker can auto-expire them
-	// even when no view carries a relative time filter.
-	var nextExpiry *time.Time
-	if err := tx.QueryRow(ctx, `SELECT min(expires_at) FROM form_records
-		WHERE data_source_id=$1 AND deleted_at IS NULL AND eligible AND expires_at IS NOT NULL AND expires_at>now()`, formID).Scan(&nextExpiry); err != nil {
+	// Results come after the views, because a Widget that names no dataset reads the first one.
+	results, err := s.projectResults(ctx, tx, formID, schema, len(views))
+	if err != nil {
 		return err
 	}
+	payload.Datasets = append(payload.Datasets, results...)
+
+	// Schedule a wake at the next start or end among eligible records, so the worker can expire
+	// them and results count them on time even when no view includes them.
+	var nextStart, nextExpiry *time.Time
+	var ready int
+	if err := tx.QueryRow(ctx, `SELECT min(display_at) FILTER (WHERE display_at>now()), min(expires_at) FILTER (WHERE expires_at>now()),
+			count(*) FILTER (WHERE (display_at IS NULL OR display_at<=now()) AND (expires_at IS NULL OR expires_at>now()))
+		FROM form_records WHERE data_source_id=$1 AND deleted_at IS NULL AND eligible`, formID).Scan(&nextStart, &nextExpiry, &ready); err != nil {
+		return err
+	}
+	noteBoundary(nextStart)
 	noteBoundary(nextExpiry)
 
 	if err := s.host.DataSources.WriteProjectionInTx(ctx, tx, formID, plugin.ProjectionWrite{
-		Payload:      payload,
-		DatasetCount: len(payload.Datasets),
-		NextRefresh:  nextBoundary,
+		Payload:     payload,
+		ItemCount:   ready,
+		NextRefresh: nextBoundary,
 	}); err != nil {
 		return err
 	}
@@ -86,17 +100,17 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 	return nil
 }
 
-// publishedOutputFields lists a form's output fields in form order, derived from its published
-// revision. A form without one has no output fields.
-func (s *Service) publishedOutputFields(ctx context.Context, q rowQuerier, formID uuid.UUID) ([]FormFieldSpec, error) {
+// publishedOutput returns a form's published questions and its output fields in form order. A form
+// without a published revision has neither.
+func (s *Service) publishedOutput(ctx context.Context, q rowQuerier, formID uuid.UUID) (FormSchema, []FormFieldSpec, error) {
 	revision, err := s.loadPublishedRevision(ctx, q, formID)
 	if errors.Is(err, ErrNotFound) {
-		return nil, nil
+		return FormSchema{}, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return FormSchema{}, nil, err
 	}
-	return outputFieldSpecs(revision.Schema), nil
+	return revision.Schema, outputFieldSpecs(revision.Schema), nil
 }
 
 // viewOutputKeys resolves the fields a view's dataset carries. A selected field that the form has not
@@ -119,14 +133,14 @@ func viewOutputKeys(view View, specs []FormFieldSpec) []string {
 // projectView builds one typed dataset for a saved view. noteBoundary is called with every future
 // display/expiry timestamp among candidate records so the caller can schedule the next rebuild.
 func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUID, view View, specs []FormFieldSpec, now time.Time, noteBoundary func(*time.Time)) (plugin.TypedDataset, error) {
-	dataset := plugin.TypedDataset{ID: view.Key, Kind: "records", Records: []plugin.TypedRecord{}, Fields: []plugin.DataSourceField{}}
+	dataset := plugin.TypedDataset{ID: view.Key, Label: view.Name, Kind: "records", Records: []plugin.TypedRecord{}, Fields: []plugin.DataSourceField{}}
 	outputFields := viewOutputKeys(view, specs)
 	byKey := make(map[string]FormFieldSpec, len(specs))
 	for _, spec := range specs {
 		byKey[spec.Key] = spec
 	}
 	for _, key := range outputFields {
-		dataset.Fields = append(dataset.Fields, plugin.DataSourceField{Key: key, Label: byKey[key].Label, Type: byKey[key].Type})
+		dataset.Fields = append(dataset.Fields, byKey[key].dataSourceField())
 	}
 
 	// Candidate records: in the view's included states AND output-eligible. This is the safety

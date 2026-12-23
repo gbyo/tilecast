@@ -30,6 +30,9 @@ func withoutField(schema formserver.FormSchema, key string) formserver.FormSchem
 	return schema
 }
 
+// everyone opens a form to every account.
+var everyone = true
+
 func (e formTestEnv) publishSchema(t *testing.T, id uuid.UUID, schema formserver.FormSchema) error {
 	t.Helper()
 	if _, err := e.service.UpdateDraft(e.ctx, id, e.owner, formserver.DraftInput{Schema: schema}); err != nil {
@@ -373,7 +376,7 @@ func TestDuplicateForm(t *testing.T) {
 		Sort: []formserver.SortRule{{Field: "rank", Direction: "desc"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.service.SetEveryoneCanSubmit(e.ctx, form.ID, e.owner, true); err != nil {
+	if _, err := e.service.UpdateAudience(e.ctx, form.ID, e.owner, formserver.AudienceInput{EveryoneCanSubmit: &everyone}); err != nil {
 		t.Fatal(err)
 	}
 	e.submitAndApprove(t, form.ID, map[string]any{"title": "Kept with the original"})
@@ -560,7 +563,7 @@ func TestRecordListCountsEachState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.service.SetEveryoneCanSubmit(e.ctx, form.ID, e.owner, true); err != nil {
+	if _, err := e.service.UpdateAudience(e.ctx, form.ID, e.owner, formserver.AudienceInput{EveryoneCanSubmit: &everyone}); err != nil {
 		t.Fatal(err)
 	}
 	e.submitAndApprove(t, form.ID, map[string]any{"title": "Winter concert", "body": "Doors at 6"})

@@ -13553,9 +13553,13 @@ paths:
                 name: { type: string }
                 description: { type: string }
                 draftSchema: { type: object, additionalProperties: true }
+                preset:
+                  type: string
+                  enum: [poll]
+                  description: "What the form starts with. `poll` starts without review, without views, and with one response for each person, so Widgets get only the results of its choice questions. Without a preset, responses are reviewed and one view publishes the approved ones."
       responses:
         "201": { description: Form Data Source created as an unpublished draft }
-        "422": { description: "Name, description, or schema rejected" }
+        "422": { description: "Name, description, schema, or preset rejected" }
   /api/v1/data-sources/{id}/form:
     get:
       operationId: getForm
@@ -13647,20 +13651,21 @@ paths:
             required: true,
             schema: { type: string, format: uuid },
           }
-      description: Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+      description: Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [everyoneCanSubmit]
+              minProperties: 1
               properties:
                 everyoneCanSubmit: { type: boolean }
+                oneResponsePerPerson: { type: boolean }
       responses:
         "200": { description: Refreshed Form detail }
         "403": { description: Manage capability required }
-        "422": { description: everyoneCanSubmit is missing }
+        "422": { description: No setting was sent }
   /api/v1/data-sources/{id}/form/draft:
     patch:
       operationId: updateFormDraft
@@ -13768,6 +13773,10 @@ paths:
       responses:
         "201": { description: Draft record created }
         "403": { description: Submit capability required }
+        "409":
+          {
+            description: "The form takes one response for each person and the caller has one (already_responded)",
+          }
         "422": { description: Values rejected or no published revision }
   /api/v1/data-sources/{id}/records/{recordId}:
     get:
@@ -14073,7 +14082,7 @@ paths:
             required: true,
             schema: { type: string, format: uuid },
           }
-      description: Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
+      description: Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. `results` has the same shape for each single choice, multiple choice, and yes/no question, with the number and share of ready responses that picked each choice. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
       responses:
         "200": { description: Per-view datasets and projection status }
         "403": { description: view_all or manage required }
@@ -24756,6 +24765,21 @@ components:
         layoutId: { type: string, format: uuid }
         layoutName: { type: string }
         field: { type: string }
+    DataSourceDataset:
+      type: object
+      additionalProperties: false
+      required: [id, label, kind, fields]
+      properties:
+        id: { type: string }
+        label:
+          description: The name of the dataset for people. Empty when the source gives it none.
+          type: string
+        kind:
+          { type: string, enum: [scalar, records, time_series, list, object] }
+        fields:
+          description: The keys of the source fields that the dataset has.
+          type: array
+          items: { type: string }
     DataSourceDetail:
       type: object
       additionalProperties: false
@@ -24772,6 +24796,7 @@ components:
           status,
           diagnostics,
           fields,
+          datasets,
           cachedRecordCount,
           widgetUsage,
           bindingUsage,
@@ -24797,6 +24822,10 @@ components:
         fields:
           type: array
           items: { $ref: "#/components/schemas/DataSourceField" }
+        datasets:
+          description: The named datasets of the stored data, in stored order. A Widget that names none reads the first records dataset. Empty until the source has stored data.
+          type: array
+          items: { $ref: "#/components/schemas/DataSourceDataset" }
         dateSelection: { $ref: "#/components/schemas/DataSourceDateSelection" }
         cachedRecordCount: { type: integer, minimum: 0 }
         widgetUsage:

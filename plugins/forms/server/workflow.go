@@ -47,6 +47,17 @@ func defaultWorkflow() Workflow {
 	}
 }
 
+// unreviewedWorkflow is the default workflow with a response ready to use as soon as it is sent.
+func unreviewedWorkflow() Workflow {
+	workflow := defaultWorkflow()
+	for i, transition := range workflow.Transitions {
+		if transition.RequiredCapability == CapSubmit {
+			workflow.Transitions[i].To = "approved"
+		}
+	}
+	return workflow
+}
+
 // writeWorkflow replaces the stored states and transitions with the given workflow. Callers
 // must validate first.
 func writeWorkflow(ctx context.Context, tx pgx.Tx, formID uuid.UUID, wf Workflow) error {

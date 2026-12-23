@@ -24545,6 +24545,21 @@ components:
         layoutId: { type: string, format: uuid }
         layoutName: { type: string }
         field: { type: string }
+    DataSourceDataset:
+      type: object
+      additionalProperties: false
+      required: [id, label, kind, fields]
+      properties:
+        id: { type: string }
+        label:
+          description: The name of the dataset for people. Empty when the source gives it none.
+          type: string
+        kind:
+          { type: string, enum: [scalar, records, time_series, list, object] }
+        fields:
+          description: The keys of the source fields that the dataset has.
+          type: array
+          items: { type: string }
     DataSourceDetail:
       type: object
       additionalProperties: false
@@ -24561,6 +24576,7 @@ components:
           status,
           diagnostics,
           fields,
+          datasets,
           cachedRecordCount,
           widgetUsage,
           bindingUsage,
@@ -24586,6 +24602,10 @@ components:
         fields:
           type: array
           items: { $ref: "#/components/schemas/DataSourceField" }
+        datasets:
+          description: The named datasets of the stored data, in stored order. A Widget that names none reads the first records dataset. Empty until the source has stored data.
+          type: array
+          items: { $ref: "#/components/schemas/DataSourceDataset" }
         dateSelection: { $ref: "#/components/schemas/DataSourceDateSelection" }
         cachedRecordCount: { type: integer, minimum: 0 }
         widgetUsage:

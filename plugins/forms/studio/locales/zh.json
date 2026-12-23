@@ -236,7 +236,13 @@
     "recordCount_other": "{{count}} 条记录",
     "usedByWidgets_other": "被 {{count}} 个小组件使用",
     "referencedBy": "引用者：{{names}}",
-    "noRecords": "尚无记录匹配此视图。"
+    "noRecords": "尚无记录匹配此视图。",
+    "resultsTitle": "结果",
+    "resultsHint": "要显示这些总数，请在图表小组件中选择它们。",
+    "resultsOf": "{{question}} 的结果",
+    "choice": "选项",
+    "responses": "回复数",
+    "percent": "百分比"
   },
   "review": {
     "loading": "正在加载提交…",
@@ -319,7 +325,7 @@
     "viewInUse": "视图正在使用中",
     "deleteFallback": "无法删除视图。",
     "noViews": "没有已保存视图",
-    "noViewsHint": "创建视图以为小组件发布命名数据集。",
+    "noViewsHint": "创建视图即可向小组件提供回复。没有视图时，小组件只会获得选择题的结果。",
     "tableName": "名称",
     "tableKey": "数据集键",
     "tableStates": "状态",
@@ -581,6 +587,13 @@
     },
     "fields": {
       "photo": "照片"
+    },
+    "poll": {
+      "name": "投票",
+      "description": "一个问题，无需审核，每人一次回复。",
+      "question": "你同意吗？",
+      "yes": "是",
+      "no": "否"
     }
   },
   "actions": {
@@ -649,7 +662,9 @@
       "qr": "二维码",
       "qrTitle": "扫码打开表单",
       "qrFailed": "无法生成二维码。请使用链接。",
-      "unpublished": "发布表单后即可获取链接。"
+      "unpublished": "发布表单后即可获取链接。",
+      "once": "每人一次回复",
+      "onceHint": "已有回复的人可以打开该回复，但不能再新建。删除该回复后，此人可以重新回复。"
     },
     "review": {
       "title": "审核",

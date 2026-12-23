@@ -1,4 +1,4 @@
-import type { FormSchema } from "../types";
+import type { FormPreset, FormSchema } from "../types";
 import type { FormsT } from "./formSchema";
 
 export const FORM_TEMPLATES = [
@@ -7,12 +7,20 @@ export const FORM_TEMPLATES = [
   "event",
   "shoutout",
   "photo",
+  "poll",
 ] as const;
 
 export type FormTemplateId = (typeof FORM_TEMPLATES)[number];
 
 export function isFormTemplate(value: string | null): value is FormTemplateId {
   return FORM_TEMPLATES.some((template) => template === value);
+}
+
+/** The settings a new form starts with, apart from its questions. */
+export function templatePreset(
+  template: FormTemplateId,
+): FormPreset | undefined {
+  return template === "poll" ? "poll" : undefined;
 }
 
 /** The questions a new form starts with. */
@@ -126,6 +134,22 @@ export function templateSchema(
             key: "taken_by",
             label: t("templates.photo.takenBy"),
             control: "short_text",
+          },
+        ],
+      };
+    case "poll":
+      return {
+        title: t("templates.poll.name"),
+        description: "",
+        fields: [
+          {
+            key: "vote",
+            label: t("templates.poll.question"),
+            control: "select",
+            required: true,
+            options: [t("templates.poll.yes"), t("templates.poll.no")].map(
+              (label) => ({ value: label, label }),
+            ),
           },
         ],
       };

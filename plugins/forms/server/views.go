@@ -182,14 +182,14 @@ func (s *Service) PreviewView(ctx context.Context, id uuid.UUID, in ViewInput) (
 	if in.RecordLimit == 0 {
 		in.RecordLimit = 100
 	}
-	draft, err := s.loadDraftSchema(ctx, id)
+	raw, err := s.configuration(ctx, id)
 	if err != nil {
 		return plugin.TypedDataset{}, err
 	}
-	if err := s.validateView(ctx, s.db, id, draft, in); err != nil {
+	if err := s.validateView(ctx, s.db, id, draftSchemaFrom(raw), in); err != nil {
 		return plugin.TypedDataset{}, err
 	}
-	specs, err := s.publishedOutputFields(ctx, s.db, id)
+	_, specs, err := s.publishedOutput(ctx, s.db, id)
 	if err != nil {
 		return plugin.TypedDataset{}, err
 	}

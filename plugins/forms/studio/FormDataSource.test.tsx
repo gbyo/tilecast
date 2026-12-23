@@ -339,6 +339,7 @@ describe("Form outputs errors", () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
     vi.spyOn(formsApi, "getFormOutputs").mockResolvedValue({
       views: [],
+      results: [],
       lastSuccessAt: null,
       nextRefreshAt: null,
       usingCachedData: false,

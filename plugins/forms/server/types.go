@@ -23,6 +23,9 @@ var (
 	ErrValidation = errors.New("form request is invalid")
 	// ErrInUse is returned when a resource cannot be deleted because it is still referenced.
 	ErrInUse = errors.New("form resource is in use")
+	// ErrAlreadyResponded is returned when a form takes one response per person and this person has
+	// one.
+	ErrAlreadyResponded = errors.New("this person already responded to the form")
 )
 
 // Capability is a per-form access grant. Global roles are unchanged; a grant additionally
@@ -190,6 +193,8 @@ type Form struct {
 	Capabilities []Capability `json:"grantedCapabilities"`
 	// EveryoneCanSubmit opens the published form to every account, without a grant for each user.
 	EveryoneCanSubmit bool `json:"everyoneCanSubmit"`
+	// OneResponsePerPerson refuses a second response from the same account.
+	OneResponsePerPerson bool `json:"oneResponsePerPerson"`
 }
 
 // Record is a single submission.
