@@ -756,13 +756,16 @@ impl RendererPort for AndroidRendererPort {
             // gate activations must not leave the previous surfaces mounted.
             "plugins": [],
         });
+        // Only Widget frames are joined through the projection. Plugin
+        // frames travel in their own table and need none.
+        let has_widget_frames = frames.iter().any(|frame| frame["kind"] == "widget");
         if let Some(context) = context.as_ref().and_then(|context| context.as_object()) {
-            if let Some(timing) = context.get("timing") {
+            if let Some(timing) = context.get("timing").filter(|value| !value.is_null()) {
                 envelope["timing"] = timing.clone();
             }
-            if let Some(projection) = context.get("projection") {
+            if let Some(projection) = context.get("projection").filter(|value| !value.is_null()) {
                 let mut projection = projection.clone();
-                if !frames.is_empty() {
+                if has_widget_frames {
                     let Some(object) = projection.as_object_mut() else {
                         return Err(RendererPortError::InvalidActivation);
                     };
@@ -790,7 +793,7 @@ impl RendererPort for AndroidRendererPort {
                     );
                 }
                 envelope["projection"] = projection;
-            } else if !frames.is_empty() {
+            } else if has_widget_frames {
                 return Err(RendererPortError::InvalidActivation);
             }
             // Plugin surfaces travel beside the presentation, as Edge's
@@ -2356,6 +2359,31 @@ mod tests {
         assert_eq!(grants.0[&digest].uri, original_grants.0[&digest].uri);
         request.envelope["projection"] = serde_json::json!({"futureLayoutOption": true});
         assert!(!test.engine.refresh_plugins(next, request).await.expect("compare changed projection"));
+    }
+
+    #[tokio::test]
+    async fn a_plugin_frame_activates_without_a_projection() {
+        let mut test = scratch().await;
+        let media = seed(&test.engine.port.cas, b"pixels").await;
+        let frame = seed(&test.engine.port.cas, b"plugin frame").await;
+        test.engine.renderer_connected(1, now(BASE_MS));
+        assert!(test.engine.renderer_ready(1, &ready_report(FULL_FEATURES)).await);
+        let mut request: serde_json::Value =
+            serde_json::from_str(&playing_request(&media, 6, "image")).expect("request");
+        request["envelope"]["plugins"] = serde_json::json!([{"type": "external_plugin"}]);
+        request["frames"] = serde_json::json!([{
+            "kind": "external_plugin",
+            "packageId": "example.frames",
+            "packageDigest": Sha256Digest::of(b"package").to_hex(),
+            "frameDigest": frame.to_hex(),
+            "sizeBytes": 12,
+        }]);
+        test.engine.activate(&request.to_string(), now(BASE_MS)).await.expect("activate");
+        let requests = test.platform.requests();
+        assert_eq!(requests.len(), 1, "the activation reaches the renderer");
+        let envelope: serde_json::Value = serde_json::from_str(&requests[0]).expect("parses");
+        assert_eq!(envelope["pluginFrames"][0]["frameDigest"], frame.to_hex());
+        assert!(envelope.get("projection").is_none() && envelope.get("timing").is_none());
     }
 
     #[tokio::test]
