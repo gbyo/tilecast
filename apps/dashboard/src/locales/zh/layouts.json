@@ -283,7 +283,17 @@
     "updatedMinutesAgo_other": "{{count}} 分钟前更新",
     "updatedHoursAgo_other": "{{count}} 小时前更新",
     "updatedDaysAgo_other": "{{count}} 天前更新",
-    "updatedOnDate": "更新于 {{date}}"
+    "updatedOnDate": "更新于 {{date}}",
+    "templateTouchMenu": "触控菜单",
+    "templateTouchMenuHint": "可打开另外三个布局的卡片。",
+    "touchMenuInitFailed": "布局已创建，但触控菜单未能完成。重试即可使用已有的布局继续。",
+    "touchMenu": {
+      "heading": "欢迎",
+      "directory": "目录",
+      "events": "活动",
+      "information": "访客信息",
+      "pageBody": "在此添加您的内容。"
+    }
   },
   "spanWall": {
     "canvasWidth": "画布宽度",
@@ -495,5 +505,21 @@
     "previewUnpublished": "{{name}} 未发布。在屏幕上，此点按不会有任何反应。",
     "previewMissing": "此内容不可用。在屏幕上，此点按不会有任何反应。",
     "moreLayouts_other": "另外 {{count}} 个"
+  },
+  "pageMap": {
+    "open": "页面地图",
+    "title": "页面地图",
+    "description": "访客可从此布局打开的所有内容，包括尚未发布的更改。",
+    "start": "访客从这里开始",
+    "openedFrom": "{{page}} 上的“{{label}}”",
+    "published": "已发布",
+    "changed": "有未发布的更改",
+    "deleted": "已删除",
+    "missing": "已删除的内容",
+    "noEffect": "在屏幕上，打开它的点按不起作用。",
+    "exceeded": "访客可到达的布局超过 64 个或播放列表超过 32 个。发布前请移除一些链接。",
+    "publishing": "正在发布…",
+    "publishedToast": "已发布链接的布局",
+    "publish_other": "发布 {{count}} 个链接的布局"
   }
 }

@@ -154,6 +154,47 @@ function usage(s: State, id: string) {
       .map(summary),
   };
 }
+/** The pages that visitors can reach from a Layout, as the Server lists them. */
+function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
+  const pages: Schema["LayoutMapPage"][] = [];
+  const read = (type: "layout" | "playlist", id: string) => {
+    const known = pages.find((page) => page.type === type && page.id === id);
+    if (known) return known;
+    const rows: Presentation[] = type === "layout" ? s.layouts : s.playlists;
+    const row = rows.find((item) => item.id === id);
+    const page: Schema["LayoutMapPage"] = {
+      type,
+      id,
+      name: row?.name ?? "",
+      state: !row
+        ? "deleted"
+        : !row.publishedRevision
+          ? "unpublished"
+          : row.hasUnpublishedChanges
+            ? "changed"
+            : "published",
+      openedFrom: [],
+    };
+    pages.push(page);
+    return page;
+  };
+  read("layout", start);
+  // The list grows while the loop follows the links.
+  for (const page of pages) {
+    if (page.type !== "layout") continue;
+    const layout = s.layouts.find((item) => item.id === page.id);
+    for (const { visible, interaction } of layout?.draft.placements ?? []) {
+      const action = interaction?.on.activate;
+      const id = action?.layoutId ?? action?.playlistId;
+      if (!visible || !interaction || !id) continue;
+      read(action?.layoutId ? "layout" : "playlist", id).openedFrom.push({
+        layoutId: page.id,
+        label: interaction.label,
+      });
+    }
+  }
+  return { pages, exceeded: false };
+}
 export async function presentations(c: Context) {
   const { s, domain, id, method, action, body, now, q } = c;
   const playlist = domain === "playlists";
@@ -243,6 +284,8 @@ export async function presentations(c: Context) {
     const current = q.get("view") === "published" ? find(published, id) : p;
     return ok({ ...current, usage: usage(s, id) });
   }
+  if (method === "GET" && action === "pages" && !playlist)
+    return ok(pageMap(s, id));
   if (method === "GET" && action === "revisions") {
     const live = published.find((r) => r.id === id);
     const items = live

@@ -92,7 +92,17 @@
     "showingCount_many": "Affichage des mises en page {{shown}} des {{total}}",
     "updatedMinutesAgo_many": "Mis à jour {{count}} il y a quelques minutes",
     "updatedHoursAgo_many": "Mis à jour {{count}} il y a heures",
-    "updatedDaysAgo_many": "Mis à jour {{count}} il y a jours"
+    "updatedDaysAgo_many": "Mis à jour {{count}} il y a jours",
+    "templateTouchMenu": "Menu tactile",
+    "templateTouchMenuHint": "Des cartes qui ouvrent trois autres mises en page.",
+    "touchMenuInitFailed": "La mise en page a été créée, mais son menu tactile n’a pas pu être terminé. Réessayez pour continuer avec les mises en page existantes.",
+    "touchMenu": {
+      "heading": "Bienvenue",
+      "directory": "Annuaire",
+      "events": "Événements",
+      "information": "Informations visiteurs",
+      "pageBody": "Ajoutez votre contenu ici."
+    }
   },
   "editor": {
     "loading": "Chargement de l’éditeur de mise en page…",
@@ -517,5 +527,23 @@
     "moreLayouts_one": "{{count}} autre",
     "moreLayouts_many": "{{count}} autres",
     "moreLayouts_other": "{{count}} autres"
+  },
+  "pageMap": {
+    "open": "Plan des pages",
+    "title": "Plan des pages",
+    "description": "Tout ce que les visiteurs peuvent ouvrir depuis cette mise en page, y compris les modifications non publiées.",
+    "start": "Les visiteurs commencent ici",
+    "openedFrom": "« {{label}} » sur {{page}}",
+    "published": "Publiée",
+    "changed": "Modifications non publiées",
+    "deleted": "Supprimée",
+    "missing": "Contenu supprimé",
+    "noEffect": "Sur un écran, l’appui qui l’ouvre ne fait rien.",
+    "exceeded": "Les visiteurs peuvent atteindre plus de 64 mises en page ou 32 listes de lecture. Supprimez des liens avant de publier.",
+    "publishing": "Publication…",
+    "publishedToast": "Mises en page liées publiées",
+    "publish_one": "Publier {{count}} mise en page liée",
+    "publish_many": "Publier {{count}} mises en page liées",
+    "publish_other": "Publier {{count}} mises en page liées"
   }
 }

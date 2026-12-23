@@ -13,6 +13,7 @@ import type {
   LayoutDocument,
   LayoutList,
   LayoutOrientation,
+  LayoutPageMap,
   LayoutRevisionList,
 } from "../types";
 
@@ -180,6 +181,10 @@ export function deleteLayout(id: string, csrfToken: string): Promise<void> {
     params: { path: { id } },
     csrfToken,
   });
+}
+
+export function getLayoutPageMap(id: string): Promise<LayoutPageMap> {
+  return apiGet("/api/v1/layouts/{id}/pages", { params: { path: { id } } });
 }
 
 export function listLayoutRevisions(id: string): Promise<LayoutRevisionList> {

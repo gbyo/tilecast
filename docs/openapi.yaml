@@ -9229,6 +9229,26 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Layout" }
         "401": { description: Dashboard authentication required }
+  /api/v1/layouts/{id}/pages:
+    get:
+      operationId: getLayoutPages
+      description: >-
+        List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ResourceID" }
+      responses:
+        "200":
+          description: Reachable pages in breadth-first order, the Layout first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/LayoutPageMap" }
+        "401": { description: Dashboard authentication required }
+        "404": { description: Layout not found }
   /api/v1/layouts/{id}/revisions:
     get:
       operationId: listLayoutRevisions
@@ -22360,6 +22380,10 @@ components:
           items: { type: string, format: uuid }
         sourceType: { type: string, enum: [static, tag] }
         tagRule: { $ref: "#/components/schemas/PlaylistTagRule" }
+        interactive:
+          type: boolean
+          description: >-
+            True when visitors can open a page while the published playlist fills the screen. List rows only.
         interaction: { $ref: "#/components/schemas/PlaylistInteraction" }
     PlaylistInteraction:
       type: object
@@ -22827,6 +22851,23 @@ components:
         lastCommandCompletedAt: { type: string, format: date-time }
         activeConfigRevision: { type: integer, format: int64, minimum: 0 }
         configurationError: { type: string }
+        interaction:
+          $ref: "#/components/schemas/ScreenAssignmentInteraction"
+    ScreenAssignmentInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        Present when visitors can open a page from the assigned content.
+      properties:
+        limitation:
+          type: string
+          enum: [display_group, turned_off, player_unsupported]
+          description: >-
+            Why the screen shows the content as display-only. Absent when visitors can use it.
+        lastSessionAt:
+          type: string
+          format: date-time
+          description: When a visitor last started to use the screen.
     PowerAssistResult:
       type: string
       enum:
@@ -23156,6 +23197,48 @@ components:
         updatedAt: { type: string, format: date-time }
         previewImageUrl: { type: string }
         previewCaptureVersion: { type: integer, minimum: 1 }
+        interactive:
+          type: boolean
+          description: >-
+            True when visitors can open a page from the published revision.
+    LayoutPageMap:
+      type: object
+      additionalProperties: false
+      required: [pages, exceeded]
+      properties:
+        pages:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/LayoutMapPage" }
+        exceeded:
+          type: boolean
+          description: >-
+            True when more pages are linked than one start page allows. Pages then holds the first ones.
+    LayoutMapPage:
+      type: object
+      additionalProperties: false
+      required: [type, id, name, state, openedFrom]
+      properties:
+        type: { type: string, enum: [layout, playlist] }
+        id: { type: string, format: uuid }
+        name:
+          type: string
+          description: Empty when the page was deleted.
+        state:
+          type: string
+          enum: [published, changed, unpublished, deleted]
+          description: >-
+            A Player opens only published content. A changed page has draft changes that are not published.
+        openedFrom:
+          type: array
+          items: { $ref: "#/components/schemas/LayoutPageLink" }
+    LayoutPageLink:
+      type: object
+      additionalProperties: false
+      required: [layoutId, label]
+      properties:
+        layoutId: { type: string, format: uuid }
+        label: { type: string }
     LayoutList:
       type: object
       additionalProperties: false

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 )
 
 // interactionSessionCapability is reported by a Player that runs interaction
@@ -24,6 +25,47 @@ type linkedPageSet struct {
 	// attractLoops maps each full-screen playlist to the Layout that its first
 	// touch opens.
 	attractLoops map[uuid.UUID]uuid.UUID
+}
+
+// Why a screen shows interactive content as display-only. BuildManifest applies
+// the same rules.
+const (
+	limitationDisplayGroup      = "display_group"
+	limitationTurnedOff         = "turned_off"
+	limitationPlayerUnsupported = "player_unsupported"
+)
+
+// assignmentInteraction returns nil when the assigned content has no page to
+// open.
+func (s *Service) assignmentInteraction(ctx context.Context, a Assignment) (*AssignmentInteraction, error) {
+	var interactive bool
+	result := AssignmentInteraction{}
+	if err := s.db.QueryRow(ctx, `SELECT
+		EXISTS(SELECT 1 FROM layouts l WHERE l.id=$1 AND l.deleted_at IS NULL AND `+layoutgraph.InteractiveLayout("l")+`)
+		OR EXISTS(SELECT 1 FROM playlists p WHERE p.id=$2 AND p.deleted_at IS NULL AND `+layoutgraph.InteractivePlaylist("p")+`),
+		(SELECT max(started_at) FROM visitor_sessions WHERE screen_id=$3)`, a.LayoutID, a.PlaylistID, a.ScreenID).
+		Scan(&interactive, &result.LastSessionAt); err != nil || !interactive {
+		return nil, err
+	}
+	if len(a.Groups) > 0 {
+		result.Limitation = limitationDisplayGroup
+		return &result, nil
+	}
+	allowed, err := settings.VisitorInputAllowed(ctx, s.db, a.ScreenID)
+	if err != nil {
+		return nil, err
+	}
+	reported, err := readPlayerPresentationCapabilities(ctx, s.db, a.ScreenID)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case !allowed:
+		result.Limitation = limitationTurnedOff
+	case reported.Reported && reported.Native[interactionSessionCapability] < 1:
+		result.Limitation = limitationPlayerUnsupported
+	}
+	return &result, nil
 }
 
 // linkedPages lists the pages that a visitor can open from the given content

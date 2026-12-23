@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { AlignCenter } from "lucide-react";
+import { AlignCenter, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   resolveInteractionLimits,
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Accordion } from "../ui/accordion";
+import { Button } from "../ui/button";
 import { InspectorSection, NumberField } from "./PlacementInspector";
 import { hasTapActions } from "./tapActions";
 
@@ -180,8 +181,10 @@ function SessionLimitFields({
 export function CanvasInspector({
   document,
   update,
+  openPageMap,
 }: {
   document: LayoutDocument;
+  openPageMap?: () => void;
   update: (change: (draft: LayoutDocument) => void) => void;
 }) {
   const { t } = useTranslation("layouts");
@@ -305,6 +308,12 @@ export function CanvasInspector({
       </InspectorSection>
       {hasTapActions(document) && (
         <InspectorSection value="session" title={t("tap.sessionTitle")}>
+          {openPageMap && (
+            <Button variant="outline" size="sm" onClick={openPageMap}>
+              <Waypoints aria-hidden="true" />
+              {t("pageMap.open")}
+            </Button>
+          )}
           <SessionLimitFields document={document} update={update} />
           <WayBackField document={document} update={update} />
         </InspectorSection>

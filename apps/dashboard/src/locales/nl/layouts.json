@@ -88,7 +88,17 @@
     "updatedHoursAgo_other": "{{count}} uur geleden bijgewerkt",
     "updatedDaysAgo_one": "{{count}} dag geleden bijgewerkt",
     "updatedDaysAgo_other": "{{count}} dagen geleden bijgewerkt",
-    "updatedOnDate": "{{date}} bijgewerkt"
+    "updatedOnDate": "{{date}} bijgewerkt",
+    "templateTouchMenu": "Aanraakmenu",
+    "templateTouchMenuHint": "Kaarten die nog drie lay-outs openen.",
+    "touchMenuInitFailed": "De lay-out is gemaakt, maar het aanraakmenu kon niet worden voltooid. Probeer het opnieuw om verder te gaan met de bestaande lay-outs.",
+    "touchMenu": {
+      "heading": "Welkom",
+      "directory": "Wegwijzer",
+      "events": "Evenementen",
+      "information": "Bezoekersinformatie",
+      "pageBody": "Voeg hier je inhoud toe."
+    }
   },
   "editor": {
     "loading": "Lay-outeditor laden…",
@@ -506,5 +516,22 @@
     "previewMissing": "Deze inhoud is niet beschikbaar. Op een scherm doet deze tik niets.",
     "moreLayouts_one": "{{count}} andere",
     "moreLayouts_other": "{{count}} andere"
+  },
+  "pageMap": {
+    "open": "Paginaoverzicht",
+    "title": "Paginaoverzicht",
+    "description": "Alles wat bezoekers vanuit deze lay-out kunnen openen, inclusief wijzigingen die nog niet zijn gepubliceerd.",
+    "start": "Bezoekers beginnen hier",
+    "openedFrom": "“{{label}}” op {{page}}",
+    "published": "Gepubliceerd",
+    "changed": "Niet-gepubliceerde wijzigingen",
+    "deleted": "Verwijderd",
+    "missing": "Verwijderde inhoud",
+    "noEffect": "Op een scherm doet de tik die dit opent niets.",
+    "exceeded": "Bezoekers kunnen meer dan 64 lay-outs of 32 afspeellijsten bereiken. Verwijder enkele koppelingen voordat je publiceert.",
+    "publishing": "Publiceren…",
+    "publishedToast": "Gekoppelde lay-outs gepubliceerd",
+    "publish_one": "{{count}} gekoppelde lay-out publiceren",
+    "publish_other": "{{count}} gekoppelde lay-outs publiceren"
   }
 }

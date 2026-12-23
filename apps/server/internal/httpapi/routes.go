@@ -518,6 +518,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/package-playlists", s.listPackagePlaylists)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts", s.listLayouts)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}", s.getLayout)
+			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/pages", s.getLayoutPages)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/preview-image", s.getLayoutPreviewImage)
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/playlists/{id}/revisions", s.listPlaylistRevisions)
 			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).

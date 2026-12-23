@@ -92,7 +92,17 @@
     "showingCount_many": "Mostrando {{shown}} de layouts {{total}}",
     "updatedMinutesAgo_many": "{{count}} atualizado minutos atrás",
     "updatedHoursAgo_many": "{{count}} atualizado horas atrás",
-    "updatedDaysAgo_many": "{{count}} atualizado dias atrás"
+    "updatedDaysAgo_many": "{{count}} atualizado dias atrás",
+    "templateTouchMenu": "Menu de toque",
+    "templateTouchMenuHint": "Cartões que abrem mais três layouts.",
+    "touchMenuInitFailed": "O layout foi criado, mas o menu de toque não pôde ser concluído. Tente novamente para continuar com os layouts que já existem.",
+    "touchMenu": {
+      "heading": "Boas-vindas",
+      "directory": "Diretório",
+      "events": "Eventos",
+      "information": "Informações para visitantes",
+      "pageBody": "Adicione seu conteúdo aqui."
+    }
   },
   "editor": {
     "loading": "Carregando editor de layout…",
@@ -517,5 +527,23 @@
     "moreLayouts_one": "mais {{count}}",
     "moreLayouts_many": "mais {{count}}",
     "moreLayouts_other": "mais {{count}}"
+  },
+  "pageMap": {
+    "open": "Mapa de páginas",
+    "title": "Mapa de páginas",
+    "description": "Tudo o que os visitantes podem abrir a partir deste layout, incluindo alterações ainda não publicadas.",
+    "start": "Os visitantes começam aqui",
+    "openedFrom": "“{{label}}” em {{page}}",
+    "published": "Publicado",
+    "changed": "Alterações não publicadas",
+    "deleted": "Excluído",
+    "missing": "Conteúdo excluído",
+    "noEffect": "Em uma tela, o toque que o abre não faz nada.",
+    "exceeded": "Os visitantes podem chegar a mais de 64 layouts ou 32 listas de reprodução. Remova alguns links antes de publicar.",
+    "publishing": "Publicando…",
+    "publishedToast": "Layouts vinculados publicados",
+    "publish_one": "Publicar {{count}} layout vinculado",
+    "publish_many": "Publicar {{count}} layouts vinculados",
+    "publish_other": "Publicar {{count}} layouts vinculados"
   }
 }

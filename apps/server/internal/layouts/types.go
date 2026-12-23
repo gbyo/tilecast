@@ -64,6 +64,9 @@ type Summary struct {
 	UpdatedAt             time.Time  `json:"updatedAt"`
 	PreviewImageURL       string     `json:"previewImageUrl,omitempty"`
 	PreviewCaptureVersion *int       `json:"previewCaptureVersion,omitempty"`
+	// Interactive reports that visitors can open a page from the published
+	// revision.
+	Interactive bool `json:"interactive,omitempty"`
 }
 
 type PreviewImage struct {

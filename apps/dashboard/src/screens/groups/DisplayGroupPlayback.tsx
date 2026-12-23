@@ -36,6 +36,7 @@ type PresentationOption = {
   /** `none`, `playlist:<id>`, or `layout:<id>`. */
   value: string;
   label: string;
+  interactive?: boolean;
 };
 type OptionGroup = {
   value: string;
@@ -66,12 +67,14 @@ function usePresentationOptions(manageable: boolean) {
     const playlistOptions = (playlists.data?.items ?? []).map((playlist) => ({
       value: `playlist:${playlist.id}`,
       label: playlist.name,
+      interactive: playlist.interactive,
     }));
     const layoutOptions = (layouts.data?.items ?? [])
       .filter((layout) => layout.publishedRevision)
       .map((layout) => ({
         value: `layout:${layout.id}`,
         label: layout.name,
+        interactive: layout.interactive,
       }));
     const packageOptions = (packagePlaylists.data ?? []).map((playlist) => ({
       value: `playlist:${playlist.playlistId}`,
@@ -269,6 +272,11 @@ export function DisplayGroupPlayback({
               <FieldDescription>
                 {t("groups.detail.fallbackHint")}
               </FieldDescription>
+              {current?.interactive && (
+                <FieldDescription role="status">
+                  {t("groups.detail.touchHint")}
+                </FieldDescription>
+              )}
             </Field>
             <div>
               <Button

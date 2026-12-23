@@ -88,7 +88,17 @@
     "updatedHoursAgo_other": "{{count}} घंटे पहले अपडेट किया गया",
     "updatedDaysAgo_one": "{{count}} दिन पहले अपडेट किया गया",
     "updatedDaysAgo_other": "{{count}} दिन पहले अपडेट किया गया",
-    "updatedOnDate": "अद्यतन {{date}}"
+    "updatedOnDate": "अद्यतन {{date}}",
+    "templateTouchMenu": "टच मेन्यू",
+    "templateTouchMenuHint": "कार्ड जो तीन और लेआउट खोलते हैं।",
+    "touchMenuInitFailed": "लेआउट बन गया, लेकिन उसका टच मेन्यू पूरा नहीं हो सका। मौजूद लेआउट के साथ जारी रखने के लिए फिर से कोशिश करें।",
+    "touchMenu": {
+      "heading": "स्वागत है",
+      "directory": "निर्देशिका",
+      "events": "कार्यक्रम",
+      "information": "आगंतुक जानकारी",
+      "pageBody": "अपनी सामग्री यहाँ जोड़ें।"
+    }
   },
   "editor": {
     "loading": "लेआउट संपादक लोड हो रहा है...",
@@ -506,5 +516,22 @@
     "previewMissing": "यह सामग्री उपलब्ध नहीं है। स्क्रीन पर यह टैप कुछ नहीं करता।",
     "moreLayouts_one": "{{count}} और",
     "moreLayouts_other": "{{count}} और"
+  },
+  "pageMap": {
+    "open": "पेज मैप",
+    "title": "पेज मैप",
+    "description": "इस लेआउट से आगंतुक जो कुछ खोल सकते हैं, अप्रकाशित बदलावों सहित।",
+    "start": "आगंतुक यहाँ से शुरू करते हैं",
+    "openedFrom": "{{page}} पर “{{label}}”",
+    "published": "प्रकाशित",
+    "changed": "अप्रकाशित बदलाव",
+    "deleted": "हटाया गया",
+    "missing": "हटाई गई सामग्री",
+    "noEffect": "स्क्रीन पर इसे खोलने वाला टैप कुछ नहीं करता।",
+    "exceeded": "आगंतुक 64 से ज़्यादा लेआउट या 32 से ज़्यादा प्लेलिस्ट तक पहुँच सकते हैं। प्रकाशित करने से पहले कुछ लिंक हटाएँ।",
+    "publishing": "प्रकाशित हो रहा है…",
+    "publishedToast": "लिंक किए गए लेआउट प्रकाशित हुए",
+    "publish_one": "लिंक किया गया {{count}} लेआउट प्रकाशित करें",
+    "publish_other": "लिंक किए गए {{count}} लेआउट प्रकाशित करें"
   }
 }

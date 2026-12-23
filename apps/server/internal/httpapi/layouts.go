@@ -66,6 +66,18 @@ func (s *server) getLayout(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("ETag", layoutETag(result.DraftRevision))
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }
+func (s *server) getLayoutPages(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlUUID(w, r, "id")
+	if !ok {
+		return
+	}
+	result, err := s.layouts.PageMap(r.Context(), id)
+	if err != nil {
+		s.writeLayoutError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+}
 func (s *server) updateLayout(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
 	if !ok {

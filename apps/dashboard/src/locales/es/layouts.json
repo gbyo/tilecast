@@ -92,7 +92,17 @@
     "updatedDaysAgo_one": "Actualizado hace {{count}} día",
     "updatedDaysAgo_many": "Actualizado hace {{count}} de días",
     "updatedDaysAgo_other": "Actualizado hace {{count}} días",
-    "updatedOnDate": "Actualizado el {{date}}"
+    "updatedOnDate": "Actualizado el {{date}}",
+    "templateTouchMenu": "Menú táctil",
+    "templateTouchMenuHint": "Tarjetas que abren otros tres diseños.",
+    "touchMenuInitFailed": "El diseño se creó, pero no se pudo completar el menú táctil. Reintenta para continuar con los diseños que ya existen.",
+    "touchMenu": {
+      "heading": "Bienvenidos",
+      "directory": "Directorio",
+      "events": "Eventos",
+      "information": "Información para visitantes",
+      "pageBody": "Añade aquí tu contenido."
+    }
   },
   "editor": {
     "loading": "Cargando editor de diseño…",
@@ -517,5 +527,23 @@
     "moreLayouts_one": "{{count}} más",
     "moreLayouts_many": "{{count}} más",
     "moreLayouts_other": "{{count}} más"
+  },
+  "pageMap": {
+    "open": "Mapa de páginas",
+    "title": "Mapa de páginas",
+    "description": "Todo lo que los visitantes pueden abrir desde este diseño, incluidos los cambios sin publicar.",
+    "start": "Los visitantes empiezan aquí",
+    "openedFrom": "«{{label}}» en {{page}}",
+    "published": "Publicado",
+    "changed": "Cambios sin publicar",
+    "deleted": "Eliminado",
+    "missing": "Contenido eliminado",
+    "noEffect": "En una pantalla, el toque que lo abre no hace nada.",
+    "exceeded": "Los visitantes pueden llegar a más de 64 diseños o 32 listas de reproducción. Quita algunos enlaces antes de publicar.",
+    "publishing": "Publicando…",
+    "publishedToast": "Diseños enlazados publicados",
+    "publish_one": "Publicar {{count}} diseño enlazado",
+    "publish_many": "Publicar {{count}} diseños enlazados",
+    "publish_other": "Publicar {{count}} diseños enlazados"
   }
 }

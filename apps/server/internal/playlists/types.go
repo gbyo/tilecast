@@ -46,6 +46,9 @@ type Playlist struct {
 	DataSourceIDs []uuid.UUID `json:"dataSourceIds"`
 	SourceType    string      `json:"sourceType"`
 	TagRule       *TagRule    `json:"tagRule,omitempty"`
+	// Interactive reports that visitors can open a page while the published
+	// playlist fills the screen. List read only.
+	Interactive bool `json:"interactive,omitempty"`
 	// Interaction is absent when a touch does nothing special. Detail read only.
 	Interaction *Interaction `json:"interaction,omitempty"`
 }
@@ -212,6 +215,17 @@ type Assignment struct {
 	LastCommandCompletedAt        *time.Time           `json:"lastCommandCompletedAt,omitempty"`
 	ActiveConfigRevision          *int64               `json:"activeConfigRevision,omitempty"`
 	ConfigurationError            *string              `json:"configurationError,omitempty"`
+	// Interaction is present when visitors can open a page from the assigned
+	// content.
+	Interaction *AssignmentInteraction `json:"interaction,omitempty"`
+}
+
+// AssignmentInteraction says whether touch works on one screen.
+type AssignmentInteraction struct {
+	// Limitation is why the screen shows the content as display-only, or empty.
+	Limitation string `json:"limitation,omitempty"`
+	// LastSessionAt is when a visitor last started to use the screen.
+	LastSessionAt *time.Time `json:"lastSessionAt,omitempty"`
 }
 type AssignmentGroup struct {
 	ID   uuid.UUID `json:"id"`
