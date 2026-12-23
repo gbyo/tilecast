@@ -8,8 +8,14 @@ import {
   AppWindow,
   ArrowDown,
   ArrowUp,
+  Database,
   Group,
+  Move,
+  Palette,
+  Pointer,
   Ungroup,
+  WrapText,
+  type LucideIcon,
 } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import type {
@@ -189,11 +195,13 @@ export function NumberField({
  */
 export function InspectorSection({
   value,
+  icon: Icon,
   title,
   summary,
   children,
 }: {
   value: string;
+  icon: LucideIcon;
   title: string;
   summary?: string;
   children: ReactNode;
@@ -201,6 +209,10 @@ export function InspectorSection({
   return (
     <AccordionItem value={value}>
       <AccordionTrigger className="cursor-pointer items-center gap-2 rounded-lg border-0 py-3 hover:no-underline focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring [&>svg]:ms-0">
+        <Icon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
         <span className="shrink-0">{title}</span>{" "}
         <span className="min-w-0 flex-1 truncate text-end font-normal text-muted-foreground group-aria-expanded/accordion-trigger:invisible">
           {summary}
@@ -760,6 +772,7 @@ export function PlacementInspector({
       >
         <InspectorSection
           value="position"
+          icon={Move}
           title={t("inspector.sectionPosition")}
         >
           <div className="grid grid-cols-2 gap-2">
@@ -824,6 +837,7 @@ export function PlacementInspector({
         </InspectorSection>
         <InspectorSection
           value="appearance"
+          icon={Palette}
           title={t("inspector.sectionAppearance")}
           summary={opacity < 100 ? `${opacity}%` : undefined}
         >
@@ -911,6 +925,7 @@ export function PlacementInspector({
         {isText && (
           <InspectorSection
             value="spacing"
+            icon={WrapText}
             title={t("inspector.sectionSpacing")}
           >
             <div className="grid grid-cols-2 gap-3">
@@ -962,6 +977,7 @@ export function PlacementInspector({
         {isText && (
           <InspectorSection
             value="data"
+            icon={Database}
             title={t("inspector.sectionData")}
             summary={primitive.binding?.field}
           >
@@ -1147,6 +1163,7 @@ export function PlacementInspector({
           (details?.widgetUsesSource || item.record) && (
             <InspectorSection
               value="data"
+              icon={Database}
               title={t("inspector.sectionData")}
               summary={item.record ? t("details.fromSelected") : undefined}
             >
@@ -1168,6 +1185,7 @@ export function PlacementInspector({
         {isGroup && (
           <InspectorSection
             value="data"
+            icon={Database}
             title={t("inspector.sectionData")}
             summary={primitive.binding?.field}
           >
@@ -1246,6 +1264,7 @@ export function PlacementInspector({
         {tapAction && (
           <InspectorSection
             value="tap"
+            icon={Pointer}
             title={t("tap.title")}
             summary={tapSummary}
           >

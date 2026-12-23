@@ -1,5 +1,12 @@
 import { useMemo } from "react";
-import { AlignCenter, Waypoints } from "lucide-react";
+import {
+  AlignCenter,
+  FileText,
+  PaintBucket,
+  Proportions,
+  Timer,
+  Waypoints,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   resolveInteractionLimits,
@@ -248,7 +255,11 @@ export function CanvasInspector({
       defaultValue={["size", "background"]}
       className="grid gap-0"
     >
-      <InspectorSection value="size" title={t("canvas.sizeTitle")}>
+      <InspectorSection
+        value="size"
+        icon={Proportions}
+        title={t("canvas.sizeTitle")}
+      >
         <Field>
           <FieldLabel htmlFor="canvas-preset">
             {t("canvas.presetLabel")}
@@ -317,7 +328,11 @@ export function CanvasInspector({
           />
         </div>
       </InspectorSection>
-      <InspectorSection value="background" title={t("canvas.backgroundTitle")}>
+      <InspectorSection
+        value="background"
+        icon={PaintBucket}
+        title={t("canvas.backgroundTitle")}
+      >
         <Field>
           <FieldLabel htmlFor="canvas-background">
             {t("inspector.fields.background")}
@@ -356,6 +371,7 @@ export function CanvasInspector({
       {(recordSource || detailsSources.length > 0) && (
         <InspectorSection
           value="details"
+          icon={FileText}
           title={t("details.title")}
           summary={
             recordSource
@@ -372,7 +388,11 @@ export function CanvasInspector({
         </InspectorSection>
       )}
       {(opened || hasTapActions(document)) && (
-        <InspectorSection value="session" title={t("tap.sessionTitle")}>
+        <InspectorSection
+          value="session"
+          icon={Timer}
+          title={t("tap.sessionTitle")}
+        >
           {openPageMap && (
             <Button variant="outline" size="sm" onClick={openPageMap}>
               <Waypoints aria-hidden="true" />
