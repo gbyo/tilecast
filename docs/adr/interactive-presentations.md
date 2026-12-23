@@ -5,7 +5,9 @@ are implemented. The Server stores and validates level 1 actions, and sends link
 pages to a Player that reports `interaction.session@1`. The Android, Edge, Windows,
 and Browser Player hosts run visitor sessions and hold an ordinary change for the
 visitor. macOS shares the Windows implementation and waits for its renderer.
-Studio authors level 1 actions and session limits, and its preview follows them.
+Studio authors tap actions, Widget events, details pages, and session limits, and
+its preview runs the visitor session of the Player. Level 2 is implemented: details
+pages, five Widgets that accept input, the on-screen keyboard, and bridge 2.
 Its page map lists what visitors can open, and a starter makes a touch menu. The
 Screen page says when a screen cannot use the tap actions of its content. Players
 report visitor sessions, and Studio Activity shows them.
@@ -207,7 +209,7 @@ Layout that shows one selected record.
   binding still needs a CSV or JSON Data Source.
 - An interactive Widget sends the `id` of a record in its own prepared data. The
   Runtime checks that the record exists in the Data Source that the page declares.
-- Studio shows a sample record in the editor and lets the author select another.
+- The preview shows a sample record and lets the author select another.
 - Only `open_record` can open a details page. It cannot be a start page, an item of
   a Playlist, or the target of `open_layout`. The Server refuses to assign it. The
   Server also refuses to publish a details page while a screen, a schedule, a
@@ -547,9 +549,14 @@ maintenance screen. The PIN stays on the Player as a hash.
   a label. **Create a new Layout** makes a linked Layout with the same canvas and
   background. A group stores its action on one member, because a Player does not
   receive the group itself. Studio saves only a complete action.
-- The preview accepts taps. It uses the session rules from the Presentation Model
-  and the visitor text of the Runtime, so navigation and idle behavior match a
-  Player. It shows drafts, and it reports a page that a Player would not open.
+- For a Widget that accepts input, the action list has **Use the Widget**. The
+  section then shows an action for each event that the Widget declares.
+- **Create a details page** makes a page from the fields of the Data Source that the
+  Widget uses, and links to it. Its text can be edited as any other text. A visitor
+  needs data to search, so a starter without a Data Source is not useful.
+- The preview runs the visitor session, the input layer, and the keyboard of the
+  Runtime at Full HD size. It does not copy their rules. It shows drafts, and it
+  reports a page that a Player would not open.
 - A page map shows each page that visitors can reach from a Layout, what opens it,
   and the links that do nothing because their target is unpublished or deleted. It
   follows the drafts, as the preview does. It can publish the linked Layouts that
@@ -564,8 +571,7 @@ maintenance screen. The PIN stays on the Player as a hash.
   reliably. The Screen page shows the last visit, and `identify` is the touch
   test. A later contract can add the input devices and the lockdown state.
 - A **Touch menu** starter makes a first page with three cards and the three
-  Layouts that they open. A searchable directory needs level 2, and a check-in
-  needs level 3.
+  Layouts that they open. A check-in needs level 3.
 - The API, CLI, and MCP use the same Layout document. The iOS app uses the embedded
   editor.
 
@@ -632,7 +638,7 @@ Phase 2 has these changes, in this order. Each one builds on the change before i
    five Widgets.
 3. The on-screen keyboard and the protected screen state.
 4. Bridge protocol 2 for external Widgets.
-5. Studio: authoring, the sample record, the preview, and a directory starter.
+5. Studio: authoring, details pages, the sample record, and the preview.
 6. Search in the Directory Widget.
 
 ### Test evidence

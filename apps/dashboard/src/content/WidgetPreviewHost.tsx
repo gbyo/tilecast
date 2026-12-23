@@ -20,12 +20,17 @@ import {
 import {
   TrustedWidgetExecutor,
   type WidgetExecution,
+  type WidgetExecutionRequest,
 } from "@tilecast/widget-sdk/executor";
 import type {
   WidgetComponentRef,
   WidgetMountState,
 } from "@tilecast/widget-sdk/mount";
-import type { WidgetContext, WidgetResources } from "@tilecast/widget-sdk";
+import type {
+  WidgetContext,
+  WidgetInput,
+  WidgetResources,
+} from "@tilecast/widget-sdk";
 import {
   SandboxedWidgetExecutor,
   type SandboxedWidgetRequest,
@@ -49,6 +54,11 @@ export interface SandboxPreview {
 
 type PreviewKind = "trusted" | "sandbox";
 
+type VisitorCallbacks = Pick<
+  WidgetExecutionRequest,
+  "onAction" | "onView" | "onTextRequest"
+>;
+
 function mountPreview(
   container: HTMLElement,
   kind: PreviewKind,
@@ -58,7 +68,7 @@ function mountPreview(
     context: WidgetContext;
     onState: (state: WidgetMountState) => void;
     sandbox?: SandboxPreview;
-  },
+  } & VisitorCallbacks,
 ): WidgetExecution {
   if (kind === "sandbox") {
     const request: SandboxedWidgetRequest = {
@@ -70,6 +80,9 @@ function mountPreview(
       frameUrl: args.sandbox!.frameUrl,
       declared: args.sandbox!.declared,
       mediaBlob: previewMediaBlob,
+      onAction: args.onAction,
+      onView: args.onView,
+      onTextRequest: args.onTextRequest,
     };
     return new SandboxedWidgetExecutor().mount(container, request);
   }
@@ -80,6 +93,9 @@ function mountPreview(
     resources: args.resources,
     context: args.context,
     onState: args.onState,
+    onAction: args.onAction,
+    onView: args.onView,
+    onTextRequest: args.onTextRequest,
   });
 }
 
@@ -94,6 +110,7 @@ export function WidgetPreviewHost({
   scale,
   sandbox,
   transparentBackdrop = false,
+  visitor,
 }: {
   /** Compiled component config; form edits update it in place. */
   component: WidgetComponentRef;
@@ -123,6 +140,10 @@ export function WidgetPreviewHost({
   sandbox?: SandboxPreview;
   /** Let the enclosing Layout show through instead of painting black. */
   transparentBackdrop?: boolean;
+  /** A visitor can use the Widget. Without it, the preview only shows it. */
+  visitor?: VisitorCallbacks & {
+    connect(box: HTMLElement, input: (input: WidgetInput) => void): () => void;
+  };
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -134,6 +155,19 @@ export function WidgetPreviewHost({
   const reportState = useEffectEvent((state: WidgetMountState) =>
     onState?.(state),
   );
+  // The mount keeps one set of callbacks for its life, like reportState.
+  const visitorRef = useRef(visitor);
+  const [visitorCallbacks] = useState<VisitorCallbacks>(() => ({
+    onAction: (action) => visitorRef.current?.onAction?.(action),
+    onView: (view) => visitorRef.current?.onView?.(view),
+    onTextRequest: (request) => visitorRef.current?.onTextRequest?.(request),
+  }));
+  useEffect(() => {
+    visitorRef.current = visitor;
+    return visitor?.connect(containerRef.current!, (input) =>
+      executionRef.current?.input(input),
+    );
+  }, [visitor]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -146,6 +180,7 @@ export function WidgetPreviewHost({
       context,
       onState: (state) => reportState(state),
       sandbox,
+      ...visitorCallbacks,
     });
     executionRef.current = execution;
     return () => {
@@ -173,6 +208,7 @@ export function WidgetPreviewHost({
         context,
         onState: (state) => reportState(state),
         sandbox,
+        ...visitorCallbacks,
       });
       return;
     }
@@ -191,6 +227,7 @@ export function WidgetPreviewHost({
         frameUrl: sandbox.frameUrl,
         declared: sandbox.declared,
         mediaBlob: previewMediaBlob,
+        ...visitorCallbacks,
       };
       execution.update(request);
     } else {
@@ -199,9 +236,10 @@ export function WidgetPreviewHost({
         resources,
         context,
         onState: onUpdateState,
+        ...visitorCallbacks,
       });
     }
-  }, [component, resources, context, sandbox]);
+  }, [component, resources, context, sandbox, visitorCallbacks]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;

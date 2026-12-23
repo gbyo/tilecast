@@ -491,6 +491,8 @@ export type LayoutBinding = {
   suffix?: string;
   fallbackText?: string;
   hideWhenEmpty?: boolean;
+  /** Shows the item that a visitor selected. Only on a details page. */
+  record?: "selected";
   format?:
     "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
 };
@@ -536,6 +538,13 @@ export type LayoutTapAction = {
   /** The target of `open_playlist`. */
   playlistId?: string;
 };
+/** What an event of an interactive Widget does. */
+export type LayoutWidgetAction = {
+  /** `open_record` opens a details page for the item that sent the event. */
+  action: LayoutTapAction["action"] | "open_record";
+  layoutId?: string;
+  playlistId?: string;
+};
 /**
  * Limits of a visitor session, and the corner of the drawn way back. An absent
  * member uses the shared default.
@@ -545,6 +554,8 @@ export type LayoutInteractionLimits = {
   warningSeconds?: number;
   maxSessionSeconds?: number;
   wayBack?: WayBackCorner;
+  /** Makes the Layout a details page: it shows one item of this source. */
+  record?: { dataSourceId: string };
 };
 export type LayoutPlacement = {
   id: string;
@@ -569,6 +580,10 @@ export type LayoutPlacement = {
   playback?: LayoutPlayback;
   /** The label is the accessible name of the control on the screen. */
   interaction?: { label: string; on: { activate: LayoutTapAction } };
+  /** Visitors use the Widget itself. It replaces `interaction`. */
+  widgetInput?: { label: string; on?: Record<string, LayoutWidgetAction> };
+  /** The Widget shows the item that a visitor selected. */
+  record?: "selected";
 };
 export type LayoutDocument = {
   schemaVersion: 2;
@@ -606,6 +621,8 @@ export type Layout = {
   previewImageUrl?: string;
   /** Visitors can open a page from it. List rows only. */
   interactive?: boolean;
+  /** The draft is a details page for items of this source. List rows only. */
+  recordDataSourceId?: string;
   previewCaptureVersion?: number;
   dependencies: LayoutDependency[];
   usage: {
@@ -629,7 +646,13 @@ export type LayoutMapPage = {
   /** Empty when the page was deleted. */
   name: string;
   state: "published" | "changed" | "unpublished" | "deleted";
-  openedFrom: { layoutId: string; label: string }[];
+  openedFrom: {
+    layoutId: string;
+    label: string;
+    action: LayoutWidgetAction["action"];
+  }[];
+  /** The page shows an item of this source. */
+  recordDataSourceId?: string;
 };
 export type LayoutPageMap = { pages: LayoutMapPage[]; exceeded: boolean };
 export type LayoutList = {
@@ -2394,6 +2417,16 @@ export type WidgetDefinition = {
     configTemplate: Record<string, unknown>;
     dataSourceFields?: string[];
     empty: "render" | "skip-eligible";
+    /** What a visitor can do in the Widget. Absent when it only shows. */
+    interaction?: {
+      input: ("select" | "scroll" | "text")[];
+      events?: {
+        name: string;
+        label: string;
+        /** The configuration field of the source that the item is from. */
+        recordSource?: string;
+      }[];
+    };
   };
   compatibility?: { fallback: "legacy" | "template" | "none" };
   /**

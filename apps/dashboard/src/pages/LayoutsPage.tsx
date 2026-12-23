@@ -631,6 +631,8 @@ export function LayoutsPage() {
     setPublication("all");
   };
   const actionsFor = (layout: LayoutSummary): StudioActionGroup[] => {
+    // Only a selected item can open a details page.
+    const playable = layout.publishedRevision && !layout.recordDataSourceId;
     const primary: StudioAction[] = [
       {
         id: "open",
@@ -639,10 +641,7 @@ export function LayoutsPage() {
         onSelect: () => void navigate(`/layouts/${layout.id}`),
       },
     ];
-    if (
-      layout.publishedRevision &&
-      hasCapability(auth.status, "screen.manage")
-    ) {
+    if (playable && hasCapability(auth.status, "screen.manage")) {
       primary.push({
         id: "assign-content",
         label: tScreens("grid.assignContent"),
@@ -681,7 +680,7 @@ export function LayoutsPage() {
       });
     }
     const scheduling: StudioAction[] =
-      canSchedule && layout.publishedRevision
+      canSchedule && playable
         ? [
             {
               id: "schedule",
@@ -905,6 +904,9 @@ export function LayoutsPage() {
                     </span>
                     <span className="flex items-center gap-3 text-xs text-muted-foreground">
                       <span>{orientationLabel(layout.orientation, t)}</span>
+                      {layout.recordDataSourceId && (
+                        <span>{t("details.title")}</span>
+                      )}
                       <span>
                         {t("library.cardDraftRevision", {
                           revision: layout.draftRevision,

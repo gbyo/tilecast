@@ -118,7 +118,7 @@
     "shelfDragHint": "कैनवास पर खींचें",
     "shelfAdd": "{{name}} जोड़ें",
     "shelfEmptyMedia": "कोई हालिया मीडिया नहीं. उपरोक्त संपूर्ण लाइब्रेरी ब्राउज़ करें.",
-    "shelfEmptyWidgets": "कोई हालिया विजेट नहीं. उपरोक्त संपूर्ण लाइब्रेरी ब्राउज़ करें.",
+    "shelfEmptyWidgets": "कोई हालिया Widget नहीं. उपरोक्त संपूर्ण लाइब्रेरी ब्राउज़ करें.",
     "shelfEmptyPlaylists": "कोई हालिया प्लेलिस्ट नहीं. उपरोक्त संपूर्ण लाइब्रेरी ब्राउज़ करें.",
     "layerHide": "{{name}} छिपाएँ",
     "layerShow": "{{name}} दिखाएँ",
@@ -516,7 +516,24 @@
     "previewUnpublished": "{{name}} प्रकाशित नहीं है। स्क्रीन पर यह टैप कुछ नहीं करता।",
     "previewMissing": "यह सामग्री उपलब्ध नहीं है। स्क्रीन पर यह टैप कुछ नहीं करता।",
     "moreLayouts_one": "{{count}} और",
-    "moreLayouts_other": "{{count}} और"
+    "moreLayouts_other": "{{count}} और",
+    "useWidget": "Widget का उपयोग करें",
+    "openRecord": "उसका विवरण पेज खोलें",
+    "whenSelected": "जब कोई आइटम चुना जाए",
+    "widgetScroll": "विज़िटर इसे स्क्रोल कर सकते हैं।",
+    "widgetSearch": "विज़िटर इसे स्क्रोल कर सकते हैं और इसमें खोज सकते हैं।",
+    "detailsPage": "विवरण पेज",
+    "createDetailsPage": "विवरण पेज बनाएँ",
+    "detailsPageName": "{{name}} – विवरण"
+  },
+  "details": {
+    "title": "विवरण पेज",
+    "none": "बंद",
+    "source": "इस स्रोत का आइटम दिखाता है",
+    "hint": "जब विज़िटर किसी Widget में आइटम चुनता है, तब यह खुलता है। यह अपने आप नहीं चल सकता।",
+    "fromSelected": "चुना गया आइटम",
+    "widgetSelected": "केवल चुना गया आइटम दिखाएँ",
+    "sample": "नमूना आइटम"
   },
   "pageMap": {
     "open": "पेज मैप",
@@ -533,6 +550,7 @@
     "publishing": "प्रकाशित हो रहा है…",
     "publishedToast": "लिंक किए गए लेआउट प्रकाशित हुए",
     "publish_one": "लिंक किया गया {{count}} लेआउट प्रकाशित करें",
-    "publish_other": "लिंक किए गए {{count}} लेआउट प्रकाशित करें"
+    "publish_other": "लिंक किए गए {{count}} लेआउट प्रकाशित करें",
+    "details": "चुना गया आइटम दिखाता है"
   }
 }

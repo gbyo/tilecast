@@ -527,7 +527,24 @@
     "previewMissing": "Ce contenu n’est pas disponible. Sur un écran, ce toucher ne fait rien.",
     "moreLayouts_one": "{{count}} autre",
     "moreLayouts_many": "{{count}} autres",
-    "moreLayouts_other": "{{count}} autres"
+    "moreLayouts_other": "{{count}} autres",
+    "useWidget": "Utiliser le Widget",
+    "openRecord": "Ouvrir sa page de détails",
+    "whenSelected": "Quand un élément est sélectionné",
+    "widgetScroll": "Les visiteurs peuvent le faire défiler.",
+    "widgetSearch": "Les visiteurs peuvent le faire défiler et y faire des recherches.",
+    "detailsPage": "Page de détails",
+    "createDetailsPage": "Créer une page de détails",
+    "detailsPageName": "{{name}} – détails"
+  },
+  "details": {
+    "title": "Page de détails",
+    "none": "Désactivée",
+    "source": "Affiche un élément de",
+    "hint": "Elle s’ouvre quand un visiteur sélectionne un élément dans un Widget. Elle ne peut pas être diffusée seule.",
+    "fromSelected": "Élément sélectionné",
+    "widgetSelected": "Afficher uniquement l’élément sélectionné",
+    "sample": "Élément d’exemple"
   },
   "pageMap": {
     "open": "Plan des pages",
@@ -545,6 +562,7 @@
     "publishedToast": "Mises en page liées publiées",
     "publish_one": "Publier {{count}} mise en page liée",
     "publish_many": "Publier {{count}} mises en page liées",
-    "publish_other": "Publier {{count}} mises en page liées"
+    "publish_other": "Publier {{count}} mises en page liées",
+    "details": "Affiche l’élément sélectionné"
   }
 }

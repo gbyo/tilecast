@@ -33,11 +33,12 @@ export type TouchMenu = {
   pageBody: string;
 };
 
-function text(
+/** A text in the style that generated pages share. */
+export function textPlacement(
   name: string,
   box: { x: number; y: number; width: number; height: number },
   layer: number,
-  primitive: Partial<LayoutPrimitive> & { text: string; fontSize: number },
+  primitive: Partial<LayoutPrimitive> & { fontSize: number },
 ): LayoutPlacement {
   return {
     id: newUuid(),
@@ -83,14 +84,14 @@ export function buildTouchMenu(
   const cardHeight = portrait
     ? (height - top - margin - gap * (count - 1)) / count
     : height - top - margin;
-  const heading = text(
+  const heading = textPlacement(
     copy.heading,
     { x: margin, y: margin, width: width - 2 * margin, height: 180 * unit },
     1,
     { text: copy.heading, fontSize: 104 * unit },
   );
   const cards = copy.cards.map((title, index) =>
-    text(
+    textPlacement(
       title,
       {
         x: portrait ? margin : margin + index * (cardWidth + gap),
@@ -123,7 +124,7 @@ export function buildTouchMenu(
   };
 }
 
-function fitName(name: string) {
+export function fitName(name: string) {
   const encoder = new TextEncoder();
   let result = name.trim();
   while (encoder.encode(result).length > NAME_LIMIT)
@@ -146,13 +147,13 @@ function pageDocument(
     ...draft,
     canvas,
     placements: [
-      text(
+      textPlacement(
         title,
         { x: margin, y: margin, width: width - 2 * margin, height: 180 * unit },
         1,
         { text: title, fontSize: 104 * unit },
       ),
-      text(
+      textPlacement(
         body,
         {
           x: margin,

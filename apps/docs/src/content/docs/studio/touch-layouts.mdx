@@ -9,7 +9,7 @@ Give an item in a Layout a tap action, and a visitor can open another Layout or 
 
 ## Check your screens first
 
-Tap actions need a Player version that supports them, on Android, Tilecast Edge, Windows, or the Browser Player. The macOS Player doesn't support them yet. An older Player shows the same Layout and ignores taps.
+Tap actions and Widgets that visitors can use need a Player version that supports them, on Android, Tilecast Edge, Windows, or the Browser Player. The macOS Player doesn't support them yet. An older Player shows the same Layout and ignores taps.
 
 Tap actions do nothing on a Span wall or on a screen in a Display Group, because one visitor would change every screen in it.
 
@@ -41,6 +41,36 @@ A tap icon marks each item with an action in **Layers**.
 Studio warns you when an item is small for a finger. If an item shows a website or a YouTube video, the page can take the tap itself, so put the action on another item.
 
 A visitor can always leave a page. If a page has no visible item with **Go back** or **Go to the start**, the Player shows its own **Back** and **Home** buttons at the bottom left. To move them, open **Layout settings**, then **Visitor session**, and choose a corner under **Back and Home buttons**. Set it on the first page to use it on every page set to **Same as the first page**. A linked playlist plays one time and then returns to the page that opened it.
+
+## Let visitors use a Widget
+
+A List, Table, Cards, Agenda, or Menu Board Widget can show more items than fit on screen, and visitors can scroll it and select one. Widgets from the Marketplace can offer this too.
+
+<Steps>
+
+1. Select the Widget in the Layout and open **When tapped**.
+2. Under **Action**, choose **Use the Widget**.
+3. Under **When an item is selected**, choose **Open its details page**. You can also choose one of the other actions, such as **Open a Layout**, for every item.
+4. Select **Create a details page**, or choose one that you already have. Studio makes a page with a text for each field in the Widget's data source, and links to it.
+5. Open the new page, arrange it, and publish both.
+
+</Steps>
+
+### Edit a details page
+
+One details page serves every item in the data source. A staff list needs one page, not one for each person.
+
+To show another field, add a text, open **Live data**, and set **Content mode** to **Selected item**. To show a picture or a longer description, add a Widget that uses the same data source, open **Live data**, and turn on **Show only the selected item**.
+
+Select **Preview** to see the page with real data. Choose another item under **Sample item** to check long names and empty fields.
+
+To turn an existing Layout into a details page, open **Layout settings**, then **Details page**, and choose a data source. A details page can't be assigned to a screen, scheduled, or added to a playlist, because it has nothing to show until a visitor selects an item.
+
+### Search with the on-screen keyboard
+
+A Widget with a search field opens a keyboard on the screen. The keyboard has letters for the screen's language. For Bengali, Chinese, and Hindi there is no on-screen keyboard, so the search field doesn't appear.
+
+While the keyboard is open, Tilecast takes no previews of the screen and pauses Watch Live. It never records what a visitor types.
 
 ## Check where every link goes
 

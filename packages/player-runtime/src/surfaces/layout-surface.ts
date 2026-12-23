@@ -31,6 +31,7 @@ import type { WidgetInput } from "@tilecast/widget-sdk";
 import { keyboardLayout } from "../views/keyboard-layout";
 import type { WidgetExecution } from "@tilecast/widget-sdk/executor";
 import { ImageSurface } from "./image-surface";
+import { inputInBox } from "./visitor-input";
 import { HtmlVideoSurface, VIDEO_PROGRESS_INTERVAL_MS } from "./video-surface";
 import {
   CROSSFADE_MS,
@@ -148,19 +149,7 @@ export class LayoutSurface implements MediaSurface {
 
   input(zoneId: string, input: WidgetInput): void {
     const found = this.visitorWidgets.get(zoneId);
-    if (!found) return;
-    if (!("x" in input)) return found.widget.input(input);
-    const rect = found.box.getBoundingClientRect();
-    // The document can be drawn scaled, for example in a preview.
-    const scale = found.box.offsetWidth / rect.width || 1;
-    found.widget.input({
-      ...input,
-      x: (input.x - rect.left) * scale,
-      y: (input.y - rect.top) * scale,
-      ...(input.type === "scroll"
-        ? { dx: input.dx * scale, dy: input.dy * scale }
-        : {}),
-    });
+    found?.widget.input(inputInBox(found.box, input));
   }
 
   dispose(): void {

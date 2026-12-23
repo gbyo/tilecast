@@ -122,8 +122,9 @@ import { TapActionFields } from "../components/layout-editor/TapActionFields";
 import {
   hasTapActions,
   tapActionLabelKeys,
-  tapActionOf,
+  isTapControl,
   tapActionOwner,
+  tapKindOf,
 } from "../components/layout-editor/tapActions";
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
@@ -138,7 +139,14 @@ import {
   LAYOUT_CAPTURE_SETTLE_TIMEOUT_MS,
   layoutPreviewNeedsCapture,
 } from "../components/layout-editor/layoutCaptureReadiness";
+import {
+  recordFields,
+  recordSources,
+  sourcePreviewQuery,
+  widgetUsesSource,
+} from "../components/layout-editor/sourceRecords";
 import { studioPreviewComponent } from "../content/studioWidgets";
+import { previewToDataDocument } from "../content/widgetPreviewResources";
 import {
   placementSizeForFrame,
   recommendedFrameForAsset,
@@ -773,6 +781,13 @@ function LayoutEditor({ id }: { id: string }) {
     [contentQuery.data?.items, definitionsQuery.data],
   );
   const [document, setDocument] = useState<LayoutDocument>();
+  const recordSourceId = document?.interaction?.record?.dataSourceId;
+  const recordFieldsQuery = useQuery({
+    ...sourcePreviewQuery(recordSourceId ?? ""),
+    enabled: Boolean(recordSourceId),
+    select: (preview) =>
+      recordFields(previewToDataDocument(preview)).map((field) => field.key),
+  });
   // Playlist zones whose Playlist holds items a zone cannot play. Checked
   // against the Playlist as it is now, so a later Playlist edit shows up too.
   const zoneIssues = usePlaylistZoneIssues(document);
@@ -2704,6 +2719,21 @@ function LayoutEditor({ id }: { id: string }) {
       }
       zoneIssue={zoneIssues.byPlacement.get(primary.id)}
       dataSources={dataSources}
+      details={
+        recordSourceId
+          ? {
+              dataSourceId: recordSourceId,
+              fields: recordFieldsQuery.data ?? [],
+              widgetUsesSource: widgetUsesSource(
+                definitionsQuery.data,
+                primary.widgetId
+                  ? contentByID.get(primary.widgetId)
+                  : undefined,
+                recordSourceId,
+              ),
+            }
+          : undefined
+      }
       update={(change) => mutateSelected(change)}
       arrange={arrangeSelection}
       group={groupSelection}
@@ -2715,13 +2745,16 @@ function LayoutEditor({ id }: { id: string }) {
       tapSummary={
         tapOwner === "separate"
           ? undefined
-          : t(tapActionLabelKeys[tapActionOf(tapOwner)?.action ?? "none"])
+          : t(tapActionLabelKeys[tapKindOf(tapOwner)])
       }
       tapAction={
         selection.size === 1 ? (
           <TapActionFields
             key={primary.id}
             item={primary}
+            content={
+              primary.widgetId ? contentByID.get(primary.widgetId) : undefined
+            }
             document={document}
             layoutId={id}
             layoutName={layoutQuery.data?.name ?? ""}
@@ -2746,6 +2779,7 @@ function LayoutEditor({ id }: { id: string }) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-3">
       <CanvasInspector
         document={document}
+        detailsSources={recordSources(dataSources, definitionsQuery.data)}
         opened={Boolean(
           layoutQuery.data?.usage.linkedFrom.length ||
           layoutQuery.data?.usage.startPageOf.length,
@@ -2814,7 +2848,7 @@ function LayoutEditor({ id }: { id: string }) {
                     <BoxSelect aria-hidden="true" />
                   )}
                   <span className="truncate">{item.name}</span>
-                  {tapActionOf(item) && (
+                  {isTapControl(item) && (
                     <>
                       <Pointer
                         className="ms-auto text-muted-foreground"
@@ -4011,6 +4045,7 @@ function LayoutEditor({ id }: { id: string }) {
                     zoneIssue={zoneIssues.byPlacement.get(item.id)}
                     assetsById={contentByID}
                     canvas={document.canvas}
+                    record={document.interaction?.record}
                     captureCoordinator={captureCoordinator}
                     onPointerDown={(event) => beginMove(event, item)}
                     onContextMenu={(event) => openPlacementMenu(event, item)}

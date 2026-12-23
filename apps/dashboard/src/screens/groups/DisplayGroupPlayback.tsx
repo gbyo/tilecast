@@ -70,7 +70,9 @@ function usePresentationOptions(manageable: boolean) {
       interactive: playlist.interactive,
     }));
     const layoutOptions = (layouts.data?.items ?? [])
-      .filter((layout) => layout.publishedRevision)
+      .filter(
+        (layout) => layout.publishedRevision && !layout.recordDataSourceId,
+      )
       .map((layout) => ({
         value: `layout:${layout.id}`,
         label: layout.name,

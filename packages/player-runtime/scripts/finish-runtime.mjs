@@ -29,10 +29,10 @@ for (const name of [
 }
 
 // runtime.css keeps its fixed name: hosts validate the artifact set. It is
-// the base stylesheet, then each runtime plugin's stylesheets, in path order
-// so every build is byte-identical. The document policy refuses inline
-// styles, so a plugin's rules must arrive here. `pluginctl check` keeps each
-// plugin's selectors inside its own .tc-<name> namespace.
+// the base stylesheet, the visitor layer, then the stylesheets of each runtime
+// plugin, in path order so every build is byte-identical. The document policy
+// refuses inline styles, so a plugin's rules must arrive here. `pluginctl
+// check` keeps each plugin's selectors inside its own .tc-<name> namespace.
 const repo = path.join(root, "..", "..");
 const stylesheets = (dir) =>
   fs.existsSync(dir)
@@ -55,6 +55,7 @@ const pluginStylesheets = [
   .sort();
 const css = [
   fs.readFileSync(path.join(root, "static", "runtime.css"), "utf8"),
+  fs.readFileSync(path.join(root, "static", "interaction.css"), "utf8"),
   ...pluginStylesheets.map(
     (file) =>
       `/* ${file} */\n${fs.readFileSync(path.join(repo, file), "utf8")}`,

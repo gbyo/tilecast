@@ -92,6 +92,11 @@ const contentModeOptions = [
   { value: "static", labelKey: "inspector.contentStatic" },
   { value: "dynamic", labelKey: "inspector.contentDynamic" },
 ] as const;
+/** Only on a details page. */
+const selectedItemOption = {
+  value: "selected",
+  labelKey: "details.fromSelected",
+} as const;
 
 const formatOptions = [
   { value: "text", labelKey: "inspector.formatText" },
@@ -363,10 +368,19 @@ export function PlacementInspector({
   zoneIssue,
   tapAction,
   tapSummary,
+  details,
   openSections,
   onOpenSectionsChange,
 }: {
   item: LayoutPlacement;
+  /** Set on a details page. */
+  details?: {
+    dataSourceId: string;
+    /** The fields of the item, for a text. */
+    fields: string[];
+    /** The selected Widget shows items of the same source. */
+    widgetUsesSource: boolean;
+  };
   content?: Asset;
   playlist?: Playlist;
   /** Items in this playlist zone's Playlist that the zone cannot play. */
@@ -390,7 +404,10 @@ export function PlacementInspector({
   const zoneFallback = translatedOptions(zoneFallbackOptions, t);
   const assetFallback = translatedOptions(assetFallbackOptions, t);
   const visibility = translatedOptions(visibilityOptions, t);
-  const contentMode = translatedOptions(contentModeOptions, t);
+  const contentMode = translatedOptions(
+    details ? [...contentModeOptions, selectedItemOption] : contentModeOptions,
+    t,
+  );
   const format = translatedOptions(formatOptions, t);
   const location = useLocation();
   const auth = useAuth();
@@ -948,7 +965,7 @@ export function PlacementInspector({
             title={t("inspector.sectionData")}
             summary={primitive.binding?.field}
           >
-            {!primitive.binding && dataSources.length === 0 ? (
+            {!primitive.binding && !details && dataSources.length === 0 ? (
               <ConnectDataNotice
                 message={t("inspector.textConnectHint")}
                 createProviders={BINDABLE_PROVIDERS}
@@ -968,12 +985,24 @@ export function PlacementInspector({
               <InspectorSelect
                 id="text-content-mode"
                 label={t("inspector.contentModeLabel")}
-                value={primitive.binding ? "dynamic" : "static"}
+                value={
+                  primitive.binding?.record ??
+                  (primitive.binding ? "dynamic" : "static")
+                }
                 options={contentMode}
                 onChange={(next) =>
                   update((target) => {
                     if (next === "static") {
                       delete target.primitive!.binding;
+                      return;
+                    }
+                    if (next === "selected" && details) {
+                      target.primitive!.binding = {
+                        dataSourceId: details.dataSourceId,
+                        field: details.fields[0] ?? "title",
+                        record: "selected",
+                        format: "text",
+                      };
                       return;
                     }
                     const source = dataSources[0];
@@ -989,34 +1018,41 @@ export function PlacementInspector({
             )}
             {primitive.binding && (
               <div className="grid gap-4">
-                <DataSourcePicker
-                  value={primitive.binding.dataSourceId}
-                  sources={dataSources}
-                  csrf={csrf}
-                  allowEmpty={false}
-                  onChange={(dataSourceId) =>
-                    update((target) => {
-                      const source = dataSources.find(
-                        (asset) => asset.id === dataSourceId,
-                      );
-                      target.primitive!.binding = {
-                        ...target.primitive!.binding!,
-                        dataSourceId,
-                        field: source
-                          ? (structuredFields(source)[0] ?? "title")
-                          : "title",
-                      };
-                    })
-                  }
-                />
+                {!primitive.binding.record && (
+                  <DataSourcePicker
+                    value={primitive.binding.dataSourceId}
+                    sources={dataSources}
+                    csrf={csrf}
+                    allowEmpty={false}
+                    onChange={(dataSourceId) =>
+                      update((target) => {
+                        const source = dataSources.find(
+                          (asset) => asset.id === dataSourceId,
+                        );
+                        target.primitive!.binding = {
+                          ...target.primitive!.binding!,
+                          dataSourceId,
+                          field: source
+                            ? (structuredFields(source)[0] ?? "title")
+                            : "title",
+                        };
+                      })
+                    }
+                  />
+                )}
                 <BindingFieldSelect
                   id="text-field"
                   value={primitive.binding.field}
-                  fields={structuredFields(
-                    dataSources.find(
-                      (asset) => asset.id === primitive.binding!.dataSourceId,
-                    ),
-                  )}
+                  fields={
+                    primitive.binding.record
+                      ? (details?.fields ?? [])
+                      : structuredFields(
+                          dataSources.find(
+                            (asset) =>
+                              asset.id === primitive.binding!.dataSourceId,
+                          ),
+                        )
+                  }
                   onChange={(next) =>
                     update(
                       (target) => (target.primitive!.binding!.field = next),
@@ -1106,6 +1142,29 @@ export function PlacementInspector({
             )}
           </InspectorSection>
         )}
+        {sameKind &&
+          item.type === "widget" &&
+          (details?.widgetUsesSource || item.record) && (
+            <InspectorSection
+              value="data"
+              title={t("inspector.sectionData")}
+              summary={item.record ? t("details.fromSelected") : undefined}
+            >
+              <label className="flex items-start gap-2 text-sm">
+                <Switch
+                  checked={item.record === "selected"}
+                  onCheckedChange={(checked) =>
+                    update((target) => {
+                      if (checked) target.record = "selected";
+                      else delete target.record;
+                    })
+                  }
+                  className="mt-0.5"
+                />
+                <span>{t("details.widgetSelected")}</span>
+              </label>
+            </InspectorSection>
+          )}
         {isGroup && (
           <InspectorSection
             value="data"

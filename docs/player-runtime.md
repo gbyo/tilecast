@@ -423,6 +423,8 @@ npm run build --workspace @tilecast/player-runtime   # dist/runtime, dist/node, 
 
 `dist/runtime` is the artifact every host serves: `index.html`, `runtime.js` (one classic script with Lit and XState bundled), `runtime.css`, the logo, the font subsets and `runtime-manifest.json` (every file with its size and SHA-256). The Linux release check (`scripts/verify-linux-player-release.mjs`) and `apps/edge/renderer-wpe/assemble-runtime.sh` verify the packaged files against that manifest.
 
+`static/interaction.css` holds the styles of the visitor layer. The build adds them to `runtime.css`. Studio imports the same file and `@tilecast/player-runtime/visitor` for its Layout preview, so the preview and a Player share one visitor session, input layer, and keyboard. `--tc-screen-vmin`, `--tc-screen-vw`, and `--tc-screen-vh` set the units when the layer does not fill the window.
+
 ## Direct Layout lifetime
 
 The Linux Electron host projects a directly assigned or scheduled Layout as a

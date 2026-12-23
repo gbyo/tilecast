@@ -29,6 +29,7 @@ import type {
   LayoutDocument,
   LayoutPlacement,
   LayoutPrimitive,
+  LayoutBinding,
   ManifestDataSource,
   ManifestLayoutFont,
   ManifestWidget,
@@ -631,10 +632,17 @@ function resolvePrimitiveText(
   ctx: LayoutRenderContext,
 ): string | null {
   const binding = primitive.binding;
-  if (!binding) {
-    return primitive.text ?? "";
-  }
-  const source = ctx.dataSources.get(binding.dataSourceId);
+  return binding
+    ? resolveBoundText(binding, ctx.dataSources.get(binding.dataSourceId), ctx)
+    : (primitive.text ?? "");
+}
+
+/** The text of a binding, or null when it hides because it is empty. */
+export function resolveBoundText(
+  binding: LayoutBinding,
+  source: ManifestDataSource | undefined,
+  ctx: Pick<LayoutRenderContext, "at" | "regionalFormat">,
+): string | null {
   const normalized = source
     ? normalizeSource(source, ctx.at, ctx.regionalFormat)
     : null;
@@ -659,7 +667,7 @@ function formatLayoutBinding(
   format: string,
   source: ReturnType<typeof normalizeSource> | null,
   field: string,
-  ctx: LayoutRenderContext,
+  ctx: Pick<LayoutRenderContext, "regionalFormat">,
 ): string {
   return formatValue(raw, {
     format,

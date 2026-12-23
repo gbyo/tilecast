@@ -6,7 +6,12 @@ import {
   WAY_BACK_CORNERS,
   type WayBackCorner,
 } from "@tilecast/presentation-model";
-import type { LayoutDocument, LayoutInteractionLimits } from "../../api/types";
+import type {
+  DataSource,
+  LayoutDocument,
+  LayoutInteractionLimits,
+} from "../../api/types";
+import { DataSourcePicker } from "../../content/DataSourcePicker";
 import { useFormatLocale } from "../../i18n";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { ColorInput } from "../ColorInput";
@@ -20,6 +25,7 @@ import {
 import { Accordion } from "../ui/accordion";
 import { Button } from "../ui/button";
 import { InspectorSection, NumberField } from "./PlacementInspector";
+import { setDetailsSource } from "./detailsPage";
 import { hasTapActions } from "./tapActions";
 
 const canvasPresetOptions = [
@@ -50,7 +56,7 @@ const sessionLimits = [
     choices: [60, 300, 600, 1_200, 1_800],
   },
 ] as const satisfies readonly {
-  key: Exclude<keyof LayoutInteractionLimits, "wayBack">;
+  key: Exclude<keyof LayoutInteractionLimits, "wayBack" | "record">;
   labelKey: string;
   hintKey: string;
   choices: readonly number[];
@@ -182,12 +188,45 @@ function SessionLimitFields({
   );
 }
 
+/** Makes the Layout a page that shows the item a visitor selects. */
+function DetailsPageField({
+  document,
+  sources,
+  update,
+}: {
+  document: LayoutDocument;
+  sources: DataSource[];
+  update: (change: (draft: LayoutDocument) => void) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  return (
+    <DataSourcePicker
+      label={t("details.source")}
+      description={t("details.hint")}
+      value={document.interaction?.record?.dataSourceId ?? ""}
+      sources={sources}
+      allowCreate={false}
+      onChange={(id) =>
+        update((draft) =>
+          setDetailsSource(
+            draft,
+            sources.find((source) => source.id === id),
+          ),
+        )
+      }
+    />
+  );
+}
+
 export function CanvasInspector({
   document,
+  detailsSources = [],
   opened = false,
   update,
   openPageMap,
 }: {
+  /** The sources whose items a details page can show. */
+  detailsSources?: DataSource[];
   document: LayoutDocument;
   /** Another Layout or a playlist opens this one, so a visit can show it. */
   opened?: boolean;
@@ -195,6 +234,7 @@ export function CanvasInspector({
   update: (change: (draft: LayoutDocument) => void) => void;
 }) {
   const { t } = useTranslation("layouts");
+  const recordSource = document.interaction?.record?.dataSourceId;
   const presetValue = `${document.canvas.width}x${document.canvas.height}`;
   const orientationName =
     document.canvas.orientation === "landscape"
@@ -313,6 +353,24 @@ export function CanvasInspector({
           </span>
         </div>
       </InspectorSection>
+      {(recordSource || detailsSources.length > 0) && (
+        <InspectorSection
+          value="details"
+          title={t("details.title")}
+          summary={
+            recordSource
+              ? detailsSources.find((source) => source.id === recordSource)
+                  ?.name
+              : t("details.none")
+          }
+        >
+          <DetailsPageField
+            document={document}
+            sources={detailsSources}
+            update={update}
+          />
+        </InspectorSection>
+      )}
       {(opened || hasTapActions(document)) && (
         <InspectorSection value="session" title={t("tap.sessionTitle")}>
           {openPageMap && (

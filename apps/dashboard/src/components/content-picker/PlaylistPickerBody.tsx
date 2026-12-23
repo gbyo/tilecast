@@ -160,7 +160,10 @@ export function usePlaylistPickerState({
   const layoutItems = canChooseLayouts
     ? (layouts.data?.pages
         .flatMap((page) => page.items)
-        .filter((layout) => layout.publishedRevision) ?? [])
+        // Only a selected item can open a details page.
+        .filter(
+          (layout) => layout.publishedRevision && !layout.recordDataSourceId,
+        ) ?? [])
     : [];
   const choices: PlaylistPickerChoice[] = [
     ...playlistItems.map((playlist) => ({

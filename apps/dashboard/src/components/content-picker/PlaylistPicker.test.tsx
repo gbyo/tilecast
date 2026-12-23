@@ -155,6 +155,17 @@ describe("PlaylistPicker", () => {
     expect(confirm).toHaveBeenCalledWith({ kind: "layout", layout: hero });
   });
 
+  it("leaves out details pages, which cannot play by themselves", async () => {
+    list();
+    listLayouts([
+      layout("hero", "Hero wall", 3),
+      { ...layout("person", "Person", 3), recordDataSourceId: "staff" },
+    ]);
+    picker(vi.fn(), true);
+    await screen.findByRole("button", { name: /Hero wall/ });
+    expect(screen.queryByRole("button", { name: /Person/ })).toBeNull();
+  });
+
   it("confirms the highlighted playlist rather than the first one listed", async () => {
     list();
     const confirm = vi.fn();
