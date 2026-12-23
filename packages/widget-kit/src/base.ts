@@ -74,6 +74,7 @@ export abstract class TilecastWidgetElement<Config, Data>
   private appliedFont: string | null = null;
   private lastPresentationState = "";
   private readonly visitor = new VisitorController(this, {
+    active: () => this.context?.interaction !== undefined,
     selectable: () => this.offers("select"),
     select: (id) => announceAction(this, "select", id),
     changed: (view) =>
