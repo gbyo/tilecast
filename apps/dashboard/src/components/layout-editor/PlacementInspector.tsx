@@ -286,7 +286,7 @@ function InspectorSelect({
   id: string;
   label: string;
   value: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; disabled?: boolean }[];
   onChange: (next: string) => void;
   description?: string;
 }) {
@@ -303,7 +303,11 @@ function InspectorSelect({
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              disabled={option.disabled}
+            >
               {option.label}
             </SelectItem>
           ))}
@@ -419,7 +423,11 @@ export function PlacementInspector({
   const contentMode = translatedOptions(
     details ? [...contentModeOptions, selectedItemOption] : contentModeOptions,
     t,
-  );
+  ).map((option) => ({
+    ...option,
+    // Without the fields of the source, there is nothing to show yet.
+    disabled: option.value === "selected" && !details?.fields.length,
+  }));
   const format = translatedOptions(formatOptions, t);
   const location = useLocation();
   const auth = useAuth();
@@ -1012,10 +1020,12 @@ export function PlacementInspector({
                       delete target.primitive!.binding;
                       return;
                     }
-                    if (next === "selected" && details) {
+                    if (next === "selected") {
+                      const field = details?.fields[0];
+                      if (!details || !field) return;
                       target.primitive!.binding = {
                         dataSourceId: details.dataSourceId,
-                        field: details.fields[0] ?? "title",
+                        field,
                         record: "selected",
                         format: "text",
                       };

@@ -14,6 +14,7 @@ import type {
 import type { WidgetInput } from "@tilecast/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutDocument, LayoutPlacement } from "../../api/types";
+import type { HasRecord } from "./recordLinks";
 import type { WidgetInteraction } from "./tapActions";
 import type { VisitorWidget } from "./visitorWidgets";
 
@@ -67,11 +68,19 @@ export function visitorZones(
  * pages. It follows each link on a page, also to content that a Player would
  * not have yet, so that an author can try a page before it is published.
  */
-export function useVisitorSession(startLayoutId: string, locale: string) {
+export function useVisitorSession(
+  startLayoutId: string,
+  locale: string,
+  hasRecord: HasRecord,
+) {
   const [wanted, setWanted] = useState<VisitPage>({ visit: 0, page: null });
   const [view, setView] = useState<InteractionView | null>(null);
   const zones = useRef<readonly RuntimeLayoutZone[]>([]);
   const mounts = useRef(0);
+  const records = useRef(hasRecord);
+  useEffect(() => {
+    records.current = hasRecord;
+  }, [hasRecord]);
   const widgets = useRef(
     new Map<
       string,
@@ -103,7 +112,7 @@ export function useVisitorSession(startLayoutId: string, locale: string) {
           ),
         };
       },
-      hasRecord: () => true,
+      hasRecord: (layoutId, recordId) => records.current(layoutId, recordId),
       startPage: () => ({ kind: "layout", layoutId: startLayoutId }),
       attract: () => null,
       show: present,

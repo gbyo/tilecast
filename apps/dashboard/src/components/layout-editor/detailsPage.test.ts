@@ -54,6 +54,9 @@ it("keeps every item valid when the source changes or goes", () => {
     primitive: undefined,
     record: "selected",
   });
+  const before = structuredClone(page);
+  setDetailsSource(page, { ...source, id: "s" });
+  expect(page).toEqual(before);
   setDetailsSource(page, source);
   expect(page.interaction).toEqual({
     idleSeconds: 30,

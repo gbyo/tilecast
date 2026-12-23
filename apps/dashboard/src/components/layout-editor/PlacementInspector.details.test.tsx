@@ -38,7 +38,7 @@ function setup(
     opacity: 1,
     visible: true,
     locked: false,
-    ...rest,
+    ...structuredClone(rest),
   };
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -75,6 +75,15 @@ it("binds a text to the selected item, without another source", async () => {
     record: "selected",
     format: "text",
   });
+});
+
+it("offers the selected item when the fields of the source are known", async () => {
+  const { user, item } = setup(text, { ...details, fields: [] });
+  await user.click(screen.getByRole("combobox", { name: "Content mode" }));
+  expect(
+    await screen.findByRole("option", { name: "Selected item" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  expect(item.primitive).not.toHaveProperty("binding");
 });
 
 it("limits a Widget to the selected item when it has the same source", async () => {

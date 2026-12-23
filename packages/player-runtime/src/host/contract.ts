@@ -602,7 +602,8 @@ export type RuntimePresentation =
       synchronized?: boolean;
       /**
        * An attract loop: the first input opens this Layout, which is then the
-       * start page. The items' own actions do nothing.
+       * start page. The items' own actions do nothing, also when that Layout
+       * cannot show.
        */
       interaction?: { startLayoutId: string };
     }
@@ -901,7 +902,10 @@ export type InteractionSessionReportV1 = {
   sessionId: string;
   /** A linked page shows instead of the content of the activation. */
   away: boolean;
-  /** Pages that the visitor opened, the start page included. */
+  /**
+   * Pages that showed, the start page included. A page that the visitor opened
+   * and that did not show does not count.
+   */
   pages: number;
   actions: InteractionActionCountV1[];
 } & (
@@ -909,8 +913,8 @@ export type InteractionSessionReportV1 = {
       state: "active";
       maxSessionSeconds: number;
       /**
-       * The screen shows text that the visitor enters. The host does not
-       * capture the screen while this is true.
+       * The screen shows text that the visitor entered, with the keyboard open
+       * or closed. The host does not capture the screen while this is true.
        */
       privateInput: boolean;
     }

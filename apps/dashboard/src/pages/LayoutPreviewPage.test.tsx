@@ -196,7 +196,8 @@ it("asks for the visitor and then starts over", async () => {
   expect(screen.getByRole("button", { name: "Rooms" })).toBeVisible();
 });
 
-it("opens the selected item of a Widget", async () => {
+/** A Widget that selects "r2" and opens the page of a person. */
+function openStaff(interaction: object) {
   const widget = (rest: Partial<LayoutPlacement>): LayoutPlacement => ({
     ...card("Staff", { action: "home" }),
     type: "widget",
@@ -228,7 +229,7 @@ it("opens the selected item of a Widget", async () => {
       },
     },
   });
-  Object.assign(person.draft.interaction, { record: { dataSourceId: "s" } });
+  Object.assign(person.draft.interaction, interaction);
   mocks.layout.mockImplementation((id: string) =>
     Promise.resolve(id === "staff" ? start : person),
   );
@@ -260,13 +261,19 @@ it("opens the selected item of a Widget", async () => {
       },
     ],
   });
-  mocks.previewSavedDataSource.mockResolvedValue({
-    fields: [{ key: "title", label: "Title", type: "text" }],
-    records: [
-      { id: "r1", values: { title: "Ada" } },
-      { id: "r2", values: { title: "Grace" } },
-    ],
-  });
+  mocks.previewSavedDataSource.mockImplementation((id: string) =>
+    Promise.resolve({
+      fields: [{ key: "title", label: "Title", type: "text" }],
+      records: [
+        { id: "r1", values: { title: "Ada" } },
+        ...(id === "s" ? [{ id: "r2", values: { title: "Grace" } }] : []),
+      ],
+    }),
+  );
+}
+
+it("opens the selected item of a Widget", async () => {
+  openStaff({ record: { dataSourceId: "s" } });
   await open("staff");
   expect(screen.getByText("view undefined")).toBeInTheDocument();
   await tap("Staff list");
@@ -277,6 +284,19 @@ it("opens the selected item of a Widget", async () => {
   await tap("Home");
   expect(screen.getByRole("button", { name: "Staff list" })).toBeVisible();
   expect(screen.getByText("view undefined")).toBeInTheDocument();
+});
+
+it.each([
+  ["has no such item", { record: { dataSourceId: "other" } }],
+  ["is an ordinary Layout", {}],
+])("ignores a selected item when the page %s", async (_name, interaction) => {
+  openStaff(interaction);
+  await open("staff");
+  await tap("Staff list");
+  fireEvent.keyDown(document.body, { key: "Enter" });
+  await pass(400);
+  expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Staff list" })).toBeVisible();
 });
 
 it("shows a sample on a details page, and lets the author change it", async () => {

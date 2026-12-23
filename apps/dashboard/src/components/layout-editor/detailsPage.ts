@@ -97,6 +97,8 @@ export function detailsPageDocument(
  * them on another page.
  */
 export function setDetailsSource(draft: LayoutDocument, source?: DataSource) {
+  // The picker also reports the source that is already there.
+  if (draft.interaction?.record?.dataSourceId === source?.id) return;
   const session = { ...draft.interaction };
   delete session.record;
   if (source)

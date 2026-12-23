@@ -1,6 +1,14 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { hasNextPage } from "../api/pagination";
+import type { LayoutSummary } from "../api/types";
+
+/**
+ * A screen can show the published revision by itself. Only a selected item
+ * opens a details page. The draft can already be something else.
+ */
+export const playsAlone = (layout: LayoutSummary): boolean =>
+  Boolean(layout.publishedRevision) && !layout.publishedDetailsPage;
 
 export const layoutKeys = {
   all: ["layouts"] as const,

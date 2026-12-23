@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Asset, LayoutDocument, LayoutPlacement } from "../../api/types";
 import { TapActionFields } from "./TapActionFields";
 
@@ -30,7 +30,10 @@ const summary = (id: string, name: string, publishedRevision?: number) => ({
   publishedRevision,
 });
 
-function start(rest: Partial<LayoutPlacement> = {}): LayoutDocument {
+function start(
+  rest: Partial<LayoutPlacement> = {},
+  members: LayoutPlacement[] = [],
+): LayoutDocument {
   return {
     schemaVersion: 2,
     canvas: {
@@ -56,6 +59,7 @@ function start(rest: Partial<LayoutPlacement> = {}): LayoutDocument {
         primitive: { kind: "rectangle" },
         ...rest,
       },
+      ...members,
     ],
   };
 }
@@ -75,22 +79,32 @@ function setup(document = start(), webContent = false, content?: Asset) {
   const open = vi.fn();
   function Editor() {
     const [draft, setDraft] = useState(document);
+    const latest = useRef(draft);
+    const [selected, setSelected] = useState(true);
+    const toggle = (
+      <button onClick={() => setSelected(!selected)}>Change selection</button>
+    );
+    if (!selected) return toggle;
     return (
-      <TapActionFields
-        item={draft.placements[0]!}
-        content={content}
-        document={draft}
-        layoutId="home"
-        layoutName="Lobby"
-        webContent={webContent}
-        open={open}
-        update={(id, change) => {
-          const next = structuredClone(draft);
-          change(next.placements.find((item) => item.id === id)!);
-          saved.push(next);
-          setDraft(next);
-        }}
-      />
+      <>
+        {toggle}
+        <TapActionFields
+          item={draft.placements[0]!}
+          contentOf={(id) => (content?.id === id ? content : undefined)}
+          document={draft}
+          layoutId="home"
+          layoutName="Lobby"
+          webContent={webContent}
+          open={open}
+          update={(id, change) => {
+            const next = structuredClone(latest.current);
+            change(next.placements.find((item) => item.id === id)!);
+            saved.push(next);
+            latest.current = next;
+            setDraft(next);
+          }}
+        />
+      </>
     );
   }
   render(
@@ -187,6 +201,36 @@ describe("tap action fields", () => {
     });
   });
 
+  it("keeps a choice that is newer than the Layout it creates", async () => {
+    let finish!: (page: unknown) => void;
+    mocks.createLayout.mockResolvedValue({
+      id: "new",
+      draftRevision: 1,
+      draft: start(),
+    });
+    mocks.saveLayoutDraft.mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    const { user, action, choose } = setup();
+    await choose("Open a Layout");
+    await user.click(
+      screen.getByRole("button", { name: "Create a new Layout" }),
+    );
+    await waitFor(() => expect(mocks.saveLayoutDraft).toHaveBeenCalled());
+    expect(screen.getByRole("combobox", { name: "Action" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Layout" })).toBeDisabled();
+
+    const change = screen.getByRole("button", { name: "Change selection" });
+    await user.click(change);
+    await user.click(change);
+    await choose("Go back");
+    await act(() => {
+      finish({ id: "new", name: "Lobby – Rooms card" });
+      return Promise.resolve();
+    });
+    expect(action()?.on.activate).toEqual({ action: "back" });
+  });
+
   it("reports a missing target, web content, and a small area", async () => {
     const { open, user } = setup(
       start({
@@ -213,7 +257,7 @@ describe("tap action fields", () => {
       id: "w",
       widget: { provider: "list", configuration: { dataSourceId: "staff" } },
     } as unknown as Asset;
-    const open = () => {
+    const open = (document = widget) => {
       mocks.contentDefinitions.mockResolvedValue({
         dataSources: [],
         widgets: [
@@ -230,7 +274,7 @@ describe("tap action fields", () => {
           },
         ],
       });
-      return setup(widget, false, list);
+      return setup(document, false, list);
     };
     const selected = "When an item is selected";
 
@@ -262,6 +306,23 @@ describe("tap action fields", () => {
       expect(placement()?.widgetInput?.on).toEqual({});
       await choose("Do nothing");
       expect(placement()).not.toHaveProperty("widgetInput");
+    });
+
+    it("keeps the events of a Widget in a group", async () => {
+      const { choose, saved } = open(
+        start({ id: "g", primitive: { kind: "group" } }, [
+          {
+            ...widget.placements[0]!,
+            id: "list",
+            groupId: "g",
+            widgetInput: { label: "Staff" },
+          },
+        ]),
+      );
+      await choose("Go to the start", selected);
+      expect(saved.at(-1)?.placements[1]?.widgetInput?.on).toEqual({
+        select: { action: "home" },
+      });
     });
 
     it("creates a details page from the fields of the source", async () => {

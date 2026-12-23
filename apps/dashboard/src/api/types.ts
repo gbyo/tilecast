@@ -623,6 +623,8 @@ export type Layout = {
   interactive?: boolean;
   /** The draft is a details page for items of this source. List rows only. */
   recordDataSourceId?: string;
+  /** The published revision is a details page. List rows only. */
+  publishedDetailsPage?: boolean;
   previewCaptureVersion?: number;
   dependencies: LayoutDependency[];
   usage: {

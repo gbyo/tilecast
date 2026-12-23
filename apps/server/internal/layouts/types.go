@@ -11,7 +11,9 @@ import (
 var (
 	ErrNotFound = errors.New("layout not found")
 	ErrConflict = errors.New("layout revision conflict")
-	ErrInUse    = errors.New("layout is in use")
+	// ErrIDInUse reports a new Layout whose ID already names another one.
+	ErrIDInUse = errors.New("layout ID is in use")
+	ErrInUse   = errors.New("layout is in use")
 )
 
 type Layout struct {
@@ -69,6 +71,9 @@ type Summary struct {
 	Interactive bool `json:"interactive,omitempty"`
 	// RecordDataSourceID is set when the draft is a details page.
 	RecordDataSourceID *uuid.UUID `json:"recordDataSourceId,omitempty"`
+	// PublishedDetailsPage reports that the published revision is a details
+	// page, so it cannot play by itself. The draft can differ.
+	PublishedDetailsPage bool `json:"publishedDetailsPage,omitempty"`
 }
 
 type PreviewImage struct {

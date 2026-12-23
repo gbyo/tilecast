@@ -413,7 +413,7 @@ describe("the visitor input layer", () => {
         selects: false,
       });
       await press("Done");
-      expect(sent.at(-1)).toEqual({ type: "close_keyboard" });
+      expect(sent.at(-1)).toEqual({ type: "close_keyboard", empty: false });
       expect(typed().at(-1)).toEqual({
         type: "text",
         value: "a 1",
@@ -425,7 +425,10 @@ describe("the visitor input layer", () => {
       await open();
       pointer("pointerdown", 1300, 250);
       pointer("pointerup", 1300, 250);
-      expect(sent).toEqual([{ type: "close_keyboard" }, { type: "touch" }]);
+      expect(sent).toEqual([
+        { type: "close_keyboard", empty: true },
+        { type: "touch" },
+      ]);
       expect(typed()).toEqual([{ type: "text", value: "", done: true }]);
     });
 
@@ -464,7 +467,7 @@ describe("the visitor input layer", () => {
       });
       const back = key("Escape");
       expect(back.defaultPrevented).toBe(true);
-      expect(sent.at(-1)).toEqual({ type: "close_keyboard" });
+      expect(sent.at(-1)).toEqual({ type: "close_keyboard", empty: false });
       // Volume keys stay with the host.
       expect(key("AudioVolumeUp").defaultPrevented).toBe(false);
     });
