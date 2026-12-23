@@ -12,6 +12,13 @@ const ROW = 60;
 
 class Rows extends TilecastWidgetElement<{ count: number }, null> {
   clicked = 0;
+  texts: [string, boolean][] = [];
+  search(value: string) {
+    this.requestText(this.renderRoot.querySelector("button")!, value, "Search");
+  }
+  protected override receiveText(value: string, done: boolean) {
+    this.texts.push([value, done]);
+  }
   protected override renderContent() {
     return html`
       <button data-tc-control @click=${() => (this.clicked += 1)}>All</button>
@@ -173,5 +180,26 @@ describe("a Widget that a visitor can use", () => {
       }),
     );
     expect(test.actions).toEqual([]);
+  });
+
+  it("asks for the keyboard and gets the text", async () => {
+    const { test, element } = await open({ events: [], textInput: true });
+    const widget = element as Rows;
+    test.mount.input({ type: "tap", x: 10, y: 10 });
+    expect(widget.clicked).toBe(1);
+    widget.search("Ada");
+    expect(test.textRequests).toEqual([
+      { value: "Ada", label: "Search", y: 20 },
+    ]);
+    test.mount.input({ type: "text", value: "Adam", done: false });
+    test.mount.input({ type: "text", value: "Adam", done: true });
+    expect(widget.texts).toEqual([
+      ["Adam", false],
+      ["Adam", true],
+    ]);
+    test.dispose();
+    const silent = await open({ events: [] });
+    (silent.element as Rows).search("Ada");
+    expect(silent.test.textRequests).toEqual([]);
   });
 });

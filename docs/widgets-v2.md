@@ -248,7 +248,7 @@ The element receives four typed properties: `config`, `data` (null unless the re
 
 ### 4.1 Visitor input
 
-The host owns each pointer and key event. It sends the Widget these messages through the optional element method `receiveInput(input)`: `press`, `release`, `tap`, `scroll`, `focus`, and `activate`. Points and distances are CSS pixels in the box of the Widget. `WidgetInput` in `packages/widget-sdk/src/input.ts` is the type.
+The host owns each pointer and key event. It sends the Widget these messages through the optional element method `receiveInput(input)`: `press`, `release`, `tap`, `scroll`, `focus`, `activate`, and `text`. Points and distances are CSS pixels in the box of the Widget. `WidgetInput` in `packages/widget-sdk/src/input.ts` is the type.
 
 `TilecastWidgetElement` from `@tilecast/widget-kit` handles the messages. A Widget only marks its content:
 
@@ -261,7 +261,9 @@ The host element has `data-interactive` when a visitor can use the Widget, and `
 
 `announceAction(element, event, recordId?)` sends a declared event. The host accepts one event for each `tap` or `activate`, for one second. The placement decides the result. The Widget does not know it.
 
-`announceView(element, view)` gives the host the position of the visitor. The host keeps it in memory for the session and returns it as `context.interaction.view` when the visitor comes back to the page. Do not put visitor text or personal data in it.
+`announceView(element, view)` gives the host the position of the visitor. The host keeps it in memory for the session and returns it as `context.interaction.view` when the visitor comes back to the page. The view can contain the text of a search. It stays in the memory of the Runtime and ends with the session.
+
+A Widget with `text` in its input can have a search field. Show the field only when `this.textInput` is true: the Runtime has no keyboard for a language that needs an input method, such as Bengali, Hindi, or Chinese. Mark the field with `data-tc-control` and call `requestText(field, value, label)` from its click. The Runtime opens its keyboard on the other half of the screen. `receiveText(value, done)` gets all the text after each key. `searchFilter(query)` from `@tilecast/widget-kit` compares records without case, accents, and punctuation. Never put the text in a log, a URL, or an event.
 
 In a test, `mountForTest()` accepts `interaction`, and returns `actions` and `view()`. A fixture can have `context.interaction` to show the interactive appearance.
 
@@ -284,6 +286,7 @@ interface WidgetContext {
 interface WidgetInteraction {
   readonly events: readonly string[]; // declared events that do something
   readonly view?: unknown; // the last view from announceView()
+  readonly textInput?: boolean; // the host has a keyboard
 }
 
 interface WidgetClock {

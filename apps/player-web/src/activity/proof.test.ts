@@ -126,7 +126,11 @@ describe("Browser Player Activity matches the cross-player contract", () => {
             actions: [...actions],
             ...(ended
               ? { state: "ended", reason: ended as InteractionEndReason }
-              : { state: "active", maxSessionSeconds: 600 }),
+              : {
+                  state: "active",
+                  maxSessionSeconds: 600,
+                  privateInput: false,
+                }),
           });
         }
         if (step.rendererLost)

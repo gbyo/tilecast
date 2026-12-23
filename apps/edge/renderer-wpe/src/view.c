@@ -345,6 +345,10 @@ forward_page_message (TcHost *host, JsonObject *message)
       ok = ok && limit > 0 && limit <= G_MAXINT32;
       json_builder_set_member_name (builder, "maxSessionSeconds");
       json_builder_add_int_value (builder, limit);
+      /* A page that does not say so may show what a visitor types. */
+      json_builder_set_member_name (builder, "privateInput");
+      json_builder_add_boolean_value (builder,
+                                      json_object_get_boolean_member_with_default (message, "privateInput", TRUE));
     } else {
       ok = ok && copy_string (builder, message, "reason", TRUE, 32);
     }

@@ -905,7 +905,15 @@ export type InteractionSessionReportV1 = {
   pages: number;
   actions: InteractionActionCountV1[];
 } & (
-  | { state: "active"; maxSessionSeconds: number }
+  | {
+      state: "active";
+      maxSessionSeconds: number;
+      /**
+       * The screen shows text that the visitor enters. The host does not
+       * capture the screen while this is true.
+       */
+      privateInput: boolean;
+    }
   | { state: "ended"; reason: InteractionEndReason }
 );
 

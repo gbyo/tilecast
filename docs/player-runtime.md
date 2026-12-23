@@ -284,6 +284,8 @@ A zone can have `widgetInput`: a label, the input kinds of the Widget, and the a
 
 An action from a Widget is accepted only from the control that received a `tap` or `activate` less than one second before. It never starts a session and never extends one.
 
+A Widget with `text` in its input can ask for the keyboard, by the same rule as an action. `views/keyboard.ts` draws it, and `views/keyboard-layout.ts` has the letters of each language. The text goes from the keyboard to the Widget. The engine knows only that the keyboard is open, and which Widget it is for. A key is visitor input. The keyboard closes with Done, with Back, with a touch beside the field, when another page opens, and at the end of the session.
+
 A details page (`interaction.record`) opens only with a record that its Data Source has. The projection then gives the selected record to the text bindings and Widgets with `record: "selected"`. The page is no longer valid when the record is not in the data. The session then ends.
 
 The layer exists only while interactive content shows. Content that is not interactive keeps its current behavior.
@@ -296,7 +298,7 @@ A linked page that is not ready after 5 seconds, or that cannot show, gets a mes
 
 A host layer can draw above the document. If a page shows remote web content, the way back gets its own space below the page. The Runtime hides host layers while a message covers the page.
 
-`interaction.reportSession` receives `active` with the session limit, or `ended` with one of these reasons: `idle_timeout`, `session_limit`, `content_ended`, `command`, or `replaced`. Each report also has `pages`, the number of pages that the session showed with the start page included, `actions`, the number of times that each tap action was used, and `away`, which is `true` while a linked page shows. The Runtime sends a report when one of these values changes, and each report replaces the one before it. The host makes one [Activity event](activity-event-contract.md#visitor-sessions) from the last report. A new host presentation, a retry command, and a skip command end a session immediately.
+`interaction.reportSession` receives `active` with the session limit, or `ended` with one of these reasons: `idle_timeout`, `session_limit`, `content_ended`, `command`, or `replaced`. Each report also has `pages`, the number of pages that the session showed with the start page included, `actions`, the number of times that each tap action was used, `away`, which is `true` while a linked page shows, and, during a session, `privateInput`, which is `true` while the screen shows text that the visitor enters. The host must not capture the screen while `privateInput` is `true`. The Runtime sends a report when one of these values changes, and each report replaces the one before it. The host makes one [Activity event](activity-event-contract.md#visitor-sessions) from the last report. A new host presentation, a retry command, and a skip command end a session immediately.
 
 The words that the Runtime draws use the language of the regional format. The languages are the languages of Studio.
 

@@ -364,8 +364,9 @@ without an event, for example to let a visitor scroll. The start page is then
 interactive without a link.
 
 The Widget context gets one optional member, `interaction`. It has `events`, the
-declared events that do something on this placement, and `view`, the last view that
-the Widget reported. A Widget without the member is display-only. The Widget kit
+declared events that do something on this placement, `textInput`, which says that the
+Player has a keyboard for the language, and `view`, the last view that the Widget
+reported. A Widget without the member is display-only. The Widget kit
 supplies one controller for selection, scrolling, and focus, and a helper for local
 search in prepared Data Documents. Bundled and external Widgets use the same code.
 
@@ -492,8 +493,11 @@ show counts of bounded choices without a review.
   default is 30 days. The Server deletes expired records and their events.
 - An operator with access to the form can export or erase one record.
 - The form page shows the organization's notice before the first field.
-- A form page and an open keyboard are protected states. Core already stops
-  previews and Watch Live in a protected state.
+- A form page and an open keyboard are protected states. The session report has
+  `privateInput` while one of them shows. Core then stops previews and Watch Live.
+  The screen stays protected for 10 seconds after the text goes away, which is the
+  time limit of one capture. The Browser Player accepts only a
+  frame that it presented after the text went away.
 
 ### 9. Websites
 

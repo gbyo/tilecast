@@ -300,16 +300,7 @@ impl player_core::LiveStreamHost for AndroidLiveStreamHost {
         max_height: u32,
         max_bytes: u32,
     ) -> Result<CapturedFrame, CaptureError> {
-        let port = self.capturable_port().await?;
-        self.broker
-            .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
-                port.request_capture(request).map_err(|error| match error {
-                    RendererPortError::NotReady => CaptureError::RendererNotReady,
-                    RendererPortError::QueueUnavailable => CaptureError::RendererUnavailable,
-                    _ => CaptureError::Invalid,
-                })
-            })
-            .await
+        crate::renderer::capture_frame(&self.engine, &self.broker, (max_width, max_height, max_bytes)).await
     }
 
     async fn presentation_protected(&self) -> bool {

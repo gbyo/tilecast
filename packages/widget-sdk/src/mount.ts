@@ -25,7 +25,10 @@ import {
   parseWidgetAction,
   parseWidgetView,
   WIDGET_ACTION_EVENT,
+  WIDGET_TEXT_REQUEST_EVENT,
   WIDGET_VIEW_EVENT,
+  parseWidgetTextRequest,
+  type WidgetTextRequest,
   type WidgetAction,
   type WidgetInput,
 } from "./input.ts";
@@ -57,6 +60,8 @@ export interface WidgetMountOptions {
   readonly onAction?: (action: WidgetAction) => void;
   /** What an interactive Widget wants back when the visitor returns. */
   readonly onView?: (view: unknown) => void;
+  /** An interactive Widget asks for the host's keyboard. */
+  readonly onTextRequest?: (request: WidgetTextRequest) => void;
   /**
    * Refuse to mount when the engine cannot adopt constructed stylesheets.
    * The Player Runtime sets this: its CSP refuses the `<style>` fallback,
@@ -127,6 +132,13 @@ export class WidgetMount {
     const view = parseWidgetView((event as CustomEvent).detail);
     if (view !== undefined && this.context.interaction)
       this.options.onView?.(view);
+  };
+
+  private readonly onTextRequest = (event: Event) => {
+    event.stopPropagation();
+    const request = parseWidgetTextRequest((event as CustomEvent).detail);
+    if (request && this.context.interaction?.textInput)
+      this.options.onTextRequest?.(request);
   };
 
   private readonly options: WidgetMountOptions;
@@ -220,6 +232,7 @@ export class WidgetMount {
     node.addEventListener(WIDGET_ERROR_EVENT, this.onError);
     node.addEventListener(WIDGET_ACTION_EVENT, this.onAction);
     node.addEventListener(WIDGET_VIEW_EVENT, this.onView);
+    node.addEventListener(WIDGET_TEXT_REQUEST_EVENT, this.onTextRequest);
     this.node = node;
     setWidgetInputRevision(node, revision);
     if (!this.assign(revision)) return;
@@ -324,6 +337,7 @@ export class WidgetMount {
     node.removeEventListener(WIDGET_ERROR_EVENT, this.onError);
     node.removeEventListener(WIDGET_ACTION_EVENT, this.onAction);
     node.removeEventListener(WIDGET_VIEW_EVENT, this.onView);
+    node.removeEventListener(WIDGET_TEXT_REQUEST_EVENT, this.onTextRequest);
     // Disconnecting runs the element's controllers' hostDisconnected, which
     // cancels their clock timers and observers.
     node.remove();

@@ -353,9 +353,12 @@
             count: action.count,
           })),
         };
-        if (report.state === "active")
+        if (report.state === "active") {
           message.maxSessionSeconds = report.maxSessionSeconds;
-        else message.reason = report.reason;
+          message.privateInput = report.privateInput === true;
+        } else {
+          message.reason = report.reason;
+        }
         post(message);
       },
     }),

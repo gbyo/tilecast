@@ -400,7 +400,7 @@ mod tests {
             parse_runtime_message(
                 &serde_json::json!({
                     "kind": "interaction-session", "activation": activation(), "sessionId": session,
-                    "state": state, "maxSessionSeconds": limit, "reason": reason,
+                    "state": state, "maxSessionSeconds": limit, "privateInput": limit.is_number().then_some(false), "reason": reason,
                     "away": true, "pages": 2, "actions": [
                         {"layoutId": uuid::Uuid::nil(), "placementId": uuid::Uuid::nil(), "count": 1},
                     ],
@@ -412,7 +412,10 @@ mod tests {
             panic!("active session")
         };
         assert_eq!(active.activation, Some(ActivationRef { activation_id: uuid::Uuid::nil(), generation: 3 }));
-        assert_eq!(active.report.state, player_core::InteractionState::Active { max_session_seconds: 300 });
+        assert_eq!(
+            active.report.state,
+            player_core::InteractionState::Active { max_session_seconds: 300, private_input: false }
+        );
         assert_eq!((active.report.visit.pages, active.report.visit.actions.len()), (2, 1));
         for reason in ["idle_timeout", "session_limit", "content_ended", "command", "replaced"] {
             assert!(parse("ended", Value::Null, reason.into(), "s-1").is_some());

@@ -28,6 +28,7 @@ import {
 import { applyAutoFit, buildRenderNode } from "../compat/render-tree-dom";
 import type { MediaSurface, SurfaceEnvironment, SurfaceSink } from "./surface";
 import type { WidgetInput } from "@tilecast/widget-sdk";
+import { keyboardLayout } from "../views/keyboard-layout";
 import type { WidgetExecution } from "@tilecast/widget-sdk/executor";
 import { ImageSurface } from "./image-surface";
 import { HtmlVideoSurface, VIDEO_PROGRESS_INTERVAL_MS } from "./video-surface";
@@ -233,11 +234,21 @@ export class LayoutSurface implements MediaSurface {
                 interaction: {
                   events: Object.keys(zone.widgetInput!.on),
                   view: visitor.view(zone.id),
+                  textInput:
+                    zone.widgetInput!.input.includes("text") &&
+                    keyboardLayout(zone.component.regional.locale) !== null,
                 },
                 onAction: (action) =>
                   visitor.message(zone.id, { type: "action", ...action }),
                 onView: (view) =>
                   visitor.message(zone.id, { type: "view", view }),
+                onTextRequest: ({ value, label, y }) =>
+                  visitor.message(zone.id, {
+                    type: "text",
+                    value,
+                    label: zone.widgetInput!.label || label,
+                    y: zone.y + (y * zone.height) / (el.offsetHeight || 1),
+                  }),
               }
             : undefined,
         );

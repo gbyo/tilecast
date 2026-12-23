@@ -10,7 +10,11 @@ import {
   type WidgetTheme,
   type WidgetTimer,
 } from "./context.ts";
-import type { WidgetAction, WidgetInteraction } from "./input.ts";
+import type {
+  WidgetAction,
+  WidgetInteraction,
+  WidgetTextRequest,
+} from "./input.ts";
 import { WidgetRegistry, type AnyWidgetDefinition } from "./definition.ts";
 import {
   WidgetMount,
@@ -145,6 +149,7 @@ export interface MountedTestWidget {
   readonly container: HTMLElement;
   readonly states: WidgetMountState[];
   readonly actions: WidgetAction[];
+  readonly textRequests: WidgetTextRequest[];
   /** The last view that the Widget reported. */
   readonly view: unknown;
   readonly element: HTMLElement | null;
@@ -176,6 +181,7 @@ export function mountForTest(
   }
   const states: WidgetMountState[] = [];
   const actions: WidgetAction[] = [];
+  const textRequests: WidgetTextRequest[] = [];
   let view: unknown;
   const component: WidgetComponentRef = {
     type: definition.type,
@@ -191,12 +197,14 @@ export function mountForTest(
     onState: (state) => states.push(state),
     onAction: (action) => actions.push(action),
     onView: (next) => (view = next),
+    onTextRequest: (request) => textRequests.push(request),
   });
   return {
     mount,
     container,
     states,
     actions,
+    textRequests,
     get view() {
       return view;
     },

@@ -412,7 +412,10 @@ export const widgetFixtureSchema = z
         reducedMotion: z.boolean().optional(),
         /** Events that do something: the Widget as a visitor uses it. */
         interaction: z
-          .object({ events: z.array(z.string()).max(8) })
+          .object({
+            events: z.array(z.string()).max(8),
+            textInput: z.boolean().optional(),
+          })
           .strict()
           .optional(),
         theme: z
