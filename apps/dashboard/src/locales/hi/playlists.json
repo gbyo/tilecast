@@ -1,15 +1,15 @@
 {
   "count": {
     "items_one": "{{count}} आइटम",
-    "items_other": "{{count}} आइटम"
+    "items_other": "{{count}} आइटम",
+    "playlists_one": "{{count}} प्लेलिस्ट",
+    "playlists_other": "{{count}} प्लेलिस्ट"
   },
   "units": {
     "secondsShort": "एस"
   },
   "library": {
     "title": "प्लेलिस्ट",
-    "noDescription": "कोई विवरण नहीं",
-    "subtitle": "अपनी स्क्रीन के लिए फ़ुलस्क्रीन प्लेबैक ढूंढें, पूर्वावलोकन करें और व्यवस्थित करें।",
     "loadError": "प्लेलिस्ट लोड नहीं की जा सकीं.",
     "create": "प्लेलिस्ट बनाएं",
     "searchLabel": "प्लेलिस्ट खोजें",
@@ -26,13 +26,8 @@
     "noMatchTitle": "कोई मेल खाती प्लेलिस्ट नहीं",
     "noMatchDescription": "कोई भिन्न खोज आज़माएँ या प्लेलिस्ट फ़िल्टर साफ़ करें।",
     "clearFilters": "फ़िल्टर साफ़ करें",
-    "openPlaylist": "{{name}} खोलें",
-    "tagDrivenBadge": "टैग-संचालित प्लेलिस्ट",
-    "revision": "संशोधन {{revision}}",
     "status": {
-      "empty": "ख़ाली",
-      "tag": "टैग-संचालित",
-      "standard": "मानक"
+      "tag": "टैग-संचालित"
     },
     "filters": {
       "all": "सभी प्लेलिस्ट",
@@ -62,7 +57,13 @@
       "open": "प्लेलिस्ट खोलें",
       "duplicate": "प्रतिलिपि बनाएँ"
     },
-    "actionsFor": "{{name}} के लिए क्रियाएँ"
+    "actionsFor": "{{name}} के लिए क्रियाएँ",
+    "columns": {
+      "name": "नाम",
+      "items": "आइटम",
+      "updated": "अद्यतन किया गया",
+      "actions": "क्रियाएँ"
+    }
   },
   "preview": {
     "preparingWidget": "Widget तैयार किया जा रहा है...",

@@ -2,15 +2,16 @@
   "count": {
     "items_one": "Article {{count}}",
     "items_other": "Articles {{count}}",
-    "items_many": "Articles {{count}}"
+    "items_many": "Articles {{count}}",
+    "playlists_one": "{{count}} liste de lecture",
+    "playlists_other": "{{count}} listes de lecture",
+    "playlists_many": "{{count}} listes de lecture"
   },
   "units": {
     "secondsShort": "s"
   },
   "library": {
     "title": "Listes de lecture",
-    "noDescription": "Pas de description",
-    "subtitle": "Recherchez, prévisualisez et organisez la lecture en plein écran pour vos écrans.",
     "loadError": "Les listes de lecture n'ont pas pu être chargées.",
     "create": "Créer une liste de lecture",
     "searchLabel": "Rechercher des listes de lecture",
@@ -27,13 +28,8 @@
     "noMatchTitle": "Aucune playlist correspondante",
     "noMatchDescription": "Essayez une autre recherche ou effacez le filtre de la liste de lecture.",
     "clearFilters": "Effacer les filtres",
-    "openPlaylist": "Ouvrir {{name}}",
-    "tagDrivenBadge": "Playlist basée sur des balises",
-    "revision": "Révision {{revision}}",
     "status": {
-      "empty": "Vide",
-      "tag": "Piloté par des balises",
-      "standard": "Norme"
+      "tag": "Piloté par des balises"
     },
     "filters": {
       "all": "Toutes les playlists",
@@ -66,7 +62,13 @@
       "open": "Ouvrir la liste de lecture",
       "duplicate": "Dupliquer"
     },
-    "actionsFor": "Actions pour {{name}}"
+    "actionsFor": "Actions pour {{name}}",
+    "columns": {
+      "name": "Nom",
+      "items": "Éléments",
+      "updated": "Mis à jour",
+      "actions": "Actions"
+    }
   },
   "preview": {
     "preparingWidget": "Préparation du Widget…",

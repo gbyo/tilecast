@@ -3,15 +3,17 @@
     "items_one": "{{count}} элемент",
     "items_few": "{{count}} элемента",
     "items_many": "{{count}} элементов",
-    "items_other": "{{count}} элемента"
+    "items_other": "{{count}} элемента",
+    "playlists_one": "{{count}} плейлист",
+    "playlists_few": "{{count}} плейлиста",
+    "playlists_many": "{{count}} плейлистов",
+    "playlists_other": "{{count}} плейлиста"
   },
   "units": {
     "secondsShort": "с"
   },
   "library": {
     "title": "Плейлисты",
-    "noDescription": "Без описания",
-    "subtitle": "Находите, просматривайте и организуйте полноэкранное воспроизведение для своих экранов.",
     "loadError": "Не удалось загрузить плейлисты.",
     "create": "Создать плейлист",
     "searchLabel": "Поиск плейлистов",
@@ -28,13 +30,8 @@
     "noMatchTitle": "Подходящие плейлисты не найдены",
     "noMatchDescription": "Попробуйте другой запрос или сбросьте фильтр плейлистов.",
     "clearFilters": "Сбросить фильтры",
-    "openPlaylist": "Открыть {{name}}",
-    "tagDrivenBadge": "Плейлист по меткам",
-    "revision": "Ревизия {{revision}}",
     "status": {
-      "empty": "Пустой",
-      "tag": "По меткам",
-      "standard": "Обычный"
+      "tag": "По меткам"
     },
     "filters": {
       "all": "Все плейлисты",
@@ -70,7 +67,13 @@
       "open": "Открыть плейлист",
       "duplicate": "Дублировать"
     },
-    "actionsFor": "Действия для {{name}}"
+    "actionsFor": "Действия для {{name}}",
+    "columns": {
+      "name": "Название",
+      "items": "Элементы",
+      "updated": "Обновлён",
+      "actions": "Действия"
+    }
   },
   "preview": {
     "preparingWidget": "Подготовка виджета…",

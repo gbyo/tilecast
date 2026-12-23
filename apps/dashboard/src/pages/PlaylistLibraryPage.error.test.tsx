@@ -82,4 +82,23 @@ describe("PlaylistLibraryPage loading", () => {
     finish([]);
     expect(await screen.findByText("No playlists yet")).toBeInTheDocument();
   });
+
+  it("offers to clear a filter that matches nothing", async () => {
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
+    const playlistPage = vi
+      .spyOn(api, "playlistPage")
+      .mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 100 });
+    renderPage();
+    expect(await screen.findByText("No playlists yet")).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search playlists" });
+    fireEvent.change(search, { target: { value: "nothing" } });
+    fireEvent.blur(search);
+    expect(
+      await screen.findByText("No matching playlists"),
+    ).toBeInTheDocument();
+    expect(playlistPage).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("No playlists yet")).toBeInTheDocument();
+    expect(search).toHaveValue("");
+  });
 });

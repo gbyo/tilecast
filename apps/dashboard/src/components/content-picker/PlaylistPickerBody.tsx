@@ -18,7 +18,7 @@ import {
 } from "../ui/item";
 import { Skeleton } from "../ui/skeleton";
 import { DashboardSearch } from "../DashboardListToolbar";
-import { LayoutPreview, PlaylistPreview } from "../PresentationPreview";
+import { LayoutThumbnail, PlaylistThumbnail } from "../PresentationPreview";
 import {
   PackagePlaylistGroup,
   usePackagePlaylistChoices,
@@ -337,8 +337,7 @@ export function PlaylistPickerBody({
                   }}
                 >
                   <ItemMedia
-                    variant="image"
-                    className="h-12 w-20 rounded-lg bg-muted"
+                    className="aspect-video w-20 self-center overflow-hidden rounded-md bg-muted group-has-data-[slot=item-description]/item:translate-y-0 group-has-data-[slot=item-description]/item:self-center"
                     data-orientation={
                       choice.kind === "layout"
                         ? choice.layout.orientation
@@ -347,9 +346,15 @@ export function PlaylistPickerBody({
                     aria-hidden="true"
                   >
                     {choice.kind === "layout" ? (
-                      <LayoutPreview layout={choice.layout} />
+                      <LayoutThumbnail
+                        layout={choice.layout}
+                        className="size-full"
+                      />
                     ) : (
-                      <PlaylistPreview playlist={choice.playlist} />
+                      <PlaylistThumbnail
+                        playlist={choice.playlist}
+                        className="size-full"
+                      />
                     )}
                   </ItemMedia>
                   <ItemMedia
