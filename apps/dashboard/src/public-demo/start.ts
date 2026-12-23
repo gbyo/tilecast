@@ -12,6 +12,13 @@ async function start() {
   const { setupWorker } = await import("msw/browser");
   const scope = "/demo/";
   const url = scope + "mockServiceWorker.js";
+  // Firefox sends a request that is pending, or made, while the page closes to
+  // the network without asking the worker. Abort those requests on pagehide.
+  // Add this listener before worker.start(), so that it runs first.
+  const closing = new AbortController();
+  addEventListener("pagehide", (event) => {
+    if (!event.persisted) closing.abort();
+  });
   preferences();
   const store = await openStore();
   const worker = setupWorker(
@@ -56,10 +63,19 @@ async function start() {
   });
   // Reject requests during a worker transition, before they can go to Pages.
   const send = window.fetch.bind(window);
-  window.fetch = (input, init) =>
-    navigator.serviceWorker.controller === controller
-      ? send(input, init)
-      : Promise.reject(new Error("Demo worker unavailable"));
+  window.fetch = (input, init) => {
+    if (
+      closing.signal.aborted ||
+      navigator.serviceWorker.controller !== controller
+    )
+      return Promise.reject(new Error("Demo worker unavailable"));
+    const own =
+      init?.signal ?? (input instanceof Request ? input.signal : null);
+    return send(input, {
+      ...init,
+      signal: own ? AbortSignal.any([own, closing.signal]) : closing.signal,
+    });
+  };
   await import("../main");
 }
 void start().catch(() => {

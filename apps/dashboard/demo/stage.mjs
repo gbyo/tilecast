@@ -74,5 +74,15 @@ self.fetch = (input, init) => {
   if (!isStaticRequest(request)) return Promise.resolve(Response.error())
   return staticFetch(request, { credentials: "omit", redirect: "error" })
 }
-` + worker,
+` +
+    worker +
+    `
+// MSW does not answer when it has no active page, and the browser then sends the
+// request to the network. respondWith() stops later listeners, so this one
+// receives only the requests that MSW did not answer. It returns a response,
+// because WebKit reports a network error from a worker as a page error.
+self.addEventListener("fetch", event => {
+  if (!isStaticRequest(event.request)) event.respondWith(new Response(null, { status: 503 }))
+})
+`,
 );

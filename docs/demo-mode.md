@@ -78,6 +78,9 @@ before it loads Studio. Hash routes keep every document request under `/demo/`.
 The pinned worker at `/demo/mockServiceWorker.js` has scope `/demo/`.
 The worker handles API requests locally. Its network fallback permits static
 files from the build list. There is no Server proxy.
+The mock library stops when a page starts to close. The page aborts its requests
+at that time, because Firefox can send them to the network without the worker.
+If the library has no active page, the worker answers with status 503.
 The HTML policy blocks external resources, frames, and form submissions.
 The demo accepts no uploaded HTML or third-party Widget frames.
 GitHub Pages sets the HTTP cache and framing headers. The demo checks for a

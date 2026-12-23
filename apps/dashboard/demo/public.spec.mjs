@@ -128,6 +128,45 @@ test("clientless navigation cannot fetch an unlisted demo path", async ({
   }
 });
 
+// Without the guards, these requests reach Pages. The traffic check in
+// afterAll proves that they do not.
+test("a closing page stops its API requests", async ({ page }) => {
+  // Firefox sends these to the network without asking the worker. Send the
+  // pagehide event of a reload and keep the page to see what it does.
+  const results = await page.evaluate(async () => {
+    const settle = (request) =>
+      request.then(
+        () => "answered",
+        () => "stopped",
+      );
+    const pending = settle(fetch("/api/v1/playlists"));
+    dispatchEvent(new PageTransitionEvent("pagehide"));
+    return Promise.all([pending, settle(fetch("/api/v1/playlists"))]);
+  });
+  expect(results).toEqual(["stopped", "stopped"]);
+});
+
+test("the worker answers an API request when the mock has no page", async ({
+  page,
+}) => {
+  const status = await page.evaluate(async () => {
+    const dropped = new Promise((resolve) =>
+      navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data?.type === "CLIENT_CLOSED") resolve();
+      }),
+    );
+    navigator.serviceWorker.controller.postMessage("CLIENT_CLOSE");
+    await dropped;
+    return (await fetch("/api/v1/playlists")).status;
+  });
+  expect(status).toBe(503);
+  // The mock drops a page that still runs here. A request of the app that it
+  // was answering at that moment gets a network error, which WebKit reports.
+  external = external.filter(
+    (message) => message !== "Response served by service worker is an error",
+  );
+});
+
 test("upload, publish, assign, interrupt, resume, reload and reset", async ({
   page,
   browser,
