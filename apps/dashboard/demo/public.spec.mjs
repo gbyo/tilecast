@@ -221,6 +221,36 @@ test("upload, publish, assign, interrupt, resume, reload and reset", async ({
   );
 });
 
+test("tap action and interactive preview", async ({ page, context }) => {
+  const { items } = (await api(page, "layouts")).data;
+  const id = (name) => items.find((layout) => layout.name === name).id;
+  await open(page, "layouts/" + id("Game Night"));
+  await button(page, "Layers").click();
+  await button(page, "Details").click();
+  await page.keyboard.press("Escape");
+  await button(page, "When tapped Do nothing").click();
+  await page.getByRole("combobox", { name: "Action", exact: true }).click();
+  await page.getByRole("option", { name: "Open a Layout" }).click();
+  await page.getByRole("combobox", { name: "Layout", exact: true }).click();
+  await page.getByRole("option", { name: "Front Office Welcome" }).click();
+  await page
+    .getByRole("textbox", { name: "Label", exact: true })
+    .fill("Visitor information");
+  const opened = context.waitForEvent("page");
+  await button(page, "Preview").click();
+  const preview = await opened;
+  await button(preview, "Visitor information").click();
+  await expect(preview.getByText("Showing Front Office Welcome")).toBeVisible();
+  // A page that just opened ignores taps for 300 ms, as on a Player.
+  await preview.waitForTimeout(400);
+  await button(preview, "Home").click();
+  await expect(button(preview, "Visitor information")).toBeVisible();
+  expect(
+    (await api(page, "layouts/" + id("Front Office Welcome"))).data.usage
+      .linkedFrom,
+  ).toEqual([{ id: id("Game Night"), name: "Game Night" }]);
+});
+
 test("Layout draft and schedule editor", async ({ page }) => {
   await open(page, "layouts");
   await button(page, "Create layout").click();

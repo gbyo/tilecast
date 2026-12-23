@@ -8,12 +8,7 @@ import {
   AppWindow,
   ArrowDown,
   ArrowUp,
-  Copy,
-  Eye,
-  EyeOff,
   Group,
-  Lock,
-  LockOpen,
   Ungroup,
 } from "lucide-react";
 import { Link, useLocation } from "react-router";
@@ -26,10 +21,10 @@ import type {
   Playlist,
 } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { PlaylistZoneIssueAlert } from "./PlaylistZoneIssueAlert";
 import type { PlaylistZoneIssue } from "./playlistZoneIssues";
 import { Button, buttonVariants } from "../ui/button";
+import { ButtonGroup } from "../ui/button-group";
 import { Checkbox } from "../ui/checkbox";
 import {
   Accordion,
@@ -141,6 +136,7 @@ export function NumberField({
   max = 7680,
   step = 1,
   unit,
+  short,
 }: {
   label: string;
   value: number;
@@ -149,14 +145,22 @@ export function NumberField({
   max?: number;
   step?: number;
   unit?: string;
+  /** Shown inside the control in place of the label above it. */
+  short?: string;
 }) {
   const id = `layout-number-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${useId()}`;
   return (
     <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <InputGroup>
+      {short === undefined && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
+      <InputGroup title={short === undefined ? undefined : label}>
+        {short !== undefined && (
+          <InputGroupAddon align="inline-start">
+            <span aria-hidden="true">{short}</span>
+          </InputGroupAddon>
+        )}
         <InputGroupInput
           id={id}
+          aria-label={short === undefined ? undefined : label}
           type="number"
           min={min}
           max={max}
@@ -174,25 +178,30 @@ export function NumberField({
   );
 }
 
-// InspectorSection groups inspector controls under a collapsible heading.
-// Sections render open so every control keeps working exactly where authors
-// expect it; the headings and dividers replace the previous flat stack.
+/**
+ * Inspector controls under a heading that folds. A folded section shows
+ * `summary`, so its current setting is visible without opening it.
+ */
 export function InspectorSection({
+  value,
   title,
+  summary,
   children,
 }: {
+  value: string;
   title: string;
+  summary?: string;
   children: ReactNode;
 }) {
   return (
-    <AccordionItem
-      value={title}
-      className="border-b border-border pb-4 last:border-0 last:pb-0"
-    >
-      <AccordionTrigger className="cursor-pointer rounded-lg border-0 py-0 hover:no-underline focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring">
-        {title}
+    <AccordionItem value={value}>
+      <AccordionTrigger className="cursor-pointer items-center gap-2 rounded-lg border-0 py-3 hover:no-underline focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring [&>svg]:ms-0">
+        <span className="shrink-0">{title}</span>{" "}
+        <span className="min-w-0 flex-1 truncate text-end font-normal text-muted-foreground group-aria-expanded/accordion-trigger:invisible">
+          {summary}
+        </span>
       </AccordionTrigger>
-      <AccordionContent className="grid gap-3 pt-3 pb-0">
+      <AccordionContent className="grid gap-3 pt-0 pb-4">
         {children}
       </AccordionContent>
     </AccordionItem>
@@ -346,20 +355,32 @@ export function PlacementInspector({
   playlist,
   dataSources,
   update,
-  duplicate,
+  arrange,
   group,
   ungroup,
   canGroup,
+  sameKind = true,
   zoneIssue,
+  tapAction,
+  tapSummary,
+  openSections,
+  onOpenSectionsChange,
 }: {
   item: LayoutPlacement;
   content?: Asset;
   playlist?: Playlist;
   /** Items in this playlist zone's Playlist that the zone cannot play. */
   zoneIssue?: PlaylistZoneIssue;
+  /** The tap action fields, when one item is selected. */
+  tapAction?: ReactNode;
+  tapSummary?: string;
+  /** False when the selection mixes kinds that have different settings. */
+  sameKind?: boolean;
+  openSections: string[];
+  onOpenSectionsChange: (sections: string[]) => void;
   dataSources: DataSource[];
   update: (change: (item: LayoutPlacement) => void) => void;
-  duplicate: () => void;
+  arrange: (direction: "forward" | "backward") => void;
   group: () => void;
   ungroup: () => void;
   canGroup: boolean;
@@ -395,209 +416,202 @@ export function PlacementInspector({
     });
   };
   const primitive = item.primitive;
-  const openSections = [
-    t("inspector.sectionLayer"),
-    t("inspector.sectionPosition"),
-    t("inspector.sectionAppearance"),
-    t("inspector.widgetTitle"),
-    t("inspector.zoneTitle"),
-    t("inspector.assetTitle"),
-    t("inspector.groupTitle"),
-    t("inspector.textTitle"),
-    t("inspector.shapeTitle"),
-  ];
+  const boxRadius =
+    item.type === "asset" || item.type === "playlistZone"
+      ? (item.playback?.cornerRadius ?? 0)
+      : undefined;
+  const isText = sameKind && primitive?.kind === "text";
+  const isGroup = sameKind && primitive?.kind === "group";
+  const isShape =
+    sameKind &&
+    primitive !== undefined &&
+    ["rectangle", "circle", "line"].includes(primitive.kind);
+  const opacity = Math.round(item.opacity * 100);
   return (
-    <Accordion multiple defaultValue={openSections} className="grid gap-0">
-      <InspectorSection title={t("inspector.sectionLayer")}>
-        <Field>
-          <FieldLabel htmlFor="placement-name">
-            {t("inspector.layerName")}
-          </FieldLabel>
-          <Input
-            id="placement-name"
-            value={item.name}
-            onChange={(event) =>
-              update((target) => (target.name = event.target.value))
-            }
-          />
-        </Field>
-        <div className="flex flex-wrap gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title={t("inspector.moveForward")}
-            aria-label={t("inspector.moveForward")}
-            onClick={() =>
-              update(
-                (target) => (target.layer = Math.min(999, target.layer + 1)),
-              )
-            }
-          >
-            <ArrowUp size={16} aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title={t("inspector.moveBackward")}
-            aria-label={t("inspector.moveBackward")}
-            onClick={() =>
-              update((target) => (target.layer = Math.max(0, target.layer - 1)))
-            }
-          >
-            <ArrowDown size={16} aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title={t("editor.menuDuplicate")}
-            aria-label={t("editor.menuDuplicate")}
-            onClick={duplicate}
-          >
-            <Copy size={16} aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title={item.locked ? t("editor.menuUnlock") : t("editor.menuLock")}
-            aria-label={
-              item.locked ? t("editor.menuUnlock") : t("editor.menuLock")
-            }
-            onClick={() => update((target) => (target.locked = !target.locked))}
-          >
-            {item.locked ? (
-              <Lock size={16} aria-hidden="true" />
-            ) : (
-              <LockOpen size={16} aria-hidden="true" />
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title={item.visible ? t("editor.menuHide") : t("editor.menuShow")}
-            aria-label={
-              item.visible ? t("editor.menuHide") : t("editor.menuShow")
-            }
-            onClick={() =>
-              update((target) => (target.visible = !target.visible))
-            }
-          >
-            {item.visible ? (
-              <Eye size={16} aria-hidden="true" />
-            ) : (
-              <EyeOff size={16} aria-hidden="true" />
-            )}
-          </Button>
-        </div>
-        {canGroup && (
+    <div className="grid grid-cols-[minmax(0,1fr)]">
+      {canGroup && (
+        <KindSettings label={t("editor.menuGroup")}>
           <Button type="button" variant="secondary" onClick={group}>
             <Group size={16} aria-hidden="true" />
             {t("editor.menuGroup")}
           </Button>
-        )}
-      </InspectorSection>
-      <InspectorSection title={t("inspector.sectionPosition")}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <NumberField
-            // i18n-ignore: canvas coordinate abbreviation, not language text
-            label="X"
-            unit="px"
-            value={item.x}
-            onChange={(value) => update((target) => (target.x = value))}
+        </KindSettings>
+      )}
+      {isText && (
+        <KindSettings label={t("inspector.textTitle")}>
+          {primitive.binding && (
+            <p className="text-sm text-muted-foreground">
+              {t("inspector.textFromData")}
+            </p>
+          )}
+          {!primitive.binding && (
+            <Field>
+              <FieldLabel htmlFor="text-static">
+                {t("inspector.staticTextLabel")}
+              </FieldLabel>
+              <Textarea
+                id="text-static"
+                value={primitive.text ?? ""}
+                onChange={(event) =>
+                  update((target) => {
+                    target.primitive!.text = event.target.value;
+                  })
+                }
+              />
+            </Field>
+          )}
+          <FontSelect
+            primitive={primitive}
+            onChange={(next) =>
+              update((target) => {
+                if (next.kind === "library") {
+                  target.primitive!.fontId = next.id;
+                  // The bundled family stays as the fallback.
+                  target.primitive!.fontFamily ??= "Inter";
+                } else {
+                  delete target.primitive!.fontId;
+                  target.primitive!.fontFamily =
+                    next.value as LayoutPrimitive["fontFamily"];
+                }
+              })
+            }
           />
-          <NumberField
-            // i18n-ignore: canvas coordinate abbreviation, not language text
-            label="Y"
-            unit="px"
-            value={item.y}
-            onChange={(value) => update((target) => (target.y = value))}
-          />
-          <NumberField
-            label={t("inspector.fields.width")}
-            unit="px"
-            value={item.width}
-            min={1}
-            onChange={(value) => update((target) => (target.width = value))}
-          />
-          <NumberField
-            label={t("inspector.fields.height")}
-            unit="px"
-            value={item.height}
-            min={1}
-            onChange={(value) => update((target) => (target.height = value))}
-          />
-        </div>
-      </InspectorSection>
-      <InspectorSection title={t("inspector.sectionAppearance")}>
-        <Field>
-          <FieldLabel htmlFor="placement-opacity">
-            {t("inspector.opacityLabel")}
-          </FieldLabel>
-          <div className="flex items-center gap-3">
-            <Slider
-              id="placement-opacity"
-              aria-label={t("inspector.opacityAria")}
-              min={0}
-              max={100}
-              step={1}
-              value={[Math.round(item.opacity * 100)]}
-              onValueChange={(next) =>
+          <div className="grid grid-cols-2 gap-3">
+            <NumberField
+              unit="px"
+              label={t("inspector.sizeLabel")}
+              value={primitive.fontSize ?? 48}
+              min={8}
+              max={600}
+              onChange={(value) =>
+                update((target) => (target.primitive!.fontSize = value))
+              }
+            />
+            <InspectorSelect
+              id="text-weight"
+              label={t("inspector.weightLabel")}
+              value={String(primitive.fontWeight)}
+              options={weightOptions}
+              onChange={(next) =>
                 update(
                   (target) =>
-                    (target.opacity =
-                      Number(Array.isArray(next) ? (next[0] ?? 100) : next) /
-                      100),
+                    (target.primitive!.fontWeight = Number(
+                      next,
+                    ) as LayoutPrimitive["fontWeight"]),
                 )
               }
-              className="flex-1"
             />
-            <output className="w-12 shrink-0 text-right text-sm tabular-nums">
-              {Math.round(item.opacity * 100)}%
-            </output>
           </div>
-        </Field>
-      </InspectorSection>
-      {item.type === "widget" && (
-        <InspectorSection title={t("inspector.widgetTitle")}>
-          <p className="text-sm text-muted-foreground">
-            {t("inspector.widgetAppearanceShared")}
-          </p>
-          {/* Opens the Widget itself and carries a return path, instead of asking for confirmation
-              and then abandoning the author at the Widget list. The Widget editor reports its own
-              consumers, so the warning this dialog used to guess at is shown where it is
-              actionable. */}
-          {content ? (
-            <Link
-              className={buttonVariants({ variant: "secondary" })}
-              to={`/widgets/${content.id}?returnTo=${encodeURIComponent(location.pathname)}`}
-            >
-              <AppWindow size={16} aria-hidden="true" />
-              {t("inspector.widgetEdit")}
-            </Link>
-          ) : (
-            <Button type="button" variant="secondary" disabled>
-              <AppWindow size={16} aria-hidden="true" />
-              {t("inspector.widgetEdit")}
-            </Button>
-          )}
-        </InspectorSection>
+          <div className="grid grid-cols-2 gap-3">
+            <ColorField
+              id="text-color"
+              label={t("inspector.textColorLabel")}
+              value={primitive.color ?? "#000000"}
+              onChange={(next) =>
+                update((target) => (target.primitive!.color = next))
+              }
+            />
+            <AlignmentToggle
+              id="text-align"
+              label={t("inspector.alignLabel")}
+              value={primitive.textAlign ?? "center"}
+              onChange={(next) =>
+                update(
+                  (target) =>
+                    (target.primitive!.textAlign =
+                      next as LayoutPrimitive["textAlign"]),
+                )
+              }
+            />
+          </div>
+        </KindSettings>
       )}
-      {item.type === "playlistZone" && (
-        <InspectorSection title={t("inspector.zoneTitle")}>
+      {sameKind && item.type === "asset" && (
+        <KindSettings label={t("inspector.assetTitle")}>
+          <InspectorSelect
+            id="asset-fit"
+            label={t("inspector.fitLabel")}
+            value={item.playback?.fit ?? "contain"}
+            options={fit}
+            onChange={(next) =>
+              update((target) => {
+                target.playback = {
+                  ...target.playback,
+                  fit: next as "contain" | "cover" | "stretch",
+                };
+              })
+            }
+          />
+          <InspectorSelect
+            id="asset-fallback"
+            label={t("inspector.fallbackLabel")}
+            value={item.playback?.fallback ?? "hide"}
+            options={assetFallback}
+            onChange={(next) =>
+              update((target) => {
+                target.playback = {
+                  ...target.playback,
+                  fallback: next as "hide" | "background" | "previous",
+                };
+              })
+            }
+          />
+          {content?.type === "video" && (
+            <>
+              <label className="flex items-start gap-2 text-sm">
+                <Switch
+                  checked={item.playback?.muted ?? true}
+                  onCheckedChange={(checked) =>
+                    update((target) => {
+                      target.playback = {
+                        ...target.playback,
+                        muted: checked === true,
+                      };
+                    })
+                  }
+                  className="mt-0.5"
+                />
+                <span>{t("inspector.mutedOption")}</span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <Switch
+                  checked={item.playback?.loop ?? true}
+                  onCheckedChange={(checked) =>
+                    update((target) => {
+                      target.playback = {
+                        ...target.playback,
+                        loop: checked === true,
+                      };
+                    })
+                  }
+                  className="mt-0.5"
+                />
+                <span>{t("inspector.loopOption")}</span>
+              </label>
+            </>
+          )}
+        </KindSettings>
+      )}
+      {sameKind && item.type === "playlistZone" && (
+        <KindSettings label={t("inspector.zoneTitle")}>
           {zoneIssue && <PlaylistZoneIssueAlert issue={zoneIssue} />}
-          <Alert>
-            <AlertTitle>{playlist?.name ?? item.name}</AlertTitle>
-            <AlertDescription>
-              {t("common:count.items", {
-                count: playlist?.itemCount ?? 0,
-              })}
-            </AlertDescription>
-          </Alert>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center gap-2">
+            <div className="grid min-w-0 flex-1 text-sm">
+              <span className="truncate font-medium">
+                {playlist?.name ?? item.name}
+              </span>
+              <span className="text-muted-foreground">
+                {t("common:count.items", { count: playlist?.itemCount ?? 0 })}
+              </span>
+            </div>
+            <Link
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              to={`/playlists/${item.playlistId}`}
+            >
+              {t("inspector.zoneEdit")}
+            </Link>
+          </div>
+          <div className="grid gap-3">
             <InspectorSelect
               id="zone-fit"
               label={t("inspector.fitLabel")}
@@ -655,470 +669,256 @@ export function PlacementInspector({
             />
             {t("inspector.mutedOption")}
           </label>
-          <NumberField
-            label={t("inspector.fields.cornerRadius")}
-            unit="px"
-            value={item.playback?.cornerRadius ?? 0}
-            max={1000}
-            onChange={(value) =>
-              update((target) => {
-                target.playback = { ...target.playback, cornerRadius: value };
-              })
-            }
-          />
-          <Link
-            className={buttonVariants({ variant: "secondary" })}
-            to={`/playlists/${item.playlistId}`}
-          >
-            {t("inspector.zoneEdit")}
-          </Link>
-        </InspectorSection>
+        </KindSettings>
       )}
-      {item.type === "asset" && (
-        <InspectorSection title={t("inspector.assetTitle")}>
-          <InspectorSelect
-            id="asset-fit"
-            label={t("inspector.fitLabel")}
-            value={item.playback?.fit ?? "contain"}
-            options={fit}
-            onChange={(next) =>
-              update((target) => {
-                target.playback = {
-                  ...target.playback,
-                  fit: next as "contain" | "cover" | "stretch",
-                };
-              })
-            }
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <NumberField
-              label={t("inspector.fields.cornerRadius")}
-              unit="px"
-              value={item.playback?.cornerRadius ?? 0}
-              max={1000}
-              onChange={(value) =>
-                update((target) => {
-                  target.playback = {
-                    ...target.playback,
-                    cornerRadius: value,
-                  };
-                })
+      {sameKind && item.type === "widget" && (
+        <KindSettings label={t("inspector.widgetTitle")}>
+          <p className="text-sm text-muted-foreground">
+            {t("inspector.widgetAppearanceShared")}
+          </p>
+          {/* Opens the Widget itself and carries a return path, instead of asking for confirmation
+              and then abandoning the author at the Widget list. The Widget editor reports its own
+              consumers, so the warning this dialog used to guess at is shown where it is
+              actionable. */}
+          {content ? (
+            <Link
+              className={buttonVariants({ variant: "secondary" })}
+              to={`/widgets/${content.id}?returnTo=${encodeURIComponent(location.pathname)}`}
+            >
+              <AppWindow size={16} aria-hidden="true" />
+              {t("inspector.widgetEdit")}
+            </Link>
+          ) : (
+            <Button type="button" variant="secondary" disabled>
+              <AppWindow size={16} aria-hidden="true" />
+              {t("inspector.widgetEdit")}
+            </Button>
+          )}
+        </KindSettings>
+      )}
+      {isShape && (
+        <KindSettings label={t("inspector.shapeTitle")}>
+          <div className="grid grid-cols-2 gap-3">
+            <ColorField
+              id="shape-fill"
+              label={t("inspector.fillLabel")}
+              value={primitive.fillColor ?? "#2D7FF9"}
+              onChange={(next) =>
+                update((target) => (target.primitive!.fillColor = next))
               }
             />
-            <InspectorSelect
-              id="asset-fallback"
-              label={t("inspector.fallbackLabel")}
-              value={item.playback?.fallback ?? "hide"}
-              options={assetFallback}
+            <ColorField
+              id="shape-stroke"
+              label={t("inspector.strokeLabel")}
+              value={primitive.strokeColor ?? "#FFFFFF"}
               onChange={(next) =>
-                update((target) => {
-                  target.playback = {
-                    ...target.playback,
-                    fallback: next as "hide" | "background" | "previous",
-                  };
-                })
+                update((target) => (target.primitive!.strokeColor = next))
+              }
+            />
+            <NumberField
+              label={t("inspector.strokeWidthLabel")}
+              unit="px"
+              value={primitive.strokeWidth ?? 0}
+              max={100}
+              onChange={(value) =>
+                update((target) => (target.primitive!.strokeWidth = value))
               }
             />
           </div>
-          {content?.type === "video" && (
-            <>
-              <label className="flex items-start gap-2 text-sm">
-                <Switch
-                  checked={item.playback?.muted ?? true}
-                  onCheckedChange={(checked) =>
-                    update((target) => {
-                      target.playback = {
-                        ...target.playback,
-                        muted: checked === true,
-                      };
-                    })
-                  }
-                  className="mt-0.5"
-                />
-                <span>{t("inspector.mutedOption")}</span>
-              </label>
-              <label className="flex items-start gap-2 text-sm">
-                <Switch
-                  checked={item.playback?.loop ?? true}
-                  onCheckedChange={(checked) =>
-                    update((target) => {
-                      target.playback = {
-                        ...target.playback,
-                        loop: checked === true,
-                      };
-                    })
-                  }
-                  className="mt-0.5"
-                />
-                <span>{t("inspector.loopOption")}</span>
-              </label>
-            </>
-          )}
-        </InspectorSection>
+        </KindSettings>
       )}
-      {primitive?.kind === "group" && (
-        <InspectorSection title={t("inspector.groupTitle")}>
+      {isGroup && (
+        <KindSettings label={t("inspector.groupTitle")}>
           <Button type="button" variant="secondary" onClick={ungroup}>
             <Ungroup size={16} aria-hidden="true" />
             {t("editor.menuUngroup")}
           </Button>
-          {!primitive.binding && dataSources.length === 0 ? (
-            <ConnectDataNotice
-              message={t("inspector.groupConnectHint")}
-              createProviders={BINDABLE_PROVIDERS}
-              csrf={csrf}
-              onCreated={(dataSourceId) =>
-                void bindNewDataSource(dataSourceId, (binding) =>
-                  update((target) => {
-                    target.primitive!.binding = {
-                      ...binding,
-                      hideWhenEmpty: true,
-                    };
-                  }),
-                )
-              }
-            />
-          ) : (
-            <InspectorSelect
-              id="group-visibility"
-              label={t("inspector.visibilityLabel")}
-              value={primitive.binding ? "field" : "always"}
-              options={visibility}
-              onChange={(next) =>
-                update((target) => {
-                  if (next === "always") {
-                    delete target.primitive!.binding;
-                    return;
-                  }
-                  const source = dataSources[0];
-                  if (source)
-                    target.primitive!.binding = {
-                      dataSourceId: source.id,
-                      field: structuredFields(source)[0] ?? "title",
-                      hideWhenEmpty: true,
-                    };
-                })
-              }
-            />
-          )}
-          {primitive.binding && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <DataSourcePicker
-                value={primitive.binding.dataSourceId}
-                sources={dataSources}
-                csrf={csrf}
-                allowEmpty={false}
-                onChange={(dataSourceId) =>
-                  update(
-                    (target) =>
-                      (target.primitive!.binding!.dataSourceId = dataSourceId),
-                  )
-                }
-              />
-              <BindingFieldSelect
-                id="group-field"
-                value={primitive.binding.field}
-                fields={structuredFields(
-                  dataSources.find(
-                    (asset) => asset.id === primitive.binding!.dataSourceId,
-                  ),
-                )}
-                onChange={(next) =>
-                  update((target) => (target.primitive!.binding!.field = next))
-                }
-              />
-            </div>
-          )}
-        </InspectorSection>
+        </KindSettings>
       )}
-      {primitive?.kind === "text" && (
-        <InspectorSection title={t("inspector.textTitle")}>
-          {!primitive.binding && dataSources.length === 0 ? (
-            <ConnectDataNotice
-              message={t("inspector.textConnectHint")}
-              createProviders={BINDABLE_PROVIDERS}
-              csrf={csrf}
-              onCreated={(dataSourceId) =>
-                void bindNewDataSource(dataSourceId, (binding) =>
-                  update((target) => {
-                    target.primitive!.binding = {
-                      ...binding,
-                      format: "text",
-                    };
-                  }),
-                )
-              }
+      <Accordion
+        multiple
+        value={openSections}
+        onValueChange={(next) => onOpenSectionsChange(next.map(String))}
+        className="grid gap-0"
+      >
+        <InspectorSection
+          value="position"
+          title={t("inspector.sectionPosition")}
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              // i18n-ignore: canvas coordinate abbreviation, not language text
+              label="X"
+              // i18n-ignore: canvas coordinate abbreviation, not language text
+              short="X"
+              value={item.x}
+              onChange={(value) => update((target) => (target.x = value))}
             />
-          ) : (
-            <InspectorSelect
-              id="text-content-mode"
-              label={t("inspector.contentModeLabel")}
-              value={primitive.binding ? "dynamic" : "static"}
-              options={contentMode}
-              onChange={(next) =>
-                update((target) => {
-                  if (next === "static") {
-                    delete target.primitive!.binding;
-                    return;
-                  }
-                  const source = dataSources[0];
-                  if (source)
-                    target.primitive!.binding = {
-                      dataSourceId: source.id,
-                      field: structuredFields(source)[0] ?? "title",
-                      format: "text",
-                    };
-                })
-              }
+            <NumberField
+              // i18n-ignore: canvas coordinate abbreviation, not language text
+              label="Y"
+              // i18n-ignore: canvas coordinate abbreviation, not language text
+              short="Y"
+              value={item.y}
+              onChange={(value) => update((target) => (target.y = value))}
             />
-          )}
-          {primitive.binding && (
-            <div className="grid gap-4">
-              <DataSourcePicker
-                value={primitive.binding.dataSourceId}
-                sources={dataSources}
-                csrf={csrf}
-                allowEmpty={false}
-                onChange={(dataSourceId) =>
-                  update((target) => {
-                    const source = dataSources.find(
-                      (asset) => asset.id === dataSourceId,
-                    );
-                    target.primitive!.binding = {
-                      ...target.primitive!.binding!,
-                      dataSourceId,
-                      field: source
-                        ? (structuredFields(source)[0] ?? "title")
-                        : "title",
-                    };
-                  })
-                }
-              />
-              <BindingFieldSelect
-                id="text-field"
-                value={primitive.binding.field}
-                fields={structuredFields(
-                  dataSources.find(
-                    (asset) => asset.id === primitive.binding!.dataSourceId,
-                  ),
-                )}
-                onChange={(next) =>
-                  update((target) => (target.primitive!.binding!.field = next))
-                }
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="text-prefix">
-                    {t("inspector.prefixLabel")}
-                  </FieldLabel>
-                  <Input
-                    id="text-prefix"
-                    value={primitive.binding.prefix ?? ""}
-                    onChange={(event) =>
-                      update(
-                        (target) =>
-                          (target.primitive!.binding!.prefix =
-                            event.target.value),
-                      )
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="text-suffix">
-                    {t("inspector.suffixLabel")}
-                  </FieldLabel>
-                  <Input
-                    id="text-suffix"
-                    value={primitive.binding.suffix ?? ""}
-                    onChange={(event) =>
-                      update(
-                        (target) =>
-                          (target.primitive!.binding!.suffix =
-                            event.target.value),
-                      )
-                    }
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel htmlFor="text-fallback">
-                  {t("inspector.fallbackTextLabel")}
-                </FieldLabel>
-                <Input
-                  id="text-fallback"
-                  value={primitive.binding.fallbackText ?? ""}
-                  onChange={(event) =>
-                    update(
-                      (target) =>
-                        (target.primitive!.binding!.fallbackText =
-                          event.target.value),
-                    )
-                  }
-                />
-              </Field>
-              <InspectorSelect
-                id="text-format"
-                label={t("inspector.formatLabel")}
-                value={primitive.binding.format ?? "text"}
-                options={format}
-                onChange={(next) =>
+            <NumberField
+              label={t("inspector.fields.width")}
+              short={t("inspector.fields.widthShort")}
+              value={item.width}
+              min={1}
+              onChange={(value) => update((target) => (target.width = value))}
+            />
+            <NumberField
+              label={t("inspector.fields.height")}
+              short={t("inspector.fields.heightShort")}
+              value={item.height}
+              min={1}
+              onChange={(value) => update((target) => (target.height = value))}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium">
+              {t("inspector.orderLabel")}
+            </span>
+            <ButtonGroup>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                title={t("inspector.moveBackward")}
+                aria-label={t("inspector.moveBackward")}
+                onClick={() => arrange("backward")}
+              >
+                <ArrowDown aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                title={t("inspector.moveForward")}
+                aria-label={t("inspector.moveForward")}
+                onClick={() => arrange("forward")}
+              >
+                <ArrowUp aria-hidden="true" />
+              </Button>
+            </ButtonGroup>
+          </div>
+        </InspectorSection>
+        <InspectorSection
+          value="appearance"
+          title={t("inspector.sectionAppearance")}
+          summary={opacity < 100 ? `${opacity}%` : undefined}
+        >
+          <Field>
+            <FieldLabel htmlFor="placement-opacity">
+              {t("inspector.opacityLabel")}
+            </FieldLabel>
+            <div className="flex items-center gap-3">
+              <Slider
+                id="placement-opacity"
+                aria-label={t("inspector.opacityAria")}
+                min={0}
+                max={100}
+                step={1}
+                value={[opacity]}
+                onValueChange={(next) =>
                   update(
                     (target) =>
-                      (target.primitive!.binding!.format = next as NonNullable<
-                        LayoutPrimitive["binding"]
-                      >["format"]),
+                      (target.opacity =
+                        Number(Array.isArray(next) ? (next[0] ?? 100) : next) /
+                        100),
                   )
                 }
+                className="flex-1"
               />
-              <label className="flex items-start gap-2 text-sm">
-                <Switch
-                  checked={primitive.binding.hideWhenEmpty ?? false}
-                  onCheckedChange={(checked) =>
-                    update(
-                      (target) =>
-                        (target.primitive!.binding!.hideWhenEmpty =
-                          checked === true),
-                    )
-                  }
-                  className="mt-0.5"
-                />
-                <span>{t("inspector.hideWhenEmpty")}</span>
-              </label>
+              <output className="w-12 shrink-0 text-right text-sm tabular-nums">
+                {opacity}%
+              </output>
             </div>
-          )}
-          {!primitive.binding && (
-            <Field>
-              <FieldLabel htmlFor="text-static">
-                {t("inspector.staticTextLabel")}
-              </FieldLabel>
-              <Textarea
-                id="text-static"
-                value={primitive.text ?? ""}
-                onChange={(event) =>
-                  update((target) => {
-                    target.primitive!.text = event.target.value;
-                  })
+          </Field>
+
+          {isText && (
+            <div className="grid grid-cols-2 gap-3">
+              <ColorField
+                id="text-background"
+                label={t("inspector.fields.background")}
+                value={primitive.backgroundColor ?? "#000000"}
+                onChange={(next) =>
+                  update((target) => (target.primitive!.backgroundColor = next))
                 }
               />
-            </Field>
+              <NumberField
+                label={t("inspector.fields.cornerRadius")}
+                unit="px"
+                value={primitive.cornerRadius ?? 0}
+                max={1000}
+                onChange={(value) =>
+                  update((target) => (target.primitive!.cornerRadius = value))
+                }
+              />
+              <NumberField
+                label={t("inspector.borderLabel")}
+                unit="px"
+                value={primitive.borderWidth ?? 0}
+                max={100}
+                onChange={(value) =>
+                  update((target) => (target.primitive!.borderWidth = value))
+                }
+              />
+              <NumberField
+                unit="px"
+                label={t("inspector.paddingLabel")}
+                value={primitive.padding ?? 0}
+                max={300}
+                onChange={(value) =>
+                  update((target) => (target.primitive!.padding = value))
+                }
+              />
+            </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FontSelect
-              primitive={primitive}
-              onChange={(next) =>
-                update((target) => {
-                  if (next.kind === "library") {
-                    target.primitive!.fontId = next.id;
-                    // The bundled family stays as the fallback.
-                    target.primitive!.fontFamily ??= "Inter";
-                  } else {
-                    delete target.primitive!.fontId;
-                    target.primitive!.fontFamily =
-                      next.value as LayoutPrimitive["fontFamily"];
-                  }
-                })
-              }
-            />
-            <NumberField
-              unit="px"
-              label={t("inspector.sizeLabel")}
-              value={primitive.fontSize ?? 48}
-              min={8}
-              max={600}
-              onChange={(value) =>
-                update((target) => (target.primitive!.fontSize = value))
-              }
-            />
-            <InspectorSelect
-              id="text-weight"
-              label={t("inspector.weightLabel")}
-              value={String(primitive.fontWeight)}
-              options={weightOptions}
-              onChange={(next) =>
-                update(
-                  (target) =>
-                    (target.primitive!.fontWeight = Number(
-                      next,
-                    ) as LayoutPrimitive["fontWeight"]),
-                )
-              }
-            />
-            <AlignmentToggle
-              id="text-align"
-              label={t("inspector.alignLabel")}
-              value={primitive.textAlign ?? "center"}
-              onChange={(next) =>
-                update(
-                  (target) =>
-                    (target.primitive!.textAlign =
-                      next as LayoutPrimitive["textAlign"]),
-                )
-              }
-            />
-            <ColorField
-              id="text-color"
-              label={t("inspector.textColorLabel")}
-              value={primitive.color ?? "#000000"}
-              onChange={(next) =>
-                update((target) => (target.primitive!.color = next))
-              }
-            />
-            <ColorField
-              id="text-background"
-              label={t("inspector.fields.background")}
-              value={primitive.backgroundColor ?? "#000000"}
-              onChange={(next) =>
-                update((target) => (target.primitive!.backgroundColor = next))
-              }
-            />
-            <NumberField
-              label={t("inspector.lineHeightLabel")}
-              value={primitive.lineHeight ?? 1.2}
-              min={0.8}
-              max={3}
-              step={0.1}
-              onChange={(value) =>
-                update((target) => (target.primitive!.lineHeight = value))
-              }
-            />
-            <NumberField
-              unit="px"
-              label={t("inspector.letterSpacingLabel")}
-              value={primitive.letterSpacing ?? 0}
-              min={0}
-              max={40}
-              step={0.5}
-              onChange={(value) =>
-                update((target) => (target.primitive!.letterSpacing = value))
-              }
-            />
-            <NumberField
-              unit="px"
-              label={t("inspector.paddingLabel")}
-              value={primitive.padding ?? 0}
-              max={300}
-              onChange={(value) =>
-                update((target) => (target.primitive!.padding = value))
-              }
-            />
+          {sameKind && boxRadius !== undefined && (
             <NumberField
               label={t("inspector.fields.cornerRadius")}
               unit="px"
-              value={primitive.cornerRadius ?? 0}
+              value={boxRadius}
               max={1000}
               onChange={(value) =>
-                update((target) => (target.primitive!.cornerRadius = value))
+                update((target) => {
+                  target.playback = { ...target.playback, cornerRadius: value };
+                })
               }
             />
-            <NumberField
-              label={t("inspector.borderLabel")}
-              unit="px"
-              value={primitive.borderWidth ?? 0}
-              max={100}
-              onChange={(value) =>
-                update((target) => (target.primitive!.borderWidth = value))
-              }
-            />
+          )}
+        </InspectorSection>
+        {isText && (
+          <InspectorSection
+            value="spacing"
+            title={t("inspector.sectionSpacing")}
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <NumberField
+                label={t("inspector.lineHeightLabel")}
+                value={primitive.lineHeight ?? 1.2}
+                min={0.8}
+                max={3}
+                step={0.1}
+                onChange={(value) =>
+                  update((target) => (target.primitive!.lineHeight = value))
+                }
+              />
+              <NumberField
+                unit="px"
+                label={t("inspector.letterSpacingLabel")}
+                value={primitive.letterSpacing ?? 0}
+                min={0}
+                max={40}
+                step={0.5}
+                onChange={(value) =>
+                  update((target) => (target.primitive!.letterSpacing = value))
+                }
+              />
+            </div>
             <NumberField
               label={t("inspector.maxLinesLabel")}
               value={primitive.maximumLines ?? 4}
@@ -1128,54 +928,291 @@ export function PlacementInspector({
                 update((target) => (target.primitive!.maximumLines = value))
               }
             />
-          </div>
-          <label className="flex items-start gap-2 text-sm">
-            <Switch
-              checked={primitive.autoFit ?? false}
-              onCheckedChange={(checked) =>
-                update(
-                  (target) => (target.primitive!.autoFit = checked === true),
-                )
-              }
-              className="mt-0.5"
-            />
-            <span>{t("inspector.autoFitLabel")}</span>
-          </label>
-        </InspectorSection>
-      )}
-      {primitive &&
-        ["rectangle", "circle", "line"].includes(primitive.kind) && (
-          <InspectorSection title={t("inspector.shapeTitle")}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <ColorField
-                id="shape-fill"
-                label={t("inspector.fillLabel")}
-                value={primitive.fillColor ?? "#2D7FF9"}
-                onChange={(next) =>
-                  update((target) => (target.primitive!.fillColor = next))
+            <label className="flex items-start gap-2 text-sm">
+              <Switch
+                checked={primitive.autoFit ?? false}
+                onCheckedChange={(checked) =>
+                  update(
+                    (target) => (target.primitive!.autoFit = checked === true),
+                  )
                 }
+                className="mt-0.5"
               />
-              <ColorField
-                id="shape-stroke"
-                label={t("inspector.strokeLabel")}
-                value={primitive.strokeColor ?? "#FFFFFF"}
-                onChange={(next) =>
-                  update((target) => (target.primitive!.strokeColor = next))
-                }
-              />
-              <NumberField
-                label={t("inspector.strokeWidthLabel")}
-                unit="px"
-                value={primitive.strokeWidth ?? 0}
-                max={100}
-                onChange={(value) =>
-                  update((target) => (target.primitive!.strokeWidth = value))
-                }
-              />
-            </div>
+              <span>{t("inspector.autoFitLabel")}</span>
+            </label>
           </InspectorSection>
         )}
-    </Accordion>
+        {isText && (
+          <InspectorSection
+            value="data"
+            title={t("inspector.sectionData")}
+            summary={primitive.binding?.field}
+          >
+            {!primitive.binding && dataSources.length === 0 ? (
+              <ConnectDataNotice
+                message={t("inspector.textConnectHint")}
+                createProviders={BINDABLE_PROVIDERS}
+                csrf={csrf}
+                onCreated={(dataSourceId) =>
+                  void bindNewDataSource(dataSourceId, (binding) =>
+                    update((target) => {
+                      target.primitive!.binding = {
+                        ...binding,
+                        format: "text",
+                      };
+                    }),
+                  )
+                }
+              />
+            ) : (
+              <InspectorSelect
+                id="text-content-mode"
+                label={t("inspector.contentModeLabel")}
+                value={primitive.binding ? "dynamic" : "static"}
+                options={contentMode}
+                onChange={(next) =>
+                  update((target) => {
+                    if (next === "static") {
+                      delete target.primitive!.binding;
+                      return;
+                    }
+                    const source = dataSources[0];
+                    if (source)
+                      target.primitive!.binding = {
+                        dataSourceId: source.id,
+                        field: structuredFields(source)[0] ?? "title",
+                        format: "text",
+                      };
+                  })
+                }
+              />
+            )}
+            {primitive.binding && (
+              <div className="grid gap-4">
+                <DataSourcePicker
+                  value={primitive.binding.dataSourceId}
+                  sources={dataSources}
+                  csrf={csrf}
+                  allowEmpty={false}
+                  onChange={(dataSourceId) =>
+                    update((target) => {
+                      const source = dataSources.find(
+                        (asset) => asset.id === dataSourceId,
+                      );
+                      target.primitive!.binding = {
+                        ...target.primitive!.binding!,
+                        dataSourceId,
+                        field: source
+                          ? (structuredFields(source)[0] ?? "title")
+                          : "title",
+                      };
+                    })
+                  }
+                />
+                <BindingFieldSelect
+                  id="text-field"
+                  value={primitive.binding.field}
+                  fields={structuredFields(
+                    dataSources.find(
+                      (asset) => asset.id === primitive.binding!.dataSourceId,
+                    ),
+                  )}
+                  onChange={(next) =>
+                    update(
+                      (target) => (target.primitive!.binding!.field = next),
+                    )
+                  }
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="text-prefix">
+                      {t("inspector.prefixLabel")}
+                    </FieldLabel>
+                    <Input
+                      id="text-prefix"
+                      value={primitive.binding.prefix ?? ""}
+                      onChange={(event) =>
+                        update(
+                          (target) =>
+                            (target.primitive!.binding!.prefix =
+                              event.target.value),
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="text-suffix">
+                      {t("inspector.suffixLabel")}
+                    </FieldLabel>
+                    <Input
+                      id="text-suffix"
+                      value={primitive.binding.suffix ?? ""}
+                      onChange={(event) =>
+                        update(
+                          (target) =>
+                            (target.primitive!.binding!.suffix =
+                              event.target.value),
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+                <Field>
+                  <FieldLabel htmlFor="text-fallback">
+                    {t("inspector.fallbackTextLabel")}
+                  </FieldLabel>
+                  <Input
+                    id="text-fallback"
+                    value={primitive.binding.fallbackText ?? ""}
+                    onChange={(event) =>
+                      update(
+                        (target) =>
+                          (target.primitive!.binding!.fallbackText =
+                            event.target.value),
+                      )
+                    }
+                  />
+                </Field>
+                <InspectorSelect
+                  id="text-format"
+                  label={t("inspector.formatLabel")}
+                  value={primitive.binding.format ?? "text"}
+                  options={format}
+                  onChange={(next) =>
+                    update(
+                      (target) =>
+                        (target.primitive!.binding!.format =
+                          next as NonNullable<
+                            LayoutPrimitive["binding"]
+                          >["format"]),
+                    )
+                  }
+                />
+                <label className="flex items-start gap-2 text-sm">
+                  <Switch
+                    checked={primitive.binding.hideWhenEmpty ?? false}
+                    onCheckedChange={(checked) =>
+                      update(
+                        (target) =>
+                          (target.primitive!.binding!.hideWhenEmpty =
+                            checked === true),
+                      )
+                    }
+                    className="mt-0.5"
+                  />
+                  <span>{t("inspector.hideWhenEmpty")}</span>
+                </label>
+              </div>
+            )}
+          </InspectorSection>
+        )}
+        {isGroup && (
+          <InspectorSection
+            value="data"
+            title={t("inspector.sectionData")}
+            summary={primitive.binding?.field}
+          >
+            {!primitive.binding && dataSources.length === 0 ? (
+              <ConnectDataNotice
+                message={t("inspector.groupConnectHint")}
+                createProviders={BINDABLE_PROVIDERS}
+                csrf={csrf}
+                onCreated={(dataSourceId) =>
+                  void bindNewDataSource(dataSourceId, (binding) =>
+                    update((target) => {
+                      target.primitive!.binding = {
+                        ...binding,
+                        hideWhenEmpty: true,
+                      };
+                    }),
+                  )
+                }
+              />
+            ) : (
+              <InspectorSelect
+                id="group-visibility"
+                label={t("inspector.visibilityLabel")}
+                value={primitive.binding ? "field" : "always"}
+                options={visibility}
+                onChange={(next) =>
+                  update((target) => {
+                    if (next === "always") {
+                      delete target.primitive!.binding;
+                      return;
+                    }
+                    const source = dataSources[0];
+                    if (source)
+                      target.primitive!.binding = {
+                        dataSourceId: source.id,
+                        field: structuredFields(source)[0] ?? "title",
+                        hideWhenEmpty: true,
+                      };
+                  })
+                }
+              />
+            )}
+            {primitive.binding && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <DataSourcePicker
+                  value={primitive.binding.dataSourceId}
+                  sources={dataSources}
+                  csrf={csrf}
+                  allowEmpty={false}
+                  onChange={(dataSourceId) =>
+                    update(
+                      (target) =>
+                        (target.primitive!.binding!.dataSourceId =
+                          dataSourceId),
+                    )
+                  }
+                />
+                <BindingFieldSelect
+                  id="group-field"
+                  value={primitive.binding.field}
+                  fields={structuredFields(
+                    dataSources.find(
+                      (asset) => asset.id === primitive.binding!.dataSourceId,
+                    ),
+                  )}
+                  onChange={(next) =>
+                    update(
+                      (target) => (target.primitive!.binding!.field = next),
+                    )
+                  }
+                />
+              </div>
+            )}
+          </InspectorSection>
+        )}
+        {tapAction && (
+          <InspectorSection
+            value="tap"
+            title={t("tap.title")}
+            summary={tapSummary}
+          >
+            {tapAction}
+          </InspectorSection>
+        )}
+      </Accordion>
+    </div>
+  );
+}
+
+/** The settings of the selected kind of item. They come first and never fold. */
+function KindSettings({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label}
+      className="grid grid-cols-[minmax(0,1fr)] gap-3 border-b border-border pt-1 pb-4"
+    >
+      {children}
+    </section>
   );
 }
 

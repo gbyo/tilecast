@@ -1,0 +1,63 @@
+---
+title: Make a Layout respond to taps
+description: Link Layouts and playlists so visitors can move between them on a touchscreen.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Give an item in a Layout a tap action, and a visitor can open another Layout or a playlist from it. A lobby screen can, for example, show a welcome page with cards that open a room list, an event calendar, and a video tour.
+
+## Check your screens first
+
+Tap actions need a Player version that supports them, on Android, Tilecast Edge, Windows, or the Browser Player. The macOS Player doesn't support them yet. An older Player shows the same Layout and ignores taps.
+
+Tap actions do nothing on a Span wall or in a synchronized Display Group, because one visitor would change every screen in it.
+
+No touchscreen model is qualified yet. Test yours before you put it in front of visitors: select **Identify** for the screen in Studio, then touch each corner and the center. The Player draws a ring where each touch lands. If you rotate the display, test it again.
+
+## Add a tap action
+
+<Steps>
+
+1. Open **Presentations** > **Layouts** and open the Layout that visitors see first.
+2. Select an item, such as a card, an image, or a text layer. To make several items act as one, group them and select the group.
+3. In the inspector, open **When tapped** and choose an **Action**:
+   - **Open a Layout** or **Open a playlist** shows other content. Choose it below the action. For a page that doesn't exist yet, select **Create a new Layout**. Studio makes one with the same canvas and background, and links to it.
+   - **Go back** returns to the previous page.
+   - **Go to the start** returns to the first page.
+4. Check the **Label**. Screen readers announce it, so name what opens: "Room list", not "Card 3".
+5. Publish this Layout and everything it links to. A tap on a link to unpublished content does nothing.
+
+</Steps>
+
+A tap icon marks each item with an action in **Layers**.
+
+Studio warns you when an item is small for a finger. If an item shows a website or a YouTube video, the page can take the tap itself, so put the action on another item.
+
+A visitor can always leave a page. If a page has no visible item with **Go back** or **Go to the start**, the Player shows its own **Back** and **Home** buttons at the bottom. A linked playlist plays one time and then returns to the page that opened it.
+
+## Set when the screen starts over
+
+When a visitor walks away, the screen returns to its first page. To change the timing, open **Layout settings**, then **Visitor session**. These settings appear once the Layout has a tap action, and they apply when this Layout is the first page.
+
+| Setting          | What it does                                               | Default    |
+| ---------------- | ---------------------------------------------------------- | ---------- |
+| Start over after | Returns to the first page after this time without a tap    | 1 minute   |
+| Warn before that | Asks "Are you still there?" this long before starting over | 10 seconds |
+| Longest visit    | Returns to the first page after this time, even during use | 10 minutes |
+
+The time without a tap doesn't count while a linked playlist plays.
+
+## Try it in the preview
+
+Select **Preview** and use the Layout as a visitor would. Links, **Back** and **Home**, and the visitor session follow the same rules as on a Player. Turn on **Show tap areas** to see what a visitor can tap.
+
+The preview opens drafts of linked Layouts, so you can try links before you publish. A message above the preview tells you when a page isn't published and its link would do nothing on a screen.
+
+## Limits
+
+From one first page, visitors can reach up to 64 Layouts and 32 playlists, counting links from linked pages. Studio refuses to publish a link that goes over this limit.
+
+If you delete a Layout or playlist that a tap opens, the confirmation names the Layouts that link to it. Those taps then do nothing. **Used by** lists the same Layouts.
+
+For the exact contract, see [Interactive presentations](https://github.com/gbyo/tilecast/blob/main/docs/adr/interactive-presentations.md).

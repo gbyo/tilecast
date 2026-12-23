@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { LayoutDocument } from "../../api/types";
+import { CanvasInspector } from "./CanvasInspector";
+
+const document = (interactive: boolean): LayoutDocument => ({
+  schemaVersion: 2,
+  canvas: {
+    width: 1920,
+    height: 1080,
+    orientation: "landscape",
+    backgroundColor: "#000000",
+    safeAreaPercent: 5,
+  },
+  placements: [
+    {
+      id: "card",
+      type: "primitive",
+      name: "Card",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 200,
+      layer: 0,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      primitive: { kind: "rectangle" },
+      ...(interactive
+        ? {
+            interaction: {
+              label: "Rooms",
+              on: { activate: { action: "open_layout", layoutId: "rooms" } },
+            },
+          }
+        : {}),
+    },
+  ],
+  // The Server accepts values that the list does not offer.
+  ...(interactive ? { interaction: { idleSeconds: 45 } } : {}),
+});
+
+afterEach(cleanup);
+
+it("offers session limits only for a Layout with a tap action", () => {
+  render(<CanvasInspector document={document(false)} update={vi.fn()} />);
+  expect(screen.queryByText("Visitor session")).toBeNull();
+});
+
+it("keeps an unlisted limit, and stores nothing for a default", async () => {
+  const draft = document(true);
+  render(
+    <CanvasInspector document={draft} update={(change) => change(draft)} />,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Visitor session" }));
+  const idle = screen.getByRole("combobox", { name: "Start over after" });
+  expect(idle).toHaveTextContent("45 seconds");
+  await user.click(idle);
+  await user.click(await screen.findByRole("option", { name: "1 minute" }));
+  expect(draft.interaction).toBeUndefined();
+});

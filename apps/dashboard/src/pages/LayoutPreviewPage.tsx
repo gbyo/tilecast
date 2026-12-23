@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { Pointer, TriangleAlert } from "lucide-react";
 import { layoutQueries } from "../data/layouts";
 import { useState } from "react";
 import {
@@ -9,10 +9,27 @@ import {
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
+import { interactionText } from "@tilecast/player-runtime/interaction-text";
 import { DateInput } from "../components/date-picker";
 import { LayoutPreviewCanvas } from "../components/layout-editor/LayoutPreviewCanvas";
 import { useLayoutPreviewData } from "../components/layout-editor/layoutPreviewData";
+import {
+  StillThere,
+  TapPreviewLayer,
+  VisitorMessage,
+  WayBack,
+} from "../components/layout-editor/TapPreviewLayer";
+import {
+  offeredOnPage,
+  tapActionOf,
+} from "../components/layout-editor/tapActions";
+import { useTapSession } from "../components/layout-editor/useTapSession";
 import { Button } from "../components/ui/button";
+import { Toggle } from "../components/ui/toggle";
+import { playlistQueries } from "../data/playlists";
+import { NativePresentationContext } from "../native-presentation/presentationContext";
+import { useOrganizationRegionalProfile } from "../settings/regionalProfile";
+import { PlaylistPreviewPage } from "./PlaylistPreviewPage";
 import { localDateInputValue } from "../lib/dateTime";
 import {
   useNativePresentation,
@@ -37,6 +54,22 @@ export function LayoutPreviewPage() {
     ...layoutQueries.detail(id),
     enabled: Boolean(id && auth.status?.authenticated),
   });
+  const { locale = "en" } = useOrganizationRegionalProfile();
+  const visitorText = interactionText(locale);
+  const [tapAreas, setTapAreas] = useState(false);
+  const session = useTapSession(id, query.data?.draft.interaction);
+  const page = session.page ?? { kind: "layout" as const, layoutId: id };
+  const pageLayoutId = page.kind === "layout" ? page.layoutId : "";
+  const pageLayout = useQuery({
+    ...layoutQueries.detail(pageLayoutId),
+    enabled: Boolean(pageLayoutId && auth.status?.authenticated),
+  });
+  const pagePlaylistId = page.kind === "playlist" ? page.playlistId : "";
+  const pagePlaylist = useQuery({
+    ...playlistQueries.published(pagePlaylistId),
+    enabled: Boolean(pagePlaylistId && auth.status?.authenticated),
+    retry: false,
+  });
   // In a native presentation the sheet's header carries the name and Close.
   usePresentationChrome({
     header: query.data
@@ -54,7 +87,10 @@ export function LayoutPreviewPage() {
       ? requestedDate
       : localDateInputValue(),
   );
-  const previewQuery = useLayoutPreviewData(query.data?.draft, previewDate);
+  const previewQuery = useLayoutPreviewData(
+    pageLayout.data?.draft,
+    previewDate,
+  );
   const previewLoading = previewQuery.isLoading;
   const failures = previewQuery.isError
     ? 1
@@ -94,7 +130,31 @@ export function LayoutPreviewPage() {
       </PreviewStatus>
     );
 
-  const layoutDocument = query.data.draft;
+  const shownPage = pageLayoutId ? pageLayout : pagePlaylist;
+  const layoutDocument = pageLayout.data?.draft ?? query.data.draft;
+  // A page without a tap area leaves the content as it is.
+  const interactive =
+    session.page !== null ||
+    query.data.draft.placements.some((item) => {
+      const action = item.visible && tapActionOf(item);
+      return action && offeredOnPage(action, 1);
+    });
+  const skipped =
+    session.depth > 1 &&
+    (pageLayoutId
+      ? pageLayout.isError || pageLayout.data?.publishedRevision == null
+      : pagePlaylist.isError) &&
+    !shownPage.isLoading;
+  const frameStyle = {
+    width: `min(90cqw, calc(90cqh * ${layoutDocument.canvas.width / layoutDocument.canvas.height}), 1280px)`,
+  };
+  const overlay = session.warningSeconds !== null && (
+    <StillThere
+      seconds={session.warningSeconds}
+      text={visitorText}
+      onContinue={() => session.input()}
+    />
+  );
   return (
     <main className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-[#101418]">
       <header className="flex min-w-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-2 text-foreground sm:px-4">
@@ -108,6 +168,16 @@ export function LayoutPreviewPage() {
             {layoutDocument.canvas.width} × {layoutDocument.canvas.height}
           </span>
         </div>
+        {interactive && (
+          <Toggle
+            variant="outline"
+            pressed={tapAreas}
+            onPressedChange={setTapAreas}
+          >
+            <Pointer aria-hidden="true" />
+            {t("tap.showAreas")}
+          </Toggle>
+        )}
         <DateInput
           id="layout-preview-date"
           aria-label={t("editor.previewDateLabel")}
@@ -122,6 +192,24 @@ export function LayoutPreviewPage() {
           >
             {t("editor.previewClose")}
           </Button>
+        )}
+        {session.depth > 1 && (
+          <div
+            role="status"
+            className="flex basis-full items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            {skipped ? (
+              <>
+                <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+                {shownPage.data
+                  ? t("tap.previewUnpublished", { name: shownPage.data.name })
+                  : t("tap.previewMissing")}
+              </>
+            ) : (
+              shownPage.data &&
+              t("tap.previewPage", { name: shownPage.data.name })
+            )}
+          </div>
         )}
         {(previewLoading || failures > 0) && (
           <div
@@ -140,14 +228,54 @@ export function LayoutPreviewPage() {
         )}
       </header>
       <div className="grid min-h-0 min-w-0 place-items-center overflow-hidden [container-type:size]">
-        <LayoutPreviewCanvas
-          document={layoutDocument}
-          data={previewQuery.data}
-          previewDate={previewDate}
-          style={{
-            width: `min(90cqw, calc(90cqh * ${layoutDocument.canvas.width / layoutDocument.canvas.height}), 1280px)`,
-          }}
-        />
+        {shownPage.isError || pagePlaylistId ? (
+          <div
+            key={`${session.depth}:${pageLayoutId || pagePlaylistId}`}
+            className="layout-preview-frame bg-black"
+            style={{
+              ...frameStyle,
+              aspectRatio: `${layoutDocument.canvas.width}/${layoutDocument.canvas.height}`,
+            }}
+          >
+            {shownPage.isError ? (
+              <VisitorMessage title={visitorText.problem} />
+            ) : (
+              pagePlaylist.data && (
+                <NativePresentationContext.Provider value={null}>
+                  <PlaylistPreviewPage
+                    publishedId={pagePlaylistId}
+                    onComplete={session.playlistEnded}
+                  />
+                </NativePresentationContext.Provider>
+              )
+            )}
+            <WayBack
+              depth={session.depth}
+              text={visitorText}
+              onAction={session.input}
+            />
+            {overlay}
+          </div>
+        ) : (
+          <LayoutPreviewCanvas
+            key={`${session.depth}:${pageLayoutId}`}
+            document={layoutDocument}
+            data={previewQuery.data}
+            previewDate={previewDate}
+            style={frameStyle}
+          >
+            {interactive && (
+              <TapPreviewLayer
+                document={layoutDocument}
+                depth={session.depth}
+                outlined={tapAreas}
+                text={visitorText}
+                onInput={session.input}
+              />
+            )}
+            {overlay}
+          </LayoutPreviewCanvas>
+        )}
       </div>
     </main>
   );

@@ -11,6 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useConfirm } from "../ConfirmDialog";
+import { useLinkedFromNotice } from "../../content/useLinkedFromNotice";
 import { Alert, AlertDescription } from "../ui/alert";
 import { useNavigationWarning } from "../../settings/useNavigationWarning";
 import {
@@ -129,6 +130,7 @@ export function PlaylistEditorPage() {
   const [itemWrites, setItemWrites] = useState(0);
   const [addWrites, setAddWrites] = useState(0);
   const { confirm, dialog: confirmDialog } = useConfirm();
+  const withLinkedFrom = useLinkedFromNotice();
   // The last inspector width a user chose, restored when the pane reopens.
   const inspectorSize = useRef(32);
   const reorderPending = useRef(0);
@@ -588,7 +590,10 @@ export function PlaylistEditorPage() {
   const requestDelete = async () => {
     const confirmed = await confirm({
       title: t("editor.deleteTitle", { name: playlist.name }),
-      body: t("editor.deleteDescription"),
+      body: withLinkedFrom(
+        t("editor.deleteDescription"),
+        playlist.usage?.linkedFrom,
+      ),
       action: t("editor.deleteConfirm"),
       destructive: true,
     });

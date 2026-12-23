@@ -65,6 +65,34 @@ export function resolveHitTarget(
   return null;
 }
 
+/**
+ * The area of an interactive placement's control. The only action in a group
+ * applies to each member, so its control covers them all.
+ */
+export function interactionControlBounds(
+  placements: readonly InteractionPlacement[],
+  id: string,
+): { x: number; y: number; width: number; height: number } | null {
+  const visible = placements.filter((placement) => placement.visible);
+  const control = visible.find((placement) => placement.id === id);
+  if (!control) return null;
+  const members = control.groupId
+    ? visible.filter((placement) => placement.groupId === control.groupId)
+    : [];
+  const parts =
+    members.filter((placement) => placement.interactive).length === 1
+      ? members
+      : [control];
+  const x = Math.min(...parts.map((part) => part.x));
+  const y = Math.min(...parts.map((part) => part.y));
+  return {
+    x,
+    y,
+    width: Math.max(...parts.map((part) => part.x + part.width)) - x,
+    height: Math.max(...parts.map((part) => part.y + part.height)) - y,
+  };
+}
+
 /** CSS pixels a pointer can move and still be a tap. */
 export const TAP_MOVEMENT_LIMIT = 10;
 
