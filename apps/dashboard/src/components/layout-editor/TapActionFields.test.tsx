@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { LayoutDocument, LayoutPlacement } from "../../api/types";
 import { TapActionFields } from "./TapActionFields";
 
@@ -71,21 +71,31 @@ function setup(document = start(), webContent = false) {
   const open = vi.fn();
   function Editor() {
     const [draft, setDraft] = useState(document);
+    const latest = useRef(draft);
+    const [selected, setSelected] = useState(true);
+    const toggle = (
+      <button onClick={() => setSelected(!selected)}>Change selection</button>
+    );
+    if (!selected) return toggle;
     return (
-      <TapActionFields
-        item={draft.placements[0]!}
-        document={draft}
-        layoutId="home"
-        layoutName="Lobby"
-        webContent={webContent}
-        open={open}
-        update={(id, change) => {
-          const next = structuredClone(draft);
-          change(next.placements.find((item) => item.id === id)!);
-          saved.push(next);
-          setDraft(next);
-        }}
-      />
+      <>
+        {toggle}
+        <TapActionFields
+          item={draft.placements[0]!}
+          document={draft}
+          layoutId="home"
+          layoutName="Lobby"
+          webContent={webContent}
+          open={open}
+          update={(id, change) => {
+            const next = structuredClone(latest.current);
+            change(next.placements.find((item) => item.id === id)!);
+            saved.push(next);
+            latest.current = next;
+            setDraft(next);
+          }}
+        />
+      </>
     );
   }
   render(
@@ -179,6 +189,36 @@ describe("tap action fields", () => {
     expect(mocks.saveLayoutDraft.mock.calls[0]?.[2]).toMatchObject({
       canvas: { backgroundColor: "#123456" },
     });
+  });
+
+  it("keeps a choice that is newer than the Layout it creates", async () => {
+    let finish!: (page: unknown) => void;
+    mocks.createLayout.mockResolvedValue({
+      id: "new",
+      draftRevision: 1,
+      draft: start(),
+    });
+    mocks.saveLayoutDraft.mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    const { user, action, choose } = setup();
+    await choose("Open a Layout");
+    await user.click(
+      screen.getByRole("button", { name: "Create a new Layout" }),
+    );
+    await waitFor(() => expect(mocks.saveLayoutDraft).toHaveBeenCalled());
+    expect(screen.getByRole("combobox", { name: "Action" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Layout" })).toBeDisabled();
+
+    const change = screen.getByRole("button", { name: "Change selection" });
+    await user.click(change);
+    await user.click(change);
+    await choose("Go back");
+    await act(() => {
+      finish({ id: "new", name: "Lobby – Rooms card" });
+      return Promise.resolve();
+    });
+    expect(action()?.on.activate).toEqual({ action: "back" });
   });
 
   it("reports a missing target, web content, and a small area", async () => {

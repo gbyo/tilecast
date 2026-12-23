@@ -313,12 +313,12 @@ export async function reconcileSelection(
     };
   }
   // Without an accepted key, with a new clock anchor or configuration, or
-  // with expired media, the active activation is not a valid one to stay on.
+  // with expired content, the active activation is not a valid one to stay on.
   if (
     memory.key &&
     !dependencies.reanchor &&
     memory.configRevision === config.configRevision &&
-    !(memory.plan && mediaExpired(memory.plan, correctedNow)) &&
+    !(memory.plan && contentExpired(memory.plan, correctedNow)) &&
     dependencies.holdsChange?.(plan)
   )
     return { changed: false, held: true, plan, config };
@@ -343,16 +343,21 @@ export async function reconcileSelection(
   return { changed: true, plan, upcoming, config, ...result };
 }
 
-/** Whether the availability of any media the plan shows has ended. */
-function mediaExpired(plan: PresentationPlan, at: number): boolean {
+/**
+ * Whether the availability of any media the plan shows, or of an item in a
+ * Playlist that a visitor can open, has ended.
+ */
+function contentExpired(plan: PresentationPlan, at: number): boolean {
   const required = new Set(
     plan.requirements.map(({ assetId, variantId }) => assetId + variantId),
   );
-  return plan.input.manifest.assets.some(
-    ({ assetId, variantId, expiresAt }) =>
-      expiresAt &&
-      Date.parse(expiresAt) <= at &&
-      required.has(assetId + variantId),
+  const ended = ({ expiresAt }: { expiresAt?: string | null }) =>
+    Boolean(expiresAt) && Date.parse(expiresAt!) <= at;
+  return (
+    plan.linkedWindows.some(ended) ||
+    plan.input.manifest.assets.some(
+      (asset) => ended(asset) && required.has(asset.assetId + asset.variantId),
+    )
   );
 }
 

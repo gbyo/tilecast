@@ -2,6 +2,7 @@ package layoutgraph
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -35,12 +36,22 @@ type Links struct {
 	q            querier
 	detailsPages bool
 	targets      map[Page][]Page
+	// contents holds the Layouts that each Playlist shows.
+	contents map[uuid.UUID][]uuid.UUID
 }
 
 // NewLinks reads links. Without detailsPages it leaves out each details page,
 // because a Player that gives no input to Widgets cannot open one.
 func NewLinks(q querier, detailsPages bool) *Links {
-	return &Links{q: q, detailsPages: detailsPages, targets: map[Page][]Page{}}
+	return &Links{q: q, detailsPages: detailsPages, targets: map[Page][]Page{}, contents: map[uuid.UUID][]uuid.UUID{}}
+}
+
+// LockPublication serializes the transactions that change the published link
+// graph. Without it, two publications can each pass the limit check and exceed
+// the limit together. Take it before the row lock of the published content.
+func LockPublication(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('tilecast.layouts.link_graph',0))`)
+	return err
 }
 
 // Closure is the set of pages that a visitor can reach from one start page.
@@ -52,15 +63,21 @@ type Closure struct {
 	Exceeded bool
 }
 
-// Closure visits each page one time, so a cycle of links is finite.
+// Closure visits each page one time, so a cycle of links is finite. The Layouts
+// that a linked Playlist shows count as linked Layouts, because the manifest
+// carries them too.
 func (l *Links) Closure(ctx context.Context, start uuid.UUID) (Closure, error) {
 	first := Page{Kind: KindLayout, ID: start}
 	visited := map[Page]bool{first: true}
-	counts := map[string]int{}
-	limits := map[string]int{KindLayout: MaxLinkedLayouts, KindPlaylist: MaxLinkedPlaylists}
+	// layouts holds the start page and each Layout that was counted.
+	layouts := map[uuid.UUID]bool{start: true}
+	playlists := 0
 	result := Closure{}
 	for level := []Page{first}; len(level) > 0; {
 		if err := l.load(ctx, level); err != nil {
+			return Closure{}, err
+		}
+		if err := l.loadContents(ctx, level); err != nil {
 			return Closure{}, err
 		}
 		next := []Page{}
@@ -70,11 +87,21 @@ func (l *Links) Closure(ctx context.Context, start uuid.UUID) (Closure, error) {
 					continue
 				}
 				visited[target] = true
-				if counts[target.Kind] == limits[target.Kind] {
+				added := []uuid.UUID{target.ID}
+				if target.Kind == KindPlaylist {
+					added = l.contents[target.ID]
+				}
+				added = slices.DeleteFunc(slices.Clone(added), func(id uuid.UUID) bool { return layouts[id] })
+				if len(layouts)-1+len(added) > MaxLinkedLayouts || (target.Kind == KindPlaylist && playlists == MaxLinkedPlaylists) {
 					result.Exceeded = true
 					continue
 				}
-				counts[target.Kind]++
+				if target.Kind == KindPlaylist {
+					playlists++
+				}
+				for _, id := range added {
+					layouts[id] = true
+				}
 				result.Pages = append(result.Pages, target)
 				next = append(next, target)
 			}
@@ -128,6 +155,40 @@ func (l *Links) load(ctx context.Context, pages []Page) error {
 			return err
 		}
 		l.targets[source] = append(l.targets[source], target)
+	}
+	return rows.Err()
+}
+
+// loadContents reads the Layouts of each Playlist that the pages link to.
+func (l *Links) loadContents(ctx context.Context, pages []Page) error {
+	playlists := []uuid.UUID{}
+	for _, page := range pages {
+		for _, target := range l.targets[page] {
+			if _, known := l.contents[target.ID]; known || target.Kind != KindPlaylist {
+				continue
+			}
+			l.contents[target.ID] = nil
+			playlists = append(playlists, target.ID)
+		}
+	}
+	if len(playlists) == 0 {
+		return nil
+	}
+	rows, err := l.q.Query(ctx, `
+		SELECT DISTINCT item.playlist_id,item.layout_id
+		FROM playlist_items item
+		JOIN playlists playlist ON playlist.id=item.playlist_id AND playlist.deleted_at IS NULL AND playlist.source_type='static'
+		WHERE item.playlist_id=ANY($1::uuid[]) AND item.layout_id IS NOT NULL`, playlists)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var playlist, layout uuid.UUID
+		if err := rows.Scan(&playlist, &layout); err != nil {
+			return err
+		}
+		l.contents[playlist] = append(l.contents[playlist], layout)
 	}
 	return rows.Err()
 }

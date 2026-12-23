@@ -376,7 +376,14 @@ func publishLinksTx(ctx context.Context, tx pgx.Tx, id, revisionID uuid.UUID, do
 	if len(links(document)) == 0 {
 		return nil
 	}
-	starts, err := startPagesTx(ctx, tx, id)
+	return CheckLinkLimitsTx(ctx, tx, layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: id})
+}
+
+// CheckLinkLimitsTx refuses a publication of the page when a start page would
+// exceed the link limit. The caller must hold layoutgraph.LockPublication and
+// must already have stored the published content.
+func CheckLinkLimitsTx(ctx context.Context, tx pgx.Tx, page layoutgraph.Page) error {
+	starts, err := startPagesTx(ctx, tx, page)
 	if err != nil {
 		return err
 	}
@@ -393,25 +400,25 @@ func publishLinksTx(ctx context.Context, tx pgx.Tx, id, revisionID uuid.UUID, do
 	return nil
 }
 
-// startPagesTx lists the published Layouts that reach a Layout through links,
-// and the Layout itself first.
-func startPagesTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) ([]UsageItem, error) {
+// startPagesTx lists the published Layouts that reach a page through links. A
+// Layout is also its own start page, and comes first.
+func startPagesTx(ctx context.Context, tx pgx.Tx, page layoutgraph.Page) ([]UsageItem, error) {
 	return usageItems(tx.Query(ctx, `
-		WITH RECURSIVE pages(id) AS (
-			SELECT $1::uuid
+		WITH RECURSIVE pages(kind,id) AS (
+			SELECT $1::text,$2::uuid
 			UNION
-			SELECT source.id
+			SELECT 'layout'::text,source.id
 			FROM pages page
 			CROSS JOIN LATERAL (
-				SELECT 'layout'::text AS kind,page.id
+				SELECT page.kind,page.id
 				UNION
-				SELECT 'playlist'::text,item.playlist_id FROM playlist_items item WHERE item.layout_id=page.id
+				SELECT 'playlist'::text,item.playlist_id FROM playlist_items item WHERE page.kind='layout' AND item.layout_id=page.id
 			) target
 			JOIN layout_links link ON link.target_type=target.kind AND link.target_id=target.id AND link.visible
 			JOIN layouts source ON source.published_revision_id=link.revision_id AND source.deleted_at IS NULL
 		)
-		SELECT layout.id,layout.name FROM pages JOIN layouts layout ON layout.id=pages.id
-		ORDER BY layout.id<>$1,layout.name,layout.id`, id))
+		SELECT layout.id,layout.name FROM pages JOIN layouts layout ON pages.kind='layout' AND layout.id=pages.id
+		ORDER BY layout.id<>$2,layout.name,layout.id`, page.Kind, page.ID))
 }
 
 type rowsQueryer interface {
@@ -454,8 +461,8 @@ func (e *DetailsPageInUseError) Error() string {
 	return fmt.Sprintf("%q shows this Layout by itself. A details page opens only from a selected record. Remove the Layout from it first.", e.UsedBy)
 }
 
-// validateDetailsPageTx refuses to publish a details page that a screen, a
-// schedule, a playlist, or a campaign shows by itself.
+// validateDetailsPageTx refuses to publish a details page that a screen, Quick
+// Present, a schedule, a playlist, or a campaign shows by itself.
 func validateDetailsPageTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, document Document) error {
 	if document.Interaction == nil || document.Interaction.Record == nil {
 		return nil
@@ -466,6 +473,11 @@ func validateDetailsPageTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, documen
 			SELECT 1 AS place,screen.name FROM screen_playlist_assignments assignment JOIN screens screen ON screen.id=assignment.screen_id WHERE assignment.layout_id=$1
 			UNION ALL
 			SELECT 2,display_group.name FROM screen_group_playlist_assignments assignment JOIN screen_groups display_group ON display_group.id=assignment.screen_group_id WHERE assignment.layout_id=$1
+			UNION ALL
+			SELECT 2,COALESCE(screen.name,display_group.name,'') FROM presentation_overrides present
+			LEFT JOIN screens screen ON present.target_type='screen' AND screen.id=present.target_id
+			LEFT JOIN screen_groups display_group ON present.target_type='group' AND display_group.id=present.target_id
+			WHERE present.content_type='layout' AND present.content_id=$1 AND present.stopped_at IS NULL AND (present.expires_at IS NULL OR present.expires_at>now())
 			UNION ALL
 			SELECT 3,schedule.name FROM schedules schedule WHERE schedule.layout_id=$1 AND schedule.deleted_at IS NULL
 			UNION ALL

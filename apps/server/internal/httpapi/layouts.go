@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
+	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 )
 
@@ -34,9 +35,17 @@ func (s *server) listLayouts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }
 func (s *server) createLayout(w http.ResponseWriter, r *http.Request) {
-	var body layoutDetailsRequest
+	var body struct {
+		// ID is optional. A client that sends one can repeat the request.
+		ID *uuid.UUID `json:"id"`
+		layoutDetailsRequest
+	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if body.ID != nil && *body.ID == uuid.Nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "id must not be the nil UUID.")
 		return
 	}
 	principal, ok := principalOf(r)
@@ -45,7 +54,11 @@ func (s *server) createLayout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := principal.User
-	result, err := s.layouts.Create(r.Context(), user.ID, body.Name, body.Description, body.Orientation, body.CanvasWidth, body.CanvasHeight)
+	id := ids.New(r.Context())
+	if body.ID != nil {
+		id = *body.ID
+	}
+	result, err := s.layouts.CreateWithID(r.Context(), id, user.ID, body.Name, body.Description, body.Orientation, body.CanvasWidth, body.CanvasHeight)
 	if err != nil {
 		s.writeLayoutError(w, r, err)
 		return
@@ -341,6 +354,8 @@ func (s *server) writeLayoutError(w http.ResponseWriter, r *http.Request, err er
 		writeError(w, http.StatusConflict, "content_not_approved", err.Error())
 	case errors.Is(err, layouts.ErrNotFound):
 		writeError(w, http.StatusNotFound, "layout_not_found", "The requested Layout was not found.")
+	case errors.Is(err, layouts.ErrIDInUse):
+		writeError(w, http.StatusConflict, "layout_id_in_use", "Another Layout already uses this ID.")
 	case errors.Is(err, layouts.ErrConflict):
 		writeError(w, http.StatusConflict, "layout_revision_conflict", "The Layout draft changed. Reload it before saving again.")
 	case errors.Is(err, layouts.ErrInUse):

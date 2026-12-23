@@ -254,6 +254,7 @@ The host owns each pointer and key event. It sends the Widget these messages thr
 
 - `data-tc-item="<record id>"` on each item that a visitor can select.
 - `data-tc-scroller` on the one element that scrolls.
+- `data-tc-cover` on each element that stays over the items while they scroll, for example a sticky header. A tap on it does not select the item behind it.
 - `data-tc-rows` on that element when its items are full-width rows. The selected look then gets space around the text.
 - `data-tc-control` on a control of the Widget, for example a filter. It receives a click.
 
