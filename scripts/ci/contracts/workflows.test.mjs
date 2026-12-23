@@ -118,7 +118,7 @@ test("workflow YAML and aggregate dependencies stay complete", () => {
 });
 
 test("reusable jobs resolve to a workflow_call contract", () => {
-  for (const file of ["pr-validation.yml", "ci-edge.yml"]) {
+  for (const file of ["pr-validation.yml"]) {
     const workflow = parse(readFileSync(`.github/workflows/${file}`, "utf8"));
     for (const job of Object.values(workflow.jobs)) {
       if (!job.uses?.startsWith("./")) continue;
@@ -236,7 +236,7 @@ test("PR reusable validations receive every required permission from their calli
 });
 
 test("change detectors run only the dependency-free affected graph gate", () => {
-  for (const file of ["pr-validation.yml", "ci-edge.yml"]) {
+  for (const file of ["pr-validation.yml"]) {
     const workflow = parse(readFileSync(`.github/workflows/${file}`, "utf8"));
     const steps = workflow.jobs.changes.steps;
     assert.ok(
@@ -309,11 +309,6 @@ test("pull requests run only the deterministic checks", () => {
     windows.jobs.conformance.if,
     /github\.event_name != 'pull_request'/,
     "WebView2 conformance must not run on pull requests",
-  );
-  assert.match(
-    windows.jobs.required.steps.find((step) => step.env?.CONFORMANCE_SELECTED)
-      .env.CONFORMANCE_SELECTED,
-    /github\.event_name != 'pull_request'/,
   );
 });
 
@@ -505,5 +500,77 @@ test("the snapshot refresh runs on demand, on a branch, and refuses a schedule w
     steps.some(
       (step) => /exit 1/.test(step.run ?? "") && /clock/.test(step.if ?? ""),
     ),
+  );
+});
+
+test("Required validation runs Edge and Windows for every selected area", () => {
+  const pr = workflow("pr-validation.yml");
+  assert.equal(pr.jobs.required.name, "Required validation");
+  for (const [caller, file] of [
+    ["edge_ci", "ci-edge.yml"],
+    ["windows_ci", "ci-windows.yml"],
+  ]) {
+    const called = workflow(file);
+    assert.equal(called.on.pull_request, undefined, `${file}: called only`);
+    assert.equal(called.on.push, undefined, `${file}: called only`);
+    assert.equal(called.concurrency, undefined, `${file}: would deadlock`);
+    const { mode, ...areas } = called.on.workflow_call.inputs;
+    assert.equal(mode.type, "string");
+    const job = pr.jobs[caller];
+    for (const area of Object.keys(areas)) {
+      assert.match(
+        pr.jobs.changes.outputs[area],
+        new RegExp(`outputs\\.${area} `),
+      );
+      assert.match(job.if, new RegExp(`outputs\\.${area} == 'true'`));
+      assert.ok(Object.hasOwn(job.with, area), `${caller}: passes ${area}`);
+      assert.ok(
+        Object.values(called.jobs).some((j) =>
+          String(j.if).includes(`inputs.${area}`),
+        ),
+        `${file}: no job runs for ${area}`,
+      );
+    }
+  }
+});
+
+test("adaptive PR scheduling preserves aggregate checks and native validation", () => {
+  const pr = workflow("pr-validation.yml");
+  assert.equal(pr.permissions.actions, "read");
+  assert.match(pr.jobs.changes.outputs.mode, /steps\.pressure\.outputs\.mode/);
+  assert.ok(
+    pr.jobs.changes.steps.some(
+      (step) => step.run === "node scripts/ci/runner-pressure.mjs",
+    ),
+  );
+  // edge_ci and windows_ci throttle their own jobs.
+  const unthrottled = ["changes", "required", "edge_ci", "windows_ci"];
+  for (const file of ["pr-validation.yml", "ci-edge.yml", "ci-windows.yml"]) {
+    for (const [name, job] of Object.entries(workflow(file).jobs)) {
+      if (unthrottled.includes(name)) continue;
+      if (file === "ci-windows.yml" && name === "conformance") continue;
+      assert.equal(job.concurrency.queue, "max", name);
+      assert.match(job.concurrency.group, /github\.run_id/);
+      assert.match(job.concurrency.group, /compact/);
+    }
+  }
+  const dashboard = workflow("ci-dashboard.yml");
+  assert.equal(dashboard.on.workflow_call.inputs.mode.default, "parallel");
+  assert.match(dashboard.jobs.tests.if, /inputs\.coverage/);
+  assert.match(dashboard.jobs.build.if, /inputs\.coverage/);
+  assert.match(dashboard.jobs.tests.strategy["max-parallel"], /inputs\.mode/);
+  const compact = dashboard.jobs.lint.steps.find(
+    (step) => step.name === "Run both Vitest shards (compact)",
+  );
+  assert.match(compact.run, /for shard in 1 2/);
+  assert.match(compact.run, /exit "\$result"/);
+  assert.match(compact.if, /!inputs\.coverage/);
+  assert.ok(dashboard.jobs.accessibility);
+  const core = workflow("validate-player-core.yml");
+  assert.match(core.jobs.validate.strategy["max-parallel"], /inputs\.mode/);
+  assert.equal(core.jobs.validate.strategy.matrix.os.length, 5);
+  assert.match(
+    workflow("pr-validation.yml").jobs.player_core_ci.with.mode,
+    /needs\.changes\.outputs\.mode/,
   );
 });

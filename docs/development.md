@@ -65,3 +65,9 @@ Local unit tests do not change a database. The container smoke test does these o
 4. Tests the first-Owner flow.
 
 CI compiles the applications and runs the unit checks after each change.
+
+## Pull request CI scheduling
+
+Tilecast estimates repository-local running and queued Actions jobs during changed-area detection. The default runner budget is 40 (GitHub Pro). PRs use parallel mode below 50%, reduced mode at 50–79%, and compact mode at 80% or higher. Compact Dashboard validation shares one runner for lint, build and both Vitest shards; accessibility retains its own service-backed runner. Native Windows architectures are still tested. Validation lanes queue within each run, without cancelling sibling checks. Main, release and scheduled validation retain their existing parallel execution and coverage.
+
+Set the repository Actions variables `TILECAST_CI_RUNNER_LIMIT` (default `40`) and `TILECAST_CI_MODE` (`auto`, `parallel`, `reduced`, or `compact`) to adjust or override the policy. API failures fall back to compact mode. This is a best-effort repository-scoped estimate, not an account-wide reservation or a hard cap; GitHub continues to enforce its actual runner limit. The selected mode is recorded in the change-detection job summary.
