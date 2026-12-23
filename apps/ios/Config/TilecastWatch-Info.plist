@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>TilecastAppGroup</key>
+	<string>$(TILECAST_WATCH_APP_GROUP)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tilecast-watch</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<!-- Handoff activities. StudioActivity.activityTypes lists the same
+	     types, and a package test checks that the lists agree. -->
+	<array>
+		<string>org.tilecast.activity.fleet</string>
+		<string>org.tilecast.activity.screen</string>
+		<string>org.tilecast.activity.group</string>
+		<string>org.tilecast.activity.incidents</string>
+		<string>org.tilecast.activity.deployment</string>
+		<string>org.tilecast.activity.studio</string>
+	</array>
+</dict>
+</plist>

@@ -46,7 +46,12 @@
       "critical": "Critique",
       "warning": "À traiter",
       "info": "Information"
-    }
+    },
+    "skipContent": "Aller au contenu",
+    "sidebarMode": "Disposition de la barre latérale",
+    "sidebarExpanded": "Développée",
+    "sidebarCompact": "Compacte",
+    "sidebarHidden": "Masquée"
   },
   "palette": {
     "title": "Rechercher dans Tilecast",
@@ -106,7 +111,8 @@
     "settingsSearch": {
       "dependencyGraph": "Suivre le contenu, les présentations, les programmes, les groupes et les écrans",
       "sectionFallback": "Paramètres de {{label}}"
-    }
+    },
+    "recent": "Ouverts récemment"
   },
   "error": {
     "title": "Impossible d’afficher cette page.",

@@ -26,7 +26,7 @@ describe("data-sources editor stylesheet", () => {
     const body = ruleBody(".source-editor > footer");
     expect(body).not.toBeNull();
     expect(body).toMatch(/position\s*:\s*sticky/);
-    expect(body).toMatch(/bottom\s*:\s*0/);
+    expect(body).toMatch(/bottom\s*:\s*max\(/);
   });
 
   it("carries no Widget editor rules", () => {

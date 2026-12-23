@@ -2,6 +2,7 @@
 title: "Marketplace extensions on every Player"
 description: "Marketplace Widgets and Plugin surfaces now play on Android, Edge, Windows and Browser Player."
 publishedAt: 2026-12-16T00:00:00Z
+draft: true
 category: announcement
 edition: "Tilecast 1.7"
 topics: ["plugins", "marketplace", "players", "security"]

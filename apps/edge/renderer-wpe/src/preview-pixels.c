@@ -101,3 +101,19 @@ tc_pixels_copy (const guint8 *data, gsize size, int width, int height, guint dec
     memcpy (tight + (gsize) y * row_bytes, data + (gsize) y * stride, row_bytes);
   return g_bytes_new_take (tight, total);
 }
+
+gboolean
+tc_preview_encode_step (guint step, guint width, guint height, guint *out_width, guint *out_height, int *quality)
+{
+  static const struct {
+    guint quarters;
+    int quality;
+  } steps[] = { { 4, 80 }, { 4, 60 }, { 4, 40 }, { 3, 40 }, { 2, 40 }, { 2, 20 } };
+  if (step >= G_N_ELEMENTS (steps))
+    return FALSE;
+  /* Even sizes: the encoder's chroma planes need them. */
+  *out_width = MAX (2u, (width * steps[step].quarters / 4) & ~1u);
+  *out_height = MAX (2u, (height * steps[step].quarters / 4) & ~1u);
+  *quality = steps[step].quality;
+  return TRUE;
+}

@@ -21,6 +21,7 @@ These rules apply to every change to the app and to every Studio change that aff
 9. Use generic bridge messages. Add a page-specific message only when a generic navigation or presentation message cannot express the task.
 10. Detect features with capability negotiation, not with server or app version comparisons.
 11. Browser Studio is a first-class client. Studio must work the same when no native host is present.
+12. Studio cannot run on Apple Watch, in a widget, or in a Live Activity. These surfaces may have small native operational workflows: Glance, Inspect, and Act. They read the fleet only through the operations projections, take each action through its existing endpoint, and show only results that the Server reports. Rules 4, 5, and 7 still apply to them. See [Tilecast for Apple Watch](watchos-app.md) and [ADR: Apple platform notifications and operational integrations](adr/ios-m8b-push-and-quick-actions.md).
 
 `apps/ios/scripts/check-architecture.sh` enforces the mechanical parts of these rules in CI. It fails when app sources:
 
@@ -40,25 +41,30 @@ Tests can use Studio paths and destination identifiers as data.
 
 ## Components
 
-| Part                     | Location                                                | Responsibility                                                                                                        |
-| ------------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| App target               | `apps/ios/Tilecast/`                                    | SwiftUI scenes, adaptive tab/sidebar navigation, server switching, add-server flow, connection states, localized text |
-| `TilecastCore`           | `apps/ios/TilecastKit/Sources/TilecastCore/`            | Server profiles, address policy, installation identity, WebKit storage, navigation policy, hosting                    |
-| Native authentication    | `apps/ios/TilecastKit/Sources/TilecastCore/Auth/`       | Sign-in callback checks, the iOS session client, the credential store, `NativeAuthSession`, bearer transport          |
-| `TilecastAPI`            | `apps/ios/TilecastKit/Sources/TilecastAPI/`             | The API client, generated at build time from `docs/openapi.yaml`. It contains no hand-written code                    |
-| Native bridge            | `apps/ios/TilecastKit/Sources/TilecastCore/Bridge/`     | The only code that handles page scripting: the message handler, protocol validation, and the receiver call            |
-| Native navigation model  | `apps/ios/TilecastKit/Sources/TilecastCore/Navigation/` | The navigation catalog, selection that follows Studio, and icon tokens                                                |
-| Deep links               | `apps/ios/TilecastKit/Sources/TilecastCore/DeepLinks/`  | The `tilecast-ios://open` URL, its path rules, and the resolver that `StudioHost` runs                                |
-| Media intake             | `apps/ios/TilecastKit/Sources/TilecastCore/Media/`      | Temporary staging, the resumable uploader, and the intake coordinator. It has no user interface                       |
-| System integrations      | `apps/ios/Tilecast/Features/System/`, `Features/Media/` | Semantic haptics, the share adapter, the deep-link notice, and the media pickers and progress sheet                   |
-| Bridge contract          | `packages/native-bridge-schema/`                        | The language-neutral protocol, icon tokens, and the shared fixtures that Studio and the app run                       |
-| Studio native host       | `apps/dashboard/src/native-host/`                       | Studio's side of the bridge: detection, capability negotiation, catalog, state, and requests                          |
-| Core tests               | `apps/ios/TilecastKit/Tests/TilecastCoreTests/`         | Swift Testing suites; run on macOS with `swift test` and on the iOS Simulator                                         |
-| UI tests                 | `apps/ios/TilecastUITests/`                             | Smoke tests against a loopback fixture server; no network access                                                      |
-| Build settings           | `apps/ios/Config/*.xcconfig`                            | All build settings; the project file holds none                                                                       |
-| CI and repository checks | `apps/ios/scripts/`                                     | Simulator selection, localization parity, architecture boundaries                                                     |
+| Part                     | Location                                                | Responsibility                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App target               | `apps/ios/Tilecast/`                                    | SwiftUI scenes, adaptive tab/sidebar navigation, server switching, add-server flow, connection states, localized text                                  |
+| `TilecastClient`         | `apps/ios/TilecastKit/Sources/TilecastClient/`          | Server profiles, address policy, installation identity, and native authentication. It builds for iOS and watchOS                                       |
+| Native authentication    | `apps/ios/TilecastKit/Sources/TilecastClient/Auth/`     | Sign-in callback checks, the iOS session client, the Watch token client, the credential store, `NativeAuthSession`, bearer transport                   |
+| `TilecastCore`           | `apps/ios/TilecastKit/Sources/TilecastCore/`            | WebKit storage, navigation policy, and Studio hosting. It re-exports `TilecastClient` and is iOS only                                                  |
+| `TilecastOperations`     | `apps/ios/TilecastKit/Sources/TilecastOperations/`      | The operations client, the Watch relay, command progress, fleet snapshots, and the Live Activity model. See [Tilecast for Apple Watch](watchos-app.md) |
+| `TilecastAPI`            | `apps/ios/TilecastKit/Sources/TilecastAPI/`             | The API client, generated at build time from `docs/openapi.yaml`. It contains no hand-written code. `TilecastAPIWatch` is the same client for watchOS  |
+| Native bridge            | `apps/ios/TilecastKit/Sources/TilecastCore/Bridge/`     | The only code that handles page scripting: the message handler, protocol validation, and the receiver call                                             |
+| Native navigation model  | `apps/ios/TilecastKit/Sources/TilecastCore/Navigation/` | The navigation catalog, selection that follows Studio, and icon tokens                                                                                 |
+| Deep links               | `apps/ios/TilecastKit/Sources/TilecastCore/DeepLinks/`  | The `tilecast-ios://open` URL, its path rules, and the resolver that `StudioHost` runs                                                                 |
+| Media intake             | `apps/ios/TilecastKit/Sources/TilecastCore/Media/`      | Temporary staging, the resumable uploader, and the intake coordinator. It has no user interface                                                        |
+| System integrations      | `apps/ios/Tilecast/Features/System/`, `Features/Media/` | Semantic haptics, the share adapter, the deep-link notice, and the media pickers and progress sheet                                                    |
+| Watch companion          | `apps/ios/Tilecast/Features/Watch/`                     | WatchConnectivity, the Watch relay and delegation, and the Player update Live Activities                                                               |
+| Watch app and widgets    | `apps/ios/TilecastWatch/`, `TilecastWatchWidgets/`      | Tilecast for Apple Watch, its complications, and its Smart Stack widgets                                                                               |
+| iOS widgets              | `apps/ios/TilecastWidgets/`                             | The Player update Live Activity on the Lock Screen, in the Dynamic Island, and on the Watch                                                            |
+| Bridge contract          | `packages/native-bridge-schema/`                        | The language-neutral protocol, icon tokens, and the shared fixtures that Studio and the app run                                                        |
+| Studio native host       | `apps/dashboard/src/native-host/`                       | Studio's side of the bridge: detection, capability negotiation, catalog, state, and requests                                                           |
+| Core tests               | `apps/ios/TilecastKit/Tests/`                           | Swift Testing suites; run on macOS with `swift test` and on the iOS Simulator                                                                          |
+| UI tests                 | `apps/ios/TilecastUITests/`                             | Smoke tests against a loopback fixture server; no network access                                                                                       |
+| Build settings           | `apps/ios/Config/*.xcconfig`                            | All build settings; the project file holds none                                                                                                        |
+| CI and repository checks | `apps/ios/scripts/`                                     | Simulator selection, localization parity, architecture boundaries                                                                                      |
 
-`TilecastCore` holds no user-visible strings, so the app target maps each Core error value to localized text.
+`TilecastClient`, `TilecastCore`, and `TilecastOperations` hold no user-visible strings, so each app target maps their error values to localized text.
 
 ## Servers
 
@@ -72,6 +78,7 @@ A server profile (`ServerProfile`) records one Tilecast installation:
 - the identifier of the server's persistent WebKit data store;
 - the last Studio path, for state restoration;
 - creation and last-opened times.
+- the search partition of the current sign-in, a random value that is never sent to the server. See [On-device search](#on-device-search).
 
 Profiles contain no secrets. `ServerDirectory` stores them as JSON in Application Support, excluded from backups, because each profile refers to WebKit storage on this device only. One profile exists for each installation. The app refuses to add an installation a second time under another address.
 
@@ -86,9 +93,48 @@ Profiles contain no secrets. `ServerDirectory` stores them as JSON in Applicatio
 
 The iOS policy also accepts `http://[::1]` for simulator development. It does not accept IPv6 link-local addresses, because their zone identifiers make a stored address specific to one network interface.
 
+### Server update recommendations
+
+Once the verified Studio page is ready, the app checks the connected server's
+release version through the existing authenticated `systemStatus` operation.
+The check runs again when another server opens or the app returns to the
+foreground. Only an older, recognizable release produces a recommendation.
+Unknown versions, unavailable diagnostics and insufficient permissions are
+silent; this is not a compatibility gate and does not change capability
+negotiation.
+
+The notice is dismissible per configured installation and server/app version
+pair. View Update opens the existing System > Updates page inside Studio,
+where Managed uses its signed release, backup, installation and recovery
+workflow, and Container describes the host-side upgrade process. Releases
+before 1.6 instead open the public server upgrade guide. The app does not
+perform a privileged update itself, request new permissions, or change the
+server's release channel.
+
+### Nearby servers
+
+Find Nearby Servers starts a Network framework `NetworkBrowser` for
+`_tilecast._tcp.local.` with TXT records. The app declares
+`_tilecast._tcp` in `NSBonjourServices`. The search stops when the
+app leaves the foreground, starts a scan or identity check, or closes
+address entry. Local Network denial leaves manual entry available.
+
+Each update replaces the list. The app checks up to 256 records per
+update and rejects records larger than 1300 bytes. It requires the
+[four discovery fields](mdns-discovery.md) and groups results by UUID.
+It prefers an explicit HTTPS Studio origin, then an HTTPS base URL.
+It never probes a record until the user selects it. The returned
+installation ID must match the selected record, including on retry.
+
+Add to Tilecast in Studio network settings encodes only the configured
+Studio origin. Add Server uses the same camera adapter as Pair Screen.
+It accepts only a server origin and never opens the scanned URL directly.
+All three entry methods use `ServerSetup` and require confirmation before
+`ServerDirectory` saves a new profile. Discovery cannot update a profile.
+
 ### Installation identity
 
-Before the app adds a server, and again each time it opens one, it reads `GET /api/v1/system/identity` with an ephemeral `URLSession` that shares no cookies with Studio. The document must report `product: tilecast` and API version `v1`.
+Before the app adds a server, and again each time it opens one, it reads `GET /api/v1/system/identity` with an ephemeral `URLSession` that shares no cookies with Studio. It refuses redirects, uses no credential store and stops after 16 KiB. The document must report `product: tilecast` and API version `v1`.
 
 The app binds each profile to the installation ID it reported when it was added. If the address later reports a different installation, the app does not load Studio, so the old installation's session cookie is not sent to it. The user can remove the profile, or accept the new installation. Acceptance deletes the old website data and gives the profile a new data store. This is the rule Players follow before they send a stored credential.
 
@@ -249,7 +295,7 @@ Studio also resolves the active destination. It uses the longest matching destin
 
 When the app negotiated `nativeNavigation`, Studio sends the catalog from its authenticated chrome. Labels and group titles are already localized. A language change sends a new catalog. When Studio leaves its authenticated chrome, for example after sign-out, it sends an empty catalog. An empty catalog means that native navigation is not available now.
 
-Studio sends `navigation/state` when the location or the active destination changes. `activeDestinationId` is authoritative. It is `null` when the location belongs to no destination, for example My Account (`/account/preferences` or `/account/security`). `path` is the location path without its query string. It is for diagnostics only. The app does not derive a selection from it.
+Studio sends `navigation/state` when the location or the active destination changes. `activeDestinationId` is authoritative. It is `null` when the location belongs to no destination, for example My Account (`/account/preferences` or `/account/security`). `path` is the location path without its query string. The app never derives a selection from it. System integrations use it as the page's address after deep-link path validation, and with it the resource that the page shows. See [Resource context](#resource-context).
 
 ### Navigation requests
 
@@ -292,7 +338,7 @@ Studio keeps its own topbar with breadcrumbs, search, notifications, and editor 
 
 Studio also keeps presentation width separate from workspace density. Phone-sized content areas (up to 639px) use bottom drawers for transient details and filters. Narrow workspaces below 1024px still simplify toolbars, editors, and dense tables, but iPad-sized medium widths use anchored popovers and tablet/desktop detail panels instead of inheriting phone modal behavior. Browser navigation stays off-canvas through 1279px; at 1280px the 16rem sidebar can appear while leaving roughly 1024px for the desktop workspace.
 
-Input capability is a separate axis again. Shared media-query hooks distinguish any coarse pointer from any available fine pointer that can hover. On iPad, touch remains the primary pointer, so hover capability uses `any-hover: hover` together with `any-pointer: fine`; this preserves hover for Apple Pencil, mice, and trackpads. Coarse pointers keep interactive targets at least 44pt, keep form text at 16px where Safari could otherwise zoom, expose actions that desktop may reveal on hover, enlarge editor resize/drag hit regions, and present complex overflow actions as a touch drawer. Fine-hover inputs keep hover previews and pointer context-menu enhancements. An iPad can therefore retain touch-safe target sizes while Apple Pencil or an attached pointing device adds hover affordances.
+Input capability is a separate axis again. Shared media-query hooks distinguish any coarse pointer from any available fine pointer that can hover. On iPad, touch remains the primary pointer, so hover capability uses `any-hover: hover` together with `any-pointer: fine`; this preserves hover for Apple Pencil, mice, and trackpads. Coarse pointers keep interactive targets at least 44pt, keep form text at 16px where Safari could otherwise zoom, expose actions that desktop may reveal on hover, enlarge editor resize/drag hit regions, and present complex overflow actions as a touch drawer, or as a native sheet in the iOS app. Fine-hover inputs keep hover previews and pointer context-menu enhancements. An iPad can therefore retain touch-safe target sizes while Apple Pencil or an attached pointing device adds hover affordances.
 
 #### Studio beneath the tab bar
 
@@ -454,14 +500,17 @@ Milestone 8A adds four system integrations. Each one uses the system's own inter
 
 Each integration is a separate capability in the `config/get` reply, so an older app and an older Studio keep working. A capability that is absent or not `true` is unavailable. A browser has no host: Studio sends nothing and keeps its web behavior.
 
-| Capability          | Pages              | Studio reports in `frontend/ready` | Purpose                                                       |
-| ------------------- | ------------------ | ---------------------------------- | ------------------------------------------------------------- |
-| `systemHaptics`     | main, presentation | not needed                         | Standard system feedback for a semantic type                  |
-| `systemShare`       | main, presentation | not needed                         | The system share sheet                                        |
-| `systemQrScanner`   | main, presentation | not needed                         | One QR scan with the system camera. Studio handles the result |
-| `systemMap`         | main               | `systemMap`                        | Present bounded geographic points with the platform map UI    |
-| `nativeMediaIntake` | main               | `nativeMediaIntake`                | System pickers and a native upload. Studio handles the result |
-| `deepLinks`         | main               | `deepLinks`                        | The app delivers a validated path from a deep link            |
+| Capability          | Pages              | Studio reports in `frontend/ready` | Purpose                                                                |
+| ------------------- | ------------------ | ---------------------------------- | ---------------------------------------------------------------------- |
+| `systemHaptics`     | main, presentation | not needed                         | Standard system feedback for a semantic type                           |
+| `systemShare`       | main, presentation | not needed                         | The system share sheet                                                 |
+| `systemQrScanner`   | main, presentation | not needed                         | One QR scan with the system camera. Studio handles the result          |
+| `systemMap`         | main               | `systemMap`                        | Present bounded geographic points with the platform map UI             |
+| `nativeMediaIntake` | main               | `nativeMediaIntake`                | System pickers and a native upload. Studio handles the result          |
+| `deepLinks`         | main               | `deepLinks`                        | The app delivers a validated path from a deep link                     |
+| `resourceContext`   | main               | not needed                         | Studio names the resource a page shows, for system integrations        |
+| `fullPageCapture`   | main               | `fullPageCapture`                  | Studio lays a qualified page out for a full-page screenshot            |
+| `nativeMediaDrop`   | main, presentation | `nativeMediaIntake`                | Media dropped from other apps on a Studio drop zone, uploaded natively |
 
 No credential, cookie, CSRF token, Keychain value, file byte, or OAuth token crosses the bridge in either direction.
 
@@ -557,13 +606,131 @@ The path is valid when it is an ordinary same-origin Studio path: it starts with
 4. The app sends the path with `navigation/open-path`, and React Router navigates. Unsaved-change blockers apply. The app never loads the page URL for a link. Studio validates the path again and refuses the authentication paths.
 5. A link expires after five minutes. Switching to another server, removing the server, and signing out also end it. Studio retries a delivery that its router did not accept for a short time, because Studio can report ready before its router listens.
 
+### Resource context
+
+Handoff, Quick Notes, and on-device search share one description of the visible page, `StudioResourceContext` in `TilecastClient`:
+
+- the installation ID that the app verified for the page;
+- the Studio path that Studio reported, which must pass the deep-link path validation. It is the canonical destination, and on the verified server address it is the browser continuation URL;
+- a title: the resource's name, or the active destination's title;
+- the resource the page shows, when Studio named one: its type, identifier, and name;
+- a persistent identifier, `<installation>/<type>/<id>`, or `<installation>/path<path>` for a page without a resource. Resource identifiers are unique within one installation only, so every identifier the app publishes includes the installation.
+
+Studio is the source of all of it. The app offers `resourceContext` in the main page's `config/get` reply. Studio then adds `resource` to `navigation/state`, from the same route metadata and the same authorized read that name its breadcrumb (`useCurrentResource` in `apps/dashboard/src/navigation/useBreadcrumbs.ts`). A plugin resource has no stable type and is reported as none. Studio sends a resource only after the Server returned it to this account. It sends `resource: null` when the page shows no resource to this account, including when the read fails, for example after access changed, and leaves `resource` out while the read is pending.
+
+The app validates the resource as untrusted input before any system sees it: the type is a short lowercase token, the identifier is at most 128 characters of `[A-Za-z0-9._:-]` and is one whole segment of the path in the same message, the title is at most 200 characters and contains no Tilecast credential prefix, and the object has no other properties. A failure refuses the message as `malformed`. A provisional navigation clears the path and resource. Commit clears them again even if early bridge negotiation preserved the navigation catalog; the integrations wait for a fresh navigation state before publishing the context. `StudioHost.resourceContext` is nil unless that page is ready and signed in.
+
+The context carries no credential, cookie, HTML, page content, screenshot, or URL that Studio supplied. An older Studio sends no resource, and the integrations fall back to the path and the destination title. An older app does not offer the capability, and Studio sends no resource.
+
+### Handoff
+
+The app publishes the Studio page that it shows as an `org.tilecast.activity.studio` user activity, so that a Mac with the same Apple Account can open the page in its browser. It also continues the activities of Tilecast for Apple Watch. `StudioHandoff` in `Tilecast/App/` does both, and `StudioActivity` in `TilecastClient` makes each activity. The full contract is in [Tilecast for Apple Watch](watchos-app.md#handoff).
+
+- The app publishes an activity from `StudioHost.resourceContext`, only while the page is ready and signed in. The app does not make Studio paths. The activity's title is the resource's name when Studio named one.
+- `webpageURL` is the path on the address of the active server, which the app verified. No associated domain is necessary. `userInfo` holds only the installation ID and the path, and both are required keys. `persistentIdentifier` is the context's persistent identifier. Search, public indexing, and prediction are off.
+- A continued activity becomes a `DeepLink` with its installation ID and path, and goes to `StudioHost.open(_:)`. All deep-link rules apply. A continued activity opens a page and never starts an action.
+- Sign-out, a server switch, and the end of the page end the activity.
+
+### Quick Notes
+
+The Studio page activity is also what Quick Note links to. Add Link in a Quick Note on iPad, or on iPhone where the system offers Quick Note, saves the current page. Opening the link later continues the activity like Handoff does.
+
+- `StudioHandoff` makes a new activity for each page. The activity's element is the page's context, so SwiftUI does not reuse the activity of the page before.
+- `persistentIdentifier` and `targetContentIdentifier` are the same value, the context's persistent identifier. Apple asks for a stable value that is unique across devices. A resource's identifier stays the same across renames, and it includes the installation. `webpageURL` is the fallback on a device without the app.
+- The title is the resource's name or the destination's title. Quick Note shows it in the link.
+- The activity carries no page content or screenshot. The app does not pass the selected text to Quick Note: no public API does that for a web view. Studio's text selection keeps WebKit's own behavior.
+- Opening a link resolves through `StudioHost.open(_:)`. A link to an installation that this device does not have opens nothing. A link to a signed-out installation waits for sign-in. The Server decides whether the account can still see the page.
+- On sign-out, a server switch, or a changed installation, the activity ends. The context is nil until a signed-in page reports a path again.
+
+### On-device search
+
+Resources that the person opens in Studio appear in system search on that device. `ResourceSearchIndex` in `TilecastCore` decides what to index and when to remove it. `SpotlightWriter` in `Tilecast/Features/System/Spotlight/` writes the entries to the named Core Spotlight index `org.tilecast.resources`.
+
+What it indexes:
+
+- Only a resource that Studio named in `navigation/state`, after Studio's own authorized read, at the path Studio reported. The app makes no request for the index, keeps no catalog of resources, and makes no Studio path.
+- Only on the resource's own page, where its identifier is the last path segment. An editor or a tab below that page is the same resource.
+- Screens, Display Groups, Playlists, Layouts, Schedules, Data Sources, and Widgets. Campaigns and plugin resources stay out.
+- Each entry has the resource's name, its localized kind, and the server's display name, so results from two installations can be told apart. It has no contents, data-source values, diagnostics, screenshots, media, or credentials. Entries are never eligible for public indexing, and the Studio activity is not indexed a second time.
+
+Partitions and removal:
+
+- Each entry's domain is `<installation>.<partition>`. `ServerProfile.searchPartition` is a random value that each completed sign-in replaces. Sign-out and a changed installation clear it. It identifies nothing on the server. Core Spotlight deletes a domain with all of its entries.
+- `reconcile()` runs at launch and whenever the server directory changes. It deletes every recorded domain that no longer belongs to a signed-in profile. A sign-out, a removed server, a replaced installation, and a new sign-in, which might be another account, therefore remove the earlier entries. The app records only the domains it wrote, in user defaults. A domain stays recorded until Core Spotlight confirms its deletion, so a failed deletion is tried again.
+- When Studio reports `resource: null` at an indexed path, the entry goes. That happens when the resource was deleted or the account lost access to it, because Studio's read was refused. A pending read leaves the entry alone.
+- Each entry expires 14 days after the last visit. The app cannot learn about a deletion or a permission change on the Server while the person does not open the page, so stale entries expire instead of staying.
+
+Opening a result:
+
+- The result continues as a `CSSearchableItemActionType` activity. `ResourceSearchIndex.deepLink(forIdentifier:)` reads the installation and the path from the entry's identifier. It opens nothing for an entry whose partition is no longer the profile's current one, and the app removes that entry.
+- Otherwise the link goes to `StudioHost.open(_:)`, with all the deep-link rules. Studio reads the resource again, and the Server decides whether the account may see it. The indexed name is never an authorization.
+
+The **Show in Spotlight** switch in the Servers sheet turns indexing off for the app. Turning it off deletes every entry the app wrote, and the app deletes them again at the next launch in case that deletion did not finish. UI tests that pass `-TilecastEphemeralServers` index nothing.
+
+The app writes `CSSearchableItem` values directly, not App Intents entities. `indexAppEntities` has no domain identifier, so entries could not be removed per installation and sign-in. Associating an entity with each item would require an entity query that resolves identifiers from a local catalog, which would be a second resource index, and it would add a Shortcuts surface. Search therefore does not add Siri or Shortcuts actions.
+
+### Find on Page
+
+Find on Page is WebKit's own find navigator, shown with `findNavigator(isPresented:)` on the `WebView` that is on screen. It searches the page as it is drawn; no script runs for it, and it never creates a second `WebView`.
+
+- **Command-F**, a **Find on Page** menu command, and a **Find on Page** button open it. The button is in the native back bar of a drill-in page, the sidebar header menu on iPad, and the fallback menu. Studio's own command search keeps Command-K, and no Studio editor uses Command-F.
+- `FindOnPage` (`TilecastCore/Web/FindOnPage.swift`) records which surface the navigator is on: the main page, or the presented page once its content is ready (`StudioHost.findSurface`). It is on one surface at a time.
+- The navigator closes when the main page moves to another path or the presentation changes or ends, so a search never stays open over a page it did not search. Studio acknowledging the same location again does not close it.
+
+### Full-page screenshots
+
+After a screenshot, the system's screenshot editor offers **Full Page** for the Studio pages that qualify: Fleet (`/screens`), a Screen, Activity, Diagnostics and repairs, and Player updates. Studio decides which pages qualify, in the route's `fullPageCapture` handle. Any other page, including any page that can show a secret, offers only the screen. So does a qualified page while anything covers it: a Studio presentation, a native sheet such as media upload progress or the screen preview viewer, Quick Look, or an alert.
+
+Studio scrolls inside its own content container, not the document, so WebKit alone would draw only one screen of it. The capture is therefore a short exchange on the main page's bridge:
+
+1. The scene's `UIScreenshotService` asks for a PDF. `FullPageScreenshotProvider` calls `StudioHost.captureFullPage()`, which answers nil unless the main page is on screen, ready, and signed in, with no presentation over it.
+2. The app sends `capture/prepare` with a new capture id. Studio (`useNativeFullPageCapture`) refuses when the page does not qualify, is still loading, shows a dialog, or another capture is active. Otherwise it lays the shell out as one document: the content container and every nested scroll container that clips its content grow to full height, sticky and fixed parts take their place in the flow, and toasts hide. It scrolls the document so the part that was on screen stays on screen, so nothing that loads when it becomes visible starts loading.
+3. Studio answers `capture/prepared` with the document's size and the part that was on screen, in CSS pixels. A document taller than 14,400 pixels, the largest PDF page that readers display reliably, is refused rather than cut off.
+4. The app draws the existing page with `WebPage.exported(as: .pdf(region: .contents))`, then sends `capture/end`, and Studio restores its layout and scroll position. Studio also restores it after 10 seconds, when it navigates, or when the bridge goes away.
+5. `FullPagePDF` checks that the PDF covers the whole document, within 2 percent, and converts the visible part to the page index and bottom-left PDF rect that the screenshot service expects. A PDF that does not cover the document, is larger than 48 MiB, or belongs to a page that navigated meanwhile is not offered.
+
+The app waits at most 3 seconds for Studio's answer. A new screenshot cancels a capture still in progress. The PDF is the page as drawn, with selectable text. No page content, HTML, or script crosses the bridge, and nothing is stored.
+
 ### File exports
 
 Studio can offer `systemFileExport`-aware download controls for settings JSON, backup archives, Activity CSV exports, and cached Android and Windows Player packages in Add screen. A browser keeps its normal download behavior. Older hosts without file export show instructions to sign in to the same Server in a browser to download Player packages. The page fetches the same-origin attachment using its existing web session (no redirects); settings JSON can be created directly within Studio. Only the explicitly requested file bytes cross the bridge. When a release manager opens Manage player downloads from Add screen, `presentation/navigate` closes the sheet and opens the release library in the main Studio page.
 
 If an imported backup name does not meet the native filename requirements, Studio uses `tilecast-backup-<archive-id>.tar` for the exported copy. The Server archive and its download URL do not change.
 
-The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and opens the iOS system share sheet, including Save to Files. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, are removed on share completion, and are swept at the next launch if interrupted. Keep the app open until the export finishes. Other attachments still use the existing unsupported-download notice.
+The `system/file-export` protocol starts with an opaque request identifier and a safe filename, then appends acknowledged base64 chunks of at most 256 KiB decoded. Finish closes the staged file and shows it: in Quick Look when the system can preview it (PDF, images, CSV, JSON, and similar), whose share button includes Save to Files, and in the system share sheet otherwise. Cancel, an invalid transfer, an idle timeout, or document withdrawal removes incomplete staging. Native permits one export at a time with an 8 GiB maximum and never accepts a URL, directory, credential, or arbitrary path. Staged files use iOS file protection, stay until every consumer is done with them (see [Quick Look and Markup](#quick-look-and-markup)), and are swept at the next launch if interrupted. Keep the app open until the export finishes. Other attachments still use the existing unsupported-download notice.
+
+### Quick Look and Markup
+
+`FileExportCoordinator` stages two kinds of file: Studio exports, and images the app makes, such as a screen's preview. Each is a `StagedFile` in its own protected directory. Every consumer holds the file and releases it once: Quick Look, the share sheet, and the share sheet for a marked-up copy. The last release removes the directory and every copy in it, and the launch sweep skips anything still held.
+
+`StagedFilePresenter` shows a file in `QLPreviewController` when the system can preview it, and in the share sheet otherwise. For images and PDFs, Quick Look offers Markup in its `.createCopy` mode: the original is never changed. When the person finishes, Quick Look hands the app an edited copy, which the app keeps beside the original as "<name> (Edited)". After Quick Look closes, the share sheet offers that copy, so the person decides where it goes. Nothing is uploaded, and an asset on the Server is never replaced from the app. SwiftUI's `quickLookPreview` has no editing mode, so this is a small UIKit adapter.
+
+### Screen preview viewer
+
+On a Screen's page, when the app holds a native credential for the server, a **Screenshot** button opens the latest still image of that screen in a native sheet. The button is in the native back bar, the sidebar header menu, and the fallback menu. Studio names the screen through the [resource context](#resource-context); the app knows no Studio route.
+
+- `ScreenPreviewSession` (`TilecastOperations`) reads through the shared operations service with the native credential, which never reaches Studio. It follows Studio's lease policy: the first renewal asks for a capture, later renewals every 30 seconds only keep the session alive, and the Server deduplicates captures. It reads the preview metadata every 5 seconds and downloads an image only when a newer capture exists, at most 960 pixels wide. An expired session is renewed once and the image read again.
+- The sheet shows the screen's name, the image with pinch and double-tap zoom, when it was captured, and **Out of date** after 45 seconds. **Refresh** asks the Player for a new capture. A screen whose content is protected shows no image.
+- **Live Text** is a toggle. Turning it on recognizes text in the current image with VisionKit's `ImageAnalyzer`, on the device, through an `ImageAnalysisInteraction` on the image view. A new image or turning it off cancels recognition still running. The interaction offers text selection only: data detectors, links, and QR codes are not offered, so nothing recognized opens on its own. Recognized text is never stored or uploaded. The toggle is hidden where `ImageAnalyzer.isSupported` is false.
+- **Markup** and **Share…** stage the image the sheet shows, then open Quick Look or the share sheet. The person chooses explicitly; the app saves nothing on its own.
+- Images stay in memory. The Watch keeps its own smaller viewer.
+
+### Drag and drop
+
+#### Dropping media into Studio
+
+Dragging photos or videos from another app (Photos, Files, Safari, or a second app in Split View) onto Studio's **Upload media** zone uploads them natively, into the folder Studio chose, the same way **Choose files** does. There is no full-screen overlay: the rest of the page keeps WebKit's own drag and drop.
+
+1. When a drag that carries files from outside the page enters the zone, Studio sends `system/media-drop-target` with the zone's visible rect, the media kinds, and the destination folder. Studio sends it only when the host offered `nativeMediaDrop` and reported intake available, and only when the zone has a destination: an account with restricted content access must have chosen a writable folder, so a drop never falls back to the library root.
+2. The app places its own drop target exactly over that rect (`MediaDropTargetOverlay`, a SwiftUI `DropDelegate` on the page that asked). The drag lands on either the overlay or the page, never both. If the page actually receives a drop, it uses its browser uploader rather than suppressing it based on an earlier native acknowledgement.
+3. On the drop, the app takes every image and movie item at once. Each item loads through the same `PickedMedia` `Transferable` the Photos picker uses, which copies the other app's file into a protected staging inbox immediately, because the other app promises it only for the length of the drop. `MediaIntakeCoordinator` then stages every item and uploads them as one intake, with the checkpoints and background continuation of any intake, and reports to Studio's request.
+4. The target goes away when the drag leaves it or ends, after eight seconds without the drag reaching it, when a presentation closes, and on a server switch or sign-out. An abandoned target reports a cancelled intake with no uploads to the originating document while it is still current. Studio negotiates a new request on re-entry, even before the cancellation arrives.
+
+Items of other types are not accepted by the app's target. When the host cannot take a drop (no native credential, or an older app), Studio keeps its own drop handling, which uploads through the browser path.
+
+#### Dragging out of the app
+
+On a page with the native navigation bar, the title is the page's `navigationDocument`: it drags out, and shares from the title menu, as the page's browser address on the verified server. The address comes from the [resource context](#resource-context) that Studio reported, so it carries no credential, cookie, token, or page content, and opening it elsewhere asks for that browser's own sign-in. WebKit's own drags of links and selected text from the page are unchanged.
 
 ### Native media intake
 
@@ -621,18 +788,52 @@ A presentation page cannot start intake. The app ignores the request from a page
 
 The generated client refuses enum values that the contract does not list. A newer server that adds an asset status could break `getAsset` in an installed app. The app treats an unreadable status as "uploaded", and the upload never fails because of it.
 
-#### Temporary files
+#### Staged files
 
-`MediaStaging` keeps every copy below one directory in the app's temporary space. Each intake has a subdirectory. Names are generated: a picked file name is display text and upload metadata, and it never becomes a path. The app removes path components, control characters, and characters past 255 from a name.
+`MediaStaging` keeps every copy below one directory, `TilecastMediaIntake` in Application Support, so iOS does not purge a file that an interrupted upload still needs. The directory is excluded from backups. Its files use `completeUntilFirstUserAuthentication` protection: an upload that continues in the background can read them while the device is locked, and nothing can before the first unlock after a restart. Each intake has a subdirectory. Names are generated: a picked file name is display text and upload metadata, and it never becomes a path. The app removes path components, control characters, and characters past 255 from a name.
 
-- A copy is removed as soon as its upload ends, whichever way it ends.
-- The intake directory is removed after success, after the person cancels, after a definitive failure, when the app switches servers, when the person signs out, and when the person removes the server.
-- `sweepStaging()` at launch removes anything that an ended app left behind.
+- Every chosen file is copied before the first upload starts, so a provider's file is read while it is still available, and an interrupted upload can resume from the copies.
+- A copy is removed as soon as its upload ends, unless iOS interrupted it.
+- The intake directory is removed after success, after the person cancels or discards, after a definitive failure, when the person signs out, and when the person removes the server. A server switch removes an active intake, and keeps one that iOS already interrupted.
+- At launch, the sweep keeps only interrupted intakes that can still resume (see below) and removes everything else, including the temporary directory earlier versions used.
 - Media contents are not stored in app preferences, in the Keychain, in state restoration, or on the bridge.
+
+#### Continuing in the background
+
+When the person starts an upload, or resumes one, the app submits a `BGContinuedProcessingTaskRequest` (`<bundle id>.media-upload.<uuid>`, permitted in `Info.plist` as `<bundle id>.media-upload.*`) with the `.fail` strategy. iOS then lets the upload keep running for a while after the person leaves the app, and shows its progress in the system UI. The app reports bytes as the server holds them and "n of m uploaded" as each file settles, because iOS ends a task that looks stalled. If iOS declines the request, the upload runs only while the app is open, and the sheet says so.
+
+The task runs in the app's own process, with the app's one `NativeAuthSession`. Refresh token rotation stays single-flight in that actor, so no second process can present the same refresh token.
+
+When iOS ends the time, or the person stops the task from the system UI, the upload stops without cancelling the server's upload session, and each unfinished file shows **Paused**. The sheet then offers **Resume** and **Discard**. Studio receives the result it was waiting for (`cancelled`, or `partial` when some files arrived) and stays usable.
+
+#### Checkpoints and resuming
+
+Each intake directory has a `checkpoint.json`, written atomically and with the same protection as the files, after every step that matters: when files are staged, when the server opens a session, when every byte is sent, and when a file ends. It records the owner (server, verified installation, and account partition), Studio's request ID and folder, and for each file its display name, generated file name, size, MIME type, upload session ID, state, and asset ID. It holds no credential, no token, no path outside the intake directory, and no file contents.
+
+**Resume** uploads each paused file from where the server says it stopped:
+
+1. `HEAD` on the recorded session. `finalized` means the server already made the asset, so the file counts as uploaded and `completeUpload` is not called again. This prevents a duplicate asset when the app was ended after completing but before recording it.
+2. An open session continues with `PATCH` from the server's `Upload-Offset`.
+3. A session the server expired, cancelled, failed, or no longer has (`404`), or one with a different length, is cancelled and the file starts again in a new session.
+
+Only the coordinator runs uploads, one intake at a time, so two runs never send or complete the same session.
+
+After the app was ended, the next connection to the same server offers the interrupted intake in the same sheet. It is offered only to the same owner: the same server, the same verified installation, and the same account partition, which a sign-out clears and each sign-in makes anew. An intake from another account on that server is removed. Interrupted intakes expire after 24 hours, the server expires idle sessions on its own schedule, and a removed server takes its intakes with it. **Discard** cancels the recorded sessions on the server (best effort) and removes the files. When resumed files finish, the app sends `system/media-intake-completed` again for the original request ID, so Studio refreshes its media.
+
+#### Background `URLSession`, evaluated
+
+A background `URLSession` lets `nsurlsessiond` transfer files while the app is suspended or ended. The app does not use one for media uploads:
+
+- Each `PATCH` would need the bearer access token in a request held by the system daemon, possibly after the token expires. The upload could not rotate it there, and rotating it when iOS relaunches the app for session events would add a second place that presents the refresh token.
+- The resumable protocol needs a `HEAD` reconciliation and a decision after each lost answer. Background sessions retry on their own schedule, so the app would see the outcome only later, and could not stop a chunk after the server's offset moved.
+- Background sessions upload from files only. Each 2 MiB chunk would have to become its own file.
+- `BGContinuedProcessingTask` covers the case that matters, an upload the person just started, with honest progress in the system UI. The checkpoint covers the rest: the app ending, or iOS ending the time.
+
+A later version can revisit this if the server accepts whole-file uploads with a short-lived, upload-scoped token.
 
 #### Progress
 
-While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, or cancelled. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer. Keep the app in the foreground until the upload finishes. iOS can interrupt the transfer when it suspends or closes the app.
+While files transfer, the app shows a sheet with the file name, a progress bar, and one state for each file: preparing, uploading, processing on the server, uploaded, failed with a reason, cancelled, or paused. **Cancel** stops the transfer; files that already arrived stay on the server. **Done** closes the sheet, and swiping the sheet away is off while files transfer or wait to resume. A footer says whether the upload continues when the person leaves the app, or that the app must stay open.
 
 A picker or the sheet never rebuilds or moves the Studio web view. Their presentations belong to the shell root, and the same `StudioPage` shows under them.
 
@@ -655,7 +856,7 @@ A switch to another server or a sign-out ends the intake and sends nothing, beca
 
 Automated tests use no Photos library and no iCloud. Fixtures replace the pickers:
 
-- Swift tests run the uploader against a fake upload server, with fault injection for lost answers, dropped connections, `503`, `409`, redirects, and cancellation. They check the wire: the bearer token, no cookie, no CSRF token, and the offsets sent.
+- Swift tests run the uploader against a fake upload server, with fault injection for lost answers, dropped connections, `503`, `409`, redirects, and cancellation. They check the wire: the bearer token, no cookie, no CSRF token, and the offsets sent. Durability tests interrupt an upload mid-file through a stand-in for the system task, then check that the session is kept, that resuming continues at the server's offset, that a finalized session is never completed again, that a relaunch offers the intake to the same owner only, and what the launch sweep keeps.
 - Debug builds accept `-TilecastFixtureMediaPicker`, which replaces the system pickers with two generated images, and `-TilecastFixtureNativeCredential`, which gives every server a stored refresh token. The UI tests use them with `FixtureStudioServer`, which speaks the upload protocol. Release builds contain none of this code.
 
 For a real test with the Photos picker and the Files app, see `apps/ios/README.md`.
@@ -758,23 +959,24 @@ Native chrome uses Geist, the Studio typeface, so that the app and the Studio pa
 
 ## Localization
 
-App text is in `apps/ios/Tilecast/Resources/Localizable.xcstrings`, and the local network permission text is in `InfoPlist.xcstrings`. English is the source language. Spanish and Russian ship with it, matching Studio. Translations follow the Studio terms in `apps/dashboard/src/locales/` and `docs/localization/ru-reference.json`.
+App text is in `apps/ios/Tilecast/Resources/Localizable.xcstrings`, and the local network permission text is in `InfoPlist.xcstrings`. The Watch app, the Watch widget extension, and the iOS widget extension each have a `Localizable.xcstrings` of their own. English is the source language. Spanish and Russian ship with it, matching Studio. Translations follow the Studio terms in `apps/dashboard/src/locales/` and `docs/localization/ru-reference.json`.
 
-`apps/ios/scripts/check-localization.py` compares the strings the compiler extracts with the catalog after a build. It fails when a key is missing a Spanish or Russian translation, or when the catalog contains an unused key.
+`apps/ios/scripts/check-localization.py` compares the strings the compiler extracts for each target with the catalog of that target after a build. It fails when a key is missing a Spanish or Russian translation, or when the catalog contains an unused key.
 
 ## Milestones
 
-| Milestone | Scope                                                                                                                                                                   |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1         | Host foundation: server profiles, per-server WebKit storage, one main Studio page, navigation policy, server switching                                                  |
-| 2         | Implemented: versioned native bridge (`packages/native-bridge-schema`), capability handshake, navigation catalog, adaptive iPhone/iPad navigation                       |
-| 3         | Implemented: native API authentication, generated API client, Keychain refresh token, sign-out and revocation. It adds no native product pages                          |
-| 4         | Implemented: native presentations, shell-less Studio route, SwiftUI sheets, one reusable presentation page, fallback to web dialogs                                     |
-| 5         | Implemented: Pair Screen as a React workflow in a native presentation, with a generic native QR scanner and manual code entry                                           |
-| 6         | Settings contract version 2 with semantic metadata, consumed by Studio first                                                                                            |
-| 7         | Native generic settings renderer, with fallback to Studio for anything it cannot render                                                                                 |
-| 8A        | Implemented: system share, semantic haptics, deep links, native media intake, and Studio composition beneath the iPhone floating tab bar                                |
-| 8B        | Push notifications, notification actions, App Intents and Shortcuts, and screen quick actions. See [ADR: push and quick actions](adr/ios-m8b-push-and-quick-actions.md) |
+| Milestone | Scope                                                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1         | Host foundation: server profiles, per-server WebKit storage, one main Studio page, navigation policy, server switching                                               |
+| 2         | Implemented: versioned native bridge (`packages/native-bridge-schema`), capability handshake, navigation catalog, adaptive iPhone/iPad navigation                    |
+| 3         | Implemented: native API authentication, generated API client, Keychain refresh token, sign-out and revocation. It adds no native product pages                       |
+| 4         | Implemented: native presentations, shell-less Studio route, SwiftUI sheets, one reusable presentation page, fallback to web dialogs                                  |
+| 5         | Implemented: Pair Screen as a React workflow in a native presentation, with a generic native QR scanner and manual code entry                                        |
+| 6         | Settings contract version 2 with semantic metadata, consumed by Studio first                                                                                         |
+| 7         | Native generic settings renderer, with fallback to Studio for anything it cannot render                                                                              |
+| 8A        | Implemented: system share, semantic haptics, deep links, native media intake, and Studio composition beneath the iPhone floating tab bar                             |
+| 8B        | Replaced by the Apple platform operational integrations. See [ADR: Apple platform notifications and operational integrations](adr/ios-m8b-push-and-quick-actions.md) |
+| 9         | Apple Watch app, Watch complications and Smart Stack widgets, and Player update Live Activities. See [Tilecast for Apple Watch](watchos-app.md)                      |
 
 Everything not listed as native stays in Studio. After Milestone 8 most of the product interface, by surface area, is still Studio. Milestone 8A adds no native product screen: the app has no native Media library.
 
@@ -785,9 +987,37 @@ Everything not listed as native stays in Studio. After Milestone 8 most of the p
 - The app has one window. iPad multiple windows will return when each scene can own a server safely.
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
 - Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
-- Keep the app in the foreground until native uploads finish. See [Native media intake](#native-media-intake).
+- A native upload continues in the background only while iOS grants continued processing, and pauses when it ends. See [Continuing in the background](#continuing-in-the-background).
+- Live Text needs a device where VisionKit text recognition is supported. It has not been checked on a physical device.
+- Drops from other apps have not been checked on a physical iPad. The drop target's position comes from Studio's viewport coordinates and assumes the web view's content is not inset.
+- Continued background uploads depend on iOS accepting each `BGContinuedProcessingTask`, and have not been checked on a physical device. Package tests cover the checkpoint, resume, and expiry logic with a stand-in for the system task.
+- A full-page screenshot draws images that were on screen or loaded. A Fleet preview thumbnail that was never scrolled into view shows its placeholder. Content in a horizontally scrolling table stays clipped at the page width.
+- On-device search lists only resources that the person opened on this device. A resource that was deleted or whose access changed elsewhere stays in search until its entry expires or the person opens it.
 - The Keychain tests need a signed test process. They are skipped by `swift test` on macOS and in the unsigned CI build, where the in-memory store tests cover the same logic.
 - The Studio topbar stays a Studio component. This is intentional: breadcrumbs, search, notifications, and editor controls remain Studio features.
+
+## Qualifying the Apple integrations
+
+The deeper Apple integrations share one resource context, one operations service, one media coordinator, and the one main web view. Check them together, on an iPhone and an iPad, after any change to the bridge, the resource context, or media intake.
+
+| Integration             | Automated coverage                                                                                     | Simulator                                                                               | Physical device still needed for                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Handoff and Quick Notes | Package tests of the resource context and activities                                                   | Activity published per page                                                             | Continuing on a Mac; a Quick Note's link back                                                              |
+| On-device search        | `ResourceSearchIndexTests`                                                                             | Indexing and removal                                                                    | Spotlight results and opening one                                                                          |
+| Find on Page            | `FindOnPageTests`                                                                                      | Command-F and the navigator on both pages                                               | A hardware keyboard on iPad                                                                                |
+| Full-page screenshots   | `FullPagePDFTests`, `FullPageScreenshotProviderTests`, real `WebPage` round trips, Studio layout tests | Native presentation guard and capture after dismissal; screenshot editor needs a device | The Full Page tab on each qualified page                                                                   |
+| Screen preview viewer   | `ScreenPreviewSessionTests`                                                                            | Viewer, refresh, Markup, share                                                          | Live Text (VisionKit is not supported in the Simulator)                                                    |
+| Quick Look and Markup   | `FileExportTests`                                                                                      | Quick Look and the edited copy                                                          | Markup with Apple Pencil                                                                                   |
+| Background uploads      | `ResumableUploadTests`, `DurableIntakeTests`, `StagingSweepTests`                                      | Uploads in the foreground                                                               | The system's continued processing UI, expiry, a locked device, relaunch                                    |
+| Drag and drop           | `MediaDropTests`, Studio arming tests, shared fixtures                                                 | Not reachable: no drag from another app                                                 | Drops from Photos and Files in Split View, and the target's position over the zone; dragging the title out |
+
+Cross-feature checks for a device pass:
+
+1. Start a drop upload into a restricted account's folder, leave the app, lock the device, and come back: the upload continued or shows **Paused** with **Resume**, and the asset is in that folder, never the root.
+2. With the progress sheet showing, take a screenshot: Full Page is not offered for the sheet, only for a qualified page.
+3. Open a screen preview from a Screen page, then use Find on Page: find searches the Studio page, not the viewer.
+4. Sign out while an upload is paused: the paused upload and its files are removed, and search entries for that sign-in are gone.
+5. Switch servers with a paused upload, then switch back: the paused upload is offered again.
 
 ## Build and test
 
@@ -798,5 +1028,7 @@ The scheme passes `-TilecastEphemeralServers` to keep host profiles and credenti
 An iOS bridge test requires an application bundle as its process host.
 CI keeps the bridge suite in a separate step with its existing time limits and retry policy.
 The macOS `swift test` command still uses the package target.
+CI runs the `TilecastOperationsTests` package suite with `swift test` on macOS, because it has no WebKit dependency.
+The `TilecastWatch` scheme builds and runs the Watch app alone. See [Tilecast for Apple Watch](watchos-app.md#verification).
 
 See `apps/ios/README.md` for commands. The `ios_ci` job in `.github/workflows/ci-ios.yml` runs in Extended validation on `macos-26`: nightly against `main` and on demand for a branch. Normal pull-request validation runs deterministic checks. The affected-area graph still records which contracts belong to iOS — `apps/ios/`, `packages/native-bridge-schema/`, the OpenAPI contract, Studio's navigation icon mapping, and the shared server-address corpus — so a full validation selects the app when any of those inputs change. A change to the bridge schema also runs the dashboard checks because Studio tests run the same fixtures. An ordinary Studio or server change does not build the app because the app loads Studio from the server at runtime. Add an affected-area edge when the app starts to compile or test against another contract, such as the settings schema.

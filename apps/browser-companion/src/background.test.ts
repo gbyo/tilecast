@@ -847,7 +847,11 @@ describe("companion worker", () => {
       );
       expect(claimed).toMatchObject({
         message: {
-          result: { success: true, code: "granted", data: { streamId: STREAM } },
+          result: {
+            success: true,
+            code: "granted",
+            data: { streamId: STREAM },
+          },
         },
       });
       expect(streams).toBe(2);

@@ -20,9 +20,13 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Tilecast uses the camera to scan pairing QR codes shown by Tilecast Player.</string>
+	<string>Tilecast scans QR codes to add servers and pair displays.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_tilecast._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Tilecast connects to Tilecast servers on your local network.</string>
+	<string>Tilecast finds nearby servers and connects to the server you select on your local network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<!-- One window until scenes can each own a server safely. -->
@@ -35,7 +39,24 @@
 		<string>Geist-Variable.ttf</string>
 		<string>Geist-Italic-Variable.ttf</string>
 	</array>
+	<!-- Media uploads continue as BGContinuedProcessingTask requests,
+	     submitted as <bundle id>.media-upload.<uuid>. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).media-upload.*</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSUserActivityTypes</key>
+	<!-- Handoff activities. StudioActivity.activityTypes lists the same
+	     types, and a package test checks that the lists agree. -->
+	<array>
+		<string>org.tilecast.activity.fleet</string>
+		<string>org.tilecast.activity.screen</string>
+		<string>org.tilecast.activity.group</string>
+		<string>org.tilecast.activity.incidents</string>
+		<string>org.tilecast.activity.deployment</string>
+		<string>org.tilecast.activity.studio</string>
+	</array>
 </dict>
 </plist>

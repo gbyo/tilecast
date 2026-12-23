@@ -7,6 +7,12 @@ struct AddServerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var setup: ServerSetup
     @State private var added = false
+    @State private var nearby = NearbyBrowser()
+    @State private var discovering = false
+    @State private var searchDelayElapsed = false
+    @State private var scanning = false
+    @State private var scannerUnavailable = false
+    @Environment(\.scenePhase) private var phase
     @FocusState private var addressFocused: Bool
 
     init(directory: ServerDirectory) {
@@ -21,6 +27,7 @@ struct AddServerView: View {
         }
         .sensoryFeedback(.success, trigger: added)
         .interactiveDismissDisabled(setup.step == .checking)
+        .onDisappear { setup.edit() }
     }
 
     @ViewBuilder private func form(_ setup: ServerSetup) -> some View {
@@ -49,6 +56,31 @@ struct AddServerView: View {
                             .foregroundStyle(.red)
                             .accessibilityIdentifier("addServer.problem")
                     }
+                }
+                if setup.step == .enterAddress {
+                    Section {
+                        Button {
+                            addressFocused = false
+                            scanning = true
+                            scannerUnavailable = false
+                            Task {
+                                let result = await SystemQRScanner.scan()
+                                scanning = false
+                                switch result {
+                                case .scanned(let text): await setup.checkCode(text)
+                                case .unavailable: scannerUnavailable = true
+                                case .cancelled: break
+                                }
+                            }
+                        } label: {
+                            Label("Scan QR Code", systemImage: "qrcode.viewfinder")
+                        }
+                        .disabled(scanning)
+                        if scannerUnavailable {
+                            Label("Camera unavailable. Enter the server address.", systemImage: "camera.fill")
+                        }
+                    }
+                    nearbySection
                 }
             case .confirm(let address, let identity):
                 Section {
@@ -97,7 +129,62 @@ struct AddServerView: View {
                 }
             }
         }
-        .onAppear { addressFocused = true }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var nearbySection: some View {
+        Section {
+            if !discovering {
+                Button {
+                    addressFocused = false
+                    discovering = true
+                } label: {
+                    Label("Find Nearby Servers", systemImage: "antenna.radiowaves.left.and.right")
+                }
+            } else if phase == .active && !scanning {
+                Group {
+                    switch nearby.status {
+                    case .searching:
+                        ForEach(nearby.servers) { server in
+                            Button {
+                                Task { await setup.check(server.address, installationID: server.id) }
+                            } label: {
+                                Label(server.address.description, systemImage: "server.rack")
+                            }
+                        }
+                        if nearby.servers.isEmpty {
+                            if searchDelayElapsed {
+                                Label("No servers found yet", systemImage: "magnifyingglass")
+                            } else {
+                                HStack {
+                                    ProgressView()
+                                    Text("Looking for servers…")
+                                }
+                                .task {
+                                    try? await Task.sleep(for: .seconds(6))
+                                    if !Task.isCancelled { searchDelayElapsed = true }
+                                }
+                            }
+                        }
+                    case .denied:
+                        Label("Allow Local Network access for Tilecast in Settings.", systemImage: "lock.fill")
+                    case .unavailable:
+                        Label("Discovery unavailable", systemImage: "wifi.slash")
+                    }
+                }
+                Button("Stop Searching") { discovering = false }
+            }
+        } footer: {
+            if discovering && nearby.servers.isEmpty {
+                Text("If your server doesn’t appear, enter its address or scan its QR code.")
+            }
+        }
+        .task(id: discovering && phase == .active && !scanning) {
+            if discovering && phase == .active && !scanning {
+                searchDelayElapsed = false
+                await nearby.browse()
+            }
+        }
     }
 
     private func add(_ setup: ServerSetup) {
@@ -113,6 +200,10 @@ extension ServerSetup.Problem {
         switch self {
         case .address(let error):
             error.message
+        case .identityMismatch:
+            String(localized: "This address belongs to a different installation. Check the server address.")
+        case .invalidCode:
+            String(localized: "Scan the Add to Tilecast code from Studio’s Network settings.")
         case .identity(let error, let address):
             error.title + ". " + error.message(for: address)
         case .alreadyAdded(let existing):

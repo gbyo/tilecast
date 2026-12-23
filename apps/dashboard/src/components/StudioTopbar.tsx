@@ -14,8 +14,17 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState, type ComponentType } from "react";
-import { useLocation, useNavigate, type RouteObject } from "react-router";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import { shouldHandleStudioShortcut } from "../navigation/studioShortcuts";
+import { playlistQueries } from "../data/playlists";
+import { layoutQueries } from "../data/layouts";
+import { scheduleQueries } from "../data/schedules";
+import {
+  matchRoutes,
+  useLocation,
+  useNavigate,
+  type RouteObject,
+} from "react-router";
 import {
   requirementMet,
   useCapabilities,
@@ -42,7 +51,6 @@ import { Kbd } from "./ui/kbd";
 import { SiteHeader } from "./studio/SiteHeader";
 import { TopbarUserMenu } from "./studio/NavUser";
 import { MediaUploadDialog } from "./content-picker/MediaUploadDialog";
-import { installCommandPaletteFocus } from "../commandPaletteFocus";
 import { useBreadcrumbs } from "../navigation/useBreadcrumbs";
 import {
   formatStudioTitle,
@@ -339,9 +347,11 @@ export function buildCommandResults(
   permissions: CommandPermissions = unrestricted,
   plugins: PluginSummary[] = [],
   t: NavigationT,
+  resources: Omit<CommandResult, "score">[] = [],
 ) {
   const providers: CommandProvider[] = [
     { id: "actions", results: () => collectActionResults(t, permissions) },
+    { id: "resources", results: () => resources },
     {
       id: "routes",
       results: () => collectRouteResults(routes, t, permissions),
@@ -376,12 +386,21 @@ export function buildCommandResults(
     .flatMap((provider) => provider.results())
     .map((result) => ({
       ...result,
-      score: fuzzyScore(
-        normalizedQuery,
-        [result.label, result.description, ...(result.keywords ?? [])].join(
-          " ",
-        ),
-      ),
+      score:
+        normalizedQuery &&
+        result.label.toLocaleLowerCase() === normalizedQuery.toLocaleLowerCase()
+          ? 1000
+          : Math.max(
+              fuzzyScore(normalizedQuery, result.label) * 2,
+              fuzzyScore(
+                normalizedQuery,
+                [
+                  result.label,
+                  result.description,
+                  ...(result.keywords ?? []),
+                ].join(" "),
+              ),
+            ),
     }))
     .filter((result) => result.score >= 0)
     .sort(
@@ -410,32 +429,103 @@ function groupCommandResults(t: NavigationT, results: CommandResult[]) {
     .filter((group) => group.results.length > 0);
 }
 
-function isModalTextInput(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.matches(
-      'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]',
-    ) || target.isContentEditable
-  );
-}
-
 function CommandPalette({
   open,
   onClose,
   onUpload,
   routes,
   screens,
+  currentLabel,
 }: {
   open: boolean;
   onClose: () => void;
   onUpload: () => void;
   routes: readonly RouteObject[];
   screens: Screen[];
+  currentLabel?: string;
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { t } = useTranslation(["navigation", "common"]);
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [recent, setRecent] = useState<CommandResult[]>([]);
   const capabilities = useCapabilities();
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setSearch(open ? query.trim() : ""),
+      200,
+    );
+    return () => window.clearTimeout(timer);
+  }, [open, query]);
+  const searching = open && search.length > 0 && search === query.trim();
+  const playlists = useQuery({
+    ...playlistQueries.list(search),
+    enabled: searching && capabilities.can("playlist.read"),
+  });
+  const layouts = useQuery({
+    ...layoutQueries.list(search),
+    enabled: searching && capabilities.can("layout.read"),
+  });
+  const schedules = useQuery({
+    ...scheduleQueries.list(search),
+    enabled: searching && capabilities.can("schedule.read"),
+  });
+  const assets = useQuery({
+    queryKey: ["palette-media", search],
+    queryFn: () => api.assets(new URLSearchParams({ search })),
+    enabled: searching && capabilities.can("media.read"),
+  });
+  const resources: Omit<CommandResult, "score">[] = searching
+    ? [
+        ...(capabilities.can("playlist.read")
+          ? (playlists.data?.items ?? []).map((item) => ({
+              id: `playlist:${item.id}`,
+              label: item.name,
+              description: t("items.playlists"),
+              to: `/playlists/${item.id}`,
+              category: "presentations" as const,
+              Icon: ListVideo,
+            }))
+          : []),
+        ...(capabilities.can("layout.read")
+          ? (layouts.data?.items ?? []).map((item) => ({
+              id: `layout:${item.id}`,
+              label: item.name,
+              description: t("items.layouts"),
+              to: `/layouts/${item.id}`,
+              category: "presentations" as const,
+              Icon: Layers3,
+            }))
+          : []),
+        ...(capabilities.can("schedule.read")
+          ? (schedules.data?.items ?? []).map((item) => ({
+              id: `schedule:${item.id}`,
+              label: item.name,
+              description: t("items.schedules"),
+              to: `/schedules/${item.id}`,
+              category: "scheduling" as const,
+              Icon: CalendarClock,
+            }))
+          : []),
+        ...(capabilities.can("media.read")
+          ? (assets.data?.items ?? []).map((item) => ({
+              id: `asset:${item.id}`,
+              label: item.name,
+              description: t("items.media"),
+              to: `/assets?search=${encodeURIComponent(item.name)}`,
+              category: "content" as const,
+              Icon: Image,
+            }))
+          : []),
+      ]
+    : [];
+  const searchingResources =
+    Boolean(query.trim()) &&
+    (!searching ||
+      [playlists, layouts, schedules, assets].some(
+        (result) => result.fetchStatus === "fetching",
+      ));
   // Read only while searching; the catalog is shared with the Plugins page.
   const plugins = useQuery({
     queryKey: pluginsQueryKey,
@@ -449,8 +539,55 @@ function CommandPalette({
     capabilities,
     plugins.data?.items ?? [],
     t,
+    resources,
   );
-  const groups = groupCommandResults(t, results);
+  const recentRoutes = recent.filter((item) => {
+    if (!item.to || item.to === pathname) return false;
+    const matches = matchRoutes([...routes], item.to);
+    return (
+      matches !== null &&
+      matches.every((match) => {
+        const requirement = studioRouteHandle(match.route).capabilities;
+        return !requirement || requirementMet([requirement], capabilities);
+      })
+    );
+  });
+  const groups = groupCommandResults(
+    t,
+    query.trim()
+      ? results
+      : results.filter(
+          (result) => !recentRoutes.some((item) => item.to === result.to),
+        ),
+  );
+  if (query.trim())
+    groups.sort(
+      (left, right) =>
+        (right.results[0]?.score ?? 0) - (left.results[0]?.score ?? 0),
+    );
+
+  // Record committed visits, not attempted navigation that a dirty editor
+  // may block. Keep the list in memory and recheck route access on display.
+  useEffect(() => {
+    if (!currentLabel) return;
+    const matches = matchRoutes([...routes], pathname);
+    if (!matches?.some((match) => studioRouteHandle(match.route).resource))
+      return;
+    setRecent((items) =>
+      [
+        {
+          id: `visit:${pathname}`,
+          label: currentLabel,
+          description: "",
+          to: pathname,
+          category: routeGroup(pathname),
+          Icon: resultIcon(pathname),
+          score: 0,
+        },
+        ...items.filter((item) => item.to !== pathname),
+      ].slice(0, 5),
+    );
+  }, [pathname, currentLabel, routes]);
 
   // Each opening starts with an empty search; adjusted while rendering.
   const [wasOpen, setWasOpen] = useState(open);
@@ -459,7 +596,7 @@ function CommandPalette({
     if (open) setQuery("");
   }
 
-  useEffect(() => installCommandPaletteFocus(), []);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const select = (result: CommandResult) => {
     onClose();
@@ -476,6 +613,7 @@ function CommandPalette({
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onClose();
       }}
+      initialFocus={inputRef}
       title={t("palette.title")}
       description={t("palette.description")}
       className="command-palette-dialog max-w-[42rem]"
@@ -487,6 +625,7 @@ function CommandPalette({
         shouldFilter={false}
       >
         <CommandInput
+          ref={inputRef}
           autoFocus
           value={query}
           onValueChange={setQuery}
@@ -498,10 +637,26 @@ function CommandPalette({
           className="max-h-[min(65dvh,28rem)]"
         >
           <CommandEmpty>
-            {query.trim()
-              ? t("palette.noResults", { query: query.trim() })
-              : t("palette.noDestinations")}
+            {searchingResources
+              ? t("common:a11y.loading")
+              : query.trim()
+                ? t("palette.noResults", { query: query.trim() })
+                : t("palette.noDestinations")}
           </CommandEmpty>
+          {!query.trim() && recentRoutes.length > 0 && (
+            <CommandGroup heading={t("palette.recent")}>
+              {recentRoutes.map((result) => (
+                <CommandItem
+                  key={result.id}
+                  value={`recent:${result.id}`}
+                  onSelect={() => select(result)}
+                >
+                  <result.Icon aria-hidden="true" />
+                  <span className="truncate">{result.label}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
           {groups.map((group) => (
             <CommandGroup heading={group.name} key={group.name}>
               {group.results.map((result) => (
@@ -553,6 +708,8 @@ export function StudioTopbar({
   editor = false,
   demoMode = false,
   nativeNavigation = false,
+  sidebarMode,
+  onSidebarModeChange,
   onSignOut,
   signOutDisabled,
 }: {
@@ -565,6 +722,8 @@ export function StudioTopbar({
    * menu moves from the sidebar footer into the topbar.
    */
   nativeNavigation?: boolean;
+  sidebarMode?: "expanded" | "compact" | "hidden";
+  onSidebarModeChange?: (mode: "expanded" | "compact" | "hidden") => void;
   onSignOut?: () => void;
   signOutDisabled?: boolean;
 }) {
@@ -585,18 +744,14 @@ export function StudioTopbar({
   const screens = useQuery({
     queryKey: ["screens"],
     queryFn: api.screens,
-    refetchInterval: 10_000,
-    enabled: capabilities.can("screen.read"),
+    staleTime: 10_000,
+    enabled: paletteOpen && capabilities.can("screen.read"),
   });
   const notifications = useNotifications(user);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key.toLocaleLowerCase() === "k" &&
-        (event.metaKey || event.ctrlKey) &&
-        !isModalTextInput(event.target)
-      ) {
+      if (shouldHandleStudioShortcut(event, "k")) {
         event.preventDefault();
         setPaletteOpen(true);
       }
@@ -620,8 +775,12 @@ export function StudioTopbar({
         demoMode={demoMode}
         navigationTrigger={!nativeNavigation}
         nativeHost={nativeNavigation}
+        sidebarMode={sidebarMode}
+        onSidebarModeChange={onSidebarModeChange}
         accountMenu={
-          nativeNavigation && user && onSignOut ? (
+          (nativeNavigation || sidebarMode === "hidden") &&
+          user &&
+          onSignOut ? (
             <TopbarUserMenu
               user={user}
               onSignOut={onSignOut}
@@ -635,7 +794,10 @@ export function StudioTopbar({
         onClose={() => setPaletteOpen(false)}
         onUpload={() => setUploadOpen(true)}
         routes={routes}
-        screens={screens.data?.items ?? []}
+        screens={
+          capabilities.can("screen.read") ? (screens.data?.items ?? []) : []
+        }
+        currentLabel={breadcrumbs.at(-1)?.label}
       />
       <MediaUploadDialog
         open={uploadOpen}

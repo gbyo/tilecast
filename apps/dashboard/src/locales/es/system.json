@@ -565,6 +565,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "No se pudo mostrar el código. Introduce la dirección de abajo.",
+    "addToTilecast": "Añadir a Tilecast",
+    "scanServer": "En tu iPhone o iPad, abre Añadir servidor y escanea este código. Comprueba la dirección antes de confirmar.",
     "addressTitle": "Dirección",
     "addressHint": "Dirección que utilizan los navegadores y las pantallas para acceder a Tilecast.",
     "address": "Tilecast Direcciones",

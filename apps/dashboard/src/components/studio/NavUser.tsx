@@ -89,13 +89,16 @@ export function NavUser(props: UserMenuProps) {
             <Avatar aria-hidden="true">
               <AvatarFallback>{userInitial(user)}</AvatarFallback>
             </Avatar>
-            <span className="grid min-w-0 flex-1 text-start text-sm leading-tight">
+            <span className="grid min-w-0 flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:sr-only">
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
                 {roleName}
               </span>
             </span>
-            <Ellipsis className="ml-auto size-4" aria-hidden="true" />
+            <Ellipsis
+              className="ml-auto size-4 group-data-[collapsible=icon]:hidden"
+              aria-hidden="true"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-48"

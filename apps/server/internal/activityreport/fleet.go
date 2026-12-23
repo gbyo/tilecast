@@ -257,11 +257,30 @@ type OpenSession struct {
 // the position, oldest first by creation, the id as the tie-breaker. A nil
 // access is the whole installation.
 func (r *Reports) CurrentScreens(ctx context.Context, now time.Time, access *authz.ScreenAccess, after *keyset.After, limit int) ([]CurrentScreen, error) {
+	return r.currentScreens(ctx, now, access, after, nil, limit)
+}
+
+// CurrentScreenByID returns what one measured screen within access is doing
+// now, or false when the screen is outside the measured population or the
+// access.
+func (r *Reports) CurrentScreenByID(ctx context.Context, now time.Time, access *authz.ScreenAccess, screen uuid.UUID) (CurrentScreen, bool, error) {
+	items, err := r.currentScreens(ctx, now, access, nil, &screen, 1)
+	if err != nil || len(items) == 0 {
+		return CurrentScreen{}, false, err
+	}
+	return items[0], true, nil
+}
+
+func (r *Reports) currentScreens(ctx context.Context, now time.Time, access *authz.ScreenAccess, after *keyset.After, screen *uuid.UUID, limit int) ([]CurrentScreen, error) {
 	args := []any{}
 	where := fleetWhere
 	if access != nil && !access.All {
 		args = append(args, access.UserID)
 		where += ` AND ` + access.ScreenSQL("s", "$"+strconv.Itoa(len(args)))
+	}
+	if screen != nil {
+		args = append(args, *screen)
+		where += ` AND s.id=$` + strconv.Itoa(len(args))
 	}
 	where += ` AND ` + keyset.Ascending(after, "s.created_at", "s.id", &args)
 	args = append(args, limit)

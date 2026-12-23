@@ -107,8 +107,28 @@ export function deriveAttention(
       const rank =
         reasonRank(a.reasons[0]!) - reasonRank(b.reasons[0]!) ||
         b.reasons.length - a.reasons.length;
-      return rank || a.screen.name.localeCompare(b.screen.name);
+      return (
+        rank ||
+        compareNames(
+          a.screen.name.toLowerCase(),
+          b.screen.name.toLowerCase(),
+        ) ||
+        compareNames(a.screen.name, b.screen.name)
+      );
     });
+}
+
+// Names order by Unicode code point, never by locale, so Studio and the
+// Server's operational status projection list the same screens first.
+function compareNames(a: string, b: string): number {
+  const left = Array.from(a);
+  const right = Array.from(b);
+  for (let index = 0; index < Math.min(left.length, right.length); index++) {
+    const difference =
+      left[index]!.codePointAt(0)! - right[index]!.codePointAt(0)!;
+    if (difference !== 0) return difference;
+  }
+  return left.length - right.length;
 }
 
 export type FleetSummary = {

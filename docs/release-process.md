@@ -837,6 +837,50 @@ Do these steps in order:
 | `unexpected asset` or `does not match the inventory` | The draft changed after assembly. Delete the draft and dispatch again.                                            |
 | `no usable prebuilt WPE WebKit`                      | The GHCR prebuild is missing or failed a check. The build falls back to the cache or the compile.                 |
 
+## iOS and iPadOS: Xcode Cloud
+
+The release workflow starts a separate Apple-hosted archive after the GitHub
+release is published. Draft-only releases do not start an Apple build. The
+App Store remains independent: Apple approval and availability are not release
+asset requirements, and a failed Apple job does not undo publication or stop
+Server alias promotion.
+
+One-time configuration:
+
+1. In App Store Connect, configure an enabled Tilecast Xcode Cloud workflow with
+   a manual tag start condition covering coordinated release tags, an iOS
+   archive action with App Store Connect distribution, and the desired internal
+   TestFlight post-action. Leave automatic tag triggers off for this workflow
+   so GitHub is the sole dispatcher. Keep the installed Xcode Cloud GitHub App
+   connected for Apple's commit checks. App Review submission stays manual.
+2. Create a team App Store Connect API key with the least role that can manage
+   Xcode Cloud build runs. Add its key ID, issuer ID and raw .p8 contents as
+   `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID` and `ASC_API_PRIVATE_KEY` secrets in the
+   GitHub `release-ios` environment. Restrict that environment to main.
+3. Set `XCODE_CLOUD_WORKFLOW_ID` and `XCODE_CLOUD_REPOSITORY_ID` in that
+   environment to the App Store Connect API resource IDs (not GitHub IDs).
+   Discover them using Apple's /v1/ciProducts, /v1/ciProducts/{id}/workflows
+   and /v1/ciProducts/{id}/primaryRepositories endpoints. Confirm the workflow
+   belongs to Tilecast and has the intended archive/distribution settings.
+4. Set the repository variable `XCODE_CLOUD_ENABLED=true` once the configuration
+   is ready. Until then the coordinated release skips the iOS job.
+
+The dispatcher resolves the exact published tag in Apple's SCM index, verifies
+the build commit against GitHub, reuses an existing matching build and polls
+its status. The post-clone script sets the marketing version from the release
+tag (v1.7.0 or v1.7.0-beta.1 becomes 1.7; v1.7.1 becomes 1.7.1); Xcode Cloud
+still supplies build numbers. Stable and Beta builds use the same numeric
+marketing version for a release line. Configure internal TestFlight delivery
+in Apple; this integration never submits for review or publishes an App Store
+version.
+
+For an independent retry, run **iOS and iPadOS release** on main and enter the
+published tag. Existing pending or successful builds are reused. To retry a
+terminal failed build, enable `retry_failed`. If a POST request had an ambiguous
+network failure, check Apple's build list before retrying; no POST is replayed
+automatically. An old tag must already contain the post-clone version-stamping
+script; otherwise verify the archive's marketing version manually.
+
 ## Tests
 
 | Test                                                                                           | Covers                                                                                                                                                                   |

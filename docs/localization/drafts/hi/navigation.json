@@ -44,7 +44,12 @@
       "critical": "गंभीर",
       "warning": "ध्यान दें",
       "info": "जानकारी"
-    }
+    },
+    "skipContent": "सामग्री पर जाएँ",
+    "sidebarMode": "साइडबार लेआउट",
+    "sidebarExpanded": "विस्तृत",
+    "sidebarCompact": "संक्षिप्त",
+    "sidebarHidden": "छिपा हुआ"
   },
   "palette": {
     "title": "Tilecast में खोजें",
@@ -104,7 +109,8 @@
     "settingsSearch": {
       "dependencyGraph": "कंटेंट, प्रस्तुतियों, शेड्यूल, समूहों और स्क्रीन का पता लगाएँ",
       "sectionFallback": "{{label}} सेटिंग"
-    }
+    },
+    "recent": "हाल ही में खोले गए"
   },
   "error": {
     "title": "यह पेज नहीं दिखाया जा सका।",
