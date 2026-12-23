@@ -21,7 +21,7 @@ use base64::Engine as _;
 use player_client::live_stream::{WatchLiveCapabilities, WatchLiveProfile, is_valid_access_unit};
 use player_core::{
     CaptureBroker, CaptureError, CapturedFrame, EncodedChunkSink, EncodedVideoChunk, EncoderConfig, EncoderSample,
-    LiveEncoder, RendererPort, RendererPortError, ensure_parameter_sets, is_baseline_keyframe,
+    LiveEncoder, RendererPortError, ensure_parameter_sets, is_baseline_keyframe,
 };
 use player_types::Timestamp;
 use player_types::time::SharedClock;
