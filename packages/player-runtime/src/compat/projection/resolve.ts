@@ -423,6 +423,7 @@ function build(
   const content = contentFor(manifest, selection);
   const facts = selectionFacts(selection, content, input.nextEvaluationAt);
 
+  let interaction: { startLayoutId: string } | null | undefined;
   let items: ManifestItem[];
   if (content.layoutId && !content.playlistId) {
     if (!hasLayout(manifest, content.layoutId)) {
@@ -459,6 +460,7 @@ function build(
       };
     }
     items = playlist.items;
+    interaction = playlist.interaction;
     if (items.length === 0) {
       return {
         kind: "unavailable",
@@ -492,6 +494,7 @@ function build(
       generation,
       ...(group ? { synchronized: true } : {}),
       takeover: selection.source === "takeover",
+      ...(interaction ? { interaction } : {}),
     },
     facts,
     windowed: items,
@@ -536,34 +539,37 @@ function linkedPages(
 ): RuntimeItem[] {
   const seen = new Set<string>();
   const found: RuntimeItem[] = [];
+  const open = (page: InteractionPage) => {
+    if (seen.has(JSON.stringify(page))) return;
+    seen.add(JSON.stringify(page));
+    let opened: RuntimeItem[] | null = null;
+    try {
+      opened = projector.page(page, wallNowMs);
+    } catch {
+      return;
+    }
+    if (!opened) return;
+    found.push(...opened);
+    // A Layout inside an opened Playlist is display-only.
+    if (page.kind === "layout") visit(opened);
+  };
   const visit = (items: readonly RuntimeItem[]) => {
     for (const { layout } of items) {
       if (!layout || !("zones" in layout)) continue;
       for (const { interaction } of layout.zones) {
         const action = interaction?.action;
-        const page: InteractionPage | null =
-          action?.action === "open_layout"
-            ? { kind: "layout", layoutId: action.layoutId }
-            : action?.action === "open_playlist"
-              ? { kind: "playlist", playlistId: action.playlistId }
-              : null;
-        if (!page || seen.has(JSON.stringify(page))) continue;
-        seen.add(JSON.stringify(page));
-        let opened: RuntimeItem[] | null = null;
-        try {
-          opened = projector.page(page, wallNowMs);
-        } catch {
-          continue;
-        }
-        if (!opened) continue;
-        found.push(...opened);
-        // A Layout inside an opened Playlist is display-only.
-        if (page.kind === "layout") visit(opened);
+        if (action?.action === "open_layout")
+          open({ kind: "layout", layoutId: action.layoutId });
+        else if (action?.action === "open_playlist")
+          open({ kind: "playlist", playlistId: action.playlistId });
       }
     }
   };
-  if (projected.state === "playing" && !projected.synchronized)
-    visit(projected.items);
+  if (projected.state === "playing" && !projected.synchronized) {
+    if (projected.interaction)
+      open({ kind: "layout", layoutId: projected.interaction.startLayoutId });
+    else visit(projected.items);
+  }
   return found;
 }
 

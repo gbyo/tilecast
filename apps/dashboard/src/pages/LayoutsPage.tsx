@@ -494,7 +494,7 @@ export function LayoutsPage() {
       }),
       body: withLinkedFrom(
         t("library.deleteDescription"),
-        detail?.usage.linkedFrom,
+        detail && [...detail.usage.linkedFrom, ...detail.usage.startPageOf],
       ),
       action: t("library.deleteSubmit"),
       destructive: true,

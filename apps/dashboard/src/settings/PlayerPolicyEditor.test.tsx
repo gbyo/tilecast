@@ -66,6 +66,29 @@ describe("PlayerPolicyEditor action bar", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("offers no touch switch for a Display Group", async () => {
+    vi.mocked(api.settings).mockResolvedValue({
+      schemaVersion: 1,
+      revision: 1,
+      definitions: [
+        definition,
+        {
+          ...definition,
+          key: "player.interaction.enabled",
+          title: "Touch and visitor input",
+        },
+      ],
+      values: {},
+      updatedAt: "2026-03-04T12:00:00Z",
+    });
+    renderEditor();
+    await screen.findByRole("switch", { name: "Autoplay" });
+    await userEvent.type(screen.getByRole("searchbox"), "touch");
+    expect(
+      screen.queryByRole("switch", { name: "Touch and visitor input" }),
+    ).toBeNull();
+  });
+
   it("hides the action bar while clean", async () => {
     renderEditor();
     expect(

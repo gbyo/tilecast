@@ -55,16 +55,19 @@ func TestValidatePlacementInteraction(t *testing.T) {
 
 func TestValidateDocumentInteractionLimits(t *testing.T) {
 	number := func(value int) *int { return &value }
+	corner := func(value string) *string { return &value }
 	for name, test := range map[string]struct {
 		interaction DocumentInteraction
 		valid       bool
 	}{
 		"defaults":          {DocumentInteraction{}, true},
-		"minimum":           {DocumentInteraction{number(15), number(5), number(60)}, true},
-		"maximum":           {DocumentInteraction{number(600), number(30), number(1800)}, true},
+		"minimum":           {DocumentInteraction{IdleSeconds: number(15), WarningSeconds: number(5), MaxSessionSeconds: number(60)}, true},
+		"maximum":           {DocumentInteraction{IdleSeconds: number(600), WarningSeconds: number(30), MaxSessionSeconds: number(1800)}, true},
 		"zero idle":         {DocumentInteraction{IdleSeconds: number(0)}, false},
 		"long idle":         {DocumentInteraction{IdleSeconds: number(601)}, false},
 		"short warning":     {DocumentInteraction{WarningSeconds: number(4)}, false},
+		"corner":            {DocumentInteraction{WayBack: corner("top_right")}, true},
+		"unknown corner":    {DocumentInteraction{WayBack: corner("center")}, false},
 		"unbounded session": {DocumentInteraction{MaxSessionSeconds: number(1801)}, false},
 	} {
 		document := interactiveDocument()

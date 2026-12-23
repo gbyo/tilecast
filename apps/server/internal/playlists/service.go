@@ -25,6 +25,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	"github.com/tilecast/tilecast/apps/server/internal/span"
 )
 
@@ -337,11 +338,15 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	var p Playlist
 	var tagMatch string
 	var tagImageDuration int64
-	err := s.db.QueryRow(ctx, `SELECT id,name,description,revision,created_at,updated_at,source_type,tag_match,tag_image_duration_ms FROM playlists WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &tagMatch, &tagImageDuration)
+	var startLayoutID *uuid.UUID
+	err := s.db.QueryRow(ctx, `SELECT id,name,description,revision,created_at,updated_at,source_type,tag_match,tag_image_duration_ms,start_layout_id FROM playlists WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &tagMatch, &tagImageDuration, &startLayoutID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Playlist{}, ErrNotFound
 	}
 	if err != nil {
+		return Playlist{}, err
+	}
+	if err = s.readInteraction(ctx, &p, startLayoutID); err != nil {
 		return Playlist{}, err
 	}
 	if p.SourceType == "tag" {
@@ -671,7 +676,7 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 		return Playlist{}, err
 	}
 	defer tx.Rollback(ctx)
-	_, err = tx.Exec(ctx, `UPDATE playlist_drafts SET source_type=$2,tag_match=$3,tag_image_duration_ms=$4,revision=revision+1,updated_by=$5,updated_at=now() WHERE playlist_id=$1`, created.ID, source.SourceType, func() string {
+	_, err = tx.Exec(ctx, `UPDATE playlist_drafts SET source_type=$2,tag_match=$3,tag_image_duration_ms=$4,start_layout_id=(SELECT start_layout_id FROM playlist_drafts WHERE playlist_id=$6),revision=revision+1,updated_by=$5,updated_at=now() WHERE playlist_id=$1`, created.ID, source.SourceType, func() string {
 		if source.TagRule != nil {
 			return source.TagRule.Match
 		}
@@ -681,7 +686,7 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 			return source.TagRule.ImageDurationMS
 		}
 		return int64(10000)
-	}(), userID)
+	}(), userID, id)
 	if err != nil {
 		return Playlist{}, err
 	}
@@ -2071,6 +2076,9 @@ func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLin
 			presentationOverride = nil
 		}
 	}
+	// Only a playlist that fills the screen can be an attract loop.
+	fullScreenPlaylists := uniqueUUIDs(playlistIDs)
+	attractLoops := map[uuid.UUID]uuid.UUID{}
 	playlistIDs, layoutIDs, err = s.expandPresentationGraph(ctx, playlistIDs, layoutIDs)
 	if err != nil {
 		return Manifest{}, "", linked, err
@@ -2084,12 +2092,19 @@ func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLin
 			return Manifest{}, "", linked, capabilityErr
 		}
 		interactive = reported.Native[interactionSessionCapability] >= 1
+		if interactive {
+			if interactive, capabilityErr = settings.VisitorInputAllowed(ctx, s.db, screenID); capabilityErr != nil {
+				return Manifest{}, "", linked, capabilityErr
+			}
+		}
 	}
 	if interactive && withLinks {
-		linkedPlaylists, linkedLayouts, linkErr := s.linkedPages(ctx, screenID, layoutIDs, playlistIDs, now)
+		pages, linkErr := s.linkedPages(ctx, screenID, layoutIDs, playlistIDs, fullScreenPlaylists, now)
 		if linkErr != nil {
 			return Manifest{}, "", linked, linkErr
 		}
+		attractLoops = pages.attractLoops
+		linkedPlaylists, linkedLayouts := pages.playlists, pages.layouts
 		linked = len(linkedPlaylists) + len(linkedLayouts)
 		if linked > 0 {
 			linkedPlaylists, linkedLayouts, err = s.expandPresentationGraph(ctx, linkedPlaylists, linkedLayouts)
@@ -2199,6 +2214,9 @@ func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLin
 			return Manifest{}, "", linked, loadErr
 		}
 		mp := ManifestPlaylist{ID: playlist.ID, Revision: playlist.Revision, Name: playlist.Name, Items: []ManifestItem{}}
+		if start, ok := attractLoops[playlistID]; ok {
+			mp.Interaction = &ManifestPlaylistInteraction{StartLayoutID: start}
+		}
 		for _, item := range playlist.Items {
 			if item.AssetStatus != "ready" || (item.AssetType != "widget" && item.AssetType != "layout" && item.VariantID == nil) {
 				return Manifest{}, "", linked, fmt.Errorf("%w: playlist contains an unavailable asset", ErrConflict)

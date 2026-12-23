@@ -482,6 +482,7 @@
     "groupSeparate": "Items in deze groep hebben eigen acties. Selecteer er een om die te wijzigen.",
     "layerBadge": "Heeft een tikactie",
     "linkedFrom": "Geopend door een tik in",
+    "startPageOf": "Geopend door de eerste aanraking van",
     "deleteLinked": "Een tik in {{names}} opent dit. Die tik doet straks niets.",
     "sessionTitle": "Bezoekerssessie",
     "sessionHint": "Deze limieten gelden als bezoekers deze lay-out als eerste zien.",
@@ -491,6 +492,14 @@
     "warningHint": "Vraagt of de bezoeker er nog is.",
     "maximum": "Langste bezoek",
     "maximumHint": "Het scherm begint na deze tijd opnieuw, ook tijdens gebruik.",
+    "wayBack": "Knoppen Terug en Start",
+    "wayBackHint": "Waar ze staan op een pagina zonder eigen knoppen.",
+    "wayBackCorners": {
+      "bottomLeft": "Linksonder",
+      "bottomRight": "Rechtsonder",
+      "topLeft": "Linksboven",
+      "topRight": "Rechtsboven"
+    },
     "showAreas": "Tikgebieden tonen",
     "previewPage": "{{name}} wordt getoond",
     "previewUnpublished": "{{name}} is niet gepubliceerd. Op een scherm doet deze tik niets.",

@@ -104,6 +104,11 @@ WITH RECURSIVE refs(kind,id,linked) AS (
 		FROM layout_links link
 		JOIN layouts l ON l.published_revision_id=link.revision_id AND l.deleted_at IS NULL
 		WHERE link.target_type=r.kind AND link.target_id=r.id AND link.visible
+		UNION ALL
+		-- Playlists whose first touch opens this Layout.
+		SELECT 'playlist'::text,p.id,TRUE
+		FROM playlists p
+		WHERE r.kind='layout' AND p.start_layout_id=r.id AND p.deleted_at IS NULL
 	) AS next(kind,id,linked)
 )`
 

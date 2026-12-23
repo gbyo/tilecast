@@ -150,12 +150,25 @@ body {
   color: #14181f;
 }
 .interaction-way-back {
+  --tc-way-back-inset: calc(var(--tc-touch) * 0.35);
   position: absolute;
-  bottom: calc(var(--tc-touch) * 0.35);
-  left: calc(var(--tc-touch) * 0.35);
+  bottom: var(--tc-way-back-inset);
+  left: var(--tc-way-back-inset);
   display: flex;
   gap: calc(var(--tc-touch) * 0.25);
   pointer-events: auto;
+}
+.interaction-way-back[data-corner^="top"] {
+  top: var(--tc-way-back-inset);
+  bottom: auto;
+}
+.interaction-way-back[data-corner$="right"] {
+  right: var(--tc-way-back-inset);
+  left: auto;
+}
+.interaction-start {
+  inset: 0;
+  border-radius: 0;
 }
 .interaction-cover {
   position: absolute;
@@ -191,13 +204,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 /* Web content can draw above this document, so the way back gets its own space
-   below it instead of a place on top of it. */
+   beside it instead of a place on top of it. */
 #content-stage.with-way-back {
   --tc-way-back-space: calc(clamp(56px, 8vmin, 112px) * 1.7);
 }
 #content-stage.with-way-back > .layer,
 #content-stage.with-way-back .interaction-hits {
   bottom: var(--tc-way-back-space);
+}
+#content-stage.with-way-back.way-back-top > .layer,
+#content-stage.with-way-back.way-back-top .interaction-hits {
+  top: var(--tc-way-back-space);
+  bottom: 0;
 }
 /* Runtime plugin surfaces. The host owns this geometry: each plugin draws
    inside its container and never moves the content stage. Strips are

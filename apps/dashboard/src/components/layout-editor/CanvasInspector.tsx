@@ -1,7 +1,11 @@
 import { useMemo } from "react";
 import { AlignCenter } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { resolveInteractionLimits } from "@tilecast/presentation-model";
+import {
+  resolveInteractionLimits,
+  resolveWayBackCorner,
+  WAY_BACK_CORNERS,
+} from "@tilecast/presentation-model";
 import type { LayoutDocument, LayoutInteractionLimits } from "../../api/types";
 import { useFormatLocale } from "../../i18n";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
@@ -45,11 +49,64 @@ const sessionLimits = [
     choices: [60, 300, 600, 1_200, 1_800],
   },
 ] as const satisfies readonly {
-  key: keyof LayoutInteractionLimits;
+  key: Exclude<keyof LayoutInteractionLimits, "wayBack">;
   labelKey: string;
   hintKey: string;
   choices: readonly number[];
 }[];
+
+const wayBackCornerKeys = {
+  bottom_left: "tap.wayBackCorners.bottomLeft",
+  bottom_right: "tap.wayBackCorners.bottomRight",
+  top_left: "tap.wayBackCorners.topLeft",
+  top_right: "tap.wayBackCorners.topRight",
+} as const;
+
+function WayBackField({
+  document,
+  update,
+}: {
+  document: LayoutDocument;
+  update: (change: (draft: LayoutDocument) => void) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  const options = WAY_BACK_CORNERS.map((corner) => ({
+    value: corner,
+    label: t(wayBackCornerKeys[corner]),
+  }));
+  return (
+    <Field>
+      <FieldLabel htmlFor="session-wayBack">{t("tap.wayBack")}</FieldLabel>
+      <Select
+        value={resolveWayBackCorner(document.interaction?.wayBack)}
+        items={options}
+        onValueChange={(next) =>
+          update((draft) => {
+            const interaction = { ...draft.interaction };
+            if (!next || next === resolveWayBackCorner())
+              delete interaction.wayBack;
+            else interaction.wayBack = next;
+            if (Object.keys(interaction).length)
+              draft.interaction = interaction;
+            else delete draft.interaction;
+          })
+        }
+      >
+        <SelectTrigger id="session-wayBack" aria-label={t("tap.wayBack")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>{t("tap.wayBackHint")}</FieldDescription>
+    </Field>
+  );
+}
 
 function SessionLimitFields({
   document,
@@ -249,6 +306,7 @@ export function CanvasInspector({
       {hasTapActions(document) && (
         <InspectorSection value="session" title={t("tap.sessionTitle")}>
           <SessionLimitFields document={document} update={update} />
+          <WayBackField document={document} update={update} />
         </InspectorSection>
       )}
     </Accordion>

@@ -333,6 +333,29 @@ func (s *server) setPlaylistTagRule(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }
 
+func (s *server) setPlaylistInteraction(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlUUID(w, r, "id")
+	if !ok {
+		return
+	}
+	var body playlists.InteractionInput
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	result, err := s.playlists.SetInteraction(r.Context(), id, principal.User.ID, body)
+	if err != nil {
+		s.writePlaylistError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+}
+
 func (s *server) getPlaylistAssignment(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
 	if !ok {
@@ -405,6 +428,8 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 			strings.TrimSpace(reason+" Approve it under Content review first."))
 	case errors.Is(err, playlists.ErrNotFound):
 		writeError(w, http.StatusNotFound, "playlist_not_found", "The requested playlist was not found.")
+	case errors.Is(err, playlists.ErrStartLayoutNotFound):
+		writeError(w, http.StatusNotFound, "start_layout_not_found", "The Layout that a touch opens does not exist.")
 	case errors.Is(err, playlists.ErrInvalidAsset):
 		writeError(w, http.StatusUnprocessableEntity, "asset_not_ready", "Only ready assets with a playable variant may be added.")
 	case errors.Is(err, playlists.ErrInvalidItem):

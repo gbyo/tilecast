@@ -4319,6 +4319,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/playlists/{id}/interaction": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout. */
+    put: operations["setPlaylistInteraction"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/playlists/{id}/items/{itemId}": {
     parameters: {
       query?: never;
@@ -13097,6 +13114,21 @@ export interface components {
       /** @enum {string} */
       sourceType: "static" | "tag";
       tagRule?: components["schemas"]["PlaylistTagRule"];
+      interaction?: components["schemas"]["PlaylistInteraction"];
+    };
+    /** @description The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists. */
+    PlaylistInteraction: {
+      /** Format: uuid */
+      startLayoutId: string;
+      startLayoutName: string;
+      published: boolean;
+    };
+    PlaylistInteractionInput: {
+      /**
+       * Format: uuid
+       * @description Null removes the start page.
+       */
+      startLayoutId: string | null;
     };
     PlaylistList: {
       items: components["schemas"]["Playlist"][];
@@ -13579,6 +13611,11 @@ export interface components {
       idleSeconds?: number;
       warningSeconds?: number;
       maxSessionSeconds?: number;
+      /**
+       * @description The corner of the Back and Home buttons that the Player draws on a page that has none. A page without a value uses the start page's.
+       * @enum {string}
+       */
+      wayBack?: "bottom_left" | "bottom_right" | "top_left" | "top_right";
     };
     LayoutCanvas: {
       width: number;
@@ -13619,6 +13656,8 @@ export interface components {
       campaigns: components["schemas"]["LayoutUsageItem"][];
       /** @description Layouts with an action that opens this content. A link does not block deletion. */
       linkedFrom: components["schemas"]["LayoutUsageItem"][];
+      /** @description Playlists whose first touch opens this Layout. This does not block deletion. */
+      startPageOf: components["schemas"]["LayoutUsageItem"][];
     };
     Layout: {
       /** Format: uuid */
@@ -30267,6 +30306,51 @@ export interface operations {
       };
       /** @description Invalid tag rule */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setPlaylistInteraction: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaylistInteractionInput"];
+      };
+    };
+    responses: {
+      /** @description Playlist draft updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Playlist"];
+          };
+        };
+      };
+      /** @description not_found, or start_layout_not_found when the Layout does not exist. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
         headers: {
           [name: string]: unknown;
         };

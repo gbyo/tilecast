@@ -208,7 +208,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 	if err != nil {
 		return Layout{}, err
 	}
-	result.Usage = Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}, LinkedFrom: []UsageItem{}}
+	result.Usage = Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}, LinkedFrom: []UsageItem{}, StartPageOf: []UsageItem{}}
 	rows, err := s.db.Query(ctx, `SELECT DISTINCT sc.id,sc.name FROM screens sc LEFT JOIN screen_playlist_assignments a ON a.screen_id=sc.id LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id LEFT JOIN screen_group_playlist_assignments ga ON ga.screen_group_id=m.screen_group_id WHERE a.layout_id=$1 OR ga.layout_id=$1 ORDER BY sc.name`, id)
 	if err != nil {
 		return Layout{}, err
@@ -258,7 +258,14 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 	if err = campaignRows.Err(); err != nil {
 		return Layout{}, err
 	}
-	result.Usage.LinkedFrom, err = LinkedFrom(ctx, s.db, layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: id})
+	if result.Usage.LinkedFrom, err = LinkedFrom(ctx, s.db, layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: id}); err != nil {
+		return Layout{}, err
+	}
+	result.Usage.StartPageOf, err = usageItems(s.db.Query(ctx, `
+		SELECT p.id,COALESCE(d.name,p.name) AS name
+		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
+		WHERE p.deleted_at IS NULL AND (p.start_layout_id=$1 OR d.start_layout_id=$1)
+		ORDER BY name,p.id`, id))
 	return result, err
 }
 

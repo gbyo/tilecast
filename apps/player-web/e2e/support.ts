@@ -298,6 +298,7 @@ export class Studio {
       durationMs: number;
       transition?: string;
     }[],
+    startLayoutId?: string,
   ): Promise<string> {
     const playlist = await this.call<{ id: string; draftRevision?: number }>(
       "post",
@@ -306,6 +307,10 @@ export class Studio {
     );
     for (const item of items)
       await this.call("post", `/api/v1/playlists/${playlist.id}/items`, item);
+    if (startLayoutId)
+      await this.call("put", `/api/v1/playlists/${playlist.id}/interaction`, {
+        startLayoutId,
+      });
     const current = await this.call<{
       draftRevision?: number;
       revision?: number;

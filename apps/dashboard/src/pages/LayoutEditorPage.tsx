@@ -2663,6 +2663,11 @@ function LayoutEditor({ id }: { id: string }) {
           items: layoutQuery.data.usage.linkedFrom,
           to: (layoutId) => `/layouts/${layoutId}`,
         },
+        {
+          label: t("tap.startPageOf"),
+          items: layoutQuery.data.usage.startPageOf,
+          to: (playlistId) => `/playlists/${playlistId}`,
+        },
       ]}
     />
   );

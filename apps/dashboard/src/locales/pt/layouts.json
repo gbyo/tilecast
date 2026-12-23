@@ -492,6 +492,7 @@
     "groupSeparate": "Os itens deste grupo têm ações próprias. Selecione um deles para alterá-la.",
     "layerBadge": "Tem uma ação de toque",
     "linkedFrom": "Aberto por um toque em",
+    "startPageOf": "Aberto pelo primeiro toque em",
     "deleteLinked": "Um toque em {{names}} abre este conteúdo. Esse toque não fará nada.",
     "sessionTitle": "Sessão do visitante",
     "sessionHint": "Estes limites valem quando este layout é o primeiro que os visitantes veem.",
@@ -501,6 +502,14 @@
     "warningHint": "Pergunta se o visitante ainda está aí.",
     "maximum": "Visita mais longa",
     "maximumHint": "A tela volta ao início após esse tempo, mesmo em uso.",
+    "wayBack": "Botões Voltar e Início",
+    "wayBackHint": "Onde aparecem em uma página que não tem os seus.",
+    "wayBackCorners": {
+      "bottomLeft": "Inferior esquerdo",
+      "bottomRight": "Inferior direito",
+      "topLeft": "Superior esquerdo",
+      "topRight": "Superior direito"
+    },
     "showAreas": "Mostrar áreas de toque",
     "previewPage": "Mostrando {{name}}",
     "previewUnpublished": "{{name}} não está publicado. Em uma tela, este toque não faz nada.",

@@ -542,6 +542,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Delete("/playlists/{id}/items/{itemId}", s.deletePlaylistItem)
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/items/order", s.reorderPlaylistItems)
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/tag-rule", s.setPlaylistTagRule)
+			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/interaction", s.setPlaylistInteraction)
 			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Post("/playlists/{id}/publish", s.publishPlaylist)
 			if s.campaigns != nil {
 				dashboard.With(s.requireCapability(auth.CapCampaignRead), s.requireScope("read")).Get("/campaigns", s.listCampaigns)

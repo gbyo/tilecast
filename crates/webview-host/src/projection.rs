@@ -645,7 +645,9 @@ impl<'a> Projector<'a> {
             return Ok(finish(document, content, None, selection));
         }
         let mut content: Vec<VerifiedContentRef> = content_by_digest.into_values().collect();
-        let projection = if needs_projection {
+        // The runtime projects the start Layout itself, also for plain media.
+        let start_layout = player_core::attract_start_layout(self.document(), playlist);
+        let projection = if needs_projection || start_layout.is_some() {
             let (projection, projection_content) = self.projection(config)?;
             for reference in projection_content {
                 if !content.iter().any(|existing| existing.sha256 == reference.sha256) {
@@ -657,13 +659,16 @@ impl<'a> Projector<'a> {
             None
         };
         let timing = self.group_timing(&selection, &items, source_items);
-        let document = serde_json::json!({
+        let mut document = serde_json::json!({
             "state": "playing",
             "items": items,
             "generation": self.native.version.max(0) as u64,
             "takeover": selection.source == Source::Takeover,
             "synchronized": timing.is_some(),
         });
+        if let Some(start) = start_layout {
+            document["interaction"] = serde_json::json!({ "startLayoutId": start });
+        }
         let mut resolved = finish(document, content, projection, selection);
         resolved.timing = timing;
         Ok(resolved)
@@ -785,6 +790,32 @@ mod tests {
         assert_eq!(built["website"]["cookiePolicy"].as_str(), Some("first_party"));
         assert_eq!(built["website"]["reloadPolicy"].as_str(), Some("on_each_activation"));
         assert!(content.is_empty());
+    }
+
+    #[test]
+    fn an_attract_loop_names_its_start_layout_and_carries_the_projection() {
+        const PLAYLIST: &str = "11111111-1111-4111-8111-111111111111";
+        const START: &str = "22222222-2222-4222-8222-222222222222";
+        let mut native = website_native();
+        native.document["playlist"] = serde_json::json!({"id": PLAYLIST, "revision": 1, "name": "Loop",
+            "items": [{"id": "33333333-3333-4333-8333-333333333333", "assetId": "site-1", "assetType": "website",
+                "durationMs": 5000}],
+            "interaction": {"startLayoutId": START}});
+        native.document["selection"] = serde_json::json!({"playlistId": PLAYLIST, "source": "direct_fallback"});
+        native.document["directFallbackPlaylist"] = native.document["playlist"].clone();
+        let project = |native: &NativeManifest| {
+            Projector::new(native).resolve(1_000, &PlayerConfig::default()).expect("projects")
+        };
+        // The manifest does not carry the Layout: the Playlist still plays.
+        let plain = project(&native);
+        assert_eq!(plain.document["state"], "playing", "{}", plain.document);
+        assert!(plain.document.get("interaction").is_none());
+        assert!(plain.projection.is_none());
+        native.document["layouts"] = serde_json::json!([{"id": START, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
+        let attract = project(&native);
+        assert_eq!(attract.document["interaction"]["startLayoutId"], START);
+        assert!(attract.projection.is_some());
     }
 
     #[test]

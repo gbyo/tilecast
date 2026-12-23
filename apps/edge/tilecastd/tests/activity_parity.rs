@@ -194,6 +194,7 @@ fn activation(present: &Present) -> (ActivationSource, Option<PlaybackIdentity>,
                 generation: 1,
                 synchronized: false,
                 requires: vec![],
+                interaction: None,
             };
             (ActivationSource::ServerManifest, Some(identity), document)
         }

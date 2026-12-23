@@ -41,6 +41,8 @@ type Usage struct {
 	Campaigns []UsageItem `json:"campaigns"`
 	// LinkedFrom names the Layouts with an action that opens this Layout.
 	LinkedFrom []UsageItem `json:"linkedFrom"`
+	// StartPageOf names the Playlists whose first touch opens this Layout.
+	StartPageOf []UsageItem `json:"startPageOf"`
 }
 type UsageItem struct {
 	ID   uuid.UUID `json:"id"`

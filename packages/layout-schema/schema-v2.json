@@ -77,7 +77,7 @@
     "documentInteraction": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Session limits that this Layout supplies when it is the start page.",
+      "description": "Session limits that this Layout supplies when it is the start page, and the corner of the way back that the Player draws.",
       "properties": {
         "idleSeconds": { "type": "integer", "minimum": 15, "maximum": 600 },
         "warningSeconds": { "type": "integer", "minimum": 5, "maximum": 30 },
@@ -85,6 +85,9 @@
           "type": "integer",
           "minimum": 60,
           "maximum": 1800
+        },
+        "wayBack": {
+          "enum": ["bottom_left", "bottom_right", "top_left", "top_right"]
         }
       }
     },

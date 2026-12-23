@@ -67,6 +67,9 @@ export function normalizeLayout(layout: Layout | null | undefined): Layout {
       linkedFrom: Array.isArray(source.usage?.linkedFrom)
         ? source.usage.linkedFrom
         : [],
+      startPageOf: Array.isArray(source.usage?.startPageOf)
+        ? source.usage.startPageOf
+        : [],
     },
   };
 }

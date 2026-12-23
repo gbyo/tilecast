@@ -10,6 +10,7 @@ import {
   PlaylistDetailsDrawer,
   type PlaylistDetailsTab,
 } from "@/components/playlist-editor/PlaylistDetailsDrawer";
+import { PlaylistTouchPanel } from "@/components/playlist-editor/PlaylistTouchPanel";
 import { PlaylistUsagePanel } from "@/components/playlist-editor/PlaylistUsagePanel";
 import { usePlaylistDetailsDraft } from "@/components/playlist-editor/usePlaylistDetailsDraft";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -61,7 +62,9 @@ export function PlaylistDetailsPresentation() {
     <PlaylistDetailsBody
       key={id}
       playlist={playlist.data}
-      initialTab={tab === "source" || tab === "usage" ? tab : "general"}
+      initialTab={
+        tab === "source" || tab === "touch" || tab === "usage" ? tab : "general"
+      }
       canManage={hasCapability(auth.status, "playlist.edit")}
       csrf={auth.status?.csrfToken ?? ""}
     />
@@ -147,6 +150,14 @@ function PlaylistDetailsBody({
         tagIds={draft.tagIds}
         tagImageSeconds={draft.tagImageSeconds}
         tags={tags.data ?? []}
+        touch={
+          <PlaylistTouchPanel
+            playlist={playlist}
+            canManage={canManage && !busy}
+            csrf={csrf}
+            onNavigate={(path) => void leave(path)}
+          />
+        }
         usage={
           <PlaylistUsagePanel
             playlist={playlist}

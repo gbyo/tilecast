@@ -63,3 +63,17 @@ it("keeps an unlisted limit, and stores nothing for a default", async () => {
   await user.click(await screen.findByRole("option", { name: "1 minute" }));
   expect(draft.interaction).toBeUndefined();
 });
+
+it("moves the way back, and keeps the limits of the visit", async () => {
+  const draft = document(true);
+  render(
+    <CanvasInspector document={draft} update={(change) => change(draft)} />,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Visitor session" }));
+  await user.click(
+    screen.getByRole("combobox", { name: "Back and Home buttons" }),
+  );
+  await user.click(await screen.findByRole("option", { name: "Top right" }));
+  expect(draft.interaction).toEqual({ idleSeconds: 45, wayBack: "top_right" });
+});

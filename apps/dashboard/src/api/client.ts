@@ -95,6 +95,7 @@ import {
   publishPlaylist,
   reorderPlaylist,
   restorePlaylistRevision,
+  setPlaylistInteraction,
   setPlaylistTagRule,
   unassignPlaylist,
   updatePlaylist,
@@ -797,6 +798,7 @@ export const api = {
   assetPreviewUrl: (id: string) =>
     `/api/v1/assets/${encodeURIComponent(id)}/preview`,
   updateAsset,
+  setPlaylistInteraction,
   setPlaylistTagRule,
   createWebsite,
   updateWebsite,

@@ -46,6 +46,8 @@ type Playlist struct {
 	DataSourceIDs []uuid.UUID `json:"dataSourceIds"`
 	SourceType    string      `json:"sourceType"`
 	TagRule       *TagRule    `json:"tagRule,omitempty"`
+	// Interaction is absent when a touch does nothing special. Detail read only.
+	Interaction *Interaction `json:"interaction,omitempty"`
 }
 
 type PlaylistTag struct {
@@ -84,6 +86,21 @@ type Usage struct {
 	Campaigns []UsageItem `json:"campaigns"`
 	// LinkedFrom names the Layouts with an action that opens this playlist.
 	LinkedFrom []UsageItem `json:"linkedFrom"`
+}
+
+// Interaction is what a visitor can do while the playlist plays.
+type Interaction struct {
+	// StartLayoutID is the Layout that the first touch opens, which makes the
+	// playlist an attract loop.
+	StartLayoutID   uuid.UUID `json:"startLayoutId"`
+	StartLayoutName string    `json:"startLayoutName"`
+	// Published is false when the Layout has no published revision or was
+	// deleted. Players do not open it then. A deleted Layout has no name.
+	Published bool `json:"published"`
+}
+
+type InteractionInput struct {
+	StartLayoutID *uuid.UUID `json:"startLayoutId"`
 }
 
 type Item struct {
@@ -379,6 +396,11 @@ type ManifestPlaylist struct {
 	Revision int64          `json:"revision"`
 	Name     string         `json:"name"`
 	Items    []ManifestItem `json:"items"`
+	// Interaction is sent only to a Player that runs visitor sessions.
+	Interaction *ManifestPlaylistInteraction `json:"interaction,omitempty"`
+}
+type ManifestPlaylistInteraction struct {
+	StartLayoutID uuid.UUID `json:"startLayoutId"`
 }
 type ManifestItem struct {
 	ID                 uuid.UUID  `json:"id"`

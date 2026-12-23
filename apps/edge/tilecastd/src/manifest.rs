@@ -27,8 +27,8 @@ use std::collections::BTreeMap;
 use edge_protocol::bounded::{SafeText, ShortToken};
 use edge_protocol::ipc::event::{MediaAlias, ProjectionContext};
 use edge_protocol::ipc::presentation::{
-    ContentRef, FrameRef, ItemKind, PresentationDocument, PresentationFeature, PresentationItem, StatusSurface,
-    content_uri,
+    AttractLoop, ContentRef, FrameRef, ItemKind, PresentationDocument, PresentationFeature, PresentationItem,
+    StatusSurface, content_uri,
 };
 use edge_protocol::{ScreenId, Sha256Digest};
 use serde_json::Value;
@@ -556,6 +556,7 @@ impl Candidate {
                 generation: self.version.max(0) as u64,
                 synchronized: false,
                 requires,
+                interaction: None,
             };
             return Ok(finish(document, content, Some(projection), selection));
         }
@@ -691,7 +692,11 @@ impl Candidate {
             return Ok(finish(document, content, None, selection));
         }
         let mut content: Vec<ContentRef> = content_by_digest.into_values().collect();
-        let projection = if needs_projection {
+        // The runtime projects the start Layout itself, also for plain media.
+        let start_layout = player_core::attract_start_layout(&self.document, playlist)
+            .map(|id| id.parse::<uuid::Uuid>().map_err(|_| ManifestError::Structure))
+            .transpose()?;
+        let projection = if needs_projection || start_layout.is_some() {
             let (projection, projection_content) = self.projection(now_ms, config)?;
             for reference in projection_content {
                 if !content.iter().any(|existing| existing.sha256 == reference.sha256) {
@@ -709,6 +714,7 @@ impl Candidate {
             generation: self.version.max(0) as u64,
             synchronized: timing.is_some(),
             requires,
+            interaction: start_layout.map(|start_layout_id| AttractLoop { start_layout_id }),
         };
         let mut resolved = finish(document, content, projection, selection);
         resolved.timing = timing;
@@ -1491,6 +1497,24 @@ mod tests {
         assert!(projection.manifest["layouts"].is_array());
         assert_eq!(resolved.content.len(), 1, "layout background media is part of the activation");
         edge_protocol::ipc::presentation::validate_content_references(&resolved.document, &resolved.content).unwrap();
+    }
+
+    #[test]
+    fn an_attract_loop_names_its_start_layout_and_carries_the_projection() {
+        let mut value = manifest();
+        value["layouts"] = serde_json::json!([{"id": LAYOUT, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
+        value["playlist"]["interaction"] = serde_json::json!({"startLayoutId": LAYOUT});
+        let resolved = parse(value.clone()).unwrap().presentation(1_000).unwrap();
+        let PresentationDocument::Playing { interaction, .. } = &resolved.document else { panic!("playing") };
+        assert_eq!(interaction.as_ref().unwrap().start_layout_id.to_string(), LAYOUT);
+        assert!(resolved.projection.expect("projection").manifest["layouts"].is_array());
+
+        value["syncGroup"] = serde_json::json!({"id": ITEM, "playbackEpoch": "2026-01-01T00:00:00Z"});
+        let resolved = parse(value).unwrap().presentation(1_000).unwrap();
+        let PresentationDocument::Playing { interaction, .. } = &resolved.document else { panic!("playing") };
+        assert_eq!(*interaction, None);
+        assert!(resolved.projection.is_none());
     }
 
     #[test]

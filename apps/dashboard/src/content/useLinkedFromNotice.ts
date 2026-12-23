@@ -4,7 +4,7 @@ import { useFormatLocale } from "../i18n";
 const NAMED_LAYOUTS = 3;
 
 /**
- * Adds the Layouts whose tap actions open the content to a delete
+ * Adds the Layouts and playlists where a tap opens the content to a delete
  * confirmation. The Server allows the deletion, and those actions then do
  * nothing.
  */

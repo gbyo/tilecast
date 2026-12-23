@@ -131,8 +131,10 @@ has the same result as `home`, so a loop of links does not fill the history.
 
 The Runtime draws a Back and Home control when a page has no visible `back` or
 `home` action. It always draws the control for a Playlist, a Website, a form, and a
-page that failed. An author can select its corner. An author cannot remove it
-from a page that has no other way back.
+page that failed. A Layout can select the corner with `interaction.wayBack`:
+`bottom_left` (the default), `bottom_right`, `top_left`, or `top_right`. A page
+without a value uses the value of the start page. An author cannot remove the
+control from a page that has no other way back.
 
 ### 3. Pages and links
 
@@ -155,7 +157,18 @@ short, the Presentation Model decreases the warning time.
 
 A Playlist can set `interaction.startLayoutId` for an attract loop. The first
 input on the Playlist opens that Layout. That input does not start an action on
-the Layout.
+the Layout. The Layout is then the start page of the session, and supplies its
+limits. When the session ends, the Playlist continues from the item that the visitor
+interrupted. These rules apply:
+
+- Only a Playlist that fills the screen is an attract loop. A Playlist in a Layout
+  zone is not one. An author can put an action on that zone.
+- The items of an attract loop do not receive input. This also applies to an item
+  that is a Layout with actions, and to a Website that the Runtime draws.
+- If the start Layout is not published or cannot show, the Playlist plays without
+  input. The deletion of the start Layout does not block an edit or the publication
+  of the Playlist.
+- The Runtime does not draw a prompt. The author adds one to the content.
 
 When an interactive Layout is a Playlist item, a session holds that item. The
 Playlist continues when the session ends.
@@ -251,13 +264,18 @@ A capability states software support. An input device is a separate fact:
 `false`, or unknown. A missing device is a warning in Studio. It does not block an
 assignment.
 
-The Player policy `interaction.enabled` has the values `automatic`, `on`, and
-`off`. It uses the existing screen, group, and organization inheritance. The
-default `automatic` accepts input when interactive content shows. `off` makes a
-public screen display-only without a content change.
+The setting `player.interaction.enabled` is a boolean. It has a value for the
+organization and for each screen, and the default is `true`. When it is `false`, the
+Server sends the screen a display-only manifest: no actions, no linked pages, and no
+start Layout. This makes a public screen display-only without a content change. The
+Server applies the setting, so it does not depend on the Player version. A change
+of the setting sends a new manifest only to the screens that it affects.
 
-An interactive placement on a synchronized Display Group or a Span wall has no
-effect. One visitor would move the content of the other screens. The Server does
+A Website or a Web Widget that accepts input keeps its current behavior. The
+setting does not change it.
+
+An interactive placement on a screen in a Display Group or a Span wall has no
+effect. Each Display Group is synchronized, so the setting has no group value. One visitor would move the content of the other screens. The Server does
 not send actions or linked pages to these screens. Studio shows this reason.
 
 ### 6. Session and precedence

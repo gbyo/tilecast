@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { interactionText } from "@tilecast/player-runtime/interaction-text";
+import { resolveWayBackCorner } from "@tilecast/presentation-model";
 import { DateInput } from "../components/date-picker";
 import { LayoutPreviewCanvas } from "../components/layout-editor/LayoutPreviewCanvas";
 import { useLayoutPreviewData } from "../components/layout-editor/layoutPreviewData";
@@ -132,6 +133,10 @@ export function LayoutPreviewPage() {
 
   const shownPage = pageLayoutId ? pageLayout : pagePlaylist;
   const layoutDocument = pageLayout.data?.draft ?? query.data.draft;
+  const corner = resolveWayBackCorner(
+    pageLayout.data?.draft.interaction?.wayBack,
+    query.data.draft.interaction?.wayBack,
+  );
   // A page without a tap area leaves the content as it is.
   const interactive =
     session.page !== null ||
@@ -251,6 +256,7 @@ export function LayoutPreviewPage() {
             )}
             <WayBack
               depth={session.depth}
+              corner={corner}
               text={visitorText}
               onAction={session.input}
             />
@@ -268,6 +274,7 @@ export function LayoutPreviewPage() {
               <TapPreviewLayer
                 document={layoutDocument}
                 depth={session.depth}
+                corner={corner}
                 outlined={tapAreas}
                 text={visitorText}
                 onInput={session.input}

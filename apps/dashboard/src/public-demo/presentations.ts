@@ -149,6 +149,9 @@ function usage(s: State, id: string) {
         }),
       )
       .map(summary),
+    startPageOf: s.playlists
+      .filter((playlist) => playlist.interaction?.startLayoutId === id)
+      .map(summary),
   };
 }
 export async function presentations(c: Context) {
@@ -188,7 +191,13 @@ export async function presentations(c: Context) {
       hasUnpublishedChanges: true,
       updatedAt: now,
       createdAt: now,
-      usage: { screens: [], schedules: [], campaigns: [], linkedFrom: [] },
+      usage: {
+        screens: [],
+        schedules: [],
+        campaigns: [],
+        linkedFrom: [],
+        startPageOf: [],
+      },
     };
     if (playlist) {
       if (body.sourceType && body.sourceType !== "static") unsupported();
@@ -262,6 +271,21 @@ export async function presentations(c: Context) {
         ]
       : [];
     return playlist ? ok({ items, kept: 1 }) : page(items, q);
+  }
+  if (method === "PUT" && action === "interaction" && "items" in p) {
+    const start = z.string().nullable().parse(body.startLayoutId);
+    if (start) {
+      const target = find(s.layouts, start);
+      p.interaction = {
+        startLayoutId: start,
+        startLayoutName: target.name,
+        published: Boolean(target.publishedRevision),
+      };
+    } else delete p.interaction;
+    p.draftRevision = (p.draftRevision ?? 0) + 1;
+    p.hasUnpublishedChanges = true;
+    p.updatedAt = now;
+    return ok({ ...p, usage: usage(s, id) });
   }
   if (method === "DELETE" && !action) {
     if (referenced(s, id)) inUse();

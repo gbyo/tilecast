@@ -75,6 +75,7 @@ export type SettingsGroupTitleKey =
   | "groups.playback.storage.title"
   | "groups.playback.sync.title"
   | "groups.playback.identity.title"
+  | "groups.playback.interaction.title"
   | "groups.reliability.mode.title"
   | "groups.reliability.startup.title"
   | "groups.reliability.watchdog.title"
@@ -157,6 +158,10 @@ export const subsectionOrder: Record<
     {
       titleKey: "groups.playback.identity.title",
       prefix: ["player.identify."],
+    },
+    {
+      titleKey: "groups.playback.interaction.title",
+      prefix: ["player.interaction."],
     },
   ],
   reliability: [

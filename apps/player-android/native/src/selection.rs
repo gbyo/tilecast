@@ -602,7 +602,9 @@ pub fn presentation_with(
         return Ok(finish(document, content, None, selection));
     }
     let mut content: Vec<ActivationContent> = content_by_digest.into_values().collect();
-    let projection = if needs_projection {
+    // The runtime projects the start Layout itself, also for plain media.
+    let start_layout = player_core::attract_start_layout(&candidate.document, playlist);
+    let projection = if needs_projection || start_layout.is_some() {
         let (projection, projection_content) = projection(candidate, config)?;
         for reference in projection_content {
             if !content.iter().any(|existing| existing.digest == reference.digest) {
@@ -614,13 +616,16 @@ pub fn presentation_with(
         None
     };
     let timing = group_timing(candidate, &selection, &items, source_items);
-    let document = serde_json::json!({
+    let mut document = serde_json::json!({
         "state": "playing",
         "items": items,
         "takeover": selection.source == Source::Takeover,
         "generation": candidate.version.max(0) as u64,
         "synchronized": timing.is_some(),
     });
+    if let Some(start) = start_layout {
+        document["interaction"] = serde_json::json!({ "startLayoutId": start });
+    }
     let mut resolved = finish(document, content, projection, selection);
     resolved.timing = timing;
     Ok(resolved)
@@ -1490,6 +1495,20 @@ mod tests {
             presentation_with(&candidate, 1_000, &AndroidPlayerConfig::default()).expect_err("span"),
             ManifestError::Incompatible(Incompatibility::SpanViewport)
         );
+    }
+
+    #[test]
+    fn an_attract_loop_names_its_start_layout_and_carries_the_projection() {
+        let mut value = manifest();
+        value["layouts"] = serde_json::json!([{"id": LAYOUT, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
+        value["playlist"]["interaction"] = serde_json::json!({"startLayoutId": LAYOUT});
+        let resolved = project(value, 1_000).expect("playing");
+        assert_eq!(resolved.document["interaction"]["startLayoutId"], LAYOUT);
+        assert!(resolved.projection.is_some());
+        let plain = project(manifest(), 1_000).expect("playing");
+        assert!(plain.document.get("interaction").is_none());
+        assert!(plain.projection.is_none());
     }
 
     #[test]

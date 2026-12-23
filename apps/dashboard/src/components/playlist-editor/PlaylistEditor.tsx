@@ -52,6 +52,7 @@ import {
   PlaylistPicker,
   type ContentPickerResult,
 } from "../content-picker";
+import { PlaylistTouchPanel } from "./PlaylistTouchPanel";
 import { PlaylistUsagePanel } from "./PlaylistUsagePanel";
 import { usePlaylistDetailsDraft } from "./usePlaylistDetailsDraft";
 import {
@@ -975,6 +976,13 @@ export function PlaylistEditorPage() {
         tagIds={tagIds}
         tagImageSeconds={tagImageSeconds}
         tags={tags.data ?? []}
+        touch={
+          <PlaylistTouchPanel
+            playlist={playlist}
+            canManage={canManage}
+            csrf={csrf}
+          />
+        }
         usage={usage}
         metadataDirty={metadataDirty}
         tagRuleDirty={tagRuleDirty}
