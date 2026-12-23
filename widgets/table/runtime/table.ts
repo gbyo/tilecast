@@ -370,6 +370,7 @@ export class TilecastTableWidget extends TilecastWidgetElement<
                               : nothing
                         }
                         scope="col"
+                        data-tc-cover
                       >
                         ${column.label || field?.label || column.field}
                       </th>`;

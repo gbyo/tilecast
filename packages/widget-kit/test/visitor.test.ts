@@ -23,6 +23,7 @@ class Rows extends TilecastWidgetElement<{ count: number }, null> {
     return html`
       <button data-tc-control @click=${() => (this.clicked += 1)}>All</button>
       <div data-tc-scroller>
+        <div data-tc-cover>Name</div>
         ${Array.from(
           { length: this.config.count },
           (_, index) => html`<div data-tc-item=${`r${index}`}>${index}</div>`,
@@ -60,6 +61,8 @@ function layOut(root: ShadowRoot) {
   const items = [...root.querySelectorAll("[data-tc-item]")];
   place(root.querySelector("[data-tc-control]")!, () => box(0, 0, 100, 40));
   place(scroller, () => box(0, 50, 300, 180));
+  // Without a size, the header covers nothing.
+  place(root.querySelector("[data-tc-cover]")!, () => box(0, 50, 0, 0));
   items.forEach((item, index) =>
     place(item, () => box(0, 50 + index * ROW - scroller.scrollTop, 300, ROW)),
   );
@@ -127,6 +130,17 @@ describe("a Widget that a visitor can use", () => {
     expect(test.view).toEqual({
       position: { scroll: [0, 420], focus: "r1" },
     });
+  });
+
+  it("does not select a row behind a sticky header", async () => {
+    const { test, root } = await open({ events: ["select"] });
+    root.querySelector("[data-tc-cover]")!.getBoundingClientRect = () =>
+      ({ left: 0, top: 50, right: 300, bottom: 90 }) as DOMRect;
+    test.mount.input({ type: "scroll", x: 0, y: 0, dx: 0, dy: 90 });
+    test.mount.input({ type: "tap", x: 10, y: 60 });
+    expect(test.actions).toEqual([]);
+    test.mount.input({ type: "tap", x: 10, y: 95 });
+    expect(test.actions).toEqual([{ event: "select", recordId: "r2" }]);
   });
 
   it("moves with the arrow keys and keeps the focus in view", async () => {

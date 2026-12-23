@@ -3,7 +3,6 @@ import type { Layout, LayoutDocument } from "../../api/types";
 import { buildTouchMenu, createTouchMenuPages } from "./touchMenuTemplate";
 
 const mocks = vi.hoisted(() => ({
-  layout: vi.fn(),
   createLayout: vi.fn(),
   saveLayoutDraft: vi.fn(),
 }));
@@ -32,18 +31,21 @@ let stored: Map<string, Layout>;
 beforeEach(() => {
   vi.resetAllMocks();
   stored = new Map();
-  mocks.layout.mockImplementation((id: string) =>
-    Promise.resolve(structuredClone(stored.get(id))),
-  );
   mocks.createLayout.mockImplementation(
-    (input: { name: string; canvasWidth: number; canvasHeight: number }) => {
-      const layout = {
-        id: `page-${stored.size + 1}`,
+    (input: {
+      id: string;
+      name: string;
+      canvasWidth: number;
+      canvasHeight: number;
+    }) => {
+      // The Server returns the Layout of an earlier request with this ID.
+      const layout = stored.get(input.id) ?? {
+        id: input.id,
         name: input.name,
         draftRevision: 1,
         draft: draft(input.canvasWidth, input.canvasHeight),
-      } as Layout;
-      stored.set(layout.id, layout);
+      };
+      stored.set(layout.id, layout as Layout);
       return Promise.resolve(structuredClone(layout));
     },
   );
@@ -81,22 +83,27 @@ it("links each card to its own page", async () => {
     "Lobby – Events",
     "Lobby – Information",
   ]);
+  const pages = [...stored.values()];
   expect(
     document.placements.slice(1).map((card) => card.interaction),
   ).toMatchObject([
-    { label: "Directory", on: { activate: { layoutId: "page-1" } } },
-    { label: "Events", on: { activate: { layoutId: "page-2" } } },
-    { label: "Information", on: { activate: { layoutId: "page-3" } } },
+    { label: "Directory", on: { activate: { layoutId: pages[0]!.id } } },
+    { label: "Events", on: { activate: { layoutId: pages[1]!.id } } },
+    { label: "Information", on: { activate: { layoutId: pages[2]!.id } } },
   ]);
-  expect(stored.get("page-2")!.draft.placements[0]!.primitive!.text).toBe(
-    "Events",
-  );
+  expect(pages[1]!.draft.placements[0]!.primitive!.text).toBe("Events");
 });
 
 it("continues after an error without a second copy of a page", async () => {
   const pending = menu(draft(1920, 1080));
   const save = mocks.saveLayoutDraft.getMockImplementation()!;
-  // The first page is saved, but its answer is lost.
+  // The first page is created and the second one is saved, but the answers
+  // are lost.
+  const create = mocks.createLayout.getMockImplementation()!;
+  mocks.createLayout.mockImplementationOnce((...args: unknown[]) => {
+    void create(...args);
+    return Promise.reject(new Error("offline"));
+  });
   mocks.saveLayoutDraft.mockImplementationOnce((...args: unknown[]) => {
     void save(...args);
     return Promise.reject(new Error("offline"));

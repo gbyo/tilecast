@@ -521,7 +521,9 @@ export function PlaylistPreviewPage({
               onError={() => {
                 setReadyItemKey(undefined);
                 setCrossfade(undefined);
-                setFailed(true);
+                // A visitor's Playlist has no controls, so it skips the item.
+                if (onComplete) advance();
+                else setFailed(true);
               }}
             />
             {crossfade && (

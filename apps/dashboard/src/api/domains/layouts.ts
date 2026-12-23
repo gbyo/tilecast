@@ -110,6 +110,8 @@ export async function getLayout(id: string): Promise<Layout> {
 
 export async function createLayout(
   input: {
+    /** Lets a retry receive the Layout that a lost answer created. */
+    id?: string;
     name: string;
     description: string;
     orientation: LayoutOrientation;

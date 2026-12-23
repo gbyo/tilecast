@@ -459,10 +459,13 @@ async fn tick<H: OfflineActivationHost>(
                 stored_at.saturating_add(activation_grace_ms(&stored.document))
             };
             let interaction = current.as_ref().and_then(|current| current.interaction);
+            let urgent = hold.urgent(resolved.source);
             // The Runtime returned to the start page when the session ended,
-            // which is a boundary for a change that waited.
-            let boundary = item_boundary || hold.released(interaction);
-            if let Some(wait) = hold.wait_ms(interaction, !playing || hold.urgent(resolved.source)) {
+            // which is a boundary for a change that waited. During a session
+            // the item on screen does not complete, so the end of a Takeover
+            // or Quick Present gets no other boundary.
+            let boundary = item_boundary || hold.released(interaction) || (interaction.is_some() && urgent);
+            if let Some(wait) = hold.wait_ms(interaction, !playing || urgent) {
                 let next = resolved.next_transition_ms.map(|at| at.saturating_sub(time.offset_ms));
                 return earliest(earliest(Some(time.local_ms.saturating_add(wait)), next), hours_wake);
             }
@@ -1192,7 +1195,7 @@ mod tests {
         super::tick(&mut state, &mut hold, &host, false).await;
         visit(5, 1_000);
         let after = stage(6, "after").await;
-        super::tick(&mut state, &mut hold, &host, true).await;
+        super::tick(&mut state, &mut hold, &host, false).await;
         assert_eq!(host.showing(), Some(after));
     }
 
