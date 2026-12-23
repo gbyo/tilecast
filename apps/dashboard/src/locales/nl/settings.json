@@ -701,7 +701,7 @@
       },
       "fonts": {
         "title": "Lettertypen",
-        "description": "Lettertypen die uw organisatie kan kiezen voor opmaaktekst. Spelers downloaden een lettertype alleen als gepubliceerde inhoud er gebruik van maakt."
+        "description": "Lettertypen die je organisatie kan kiezen voor teksten in lay-outs en voor widgets. Spelers downloaden een lettertype pas als gepubliceerde inhoud het gebruikt."
       },
       "users": {
         "title": "Gebruikers",
@@ -2107,16 +2107,14 @@
     "upload": "Lettertypebestanden uploaden",
     "loading": "Lettertypen laden…",
     "empty": "Nog geen organisatielettertypen",
-    "emptyHint": "Voeg een familie toe uit Google Fonts of upload uw eigen TTF- of OTF-bestanden. Lay-outtekst kan het vervolgens gebruiken.",
+    "emptyHint": "Voeg een familie van Google Fonts toe of upload je eigen TTF- of OTF-bestanden. Teksten in lay-outs en widgets kunnen die dan gebruiken.",
     "sourceGoogle": "Google Fonts",
     "sourceUpload": "Geüpload",
     "sample": "De snelle bruine vos springt over de luie hond 0123456789",
     "licenseAttested": "Rechten bevestigd bij het uploaden",
-    "files_one": "{{count}}-bestand",
-    "files_other": "{{count}}-bestanden",
     "deleteFamily": "Verwijder {{family}}",
     "deleteTitle": "{{family}} verwijderen?",
-    "deleteDescription": "Lay-outs die dit lettertype gebruiken, moeten eerst een ander lettertype kiezen. Schermen behouden hun kopie tot hun volgende update.",
+    "deleteDescription": "Lay-outs en widgets die dit lettertype gebruiken, moeten eerst een ander kiezen. Schermen houden hun kopie tot de volgende update.",
     "deleted": "{{family}} verwijderd",
     "added": "{{family}} toegevoegd",
     "offlineNote": "Tilecast slaat elk lettertype op deze server op. Spelers downloaden een lettertype met de inhoud die dit gebruikt en bewaren dit voor offline afspelen. Noch spelers, noch Studio nemen contact op met Google.",
@@ -2166,7 +2164,10 @@
       "submit_other": "Upload {{count}}-bestanden",
       "uploading": "Uploaden…",
       "stored": "Toegevoegd aan {{family}}.",
-      "restricted": "Toegevoegd aan {{family}}. De eigen licentievlaggen van het lettertype geven aan dat het niet mag zijn ingesloten; bevestig dat uw licentie weergavegebruik toestaat."
+      "restricted": "Toegevoegd aan {{family}}. De eigen licentievlaggen van het lettertype geven aan dat het niet mag zijn ingesloten; bevestig dat uw licentie weergavegebruik toestaat.",
+      "drop": "Zet TTF- of OTF-bestanden hier neer",
+      "choose": "Bestanden kiezen",
+      "removeFile": "{{name}} verwijderen"
     },
     "picker": {
       "libraryGroup": "Organisatielettertypen",
@@ -2175,7 +2176,23 @@
       "manage": "Organisatielettertypen toevoegen of verwijderen",
       "missing": "Lettertype verwijderd (gebruikt de fallback)",
       "loadingFont": "Lettertype laden…"
-    }
+    },
+    "weightNames": {
+      "100": "Dun",
+      "200": "Extra licht",
+      "300": "Licht",
+      "400": "Normaal",
+      "500": "Medium",
+      "600": "Halfvet",
+      "700": "Vet",
+      "800": "Extra vet",
+      "900": "Zwart"
+    },
+    "weightRange": "Gewichten {{min}}–{{max}}",
+    "subsetExtended": "{{name}}, uitgebreid",
+    "sampleLabel": "Voorbeeldtekst",
+    "samplePlaceholder": "Typ je eigen tekst",
+    "noBold": "Dit lettertype heeft geen vette stijl. Vette tekst ziet er normaal uit."
   },
   "mosaic": {
     "title": "Mosaic",

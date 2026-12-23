@@ -1727,7 +1727,9 @@
       "detectionFields_many": "Champs {{count}}",
       "detectionRows_many": "Lignes {{count}}",
       "feedItemsRead_many": "Éléments {{count}} lus à partir de ce flux. Les champs qu'il ne publie pas ne sont pas répertoriés.",
-      "mappedItems_many": "Éléments mappés {{count}}"
+      "mappedItems_many": "Éléments mappés {{count}}",
+      "storePictures": "Stocker les images sur le serveur",
+      "storePicturesHint": "Les widgets peuvent alors afficher les images des 16 premiers éléments, même hors ligne. Vérifiez que les conditions de l'éditeur le permettent."
     },
     "weather": {
       "contact": "E-mail de contact ou HTTPS URL",

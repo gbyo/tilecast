@@ -1,0 +1,16 @@
+{
+  "name": "English",
+  "description": "Twenty-five past ten and three minutes.",
+  "configuration": {
+    "language": "auto",
+    "timezone": "",
+    "showMinutes": true,
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-15T16:28:00Z"
+  },
+  "expect": "ready"
+}

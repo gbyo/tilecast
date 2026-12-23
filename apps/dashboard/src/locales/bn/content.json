@@ -181,7 +181,9 @@
       "valueLabel": "মানের লেবেল",
       "valueNotFound": "{{value}} (পাওয়া যায়নি)",
       "valuePath": "মানের পাথ বা কলাম",
-      "valueType": "{{label}}-এর ধরন"
+      "valueType": "{{label}}-এর ধরন",
+      "storePictures": "সার্ভারে ছবি সংরক্ষণ করুন",
+      "storePicturesHint": "এরপর উইজেট প্রথম ১৬টি আইটেমের ছবি দেখাতে পারবে, অফলাইনেও। প্রকাশকের শর্ত এটি অনুমোদন করে কি না দেখে নিন।"
     },
     "setup": {
       "airQuality": {

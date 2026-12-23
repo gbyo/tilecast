@@ -1,0 +1,16 @@
+{
+  "name": "French",
+  "description": "Half past noon.",
+  "configuration": {
+    "language": "fr",
+    "timezone": "",
+    "showMinutes": true,
+    "backgroundColor": "#FFFFFF",
+    "foregroundColor": "#1B2430",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-15T18:32:00Z"
+  },
+  "expect": "ready"
+}

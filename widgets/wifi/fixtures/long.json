@@ -1,0 +1,17 @@
+{
+  "name": "Long values",
+  "description": "The longest name and password.",
+  "configuration": {
+    "network": "Northwest Regional Community Ctr",
+    "security": "wpa",
+    "password": "correct-horse-battery-staple-and-forty-more-characters-to-type-",
+    "showPassword": true,
+    "hidden": false,
+    "heading": "",
+    "note": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "expect": "ready"
+}

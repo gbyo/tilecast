@@ -2996,6 +2996,18 @@ func (s *Service) projectWidgetAssets(ctx context.Context, manifest *Manifest, w
 	return nil
 }
 
+// maximumComponentMedia is how many media references one component may carry.
+const maximumComponentMedia = 16
+
+func declaresField(fields []contentdefs.FieldDefinition, key string) bool {
+	for _, field := range fields {
+		if field.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
 // projectComponentDataSourceMedia grants only managed image assets selected by
 // a component's declared asset-valued Data Source field. The grant is bounded
 // by the component media contract and by its configured record limit.
@@ -3018,6 +3030,11 @@ func (s *Service) projectComponentDataSourceMedia(ctx context.Context, manifest 
 		}
 	}
 	limit := 6
+	if !declaresField(definition.ConfigurationSchema.Fields, "maximumItems") {
+		// The Widget has no record limit of its own: grant the first images
+		// up to the component maximum.
+		limit = maximumComponentMedia
+	}
 	if configured, ok := configuration["maximumItems"].(float64); ok && configured >= 1 {
 		limit = min(int(configured), 100)
 	}
@@ -3091,12 +3108,12 @@ func (s *Service) projectComponentDataSourceMedia(ctx context.Context, manifest 
 			// An existing exact grant already covers this asset. Multiple
 			// variants are ambiguous for an asset-valued Data Document and
 			// remain inaccessible through mediaForAsset.
-			if assetRefs > 0 || len(presentation.Component.Media) >= 16 {
+			if assetRefs > 0 || len(presentation.Component.Media) >= maximumComponentMedia {
 				continue
 			}
 			asset, resolveErr := s.resolveImageVariant(ctx, assetID)
 			if resolveErr != nil {
-				// A plugin feed image is a private asset: it is granted only
+				// A plugin feed image or a feed picture is a private asset: it is granted only
 				// while a current record of this Data Source names it.
 				asset, resolveErr = s.resolveFeedImageVariant(ctx, assetID, sourceID)
 			}
@@ -3291,7 +3308,8 @@ func (s *Service) resolveFeedImageVariant(ctx context.Context, assetID, dataSour
 	err := s.db.QueryRow(ctx, `SELECT v.asset_id,v.id,v.mime_type,encode(v.sha256,'hex'),v.file_size,v.width,v.height,v.duration_seconds,a.available_from,a.expires_at
 		FROM asset_variants v JOIN assets a ON a.id=v.asset_id AND a.deleted_at IS NULL AND a.origin='form_attachment' AND a.processing_status='ready'
 		WHERE v.asset_id=$1 AND v.deleted_at IS NULL AND v.player_compatible=TRUE AND v.mime_type LIKE 'image/%'
-		  AND EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id AND f.dataset_id=$2)
+		  AND (EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id AND f.dataset_id=$2)
+		    OR EXISTS (SELECT 1 FROM data_source_images i WHERE i.asset_id=a.id AND i.data_source_id=$2))
 		ORDER BY CASE v.kind WHEN 'playback' THEN 0 WHEN 'original' THEN 1 ELSE 2 END,v.id LIMIT 1`, assetID, dataSourceID).
 		Scan(&asset.AssetID, &asset.VariantID, &asset.MIMEType, &asset.SHA256, &asset.FileSize, &asset.Width, &asset.Height, &asset.DurationSeconds, &asset.AvailableFrom, &asset.ExpiresAt)
 	if err != nil {

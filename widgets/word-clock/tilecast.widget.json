@@ -1,0 +1,188 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "word-clock",
+  "version": 1,
+  "name": "Word Clock",
+  "description": "Spell out the time in a grid of letters.",
+  "category": "Essentials",
+  "icon": "clock",
+  "keywords": ["time", "letters", "words", "clock"],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "language",
+        "label": "Language",
+        "labelKey": "definitions:word-clock.fields.language.label",
+        "description": "Other regional languages use English.",
+        "descriptionKey": "definitions:word-clock.fields.language.description",
+        "control": "select",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Screen language",
+            "labelKey": "definitions:word-clock.fields.language.options.auto"
+          },
+          {
+            "value": "en",
+            "label": "English",
+            "labelKey": "definitions:word-clock.fields.language.options.en"
+          },
+          {
+            "value": "es",
+            "label": "Spanish",
+            "labelKey": "definitions:word-clock.fields.language.options.es"
+          },
+          {
+            "value": "fr",
+            "label": "French",
+            "labelKey": "definitions:word-clock.fields.language.options.fr"
+          }
+        ],
+        "default": "auto",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "timezone",
+        "label": "Timezone",
+        "labelKey": "definitions:word-clock.fields.timezone.label",
+        "description": "Leave blank to use the organization timezone.",
+        "descriptionKey": "definitions:word-clock.fields.timezone.description",
+        "control": "timezone",
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 2
+        }
+      },
+      {
+        "key": "showMinutes",
+        "label": "Show minute dots",
+        "labelKey": "definitions:word-clock.fields.showMinutes.label",
+        "description": "Four dots count the minutes between five-minute steps.",
+        "descriptionKey": "definitions:word-clock.fields.showMinutes.description",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 3
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:word-clock.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:word-clock.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:word-clock.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:word-clock.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:word-clock.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "language": "auto",
+    "timezone": "",
+    "showMinutes": true,
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "time": true,
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.word-clock",
+    "version": 1,
+    "tagName": "tc-widget-word-clock",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "language": {
+        "$config": "language",
+        "default": "auto"
+      },
+      "timezone": {
+        "$config": "timezone",
+        "default": ""
+      },
+      "showMinutes": {
+        "$config": "showMinutes",
+        "default": true
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
+    },
+    "empty": "render"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

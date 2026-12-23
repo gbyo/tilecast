@@ -133,7 +133,11 @@ export function widgetPreviewAssetFields(
     typeof configuration.maximumItems === "number" &&
     Number.isInteger(configuration.maximumItems)
       ? Math.max(1, Math.min(100, configuration.maximumItems))
-      : 6;
+      : // As on the Server: a Widget without a record limit gets the most
+        // pictures one component may carry.
+        fields.some((field) => field.key === "maximumItems")
+        ? 6
+        : 16;
   return fields.flatMap((field) => {
     if (
       field.control !== "data_source_field" ||

@@ -1,4 +1,5 @@
 import { defineWidget } from "@tilecast/widget-sdk";
+import { withLibraryFont } from "@tilecast/widget-kit";
 import {
   parseNewsConfig,
   resolveNewsData,
@@ -16,6 +17,6 @@ export default defineWidget<NewsConfig, NewsData>({
   // story slots from feed roles first. No source or no usable stories is an
   // expected empty state, never an error; a source without a records
   // dataset, or one with no headline-like field, is a configuration error.
-  resolveData: (config, resources) => resolveNewsData(config, resources),
+  resolveData: withLibraryFont(resolveNewsData),
   element: TilecastNewsWidget,
 });

@@ -40,6 +40,7 @@ import {
   optionalBoolean,
   type HourCycle,
   cssProps,
+  zonedMidnight,
 } from "@tilecast/widget-kit";
 
 export const AGENDA_STYLES = ["agenda", "now-next", "schedule-board"] as const;
@@ -114,37 +115,6 @@ export function isDateOnly(value: WidgetValue | null | undefined): boolean {
     typeof value.datetime !== "string" &&
     typeof value.date === "string"
   );
-}
-
-/** Milliseconds `timeZone` is ahead of UTC at `epochMs`. */
-function zoneOffset(epochMs: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(epochMs);
-  const part = (type: string) =>
-    Number(parts.find((entry) => entry.type === type)?.value ?? 0);
-  const local = Date.UTC(
-    part("year"),
-    part("month") - 1,
-    part("day"),
-    part("hour"),
-    part("minute"),
-    part("second"),
-  );
-  return local - Math.floor(epochMs / 1000) * 1000;
-}
-
-/** Local midnight in `timeZone` of the UTC calendar day holding `utcMidnight`. */
-export function zonedMidnight(utcMidnight: number, timeZone: string): number {
-  const guess = utcMidnight - zoneOffset(utcMidnight, timeZone);
-  return utcMidnight - zoneOffset(guess, timeZone);
 }
 
 /**

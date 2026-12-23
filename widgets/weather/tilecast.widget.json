@@ -19,7 +19,11 @@
         "control": "data_source",
         "acceptedDataSourceKinds": ["records"],
         "default": "",
-        "ui": { "needs": ["temperature"], "section": "data", "order": 1 }
+        "ui": {
+          "needs": ["temperature"],
+          "section": "data",
+          "order": 1
+        }
       },
       {
         "key": "showLocation",
@@ -59,6 +63,33 @@
         "ui": { "section": "content", "order": 4 }
       },
       {
+        "key": "iconStyle",
+        "label": "Icon style",
+        "labelKey": "definitions:weather.fields.iconStyle.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "color",
+            "label": "Color",
+            "labelKey": "definitions:weather.fields.iconStyle.options.color"
+          },
+          {
+            "value": "line",
+            "label": "Line",
+            "labelKey": "definitions:weather.fields.iconStyle.options.line"
+          }
+        ],
+        "default": "line",
+        "ui": {
+          "section": "appearance",
+          "order": 0,
+          "visibleWhen": {
+            "key": "showIcons",
+            "equals": true
+          }
+        }
+      },
+      {
         "key": "showTemperatureDecimals",
         "label": "Show decimal temperatures",
         "description": "Turn this off to round temperatures to whole degrees.",
@@ -81,7 +112,27 @@
         "minimum": 0,
         "maximum": 7,
         "default": 5,
-        "ui": { "section": "content", "order": 11, "slider": true }
+        "ui": {
+          "section": "content",
+          "order": 12,
+          "slider": true
+        }
+      },
+      {
+        "key": "hourlyCount",
+        "label": "Hourly forecast",
+        "labelKey": "definitions:weather.fields.hourlyCount.label",
+        "description": "How many of the next hours to show. Set 0 to leave the hourly forecast out.",
+        "descriptionKey": "definitions:weather.fields.hourlyCount.description",
+        "control": "integer",
+        "minimum": 0,
+        "maximum": 12,
+        "default": 0,
+        "ui": {
+          "section": "content",
+          "order": 18,
+          "slider": true
+        }
       },
       {
         "key": "showForecastDay",
@@ -91,7 +142,7 @@
         "default": true,
         "ui": {
           "section": "content",
-          "order": 12,
+          "order": 13,
           "visibleWhen": { "key": "forecastDays", "notEquals": 0 }
         }
       },
@@ -103,7 +154,7 @@
         "default": false,
         "ui": {
           "section": "content",
-          "order": 13,
+          "order": 14,
           "visibleWhen": { "key": "forecastDays", "notEquals": 0 },
           "advanced": true
         }
@@ -115,7 +166,21 @@
         "default": true,
         "ui": {
           "section": "content",
-          "order": 14,
+          "order": 15,
+          "visibleWhen": { "key": "forecastDays", "notEquals": 0 }
+        }
+      },
+      {
+        "key": "showForecastRain",
+        "label": "Show chance of rain",
+        "labelKey": "definitions:weather.fields.showForecastRain.label",
+        "description": "Outside the Nordic area the forecast has no chance of rain. The days then show the expected amount.",
+        "descriptionKey": "definitions:weather.fields.showForecastRain.description",
+        "control": "boolean",
+        "default": false,
+        "ui": {
+          "section": "content",
+          "order": 16,
           "visibleWhen": { "key": "forecastDays", "notEquals": 0 }
         }
       },
@@ -153,6 +218,18 @@
         }
       },
       {
+        "key": "showSunTimes",
+        "label": "Show sunrise and sunset",
+        "labelKey": "definitions:weather.fields.showSunTimes.label",
+        "control": "boolean",
+        "default": false,
+        "ui": {
+          "section": "content",
+          "order": 10,
+          "visibleWhen": { "key": "showCurrent", "equals": true }
+        }
+      },
+      {
         "key": "showDetailLabels",
         "label": "Label weather details",
         "description": "Prefix humidity, wind and precipitation values with their field labels.",
@@ -160,7 +237,7 @@
         "default": false,
         "ui": {
           "section": "content",
-          "order": 10,
+          "order": 11,
           "visibleWhen": { "key": "showCurrent", "equals": true },
           "advanced": true
         }
@@ -172,7 +249,11 @@
         "control": "text",
         "maxLength": 200,
         "default": "",
-        "ui": { "section": "content", "order": 15, "advanced": true }
+        "ui": {
+          "section": "content",
+          "order": 17,
+          "advanced": true
+        }
       },
       {
         "key": "backgroundColor",
@@ -187,6 +268,19 @@
         "control": "color",
         "default": "",
         "ui": { "section": "appearance", "order": 2 }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:weather.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:weather.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 3
+        }
       },
       {
         "key": "textScale",
@@ -219,12 +313,17 @@
     "showPrecipitation": true,
     "showDetailLabels": false,
     "forecastDays": 5,
+    "hourlyCount": 0,
     "showForecastDay": true,
     "showForecastCondition": false,
     "showForecastHighLow": true,
     "emptyText": "",
     "backgroundColor": "",
-    "foregroundColor": ""
+    "foregroundColor": "",
+    "iconStyle": "color",
+    "showSunTimes": false,
+    "showForecastRain": true,
+    "fontId": ""
   },
   "presentationSchemaVersion": 1,
   "requiredCapabilities": {
@@ -256,6 +355,10 @@
         "default": true
       },
       "forecastDays": { "$config": "forecastDays", "default": 5 },
+      "hourlyCount": {
+        "$config": "hourlyCount",
+        "default": 0
+      },
       "showForecastDay": { "$config": "showForecastDay", "default": true },
       "showForecastCondition": {
         "$config": "showForecastCondition",
@@ -274,7 +377,23 @@
         "default": { "$config": "emptyState", "default": "" }
       },
       "background": { "$config": "backgroundColor", "default": "" },
-      "foreground": { "$config": "foregroundColor", "default": "" }
+      "foreground": { "$config": "foregroundColor", "default": "" },
+      "iconStyle": {
+        "$config": "iconStyle",
+        "default": "line"
+      },
+      "showSunTimes": {
+        "$config": "showSunTimes",
+        "default": false
+      },
+      "showForecastRain": {
+        "$config": "showForecastRain",
+        "default": false
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
     },
     "dataSourceFields": ["dataSourceId"],
     "empty": "skip-eligible"

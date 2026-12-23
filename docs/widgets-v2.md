@@ -73,6 +73,108 @@ without it (see [§12](#12-android)).
 
 ## 2. Ownership
 
+### Calendar
+
+`tilecast.calendar-grid` reads a records dataset with a title and a start.
+End and location fields are optional. `view` is `month`, `weeks`, `week`, or
+`day`. Without a Data Source, the component shows a calendar with no events.
+
+The component measures its box and selects one of four layouts: day cells, a
+compact month with a list, an hour axis, or one row of days. A date-only end
+includes that day. An event from local midnight to local midnight is an all-day
+event. The hour axis extends when an event is outside `firstHour` and
+`lastHour`.
+
+The Calendar Data Source keeps events from one day ago through 90 days ahead.
+Thus, earlier days of a month have no events from an iCalendar feed.
+
+### Celebrations
+
+`tilecast.celebrations` reads a name and a date. The occasion and note fields
+are optional. The component matches the occasion text to a birthday, a work
+anniversary, or a new person. A row without an occasion is a birthday.
+
+Birthdays and anniversaries repeat each year in the screen time zone. In a year
+without February 29, the component uses February 28. A new person shows for
+seven days from the start date. The component never shows an age. When nobody is
+in range, it reports `nobody_in_range`, and a playlist can skip it.
+
+The `celebrations` Data Source keeps the list in Studio. It holds a maximum of
+100 rows.
+
+### Daily Quote
+
+`tilecast.daily-quote` shows one entry. The local date, or the local hour,
+selects it, so all screens in a time zone show the same entry. The built-in
+quotes and facts are in English and are part of the component. Quotes come from
+works whose authors died more than 70 years ago. Check each new quote in its
+source work.
+
+### Wi-Fi
+
+`tilecast.wifi` draws a `WIFI:` QR code and shows the network name. The code
+contains the password when `showPassword` is off. The manifest that a Player
+receives also contains it. Network names have a maximum of 32 characters and
+passwords have a maximum of 63.
+
+### Word Clock
+
+`tilecast.word-clock` has English, Spanish, and French letter grids. The
+sentence changes every five minutes. The tests light each minute of the day in
+each grid. A wide strip shows the sentence without a grid.
+
+### Departures
+
+`tilecast.departures` reads the records dataset of a Transit Data Source, or a
+timetable that has a destination and a departure time. The component calculates
+the minutes from its own clock. Thus, a Player without a connection continues
+to count down to the last departure that it has. A delay or a cancellation
+always has words, not only a color. `minimumMinutes` removes departures that
+leave too soon for a person to reach them. Route badges use the colors that the
+GTFS feed supplies. When no departure remains, a playlist can skip the Widget.
+
+### Opening Hours
+
+`tilecast.opening-hours` reads rows with a day, an opening time, a closing time,
+and an optional date. The day is text, such as `Monday`, `Weekdays`, or
+`Mon-Fri`. A row with a date replaces the usual hours of that date. A day can
+have more than one row. A closing time before the opening time is on the next
+day. The component shows open or closed in the screen time zone. The
+`opening-hours` Data Source keeps the rows in Studio. That Data Source uses the
+date of a row only when its day is `date`.
+
+### Directory
+
+`tilecast.directory` lists names with a role, a room, and a contact. The group
+field collects rows below a heading. The component uses the largest type that
+the list permits. When a list does not fit, the pages change each
+`pageSeconds`, calculated from the Widget clock. Thus, screens that show the
+same Widget show the same page.
+
+### Pictures in News and Celebrations
+
+News reads a picture from `imageField` when `displayStyle` is `pictures`.
+Celebrations reads a photo from `photoField`. Each field must have the `asset`
+type. A manifest grants a maximum of 16 pictures to one component. When a
+record has no picture, or the picture does not load, News shows the text only
+and Celebrations shows the occasion icon.
+
+A feed gets the `picture` field when its `downloadImages` option is on. See
+[Structured Sources](structured-sources.md#feed-pictures).
+
+### Hourly weather
+
+Weather reads hours from a second dataset with the ID `hourly` and the kind
+`time_series`. The Weather Data Source supplies 36 hours. The records dataset
+does not change, so a List or a Table on the same source gets no more rows.
+`hourlyCount` selects 0 through 12 hours. The default is 0. A manifest v12
+Player gets only the records.
+
+The records also have the chance of precipitation and the times of sunrise and
+sunset. MET Norway supplies the chance of precipitation only for the Nordic
+area. For other places, the component shows the expected amount. The Server
+calculates the times of sunrise and sunset from the coordinates.
+
 ### Event Scroller
 
 Event Scroller uses one component, `tilecast.event-scroller`, for fullscreen,
@@ -401,7 +503,7 @@ For each screen, the Server compiles each reachable Widget:
 
 A manifest with at least one schema 3 component presentation is v17. A manifest with only schema 2 component presentations is v16. Every other manifest keeps the schema that it had before. Assignment validation and manifest generation use the same rules.
 
-The heartbeat accepts at most 128 capability entries (earlier: 64). A Player must not report more than 64 entries until the minimum supported Server accepts 128. A capability name is at most 80 characters, so the full `widget.<type>` capability must fit within that limit (the type may be at most 73 ASCII characters).
+The heartbeat accepts at most 128 capability entries (earlier: 64). Server 0.26.0 is the minimum supported Server for Player releases after 1.7.0, because it is the first release that accepts 128. The bundled Widgets bring these Players to 70 entries, and an earlier Server rejects their heartbeats. A capability name is at most 80 characters, so the full `widget.<type>` capability must fit within that limit (the type may be at most 73 ASCII characters).
 
 ## 8. Lifecycle and evidence
 

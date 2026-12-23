@@ -24890,6 +24890,10 @@ components:
         dateSelection: { $ref: "#/components/schemas/DataSourceDateSelection" }
         dateField: { type: string }
         attribution: { type: string }
+        series:
+          type: array
+          description: Further named datasets beside the records, such as an hourly forecast.
+          items: { $ref: "#/components/schemas/TypedPreviewDataset" }
     TypedPreviewDataset:
       type: object
       additionalProperties: false
@@ -24951,6 +24955,10 @@ components:
         description: { type: string }
         source: { type: string }
         imageUrl: { type: string }
+        imageAssetId:
+          type: string
+          format: uuid
+          description: The stored picture of a saved feed source, once processing accepted it.
         link: { type: string }
         values:
           type: object

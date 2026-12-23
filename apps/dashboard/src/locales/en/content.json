@@ -1680,7 +1680,9 @@
       "valueLabel": "Value label",
       "valueNotFound": "{{value}} (not found)",
       "valuePath": "Value path or column",
-      "valueType": "{{label}} type"
+      "valueType": "{{label}} type",
+      "storePictures": "Store pictures on the Server",
+      "storePicturesHint": "Widgets can then show the pictures of the first 16 items, offline too. Check that the publisher's terms allow it."
     },
     "weather": {
       "contact": "Contact email or HTTPS URL",

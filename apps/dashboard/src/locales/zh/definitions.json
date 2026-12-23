@@ -282,5 +282,470 @@
         "label": "备用图片"
       }
     }
+  },
+  "calendar-grid": {
+    "fields": {
+      "dataSourceId": {
+        "label": "数据源",
+        "description": "连接日历或其他记录来源。留空则显示没有活动的日历。"
+      },
+      "titleField": {
+        "label": "标题字段"
+      },
+      "startField": {
+        "label": "开始字段"
+      },
+      "endField": {
+        "label": "结束字段"
+      },
+      "locationField": {
+        "label": "地点字段"
+      },
+      "view": {
+        "label": "视图",
+        "options": {
+          "month": "月",
+          "weeks": "未来五周",
+          "week": "周",
+          "day": "日"
+        }
+      },
+      "heading": {
+        "label": "标题",
+        "description": "留空则以月份或日期作为标题。"
+      },
+      "weekStart": {
+        "label": "每周开始于",
+        "options": {
+          "locale": "按地区默认",
+          "sunday": "星期日",
+          "monday": "星期一",
+          "saturday": "星期六"
+        }
+      },
+      "showWeekends": {
+        "label": "显示周末"
+      },
+      "firstHour": {
+        "label": "开始小时",
+        "description": "一天开始的小时，0 到 23。更早的活动会延长当天的范围。"
+      },
+      "lastHour": {
+        "label": "结束小时",
+        "description": "一天结束的小时，1 到 24。更晚的活动会延长当天的范围。"
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "celebrations": {
+    "fields": {
+      "dataSourceId": {
+        "label": "数据源",
+        "description": "连接“庆祝”来源，或其他包含姓名和日期的列表。"
+      },
+      "nameField": {
+        "label": "姓名字段"
+      },
+      "dateField": {
+        "label": "日期字段"
+      },
+      "typeField": {
+        "label": "场合字段",
+        "description": "例如 birthday、anniversary 或 welcome 的文字。没有此字段时，每一行都是生日。"
+      },
+      "noteField": {
+        "label": "备注字段"
+      },
+      "photoField": {
+        "label": "照片字段",
+        "description": "人员的照片。屏幕会收到日期最近的 16 张照片，其他人显示场合图标。"
+      },
+      "heading": {
+        "label": "标题"
+      },
+      "daysAhead": {
+        "label": "提前天数",
+        "description": "提前多少天列出人员。设为 0 则只显示今天。"
+      },
+      "showYears": {
+        "label": "显示工作年数",
+        "description": "生日从不显示年龄。"
+      },
+      "emptyText": {
+        "label": "空白提示",
+        "description": "范围内没有人时显示。播放列表也可以跳过此小部件。"
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "daily-quote": {
+    "fields": {
+      "collection": {
+        "label": "合集",
+        "description": "内置的名言和趣闻为英文。使用数据源可显示您自己的列表。",
+        "options": {
+          "quotes": "名言",
+          "facts": "趣闻",
+          "source": "来自数据源"
+        }
+      },
+      "dataSourceId": {
+        "label": "数据源",
+        "description": "每行一条名言的列表。"
+      },
+      "textField": {
+        "label": "文字字段"
+      },
+      "authorField": {
+        "label": "作者字段"
+      },
+      "change": {
+        "label": "更换频率",
+        "options": {
+          "day": "日",
+          "hour": "小时"
+        }
+      },
+      "heading": {
+        "label": "标题"
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "wifi": {
+    "fields": {
+      "network": {
+        "label": "网络名称",
+        "description": "准确的名称，大小写须一致。"
+      },
+      "security": {
+        "label": "安全性",
+        "options": {
+          "wpa": "WPA、WPA2 或 WPA3",
+          "wep": "WEP",
+          "open": "无密码"
+        }
+      },
+      "password": {
+        "label": "密码",
+        "description": "能看到屏幕的人都能读到密码。请使用访客网络。"
+      },
+      "showPassword": {
+        "label": "显示密码",
+        "description": "关闭后，二维码中仍包含密码。"
+      },
+      "hidden": {
+        "label": "隐藏的网络",
+        "description": "网络不广播名称时请开启。"
+      },
+      "heading": {
+        "label": "标题",
+        "description": "留空则显示 Wi-Fi。"
+      },
+      "note": {
+        "label": "备注"
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "word-clock": {
+    "fields": {
+      "language": {
+        "label": "语言",
+        "description": "其他地区语言使用英语。",
+        "options": {
+          "auto": "屏幕语言",
+          "en": "英语",
+          "es": "西班牙语",
+          "fr": "法语"
+        }
+      },
+      "timezone": {
+        "label": "时区",
+        "description": "留空则使用组织的时区。"
+      },
+      "showMinutes": {
+        "label": "显示分钟圆点",
+        "description": "四个圆点表示五分钟间隔之间的分钟数。"
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "departures": {
+    "fields": {
+      "dataSourceId": {
+        "label": "数据源",
+        "description": "连接“公共交通”来源，或包含目的地和发车时间的时刻表。"
+      },
+      "heading": {
+        "label": "标题",
+        "description": "留空则显示站点名称。"
+      },
+      "timeStyle": {
+        "label": "时间",
+        "options": {
+          "minutes": "剩余分钟",
+          "time": "时刻",
+          "both": "两者"
+        }
+      },
+      "format": {
+        "label": "时间格式",
+        "options": {
+          "locale": "按地区默认",
+          "12": "12 小时制",
+          "24": "24 小时制"
+        }
+      },
+      "maximumDepartures": {
+        "label": "班次"
+      },
+      "minimumMinutes": {
+        "label": "步行时间",
+        "description": "隐藏在此分钟数之内发车的班次。"
+      },
+      "showPlatform": {
+        "label": "显示站台"
+      },
+      "showAlerts": {
+        "label": "显示运营通知",
+        "description": "在班次下方显示“公共交通”来源的第一条通知。"
+      },
+      "showClock": {
+        "label": "显示当前时间"
+      },
+      "emptyText": {
+        "label": "空白提示",
+        "description": "近期没有班次时显示。播放列表也可以跳过此小部件。"
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "opening-hours": {
+    "fields": {
+      "dataSourceId": {
+        "label": "数据源",
+        "description": "连接“营业时间”来源，或包含日期、开门时间和关门时间的列表。"
+      },
+      "dayField": {
+        "label": "星期字段",
+        "description": "例如 Monday、Weekdays 或 Mon-Fri 的文字。"
+      },
+      "dateField": {
+        "label": "日期字段",
+        "description": "具体日期会替换当天的常规时间。"
+      },
+      "opensField": {
+        "label": "开门字段",
+        "description": "例如 9:00 或 9 AM 的文字。没有时间的一天为休息日。"
+      },
+      "closesField": {
+        "label": "关门字段"
+      },
+      "noteField": {
+        "label": "备注字段"
+      },
+      "heading": {
+        "label": "标题"
+      },
+      "showStatus": {
+        "label": "显示营业或休息"
+      },
+      "specialDaysAhead": {
+        "label": "提前显示特殊日期",
+        "description": "提前多少天列出时间不同的日期。设为 0 则只显示本周。"
+      },
+      "format": {
+        "label": "时间格式",
+        "options": {
+          "locale": "按地区默认",
+          "12": "12 小时制",
+          "24": "24 小时制"
+        }
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "directory": {
+    "fields": {
+      "dataSourceId": {
+        "label": "数据源",
+        "description": "连接“名录”来源，或每行有一个姓名的其他列表。"
+      },
+      "nameField": {
+        "label": "姓名字段"
+      },
+      "detailField": {
+        "label": "职务字段"
+      },
+      "locationField": {
+        "label": "房间字段"
+      },
+      "contactField": {
+        "label": "联系方式字段"
+      },
+      "groupField": {
+        "label": "分组字段",
+        "description": "将各行归入一个标题下，例如楼层或部门。"
+      },
+      "heading": {
+        "label": "标题"
+      },
+      "sort": {
+        "label": "排序",
+        "options": {
+          "source": "按来源顺序",
+          "name": "按姓名"
+        }
+      },
+      "pageSeconds": {
+        "label": "每页秒数",
+        "description": "放不下的列表会自动翻页。"
+      },
+      "emptyText": {
+        "label": "空白提示"
+      },
+      "backgroundColor": {
+        "label": "背景颜色"
+      },
+      "foregroundColor": {
+        "label": "文字颜色"
+      },
+      "accentColor": {
+        "label": "强调色"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "weather": {
+    "fields": {
+      "iconStyle": {
+        "label": "图标样式",
+        "options": {
+          "color": "彩色",
+          "line": "线条"
+        }
+      },
+      "hourlyCount": {
+        "label": "逐小时预报",
+        "description": "显示接下来多少个小时。设为 0 则不显示逐小时预报。"
+      },
+      "showForecastRain": {
+        "label": "显示降雨概率",
+        "description": "北欧以外地区的预报没有降雨概率，此时每天显示预计降水量。"
+      },
+      "showSunTimes": {
+        "label": "显示日出和日落"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      }
+    }
+  },
+  "news": {
+    "fields": {
+      "imageField": {
+        "label": "图片字段",
+        "description": "“图片”样式中的新闻图片。为 RSS 或 Atom 来源开启“在服务器上存储图片”后，该来源才有此字段。"
+      },
+      "fontId": {
+        "label": "字体",
+        "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      },
+      "displayStyle": {
+        "description": "“图片”样式显示前五条新闻。",
+        "options": {
+          "pictures": "图片"
+        }
+      }
+    }
   }
 }

@@ -298,6 +298,28 @@ describe("previewToDataDocument", () => {
     });
   });
 
+  it("names the stored picture of a feed record", () => {
+    const assetId = "abcdefab-cdef-4abc-8def-abcdefabcdef";
+    const document = previewToDataDocument({
+      fieldSchema: [
+        { key: "title", label: "Title", type: "text" },
+        { key: "picture", label: "Picture", type: "asset" },
+      ],
+      configuration: {
+        data: {
+          records: [{ id: "n1", title: "Win", imageAssetId: assetId }],
+          cachedAt: "2026-09-28T15:00:00Z",
+          staleAt: "2026-09-28T16:00:00Z",
+        },
+        dateSelection: { enabled: false },
+      },
+    } as unknown as StructuredPreview);
+    expect(document?.datasets[0]?.records?.[0]?.values["picture"]).toEqual({
+      kind: "asset",
+      assetId,
+    });
+  });
+
   it("projects structured previews with typed fields and values", () => {
     const preview = {
       fieldSchema: [

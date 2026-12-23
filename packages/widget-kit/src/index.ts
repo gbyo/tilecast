@@ -6,6 +6,16 @@
  * Primitives are added when a real Widget needs them (docs/widgets-v2.md).
  */
 export { TilecastWidgetElement } from "./base.ts";
+export {
+  addDays,
+  dayKeyToUtc,
+  firstWeekday,
+  minutesOfDay,
+  startOfWeek,
+  utcToDayKey,
+  weekdayOf,
+  zonedMidnight,
+} from "./calendar-days.ts";
 export { cssProps, type CssProps } from "./css-props.ts";
 export {
   ClockController,
@@ -14,6 +24,11 @@ export {
 } from "./controllers/clock.ts";
 export { FitController, type FitControllerOptions } from "./controllers/fit.ts";
 export { GeometryController, type WidgetSize } from "./controllers/geometry.ts";
+export {
+  parseFontId,
+  withLibraryFont,
+  type LibraryFontData,
+} from "./library-font.ts";
 export {
   MOTION_DURATIONS,
   MOTION_EASING,
@@ -29,7 +44,9 @@ export { nearestInDirection, type FocusDirection } from "./focus.ts";
 export {
   boundText,
   formatDate,
+  formatDateRange,
   formatDisplayNumber,
+  formatHour,
   formatNumber,
   formatTime,
   formatWidgetValue,

@@ -1680,7 +1680,9 @@
       "valueLabel": "मूल्य लेबल",
       "valueNotFound": "{{value}} (नहीं मिला)",
       "valuePath": "मान पथ या स्तंभ",
-      "valueType": "{{label}} प्रकार"
+      "valueType": "{{label}} प्रकार",
+      "storePictures": "सर्वर पर चित्र सहेजें",
+      "storePicturesHint": "फिर विजेट पहले 16 आइटम के चित्र दिखा सकते हैं, ऑफ़लाइन भी। जाँच लें कि प्रकाशक की शर्तें इसकी अनुमति देती हैं।"
     },
     "weather": {
       "contact": "ईमेल या HTTPS URL से संपर्क करें",

@@ -1,0 +1,217 @@
+{
+  "name": "Gallery",
+  "description": "Tenants on two floors.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "nameField": "title",
+    "detailField": "detail",
+    "locationField": "location",
+    "contactField": "contact",
+    "groupField": "group",
+    "heading": "Directory",
+    "sort": "source",
+    "pageSeconds": 12,
+    "emptyText": "",
+    "backgroundColor": "#1D2A44",
+    "foregroundColor": "#F5F1E6",
+    "accentColor": "#E9B44C"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "detail",
+              "label": "Role or department",
+              "type": "text"
+            },
+            {
+              "key": "location",
+              "label": "Room or location",
+              "type": "text"
+            },
+            {
+              "key": "contact",
+              "label": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "group",
+              "label": "Group",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Alder & Finch"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": "Architects"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "101"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "group": {
+                  "kind": "text",
+                  "text": "First floor"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Brightwater Dental"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": "Dr. Amara Osei"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "110"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": "ext. 240"
+                },
+                "group": {
+                  "kind": "text",
+                  "text": "First floor"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Lumen Physiotherapy"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "115"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": "ext. 212"
+                },
+                "group": {
+                  "kind": "text",
+                  "text": "First floor"
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Meridian Legal"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": "Reception on this floor"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "201"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": "ext. 300"
+                },
+                "group": {
+                  "kind": "text",
+                  "text": "Second floor"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "North Pier Studio"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": "Design and print"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "208"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "group": {
+                  "kind": "text",
+                  "text": "Second floor"
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Quill & Sons"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": "Accountants"
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "214"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": "ext. 318"
+                },
+                "group": {
+                  "kind": "text",
+                  "text": "Second floor"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready",
+  "frame": {
+    "width": 480,
+    "height": 320
+  }
+}

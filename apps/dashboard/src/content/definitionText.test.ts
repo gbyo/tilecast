@@ -117,9 +117,19 @@ describe("localizeDefinitionField", () => {
 
 describe("the shipped localized definitions", () => {
   const catalog = repositoryCatalog();
-  const keyed = ["website", "youtube", "event-scroller"].map((id) =>
-    catalog.widgets.find((widget) => widget.id === id)!,
-  );
+  const keyed = [
+    "website",
+    "youtube",
+    "event-scroller",
+    "calendar-grid",
+    "celebrations",
+    "daily-quote",
+    "wifi",
+    "word-clock",
+    "departures",
+    "opening-hours",
+    "directory",
+  ].map((id) => catalog.widgets.find((widget) => widget.id === id)!);
 
   const keysOf = (fields: ContentDefinitionField[]): [string, string?][] =>
     fields.flatMap((entry): [string, string?][] => [

@@ -144,6 +144,53 @@ func TestNormalizeWeatherForecastProducesCurrentAndDailyRecords(t *testing.T) {
 	if len(data.Records) != 3 || data.Records[0].Values["condition"] != "Partlycloudy" || data.Records[1].Values["high"] != "20" || data.Records[0].Values["humidity"] != "0.55" {
 		t.Fatalf("unexpected weather records: %#v", data.Records)
 	}
+	if len(data.Series) != 1 || data.Series[0].ID != "hourly" || len(data.Series[0].Points) != 2 {
+		t.Fatalf("unexpected hourly series: %#v", data.Series)
+	}
+	first := data.Series[0].Points[0]
+	if first.Values["temperature"] != "20" || first.Values["precipitation"] != "1" || first.Values["daylight"] != "true" {
+		t.Fatalf("unexpected first hour: %#v", first)
+	}
+
+	// 2026-07-16 in Chicago: sunrise 5:31 AM and sunset 8:23 PM, to the minute.
+	forecast.Properties.Timeseries[0].Data.Next1.Details["probability_of_precipitation"] = 56.1
+	data, err = normalizeWeatherForecast(forecast, WeatherSourceConfig{Latitude: 41.88, Longitude: -87.63, Timezone: "America/Chicago", Units: "metric", ForecastDays: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{"sunrise": "2026-07-16T10:31:00Z", "sunset": "2026-07-17T01:23:00Z"} {
+		got, parseErr := time.Parse(time.RFC3339, data.Records[0].Values[key])
+		expected, _ := time.Parse(time.RFC3339, want)
+		if parseErr != nil || got.Sub(expected).Abs() > 3*time.Minute {
+			t.Errorf("%s=%q, want about %s", key, data.Records[0].Values[key], want)
+		}
+	}
+	if data.Records[1].Values["precipitationChance"] != "0.561" {
+		t.Errorf("chance=%q", data.Records[1].Values["precipitationChance"])
+	}
+	if _, ok := data.Records[2].Values["precipitationChance"]; ok {
+		t.Error("a day without a probability must not claim one")
+	}
+
+	// An hour with only a six-hour summary is not an hourly point, and a night
+	// symbol is not daylight.
+	forecast.Properties.Timeseries[0].Data.Next1.Summary.SymbolCode = "clearsky_night"
+	forecast.Properties.Timeseries[1].Data.Next1.Summary.SymbolCode = ""
+	data, err = normalizeWeatherForecast(forecast, WeatherSourceConfig{Timezone: "UTC", Units: "imperial", ForecastDays: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	points := data.Series[0].Points
+	if len(points) != 1 || points[0].Values["daylight"] != "false" || points[0].Values["temperature"] != "68" {
+		t.Fatalf("unexpected hourly points: %#v", points)
+	}
+}
+
+func TestSunTimesAreEmptyInPolarNight(t *testing.T) {
+	december := time.Date(2026, time.December, 21, 12, 0, 0, 0, time.UTC)
+	if rise, set := sunTimes(WeatherSourceConfig{Latitude: 78.22, Longitude: 15.65}, december); rise != "" || set != "" {
+		t.Fatalf("sunrise=%q sunset=%q", rise, set)
+	}
 }
 
 func TestWeatherPreviewSelectsForecastForThePreviewDate(t *testing.T) {

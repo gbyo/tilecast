@@ -141,6 +141,14 @@ describe("QR Code element", () => {
     test.dispose();
   });
 
+  it("encodes long text outside Latin, and refuses text no code can hold", () => {
+    expect(encodeQrCode("ж".repeat(1300))).not.toBeNull();
+    expect(encodeQrCode("x".repeat(2953))).not.toBeNull();
+    expect(encodeQrCode("x".repeat(2954))).toBeNull();
+    expect(parseQrCodeConfig({ payload: "ж".repeat(1300) }).ok).toBe(true);
+    expect(parseQrCodeConfig({ payload: "語".repeat(1300) }).ok).toBe(false);
+  });
+
   it("encodes the same payload deterministically", () => {
     const first = encodeQrCode("https://example.org/visit")!;
     const second = encodeQrCode("https://example.org/visit")!;

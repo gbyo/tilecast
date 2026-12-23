@@ -1,0 +1,265 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "daily-quote",
+  "version": 1,
+  "name": "Daily Quote",
+  "description": "Show a new quote or fact each day.",
+  "category": "Information",
+  "icon": "quote",
+  "keywords": ["quote", "fact", "inspiration", "of the day", "saying"],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "collection",
+        "label": "Collection",
+        "labelKey": "definitions:daily-quote.fields.collection.label",
+        "description": "The built-in quotes and facts are in English. Use a Data Source for your own list.",
+        "descriptionKey": "definitions:daily-quote.fields.collection.description",
+        "control": "select",
+        "options": [
+          {
+            "value": "quotes",
+            "label": "Quotes",
+            "labelKey": "definitions:daily-quote.fields.collection.options.quotes"
+          },
+          {
+            "value": "facts",
+            "label": "Facts",
+            "labelKey": "definitions:daily-quote.fields.collection.options.facts"
+          },
+          {
+            "value": "source",
+            "label": "From a Data Source",
+            "labelKey": "definitions:daily-quote.fields.collection.options.source"
+          }
+        ],
+        "default": "quotes",
+        "ui": {
+          "section": "content",
+          "order": 1,
+          "styleCard": true
+        }
+      },
+      {
+        "key": "dataSourceId",
+        "label": "Data Source",
+        "labelKey": "definitions:daily-quote.fields.dataSourceId.label",
+        "description": "A list with one quote in each row.",
+        "descriptionKey": "definitions:daily-quote.fields.dataSourceId.description",
+        "control": "data_source",
+        "acceptedDataSourceKinds": ["records"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 1,
+          "visibleWhen": {
+            "key": "collection",
+            "equals": "source"
+          },
+          "needs": ["textField"]
+        }
+      },
+      {
+        "key": "textField",
+        "label": "Text field",
+        "labelKey": "definitions:daily-quote.fields.textField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 2,
+          "visibleWhen": {
+            "key": "collection",
+            "equals": "source"
+          },
+          "semanticRole": "title",
+          "legacyKeys": ["quote", "text", "fact", "title", "message"]
+        }
+      },
+      {
+        "key": "authorField",
+        "label": "Author field",
+        "labelKey": "definitions:daily-quote.fields.authorField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 3,
+          "visibleWhen": {
+            "key": "collection",
+            "equals": "source"
+          },
+          "semanticRole": "author",
+          "legacyKeys": ["author", "by", "source"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "change",
+        "label": "Change every",
+        "labelKey": "definitions:daily-quote.fields.change.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "day",
+            "label": "Day",
+            "labelKey": "definitions:daily-quote.fields.change.options.day"
+          },
+          {
+            "value": "hour",
+            "label": "Hour",
+            "labelKey": "definitions:daily-quote.fields.change.options.hour"
+          }
+        ],
+        "default": "day",
+        "ui": {
+          "section": "content",
+          "order": 2
+        }
+      },
+      {
+        "key": "heading",
+        "label": "Heading",
+        "labelKey": "definitions:daily-quote.fields.heading.label",
+        "control": "text",
+        "maxLength": 80,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 3
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:daily-quote.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:daily-quote.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:daily-quote.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:daily-quote.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:daily-quote.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "collection": "quotes",
+    "dataSourceId": "",
+    "textField": "",
+    "authorField": "",
+    "change": "day",
+    "heading": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "time": true,
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.daily-quote",
+    "version": 1,
+    "tagName": "tc-widget-daily-quote",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "collection": {
+        "$config": "collection",
+        "default": "quotes"
+      },
+      "dataSourceId": {
+        "$config": "dataSourceId",
+        "default": ""
+      },
+      "textField": {
+        "$config": "textField",
+        "default": ""
+      },
+      "authorField": {
+        "$config": "authorField",
+        "default": ""
+      },
+      "change": {
+        "$config": "change",
+        "default": "day"
+      },
+      "heading": {
+        "$config": "heading",
+        "default": ""
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
+    },
+    "dataSourceFields": ["dataSourceId"],
+    "empty": "skip-eligible"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "name": "Photo",
+  "description": "One person with a photo and two people coming up.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "nameField": "name",
+    "dateField": "date",
+    "typeField": "type",
+    "noteField": "note",
+    "heading": "Celebrating our staff",
+    "daysAhead": 14,
+    "showYears": true,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "photoField": "photo"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "type",
+              "label": "Occasion",
+              "type": "text"
+            },
+            {
+              "key": "date",
+              "label": "Date",
+              "type": "date"
+            },
+            {
+              "key": "note",
+              "label": "Note",
+              "type": "text"
+            },
+            {
+              "key": "photo",
+              "label": "Photo",
+              "type": "asset"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Dana Whitfield"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "birthday"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2000-12-15"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Front office"
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "000000b0-0000-4000-8000-0000000000b0"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Marcus Bell"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "anniversary"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2014-12-18"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Facilities"
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "000000b1-0000-4000-8000-0000000000b1"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Priya Raman"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "welcome"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-12-21"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Counseling"
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "000000b2-0000-4000-8000-0000000000b2"
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Tomás Herrera"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "birthday"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2000-12-19"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Science"
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "000000b3-0000-4000-8000-0000000000b3"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "June Okafor"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "anniversary"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2021-12-22"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Library"
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "000000b4-0000-4000-8000-0000000000b4"
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Eli Novak"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "birthday"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2000-12-27"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Athletics"
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "000000b0-0000-4000-8000-0000000000b0"
+                }
+              }
+            },
+            {
+              "id": "r7",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Sam Tran"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "birthday"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2000-06-02"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Music"
+                },
+                "photo": {
+                  "kind": "asset",
+                  "assetId": "000000b1-0000-4000-8000-0000000000b1"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready",
+  "media": {
+    "000000b0-0000-4000-8000-0000000000b0/33333333-3333-4333-8333-333333333333": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23F3C98B'/%3E%3Cpath d='M112 170Q104 74 200 72T288 170V310H112Z' fill='%232A1B18'/%3E%3Cpath d='M50 400Q60 290 200 284T350 400Z' fill='%232F6D8C'/%3E%3Crect x='170' y='230' width='60' height='76' rx='26' fill='%238D5B3F'/%3E%3Cellipse cx='200' cy='182' rx='66' ry='80' fill='%238D5B3F'/%3E%3Cpath d='M130 176Q118 92 200 88T270 176Q258 132 216 126 168 134 130 176Z' fill='%232A1B18'/%3E%3C/svg%3E",
+    "000000b1-0000-4000-8000-0000000000b1/33333333-3333-4333-8333-333333333333": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23A9CBD6'/%3E%3Cpath d='M50 400Q60 290 200 284T350 400Z' fill='%23C8553D'/%3E%3Crect x='170' y='230' width='60' height='76' rx='26' fill='%23F0C6A4'/%3E%3Cellipse cx='200' cy='182' rx='66' ry='80' fill='%23F0C6A4'/%3E%3Cpath d='M130 176Q118 92 200 88T270 176Q258 132 216 126 168 134 130 176Z' fill='%238A4B2A'/%3E%3C/svg%3E",
+    "000000b2-0000-4000-8000-0000000000b2/33333333-3333-4333-8333-333333333333": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23CFC3E3'/%3E%3Cpath d='M112 170Q104 74 200 72T288 170V310H112Z' fill='%231F1A22'/%3E%3Cpath d='M50 400Q60 290 200 284T350 400Z' fill='%233F7D58'/%3E%3Crect x='170' y='230' width='60' height='76' rx='26' fill='%23C98E68'/%3E%3Cellipse cx='200' cy='182' rx='66' ry='80' fill='%23C98E68'/%3E%3Cpath d='M130 176Q118 92 200 88T270 176Q258 132 216 126 168 134 130 176Z' fill='%231F1A22'/%3E%3C/svg%3E",
+    "000000b3-0000-4000-8000-0000000000b3/33333333-3333-4333-8333-333333333333": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23BBD8B8'/%3E%3Cpath d='M50 400Q60 290 200 284T350 400Z' fill='%23454D7A'/%3E%3Crect x='170' y='230' width='60' height='76' rx='26' fill='%23F3D2B8'/%3E%3Cellipse cx='200' cy='182' rx='66' ry='80' fill='%23F3D2B8'/%3E%3Cpath d='M130 176Q118 92 200 88T270 176Q258 132 216 126 168 134 130 176Z' fill='%23C9A25B'/%3E%3C/svg%3E",
+    "000000b4-0000-4000-8000-0000000000b4/33333333-3333-4333-8333-333333333333": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23F0B7A4'/%3E%3Cpath d='M50 400Q60 290 200 284T350 400Z' fill='%23E0A53A'/%3E%3Crect x='170' y='230' width='60' height='76' rx='26' fill='%236F4430'/%3E%3Cellipse cx='200' cy='182' rx='66' ry='80' fill='%236F4430'/%3E%3Cpath d='M130 176Q118 92 200 88T270 176Q258 132 216 126 168 134 130 176Z' fill='%2317120F'/%3E%3C/svg%3E"
+  }
+}

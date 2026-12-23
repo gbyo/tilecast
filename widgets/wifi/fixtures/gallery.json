@@ -1,0 +1,21 @@
+{
+  "name": "Gallery",
+  "description": "A café network.",
+  "configuration": {
+    "network": "Corner Café",
+    "security": "wpa",
+    "password": "two-sugars",
+    "showPassword": true,
+    "hidden": false,
+    "heading": "",
+    "note": "",
+    "backgroundColor": "#1F3A5F",
+    "foregroundColor": "#F7F3EA",
+    "accentColor": "#FFC857"
+  },
+  "expect": "ready",
+  "frame": {
+    "width": 480,
+    "height": 270
+  }
+}

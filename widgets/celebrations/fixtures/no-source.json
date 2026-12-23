@@ -1,0 +1,22 @@
+{
+  "name": "No Data Source",
+  "description": "Nothing connected yet.",
+  "configuration": {
+    "dataSourceId": "",
+    "nameField": "name",
+    "dateField": "date",
+    "typeField": "type",
+    "noteField": "note",
+    "heading": "Celebrating our staff",
+    "daysAhead": 14,
+    "showYears": true,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "empty"
+}

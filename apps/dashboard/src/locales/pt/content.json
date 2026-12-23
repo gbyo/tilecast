@@ -1727,7 +1727,9 @@
       "detectionFields_many": "Campos {{count}}",
       "detectionRows_many": "Linhas {{count}}",
       "feedItemsRead_many": "Itens {{count}} lidos neste feed. Os campos que não publica não são listados.",
-      "mappedItems_many": "Itens mapeados {{count}}"
+      "mappedItems_many": "Itens mapeados {{count}}",
+      "storePictures": "Guardar as imagens no servidor",
+      "storePicturesHint": "Os widgets podem então mostrar as imagens dos 16 primeiros itens, também sem conexão. Verifique se os termos do editor permitem isso."
     },
     "weather": {
       "contact": "E-mail de contato ou HTTPS URL",

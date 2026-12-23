@@ -12,15 +12,21 @@ import (
 // Player. The v12 schema has no maxItems, and a v12 Player applies no item count
 // after date selection. So the projection keeps only maxItems records, the ones the
 // selection shows today first, in their sorted order, and drops the key. A v13 Player
-// gets the wider cache instead and applies the count after selection.
+// gets the wider cache instead and applies the count after selection. The v12 schema
+// has one dataset for each Data Source, so the projection drops series too.
 func legacyTypedRecordData(raw json.RawMessage, now time.Time) (json.RawMessage, error) {
 	var document map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &document); err != nil {
 		return nil, err
 	}
-	rawMax, ok := document["maxItems"]
-	if !ok {
+	rawMax, limited := document["maxItems"]
+	_, hasSeries := document["series"]
+	if !limited && !hasSeries {
 		return raw, nil
+	}
+	delete(document, "series")
+	if !limited {
+		return json.Marshal(document)
 	}
 	delete(document, "maxItems")
 	var maxItems int

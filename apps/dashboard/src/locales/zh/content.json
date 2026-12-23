@@ -74,7 +74,9 @@
       "valueLabel": "值标签",
       "valueNotFound": "{{value}}（未找到）",
       "valuePath": "值路径或列",
-      "valueType": "{{label}} 类型"
+      "valueType": "{{label}} 类型",
+      "storePictures": "在服务器上存储图片",
+      "storePicturesHint": "之后小部件可以显示前 16 个条目的图片，离线时也可以。请确认发布者的条款允许这样做。"
     },
     "setup": {
       "airQuality": {

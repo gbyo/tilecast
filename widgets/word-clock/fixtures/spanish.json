@@ -1,0 +1,16 @@
+{
+  "name": "Spanish",
+  "description": "A quarter to one.",
+  "configuration": {
+    "language": "es",
+    "timezone": "",
+    "showMinutes": true,
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "#F5B83D"
+  },
+  "context": {
+    "now": "2026-12-15T18:45:00Z"
+  },
+  "expect": "ready"
+}

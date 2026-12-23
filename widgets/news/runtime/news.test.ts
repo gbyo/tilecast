@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fixtureResources, mountForTest } from "@tilecast/widget-sdk/testing";
 import type { WidgetDataDocument } from "@tilecast/widget-sdk";
+import pictures from "../fixtures/pictures.json";
 import widget from "./index.ts";
 import {
   parseNewsConfig,
@@ -22,6 +23,8 @@ const base: NewsConfig = {
   showSource: true,
   emptyText: "",
   displayStyle: "headlines",
+  imageField: "",
+  fontId: null,
   background: null,
   foreground: null,
 };
@@ -327,6 +330,28 @@ describe("News element", () => {
     );
     expect(text(".tc-empty-title")).toBe("No stories right now.");
     expect(test.states).toEqual([{ state: "empty", reason: "no_records" }]);
+    test.dispose();
+  });
+});
+
+describe("News pictures", () => {
+  it("shows stored pictures beside the first five stories", async () => {
+    const test = mountForTest(widget, {
+      config: { ...base, displayStyle: "pictures", imageField: "picture" },
+      resources: fixtureResources({
+        documents: pictures.documents as never,
+        media: pictures.media,
+      }),
+    });
+    const element = test.element as unknown as NewsElement;
+    await element.updateComplete;
+    const root = element.shadowRoot!;
+    expect(root.querySelectorAll(".story")).toHaveLength(5);
+    expect(root.querySelectorAll("img")).toHaveLength(4);
+    root.querySelector("img")!.dispatchEvent(new Event("error"));
+    await element.updateComplete;
+    expect(root.querySelectorAll("img")).toHaveLength(3);
+    expect(root.querySelectorAll(".story")).toHaveLength(5);
     test.dispose();
   });
 });
