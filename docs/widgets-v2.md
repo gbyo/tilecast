@@ -140,7 +140,8 @@ and an optional date. The day is text, such as `Monday`, `Weekdays`, or
 `Mon-Fri`. A row with a date replaces the usual hours of that date. A day can
 have more than one row. A closing time before the opening time is on the next
 day. The component shows open or closed in the screen time zone. The
-`opening-hours` Data Source keeps the rows in Studio.
+`opening-hours` Data Source keeps the rows in Studio. That Data Source uses the
+date of a row only when its day is `date`.
 
 ### Directory
 

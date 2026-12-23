@@ -739,6 +739,12 @@
       "fontId": {
         "label": "Police",
         "description": "Une police de la bibliothèque de l'organisation. Laissez vide pour la police Tilecast."
+      },
+      "displayStyle": {
+        "description": "Images affiche les cinq premiers articles.",
+        "options": {
+          "pictures": "Images"
+        }
       }
     }
   }

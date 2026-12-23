@@ -14809,6 +14809,11 @@ export interface components {
       description?: string;
       source?: string;
       imageUrl?: string;
+      /**
+       * Format: uuid
+       * @description The stored picture of a saved feed source, once processing accepted it.
+       */
+      imageAssetId?: string;
       link?: string;
       values?: {
         [key: string]: string;

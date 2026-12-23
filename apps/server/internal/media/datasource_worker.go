@@ -193,7 +193,8 @@ func (worker *DataSourceRefreshWorker) runOne(ctx context.Context) (bool, error)
 					worker.logger.Warn("feed pictures were not attached", "data_source_id", dataSourceID, "error", imageErr)
 				}
 				if pending {
-					refreshSeconds = min(refreshSeconds, sourceImageRecheck)
+					minimum := int(worker.service.cfg.SourceFetch.MinimumRefresh / time.Second)
+					refreshSeconds = min(refreshSeconds, max(minimum, sourceImageRecheck))
 				}
 			}
 			prepared = structured

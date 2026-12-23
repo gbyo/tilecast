@@ -104,8 +104,8 @@ func TestFeedPicturesAreStoredServedAndDiscarded(t *testing.T) {
 		t.Fatalf("an unprocessed picture was projected: %q", got)
 	}
 	var soon bool
-	if err := pool.QueryRow(ctx, `SELECT next_refresh_at<now()+interval '1 minute' FROM data_source_refresh_states WHERE data_source_id=$1`, source.ID).Scan(&soon); err != nil || !soon {
-		t.Fatalf("the refresh does not look again for the processed picture: %v", err)
+	if err := pool.QueryRow(ctx, `SELECT next_refresh_at BETWEEN now()+interval '4 minutes' AND now()+interval '6 minutes' FROM data_source_refresh_states WHERE data_source_id=$1`, source.ID).Scan(&soon); err != nil || !soon {
+		t.Fatalf("the refresh does not look again at the minimum refresh interval: %v", err)
 	}
 
 	for _, status := range []string{"inspecting", "processing", "ready"} {
@@ -120,6 +120,16 @@ func TestFeedPicturesAreStoredServedAndDiscarded(t *testing.T) {
 	}
 	if got := downloads.Load(); got != 2 {
 		t.Fatalf("%d downloads for two addresses over two refreshes", got)
+	}
+	previewed, err := service.PreviewDataSourceByID(ctx, source.ID, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := previewed.(StructuredPreview).Configuration.Data.Records; got[0].ImageAssetID != assetID.String() || got[2].ImageAssetID != "" {
+		t.Fatalf("previewed pictures: %+v", got)
+	}
+	if got := downloads.Load(); got != 2 {
+		t.Fatalf("the preview downloaded pictures: %d", got)
 	}
 	var variantID uuid.UUID
 	if err := pool.QueryRow(ctx, `UPDATE asset_variants SET player_compatible=TRUE WHERE asset_id=$1 RETURNING id`, assetID).Scan(&variantID); err != nil {

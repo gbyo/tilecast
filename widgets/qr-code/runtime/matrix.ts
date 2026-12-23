@@ -19,10 +19,19 @@ const utf8 = (text: string) =>
     String.fromCharCode(byte),
   ).join("");
 
+/** The most bytes a code holds at error correction levels M and L. */
+const LEVEL_M_BYTES = 2331;
+const LEVEL_L_BYTES = 2953;
+
+export const fitsQrCode = (payload: string) =>
+  utf8(payload).length <= LEVEL_L_BYTES;
+
+/** The code for a payload, or null when it is empty or too long for one. */
 export function encodeQrCode(payload: string): QrMatrix | null {
-  if (payload === "") return null;
-  const code = qrcode(0, "M");
-  code.addData(utf8(payload));
+  const bytes = utf8(payload);
+  if (bytes === "" || bytes.length > LEVEL_L_BYTES) return null;
+  const code = qrcode(0, bytes.length > LEVEL_M_BYTES ? "L" : "M");
+  code.addData(bytes);
   code.make();
   return {
     count: code.getModuleCount(),

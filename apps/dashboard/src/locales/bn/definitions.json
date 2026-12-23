@@ -739,6 +739,12 @@
       "fontId": {
         "label": "ফন্ট",
         "description": "প্রতিষ্ঠানের ফন্ট লাইব্রেরির ফন্ট। Tilecast ফন্টের জন্য খালি রাখুন।"
+      },
+      "displayStyle": {
+        "description": "ছবি শৈলী প্রথম পাঁচটি খবর দেখায়।",
+        "options": {
+          "pictures": "ছবি"
+        }
       }
     }
   }

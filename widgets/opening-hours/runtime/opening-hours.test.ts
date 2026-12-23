@@ -73,6 +73,25 @@ describe("reading a timetable", () => {
 });
 
 describe("the hours of a day", () => {
+  it.each([
+    ["monday", null],
+    ["date", "2026-12-25"],
+    ["Friday", "2026-12-25"],
+  ])("reads the date of a row whose day is %j as %j", (day, date) => {
+    const documents = structuredClone(fixture.documents) as unknown as Record<
+      string,
+      { datasets: { records: { values: Record<string, unknown> }[] }[] }
+    >;
+    const { records } = Object.values(documents)[0]!.datasets[0]!;
+    const row = records.find(({ values }) => values["date"])!;
+    row.values["day"] = { kind: "text", text: day };
+    row.values["date"] = { kind: "date", date: "2026-12-25" };
+    records.splice(0, records.length, row);
+    expect(
+      rulesOf({ configuration: fixture.configuration, documents })[0]!.date,
+    ).toBe(date);
+  });
+
   it("prefers a date, then one weekday, then several", () => {
     const rules = rulesOf(fixture);
     expect(hoursOn(rules, "2026-12-17").periods).toEqual([

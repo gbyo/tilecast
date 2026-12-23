@@ -28,8 +28,9 @@ const (
 	sourceImageQuotaBytes = 256 << 20
 	sourceImageRetryAfter = 6 * time.Hour
 	sourceImageGrace      = 24 * time.Hour
-	// sourceImageRecheck is when the refresh looks again for pictures that
-	// media processing has not checked yet.
+	// sourceImageRecheck is the soonest a refresh looks again for pictures that
+	// media processing has not checked yet. It downloads the feed again, so the
+	// configured minimum refresh applies when that is longer.
 	sourceImageRecheck = 30
 	// sourceImageCollection is how often unused pictures are discarded.
 	sourceImageCollection = time.Hour
@@ -101,7 +102,15 @@ func (s *Service) attachSourceImages(ctx context.Context, sourceID uuid.UUID, re
 	}
 	group.Wait()
 
-	if known, err = s.sourceImageStates(ctx, sourceID); err != nil {
+	pending, err = s.nameSourceImages(ctx, sourceID, records)
+	return pending, errors.Join(append(storeErrors, err)...)
+}
+
+// nameSourceImages names the stored, processed picture of each record that has
+// one. It downloads nothing. pending reports pictures still in processing.
+func (s *Service) nameSourceImages(ctx context.Context, sourceID uuid.UUID, records []StructuredRecord) (pending bool, err error) {
+	known, err := s.sourceImageStates(ctx, sourceID)
+	if err != nil {
 		return false, err
 	}
 	for index := range records {
@@ -118,7 +127,15 @@ func (s *Service) attachSourceImages(ctx context.Context, sourceID uuid.UUID, re
 			pending = true
 		}
 	}
-	return pending, errors.Join(storeErrors...)
+	return pending, nil
+}
+
+// IsSourceImage reports whether a live Data Source keeps the asset as a feed
+// picture. Access to it then follows access to Data Sources, not to Media.
+func (s *Service) IsSourceImage(ctx context.Context, assetID uuid.UUID) (bool, error) {
+	var found bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM data_source_images i JOIN data_sources d ON d.id=i.data_source_id WHERE i.asset_id=$1 AND d.deleted_at IS NULL)`, assetID).Scan(&found)
+	return found, err
 }
 
 type sourceImageState struct {

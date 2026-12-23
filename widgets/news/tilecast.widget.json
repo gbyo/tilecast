@@ -97,12 +97,14 @@
           { "value": "compact", "label": "Compact" },
           {
             "value": "pictures",
-            "label": "Pictures"
+            "label": "Pictures",
+            "labelKey": "definitions:news.fields.displayStyle.options.pictures"
           }
         ],
         "default": "headlines",
         "ui": { "section": "appearance", "order": 1, "styleCard": true },
-        "description": "Pictures shows the first five stories."
+        "description": "Pictures shows the first five stories.",
+        "descriptionKey": "definitions:news.fields.displayStyle.description"
       },
       {
         "key": "backgroundColor",

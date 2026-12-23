@@ -739,6 +739,12 @@
       "fontId": {
         "label": "Fuente tipográfica",
         "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      },
+      "displayStyle": {
+        "description": "Imágenes muestra las cinco primeras noticias.",
+        "options": {
+          "pictures": "Imágenes"
+        }
       }
     }
   }

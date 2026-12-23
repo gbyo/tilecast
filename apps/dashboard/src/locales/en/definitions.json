@@ -739,6 +739,12 @@
       "fontId": {
         "label": "Font",
         "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      },
+      "displayStyle": {
+        "description": "Pictures shows the first five stories.",
+        "options": {
+          "pictures": "Pictures"
+        }
       }
     }
   }

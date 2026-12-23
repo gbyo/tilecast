@@ -378,6 +378,7 @@ export function previewToDataDocument(
               : null),
             ...(record.source ? { source: record.source } : null),
             ...(record.imageUrl ? { imageUrl: record.imageUrl } : null),
+            ...(record.imageAssetId ? { picture: record.imageAssetId } : null),
             ...(record.link ? { link: record.link } : null),
             ...(record.values ?? {}),
           };

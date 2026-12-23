@@ -272,14 +272,16 @@ export class TilecastCalendarGridWidget extends TilecastWidgetElement<
     const rest = list.length - Math.min(shown, list.length);
     return html`<div class="events">
       ${list.slice(0, shown).map((event) => this.renderEvent(event, now, today, row))}
-      ${
-        rest > 0
-          ? html`<div class="more tc-numeric">
-              +${formatNumber(rest, { locale: this.context.locale })}
-            </div>`
-          : nothing
-      }
+      ${this.renderRest(rest)}
     </div>`;
+  }
+
+  private renderRest(rest: number) {
+    return rest > 0
+      ? html`<div class="more tc-numeric">
+          +${formatNumber(rest, { locale: this.context.locale })}
+        </div>`
+      : nothing;
   }
 
   private renderRow(
@@ -389,18 +391,19 @@ export class TilecastCalendarGridWidget extends TilecastWidgetElement<
               <span class="number tc-numeric">${this.number(day)}</span>
             </div>`,
       )}
-      ${days.map(
-        (day, index) =>
-          html`<div
-            class="banner"
-            style=${cssProps({ "grid-row": "2", "grid-column": String(index + 2) })}
-          >
-            ${eventsOn(events, day)
-              .filter((event) => event.allDay)
-              .slice(0, 3)
-              .map((event) => this.renderEvent(event, now, today))}
-          </div>`,
-      )}
+      ${days.map((day, index) => {
+        const allDay = eventsOn(events, day).filter((event) => event.allDay);
+        const shown = allDay.length > 3 ? 2 : 3;
+        return html`<div
+          class="banner"
+          style=${cssProps({ "grid-row": "2", "grid-column": String(index + 2) })}
+        >
+          ${allDay
+            .slice(0, shown)
+            .map((event) => this.renderEvent(event, now, today))}
+          ${this.renderRest(allDay.length - shown)}
+        </div>`;
+      })}
       <div class="axis tc-numeric">
         <span class="sizer">${longest}&nbsp;</span>
         ${marked.map(

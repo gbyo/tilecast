@@ -24426,6 +24426,10 @@ components:
         description: { type: string }
         source: { type: string }
         imageUrl: { type: string }
+        imageAssetId:
+          type: string
+          format: uuid
+          description: The stored picture of a saved feed source, once processing accepted it.
         link: { type: string }
         values:
           type: object

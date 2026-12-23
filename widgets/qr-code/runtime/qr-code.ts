@@ -18,7 +18,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { parseHexColor, type ConfigResult } from "@tilecast/widget-sdk";
 import { empty, ready, type WidgetResolution } from "@tilecast/widget-sdk";
 import { TilecastWidgetElement } from "@tilecast/widget-kit";
-import { encodeQrCode, renderQrMatrix } from "./matrix.ts";
+import { encodeQrCode, fitsQrCode, renderQrMatrix } from "./matrix.ts";
 
 export { encodeQrCode } from "./matrix.ts";
 
@@ -57,6 +57,8 @@ export function parseQrCodeConfig(value: unknown): ConfigResult<QrCodeConfig> {
       ok: false,
       problem: "payload must be text of at most 2048 characters",
     };
+  if (!fitsQrCode(payload))
+    return { ok: false, problem: "payload is too long for a QR code" };
   const heading = boundedText(raw["heading"], 120);
   const instruction = boundedText(raw["instruction"], 300);
   const shortLabel = boundedText(raw["shortLabel"], 60);

@@ -739,6 +739,12 @@
       "fontId": {
         "label": "字体",
         "description": "组织字体库中的字体。留空则使用 Tilecast 字体。"
+      },
+      "displayStyle": {
+        "description": "“图片”样式显示前五条新闻。",
+        "options": {
+          "pictures": "图片"
+        }
       }
     }
   }

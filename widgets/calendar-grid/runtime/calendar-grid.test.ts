@@ -8,6 +8,7 @@ import {
 import fixture from "../fixtures/default.json";
 import noEvents from "../fixtures/no-events.json";
 import noSource from "../fixtures/no-source.json";
+import week from "../fixtures/week.json";
 import widget from "./index.ts";
 import {
   chooseLayout,
@@ -192,6 +193,33 @@ it("marks today and lists its events", async () => {
   const today = test.element!.shadowRoot!.querySelector(".cell.today")!;
   expect(today.querySelector(".number")!.textContent!.trim()).toBe("15");
   expect(today.textContent).toContain("Vision screening");
+  test.dispose();
+});
+
+it.each([
+  [3, 3, null],
+  [5, 2, "+3"],
+])("shows %i all-day events as %i and a count", async (total, shown, more) => {
+  const documents = structuredClone(week.documents) as unknown as Record<
+    string,
+    { datasets: { records: unknown[] }[] }
+  >;
+  Object.values(documents)[0]!.datasets[0]!.records = Array.from(
+    { length: total },
+    (_, index) => ({
+      id: `e${index}`,
+      values: {
+        title: { kind: "text", text: `Event ${index}` },
+        startTime: { kind: "date", date: "2026-12-15" },
+      },
+    }),
+  );
+  const test = await mount({ configuration: week.configuration, documents });
+  const banner = [
+    ...test.element!.shadowRoot!.querySelectorAll(".banner"),
+  ].find((element) => element.querySelector(".event"))!;
+  expect(banner.querySelectorAll(".event")).toHaveLength(shown);
+  expect(banner.querySelector(".more")?.textContent?.trim() ?? null).toBe(more);
   test.dispose();
 });
 

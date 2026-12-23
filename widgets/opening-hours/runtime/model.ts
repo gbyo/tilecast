@@ -209,6 +209,24 @@ function cellText(value: WidgetValue | undefined, maximum: number): string {
   ).trim();
 }
 
+/**
+ * The weekly choices of the Opening Hours Data Source, exactly as it stores
+ * them. Its Date applies only to "date", but a row keeps an earlier one. A
+ * spreadsheet row such as "Friday, 2026-12-25" still means that one day.
+ */
+const SOURCE_DAYS: ReadonlySet<string> = new Set([
+  "weekdays",
+  "weekend",
+  "daily",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+]);
+
 export function resolveOpeningHoursData(
   config: OpeningHoursConfig,
   resources: WidgetResources,
@@ -222,8 +240,11 @@ export function resolveOpeningHoursData(
   for (const { values } of dataset.records ?? []) {
     const cell = (key: string, maximum: number) =>
       cellText(values[key], maximum);
-    const date = values[config.dateField]?.date ?? null;
-    const weekdays = parseDays(cell(config.dayField, 60));
+    const day = cell(config.dayField, 60);
+    const weekdays = parseDays(day);
+    const date = SOURCE_DAYS.has(day)
+      ? null
+      : (values[config.dateField]?.date ?? null);
     if (date === null && weekdays.size === 0) continue;
     const opens = cell(config.opensField, 40);
     const closes = cell(config.closesField, 40);

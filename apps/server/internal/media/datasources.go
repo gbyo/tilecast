@@ -573,7 +573,14 @@ func (s *Service) PreviewDataSourceByID(ctx context.Context, id uuid.UUID, previ
 		}
 		return payload, nil
 	}
-	return s.StructuredPreview(ctx, raw.Provider, raw.Configuration, previewDate)
+	preview, err := s.StructuredPreview(ctx, raw.Provider, raw.Configuration, previewDate)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.nameSourceImages(ctx, id, preview.Configuration.Data.Records); err != nil {
+		return nil, err
+	}
+	return preview, nil
 }
 
 func stripUploadedContent(provider string, raw json.RawMessage) json.RawMessage {

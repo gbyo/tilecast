@@ -739,6 +739,12 @@
       "fontId": {
         "label": "Lettertype",
         "description": "Een lettertype uit de bibliotheek van de organisatie. Laat leeg voor het lettertype van Tilecast."
+      },
+      "displayStyle": {
+        "description": "Afbeeldingen toont de eerste vijf berichten.",
+        "options": {
+          "pictures": "Afbeeldingen"
+        }
       }
     }
   }
