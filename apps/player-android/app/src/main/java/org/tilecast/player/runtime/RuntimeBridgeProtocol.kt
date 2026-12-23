@@ -70,7 +70,7 @@ object RuntimeBridgeProtocol {
 
     /** What crosses of a visitor session (contract `InteractionSessionReportV1`). */
     private val interactionSessionFields: Set<String> = setOf(
-        "sessionId", "state", "maxSessionSeconds", "reason", "away", "pages", "actions",
+        "sessionId", "state", "maxSessionSeconds", "privateInput", "reason", "away", "pages", "actions",
     )
 
     sealed interface RuntimeReport {

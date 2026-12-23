@@ -65,18 +65,23 @@ export {
 } from "./events.ts";
 export {
   announceAction,
+  announceTextRequest,
   announceView,
   MAX_RECORD_ID_LENGTH,
+  MAX_WIDGET_TEXT_LENGTH,
   MAX_WIDGET_VIEW_LENGTH,
   parseWidgetAction,
+  parseWidgetTextRequest,
   parseWidgetView,
   WIDGET_ACTION_EVENT,
   WIDGET_EVENT_NAME,
+  WIDGET_TEXT_REQUEST_EVENT,
   WIDGET_VIEW_EVENT,
   type WidgetAction,
   type WidgetFocusMove,
   type WidgetInput,
   type WidgetInteraction,
+  type WidgetTextRequest,
 } from "./input.ts";
 export {
   boundedCode,

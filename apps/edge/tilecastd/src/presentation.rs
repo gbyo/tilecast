@@ -596,12 +596,29 @@ impl PresentationEngine {
         self.native.tracker().interaction()
     }
 
+    /// Whether the screen can be captured now. `None` when nothing shows.
+    pub fn capture_state(&self) -> Option<player_core::CaptureState> {
+        let state = self.current()?.renderer_metadata.capture_state;
+        Some(self.native.tracker().capture_state(state))
+    }
+
     /// Gives a visitor session of the current activation to Activity. Returns
     /// true when it ended.
     pub fn interaction_reported(&mut self, session: &SessionHandle, report: InteractionSession) -> bool {
         let (activation, report) = match report {
-            InteractionSession::Active { activation, session_id, max_session_seconds, away, pages, actions } => {
-                let state = player_core::InteractionState::Active { max_session_seconds: max_session_seconds.into() };
+            InteractionSession::Active {
+                activation,
+                session_id,
+                max_session_seconds,
+                private_input,
+                away,
+                pages,
+                actions,
+            } => {
+                let state = player_core::InteractionState::Active {
+                    max_session_seconds: max_session_seconds.into(),
+                    private_input,
+                };
                 (activation, interaction_report(session_id, away, pages, actions, state))
             }
             InteractionSession::Ended { activation, session_id, reason, away, pages, actions } => {

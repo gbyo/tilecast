@@ -577,6 +577,12 @@ impl PresentationEngine {
         self.native.tracker().interaction()
     }
 
+    /// Whether the screen can be captured now. `None` when nothing shows.
+    pub fn capture_state(&self) -> Option<player_core::CaptureState> {
+        let state = self.current()?.renderer_metadata.capture_state;
+        Some(self.native.tracker().capture_state(state))
+    }
+
     /// Gives a visitor session of the current activation to Activity. Returns
     /// true when it ended.
     pub fn interaction_reported(&mut self, session: uuid::Uuid, report: &bridge::InteractionSessionReport) -> bool {

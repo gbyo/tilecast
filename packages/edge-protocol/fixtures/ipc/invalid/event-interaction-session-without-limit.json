@@ -10,6 +10,7 @@
       },
       "sessionId": "visitor-1",
       "state": "active",
+      "privateInput": false,
       "away": false,
       "pages": 2,
       "actions": [

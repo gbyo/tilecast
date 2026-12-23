@@ -259,6 +259,7 @@ describe("visitor sessions", () => {
       activation: null,
       sessionId: "s1",
       state: "active",
+      privateInput: false,
       maxSessionSeconds: 600,
     };
     const toFloor = { layoutId: "start", placementId: "to-floor", count: 1 };
@@ -848,15 +849,19 @@ describe("Widgets that a visitor can use", () => {
   });
   const select = { action: "open_record", layoutId: "person" };
 
-  function context(expiresAt?: string): ProjectionContextV1 {
+  function context({
+    expiresAt,
+    input = ["select", "scroll"],
+  }: {
+    expiresAt?: string;
+    input?: string[];
+  } = {}): ProjectionContextV1 {
     const base = projection();
     return {
       ...base,
       manifest: {
         ...base.manifest,
-        widgets: [
-          widget("list", { input: ["select", "scroll"], events: ["select"] }),
-        ],
+        widgets: [widget("list", { input, events: ["select"] })],
         dataSources: [
           {
             id: PEOPLE,
@@ -919,9 +924,9 @@ describe("Widgets that a visitor can use", () => {
     };
   }
 
-  const open = (options: { expiresAt?: string } = {}) => {
+  const open = (options: Parameters<typeof context>[0] = {}) => {
     const h = harness();
-    h.present([START], { projection: context(options.expiresAt) });
+    h.present([START], { projection: context(options) });
     h.show();
     return h;
   };
@@ -1140,5 +1145,112 @@ describe("Widgets that a visitor can use", () => {
       projection: context(),
     });
     expect(zone(h, "people")).not.toHaveProperty("widgetInput");
+  });
+
+  describe("the keyboard", () => {
+    const typing = () => {
+      const h = open({ input: ["select", "text"] });
+      const ask = (y = 5, controlId = "people") =>
+        h.controller.widgetMessage(h.stage()!.mount, controlId, {
+          type: "text",
+          value: "gr",
+          label: "Staff",
+          y,
+        });
+      return { ...h, h, ask };
+    };
+
+    it("opens after a tap, on the other half of the screen", () => {
+      const { h, ask } = typing();
+      ask();
+      expect(h.view()!.keyboard).toBeNull();
+      touch(h);
+      ask();
+      expect(h.view()!.keyboard).toMatchObject({
+        controlId: "people",
+        label: "Staff",
+        value: "gr",
+        dock: "bottom",
+      });
+      const { id } = h.view()!.keyboard!;
+      // One tap opens it once.
+      ask(80);
+      expect(h.view()!.keyboard!.id).toBe(id);
+      touch(h);
+      ask(80);
+      expect(h.view()!.keyboard).toMatchObject({ dock: "top" });
+      expect(h.view()!.keyboard!.id).not.toBe(id);
+    });
+
+    it("tells the host about the text before and after it shows", () => {
+      const { h, ask } = typing();
+      const privateInput = () => {
+        const last = h.sessions.at(-1)!;
+        return last.state === "active" && last.privateInput;
+      };
+      touch(h);
+      expect(privateInput()).toBe(false);
+      ask();
+      expect(privateInput()).toBe(true);
+      expect(JSON.stringify(h.sessions)).not.toContain('"gr"');
+      expect(JSON.stringify(h.controller.describe())).not.toContain('"gr"');
+      h.controller.interact({ type: "close_keyboard", empty: true });
+      expect(h.view()!.keyboard).toBeNull();
+      expect(privateInput()).toBe(false);
+      // It also closes with the page.
+      touch(h);
+      ask();
+      touch(h);
+      answer(h, "p1");
+      expect(h.view()!.keyboard).toBeNull();
+      expect(privateInput()).toBe(false);
+    });
+
+    it("protects the page while a closed field keeps its text", () => {
+      const { h, ask } = typing();
+      const privateInput = () => {
+        const last = h.sessions.at(-1)!;
+        return last.state === "active" && last.privateInput;
+      };
+      touch(h);
+      ask();
+      h.controller.interact({ type: "close_keyboard", empty: false });
+      expect(h.view()!.keyboard).toBeNull();
+      expect(privateInput()).toBe(true);
+      touch(h);
+      answer(h, "p1");
+      h.show();
+      expect(privateInput()).toBe(false);
+      // Back restores the search.
+      h.controller.interact({ type: "back" });
+      expect(privateInput()).toBe(true);
+      h.show();
+      touch(h);
+      ask();
+      h.controller.interact({ type: "close_keyboard", empty: true });
+      expect(privateInput()).toBe(false);
+    });
+
+    it("closes with the session", () => {
+      const { h, ask } = typing();
+      touch(h);
+      ask();
+      h.clock.advance(61_000);
+      expect(h.sessions.at(-1)).toMatchObject({ state: "ended" });
+      h.show();
+      expect(h.view()!.keyboard).toBeNull();
+    });
+
+    it("does not open for a Widget without a text field", () => {
+      const h = open();
+      touch(h);
+      h.controller.widgetMessage(h.stage()!.mount, "people", {
+        type: "text",
+        value: "",
+        label: "Staff",
+        y: 0,
+      });
+      expect(h.view()!.keyboard).toBeNull();
+    });
   });
 });

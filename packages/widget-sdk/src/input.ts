@@ -25,7 +25,12 @@ export type WidgetInput =
     }
   | { readonly type: "focus"; readonly move: WidgetFocusMove }
   /** Select the focused item. */
-  | { readonly type: "activate" };
+  | { readonly type: "activate" }
+  /**
+   * All the text that the visitor entered so far, after each change. `done`:
+   * the keyboard closed.
+   */
+  | { readonly type: "text"; readonly value: string; readonly done: boolean };
 
 export type WidgetFocusMove =
   "enter" | "up" | "down" | "left" | "right" | "exit";
@@ -39,6 +44,24 @@ export interface WidgetInteraction {
    * another page, when they come back to this one.
    */
   readonly view?: unknown;
+  /**
+   * The host has a keyboard for the language of the organization. Without it,
+   * a Widget must not show a field that nobody can use.
+   */
+  readonly textInput?: boolean;
+}
+
+/** Opens the keyboard of the host for a field of the Widget. */
+export interface WidgetTextRequest {
+  /** What the field has now. */
+  readonly value: string;
+  /** What the text is for, for example "Search". */
+  readonly label: string;
+  /**
+   * The middle of the field, in CSS pixels from the top of the Widget. The
+   * keyboard opens on the other half of the screen.
+   */
+  readonly y: number;
 }
 
 export interface WidgetAction {
@@ -48,9 +71,12 @@ export interface WidgetAction {
 
 export const WIDGET_ACTION_EVENT = "tilecast-widget-action";
 export const WIDGET_VIEW_EVENT = "tilecast-widget-view";
+export const WIDGET_TEXT_REQUEST_EVENT = "tilecast-widget-text-request";
 
 export const WIDGET_EVENT_NAME = /^[a-z][a-z0-9_]{0,39}$/;
 export const MAX_RECORD_ID_LENGTH = 200;
+/** The most characters of text that a visitor can enter. */
+export const MAX_WIDGET_TEXT_LENGTH = 60;
 /** The most characters of JSON that a Widget can keep for a visitor. */
 export const MAX_WIDGET_VIEW_LENGTH = 4_096;
 
@@ -77,6 +103,32 @@ export function announceAction(
  */
 export function announceView(element: EventTarget, view: unknown): void {
   send(element, WIDGET_VIEW_EVENT, view);
+}
+
+/** The visitor selected a text field. The host answers with `text` input. */
+export function announceTextRequest(
+  element: EventTarget,
+  request: WidgetTextRequest,
+): void {
+  send(element, WIDGET_TEXT_REQUEST_EVENT, request);
+}
+
+/** A text request in its bounded shape, or null. The detail can be hostile. */
+export function parseWidgetTextRequest(
+  detail: unknown,
+): WidgetTextRequest | null {
+  if (!detail || typeof detail !== "object") return null;
+  const { value, label, y } = detail as Record<string, unknown>;
+  return typeof value === "string" &&
+    typeof label === "string" &&
+    typeof y === "number" &&
+    Number.isFinite(y)
+    ? {
+        value: value.slice(0, MAX_WIDGET_TEXT_LENGTH),
+        label: label.slice(0, MAX_WIDGET_TEXT_LENGTH),
+        y,
+      }
+    : null;
 }
 
 /** An action in its bounded shape, or null. The detail can be hostile. */

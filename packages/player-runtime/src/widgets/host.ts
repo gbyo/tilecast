@@ -21,6 +21,7 @@ import {
   type WidgetContext,
   type WidgetDataDocument,
   type WidgetInteraction,
+  type WidgetTextRequest,
   type WidgetRegistry,
 } from "@tilecast/widget-sdk";
 import {
@@ -102,6 +103,7 @@ export interface WidgetVisitor {
   interaction: WidgetInteraction;
   onAction(action: WidgetAction): void;
   onView(view: unknown): void;
+  onTextRequest(request: WidgetTextRequest): void;
 }
 
 /** Reads one granted media URI in the trusted document. */
@@ -205,7 +207,11 @@ export class RuntimeWidgetHost {
       context: this.context(payload, visitor?.interaction),
       onState,
       ...(visitor
-        ? { onAction: visitor.onAction, onView: visitor.onView }
+        ? {
+            onAction: visitor.onAction,
+            onView: visitor.onView,
+            onTextRequest: visitor.onTextRequest,
+          }
         : {}),
     };
     if (payload.execution?.kind === "sandboxed") {

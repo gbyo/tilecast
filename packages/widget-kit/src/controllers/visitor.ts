@@ -103,7 +103,7 @@ export class VisitorController implements ReactiveController {
     this.remembered = null;
   }
 
-  receive(input: WidgetInput): void {
+  receive(input: Exclude<WidgetInput, { type: "text" }>): void {
     switch (input.type) {
       case "press":
         return this.setPressed(this.targetAt(input.x, input.y));

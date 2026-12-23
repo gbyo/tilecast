@@ -11,6 +11,7 @@
       "sessionId": "visitor-1",
       "state": "active",
       "maxSessionSeconds": 300,
+      "privateInput": false,
       "x": 12,
       "away": false,
       "pages": 2,

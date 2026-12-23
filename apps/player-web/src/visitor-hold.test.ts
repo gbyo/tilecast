@@ -11,6 +11,7 @@ const setup = () => {
       ...visit,
       sessionId,
       state: "active",
+      privateInput: false,
       maxSessionSeconds: 300,
     });
   const end = (sessionId: string) =>

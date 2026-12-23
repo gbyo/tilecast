@@ -150,6 +150,8 @@
           state: report.state,
           maxSessionSeconds:
             report.state === "active" ? report.maxSessionSeconds : null,
+          privateInput:
+            report.state === "active" ? report.privateInput === true : null,
           reason: report.state === "ended" ? report.reason : null,
           away: report.away === true,
           pages: report.pages,

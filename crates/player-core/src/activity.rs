@@ -588,7 +588,7 @@ pub(crate) mod tests {
         );
         tracker.apply(&Signal::Renderer { kind: RendererSignal::ItemStarted, item_id: Some("a".into()) }, &clocks);
         let visit = serde_json::json!({
-            "sessionId": "s1", "state": "active", "maxSessionSeconds": 600, "away": false, "pages": 3, "actions": [],
+            "sessionId": "s1", "state": "active", "maxSessionSeconds": 600, "privateInput": false, "away": false, "pages": 3, "actions": [],
         });
         tracker.apply(&Signal::Visitor(InteractionReport::from_value(&visit).unwrap()), &clocks);
         let stored =

@@ -83,8 +83,21 @@ export interface InteractionView {
   passThrough: boolean;
   /** The page cannot show. */
   problem: boolean;
+  keyboard: InteractionKeyboard | null;
   /** Seconds until an unused session ends, while the warning shows. */
   warningSeconds: number | null;
+}
+
+/** The open keyboard. The text that the visitor enters is not known here. */
+export interface InteractionKeyboard {
+  /** Another one for each time that it opens. */
+  id: number;
+  controlId: string;
+  label: string;
+  /** What the field had when the keyboard opened. */
+  value: string;
+  /** The half of the screen that the field is not in. */
+  dock: "top" | "bottom";
 }
 
 /** Visitor input, after the view found out what it is for. */
@@ -94,13 +107,17 @@ export type InteractionInput =
   | { type: "activate"; controlId: string }
   /** Input for a Widget. `selects`: the Widget can answer with an event. */
   | { type: "widget"; controlId: string; selects: boolean }
+  /** `empty`: the field has no text now. The text itself stays in the page. */
+  | { type: "close_keyboard"; empty: boolean }
   | { type: "back" }
   | { type: "home" };
 
 /** What a mounted Widget says to the session. */
 export type WidgetMessage =
   | { type: "action"; event: string; recordId?: string }
-  | { type: "view"; view: unknown };
+  | { type: "view"; view: unknown }
+  /** Open the keyboard. `y` is the middle of the field, in canvas units. */
+  | { type: "text"; value: string; label: string; y: number };
 
 /** A session report without the activation, which the controller adds. */
 export type VisitReport = InteractionSessionReportV1 extends infer Report
@@ -136,6 +153,16 @@ export interface InteractionPorts {
   changed(view: InteractionView | null): void;
 }
 
+/** What a visitor left on a page that Back can open again. */
+interface PageView {
+  /** What each Widget keeps, such as its scroll position. */
+  readonly views: Map<string, unknown>;
+  /** The Widgets that can show text that the visitor entered. */
+  readonly texts: Set<string>;
+}
+
+const pageView = (): PageView => ({ views: new Map(), texts: new Set() });
+
 interface Shown {
   mount: number;
   item: RuntimeItem;
@@ -165,8 +192,10 @@ export class VisitorInteraction {
   private reported = "";
   /** The Widget that can answer, after a visitor selected something in it. */
   private asked: { controlId: string; untilMs: number } | null = null;
+  private keyboard: InteractionKeyboard | null = null;
+  private keyboards = 0;
   /** What Widgets keep for the visitor's way back, for each history entry. */
-  private widgetViews: Map<string, unknown>[] = [];
+  private widgetViews: PageView[] = [];
 
   constructor(private readonly ports: InteractionPorts) {
     this.timers = new TimerGroup(ports.clock);
@@ -260,6 +289,7 @@ export class VisitorInteraction {
       this.publish();
       return takes;
     }
+    if (input.type === "close_keyboard") this.closeKeyboard(input.empty);
     const from = currentInteractionPage(session);
     const action =
       // Input during the warning means "I am still here", and nothing more: the
@@ -300,7 +330,7 @@ export class VisitorInteraction {
     // The page that this Widget is on is about to be replaced.
     if (session.acceptsInputAtMs === null) return;
     if (message.type === "view") {
-      this.widgetViews[session.history.length - 1]?.set(
+      this.widgetViews[session.history.length - 1]?.views.set(
         controlId,
         message.view,
       );
@@ -310,7 +340,29 @@ export class VisitorInteraction {
     const { asked } = this;
     this.asked = null;
     if (!asked || asked.controlId !== controlId || now > asked.untilMs) return;
-    const on = this.widgetInput(controlId)?.on ?? {};
+    const accepted = this.widgetInput(controlId);
+    if (message.type === "text") {
+      if (
+        !accepted?.input.includes("text") ||
+        this.phase(session, now).phase !== "active"
+      )
+        return;
+      const { value, label, y } = message;
+      const middle = (this.layout()?.canvasHeight ?? 0) / 2;
+      this.keyboard = {
+        id: ++this.keyboards,
+        controlId,
+        label,
+        value,
+        dock: y > middle ? "top" : "bottom",
+      };
+      this.widgetViews[session.history.length - 1]?.texts.add(controlId);
+      // The host protects the screen before the keyboard shows.
+      this.announce();
+      this.publish();
+      return;
+    }
+    const on = accepted?.on ?? {};
     const action = Object.hasOwn(on, message.event) ? on[message.event] : null;
     if (!action || this.phase(session, now).phase !== "active") return;
     const from = currentInteractionPage(session);
@@ -338,8 +390,15 @@ export class VisitorInteraction {
   /** What a Widget kept when the visitor left the page that shows now. */
   widgetView(controlId: string): unknown {
     return this.session
-      ? this.widgetViews[this.session.history.length - 1]?.get(controlId)
+      ? this.widgetViews[this.session.history.length - 1]?.views.get(controlId)
       : undefined;
+  }
+
+  private closeKeyboard(empty: boolean): void {
+    if (!this.keyboard) return;
+    if (empty) this.widgetViews.at(-1)?.texts.delete(this.keyboard.controlId);
+    this.keyboard = null;
+    this.announce();
   }
 
   /**
@@ -349,9 +408,9 @@ export class VisitorInteraction {
   private opened(action: InteractionAction): void {
     const depth = this.session!.history.length;
     if (action.action === "back") this.widgetViews.length = depth;
-    else if (depth === 1) this.widgetViews = [new Map()];
+    else if (depth === 1) this.widgetViews = [pageView()];
     else {
-      this.widgetViews.push(new Map());
+      this.widgetViews.push(pageView());
       // A full history drops the page after the start page.
       if (this.widgetViews.length > depth) this.widgetViews.splice(1, 1);
     }
@@ -404,6 +463,7 @@ export class VisitorInteraction {
     this.fromLoop = false;
     this.loopMount = null;
     this.asked = null;
+    this.keyboard = null;
     this.widgetViews = [];
     this.incoming = null;
     this.problem = false;
@@ -457,7 +517,7 @@ export class VisitorInteraction {
       now,
       this.fromLoop,
     );
-    this.widgetViews = [new Map()];
+    this.widgetViews = [pageView()];
     // A linked page counts when it first shows.
     this.arriving = this.fromLoop;
     this.pages = this.fromLoop ? 0 : 1;
@@ -489,19 +549,24 @@ export class VisitorInteraction {
 
   private announce(): void {
     const visit = this.visit(this.page !== null);
-    const key = JSON.stringify(visit);
+    // The text stays on the page after the keyboard closes, and Back shows it
+    // again.
+    const privateInput = (this.widgetViews.at(-1)?.texts.size ?? 0) > 0;
+    const key = JSON.stringify([visit, privateInput]);
     if (key === this.reported) return;
     this.reported = key;
     this.ports.report({
       sessionId: this.session!.id,
       state: "active",
       maxSessionSeconds: this.limits.maxSessionSeconds,
+      privateInput,
       ...visit,
     });
   }
 
   private navigate(): void {
     this.problem = false;
+    this.keyboard = null;
     this.incoming = null;
     this.pageTimer.cancelAll();
     this.announce();
@@ -582,6 +647,7 @@ export class VisitorInteraction {
     switch (input.type) {
       case "touch":
       case "widget":
+      case "close_keyboard":
         return null;
       case "back":
       case "home":
@@ -713,6 +779,7 @@ export class VisitorInteraction {
           false),
       passThrough: web && !this.problem && !attract,
       problem: this.problem,
+      keyboard: this.keyboard,
       warningSeconds:
         phase.phase === "warning"
           ? Math.ceil((phase.nextChangeAtMs - now) / 1_000)

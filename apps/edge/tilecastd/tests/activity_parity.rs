@@ -260,6 +260,7 @@ fn visitor(step: &Value) -> player_core::InteractionReport {
         None => {
             report["state"] = "active".into();
             report["maxSessionSeconds"] = 600.into();
+            report["privateInput"] = false.into();
         }
     }
     player_core::InteractionReport::from_value(&report).unwrap()

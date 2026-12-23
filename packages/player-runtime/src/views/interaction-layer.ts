@@ -12,6 +12,7 @@
  */
 import { LitElement, html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
+import { keyed } from "lit/directives/keyed.js";
 import {
   cssProps,
   nearestInDirection,
@@ -21,6 +22,9 @@ import { isTap, resolveHitTarget } from "@tilecast/presentation-model";
 import type { WidgetInput } from "@tilecast/widget-sdk";
 import type { InteractionInput, InteractionView } from "../engine/interaction";
 import { Glide } from "./glide";
+import "./keyboard";
+import type { RuntimeKeyboard } from "./keyboard";
+import { keyboardLayout } from "./keyboard-layout";
 import { interactionText } from "./interaction-text";
 
 /** Keys that mean "back" on a keyboard or a remote control. */
@@ -74,6 +78,7 @@ export class InteractionLayer extends LitElement {
   /** The last input was a key, so focus follows the page. */
   private keyboard = false;
   private page: number | null = null;
+  private shownKeyboard: number | undefined;
 
   constructor() {
     super();
@@ -179,6 +184,25 @@ export class InteractionLayer extends LitElement {
               : nothing
         }
         ${
+          view.keyboard
+            ? keyed(
+                view.keyboard.id,
+                html`<tc-keyboard
+                  class="interaction-keyboard"
+                  role="group"
+                  aria-label=${view.keyboard.label}
+                  data-dock=${view.keyboard.dock}
+                  ?inert=${covered}
+                  .layout=${keyboardLayout(this.locale)}
+                  .label=${view.keyboard.label}
+                  .value=${view.keyboard.value}
+                  .changed=${(value: string) => this.enterText(value)}
+                  .done=${() => this.closeKeyboard()}
+                ></tc-keyboard>`,
+              )
+            : nothing
+        }
+        ${
           view.warningSeconds !== null
             ? html`<div
                 class="interaction-cover interaction-warning"
@@ -250,6 +274,19 @@ export class InteractionLayer extends LitElement {
       // touch, nothing keeps the focus of the page that left.
       if (this.keyboard) this.focusables()[0]?.focus();
       else (this.ownerDocument.activeElement as HTMLElement | null)?.blur();
+    } else if (this.view?.keyboard?.id !== this.shownKeyboard) {
+      this.shownKeyboard = this.view?.keyboard?.id;
+      if (this.keyboard) {
+        if (this.open)
+          void this.open.updateComplete.then(() => this.open?.focusFirst());
+        // The Widget still has the arrow keys when it had them before.
+        else
+          this.querySelector<HTMLElement>(
+            this.inside
+              ? `[data-control="${CSS.escape(this.inside)}"]`
+              : ".interaction-control",
+          )?.focus();
+      }
     } else if (
       covered &&
       this.keyboard &&
@@ -284,6 +321,24 @@ export class InteractionLayer extends LitElement {
       this.inside = controlId;
   }
 
+  private get open(): RuntimeKeyboard | null {
+    return this.querySelector<RuntimeKeyboard>("tc-keyboard");
+  }
+
+  private enterText(value: string): void {
+    const controlId = this.view?.keyboard?.controlId;
+    if (controlId)
+      this.toWidget(controlId, { type: "text", value, done: false });
+  }
+
+  private closeKeyboard(): void {
+    const keyboard = this.view?.keyboard;
+    if (!keyboard) return;
+    const value = this.open?.value ?? keyboard.value;
+    this.emit({ type: "close_keyboard", empty: value === "" });
+    this.deliver?.(keyboard.controlId, { type: "text", value, done: true });
+  }
+
   private leave(): void {
     if (!this.inside) return;
     this.deliver?.(this.inside, { type: "focus", move: "exit" });
@@ -314,6 +369,9 @@ export class InteractionLayer extends LitElement {
     this.keyboard = false;
     this.glide.stop();
     this.leave();
+    // A touch beside the field only puts the keyboard away.
+    const field = this.view?.keyboard?.controlId;
+    if (field && this.hit(event) !== field) return this.closeKeyboard();
     // A second finger is not a tap.
     if (this.press || event.button > 0) return this.cancelPress();
     this.press = {
@@ -435,9 +493,24 @@ export class InteractionLayer extends LitElement {
     return active instanceof Element && active.closest(selector) !== null;
   }
 
+  /** Keys while the on-screen keyboard is open. */
+  private onKeyboardKey(event: KeyboardEvent): void {
+    this.keyboard = true;
+    const direction = DIRECTIONS.get(event.key);
+    if (direction) {
+      this.open?.move(direction);
+      this.emit({ type: "touch" });
+    } else if (event.key !== "Backspace" && BACK_KEYS.has(event.key)) {
+      this.closeKeyboard();
+    } else if (!this.open?.press(event)) return;
+    event.preventDefault();
+  }
+
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     const view = this.view;
     if (!view || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (view.keyboard && view.warningSeconds === null)
+      return this.onKeyboardKey(event);
     // Volume and media keys of a remote control are not visitor input.
     if (
       !DIRECTIONS.has(event.key) &&

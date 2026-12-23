@@ -10,8 +10,8 @@ use player_types::{
 };
 
 use crate::{
-    ActiveInteraction, ActivityRendererSignal, Expectation, InteractionSession, ProgressEvidence,
-    RendererActivationRef, is_content_evidence, is_meaningful,
+    ActiveInteraction, ActivityRendererSignal, CaptureState, Expectation, InteractionSession, ProgressEvidence,
+    RENDERER_CAPTURE_TIMEOUT, RendererActivationRef, is_content_evidence, is_meaningful,
 };
 
 #[derive(Debug, Clone)]
@@ -48,6 +48,8 @@ pub struct RendererTracker {
     logged: HashSet<(String, String, ProgressEvidence)>,
     interaction: Option<TrackedInteraction>,
     interactions: u64,
+    /// When a visitor last stopped entering text.
+    private_input_ended: Option<Instant>,
 }
 
 /// A visitor session, timed on this process's monotonic clock. The renderer
@@ -57,6 +59,7 @@ struct TrackedInteraction {
     id: ShortToken,
     number: u64,
     max_session_seconds: u64,
+    private_input: bool,
     started: Instant,
 }
 
@@ -75,8 +78,14 @@ pub struct InteractionReport {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", rename_all_fields = "camelCase")]
 pub enum InteractionState {
-    Active { max_session_seconds: u64 },
-    Ended { reason: InteractionEndReason },
+    Active {
+        max_session_seconds: u64,
+        /// The screen shows text that the visitor enters.
+        private_input: bool,
+    },
+    Ended {
+        reason: InteractionEndReason,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -160,18 +169,18 @@ impl RendererTracker {
         self.current_item = None;
         self.last_error = None;
         self.refused = false;
-        self.interaction = None;
+        self.end_interaction();
     }
 
     pub fn clear(&mut self) {
         self.current = None;
         self.meaningful = false;
-        self.interaction = None;
+        self.end_interaction();
     }
 
     pub fn connected(&mut self, connection: uuid::Uuid) {
         self.connection = Some(connection);
-        self.interaction = None;
+        self.end_interaction();
         self.accepted = None;
         self.last_progress = None;
         self.last_error = None;
@@ -191,7 +200,7 @@ impl RendererTracker {
     pub fn disconnected(&mut self, connection: uuid::Uuid) {
         if self.connection == Some(connection) {
             self.connection = None;
-            self.interaction = None;
+            self.end_interaction();
             self.accepted = None;
             self.last_progress = None;
             self.last_error = None;
@@ -255,13 +264,17 @@ impl RendererTracker {
         }
         let known = self.interaction.as_ref().is_some_and(|current| current.id == report.session_id);
         match report.state {
-            InteractionState::Active { max_session_seconds } => {
-                if !known {
+            InteractionState::Active { max_session_seconds, private_input } => {
+                if known {
+                    self.set_private_input(private_input);
+                } else {
+                    self.end_interaction();
                     self.interactions += 1;
                     self.interaction = Some(TrackedInteraction {
                         id: report.session_id.clone(),
                         number: self.interactions,
                         max_session_seconds,
+                        private_input,
                         started: Instant::now(),
                     });
                 }
@@ -269,12 +282,35 @@ impl RendererTracker {
             }
             InteractionState::Ended { .. } => {
                 if known {
-                    self.interaction = None;
+                    self.end_interaction();
                 }
                 // A second end of a session is not a session of its own.
                 InteractionDecision { current: known, ended: known }
             }
         }
+    }
+
+    fn set_private_input(&mut self, private_input: bool) {
+        if let Some(current) = &mut self.interaction {
+            if current.private_input && !private_input {
+                self.private_input_ended = Some(Instant::now());
+            }
+            current.private_input = private_input;
+        }
+    }
+
+    fn end_interaction(&mut self) {
+        self.set_private_input(false);
+        self.interaction = None;
+    }
+
+    /// The capture state of the current activation. Text that a visitor enters
+    /// is protected, and stays so for as long as a capture can take: one that
+    /// started before the text showed cannot then finish after it left.
+    pub fn capture_state(&self, activation: CaptureState) -> CaptureState {
+        let entering = self.interaction.as_ref().is_some_and(|current| current.private_input)
+            || self.private_input_ended.is_some_and(|ended| ended.elapsed() < RENDERER_CAPTURE_TIMEOUT);
+        if entering && activation == CaptureState::Presentation { CaptureState::PrivateInput } else { activation }
     }
 
     pub fn interaction(&self) -> Option<ActiveInteraction> {
@@ -445,7 +481,7 @@ mod tests {
         let (one, two) = (uuid::Uuid::from_u128(1), uuid::Uuid::from_u128(2));
         let id = |text: &str| ShortToken::new(text).unwrap();
         let report = |text, state| InteractionReport { session_id: id(text), visit: Visit::default(), state };
-        let active = |text| report(text, InteractionState::Active { max_session_seconds: 300 });
+        let active = |text| report(text, InteractionState::Active { max_session_seconds: 300, private_input: false });
         let ended = |text| report(text, InteractionState::Ended { reason: InteractionEndReason::IdleTimeout });
         let mut tracker = RendererTracker::default();
         tracker.activate(reference(1));
@@ -471,6 +507,38 @@ mod tests {
         tracker.interaction_reported(one, reference(2), &active("d"));
         tracker.disconnected(one);
         assert_eq!(tracker.interaction(), None);
+    }
+
+    #[test]
+    fn text_that_a_visitor_enters_is_not_captured() {
+        let one = uuid::Uuid::from_u128(1);
+        let mut tracker = RendererTracker::default();
+        tracker.activate(reference(1));
+        tracker.connected(one);
+        let enters = |tracker: &mut RendererTracker, private_input| {
+            let state = InteractionState::Active { max_session_seconds: 300, private_input };
+            let session_id = ShortToken::new("a").unwrap();
+            let report = InteractionReport { session_id, visit: Visit::default(), state };
+            tracker.interaction_reported(one, reference(1), &report);
+        };
+        let state = |tracker: &RendererTracker| tracker.capture_state(CaptureState::Presentation);
+        let long_ago = || Instant::now().checked_sub(RENDERER_CAPTURE_TIMEOUT);
+        enters(&mut tracker, false);
+        assert_eq!(state(&tracker), CaptureState::Presentation);
+        enters(&mut tracker, true);
+        assert_eq!(state(&tracker), CaptureState::PrivateInput);
+        assert_eq!(tracker.capture_state(CaptureState::Setup), CaptureState::Setup);
+        // A capture that started before the text showed can still finish.
+        enters(&mut tracker, false);
+        assert_eq!(state(&tracker), CaptureState::PrivateInput);
+        tracker.private_input_ended = long_ago();
+        assert_eq!(state(&tracker), CaptureState::Presentation);
+        // Each end of a session ends the entry of text too.
+        enters(&mut tracker, true);
+        tracker.activate(reference(2));
+        assert_eq!(state(&tracker), CaptureState::PrivateInput);
+        tracker.private_input_ended = long_ago();
+        assert_eq!(state(&tracker), CaptureState::Presentation);
     }
 
     #[test]

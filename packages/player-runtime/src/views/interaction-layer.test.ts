@@ -5,6 +5,8 @@ import type { InteractionInput, InteractionView } from "../engine/interaction";
 import { nearestInDirection } from "@tilecast/widget-kit";
 import { InteractionLayer } from "./interaction-layer";
 import { interactionText } from "./interaction-text";
+import { keyboardLayout } from "./keyboard-layout";
+import type { RuntimeKeyboard } from "./keyboard";
 
 const box = (x: number, y: number, width: number, height: number) =>
   ({
@@ -49,6 +51,7 @@ const VIEW: InteractionView = {
   remoteWeb: false,
   passThrough: false,
   problem: false,
+  keyboard: null,
   warningSeconds: null,
 };
 
@@ -365,6 +368,109 @@ describe("the visitor input layer", () => {
     expect(layer.querySelector("#interaction")).toBeNull();
     key("ArrowRight");
     expect(sent).toEqual([]);
+  });
+
+  describe("the keyboard", () => {
+    const keyboard = {
+      id: 1,
+      controlId: "a",
+      label: "Search",
+      value: "",
+      dock: "bottom" as const,
+    };
+    const open = async (extra = {}, locale = "en") => {
+      layer.locale = locale;
+      await show({ keyboard: { ...keyboard, ...extra } });
+      await drawn();
+    };
+    const drawn = () =>
+      layer.querySelector<RuntimeKeyboard>("tc-keyboard")!.updateComplete;
+    const keys = () => [
+      ...layer.querySelectorAll<HTMLButtonElement>(".keyboard-key"),
+    ];
+    const press = async (name: string) => {
+      const found = keys().find((key) => key.textContent!.trim() === name)!;
+      pointer("pointerdown", 0, 0, {}, found);
+      await drawn();
+    };
+    const typed = () => delivered.map(([, input]) => input);
+
+    it("gives the Widget the text, and the session only that there was input", async () => {
+      await open();
+      for (const name of ["a", "Space", "Space", "b", "Delete", "1"])
+        await press(name);
+      expect(typed()).toEqual(
+        ["a", "a ", "a b", "a ", "a 1"].map((value) => ({
+          type: "text",
+          value,
+          done: false,
+        })),
+      );
+      expect(sent).toHaveLength(5);
+      expect(sent[0]).toEqual({
+        type: "widget",
+        controlId: "a",
+        selects: false,
+      });
+      await press("Done");
+      expect(sent.at(-1)).toEqual({ type: "close_keyboard", empty: false });
+      expect(typed().at(-1)).toEqual({
+        type: "text",
+        value: "a 1",
+        done: true,
+      });
+    });
+
+    it("closes with a touch beside the field, which does nothing else", async () => {
+      await open();
+      pointer("pointerdown", 1300, 250);
+      pointer("pointerup", 1300, 250);
+      expect(sent).toEqual([
+        { type: "close_keyboard", empty: true },
+        { type: "touch" },
+      ]);
+      expect(typed()).toEqual([{ type: "text", value: "", done: true }]);
+    });
+
+    it("has the letters of the language", async () => {
+      const letters = () =>
+        keys()
+          .filter((key) => key.matches(".keyboard-letter"))
+          .map((key) => key.textContent!.trim())
+          .join("");
+      await open({}, "fr-CA");
+      expect(letters()).toContain("azerty");
+      await open({ id: 2 }, "ru");
+      expect(letters()).toContain("йцукен");
+      await press("ABC");
+      expect(letters()).toContain("qwerty");
+      expect(["bn", "hi-IN", "zh", "ar", "uk"].map(keyboardLayout)).toEqual([
+        null,
+        null,
+        null,
+        null,
+        null,
+      ]);
+    });
+
+    it("works with a remote control and with a keyboard", async () => {
+      key("Tab");
+      await open();
+      await drawn();
+      expect(document.activeElement!.textContent!.trim()).toBe("q");
+      key("Enter");
+      for (const name of ["B", " ", "x", "Backspace"]) key(name);
+      expect(typed().at(-1)).toEqual({
+        type: "text",
+        value: "qb ",
+        done: false,
+      });
+      const back = key("Escape");
+      expect(back.defaultPrevented).toBe(true);
+      expect(sent.at(-1)).toEqual({ type: "close_keyboard", empty: false });
+      // Volume keys stay with the host.
+      expect(key("AudioVolumeUp").defaultPrevented).toBe(false);
+    });
   });
 });
 

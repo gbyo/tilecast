@@ -629,6 +629,8 @@ pub enum InteractionSession {
         activation: ActivationRef,
         session_id: ShortToken,
         max_session_seconds: u32,
+        /// The screen shows text that the visitor enters.
+        private_input: bool,
         /// A linked page shows instead of the content of the activation.
         away: bool,
         pages: u32,

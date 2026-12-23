@@ -883,6 +883,7 @@ impl FakeRenderer {
                 activation,
                 session_id,
                 max_session_seconds: 300,
+                private_input: false,
                 away: false,
                 pages: 1,
                 actions: vec![],

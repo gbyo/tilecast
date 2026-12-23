@@ -1816,7 +1816,8 @@ impl PresentationEngine {
     /// The capture state of the current activation, for the preview
     /// host's protection check.
     pub fn capture_state(&self) -> Option<CaptureState> {
-        self.current.as_ref().map(|current| current.activation.metadata().capture_state)
+        let state = self.current.as_ref()?.activation.metadata().capture_state;
+        Some(self.native.tracker().capture_state(state))
     }
 
     /// Digests the current activation needs pinned.
@@ -2034,6 +2035,34 @@ impl AndroidPreviewHost {
     }
 }
 
+/// One capture of what the WebView shows, for the preview and Watch Live.
+pub(crate) async fn capture_frame(
+    engine: &tokio::sync::Mutex<PresentationEngine>,
+    broker: &CaptureBroker,
+    (max_width, max_height, max_bytes): (u32, u32, u32),
+) -> Result<CapturedFrame, CaptureError> {
+    let port = {
+        let engine = engine.lock().await;
+        engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
+        if !engine.renderer_is_ready() {
+            return Err(CaptureError::RendererNotReady);
+        }
+        engine.port().clone()
+    };
+    let frame = broker
+        .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
+            port.request_capture(request).map_err(|error| match error {
+                RendererPortError::NotReady => CaptureError::RendererNotReady,
+                RendererPortError::QueueUnavailable => CaptureError::RendererUnavailable,
+                _ => CaptureError::Invalid,
+            })
+        })
+        .await?;
+    // The screen can become protected while the WebView draws the frame.
+    engine.lock().await.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
+    Ok(frame)
+}
+
 #[async_trait::async_trait]
 impl player_core::PreviewHost for AndroidPreviewHost {
     async fn capture_preview(
@@ -2042,23 +2071,7 @@ impl player_core::PreviewHost for AndroidPreviewHost {
         max_height: u32,
         max_bytes: u32,
     ) -> Result<CapturedFrame, CaptureError> {
-        let port = {
-            let engine = self.engine.lock().await;
-            engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
-            if !engine.renderer_is_ready() {
-                return Err(CaptureError::RendererNotReady);
-            }
-            engine.port().clone()
-        };
-        self.broker
-            .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
-                port.request_capture(request).map_err(|error| match error {
-                    RendererPortError::NotReady => CaptureError::RendererNotReady,
-                    RendererPortError::QueueUnavailable => CaptureError::RendererUnavailable,
-                    _ => CaptureError::Invalid,
-                })
-            })
-            .await
+        capture_frame(&self.engine, &self.broker, (max_width, max_height, max_bytes)).await
     }
 
     fn preview_health(&self) -> &Mutex<player_core::PreviewHealth> {
@@ -2281,7 +2294,7 @@ mod tests {
         assert!(test.engine.accepted(1, &shown.activation_id, shown.generation));
         let session_id = ShortToken::new("visitor-1").expect("session");
         let report = |state| InteractionReport { session_id: session_id.clone(), visit: Visit::default(), state };
-        let active = report(InteractionState::Active { max_session_seconds: 300 });
+        let active = report(InteractionState::Active { max_session_seconds: 300, private_input: false });
         while test.activity_rx.try_recv().is_ok() {}
         let other = uuid::Uuid::from_u128(9).to_string();
         assert!(!test.engine.interaction_reported(2, &shown.activation_id, shown.generation, active.clone()));
@@ -2304,7 +2317,7 @@ mod tests {
                 _ => "other".to_owned(),
             })
             .collect();
-        let active = "Active { max_session_seconds: 300 }";
+        let active = "Active { max_session_seconds: 300, private_input: false }";
         assert_eq!(signals, [active, "Ended { reason: IdleTimeout }", active, "lost"]);
     }
 

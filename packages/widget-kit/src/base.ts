@@ -23,6 +23,7 @@ import {
   announceEmpty,
   announceError,
   announceReady,
+  announceTextRequest,
   announceView,
   LIBRARY_FONT_FAMILY,
   resolveTheme,
@@ -142,8 +143,29 @@ export abstract class TilecastWidgetElement<Config, Data>
     this.visitor.reset();
   }
 
+  /** The host has a keyboard for a field that opens with `requestText`. */
+  protected get textInput(): boolean {
+    return this.context.interaction?.textInput === true;
+  }
+
+  /** Open the keyboard of the host for a field in this Widget. */
+  protected requestText(field: Element, value: string, label: string): void {
+    const box = this.getBoundingClientRect();
+    const rect = field.getBoundingClientRect();
+    const scale = this.offsetHeight / box.height || 1;
+    announceTextRequest(this, {
+      value,
+      label,
+      y: ((rect.top + rect.bottom) / 2 - box.top) * scale,
+    });
+  }
+
+  /** The text of the field so far. `done`: the keyboard closed. */
+  protected receiveText(_value: string, _done: boolean): void {}
+
   receiveInput(input: WidgetInput): void {
-    this.visitor.receive(input);
+    if (input.type === "text") this.receiveText(input.value, input.done);
+    else this.visitor.receive(input);
   }
 
   protected abstract renderContent(data: Data | null): TemplateResult;

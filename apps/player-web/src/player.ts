@@ -231,6 +231,9 @@ export class BrowserPlayer {
       interaction: (value) => {
         if (value.activation?.activationId !== this.active?.activationId)
           return;
+        this.captureGate.visitor(
+          value.state === "active" && value.privateInput,
+        );
         this.activity?.proof.visit(value);
         // Apply a change that waited now, not at the next poll.
         if (this.visitor.report(value))

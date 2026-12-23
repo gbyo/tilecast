@@ -20,7 +20,7 @@ import {
   type WidgetComponentRef,
   type WidgetMountState,
 } from "./mount.ts";
-import type { WidgetAction, WidgetInput } from "./input.ts";
+import type { WidgetAction, WidgetInput, WidgetTextRequest } from "./input.ts";
 import type { WidgetResources } from "./resources.ts";
 
 /** Everything an executor needs to mount one Widget placement. */
@@ -34,6 +34,8 @@ export interface WidgetExecutionRequest {
   readonly onAction?: (action: WidgetAction) => void;
   /** What an interactive Widget wants back when the visitor returns. */
   readonly onView?: (view: unknown) => void;
+  /** An interactive Widget asks for the host's keyboard. */
+  readonly onTextRequest?: (request: WidgetTextRequest) => void;
   /** Clock time a Widget has to announce its first state. */
   readonly readyTimeoutMs?: number;
 }
@@ -105,6 +107,7 @@ class TrustedWidgetExecution implements WidgetExecution {
       onState: request.onState,
       onAction: request.onAction,
       onView: request.onView,
+      onTextRequest: request.onTextRequest,
       requireAdoptedStyleSheets: options.requireAdoptedStyleSheets,
       readyTimeoutMs: request.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS,
     });

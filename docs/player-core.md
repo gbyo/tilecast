@@ -232,6 +232,13 @@ session in `RendererTracker` and measures it on the monotonic clock. A report fo
 a different renderer connection or activation has no effect. A new activation, a
 cleared presentation, and a renderer that disconnects remove the session.
 
+A report can have `privateInput`: the screen shows text that a visitor entered,
+with the keyboard open or closed.
+`RendererTracker::capture_state` then changes a capturable presentation to
+`CaptureState::PrivateInput`, which is protected. The protection continues for one
+capture time limit after the text goes away. A host must read the capture state
+from this function before and after each capture.
+
 `interaction_holds_change` is the one rule for a change during a session:
 
 - A schedule change, an item boundary, the end of the grace period, and a new
