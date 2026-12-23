@@ -218,7 +218,7 @@ func (s *Service) SetInteraction(ctx context.Context, id, userID uuid.UUID, inpu
 
 func isDetailsPage(ctx context.Context, q presentationQuery, layoutID uuid.UUID) (bool, error) {
 	var details bool
-	err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts layout WHERE layout.id=$1 AND `+layoutgraph.DetailsPage("layout")+`)`, layoutID).Scan(&details)
+	err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts layout WHERE layout.id=$1 AND layout.deleted_at IS NULL AND `+layoutgraph.DetailsPage("layout")+`)`, layoutID).Scan(&details)
 	return details, err
 }
 

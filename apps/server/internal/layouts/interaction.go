@@ -461,8 +461,8 @@ func (e *DetailsPageInUseError) Error() string {
 	return fmt.Sprintf("%q shows this Layout by itself. A details page opens only from a selected record. Remove the Layout from it first.", e.UsedBy)
 }
 
-// validateDetailsPageTx refuses to publish a details page that a screen, a
-// schedule, a playlist, or a campaign shows by itself.
+// validateDetailsPageTx refuses to publish a details page that a screen, Quick
+// Present, a schedule, a playlist, or a campaign shows by itself.
 func validateDetailsPageTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, document Document) error {
 	if document.Interaction == nil || document.Interaction.Record == nil {
 		return nil
@@ -473,6 +473,11 @@ func validateDetailsPageTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, documen
 			SELECT 1 AS place,screen.name FROM screen_playlist_assignments assignment JOIN screens screen ON screen.id=assignment.screen_id WHERE assignment.layout_id=$1
 			UNION ALL
 			SELECT 2,display_group.name FROM screen_group_playlist_assignments assignment JOIN screen_groups display_group ON display_group.id=assignment.screen_group_id WHERE assignment.layout_id=$1
+			UNION ALL
+			SELECT 2,COALESCE(screen.name,display_group.name,'') FROM presentation_overrides present
+			LEFT JOIN screens screen ON present.target_type='screen' AND screen.id=present.target_id
+			LEFT JOIN screen_groups display_group ON present.target_type='group' AND display_group.id=present.target_id
+			WHERE present.content_type='layout' AND present.content_id=$1 AND present.stopped_at IS NULL AND (present.expires_at IS NULL OR present.expires_at>now())
 			UNION ALL
 			SELECT 3,schedule.name FROM schedules schedule WHERE schedule.layout_id=$1 AND schedule.deleted_at IS NULL
 			UNION ALL
