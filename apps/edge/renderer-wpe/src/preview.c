@@ -75,6 +75,9 @@ typedef struct {
   guint stride;
   guint out_width;
   guint out_height;
+  /* Written by the worker thread, read after it finishes. */
+  guint encoded_width;
+  guint encoded_height;
   /* Encoder output, read on the main thread after the worker finished. */
   char *jpeg_base64;
   const char *unavailable_code;
@@ -294,16 +297,17 @@ encode (GBytes *pixels, TcPixelFormat format, guint width, guint height, guint s
   return result;
 }
 
-/* The worker thread: every quality until one fits the byte bound. */
+/* The worker thread: smaller attempts until one fits the byte bound. */
 static void
 encode_in_thread (GTask *task, gpointer source_object, gpointer task_data, GCancellable *cancellable)
 {
   PreviewRequest *request = task_data;
-  static const int qualities[] = { 80, 60, 40 };
-  for (guint i = 0; i < G_N_ELEMENTS (qualities); i++) {
-    g_autoptr (GBytes) jpeg =
-      encode (request->pixels, request->format, request->width, request->height, request->stride, request->out_width,
-              request->out_height, qualities[i], request->deadline);
+  guint width = 0, height = 0;
+  int quality = 0;
+  for (guint step = 0;
+       tc_preview_encode_step (step, request->out_width, request->out_height, &width, &height, &quality); step++) {
+    g_autoptr (GBytes) jpeg = encode (request->pixels, request->format, request->width, request->height,
+                                      request->stride, width, height, quality, request->deadline);
     if (jpeg == NULL) {
       request->unavailable_code = g_get_monotonic_time () >= request->deadline ? "encode_timeout" : "encode_failed";
       break;
@@ -312,6 +316,8 @@ encode_in_thread (GTask *task, gpointer source_object, gpointer task_data, GCanc
       gsize size = 0;
       const guchar *data = g_bytes_get_data (jpeg, &size);
       request->jpeg_base64 = g_base64_encode (data, size);
+      request->encoded_width = width;
+      request->encoded_height = height;
       break;
     }
   }
@@ -345,6 +351,11 @@ static void
 on_encoded (GObject *source, GAsyncResult *result, gpointer user_data)
 {
   PreviewRequest *request = user_data;
+  /* The answer reports the size that was actually encoded. */
+  if (request->jpeg_base64 != NULL) {
+    request->out_width = request->encoded_width;
+    request->out_height = request->encoded_height;
+  }
   answer (request, request->jpeg_base64, request->unavailable_code);
   finish (request);
 }
