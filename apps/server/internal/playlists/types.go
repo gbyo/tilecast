@@ -82,6 +82,8 @@ type Usage struct {
 	Screens   []UsageItem `json:"screens"`
 	Schedules []UsageItem `json:"schedules"`
 	Campaigns []UsageItem `json:"campaigns"`
+	// LinkedFrom names the Layouts with an action that opens this playlist.
+	LinkedFrom []UsageItem `json:"linkedFrom"`
 }
 
 type Item struct {

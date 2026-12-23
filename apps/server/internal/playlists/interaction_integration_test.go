@@ -1,0 +1,470 @@
+package playlists
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+)
+
+type linkFixture struct {
+	*capabilityFixture
+	layouts *layouts.Service
+}
+
+func setupLinkFixture(t *testing.T) linkFixture {
+	t.Helper()
+	f := linkFixture{capabilityFixture: setupCapabilityFixture(t)}
+	f.layouts = layouts.NewService(f.pool)
+	f.layouts.SetManifestInvalidator(f.service)
+	return f
+}
+
+func opens(kind string, id uuid.UUID) *layouts.InteractionAction {
+	if kind == "playlist" {
+		return &layouts.InteractionAction{Action: "open_playlist", PlaylistID: &id}
+	}
+	return &layouts.InteractionAction{Action: "open_layout", LayoutID: &id}
+}
+
+func pageDocument(actions ...*layouts.InteractionAction) layouts.Document {
+	document := layouts.Document{SchemaVersion: 2, Canvas: layouts.Canvas{Width: 1920, Height: 1080, Orientation: "landscape", BackgroundColor: "#000000"}}
+	document.Placements = []layouts.Placement{{ID: uuid.New(), Type: "primitive", Name: "Title", Width: 100, Height: 100, Opacity: 1, Visible: true, Primitive: &layouts.Primitive{Kind: "rectangle"}}}
+	for _, action := range actions {
+		placement := document.Placements[0]
+		placement.ID, placement.Name = uuid.New(), "Button"
+		placement.Interaction = &layouts.PlacementInteraction{Label: "Open", On: layouts.InteractionEvents{Activate: action}}
+		document.Placements = append(document.Placements, placement)
+	}
+	return document
+}
+
+func (f linkFixture) page(t *testing.T, name string) uuid.UUID {
+	t.Helper()
+	layout, err := f.layouts.Create(f.ctx, f.user, name, "", "landscape", 1920, 1080)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return layout.ID
+}
+
+func (f linkFixture) draft(t *testing.T, id uuid.UUID, document layouts.Document) int64 {
+	t.Helper()
+	current, err := f.layouts.Get(f.ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := f.layouts.SaveDraft(f.ctx, id, f.user, current.DraftRevision, document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return saved.DraftRevision
+}
+
+func (f linkFixture) publish(t *testing.T, id uuid.UUID, document layouts.Document) {
+	t.Helper()
+	if _, err := f.layouts.Publish(f.ctx, id, f.user, f.draft(t, id, document)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f linkFixture) manifest(t *testing.T) Manifest {
+	t.Helper()
+	manifest, _, err := f.service.BuildManifest(f.ctx, f.screen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return manifest
+}
+
+func layoutIDs(manifest Manifest) []uuid.UUID {
+	ids := []uuid.UUID{}
+	for _, layout := range manifest.Layouts {
+		ids = append(ids, layout.ID)
+	}
+	return ids
+}
+
+func expectLayouts(t *testing.T, manifest Manifest, want ...uuid.UUID) {
+	t.Helper()
+	if got := layoutIDs(manifest); !slices.Equal(got, want) {
+		t.Fatalf("manifest Layouts = %v, want %v", got, want)
+	}
+}
+
+func hasActions(manifest Manifest) bool {
+	for _, layout := range append(slices.Clone(manifest.Layouts), *manifest.Layout) {
+		if layout.Document.Interaction != nil || slices.ContainsFunc(layout.Document.Placements, func(p layouts.Placement) bool { return p.Interaction != nil }) {
+			return true
+		}
+	}
+	return false
+}
+
+var interactive = map[string]int{interactionSessionCapability: 1}
+
+func TestInteractiveManifestCarriesTheReachablePages(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, floor, room, unpublished := f.page(t, "Home"), f.page(t, "Floor"), f.page(t, "Room"), f.page(t, "Unpublished")
+	image, _ := insertReadinessImage(t, f.capabilityFixture)
+	video, err := f.service.Create(f.ctx, f.user, "Tour", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	duration := int64(5000)
+	if _, err = f.service.AddItem(f.ctx, video.ID, f.user, ItemInput{AssetID: image, DurationMS: &duration}); err != nil {
+		t.Fatal(err)
+	}
+	publishDraftForTest(t, f.ctx, f.service, video.ID, f.user)
+
+	// Home, Floor and Room form a cycle.
+	idle := 30
+	start := pageDocument(opens("layout", floor), opens("playlist", video.ID), opens("layout", unpublished))
+	start.Interaction = &layouts.DocumentInteraction{IdleSeconds: &idle}
+	f.publish(t, room, pageDocument(opens("layout", home), &layouts.InteractionAction{Action: "back"}))
+	f.publish(t, floor, pageDocument(opens("layout", room), opens("layout", home)))
+	f.publish(t, home, start)
+	if _, err = f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+
+	// An older Player plays the start page as display-only content.
+	f.reportCapabilities(t, "{1,2,3}", nil)
+	older := f.manifest(t)
+	expectLayouts(t, older, home)
+	if hasActions(older) || len(older.Playlists) != 0 || len(older.Assets) != 0 {
+		t.Fatalf("older Player received interaction data: %+v", older)
+	}
+
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	manifest := f.manifest(t)
+	expectLayouts(t, manifest, home, floor, room)
+	if !hasActions(manifest) || manifest.Layout.ID != home || manifest.Layout.Document.Interaction == nil || *manifest.Layout.Document.Interaction.IdleSeconds != idle {
+		t.Fatalf("start page lost its interaction data: %+v", manifest.Layout)
+	}
+	if len(manifest.Playlists) != 1 || manifest.Playlists[0].ID != video.ID || len(manifest.Assets) != 1 {
+		t.Fatalf("linked playlist is incomplete: %+v", manifest.Playlists)
+	}
+	if manifest.SchemaVersion != older.SchemaVersion || manifest.Layouts[0].DocumentSHA256 != older.Layouts[0].DocumentSHA256 {
+		t.Fatal("interaction data changed the manifest version or the revision digest")
+	}
+
+	// A page that nobody can reach any more leaves the manifest. A page that
+	// becomes available enters it.
+	version := manifest.ManifestVersion
+	f.publish(t, unpublished, pageDocument())
+	manifest = f.manifest(t)
+	expectLayouts(t, manifest, home, floor, unpublished, room)
+	if manifest.ManifestVersion <= version {
+		t.Fatal("first publication of a linked page did not refresh the screen")
+	}
+
+	// A hidden button opens nothing.
+	hidden := pageDocument(opens("layout", floor), opens("layout", unpublished))
+	hidden.Placements[2].Visible = false
+	f.publish(t, home, hidden)
+	expectLayouts(t, f.manifest(t), home, floor, room)
+}
+
+func TestLinkedPageChangesRefreshTheScreen(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, floor, room := f.page(t, "Home"), f.page(t, "Floor"), f.page(t, "Room")
+	f.publish(t, room, pageDocument())
+	f.publish(t, floor, pageDocument(opens("layout", room)))
+	f.publish(t, home, pageDocument(opens("layout", floor)))
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	version := f.manifest(t).ManifestVersion
+	refreshed := func(change string) {
+		t.Helper()
+		next := f.manifest(t).ManifestVersion
+		if next <= version {
+			t.Fatalf("%s did not refresh the screen", change)
+		}
+		version = next
+	}
+
+	image, _ := insertReadinessImage(t, f.capabilityFixture)
+	withImage := pageDocument()
+	withImage.Placements = append(withImage.Placements, layouts.Placement{ID: uuid.New(), Type: "asset", Name: "Map", Width: 100, Height: 100, Opacity: 1, Visible: true, AssetID: &image})
+	f.publish(t, room, withImage)
+	refreshed("a revision two links away")
+	if assets := f.manifest(t).Assets; len(assets) != 1 || assets[0].AssetID != image {
+		t.Fatalf("media of a linked page is missing: %+v", assets)
+	}
+
+	// The start page looks the same, so it keeps its preview image.
+	if _, err := f.pool.Exec(f.ctx, `UPDATE layouts SET preview_image=$1,preview_content_type='image/jpeg',preview_width=960,preview_height=540,preview_updated_at=now(),preview_capture_version=1`, []byte{1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.AssetChanged(f.ctx, image, "test.media.changed"); err != nil {
+		t.Fatal(err)
+	}
+	refreshed("media on a linked page")
+	if _, err := f.layouts.PreviewImage(f.ctx, home); err != nil {
+		t.Fatalf("the start page lost its preview: %v", err)
+	}
+	if _, err := f.layouts.PreviewImage(f.ctx, room); !errors.Is(err, layouts.ErrNotFound) {
+		t.Fatalf("the changed page kept its preview: %v", err)
+	}
+
+	// A link does not block deletion. Studio names the linking page first.
+	target, err := f.layouts.Get(f.ctx, room)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(target.Usage.LinkedFrom) != 1 || target.Usage.LinkedFrom[0].Name != "Floor" {
+		t.Fatalf("linkedFrom = %+v", target.Usage.LinkedFrom)
+	}
+	if err = f.layouts.Delete(f.ctx, room, f.user); err != nil {
+		t.Fatal(err)
+	}
+	refreshed("deletion of a linked page")
+	expectLayouts(t, f.manifest(t), home, floor)
+
+	// The dead link does not block an unrelated edit, a copy, or a new
+	// publication. A new link to the deleted page is refused.
+	f.publish(t, floor, pageDocument(opens("layout", room), opens("layout", home)))
+	if _, err = f.layouts.Duplicate(f.ctx, floor, f.user); err != nil {
+		t.Fatal(err)
+	}
+	current, err := f.layouts.Get(f.ctx, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.layouts.SaveDraft(f.ctx, home, f.user, current.DraftRevision, pageDocument(opens("layout", room))); !errors.Is(err, layouts.ErrLinkTargetNotFound) {
+		t.Fatalf("new link to a deleted page: %v", err)
+	}
+}
+
+func TestDeletedLinkedPlaylistRefreshesTheScreen(t *testing.T) {
+	f := setupLinkFixture(t)
+	home := f.page(t, "Home")
+	image, _ := insertReadinessImage(t, f.capabilityFixture)
+	playlist, err := f.service.Create(f.ctx, f.user, "Tour", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	duration := int64(5000)
+	if _, err = f.service.AddItem(f.ctx, playlist.ID, f.user, ItemInput{AssetID: image, DurationMS: &duration}); err != nil {
+		t.Fatal(err)
+	}
+	publishDraftForTest(t, f.ctx, f.service, playlist.ID, f.user)
+	f.publish(t, home, pageDocument(opens("playlist", playlist.ID)))
+	if _, err = f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	before := f.manifest(t)
+	if detail, err := f.service.Get(f.ctx, playlist.ID); err != nil || len(detail.Usage.LinkedFrom) != 1 {
+		t.Fatalf("playlist linkedFrom: %+v, %v", detail.Usage.LinkedFrom, err)
+	}
+	if err = f.service.Delete(f.ctx, playlist.ID, f.user); err != nil {
+		t.Fatal(err)
+	}
+	after := f.manifest(t)
+	if len(before.Playlists) != 1 || len(after.Playlists) != 0 || after.ManifestVersion <= before.ManifestVersion {
+		t.Fatalf("before %d playlists, after %d, versions %d and %d", len(before.Playlists), len(after.Playlists), before.ManifestVersion, after.ManifestVersion)
+	}
+}
+
+func TestBrokenLinkedPageDoesNotStopTheStartPage(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, broken, other := f.page(t, "Home"), f.page(t, "Broken"), f.page(t, "Other")
+	image, _ := insertReadinessImage(t, f.capabilityFixture)
+	withImage := pageDocument()
+	withImage.Placements = append(withImage.Placements, layouts.Placement{ID: uuid.New(), Type: "asset", Name: "Map", Width: 100, Height: 100, Opacity: 1, Visible: true, AssetID: &image})
+	f.publish(t, broken, withImage)
+	f.publish(t, other, pageDocument())
+	f.publish(t, home, pageDocument(opens("layout", broken), opens("layout", other)))
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	expectLayouts(t, f.manifest(t), home, broken, other)
+	if _, err := f.pool.Exec(f.ctx, `UPDATE assets SET deleted_at=now() WHERE id=$1`, image); err != nil {
+		t.Fatal(err)
+	}
+	expectLayouts(t, f.manifest(t), home, other)
+}
+
+func TestSynchronizedGroupStaysDisplayOnly(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, floor := f.page(t, "Home"), f.page(t, "Floor")
+	f.publish(t, floor, pageDocument())
+	f.publish(t, home, pageDocument(opens("layout", floor)))
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	group := uuid.New()
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO screen_groups(id,organization_id,name,created_by) VALUES($1,$2,'Lobby wall',$3)`, group, f.org, f.user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO screen_group_memberships(screen_group_id,screen_id) VALUES($1,$2)`, group, f.screen); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO screen_group_playlist_assignments(screen_group_id,layout_id,assigned_by) VALUES($1,$2,$3)`, group, home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	manifest := f.manifest(t)
+	if manifest.SyncGroup == nil {
+		t.Fatal("the screen is not in the group")
+	}
+	expectLayouts(t, manifest, home)
+	if hasActions(manifest) {
+		t.Fatal("a synchronized screen received actions")
+	}
+}
+
+func TestPublishRefusesTooManyLinkedPages(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, hub := f.page(t, "Home"), f.page(t, "Hub")
+	actions := []*layouts.InteractionAction{}
+	for index := range 64 {
+		id := f.page(t, fmt.Sprintf("Page %d", index))
+		f.publish(t, id, pageDocument())
+		actions = append(actions, opens("layout", id))
+	}
+	// Hub links to 63 pages. Home reaches those pages and Hub: 64.
+	f.publish(t, hub, pageDocument(actions[:63]...))
+	f.publish(t, home, pageDocument(opens("layout", hub)))
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	if got := len(f.manifest(t).Layouts); got != 65 {
+		t.Fatalf("%d Layouts at the limit, want 65", got)
+	}
+
+	// Hub itself stays inside the limit with one more page. Home does not.
+	revision := f.draft(t, hub, pageDocument(actions...))
+	_, err := f.layouts.Publish(f.ctx, hub, f.user, revision)
+	var limit *layouts.LinkLimitError
+	if !errors.As(err, &limit) || limit.StartPage != "Home" {
+		t.Fatalf("publication over the limit: %v", err)
+	}
+	if got := len(f.manifest(t).Layouts); got != 65 {
+		t.Fatalf("a refused publication changed the manifest: %d Layouts", got)
+	}
+}
+
+// publishItems replaces the published items of a playlist.
+func (f linkFixture) publishItems(t *testing.T, id uuid.UUID, layoutIDs ...uuid.UUID) error {
+	t.Helper()
+	duration := int64(5000)
+	document := playlistSnapshot{Name: "Tour", SourceType: "static", TagMatch: "any", TagImageDurationMS: 10000}
+	for _, layout := range layoutIDs {
+		document.Items = append(document.Items, playlistSnapshotItem{ID: uuid.New(), LayoutID: &layout, DurationMS: &duration, FitMode: "contain", Transition: "none", DeliveryPolicy: "stream"})
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := f.pool.Begin(f.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(f.ctx)
+	if _, err = f.service.PublishSnapshotTx(f.ctx, tx, id, raw, 0, f.user); err != nil {
+		return err
+	}
+	return tx.Commit(f.ctx)
+}
+
+func TestLayoutsInLinkedPlaylistsCountTowardTheLimit(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, hub := f.page(t, "Home"), f.page(t, "Hub")
+	pages := []uuid.UUID{}
+	for index := range 65 {
+		id := f.page(t, fmt.Sprintf("Page %d", index))
+		f.publish(t, id, pageDocument())
+		pages = append(pages, id)
+	}
+	tour, err := f.service.Create(f.ctx, f.user, "Tour", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := func(err error) {
+		t.Helper()
+		var limit *layouts.LinkLimitError
+		if !errors.As(err, &limit) || limit.StartPage != "Home" {
+			t.Fatalf("publication over the limit: %v", err)
+		}
+	}
+
+	// A new link to a playlist with 65 Layouts exceeds the limit.
+	if err = f.publishItems(t, tour.ID, pages...); err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.layouts.Publish(f.ctx, home, f.user, f.draft(t, home, pageDocument(opens("playlist", tour.ID))))
+	refused(err)
+
+	// A Layout that is both an item and a link target counts one time.
+	if err = f.publishItems(t, tour.ID, pages[:64]...); err != nil {
+		t.Fatal(err)
+	}
+	f.publish(t, home, pageDocument(opens("playlist", tour.ID), opens("layout", pages[0])))
+
+	// The items of a playlist are published separately from the start page.
+	refused(f.publishItems(t, tour.ID, pages...))
+
+	// An item can also open more pages than the start page may reach.
+	if err = f.publishItems(t, tour.ID, pages[:63]...); err != nil {
+		t.Fatal(err)
+	}
+	f.publish(t, hub, pageDocument(opens("layout", pages[63])))
+	refused(f.publishItems(t, tour.ID, append(slices.Clone(pages[:63]), hub)...))
+
+	if _, err = f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	if got := len(f.manifest(t).Layouts); got != 64 {
+		t.Fatalf("%d Layouts, want the start page and 63 items", got)
+	}
+}
+
+func TestConcurrentPublicationsCannotExceedTheLinkLimit(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, left, right := f.page(t, "Home"), f.page(t, "Left"), f.page(t, "Right")
+	actions := []*layouts.InteractionAction{}
+	for index := range 63 {
+		id := f.page(t, fmt.Sprintf("Page %d", index))
+		f.publish(t, id, pageDocument())
+		actions = append(actions, opens("layout", id))
+	}
+	f.publish(t, left, pageDocument())
+	f.publish(t, right, pageDocument())
+	// Home reaches 61 pages and the two hubs. There is room for one more page.
+	f.publish(t, home, pageDocument(append(slices.Clone(actions[:61]), opens("layout", left), opens("layout", right))...))
+	drafts := map[uuid.UUID]int64{
+		left:  f.draft(t, left, pageDocument(actions[61])),
+		right: f.draft(t, right, pageDocument(actions[62])),
+	}
+	results := make(chan error, len(drafts))
+	for id, revision := range drafts {
+		go func() {
+			_, err := f.layouts.Publish(f.ctx, id, f.user, revision)
+			results <- err
+		}()
+	}
+	refused := 0
+	for range drafts {
+		var limit *layouts.LinkLimitError
+		if err := <-results; errors.As(err, &limit) {
+			refused++
+		} else if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if refused != 1 {
+		t.Fatalf("%d of 2 concurrent publications refused, want 1", refused)
+	}
+}

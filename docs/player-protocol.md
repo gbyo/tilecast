@@ -221,6 +221,8 @@ Native Players try a replacement on screen before they commit it. A refusal of t
 
 The manifest’s `serverTime` samples the clock after content projection, immediately before response encoding. Players use it to correct their clocks; it does not participate in the stable manifest identity or ETag. Scheduling and availability within the manifest use a consistent snapshot taken at the beginning of the build.
 
+A Player that reports `interaction.session@1` receives the `interaction` members of a Layout document. The manifest then also contains the Layouts and Playlists that a visitor can open from the start page, with their media. These pages use the existing `layouts`, `playlists`, and `assets` arrays, and the manifest schema version does not change. The Server leaves out a page that is not published, not approved, not ready, or not supported by the Player. The Player does not offer an action when its target is not in the manifest. A linked page that cannot be prepared does not stop the start page. Other Players, members of a Display Group, and Span panels receive the start page without actions and without linked pages. `documentSha256` always identifies the published revision.
+
 Synchronized playlists use that same boundary rule. Their monotonic shared timeline supplies the boundary, so rapid manifest revisions coalesce without remounting the current item several times. Takeovers and root Layout presentations still activate immediately; root Layouts do not emit playlist boundaries.
 
 Native Players can refresh plugin state without a presentation activation.

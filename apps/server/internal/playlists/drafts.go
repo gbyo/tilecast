@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/editorial"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
@@ -321,6 +323,9 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	if err := json.Unmarshal(raw, &document); err != nil {
 		return editorial.Published{}, err
 	}
+	if err := layoutgraph.LockPublication(ctx, tx); err != nil {
+		return editorial.Published{}, err
+	}
 	if err := s.ValidateSnapshotTx(ctx, tx, id, raw); err != nil {
 		return editorial.Published{}, err
 	}
@@ -391,6 +396,9 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		if _, err := tx.Exec(ctx, `UPDATE playlist_drafts SET published_draft_revision=$2,updated_at=now() WHERE playlist_id=$1 AND revision=$2`, id, workingRevision); err != nil {
 			return editorial.Published{}, err
 		}
+	}
+	if err := layouts.CheckLinkLimitsTx(ctx, tx, layoutgraph.Page{Kind: layoutgraph.KindPlaylist, ID: id}); err != nil {
+		return editorial.Published{}, err
 	}
 	notifications, err := bumpAssigned(ctx, tx, id, "playlist.published")
 	if err != nil {
