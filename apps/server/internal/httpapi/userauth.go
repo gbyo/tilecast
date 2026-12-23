@@ -137,6 +137,9 @@ func auditSurfaceForGrant(kind oauth.BearerKind, clientID string) audit.Surface 
 	if clientID == oauth.ClientMCP {
 		return audit.SurfaceMCP
 	}
+	if clientID == oauth.ClientWatch {
+		return audit.SurfaceAPI
+	}
 	return audit.SurfaceCLI
 }
 

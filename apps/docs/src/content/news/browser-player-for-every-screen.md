@@ -2,6 +2,7 @@
 title: "Browser Player is ready for your screens"
 description: "Browser Player now plays Websites, Display Groups and Marketplace content, and keeps to the schedule through an outage."
 publishedAt: 2026-12-16T00:00:00Z
+draft: true
 category: announcement
 edition: "Tilecast 1.7"
 topics: ["players", "browser"]
@@ -26,7 +27,7 @@ The Server sends the schedule changes due in the next 24 hours, and the Browser 
 
 Browser Screens accept **Clear media cache**, **Run self-test**, **Restart Player**, and **Disable playback** and **Enable playback** from Studio. **Restart Player** loads the page again. A disabled Screen stays on the disabled surface after a reload until you enable playback.
 
-The optional [Browser Companion](/players/browser-companion/) extension adds previews, snapshots and Watch live of the player tab. Someone at the display turns capture on, and capture shows only the player tab. Watch live uses H.264 when the browser has a suitable encoder.
+The optional [Browser Companion](/players/browser-companion/) extension adds previews, snapshots and Watch live of the player tab. The Companion's popup walks through setup in three steps. Someone at the display turns capture on, and capture shows only the player tab. Watch live uses H.264 when the browser has a suitable encoder.
 
 A web page can't control the TV or the computer, so CEC, DDC, device restarts and Player updates are not available. Browser Player updates arrive with Tilecast Server.
 

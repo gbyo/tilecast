@@ -161,5 +161,10 @@
       "title": "Inhoudsbeperkingen van de browserplayer",
       "body": "De browserplayer speelt websites en YouTube af in Chrome en Microsoft Edge, maar weigert een aangepaste user-agent of scrollpositie. Test de gepubliceerde presentatie in de browser vóór toewijzing."
     }
+  },
+  "actionMenu": {
+    "title": "Acties",
+    "unavailable": "Deze acties zijn niet beschikbaar.",
+    "notReturned": "Studio heeft je keuze niet ontvangen. Probeer het opnieuw."
   }
 }

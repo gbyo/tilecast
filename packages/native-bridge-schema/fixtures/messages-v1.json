@@ -38,7 +38,8 @@
         "nativeMediaIntake": true,
         "systemMap": true,
         "deepLinks": true,
-        "presentationWorkflows": true
+        "presentationWorkflows": true,
+        "fullPageCapture": true
       },
       "message": {
         "version": 1,
@@ -51,7 +52,8 @@
             "nativeMediaIntake": true,
             "systemMap": true,
             "deepLinks": true,
-            "presentationWorkflows": true
+            "presentationWorkflows": true,
+            "fullPageCapture": true
           }
         }
       }
@@ -254,6 +256,301 @@
         "version": 1,
         "type": "navigation/state",
         "payload": { "activeDestinationId": "overview" }
+      }
+    },
+    {
+      "name": "navigation/state with a resource",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "navigationStateWithResource",
+      "resource": {
+        "type": "screen",
+        "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+        "title": "Lobby north"
+      },
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource-only refresh",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": null,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": null,
+          "resourceOnly": true
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a non-boolean resource-only flag",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resourceOnly": "true"
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource below its own path",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": {
+        "type": "layout",
+        "id": "lay_01HX7",
+        "title": "Morning announcements"
+      },
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "layouts",
+          "path": "/layouts/lay_01HX7/edit",
+          "resource": {
+            "type": "layout",
+            "id": "lay_01HX7",
+            "title": "Morning announcements"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource type the host does not integrate",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": {
+        "type": "plugin-board",
+        "id": "b1",
+        "title": "Board"
+      },
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": null,
+          "path": "/plugins/boards/b1",
+          "resource": {
+            "type": "plugin-board",
+            "id": "b1",
+            "title": "Board"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a null resource",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "resource": null,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens",
+          "resource": null
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource and no path",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource id that is not a path segment",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/other",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource id that is only part of a segment",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7ex",
+          "resource": {
+            "type": "screen",
+            "id": "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            "title": "Lobby north"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource that names a credential",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": "tc_device_abc.def"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource property the contract does not list",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": "Lobby",
+            "html": "<b>x</b>"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource id that contains a slash",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/a/b",
+          "resource": {
+            "type": "screen",
+            "id": "a/b",
+            "title": "Lobby"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with an uppercase resource type",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "Screen",
+            "id": "s1",
+            "title": "Lobby"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with an empty resource title",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource title over 200 characters",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": {
+            "type": "screen",
+            "id": "s1",
+            "title": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigation/state with a resource that is not an object",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "navigation/state",
+        "payload": {
+          "activeDestinationId": "fleet",
+          "path": "/screens/s1",
+          "resource": "s1"
+        }
       }
     },
     {
@@ -1789,6 +2086,9 @@
             "systemMap": true,
             "nativeMediaIntake": true,
             "deepLinks": true,
+            "resourceContext": true,
+            "fullPageCapture": true,
+            "nativeMediaDrop": true,
             "presentationWorkflows": true
           }
         }
@@ -1800,7 +2100,9 @@
         "systemMap": true,
         "nativeMediaIntake": true,
         "deepLinks": true,
-        "presentationWorkflows": true
+        "presentationWorkflows": true,
+        "fullPageCapture": true,
+        "nativeMediaDrop": true
       }
     },
     {
@@ -1892,6 +2194,9 @@
             "systemMap": false,
             "nativeMediaIntake": false,
             "deepLinks": false,
+            "resourceContext": false,
+            "fullPageCapture": false,
+            "nativeMediaDrop": false,
             "presentationWorkflows": true
           }
         }
@@ -3646,6 +3951,468 @@
         "version": 1,
         "type": "system/map-dismissed",
         "payload": { "mapId": "fleet-screens" }
+      }
+    },
+    {
+      "name": "capture/prepared ready",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "capturePreparedReady",
+      "capture": {
+        "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+        "outcome": "ready",
+        "width": 393,
+        "height": 4210.5,
+        "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+      },
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared refused",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "capturePreparedRefused",
+      "capture": {
+        "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+        "outcome": "refused",
+        "reason": "too-large"
+      },
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+          "outcome": "refused",
+          "reason": "too-large"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared refused for a reason the host does not know",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "capture": {
+        "captureId": "cap-1",
+        "outcome": "refused",
+        "reason": "unsupported"
+      },
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "refused",
+          "reason": "obscured"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared ready without a visible rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 2000
+        }
+      }
+    },
+    {
+      "name": "capture/prepared ready with a reason",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 },
+          "reason": "too-large"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared refused without a reason",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": { "captureId": "cap-1", "outcome": "refused" }
+      }
+    },
+    {
+      "name": "capture/prepared refused with a document size",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "refused",
+          "reason": "busy",
+          "height": 2000
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with an unknown outcome",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "partial",
+          "reason": "busy"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared taller than the limit",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 14401,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with an empty document",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 0,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a visible rect below the document",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 1500,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a visible rect wider than the document",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "schemaValid": true,
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 320,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a negative visible rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": -4, "width": 393, "height": 852 }
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with an unexpected property",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "ready",
+          "width": 393,
+          "height": 4210.5,
+          "visibleRect": { "x": 0, "y": 1180, "width": 393, "height": 852 },
+          "html": "<main></main>"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared with a capture id outside the pattern",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "Capture 1",
+          "outcome": "refused",
+          "reason": "busy"
+        }
+      }
+    },
+    {
+      "name": "capture/prepared sent to Studio",
+      "direction": "nativeToFrontend",
+      "outcome": "unknownType",
+      "message": {
+        "version": 1,
+        "type": "capture/prepared",
+        "payload": {
+          "captureId": "cap-1",
+          "outcome": "refused",
+          "reason": "busy"
+        }
+      }
+    },
+    {
+      "name": "capture/prepare",
+      "direction": "nativeToFrontend",
+      "outcome": "accept",
+      "encodes": "capturePrepare",
+      "message": {
+        "version": 1,
+        "type": "capture/prepare",
+        "payload": { "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e" }
+      }
+    },
+    {
+      "name": "capture/end",
+      "direction": "nativeToFrontend",
+      "outcome": "accept",
+      "encodes": "captureEnd",
+      "message": {
+        "version": 1,
+        "type": "capture/end",
+        "payload": { "captureId": "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e" }
+      }
+    },
+    {
+      "name": "capture/prepare without a capture id",
+      "direction": "nativeToFrontend",
+      "outcome": "malformed",
+      "message": { "version": 1, "type": "capture/prepare", "payload": {} }
+    },
+    {
+      "name": "capture/prepare with an unexpected property",
+      "direction": "nativeToFrontend",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/prepare",
+        "payload": { "captureId": "cap-1", "region": "contents" }
+      }
+    },
+    {
+      "name": "capture/end with a capture id outside the pattern",
+      "direction": "nativeToFrontend",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "capture/end",
+        "payload": { "captureId": "-cap" }
+      }
+    },
+    {
+      "name": "capture/prepare sent to the host",
+      "direction": "frontendToNative",
+      "outcome": "unknownType",
+      "message": {
+        "version": 1,
+        "type": "capture/prepare",
+        "payload": { "captureId": "cap-1" }
+      }
+    },
+    {
+      "name": "system/media-drop-target",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "studioEncodes": "mediaDropTarget",
+      "mediaDropTarget": {
+        "requestId": "md-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
+        "kinds": ["image", "video"],
+        "folderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+      },
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
+          "accept": ["image", "video"],
+          "folderId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target for the library root",
+      "direction": "frontendToNative",
+      "outcome": "accept",
+      "mediaDropTarget": {
+        "requestId": "md-1",
+        "kinds": ["image", "video"],
+        "rect": { "x": 0, "y": 0, "width": 320.5, "height": 96 }
+      },
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 0, "y": 0, "width": 320.5, "height": 96 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target without a rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": { "requestId": "md-1" }
+      }
+    },
+    {
+      "name": "system/media-drop-target with an empty rect",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 0, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a rect above the viewport",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": -12, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a rect too large",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 9000 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a folder that is not an id",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "folderId": "../root",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with file data",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 },
+          "files": ["clip.mov"]
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target with a request id outside the pattern",
+      "direction": "frontendToNative",
+      "outcome": "malformed",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "Drop 1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
+      }
+    },
+    {
+      "name": "system/media-drop-target sent to Studio",
+      "direction": "nativeToFrontend",
+      "outcome": "unknownType",
+      "message": {
+        "version": 1,
+        "type": "system/media-drop-target",
+        "payload": {
+          "requestId": "md-1",
+          "rect": { "x": 16, "y": 240, "width": 361, "height": 180 }
+        }
       }
     }
   ],

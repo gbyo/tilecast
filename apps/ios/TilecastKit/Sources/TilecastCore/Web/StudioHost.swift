@@ -1,4 +1,5 @@
 import Foundation
+import TilecastAPI
 import Observation
 import WebKit
 
@@ -57,6 +58,9 @@ public final class StudioHost {
     /// Native media intake for the connected server.
     public let mediaIntake: MediaIntakeCoordinator
     public let fileExports = FileExportCoordinator()
+    /// On-device search for the resources Studio shows. The app target
+    /// provides it, because it writes with Core Spotlight.
+    @ObservationIgnored public var searchIndex: ResourceSearchIndex?
     /// Why the last deep link could not be opened, for the app to tell the
     /// person. Cleared by `dismissDeepLinkNotice()`.
     public private(set) var deepLinkNotice: DeepLinkNotice?
@@ -120,10 +124,29 @@ public final class StudioHost {
         if case .connected(let page) = connection { page } else { nil }
     }
 
+    /// The visible Studio page as the system integrations share it: Handoff,
+    /// Quick Notes, and on-device search. Nil unless the page is ready and
+    /// signed in, and unless Studio reported a path a deep link may open.
+    /// Studio reports the path and the resource; the installation is the
+    /// one the app verified for this page.
+    public var resourceContext: StudioResourceContext? {
+        guard let page, page.phase == .ready, !page.signInRequired, !page.isClosed,
+              let profile = directory.server(withID: page.serverID),
+              let path = page.bridge.navigation.path else { return nil }
+        let navigation = page.bridge.navigation
+        let title = navigation.activeDestinationID.flatMap { navigation.catalog?.destination(withID: $0)?.title } ?? profile.displayName
+        return StudioResourceContext(installationID: profile.installationID, path: path, title: title, resource: navigation.resource)
+    }
+
     /// Opens the directory's active server, if any.
     public func start() async {
         sweepOrphanedCredentials()
-        mediaIntake.sweepStaging()
+        mediaIntake.sweepStaging { [directory] owner in
+            // An interrupted upload waits only for the same installation
+            // and the same signed-in account.
+            guard let profile = directory.server(withID: owner.serverID) else { return false }
+            return profile.installationID == owner.installationID && profile.signedOutAt == nil && profile.searchPartition == owner.partition
+        }
         fileExports.sweep()
         await sweepOrphanedDataStores()
         // A link that opened the app names the server to open.
@@ -160,6 +183,7 @@ public final class StudioHost {
         if let nativeAuth, nativeAuth.key.serverID == id { await nativeAuth.signOut() }
         if wasActive { closePage() }
         discardAuthSessions(forServer: id)
+        mediaIntake.removeIntakes(forServer: id)
         guard let removed = directory.remove(id) else { return }
         credentials.deleteRefreshTokens(forServer: removed.id)
         await removeDataStore(removed.websiteDataStoreID)
@@ -262,9 +286,19 @@ public final class StudioHost {
             page.bridge.onSignedOut = { [weak self, weak page] in
                 if let self, let page { self.studioSignedOut(page) }
             }
+            page.bridge.onNavigationState = { [weak self, weak page] state in
+                page?.find.mainPageNavigated(to: state.path)
+                guard let self, let page, page === self.page, !page.signInRequired else { return }
+                self.searchIndex?.pageReported(serverID: page.serverID, state: state)
+            }
             nativeAuth = auth
             watch(auth, page: page)
-            mediaIntake.attach(bridge: page.bridge, auth: auth)
+            mediaIntake.attach(bridge: page.bridge, auth: auth) { [weak self] in
+                guard let self, let profile = self.directory.server(withID: current.id),
+                      profile.installationID == current.installationID,
+                      let partition = self.directory.searchPartition(for: profile.id) else { return nil }
+                return UploadOwner(serverID: profile.id, installationID: profile.installationID, partition: partition)
+            }
             page.presentations.onPageCreated = { [weak page, weak mediaIntake = self.mediaIntake] bridge in
                 mediaIntake?.attachPresentation(bridge: bridge) { [weak page, weak bridge] in
                     guard let page, let bridge, page.presentations.page?.bridge === bridge else { return nil }
@@ -282,6 +316,41 @@ public final class StudioHost {
             connection = .connected(page)
             page.start()
         }
+    }
+
+    /// Check only after Studio is ready and the verified installation has a
+    /// native credential. Permission and transport failures are advisory:
+    /// ordinary users, offline servers and older APIs continue normally.
+    public func serverUpdateRecommendation(appVersion: String) async -> ServerUpdateRecommendation? {
+        guard let page, page.phase == .ready, !page.signInRequired,
+              let auth = nativeAuth, let profile = directory.server(withID: page.serverID),
+              await auth.hasCredential, !Task.isCancelled,
+              page === self.page, auth === nativeAuth else { return nil }
+        do {
+            let output = try await auth.makeClient().systemStatus()
+            guard case .ok(let ok) = output, case .json(let body) = ok.body,
+                  !Task.isCancelled, page === self.page, auth === nativeAuth,
+                  !page.signInRequired, !page.isClosed else { return nil }
+            guard var recommendation = ServerUpdateRecommendation(serverID: profile.id,
+                                                                  installationID: profile.installationID,
+                                                                  serverVersion: body.data.tilecastVersion,
+                                                                  appVersion: appVersion) else { return nil }
+            if recommendation.hasSystemUpdates {
+                recommendation.updatesPath = await updatesPath(auth)
+                guard !Task.isCancelled, page === self.page, auth === nativeAuth else { return nil }
+            }
+            return recommendation
+        } catch {
+            return nil
+        }
+    }
+
+    /// The Studio updates page that the Server names in its fleet
+    /// projection. The app never builds a Studio route itself.
+    private func updatesPath(_ auth: NativeAuthSession) async -> String? {
+        guard case .ok(let ok) = try? await auth.makeClient().getOperationsFleet(),
+              case .json(let body) = ok.body else { return nil }
+        return body.data.updatesStudioPath
     }
 
     // MARK: Authentication
@@ -328,6 +397,7 @@ public final class StudioHost {
         guard page === self.page, !page.isClosed else { throw .invalidCallback }
         directory.recordSignIn(page.serverID)
         page.resumeAfterSignIn()
+        mediaIntake.offerInterrupted()
     }
 
     /// Signs the app out of the active server: the native credential
@@ -481,6 +551,34 @@ public final class StudioHost {
                 deliverPendingDeepLink()
             }
         }
+    }
+
+    /// The native session of a configured server, for native work that
+    /// does not open Studio, such as answering Apple Watch. It is the same
+    /// session that Studio uses, so the refresh token keeps one
+    /// single-flight rotation. A server without a stored credential, or
+    /// whose address now answers as another installation, has none: the
+    /// credential is sent only after the installation identity matches.
+    public func nativeSession(forServer id: UUID, installationID: UUID) async -> NativeAuthSession? {
+        guard let profile = directory.server(withID: id), profile.installationID == installationID,
+              profile.signedOutAt == nil else { return nil }
+        let key = NativeCredentialKey(profile: profile)
+        if let existing = authSessions[key], existing.address == profile.address { return existing }
+        guard (try? credentials.refreshToken(for: key)) != nil,
+              let identity = try? await identityClient.identity(at: profile.address),
+              identity.installationID == installationID,
+              let current = directory.server(withID: id), current.address == profile.address,
+              current.installationID == installationID else { return nil }
+        if let existing = authSessions[key], existing.address == profile.address { return existing }
+        let auth = NativeAuthSession(key: key, address: profile.address, exchanger: sessionService(profile.address), store: credentials)
+        authSessions[key] = auth
+        return auth
+    }
+
+    /// Whether a server has a stored native credential, without contacting it.
+    public func hasNativeCredential(forServer id: UUID) -> Bool {
+        guard let profile = directory.server(withID: id), profile.signedOutAt == nil else { return false }
+        return (try? credentials.refreshToken(for: NativeCredentialKey(profile: profile))) != nil
     }
 
     private func discardAuthSessions(forServer id: UUID) {

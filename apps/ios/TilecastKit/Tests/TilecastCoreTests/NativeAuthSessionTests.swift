@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 @Suite struct NativeAuthSessionTests {
@@ -56,6 +57,37 @@ import Testing
         #expect(try store.refreshToken(for: key) == "tcr_refresh2")
         #expect(try await relaunched.accessToken() == "tca_access2", "the rotated token is reused until it nears expiry")
         #expect(server.refreshCalls.count == 1)
+    }
+
+    @Test func mismatchedInstallationNeverReceivesStoredCredential() async throws {
+        _ = try await signedIn()
+        let session = NativeAuthSession(key: key, address: address("signage.example.org"), exchanger: server, store: store,
+                                        identityClient: FixedWatchIdentity(installationID: UUID()))
+        await #expect(throws: NativeAuthError.unauthenticated) { try await session.accessToken() }
+        #expect(server.refreshCalls.isEmpty)
+        #expect(server.revokedTokens.isEmpty)
+        #expect(try store.storedKeys().isEmpty)
+    }
+
+    @Test func verifiedInstallationCanRestoreStoredCredential() async throws {
+        _ = try await signedIn()
+        let session = NativeAuthSession(key: key, address: address("signage.example.org"), exchanger: server, store: store,
+                                        identityClient: FixedWatchIdentity(installationID: key.installationID))
+        #expect(try await session.accessToken() == "tca_access2")
+        #expect(server.refreshCalls.count == 1)
+    }
+
+    @Test func cancelledDelegationCannotRestoreRemovedCredential() async throws {
+        let session = makeSession()
+        let gate = Gate()
+        server.exchangeGate = gate
+        let pending = Task { try await session.completeDelegation(code: "code", verifier: "verifier") }
+        try await waitForExchange()
+        session.cancelPendingSignIn()
+        await session.discard()
+        gate.open()
+        await #expect(throws: IOSSessionError.cancelled) { try await pending.value }
+        #expect(try store.storedKeys().isEmpty)
     }
 
     @Test func concurrentCallersShareOneRotation() async throws {
@@ -276,5 +308,14 @@ import Testing
         #expect(NativeCredentialKey(account: key.account) == key)
         #expect(NativeCredentialKey(account: "not-a-key") == nil)
         #expect(NativeCredentialKey(account: "\(UUID())/\(UUID())/extra") == nil)
+    }
+}
+
+
+private struct FixedWatchIdentity: InstallationIdentityFetching {
+    let installationID: UUID
+
+    func identity(at address: ServerAddress) async throws(InstallationIdentityError) -> InstallationIdentity {
+        InstallationIdentity(installationID: installationID, organizationName: "Test")
     }
 }

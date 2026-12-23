@@ -2,6 +2,7 @@
 title: "Tilecast 1.7.0"
 description: "Run Tilecast Player in a web browser, show Marketplace extensions on every Player, and build Widgets from plugin data."
 publishedAt: 2026-12-16T00:00:00Z
+draft: true
 category: release
 version: "1.7.0"
 edition: "Tilecast 1.7"
@@ -27,6 +28,7 @@ Room Sign, Square Menu Board and installed packages publish their data as feeds.
 
 - Guided setup on a new installation takes you from the network to a chosen screen that reports playback of its first content.
 - On Tilecast Managed, **Automatic Cloudflare setup** creates the tunnel, its route and the DNS record with a temporary Cloudflare API token.
+- Studio pages have their own browser tab titles, and the favicon works on light and dark tab bars.
 - The Widget Explorer shows each Widget as a real render and links to more Widgets in the Plugin Store.
 - **Player updates** can connect to GitHub through Tilecast Updates for a higher API rate limit.
 - Studio on iPhone and iPad shows confirmations, Playlist pickers and content pickers as native sheets and alerts.

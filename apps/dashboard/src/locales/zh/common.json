@@ -160,5 +160,10 @@
       "title": "浏览器播放器内容限制",
       "body": "浏览器播放器可在 Chrome 和 Microsoft Edge 中播放网站和 YouTube，但会拒绝自定义用户代理或滚动位置。分配前请在浏览器中测试已发布的演示。"
     }
+  },
+  "actionMenu": {
+    "title": "操作",
+    "unavailable": "这些操作不可用。",
+    "notReturned": "Studio 未收到你的选择。请重试。"
   }
 }

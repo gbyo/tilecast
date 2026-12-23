@@ -161,5 +161,10 @@
       "title": "Browser Player content limitations",
       "body": "Browser Player plays Websites and YouTube in Chrome and Microsoft Edge, but refuses a custom user agent or scroll position. Test the published presentation in the browser before assigning it."
     }
+  },
+  "actionMenu": {
+    "title": "Actions",
+    "unavailable": "These actions are not available.",
+    "notReturned": "Studio did not receive your choice. Try again."
   }
 }

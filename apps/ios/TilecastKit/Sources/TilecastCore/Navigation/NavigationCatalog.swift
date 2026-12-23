@@ -66,11 +66,25 @@ public struct NavigationState: Equatable, Sendable {
     /// Authoritative for native selection. Nil when the location belongs to
     /// no destination.
     public let activeDestinationID: String?
-    /// For diagnostics only. The app never derives selection from a path.
+    /// Never a source of selection. System integrations such as Handoff
+    /// use it as the page's address after deep-link path validation.
     public let path: String?
+    /// The resource the page shows, when the app offered `resourceContext`
+    /// and Studio named one. It already belongs to `path`.
+    public let resource: StudioResource?
+    /// Studio said, with `resource: null`, that the page shows no resource
+    /// to this account: it has none, or the Server refused or failed the
+    /// read. False when Studio did not say, for example while its read is
+    /// pending.
+    public let reportsNoResource: Bool
+    /// A same-location metadata refresh, not a navigation acknowledgement.
+    public let resourceOnly: Bool
 
-    public init(activeDestinationID: String?, path: String? = nil) {
+    public init(activeDestinationID: String?, path: String? = nil, resource: StudioResource? = nil, reportsNoResource: Bool = false, resourceOnly: Bool = false) {
         self.activeDestinationID = activeDestinationID
         self.path = path
+        self.resource = resource
+        self.reportsNoResource = resource == nil && reportsNoResource
+        self.resourceOnly = resourceOnly
     }
 }

@@ -433,6 +433,56 @@ func (s *server) oauthRevoke(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// oauthWatchDelegation lets Tilecast for iOS give the paired Apple Watch a
+// grant of its own. The Watch made the PKCE verifier and sent only the
+// challenge to the iPhone; the iPhone presents its own bearer credential
+// here and passes the single-use code back to the Watch, which redeems it at
+// the token endpoint. A Studio session cannot delegate: the request must
+// come from the native credential of a tilecast-ios grant.
+func (s *server) oauthWatchDelegation(w http.ResponseWriter, r *http.Request) {
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	if principal.CredentialKind != auth.CredentialKindGrant || principal.ClientID != oauth.ClientIOS || principal.GrantID == nil {
+		writeError(w, http.StatusForbidden, "ios_credential_required", "Only Tilecast for iOS can set up Apple Watch access.")
+		return
+	}
+	var body struct {
+		CodeChallenge       string `json:"codeChallenge"`
+		CodeChallengeMethod string `json:"codeChallengeMethod"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if body.CodeChallengeMethod != "S256" {
+		writeError(w, http.StatusUnprocessableEntity, "invalid_code_challenge", "The code challenge must use S256.")
+		return
+	}
+	delegation, err := s.oauth.Delegate(r.Context(), principal.User.ID, *principal.GrantID, body.CodeChallenge)
+	switch {
+	case errors.Is(err, oauth.ErrBadChallenge):
+		writeError(w, http.StatusUnprocessableEntity, "invalid_code_challenge", "The code challenge must be an S256 digest.")
+		return
+	case errors.Is(err, oauth.ErrDelegationParent), errors.Is(err, oauth.ErrDelegationScope):
+		writeError(w, http.StatusForbidden, "delegation_refused", "This authorization cannot set up Apple Watch access.")
+		return
+	case err != nil:
+		s.internalError(w, r, err)
+		return
+	}
+	_ = audit.Record(r.Context(), s.db, audit.Event{
+		Action: "oauth.watch_delegated", ResourceType: "oauth_grant", ResourceID: delegation.GrantID.String(),
+		Summary: "Set up Apple Watch access from Tilecast for iOS",
+	})
+	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
+		"code": delegation.Code, "clientId": oauth.ClientWatch,
+		"redirectUri": oauth.WatchDelegationRedirectURI, "expiresAt": delegation.ExpiresAt,
+	}})
+}
+
 // listOAuthGrants shows the caller's grants, revoked included, in the
 // security self-service area.
 func (s *server) listOAuthGrants(w http.ResponseWriter, r *http.Request) {

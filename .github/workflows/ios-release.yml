@@ -1,0 +1,67 @@
+name: iOS and iPadOS release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      expected_sha:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag (for example v1.7.0)
+        required: true
+        type: string
+      retry_failed:
+        description: Start a new Xcode Cloud build if the previous one failed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tilecast-xcode-cloud-${{ inputs.tag }
+  cancel-in-progress: false
+
+jobs:
+  xcode_cloud:
+    name: Xcode Cloud
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    environment: release-ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify published release source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }
+          TAG: ${{ inputs.tag }
+          EXPECTED_SHA: ${{ inputs.expected_sha }
+        run: |
+          set -euo pipefail
+          python3 scripts/release/release_version.py tag "$TAG" >/dev/null
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = false
+          git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+          sha="$(git rev-parse "$TAG^{commit}")"
+          if [[ -n "$EXPECTED_SHA" ]]; then
+            test "$sha" = "$EXPECTED_SHA"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Dispatch or resume Apple build
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }
+          ASC_API_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }
+          XCODE_CLOUD_WORKFLOW_ID: ${{ vars.XCODE_CLOUD_WORKFLOW_ID }
+          XCODE_CLOUD_REPOSITORY_ID: ${{ vars.XCODE_CLOUD_REPOSITORY_ID }
+          RELEASE_TAG: ${{ inputs.tag }
+          RELEASE_SHA: ${{ steps.source.outputs.sha }
+          RETRY_FAILED: ${{ inputs.retry_failed || false }
+        run: node scripts/release/xcode-cloud.mjs

@@ -643,7 +643,12 @@ export async function forgetTab(tabId: number): Promise<void> {
       state.connections.filter((entry) => entry.tabId !== tabId),
     );
     await saveCapture(
-      withoutGrant(state.capture, (grant) => grant.tabId === tabId, undefined, 0),
+      withoutGrant(
+        state.capture,
+        (grant) => grant.tabId === tabId,
+        undefined,
+        0,
+      ),
     );
   });
 }

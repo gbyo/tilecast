@@ -191,14 +191,23 @@ test("upload, publish, assign, interrupt, resume, reload and reset", async ({
     0,
   );
   await other.close();
-  await page.goto("/installation/");
+  // Let Astro finish loading its lazy islands before leaving the docs page.
+  // Firefox can reject a dynamic import when its document is replaced.
+  await page.goto("/installation/", { waitUntil: "networkidle" });
   await page.evaluate(() => localStorage.setItem("docs-pref", "keep"));
   await page.goto("/demo/");
   await expect(
     page.getByText("Visitor playlist", { exact: true }).first(),
   ).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await button(page, "Reset demo").click();
+  const dlg = page.getByRole("alertdialog");
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(
+    page.getByText("Visitor playlist", { exact: true }).first(),
+  ).toBeVisible();
+  await button(page, "Reset demo").click();
+  await dlg.getByRole("button", { name: "Reset demo", exact: true }).click();
   await expect(page.getByText("Visitor playlist", { exact: true })).toHaveCount(
     0,
   );
@@ -206,7 +215,7 @@ test("upload, publish, assign, interrupt, resume, reload and reset", async ({
     page.getByText("Around Campus", { exact: true }).first(),
   ).toBeVisible();
   expect((await api(page, "assets?search=visitor-private")).data.total).toBe(0);
-  await page.goto("/installation/");
+  await page.goto("/installation/", { waitUntil: "networkidle" });
   expect(await page.evaluate(() => localStorage.getItem("docs-pref"))).toBe(
     "keep",
   );
