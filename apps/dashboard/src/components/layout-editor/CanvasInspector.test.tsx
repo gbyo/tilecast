@@ -45,9 +45,35 @@ const document = (interactive: boolean): LayoutDocument => ({
 
 afterEach(cleanup);
 
-it("offers session limits only for a Layout with a tap action", () => {
-  render(<CanvasInspector document={document(false)} update={vi.fn()} />);
+it("offers session limits only for a Layout that a visit can show", () => {
+  const { rerender } = render(
+    <CanvasInspector document={document(false)} update={vi.fn()} />,
+  );
   expect(screen.queryByText("Visitor session")).toBeNull();
+  rerender(
+    <CanvasInspector document={document(false)} opened update={vi.fn()} />,
+  );
+  expect(screen.getByText("Visitor session")).toBeVisible();
+});
+
+it("stores the default corner, which differs from the first page's", async () => {
+  const draft = document(false);
+  render(
+    <CanvasInspector
+      document={draft}
+      opened
+      update={(change) => change(draft)}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Visitor session" }));
+  const corner = screen.getByRole("combobox", {
+    name: "Back and Home buttons",
+  });
+  expect(corner).toHaveTextContent("Same as the first page");
+  await user.click(corner);
+  await user.click(await screen.findByRole("option", { name: "Bottom left" }));
+  expect(draft.interaction).toEqual({ wayBack: "bottom_left" });
 });
 
 it("keeps an unlisted limit, and stores nothing for a default", async () => {

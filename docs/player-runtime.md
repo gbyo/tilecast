@@ -278,7 +278,7 @@ fails or does not render cannot promote its pending manifest.
 - `views/interaction-layer.ts` draws that view above the stage and takes the input. The engine receives only the control that a visitor activated, or that there was input. It never receives a position or a key.
 - The controller presents each page. A linked page comes from the projection context of the activation, so navigation needs no request to the host.
 
-A playing presentation can have `interaction.startLayoutId`. Its items are then an attract loop. Any input opens that Layout, which is the start page of the session. Until then, one control covers the page, and the actions of the items do nothing. A native host copies the member from the Playlist in the manifest (`player_core::attract_start_layout`), and always sends the projection context with it. If the Layout cannot be projected, the items play without input.
+A playing presentation can have `interaction.startLayoutId`. Its items are then an attract loop. Any input opens that Layout, which is the start page of the session. Until then, one control covers the page, and the actions of the items do nothing. A native host copies the member from the Playlist in the manifest (`player_core::attract_start_layout`), and always sends the projection context with it. If the Layout cannot be projected, the items play without input. If the host cannot make the projection context and the items do not need it, the host sends the items without `interaction`. A native Website view that the host draws above the document receives its own input, so input on that view does not open the Layout.
 
 The layer exists only while interactive content shows. Content that is not interactive keeps its current behavior.
 

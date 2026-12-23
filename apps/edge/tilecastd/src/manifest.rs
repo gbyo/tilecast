@@ -693,20 +693,30 @@ impl Candidate {
         }
         let mut content: Vec<ContentRef> = content_by_digest.into_values().collect();
         // The runtime projects the start Layout itself, also for plain media.
-        let start_layout = player_core::attract_start_layout(&self.document, playlist)
+        let mut start_layout = player_core::attract_start_layout(&self.document, playlist)
             .map(|id| id.parse::<uuid::Uuid>().map_err(|_| ManifestError::Structure))
             .transpose()?;
-        let projection = if needs_projection || start_layout.is_some() {
-            let (projection, projection_content) = self.projection(now_ms, config)?;
+        let projected = if needs_projection {
+            Some(self.projection(now_ms, config)?)
+        } else if start_layout.is_some() {
+            // The items do not need the projection, so they play without input
+            // when it cannot be made.
+            let projected = self.projection(now_ms, config).ok();
+            if projected.is_none() {
+                start_layout = None;
+            }
+            projected
+        } else {
+            None
+        };
+        let projection = projected.map(|(projection, projection_content)| {
             for reference in projection_content {
                 if !content.iter().any(|existing| existing.sha256 == reference.sha256) {
                     content.push(reference);
                 }
             }
-            Some(projection)
-        } else {
-            None
-        };
+            projection
+        });
         let timing = self.group_timing(&selection, &items, source_items);
         let document = PresentationDocument::Playing {
             items,
@@ -1513,6 +1523,21 @@ mod tests {
         value["syncGroup"] = serde_json::json!({"id": ITEM, "playbackEpoch": "2026-01-01T00:00:00Z"});
         let resolved = parse(value).unwrap().presentation(1_000).unwrap();
         let PresentationDocument::Playing { interaction, .. } = &resolved.document else { panic!("playing") };
+        assert_eq!(*interaction, None);
+        assert!(resolved.projection.is_none());
+    }
+
+    #[test]
+    fn items_play_without_input_when_only_the_start_layout_needs_an_oversized_projection() {
+        let mut value = manifest();
+        value["layouts"] = serde_json::json!([{"id": LAYOUT, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
+        value["playlist"]["interaction"] = serde_json::json!({"startLayoutId": LAYOUT});
+        value["dataSources"] =
+            serde_json::json!([{"name": "x".repeat(edge_protocol::ipc::event::MAX_PROJECTION_BYTES)}]);
+        let resolved = parse(value).unwrap().presentation(1_000).unwrap();
+        let PresentationDocument::Playing { items, interaction, .. } = &resolved.document else { panic!("playing") };
+        assert!(!items.is_empty());
         assert_eq!(*interaction, None);
         assert!(resolved.projection.is_none());
     }

@@ -494,6 +494,7 @@
     "maximumHint": "Het scherm begint na deze tijd opnieuw, ook tijdens gebruik.",
     "wayBack": "Knoppen Terug en Start",
     "wayBackHint": "Waar ze staan op een pagina zonder eigen knoppen.",
+    "wayBackInherit": "Zelfde als de eerste pagina",
     "wayBackCorners": {
       "bottomLeft": "Linksonder",
       "bottomRight": "Rechtsonder",

@@ -484,6 +484,7 @@
     "maximumHint": "超过此时间后，即使仍在使用，屏幕也会重新开始。",
     "wayBack": "返回和首页按钮",
     "wayBackHint": "在没有自带按钮的页面上显示的位置。",
+    "wayBackInherit": "与第一个页面相同",
     "wayBackCorners": {
       "bottomLeft": "左下角",
       "bottomRight": "右下角",

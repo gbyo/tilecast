@@ -269,7 +269,9 @@ organization and for each screen, and the default is `true`. When it is `false`,
 Server sends the screen a display-only manifest: no actions, no linked pages, and no
 start Layout. This makes a public screen display-only without a content change. The
 Server applies the setting, so it does not depend on the Player version. A change
-of the setting sends a new manifest only to the screens that it affects.
+of the value of a screen sends a new manifest only to that screen. A change of the
+organization value sends a new manifest to all screens, like each other
+organization setting.
 
 A Website or a Web Widget that accepts input keeps its current behavior. The
 setting does not change it.
