@@ -16957,16 +16957,19 @@ type StructuredPreviewFields struct {
 
 // StructuredPreviewRecord defines model for StructuredPreviewRecord.
 type StructuredPreviewRecord struct {
-	Author      *string            `json:"author,omitempty"`
-	Date        *string            `json:"date,omitempty"`
-	Description *string            `json:"description,omitempty"`
-	Id          string             `json:"id"`
-	ImageUrl    *string            `json:"imageUrl,omitempty"`
-	Link        *string            `json:"link,omitempty"`
-	Source      *string            `json:"source,omitempty"`
-	Subtitle    *string            `json:"subtitle,omitempty"`
-	Title       string             `json:"title"`
-	Values      *map[string]string `json:"values,omitempty"`
+	Author      *string `json:"author,omitempty"`
+	Date        *string `json:"date,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Id          string  `json:"id"`
+
+	// ImageAssetId The stored picture of a saved feed source, once processing accepted it.
+	ImageAssetId *openapi_types.UUID `json:"imageAssetId,omitempty"`
+	ImageUrl     *string             `json:"imageUrl,omitempty"`
+	Link         *string             `json:"link,omitempty"`
+	Source       *string             `json:"source,omitempty"`
+	Subtitle     *string             `json:"subtitle,omitempty"`
+	Title        string              `json:"title"`
+	Values       *map[string]string  `json:"values,omitempty"`
 }
 
 // StructuredSourceField defines model for StructuredSourceField.
@@ -17307,15 +17310,18 @@ type TypedPreviewRecord struct {
 
 // TypedRecordData defines model for TypedRecordData.
 type TypedRecordData struct {
-	Attribution     *string                  `json:"attribution,omitempty"`
-	CachedAt        *time.Time               `json:"cachedAt,omitempty"`
-	DateField       *string                  `json:"dateField,omitempty"`
-	DateSelection   *DataSourceDateSelection `json:"dateSelection,omitempty"`
-	Fields          []DataSourceField        `json:"fields"`
-	Records         []TypedPreviewRecord     `json:"records"`
-	StaleAt         *time.Time               `json:"staleAt,omitempty"`
-	Unavailable     bool                     `json:"unavailable"`
-	UsingCachedData bool                     `json:"usingCachedData"`
+	Attribution   *string                  `json:"attribution,omitempty"`
+	CachedAt      *time.Time               `json:"cachedAt,omitempty"`
+	DateField     *string                  `json:"dateField,omitempty"`
+	DateSelection *DataSourceDateSelection `json:"dateSelection,omitempty"`
+	Fields        []DataSourceField        `json:"fields"`
+	Records       []TypedPreviewRecord     `json:"records"`
+
+	// Series Further named datasets beside the records, such as an hourly forecast.
+	Series          *[]TypedPreviewDataset `json:"series,omitempty"`
+	StaleAt         *time.Time             `json:"staleAt,omitempty"`
+	Unavailable     bool                   `json:"unavailable"`
+	UsingCachedData bool                   `json:"usingCachedData"`
 }
 
 // UpdateDeploymentCancelled defines model for UpdateDeploymentCancelled.
