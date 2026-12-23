@@ -90,6 +90,7 @@ load_runtime (TcHost *host)
 void
 tc_view_reload_runtime (TcHost *host)
 {
+  g_clear_handle_id (&host->reload_source, g_source_remove);
   tc_view_reset_wayland_output (host);
   /* The document that owned the remote web surfaces is going away. */
   tc_remote_web_reset (host);
@@ -151,6 +152,50 @@ copy_activation (JsonBuilder *builder, JsonObject *message)
   json_builder_add_int_value (builder, generation);
   json_builder_end_object (builder);
   return TRUE;
+}
+
+static gboolean
+copy_count (JsonBuilder *builder, JsonObject *source, const char *member)
+{
+  gint64 value = json_object_get_int_member_with_default (source, member, -1);
+  if (value < 0 || value > G_MAXINT32)
+    return FALSE;
+  json_builder_set_member_name (builder, member);
+  json_builder_add_int_value (builder, value);
+  return TRUE;
+}
+
+#define MAX_INTERACTION_ACTIONS 64
+
+/* What a visitor session counted: pages, and each tap action by its Layout and
+ * placement. tilecastd validates the identifiers. */
+static gboolean
+copy_visit (JsonBuilder *builder, JsonObject *message)
+{
+  JsonNode *node = json_object_get_member (message, "actions");
+  if (node == NULL || !JSON_NODE_HOLDS_ARRAY (node) || !copy_count (builder, message, "pages"))
+    return FALSE;
+  JsonArray *actions = json_node_get_array (node);
+  guint length = json_array_get_length (actions);
+  if (length > MAX_INTERACTION_ACTIONS)
+    return FALSE;
+  json_builder_set_member_name (builder, "away");
+  json_builder_add_boolean_value (builder, json_object_get_boolean_member_with_default (message, "away", FALSE));
+  json_builder_set_member_name (builder, "actions");
+  json_builder_begin_array (builder);
+  gboolean ok = TRUE;
+  for (guint i = 0; i < length && ok; i++) {
+    JsonNode *entry = json_array_get_element (actions, i);
+    if (!JSON_NODE_HOLDS_OBJECT (entry))
+      return FALSE;
+    JsonObject *action = json_node_get_object (entry);
+    json_builder_begin_object (builder);
+    ok = copy_string (builder, action, "layoutId", TRUE, 36) && copy_string (builder, action, "placementId", TRUE, 36)
+         && copy_count (builder, action, "count");
+    json_builder_end_object (builder);
+  }
+  json_builder_end_array (builder);
+  return ok;
 }
 
 static const char *const EVIDENCE_KINDS[] = {
@@ -292,6 +337,22 @@ forward_page_message (TcHost *host, JsonObject *message)
     event = "renderer.item_error";
     ok = ok && copy_string (builder, message, "itemId", FALSE, 160) && copy_string (builder, message, "code", TRUE, 64)
          && copy_string (builder, message, "message", TRUE, MAX_TEXT);
+  } else if (g_strcmp0 (type, "renderer.interaction_session") == 0) {
+    event = "renderer.interaction_session";
+    ok = ok && copy_string (builder, message, "sessionId", TRUE, 64) && copy_string (builder, message, "state", TRUE, 16)
+         && copy_visit (builder, message);
+    if (g_strcmp0 (json_object_get_string_member_with_default (message, "state", NULL), "active") == 0) {
+      gint64 limit = json_object_get_int_member_with_default (message, "maxSessionSeconds", -1);
+      ok = ok && limit > 0 && limit <= G_MAXINT32;
+      json_builder_set_member_name (builder, "maxSessionSeconds");
+      json_builder_add_int_value (builder, limit);
+      /* A page that does not say so may show what a visitor types. */
+      json_builder_set_member_name (builder, "privateInput");
+      json_builder_add_boolean_value (builder,
+                                      json_object_get_boolean_member_with_default (message, "privateInput", TRUE));
+    } else {
+      ok = ok && copy_string (builder, message, "reason", TRUE, 32);
+    }
   } else {
     ok = FALSE;
   }
@@ -416,16 +477,39 @@ on_permission_request (WebKitWebView *view, WebKitPermissionRequest *request, gp
   return TRUE;
 }
 
+static gboolean
+reload_after_termination (gpointer user_data)
+{
+  TcHost *host = user_data;
+  host->reload_source = 0;
+  tc_view_reload_runtime (host);
+  return G_SOURCE_REMOVE;
+}
+
+/* The renderer process stays; the runtime document reloads, with a bounded
+ * backoff when the web process keeps ending (crash-policy.h). The daemon sees
+ * renderer.health degraded on every termination and escalates on its own
+ * ladder; a reload or restart it asks for replaces a pending delayed reload. */
 static void
 on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReason reason, gpointer user_data)
 {
   (void) view;
   TcHost *host = user_data;
   host->web_process_terminations++;
-  g_warning ("view: web process terminated (reason %d); reloading the runtime", (int) reason);
+  /* Read before the reset below lets the surfaces go. */
+  gboolean gpu_frames = tc_remote_web_gpu_frames_live (host);
+  TcCrashDecision decision = tc_crash_policy_note (&host->crash_policy, g_get_monotonic_time (), gpu_frames);
+  if (decision.delay_ms == 0)
+    g_warning ("view: web process terminated (reason %d); reloading the runtime", (int) reason);
+  else
+    g_warning ("view: web process terminated (reason %d), %u times in a row; reloading the runtime in %u ms",
+               (int) reason, host->crash_policy.consecutive, decision.delay_ms);
   /* The dead process's last buffer is not what the display will show. */
   tc_preview_clear_presented_buffer (host);
+  tc_view_reset_wayland_output (host);
   tc_remote_web_reset (host);
+  /* Nothing is delivered to the dead document from here on. */
+  host->runtime_ready = FALSE;
   const char *failure_code = "renderer_process_unknown";
   switch (reason) {
   case WEBKIT_WEB_PROCESS_CRASHED:
@@ -439,7 +523,16 @@ on_web_process_terminated (WebKitWebView *view, WebKitWebProcessTerminationReaso
     break;
   }
   tc_protocol_send_health (host, "degraded", failure_code);
-  tc_view_reload_runtime (host);
+  if (decision.frame_fallback && tc_remote_web_frame_fallback (host))
+    g_warning ("view: the web process ended %u times while it showed GPU frames from the remote web helper; "
+               "Websites use software frames for %d days",
+               TC_CRASH_FALLBACK_COUNT, TC_FALLBACK_TTL_S / (24 * 60 * 60));
+  if (decision.delay_ms == 0) {
+    tc_view_reload_runtime (host);
+    return;
+  }
+  g_clear_handle_id (&host->reload_source, g_source_remove);
+  host->reload_source = g_timeout_add (decision.delay_ms, reload_after_termination, host);
 }
 
 static gboolean

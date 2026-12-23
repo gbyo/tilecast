@@ -12,12 +12,6 @@ public enum NavigationTab: Hashable, Sendable {
 /// Native navigation for one Studio page: what to show, and what is
 /// selected.
 ///
-/// The catalog comes from Studio's live `navigation/catalog` when the page
-/// sent one, and otherwise from the Server's navigation document, so native
-/// navigation exists before the page loads. Some destinations are native:
-/// the app target names them, and selecting one never sends a request to
-/// Studio. Every other destination is a Studio destination.
-///
 /// Studio owns the confirmed content location, while the native tab bar may
 /// optimistically reflect a tap before Studio finishes navigation. The one
 /// WebView stays attached to the last confirmed tab until Studio reports its
@@ -30,19 +24,7 @@ public final class NativeNavigationModel {
     /// Compact tabs before More, in catalog order.
     public static let maximumPrimaryTabs = 4
 
-    /// The effective catalog: Studio's live catalog, else the Server's.
-    public var catalog: NavigationCatalog? { studioCatalog ?? serverNavigation?.catalog }
-    /// The catalog Studio sent from its authenticated chrome.
-    public private(set) var studioCatalog: NavigationCatalog?
-    /// The Server's navigation document for this connection.
-    public private(set) var serverNavigation: ServerNavigation?
-    /// Destinations the app shows with native views for this Server.
-    public private(set) var nativeDestinationIDs: Set<String> = []
-    /// The native destination the person chose. Nil while Studio is in front.
-    public private(set) var nativeSelection: String?
-    /// Studio navigated, while it was in front, to a destination that the
-    /// app shows natively. The native destination consumes it.
-    public private(set) var nativeHandoff: NativeHandoff?
+    public private(set) var catalog: NavigationCatalog?
     public private(set) var activeDestinationID: String?
     /// Diagnostics only.
     public private(set) var path: String?
@@ -70,36 +52,14 @@ public final class NativeNavigationModel {
     @ObservationIgnored var requestBack: () -> Void = {}
     /// Sends `navigation/request`. Set by the bridge.
     @ObservationIgnored var requestNavigation: (String) -> Void = { _ in }
-    /// Asks the host to start Studio for a destination, because Studio has
-    /// sent no catalog yet. Set by the host.
-    @ObservationIgnored public var requestStudioStart: (String) -> Void = { _ in }
     /// A request Studio has not acknowledged yet.
     @ObservationIgnored private var pendingRequest: String?
-    /// Latest destination chosen before the first live Studio state arrives.
-    private var startupRequest: String?
-    /// Native views that host an embedded Studio workspace. While one shows,
-    /// Studio's navigation never moves the native selection.
-    @ObservationIgnored private var selectionLocks = 0
-    @ObservationIgnored private var handoffCounter = 0
 
     public init() {}
 
-    /// True when a non-empty catalog exists: the app shows native
+    /// True when Studio has a non-empty catalog: the app shows native
     /// navigation instead of its fallback chrome.
     public var isAvailable: Bool { catalog != nil }
-
-    /// Whether the app shows this destination with a native view.
-    public func isNative(_ destinationID: String) -> Bool {
-        nativeDestinationIDs.contains(destinationID)
-    }
-
-    /// The Studio path the Server named for a destination, if any.
-    public func path(for destinationID: String) -> String? {
-        serverNavigation?.paths[destinationID]
-    }
-
-    /// Whether Studio is what the person is looking at in the selected tab.
-    private var studioInFront: Bool { nativeSelection == nil && selectionLocks == 0 }
 
     /// Primary destinations that fit in compact navigation before More.
     public var primaryDestinations: [NavigationCatalog.Destination] {
@@ -129,16 +89,12 @@ public final class NativeNavigationModel {
     /// tab in the sidebar, including destinations marked for More on compact
     /// layouts. A pending request is reflected optimistically.
     public var adaptiveSelectedTab: NavigationTab {
-        if let nativeSelection, catalog?.destination(withID: nativeSelection) != nil {
-            return .destination(nativeSelection)
-        }
-        if let requested = startupRequest ?? pendingRequest, catalog?.destination(withID: requested) != nil {
-            return .destination(requested)
+        if let pendingRequest, catalog?.destination(withID: pendingRequest) != nil {
+            return .destination(pendingRequest)
         }
         if let settledDestinationID, catalog?.destination(withID: settledDestinationID) != nil {
             return .destination(settledDestinationID)
         }
-        if compactFrontendTab == .more, settledDestinationID == nil { return .more }
         if let id = primaryDestinations.first?.id ?? catalog?.destinations.first?.id {
             return .destination(id)
         }
@@ -150,7 +106,7 @@ public final class NativeNavigationModel {
     /// acknowledges it.
     public var adaptiveFrontendTab: NavigationTab? {
         guard let settledDestinationID, catalog?.destination(withID: settledDestinationID) != nil else {
-            return compactFrontendTab == .more && nativeSelection == nil ? .more : nil
+            return nil
         }
         return .destination(settledDestinationID)
     }
@@ -170,12 +126,10 @@ public final class NativeNavigationModel {
 
     // MARK: From Studio
 
-    /// Replaces Studio's catalog. An empty catalog withdraws Studio's
-    /// navigation; the Server's catalog, when the host applied one, stays.
+    /// Replaces the catalog. An empty catalog withdraws native navigation.
     public func apply(_ catalog: NavigationCatalog) {
         let first = self.catalog == nil
-        studioCatalog = catalog.isEmpty ? nil : catalog
-        reconcileNativeDestinations()
+        self.catalog = catalog.isEmpty ? nil : catalog
         guard self.catalog != nil else {
             // Native navigation is withdrawn, for example on sign-out.
             chrome = NavigationChrome()
@@ -186,53 +140,10 @@ public final class NativeNavigationModel {
         } else if let settledDestinationID,
                   self.catalog?.destination(withID: settledDestinationID) == nil {
             showInitialSelection()
-        } else if !compactMoreShowsList, startupRequest == nil {
+        } else if !compactMoreShowsList {
             // Placement metadata can change between catalog snapshots. Keep
             // the settled destination, but remap the compact navigation slot.
             reconcile()
-        }
-    }
-
-    /// Applies the Server's navigation document and the destinations the app
-    /// shows natively for it. Nil withdraws both, for example on sign-out.
-    public func applyServer(_ navigation: ServerNavigation?, nativeDestinations: Set<String> = []) {
-        if navigation?.catalog.isEmpty == true {
-            // An authenticated empty answer withdraws the old catalog.
-            serverNavigation = nil
-            requestedNativeDestinations = []
-            reset()
-            return
-        }
-        if navigation == nil {
-            startupRequest = nil
-            pendingRequest = nil
-            nativeHandoff = nil
-        }
-        let first = catalog == nil
-        serverNavigation = navigation
-        requestedNativeDestinations = navigation == nil ? [] : nativeDestinations
-        reconcileNativeDestinations()
-        if catalog == nil {
-            chrome = NavigationChrome()
-        } else if first {
-            showInitialSelection()
-        }
-    }
-
-    @ObservationIgnored private var requestedNativeDestinations: Set<String> = []
-
-    /// Native destinations exist only in the effective catalog. A native
-    /// selection that left the catalog falls back to the first destination.
-    private func reconcileNativeDestinations() {
-        let ids = Set(catalog?.destinations.map(\.id) ?? [])
-        let serverIDs = Set(serverNavigation?.catalog.destinations.map(\.id) ?? [])
-        nativeDestinationIDs = requestedNativeDestinations.intersection(ids).intersection(serverIDs)
-        if let nativeHandoff, !nativeDestinationIDs.contains(nativeHandoff.destinationID) {
-            self.nativeHandoff = nil
-        }
-        if let nativeSelection, !nativeDestinationIDs.contains(nativeSelection) {
-            self.nativeSelection = nil
-            if catalog != nil { showInitialSelection() }
         }
     }
 
@@ -242,30 +153,9 @@ public final class NativeNavigationModel {
         activeDestinationID = state.activeDestinationID
         path = state.path
         resource = state.resource
-        // A handoff waits for Studio's authorized resource read.
-        if var handoff = nativeHandoff, handoff.resource == nil, handoff.path == state.path, let resource = state.resource {
-            handoff.resource = resource
-            nativeHandoff = handoff
-        }
         // Resource reads can complete while Studio is still handling a native
         // request. Refresh the metadata without settling its optimistic tab.
         if metadataOnly { return }
-        if let requested = startupRequest, studioCatalog != nil {
-            startupRequest = nil
-            if studioInFront, catalog?.destination(withID: requested) != nil,
-               requested != state.activeDestinationID {
-                // The first state describes the URL that actually loaded,
-                // not necessarily the last tab tapped during startup.
-                if let id = state.activeDestinationID, !isNative(id), catalog?.destination(withID: id) != nil {
-                    settledDestinationID = id
-                    compactSettledTab = primaryDestinations.contains { $0.id == id } ? .destination(id) : .more
-                }
-                compactSelectedTab = primaryDestinations.contains { $0.id == requested } ? .destination(requested) : .more
-                pendingRequest = requested
-                requestNavigation(requested)
-                return
-            }
-        }
         let acknowledged = pendingRequest != nil
         pendingRequest = nil
         // While the More list covers Studio, an unrelated update (a changed
@@ -282,33 +172,17 @@ public final class NativeNavigationModel {
         resource = nil
     }
 
-    /// Forgets what Studio reported. The Server's document and a native
-    /// selection stay: they do not belong to the Studio document.
     public func reset() {
         chrome = NavigationChrome()
-        studioCatalog = nil
+        catalog = nil
         activeDestinationID = nil
         path = nil
         resource = nil
-        pendingRequest = nil
-        nativeHandoff = nil
-        reconcileNativeDestinations()
-        // With the Server's catalog, navigation stays where the person put
-        // it while the Studio document starts again.
-        guard catalog == nil else {
-            if let startupRequest {
-                compactSelectedTab = primaryDestinations.contains { $0.id == startupRequest } ? .destination(startupRequest) : .more
-            } else if nativeSelection == nil {
-                compactSelectedTab = compactSettledTab
-            }
-            return
-        }
-        startupRequest = nil
-        nativeSelection = nil
         compactSelectedTab = .more
         compactSettledTab = .more
         settledDestinationID = nil
         compactMoreShowsList = true
+        pendingRequest = nil
     }
 
     // MARK: From the user
@@ -319,18 +193,11 @@ public final class NativeNavigationModel {
         case .more:
             // A second tap on More returns to its list. This is app-owned
             // navigation, so it can settle immediately without Studio.
-            startupRequest = nil
-            nativeSelection = nil
             compactSelectedTab = .more
             compactSettledTab = .more
             compactMoreShowsList = true
         case .destination(let id):
             guard catalog?.destination(withID: id) != nil else { return }
-            if isNative(id) {
-                selectNative(id)
-                return
-            }
-            nativeSelection = nil
             // Give the native control immediate feedback, but leave
             // compactSettledTab alone until Studio reports the route after paint.
             compactSelectedTab = .destination(id)
@@ -345,11 +212,6 @@ public final class NativeNavigationModel {
     public func selectAdaptiveTab(_ tab: NavigationTab) {
         guard case .destination(let id) = tab,
               catalog?.destination(withID: id) != nil else { return }
-        if isNative(id) {
-            selectNative(id)
-            return
-        }
-        nativeSelection = nil
 
         // Keep the compact projection in sync too. If the iPad window becomes
         // compact before Studio acknowledges the route, the system can switch
@@ -379,80 +241,8 @@ public final class NativeNavigationModel {
     /// A destination chosen in More or the sidebar.
     public func open(_ destinationID: String) {
         guard catalog?.destination(withID: destinationID) != nil else { return }
-        if isNative(destinationID) {
-            selectNative(destinationID)
-            return
-        }
-        nativeSelection = nil
-        if studioCatalog == nil || startupRequest != nil {
-            // Starting an already-started page is a no-op. Keep the latest
-            // choice until the live catalog and first route arrive.
-            if startupRequest == nil {
-                settle(destinationID)
-                startupRequest = destinationID
-                requestStudioStart(destinationID)
-            } else {
-                startupRequest = destinationID
-                compactSelectedTab = primaryDestinations.contains { $0.id == destinationID } ? .destination(destinationID) : .more
-            }
-            return
-        }
         pendingRequest = destinationID
         requestNavigation(destinationID)
-    }
-
-    /// Selects a native destination. Studio is not asked: its page keeps its
-    /// own location, and any unsaved work in it, behind the native view.
-    public func selectNative(_ destinationID: String) {
-        guard isNative(destinationID) else { return }
-        startupRequest = nil
-        nativeSelection = destinationID
-        let primary = primaryDestinations.contains { $0.id == destinationID }
-        compactSelectedTab = primary ? .destination(destinationID) : .more
-        if !primary { compactMoreShowsList = true }
-    }
-
-    /// Leaves a secondary native destination shown in compact More.
-    public func deselectNative() {
-        guard let nativeSelection, !primaryDestinations.contains(where: { $0.id == nativeSelection }) else { return }
-        self.nativeSelection = nil
-    }
-
-    /// The host is about to send Studio a path the person must see, such as
-    /// a deep link. Studio's next state then decides the selection.
-    public func revealStudio() {
-        startupRequest = nil
-        pendingRequest = nil
-        nativeSelection = nil
-        if let id = settledDestinationID, !isNative(id), catalog?.destination(withID: id) != nil {
-            settle(id)
-        } else {
-            // Account and other uncatalogued paths still need a visible slot.
-            settledDestinationID = nil
-            compactSelectedTab = .more
-            compactSettledTab = .more
-            compactMoreShowsList = false
-        }
-    }
-
-    /// A native view that hosts a Studio workspace appeared or went away.
-    public func lockSelection() { selectionLocks += 1 }
-    public func unlockSelection() { selectionLocks = max(0, selectionLocks - 1) }
-
-    /// The native destination handled the handoff.
-    public func consumeHandoff(_ handoff: NativeHandoff) {
-        if nativeHandoff?.id == handoff.id { nativeHandoff = nil }
-    }
-
-    /// Settles the frame on a destination whose Studio page starts fresh:
-    /// there is no stale frame to hide while it loads.
-    private func settle(_ destinationID: String) {
-        let primary = primaryDestinations.contains { $0.id == destinationID }
-        let tab: NavigationTab = primary ? .destination(destinationID) : .more
-        compactSelectedTab = tab
-        compactSettledTab = tab
-        settledDestinationID = destinationID
-        compactMoreShowsList = false
     }
 
     // MARK: Selection
@@ -460,25 +250,6 @@ public final class NativeNavigationModel {
     /// Shows Studio where its current destination lives.
     private func reconcile() {
         guard let catalog else { return }
-        guard studioInFront else {
-            // Studio moved behind a native view, for example while it loaded.
-            // Record where its frame is, and leave the selection alone.
-            if let id = activeDestinationID, catalog.destination(withID: id) != nil, !isNative(id) {
-                let primary = primaryDestinations.contains { $0.id == id }
-                compactSettledTab = primary ? .destination(id) : .more
-                settledDestinationID = id
-            }
-            return
-        }
-        if let id = activeDestinationID, isNative(id) {
-            // Studio, in front, went to a destination the app shows natively:
-            // a link inside a Studio page, or a deep link. The native view
-            // takes over, and the resource follows once Studio has read it.
-            handoffCounter += 1
-            nativeHandoff = NativeHandoff(id: handoffCounter, destinationID: id, path: path, resource: resource)
-            selectNative(id)
-            return
-        }
         if let id = activeDestinationID, primaryDestinations.contains(where: { $0.id == id }) {
             let tab = NavigationTab.destination(id)
             compactSelectedTab = tab
@@ -502,12 +273,6 @@ public final class NativeNavigationModel {
     private func showInitialSelection() {
         if let id = activeDestinationID, catalog?.destination(withID: id) != nil {
             reconcile()
-        } else if compactFrontendTab == .more, settledDestinationID == nil {
-            // A deep link explicitly revealed Studio before its catalog.
-            return
-        } else if let destination = primaryDestinations.first ?? catalog?.destinations.first,
-                  isNative(destination.id) {
-            selectNative(destination.id)
         } else if let destination = primaryDestinations.first ?? catalog?.destinations.first {
             let tab = NavigationTab.destination(destination.id)
             compactSelectedTab = primaryDestinations.contains(where: { $0.id == destination.id })
@@ -523,14 +288,4 @@ public final class NativeNavigationModel {
             compactMoreShowsList = true
         }
     }
-}
-
-/// Studio, in front, navigated to a destination that the app shows with a
-/// native view. `resource` is what Studio's authorized read named, and can
-/// arrive after the handoff.
-public struct NativeHandoff: Equatable, Sendable {
-    public let id: Int
-    public let destinationID: String
-    public let path: String?
-    public internal(set) var resource: StudioResource?
 }

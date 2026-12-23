@@ -239,7 +239,7 @@ function mockDesktop() {
 }
 
 describe("Activity navigation", () => {
-  it("offers Incidents between Proof of Play and Screen Events", async () => {
+  it("offers Visitors and Incidents between Proof of Play and Screen Events", async () => {
     mockDesktop();
     renderTab("/activity?tab=incidents");
 
@@ -252,6 +252,7 @@ describe("Activity navigation", () => {
     expect(labels).toEqual([
       "Overview",
       "Proof of Play",
+      "Visitors",
       "Incidents",
       "Content Health",
       "Screen Events",

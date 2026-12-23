@@ -3065,6 +3065,44 @@ paths:
                   data: { $ref: "#/components/schemas/ProofSummary" }
         "401": { description: Dashboard authentication required }
         "422": { description: Range or proof filter invalid }
+  /api/v1/activity/visitors:
+    get:
+      operationId: getVisitorReport
+      description: >-
+        Report how visitors used interactive screens. It counts sessions and
+        actions, not people: one person can start many sessions, and several
+        people can share one. Linked pages are not plays and are not in proof
+        of play. Requires an authenticated dashboard user with the read scope.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - in: query
+          name: from
+          required: false
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          required: false
+          schema: { type: string, format: date-time }
+        - in: query
+          name: screen
+          required: false
+          schema: { type: string, format: uuid }
+        - in: query
+          name: group
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Visitor sessions that started in the range
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/VisitorReport" }
+        "401": { description: Dashboard authentication required }
+        "422": { description: Range or filter invalid }
   /api/v1/activity/proof-of-play/export.csv:
     get:
       operationId: exportProofOfPlay
@@ -4525,39 +4563,6 @@ paths:
           }
         "404": { description: Role not found }
         "409": { description: Built-in role or role still assigned }
-  /api/v1/navigation:
-    get:
-      operationId: getStudioNavigation
-      summary: Read Studio's navigation catalog for native clients
-      description: >-
-        Requires an authenticated dashboard user or a bearer credential with
-        read scope. Returns the Studio destinations that this account may use,
-        with the same capability rule and the same localized labels that
-        Studio applies. A native client reads it before Studio loads. The
-        stored language preference selects the labels; with the system
-        preference, the Accept-Language header selects them, and English is
-        the fallback. Plugin items whose visibility Studio decides with its
-        own query are not included; Studio adds them to its live catalog.
-        features lists the native contracts that this Server offers. The
-        schema is open: clients ignore unknown properties, unknown icon
-        tokens, unknown placements, and unknown features.
-      security: [{ sessionCookie: [] }, { userBearer: [] }]
-      parameters:
-        - in: header
-          name: Accept-Language
-          required: false
-          schema: { type: string, maxLength: 512 }
-      responses:
-        "200":
-          description: Navigation catalog
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: "#/components/schemas/StudioNavigationCatalog" }
-        "401": { description: Authentication required }
   /api/v1/me/access:
     get:
       operationId: getMyAccess
@@ -7588,11 +7593,11 @@ paths:
             schema: { type: integer, minimum: 1, maximum: 100 },
           }
         - { in: query, name: search, schema: { type: string } }
-        - in: query
-          name: type
-          description: >-
-            One asset type, or `media` for images and videos together.
-          schema: { type: string, enum: [image, video, widget, media] }
+        - {
+            in: query,
+            name: type,
+            schema: { $ref: "#/components/schemas/AssetType" },
+          }
         - {
             in: query,
             name: status,
@@ -7775,20 +7780,10 @@ paths:
       parameters: [{ $ref: "#/components/parameters/ResourceID" }]
       responses:
         "200":
-          description: >-
-            Authenticated thumbnail or poster. Generated thumbnails, video
-            posters, and Widget snapshots are JPEG.
+          description: Authenticated thumbnail or poster
           content:
-            image/jpeg:
-              schema: { type: string, format: binary }
             application/octet-stream:
               schema: { type: string, format: binary }
-        "401": { description: Authentication required }
-        "403": { description: Missing media.read or widget.read }
-        "404":
-          {
-            description: The asset is outside the account's content access or has no thumbnail yet,
-          }
   /api/v1/assets/{id}/preview:
     parameters: [{ $ref: "#/components/parameters/ResourceID" }]
     get:
@@ -8300,6 +8295,39 @@ paths:
           {
             description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
           }
+  /api/v1/playlists/{id}/interaction:
+    put:
+      operationId: setPlaylistInteraction
+      description: >-
+        Set or remove the start page of a playlist draft. The first touch on
+        the playlist opens this Layout when the playlist fills the screen.
+        Requires playlist.edit, and also layout.read to set a Layout.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistInteractionInput" }
+      responses:
+        "200":
+          description: Playlist draft updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Playlist" }
+        "404":
+          {
+            description: "not_found, or start_layout_not_found when the Layout does not exist.",
+          }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/{itemId}:
     parameters:
       - $ref: "#/components/parameters/ResourceID"
@@ -8453,13 +8481,8 @@ paths:
     put:
       operationId: assignPresentation
       description: >-
-        Assign presentation. Requires an authenticated dashboard user. A
-        screen in a Display Group writes the group default. With
-        expectedScope, the Server refuses the change when the scope
-        fingerprint no longer matches.
-      parameters:
-        - { $ref: "#/components/parameters/CSRFToken" }
-        - { $ref: "#/components/parameters/ExpectedAssignmentScope" }
+        Assign presentation. Requires an authenticated dashboard user.
+      parameters: [{ $ref: "#/components/parameters/CSRFToken" }]
       requestBody:
         required: true
         content:
@@ -8478,19 +8501,11 @@ paths:
                     { $ref: "#/components/schemas/ScreenPlaylistAssignment" }
         "403": { description: Owner or Administrator required }
         "404": { description: Screen or assignment not found }
-        "409":
-          {
-            description: "assignment_scope_changed: the screens the change reaches differ from expectedScope",
-          }
     delete:
       operationId: removePlaylistAssignment
       description: >-
         Remove playlist assignment. Requires an authenticated dashboard user.
-        With expectedScope, the Server refuses the change when the scope
-        fingerprint no longer matches.
-      parameters:
-        - { $ref: "#/components/parameters/CSRFToken" }
-        - { $ref: "#/components/parameters/ExpectedAssignmentScope" }
+      parameters: [{ $ref: "#/components/parameters/CSRFToken" }]
       responses:
         "200":
           description: Direct assignment removed
@@ -8504,10 +8519,6 @@ paths:
                     { $ref: "#/components/schemas/ScreenPlaylistAssignment" }
         "403": { description: Owner or Administrator required }
         "404": { description: Screen or assignment not found }
-        "409":
-          {
-            description: "assignment_scope_changed: the screens the change reaches differ from expectedScope",
-          }
   /api/v1/player/manifest:
     get:
       operationId: getPlayerManifest
@@ -9616,6 +9627,13 @@ paths:
               type: object
               required: [name, orientation, canvasWidth, canvasHeight]
               properties:
+                id:
+                  type: string
+                  format: uuid
+                  description: >-
+                    Optional ID of the new Layout. A client that lost the
+                    answer can repeat the request with the same ID, and then
+                    receives the Layout that the first request created.
                 name: { type: string, minLength: 1, maxLength: 180 }
                 description: { type: string, maxLength: 2000 }
                 orientation:
@@ -9632,6 +9650,7 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Layout" }
+        "409": { description: Another Layout already uses the ID }
         "422": { description: Layout details rejected }
   /api/v1/layouts/{id}:
     get:
@@ -9735,8 +9754,6 @@ paths:
         "200":
           description: Current Layout preview JPEG
           content:
-            image/jpeg:
-              schema: { type: string, format: binary }
             application/octet-stream:
               schema: { type: string, format: binary }
         "404": { description: Layout or preview image not found }
@@ -9821,6 +9838,28 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Layout" }
         "401": { description: Dashboard authentication required }
+  /api/v1/layouts/{id}/pages:
+    get:
+      operationId: getLayoutPages
+      description: >-
+        List the pages that visitors can reach from a Layout. The list follows
+        the drafts, so it includes links that are not published. Requires
+        layout.read.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ResourceID" }
+      responses:
+        "200":
+          description: Reachable pages in breadth-first order, the Layout first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/LayoutPageMap" }
+        "401": { description: Dashboard authentication required }
+        "404": { description: Layout not found }
   /api/v1/layouts/{id}/revisions:
     get:
       operationId: listLayoutRevisions
@@ -11208,7 +11247,6 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/PolicyDocument" }
-        "409": { description: Revision conflict }
     delete:
       {
         description: "Requires an authenticated dashboard user.",
@@ -13829,33 +13867,6 @@ paths:
                   data: { $ref: "#/components/schemas/OperationsFleet" }
         "401": { description: Authentication required }
         "403": { description: Missing capability or scope }
-  /api/v1/operations/overview:
-    get:
-      description: >-
-        Requires an authenticated dashboard user or a bearer credential with
-        read scope, and screen.read. Returns the parts of Studio's Overview
-        that the fleet projection does not carry, each computed by the rule
-        Studio uses: active Show Now sessions and Takeovers that reach a
-        screen in the caller's access, upcoming schedule changes (only with
-        schedule.read), recommendations from the facts the caller may read,
-        the first-run checklist while no screen has content assigned, and
-        installation-level presentations. The schema is open: clients ignore
-        unknown properties and unknown values of the string vocabularies.
-      operationId: getOperationsOverview
-      security: [{ sessionCookie: [] }, { userBearer: [] }]
-      summary: Read the Overview sections for native clients
-      responses:
-        "200":
-          description: Overview sections
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: "#/components/schemas/OperationsOverview" }
-        "401": { description: Authentication required }
-        "403": { description: Missing capability or scope }
   /api/v1/operations/screens:
     get:
       description: >-
@@ -13918,69 +13929,6 @@ paths:
           {
             description: "Unknown screen, or a screen outside the caller's screen access",
           }
-  /api/v1/operations/screens/{id}/settings:
-    parameters:
-      - { $ref: "#/components/parameters/ResourceID" }
-    get:
-      description: >-
-        Requires an authenticated dashboard user or a bearer credential with
-        read scope, and screen.read on the screen. Returns the screen's
-        Player settings grouped as Studio groups them, with each setting's
-        control, bounds, localized labels, effective value, and where that
-        value comes from. Labels follow the account language, else
-        Accept-Language.
-      operationId: getOperationsScreenSettings
-      security: [{ sessionCookie: [] }, { userBearer: [] }]
-      summary: Read one screen's Player settings for native clients
-      responses:
-        "200":
-          description: Player settings
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    { $ref: "#/components/schemas/OperationsPlayerSettings" }
-        "401": { description: Authentication required }
-        "403": { description: Missing capability or scope }
-        "404":
-          {
-            description: "Unknown screen, or a screen outside the caller's screen access",
-          }
-  /api/v1/operations/commands:
-    get:
-      description: >-
-        Requires an authenticated dashboard user or a bearer credential with
-        read scope, and screen.read. Lists every Player command a native
-        client may offer, localized, for a selection of screens. available
-        reflects only the caller's permission; the bulk command preview
-        decides which selected screens can run a command.
-      operationId: listOperationsCommands
-      security: [{ sessionCookie: [] }, { userBearer: [] }]
-      summary: List the Player command catalog for native clients
-      responses:
-        "200":
-          description: Command catalog
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    type: object
-                    required: [items]
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          {
-                            $ref: "#/components/schemas/OperationsCommandAction",
-                          }
-        "401": { description: Authentication required }
-        "403": { description: Missing capability or scope }
   /api/v1/operations/content:
     get:
       description: >-
@@ -14057,34 +14005,6 @@ paths:
                           }
         "401": { description: Authentication required }
         "403": { description: Missing capability or scope }
-  /api/v1/operations/groups/{id}/settings:
-    parameters:
-      - { $ref: "#/components/parameters/ResourceID" }
-    get:
-      description: >-
-        Requires an authenticated dashboard user or a bearer credential with
-        read scope, and screen.read on the Display Group. Returns the group's
-        Player settings policy in the shape of the screen settings.
-      operationId: getOperationsGroupSettings
-      security: [{ sessionCookie: [] }, { userBearer: [] }]
-      summary: Read one Display Group's Player settings for native clients
-      responses:
-        "200":
-          description: Player settings
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    { $ref: "#/components/schemas/OperationsPlayerSettings" }
-        "401": { description: Authentication required }
-        "403": { description: Missing capability or scope }
-        "404":
-          {
-            description: "Unknown Display Group, or one outside the caller's screen access",
-          }
   /api/v1/operations/groups/{id}:
     parameters:
       - { $ref: "#/components/parameters/ResourceID" }
@@ -14262,15 +14182,6 @@ paths:
           description: "Unknown deployment, or a deployment that reaches no screen in the caller's scope"
 components:
   parameters:
-    ExpectedAssignmentScope:
-      in: query
-      name: expectedScope
-      required: false
-      description: >-
-        The AssignmentScope fingerprint the caller showed and confirmed. The
-        Server refuses the change with 409 assignment_scope_changed when the
-        screens it reaches differ. Without it, the Server does not check.
-      schema: { type: string, maxLength: 64 }
     PluginID:
       in: path
       name: pluginId
@@ -15566,6 +15477,9 @@ components:
           decoder_failure,
           recovery_action,
           bounded_timeout,
+          visitor_navigation,
+          idle_timeout,
+          session_limit,
           unknown,
         ]
     ProofTerminalReasonFilter:
@@ -15590,6 +15504,9 @@ components:
           decoder_failure,
           recovery_action,
           bounded_timeout,
+          visitor_navigation,
+          idle_timeout,
+          session_limit,
           unknown,
           unexpected,
         ]
@@ -15692,6 +15609,65 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/ProofSummaryItem" }
+    VisitorReport:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sessions,
+          averageDurationMs,
+          averagePages,
+          actions,
+          topActions,
+          screens,
+        ]
+      properties:
+        sessions: { type: integer, format: int64 }
+        averageDurationMs: { type: integer, format: int64 }
+        averagePages:
+          type: number
+          format: double
+          description: >-
+            Pages per session with one decimal, the start page included.
+        actions:
+          type: integer
+          format: int64
+          description: How often visitors used a tap action.
+        topActions:
+          type: array
+          description: At most 50 actions, most used first.
+          items: { $ref: "#/components/schemas/VisitorActionUse" }
+        screens:
+          type: array
+          description: At most 50 screens, most sessions first.
+          items: { $ref: "#/components/schemas/VisitorScreenUse" }
+    VisitorActionUse:
+      type: object
+      additionalProperties: false
+      required: [layoutId, layoutName, placementId, label, uses, sessions]
+      properties:
+        layoutId: { type: string, format: uuid }
+        layoutName:
+          type: string
+          description: Empty when the Layout was deleted.
+        placementId: { type: string, format: uuid }
+        label:
+          type: string
+          description: >-
+            What the published Layout calls the action now. Empty when the
+            Layout does not have the action any more.
+        uses: { type: integer, format: int64 }
+        sessions: { type: integer, format: int64 }
+    VisitorScreenUse:
+      type: object
+      additionalProperties: false
+      required: [screenId, screenName, sessions, averageDurationMs, actions]
+      properties:
+        screenId: { type: string, format: uuid }
+        screenName: { type: string }
+        sessions: { type: integer, format: int64 }
+        averageDurationMs: { type: integer, format: int64 }
+        actions: { type: integer, format: int64 }
     ActivitySeverity:
       type: string
       enum: [debug, info, warning, error, critical]
@@ -20909,6 +20885,31 @@ components:
           additionalProperties: { type: string }
         maximumRecords: { type: integer, minimum: 0 }
         refreshSeconds: { type: integer, minimum: 0 }
+    ContentWidgetInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        What a visitor can do in the Widget. A Widget without it is
+        display-only.
+      required: [input]
+      properties:
+        input:
+          type: array
+          items: { type: string, enum: [select, scroll, text] }
+        events:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, label]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              recordSource:
+                type: string
+                description: >-
+                  The configuration key of the Data Source whose record the
+                  event selects.
     ContentDefinitionComponent:
       type: object
       additionalProperties: false
@@ -20923,6 +20924,7 @@ components:
           type: object
           description: Release-owned component configuration template.
         dataSourceFields: { type: array, items: { type: string } }
+        interaction: { $ref: "#/components/schemas/ContentWidgetInteraction" }
         empty: { type: string, enum: [render, skip-eligible] }
     ContentDefinitionCompatibility:
       type: object
@@ -22159,9 +22161,9 @@ components:
       additionalProperties: false
       description: >-
         Screens, schedules, and campaigns that play a playlist. Populated
-        on the detail read only; list rows omit it. Shaped like the
-        Layout usage read so one panel renders both.
-      required: [screens, schedules, campaigns]
+        on the detail read only, and shaped like the Layout usage read so
+        one panel renders both.
+      required: [screens, schedules, campaigns, linkedFrom]
       properties:
         screens:
           type: array
@@ -22171,6 +22173,12 @@ components:
           items: { $ref: "#/components/schemas/PlaylistUsageItem" }
         campaigns:
           type: array
+          items: { $ref: "#/components/schemas/PlaylistUsageItem" }
+        linkedFrom:
+          type: array
+          description: >-
+            Layouts with an action that opens this content. A link does not
+            block deletion.
           items: { $ref: "#/components/schemas/PlaylistUsageItem" }
     PlaylistTagRule:
       type: object
@@ -22199,6 +22207,7 @@ components:
           warnings,
           layoutUsage,
           sourceType,
+          usage,
           dataSourceIds,
         ]
       properties:
@@ -22221,7 +22230,12 @@ components:
         layoutUsage:
           type: array
           items: { $ref: "#/components/schemas/PlaylistLayoutUsage" }
-        usage: { $ref: "#/components/schemas/PlaylistUsage" }
+        usage:
+          oneOf:
+            - { $ref: "#/components/schemas/PlaylistUsage" }
+            - { type: "null" }
+          description: >-
+            Null on list rows; populated on the detail read only.
         previewItems:
           type: array
           description: >-
@@ -22235,6 +22249,33 @@ components:
           items: { type: string, format: uuid }
         sourceType: { type: string, enum: [static, tag] }
         tagRule: { $ref: "#/components/schemas/PlaylistTagRule" }
+        interactive:
+          type: boolean
+          description: >-
+            True when visitors can open a page while the published playlist
+            fills the screen. List rows only.
+        interaction: { $ref: "#/components/schemas/PlaylistInteraction" }
+    PlaylistInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        The Layout that the first touch opens. Present on the detail read when
+        the playlist has one. An empty name means that the Layout no longer
+        exists, or that the caller cannot read Layouts.
+      required: [startLayoutId, startLayoutName, published]
+      properties:
+        startLayoutId: { type: string, format: uuid }
+        startLayoutName: { type: string }
+        published: { type: boolean }
+    PlaylistInteractionInput:
+      type: object
+      additionalProperties: false
+      required: [startLayoutId]
+      properties:
+        startLayoutId:
+          type: [string, "null"]
+          format: uuid
+          description: Null removes the start page.
     PlaylistList:
       type: object
       additionalProperties: false
@@ -22630,7 +22671,6 @@ components:
           { type: integer, format: int64, minimum: 0 }
         playerPendingManifestVersion:
           { type: integer, format: int64, minimum: 0 }
-        scope: { $ref: "#/components/schemas/AssignmentScope" }
         synchronizationStatus:
           {
             type: string,
@@ -22683,6 +22723,24 @@ components:
         lastCommandCompletedAt: { type: string, format: date-time }
         activeConfigRevision: { type: integer, format: int64, minimum: 0 }
         configurationError: { type: string }
+        interaction:
+          $ref: "#/components/schemas/ScreenAssignmentInteraction"
+    ScreenAssignmentInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        Present when visitors can open a page from the assigned content.
+      properties:
+        limitation:
+          type: string
+          enum: [display_group, turned_off, player_unsupported]
+          description: >-
+            Why the screen shows the content as display-only. Absent when
+            visitors can use it.
+        lastSessionAt:
+          type: string
+          format: date-time
+          description: When a visitor last started to use the screen.
     PowerAssistResult:
       type: string
       enum:
@@ -22745,6 +22803,12 @@ components:
             type: string,
             enum: [text, date-short, date-long, number, integer, currency],
           }
+        record:
+          type: string
+          enum: [selected]
+          description: >-
+            Shows the record that a visitor selected. The Layout must be a
+            details page of the same Data Source.
     LayoutPrimitive:
       type: object
       additionalProperties: false
@@ -22832,6 +22896,105 @@ components:
         overrides: { $ref: "#/components/schemas/LayoutPlacementOverrides" }
         primitive: { $ref: "#/components/schemas/LayoutPrimitive" }
         playback: { $ref: "#/components/schemas/LayoutPlayback" }
+        record:
+          type: string
+          enum: [selected]
+          description: >-
+            Shows only the selected record in the Widget. The Layout must be a
+            details page.
+        interaction: { $ref: "#/components/schemas/LayoutPlacementInteraction" }
+        widgetInput: { $ref: "#/components/schemas/LayoutWidgetInput" }
+    LayoutPlacementInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        The action that a visitor starts with this placement. Only a Player
+        that reports interaction.session receives it.
+      required: [label, on]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: The accessible name of the control.
+        on:
+          type: object
+          additionalProperties: false
+          required: [activate]
+          properties:
+            activate: { $ref: "#/components/schemas/LayoutAction" }
+    LayoutWidgetInput:
+      type: object
+      additionalProperties: false
+      description: >-
+        Lets a visitor use the Widget of the placement. The Widget must declare
+        its input. A placement has interaction or widgetInput, not both. Only a
+        Player that reports interaction.widget receives it.
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: The accessible name of the Widget.
+        on:
+          type: object
+          maxProperties: 8
+          description: Maps an event that the Widget declares to an action.
+          additionalProperties:
+            { $ref: "#/components/schemas/LayoutWidgetAction" }
+    LayoutAction:
+      type: object
+      additionalProperties: false
+      description: >-
+        open_layout requires layoutId. open_playlist requires playlistId. back
+        and home have no target. A new link to a Layout or playlist that does
+        not exist is refused with 404.
+      required: [action]
+      properties:
+        action: { type: string, enum: [open_layout, open_playlist, back, home] }
+        layoutId: { type: string, format: uuid }
+        playlistId: { type: string, format: uuid }
+    LayoutWidgetAction:
+      type: object
+      additionalProperties: false
+      description: >-
+        A LayoutAction, or open_record. open_record requires layoutId, and
+        opens that details page for the record that the event selected.
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [open_layout, open_record, open_playlist, back, home]
+        layoutId: { type: string, format: uuid }
+        playlistId: { type: string, format: uuid }
+    LayoutInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        Session limits that this Layout supplies when it is the start page. An
+        absent value uses the Player default.
+      properties:
+        idleSeconds: { type: integer, minimum: 15, maximum: 600 }
+        warningSeconds: { type: integer, minimum: 5, maximum: 30 }
+        maxSessionSeconds: { type: integer, minimum: 60, maximum: 1800 }
+        wayBack:
+          type: string
+          enum: [bottom_left, bottom_right, top_left, top_right]
+          description: >-
+            The corner of the Back and Home buttons that the Player draws on a
+            page that has none. A page without a value uses the start page's.
+        record:
+          type: object
+          additionalProperties: false
+          required: [dataSourceId]
+          description: >-
+            Makes the Layout a details page, which shows one selected record of
+            this Data Source. It opens only from a selected record. Publishing
+            answers 409 while a screen, schedule, playlist, or campaign shows
+            the Layout by itself.
+          properties:
+            dataSourceId: { type: string, format: uuid }
     LayoutCanvas:
       type: object
       additionalProperties: false
@@ -22860,6 +23023,7 @@ components:
           type: array
           maxItems: 200
           items: { $ref: "#/components/schemas/LayoutPlacement" }
+        interaction: { $ref: "#/components/schemas/LayoutInteraction" }
     LayoutDependency:
       type: object
       additionalProperties: false
@@ -22877,7 +23041,7 @@ components:
     LayoutUsage:
       type: object
       additionalProperties: false
-      required: [screens, schedules, campaigns]
+      required: [screens, schedules, campaigns, linkedFrom, startPageOf]
       properties:
         screens:
           type: array
@@ -22887,6 +23051,18 @@ components:
           items: { $ref: "#/components/schemas/LayoutUsageItem" }
         campaigns:
           type: array
+          items: { $ref: "#/components/schemas/LayoutUsageItem" }
+        linkedFrom:
+          type: array
+          description: >-
+            Layouts with an action that opens this content. A link does not
+            block deletion.
+          items: { $ref: "#/components/schemas/LayoutUsageItem" }
+        startPageOf:
+          type: array
+          description: >-
+            Playlists whose first touch opens this Layout. This does not block
+            deletion.
           items: { $ref: "#/components/schemas/LayoutUsageItem" }
     Layout:
       type: object
@@ -22924,7 +23100,6 @@ components:
         updatedAt: { type: string, format: date-time }
         previewImageUrl: { type: string }
         previewCaptureVersion: { type: integer, minimum: 1 }
-        previewUpdatedAt: { type: string, format: date-time }
         dependencies:
           type: array
           items: { $ref: "#/components/schemas/LayoutDependency" }
@@ -22965,7 +23140,67 @@ components:
         updatedAt: { type: string, format: date-time }
         previewImageUrl: { type: string }
         previewCaptureVersion: { type: integer, minimum: 1 }
-        previewUpdatedAt: { type: string, format: date-time }
+        interactive:
+          type: boolean
+          description: >-
+            True when visitors can open a page from the published revision, or
+            use a Widget in it.
+        recordDataSourceId:
+          type: string
+          format: uuid
+          description: Set when the draft is a details page.
+        publishedDetailsPage:
+          type: boolean
+          description: >-
+            True when the published revision is a details page, which cannot play
+            by itself. The draft can differ.
+    LayoutPageMap:
+      type: object
+      additionalProperties: false
+      required: [pages, exceeded]
+      properties:
+        pages:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/LayoutMapPage" }
+        exceeded:
+          type: boolean
+          description: >-
+            True when more pages are linked than one start page allows. Pages
+            then holds the first ones.
+    LayoutMapPage:
+      type: object
+      additionalProperties: false
+      required: [type, id, name, state, openedFrom]
+      properties:
+        type: { type: string, enum: [layout, playlist] }
+        id: { type: string, format: uuid }
+        name:
+          type: string
+          description: Empty when the page was deleted.
+        state:
+          type: string
+          enum: [published, changed, unpublished, deleted]
+          description: >-
+            A Player opens only published content. A changed page has draft
+            changes that are not published.
+        recordDataSourceId:
+          type: string
+          format: uuid
+          description: >-
+            Set for a details page. Only open_record opens it.
+        openedFrom:
+          type: array
+          items: { $ref: "#/components/schemas/LayoutPageLink" }
+    LayoutPageLink:
+      type: object
+      additionalProperties: false
+      required: [layoutId, label, action]
+      properties:
+        layoutId: { type: string, format: uuid }
+        label: { type: string }
+        action:
+          { type: string, enum: [open_layout, open_record, open_playlist] }
     LayoutList:
       type: object
       additionalProperties: false
@@ -23000,25 +23235,6 @@ components:
         total: { type: integer, minimum: 0 }
         page: { type: integer, minimum: 1 }
         pageSize: { type: integer, minimum: 1 }
-    AssignmentScope:
-      type: object
-      additionalProperties: false
-      description: >-
-        The screens a default-content change reaches. A screen in a Display
-        Group writes the group default, so the change reaches every member.
-      required: [kind, memberCount, fingerprint]
-      properties:
-        kind: { type: string, description: screen or group. }
-        groupId: { type: string, format: uuid }
-        groupName: { type: string }
-        memberCount: { type: integer, minimum: 0 }
-        fingerprint:
-          type: string
-          maxLength: 64
-          description: >-
-            Identifies the scope. A client that showed the scope sends it
-            back in the expectedScope query parameter, and the Server refuses the change with
-            409 assignment_scope_changed when the scope differs.
     PresentationReference:
       type: object
       additionalProperties: false
@@ -23310,13 +23526,7 @@ components:
       additionalProperties: false
       required: [type]
       properties:
-        type:
-          type: string
-          description: >-
-            A command type from the Server's command catalog, which
-            GET /api/v1/operations/commands describes. The Server refuses a
-            type it does not know with 422, so a client can send a command
-            that a newer Server added without a client release.
+        type: { $ref: "#/components/schemas/PlayerCommandType" }
         payload:
           type: object
           additionalProperties: true
@@ -23477,6 +23687,7 @@ components:
           priority,
           specificity,
           enabled,
+          daysOfWeek,
           targets,
           createdAt,
           updatedAt,
@@ -23503,7 +23714,6 @@ components:
         dailyStart: { type: string }
         dailyEnd: { type: string }
         daysOfWeek:
-          description: Weekdays for a weekly schedule; omitted for one-time schedules.
           type: array
           items: { type: integer, minimum: 0, maximum: 6 }
         displayAction: { $ref: "#/components/schemas/DisplayControlAction" }
@@ -26387,12 +26597,6 @@ components:
         restartRequired: { type: boolean }
         immediate: { type: boolean }
         futureOnly: { type: boolean }
-        platforms:
-          type: array
-          description: >-
-            The Player families that read a policy setting: android, edge,
-            or linux. Absent means every Player.
-          items: { type: string }
     SettingsDocument:
       type: object
       additionalProperties: false
@@ -26479,19 +26683,6 @@ components:
         readActivity: { type: boolean, description: activity.read }
         manageIncidents:
           { type: boolean, description: "write scope and activity.manage" }
-        manageScreens:
-          type: boolean
-          description: >-
-            write scope and screen.manage: edit a screen, its Player settings,
-            and its Display Group membership, and enable, disable, or archive
-            it. Older Servers omit it.
-        pairScreens:
-          { type: boolean, description: "write scope and screen.pair" }
-        readSchedules: { type: boolean, description: schedule.read }
-        editSchedules:
-          { type: boolean, description: "write scope and schedule.edit" }
-        deployUpdates:
-          { type: boolean, description: "write scope and player.releases" }
     OperationsIncident:
       type: object
       required:
@@ -26672,65 +26863,6 @@ components:
                   cancelled.
               updatedAt: { type: string, format: date-time }
               safeError: { type: string }
-    StudioNavigationCatalog:
-      type: object
-      description: >-
-        Studio's navigation for one account. Destination and group
-        identifiers are opaque and stable. Paths are same-origin Studio
-        paths. Groups and destinations are in display order.
-      required: [schemaVersion, language, groups, features]
-      properties:
-        schemaVersion: { type: integer, description: "1 for this document." }
-        language:
-          {
-            type: string,
-            description: "The language of every title, for example en or es.",
-          }
-        groups:
-          type: array
-          items: { $ref: "#/components/schemas/StudioNavigationGroup" }
-        features:
-          type: array
-          description: >-
-            Native contracts that this Server offers. operations means the
-            /api/v1/operations/* projections and their actions. media means
-            the asset library routes, including the media type filter of
-            GET /api/v1/assets. content means the playlist, Layout, and
-            schedule list and detail routes with publish, duplicate, and
-            schedule enable and disable.
-          items: { type: string }
-    StudioNavigationGroup:
-      type: object
-      required: [id, placement, destinations]
-      properties:
-        id: { type: string }
-        title:
-          { type: string, description: "Absent for a group without a heading." }
-        placement: { type: string, description: "main or secondary." }
-        destinations:
-          type: array
-          items: { $ref: "#/components/schemas/StudioNavigationDestination" }
-    StudioNavigationDestination:
-      type: object
-      required: [id, title, icon, path, placement]
-      properties:
-        id: { type: string }
-        title: { type: string }
-        icon:
-          {
-            type: string,
-            description: "A semantic icon token from packages/native-bridge-schema/icon-tokens.json.",
-          }
-        path:
-          {
-            type: string,
-            description: "The same-origin Studio path of the destination.",
-          }
-        placement:
-          {
-            type: string,
-            description: "primary or more: where a compact native layout prefers the destination.",
-          }
     OperationsFleet:
       type: object
       required:
@@ -26781,7 +26913,6 @@ components:
             impaired: { type: integer, format: int64 }
             offline: { type: integer, format: int64 }
             unmeasured: { type: integer, format: int64 }
-        recap: { $ref: "#/components/schemas/OperationsRecap" }
         attention:
           type: object
           description: The total and the first 20 screens that need attention.
@@ -26839,7 +26970,6 @@ components:
         attention:
           type: array
           items: { $ref: "#/components/schemas/OperationsAttentionReason" }
-        preview: { $ref: "#/components/schemas/OperationsScreenPreview" }
     OperationsGroup:
       type: object
       required: [id, name, displayMode, screenIds]
@@ -26963,12 +27093,6 @@ components:
           type: array
           description: Member commands from the last fifteen minutes, newest first, at most 200.
           items: { $ref: "#/components/schemas/OperationsGroupCommand" }
-        presentations:
-          type: array
-          description: >-
-            Studio presentations a native client may open for the group.
-            Older Servers omit the list.
-          items: { $ref: "#/components/schemas/OperationsPresentation" }
     OperationsSession:
       type: object
       required: [type, id, name, startedAt]
@@ -27142,13 +27266,35 @@ components:
         overrides:
           type: array
           items: { $ref: "#/components/schemas/OperationsOverride" }
-        preview: { $ref: "#/components/schemas/OperationsScreenPreview" }
-        presentations:
-          type: array
+        preview:
+          type: object
           description: >-
-            Studio presentations a native client may open for this screen.
-            Older Servers omit the list.
-          items: { $ref: "#/components/schemas/OperationsPresentation" }
+            The latest screenshot metadata. A screenshot is a still image
+            with a capture time, never a live stream.
+          required: [status, imageAvailable]
+          properties:
+            status: { type: string }
+            imageAvailable: { type: boolean }
+            capturedAt: { type: string, format: date-time }
+            width: { type: integer }
+            height: { type: integer }
+            failureStatus: { type: string }
+            protected:
+              type: boolean
+              description: >-
+                True when the Player withheld the image because the content
+                on screen is protected.
+            captureAvailable:
+              type: boolean
+              description: >-
+                Whether a capture request can reach the Player now. A capture
+                still fails when the Player reports a reason in failureStatus.
+            captureReason:
+              type: string
+              description: >-
+                Why a capture cannot be requested: no_active_credential,
+                screen_disabled, protected_content, unsupported_by_player, or
+                not_connected.
         incidents:
           type: array
           items: { $ref: "#/components/schemas/OperationsIncident" }
@@ -27159,458 +27305,6 @@ components:
           type: array
           description: The five most recent commands for the screen.
           items: { $ref: "#/components/schemas/OperationsCommand" }
-        commandActions:
-          type: array
-          description: >-
-            The Player commands a native client may offer for this screen,
-            from the Server's command catalog, localized for the caller, in
-            catalog order. Older Servers omit the list. A client shows no
-            action of a kind it does not know.
-          items: { $ref: "#/components/schemas/OperationsCommandAction" }
-    OperationsCommandAction:
-      type: object
-      description: >-
-        One Player command, with its labels, confirmation, and parameter
-        form. A client sends it to POST /api/v1/screens/{id}/commands, or to
-        the bulk command operation, and the Server validates the type and
-        payload again. Every vocabulary is an open string.
-      required:
-        [
-          id,
-          kind,
-          commandType,
-          group,
-          groupTitle,
-          title,
-          icon,
-          role,
-          selection,
-          available,
-          parameters,
-        ]
-      properties:
-        id: { type: string, description: "command.<commandType>" }
-        kind:
-          type: string
-          description: command. A client ignores an action of another kind.
-        commandType: { type: string }
-        group:
-          type: string
-          description: >-
-            playback, display, recovery, player, maintenance, presentation,
-            or updates.
-        groupTitle: { type: string }
-        title: { type: string }
-        description: { type: string }
-        icon:
-          type: string
-          description: >-
-            A semantic icon token, for example refresh, restart, or volume.
-            A client maps it to its own symbols and has a fallback.
-        role:
-          type: string
-          description: normal, disruptive, or destructive.
-        selection:
-          type: string
-          description: >-
-            single, or any when the command also applies to a selection of
-            screens.
-        available: { type: boolean }
-        reason:
-          type: string
-          description: >-
-            Why the command is unavailable: permission_denied,
-            no_active_credential, screen_disabled, command_limit_reached,
-            not_in_safe_mode, synchronized_playback, or
-            unsupported_by_display.
-        confirmation:
-          $ref: "#/components/schemas/OperationsActionConfirmation"
-        parameters:
-          type: array
-          description: The payload fields. An empty list sends no payload.
-          items: { $ref: "#/components/schemas/OperationsActionParameter" }
-        studioPath:
-          type: string
-          description: The Studio page that offers the same command.
-    OperationsActionConfirmation:
-      type: object
-      description: The command asks the user to confirm before it is sent.
-      required: [title, message]
-      properties:
-        title: { type: string }
-        message: { type: string }
-    OperationsActionParameter:
-      type: object
-      description: >-
-        One payload field. The Server bounds the value again when the
-        command arrives.
-      required: [name, type, label]
-      properties:
-        name: { type: string }
-        type:
-          { type: string, description: "integer, string, boolean, or enum." }
-        label: { type: string }
-        min: { type: integer, format: int64 }
-        max: { type: integer, format: int64 }
-        step: { type: integer, format: int64 }
-        default:
-          description: The suggested value, of the parameter's type.
-        unit:
-          type: string
-          description: seconds, minutes, or percent. A client formats it.
-        pattern:
-          type: string
-          description: A regular expression that a string value matches.
-        maxLength: { type: integer }
-        options:
-          type: array
-          items: { $ref: "#/components/schemas/OperationsParameterOption" }
-        control:
-          type: string
-          description: >-
-            A suggested control: stepper, slider, picker, toggle, or text.
-        optional: { type: boolean }
-    OperationsParameterOption:
-      type: object
-      required: [value, label]
-      properties:
-        value: { type: string }
-        label: { type: string }
-    OperationsPlayerSettings:
-      type: object
-      description: >-
-        The Player settings of one screen or Display Group, for a native
-        editor. A change goes through PUT /api/v1/screens/{id}/policy or
-        PUT /api/v1/screen-groups/{id}/policy with revision and the whole
-        overrides document.
-      required: [target, targetId, revision, overrides, sections, dedicatedKeys]
-      properties:
-        target: { type: string, description: screen or group. }
-        targetId: { type: string, format: uuid }
-        revision:
-          type: integer
-          format: int64
-          description: >-
-            The revision of the target's own policy. A write sends it back,
-            and a stale one answers 409.
-        priority:
-          type: integer
-          description: The group policy priority. Screens omit it.
-        overrides:
-          type: object
-          additionalProperties: true
-          description: >-
-            The target's whole override document. A write replaces it, so a
-            client changes one key and sends every other key back.
-        sections:
-          type: array
-          items: { $ref: "#/components/schemas/OperationsSettingSection" }
-        dedicatedKeys:
-          type: array
-          description: >-
-            Overrides that have their own pages. A client does not edit them
-            here and sends them back unchanged.
-          items: { type: string }
-        configRevision: { type: integer, format: int64 }
-    OperationsSettingSection:
-      type: object
-      required: [id, title, settings]
-      properties:
-        id: { type: string }
-        title: { type: string }
-        description: { type: string }
-        settings:
-          type: array
-          items: { $ref: "#/components/schemas/OperationsSetting" }
-    OperationsSetting:
-      type: object
-      description: >-
-        One registry setting. The Server chooses the control from the
-        setting's type and bounds, so a client renders a new setting
-        without its own list of keys.
-      required:
-        [
-          key,
-          type,
-          control,
-          title,
-          default,
-          effective,
-          inherited,
-          overridden,
-          timing,
-          applies,
-        ]
-      properties:
-        key: { type: string }
-        type: { type: string }
-        control:
-          type: string
-          description: >-
-            toggle, number, decimal, bytes, percent, choice, text, time_zone,
-            time, weekdays, or studio. A client opens studio, and any control
-            it does not know, in Studio.
-        title: { type: string }
-        description: { type: string }
-        min: { type: number }
-        max: { type: number }
-        unit:
-          type: string
-          description: >-
-            bytes, seconds, minutes, hours, or days. A client formats it in
-            its own language.
-        options:
-          type: array
-          items: { $ref: "#/components/schemas/OperationsSettingOption" }
-        default:
-          description: The built-in default.
-        effective: { $ref: "#/components/schemas/OperationsSettingValue" }
-        inherited: { $ref: "#/components/schemas/OperationsSettingValue" }
-        overridden:
-          type: boolean
-          description: The target has its own value for the setting.
-        timing:
-          type: string
-          description: immediate, next_sync, restart, or future_only.
-        applies:
-          type: boolean
-          description: false for a setting that this screen's Player ignores.
-        platforms:
-          type: array
-          description: The Player families that read the setting. Empty means all.
-          items: { type: string }
-    OperationsSettingValue:
-      type: object
-      required: [source]
-      properties:
-        value:
-          description: The value, of the setting's type.
-        source:
-          type: string
-          description: screen, group, organization, or default.
-        sourceId: { type: string, format: uuid }
-        sourceName: { type: string }
-    OperationsSettingOption:
-      type: object
-      required: [value, label]
-      properties:
-        value: { type: string }
-        label: { type: string }
-    OperationsScreenPreview:
-      type: object
-      description: >-
-        The latest screenshot metadata. A screenshot is a still image with a
-        capture time, never a live stream.
-      required: [status, imageAvailable]
-      properties:
-        status: { type: string }
-        imageAvailable: { type: boolean }
-        capturedAt: { type: string, format: date-time }
-        width: { type: integer }
-        height: { type: integer }
-        failureStatus: { type: string }
-        protected:
-          type: boolean
-          description: >-
-            True when the Player withheld the image because the content on
-            screen is protected.
-        captureAvailable:
-          type: boolean
-          description: >-
-            Whether a capture request can reach the Player now. A capture
-            still fails when the Player reports a reason in failureStatus.
-        captureReason:
-          type: string
-          description: >-
-            Why a capture cannot be requested: no_active_credential,
-            screen_disabled, protected_content, unsupported_by_player, or
-            not_connected.
-    OperationsRecap:
-      type: object
-      description: >-
-        Studio's one-sentence fleet summary as domain facts. Clients choose
-        and translate the words. The fleet projection omits it when there is
-        no screen to describe, and older Servers omit it. The shared corpus
-        is packages/api-schema/operations/overview-recap.json.
-      required: [kind, online, total, attention]
-      properties:
-        kind:
-          type: string
-          description: >-
-            allOnline, mostOnline, someOnline, fewOnline, noneOnline,
-            allOnlineHealthyPlayback, allOnlineNoHealthyPlayback,
-            singleScreen, singleScreenHealthyPlayback, or
-            singleScreenNoHealthyPlayback.
-        online: { type: integer }
-        total: { type: integer }
-        attention:
-          type: object
-          required: [kind, count]
-          properties:
-            kind:
-              type: string
-              description: >-
-                none, exact, or atLeast. atLeast means the count leaves out
-                incidents the caller cannot read.
-            count: { type: integer }
-    OperationsOverview:
-      type: object
-      required:
-        [
-          generatedAt,
-          accountId,
-          overrides,
-          overridesTotal,
-          recommendations,
-          presentations,
-        ]
-      properties:
-        generatedAt: { type: string, format: date-time }
-        accountId:
-          type: string
-          format: uuid
-          description: >-
-            The signed-in account, so a client keeps local Overview
-            preferences apart for each account. It is not a credential.
-        overrides:
-          type: array
-          description: >-
-            Active Takeovers that reach a screen in the caller's access, then
-            the Show Now sessions the caller can see, newest first, at most
-            20.
-          items: { $ref: "#/components/schemas/OperationsOverviewOverride" }
-        overridesTotal: { type: integer }
-        upcoming:
-          type: object
-          description: >-
-            Present only with schedule.read. When enabled schedules begin or
-            end, soonest first, at most 5. It reads schedule definitions and
-            does not resolve priority between overlapping schedules, so a
-            change is not a promise of what will play. The shared corpus is
-            packages/api-schema/operations/upcoming-changes.json.
-          required: [defaultTimezone, items]
-          properties:
-            defaultTimezone: { type: string }
-            items:
-              type: array
-              items: { $ref: "#/components/schemas/OperationsUpcomingChange" }
-        recommendations:
-          type: array
-          description: >-
-            Studio's recommendations, in Studio's order. The shared corpus is
-            packages/api-schema/operations/guidance.json.
-          items: { $ref: "#/components/schemas/OperationsRecommendation" }
-        setup:
-          type: object
-          description: >-
-            The first-run checklist. Present only while the caller's fleet
-            has no screen or no screen with content assigned.
-          required: [steps]
-          properties:
-            steps:
-              type: array
-              items:
-                type: object
-                required: [id, complete]
-                properties:
-                  id:
-                    type: string
-                    description: screen, content, assign, or playback.
-                  complete: { type: boolean }
-        presentations:
-          type: array
-          description: >-
-            Installation-level Studio presentations, for example add_screen
-            for guided pairing. A client ignores an id it does not know.
-          items: { $ref: "#/components/schemas/OperationsPresentation" }
-    OperationsOverviewOverride:
-      type: object
-      required: [kind, id, contentType, contentId, contentName, startedAt]
-      properties:
-        kind: { type: string, description: "takeover or quick_present." }
-        id: { type: string, format: uuid }
-        class:
-          type: string
-          description: "For a Takeover: life_safety, emergency, operator, or automation."
-        contentType: { type: string }
-        contentId: { type: string, format: uuid }
-        contentName: { type: string }
-        targetType:
-          { type: string, description: "For Show Now: screen or group." }
-        targetId: { type: string, format: uuid }
-        targetName: { type: string }
-        screens:
-          type: integer
-          description: For a Takeover, the screens in the caller's access it reaches.
-        startedAt: { type: string, format: date-time }
-        expiresAt: { type: string, format: date-time }
-    OperationsUpcomingChange:
-      type: object
-      required:
-        [
-          scheduleId,
-          scheduleName,
-          kind,
-          at,
-          timezone,
-          contentType,
-          contentName,
-          targets,
-          targetCount,
-        ]
-      properties:
-        scheduleId: { type: string, format: uuid }
-        scheduleName: { type: string }
-        kind: { type: string, description: "starts or ends." }
-        at: { type: string, format: date-time }
-        timezone: { type: string }
-        contentType: { type: string, description: "playlist or layout." }
-        contentName: { type: string }
-        targets:
-          type: array
-          description: The first three targets.
-          items:
-            type: object
-            required: [type, id]
-            properties:
-              type: { type: string }
-              id: { type: string, format: uuid }
-              name: { type: string }
-        targetCount: { type: integer }
-    OperationsRecommendation:
-      type: object
-      description: >-
-        One recommendation. subject names the affected set: a client that
-        lets a person dismiss the recommendation stores the subject, and
-        shows the recommendation again when the subject changes.
-      required: [id, studioPath, subject]
-      properties:
-        id:
-          type: string
-          description: >-
-            legacy, updates, backups, https, unassigned, playback, or groups.
-        studioPath: { type: string }
-        count: { type: integer }
-        subject: { type: string }
-    OperationsPresentation:
-      type: object
-      description: >-
-        A Studio presentation that a native client may show in a native
-        sheet. The Server names the path below /__native/modal, so a client
-        never builds a Studio route. A client ignores an id it does not
-        know.
-      required: [id, path, available]
-      properties:
-        id:
-          type: string
-          description: watch_live or show_now.
-        path: { type: string }
-        available: { type: boolean }
-        reason:
-          type: string
-          description: >-
-            Why the presentation cannot work now: permission_denied, or a
-            captureReason value for watch_live.
     OperationsContentItem:
       type: object
       required: [type, id, name, ready, updatedAt]

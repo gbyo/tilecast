@@ -1,0 +1,133 @@
+---
+title: Make a Layout respond to taps
+description: Link Layouts and playlists so visitors can move between them on a touchscreen.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Give an item in a Layout a tap action, and a visitor can open another Layout or a playlist from it. A lobby screen can, for example, show a welcome page with cards that open a room list, an event calendar, and a video tour.
+
+## Check your screens first
+
+Tap actions and Widgets that visitors can use need a Player version that supports them, on Android, Tilecast Edge, Windows, or the Browser Player. The macOS Player doesn't support them yet. An older Player shows the same Layout and ignores taps.
+
+Tap actions do nothing on a Span wall or on a screen in a Display Group, because one visitor would change every screen in it.
+
+No touchscreen model is qualified yet. Test yours before you put it in front of visitors: select **Identify** for the screen in Studio, then touch each corner and the center. The Player draws a ring where each touch lands. If you rotate the display, test it again.
+
+When you assign content with tap actions, the screen's page says whether visitors can use it there. If they can't, it gives the reason, such as a Player that needs an update.
+
+## Start with a touch menu
+
+To begin with a working example, create a Layout and choose **Touch menu** under **Starting point**. Studio makes a first page with three cards, and one Layout for each card to open. Replace the text and colors, then publish all four.
+
+## Add a tap action
+
+<Steps>
+
+1. Open **Presentations** > **Layouts** and open the Layout that visitors see first.
+2. Select an item, such as a card, an image, or a text layer. To make several items act as one, group them and select the group.
+3. In the inspector, open **When tapped** and choose an **Action**:
+   - **Open a Layout** or **Open a playlist** shows other content. Choose it below the action. For a page that doesn't exist yet, select **Create a new Layout**. Studio makes one with the same canvas and background, and links to it.
+   - **Go back** returns to the previous page.
+   - **Go to the start** returns to the first page.
+4. Check the **Label**. Screen readers announce it, so name what opens: "Room list", not "Card 3".
+5. Publish this Layout and everything it links to. A tap on a link to unpublished content does nothing.
+
+</Steps>
+
+A tap icon marks each item with an action in **Layers**.
+
+Studio warns you when an item is small for a finger. If an item shows a website or a YouTube video, the page can take the tap itself, so put the action on another item.
+
+A visitor can always leave a page. If a page has no visible item with **Go back** or **Go to the start**, the Player shows its own **Back** and **Home** buttons at the bottom left. To move them, open **Layout settings**, then **Visitor session**, and choose a corner under **Back and Home buttons**. Set it on the first page to use it on every page set to **Same as the first page**. A linked playlist plays one time and then returns to the page that opened it.
+
+## Let visitors use a Widget
+
+A List, Table, Cards, Agenda, or Menu Board Widget can show more items than fit on screen, and visitors can scroll it and select one. Widgets from the Marketplace can offer this too.
+
+<Steps>
+
+1. Select the Widget in the Layout and open **When tapped**.
+2. Under **Action**, choose **Use the Widget**.
+3. Under **When an item is selected**, choose **Open its details page**. You can also choose one of the other actions, such as **Open a Layout**, for every item.
+4. Select **Create a details page**, or choose one that you already have. Studio makes a page with a text for each field in the Widget's data source, and links to it.
+5. Open the new page, arrange it, and publish both.
+
+</Steps>
+
+### Edit a details page
+
+One details page serves every item in the data source. A staff list needs one page, not one for each person.
+
+To show another field, add a text, open **Live data**, and set **Content mode** to **Selected item**. To show a picture or a longer description, add a Widget that uses the same data source, open **Live data**, and turn on **Show only the selected item**.
+
+Select **Preview** to see the page with real data. Choose another item under **Sample item** to check long names and empty fields.
+
+To turn an existing Layout into a details page, open **Layout settings**, then **Details page**, and choose a data source. A details page can't be assigned to a screen, scheduled, or added to a playlist, because it has nothing to show until a visitor selects an item.
+
+### Search with the on-screen keyboard
+
+A Widget with a search field opens a keyboard on the screen. The keyboard has letters for the screen's language. For Bengali, Chinese, and Hindi there is no on-screen keyboard, so the search field doesn't appear.
+
+While the keyboard is open, Tilecast takes no previews of the screen and pauses Watch Live. It never records what a visitor types.
+
+## Check where every link goes
+
+In the Layout visitors see first, select **View** > **Page map**. It lists each Layout and playlist that visitors can reach, what opens it, and whether it is published. Select a name to open it in its editor.
+
+If some linked Layouts were never published, you can publish them together from the map. Layouts with unpublished changes stay as they are, so publish those from their own editor.
+
+## Start from a playlist
+
+A playlist can play until someone touches the screen, then open a Layout.
+
+<Steps>
+
+1. Open the playlist and select **Playlist details**, then **Touch**.
+2. Under **First touch opens**, choose the Layout that visitors see first.
+3. Publish the playlist and the Layout.
+
+</Steps>
+
+When the visit ends, the playlist continues from the item that was on screen. Add a line such as "Touch to start" to the playlist's own content, because the Player doesn't draw one.
+
+This works when the playlist fills the screen. While it plays, a tap anywhere opens the Layout, and the items don't respond to it. Websites and YouTube videos are the exception: on some Players, such as Android, the page takes the tap itself, so the Layout doesn't open until another item is on screen. If the playlist is in a zone of a Layout, give that zone a tap action instead.
+
+## Set when the screen starts over
+
+When a visitor walks away, the screen returns to its first page. To change the timing, open **Layout settings**, then **Visitor session**. These settings appear once the Layout has a tap action, or when another Layout or a playlist opens it. The times apply when this Layout is the first page, also after a playlist.
+
+| Setting          | What it does                                               | Default    |
+| ---------------- | ---------------------------------------------------------- | ---------- |
+| Start over after | Returns to the first page after this time without a tap    | 1 minute   |
+| Warn before that | Asks "Are you still there?" this long before starting over | 10 seconds |
+| Longest visit    | Returns to the first page after this time, even during use | 10 minutes |
+
+The time without a tap doesn't count while a linked playlist plays.
+
+## Turn touch off for a screen
+
+To ignore taps on one screen, open the screen's **Settings** and turn off **Touch and visitor input** under **Screen behavior**. To change the default for every screen, open **Settings** > **Playback**. The screen still shows the same content.
+
+## See what visitors use
+
+Open **Activity** > **Visitors** to see how many sessions started, how long they lasted, and which tap actions were used most. Filter by screen or group to compare kiosks.
+
+A session starts with the first touch and ends when the screen starts over. It isn't a person: someone who walks away and returns starts a second one. Tilecast records no touch positions and no time for each tap.
+
+A page that a visitor opens doesn't count as a play in **Proof of Play**.
+
+## Try it in the preview
+
+Select **Preview** and use the Layout as a visitor would. Links, **Back** and **Home**, and the visitor session follow the same rules as on a Player. Turn on **Show tap areas** to see what a visitor can tap.
+
+The preview opens drafts of linked Layouts, so you can try links before you publish. A message above the preview tells you when a page isn't published and its link would do nothing on a screen.
+
+## Limits
+
+From one first page, visitors can reach up to 64 Layouts and 32 playlists, counting links from linked pages. Studio refuses to publish a link that goes over this limit.
+
+If you delete a Layout or playlist that a tap opens, the confirmation names the Layouts and playlists that link to it. Those taps then do nothing. **Used by** lists the same content.
+
+For the exact contract, see [Interactive presentations](https://github.com/gbyo/tilecast/blob/main/docs/adr/interactive-presentations.md).

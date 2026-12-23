@@ -412,7 +412,13 @@
     "precedenceTitle": "Priorité de sélection",
     "contentPathTitle": "Chemin du contenu",
     "contentPathBody": "Présentations et données derrière {{name}}.",
-    "inspectAnotherTime": "Inspecter une autre fois"
+    "inspectAnotherTime": "Inspecter une autre fois",
+    "touchOffTitle": "Les visiteurs ne peuvent pas utiliser ce contenu ici",
+    "touchDisplayGroup": "Ce contenu comporte des actions tactiles, mais {{group}} le diffuse sur tous les écrans en même temps. Les écrans d’un groupe d’affichage ignorent les appuis.",
+    "touchTurnedOff": "Ce contenu comporte des actions tactiles, mais « Tactile et saisie des visiteurs » est désactivé pour cet écran. Activez ce réglage dans les paramètres de l’écran.",
+    "touchPlayerUnsupported": "Ce contenu comporte des actions tactiles, mais le lecteur de cet écran ne les prend pas en charge. Mettez le lecteur à jour.",
+    "touchLastUsed": "Les visiteurs peuvent toucher ce contenu. Dernière visite : {{at}}",
+    "touchNotUsed": "Les visiteurs peuvent toucher ce contenu. Aucune visite n’est encore enregistrée. Pour tester l’écran tactile, utilisez l’identification de l’écran."
   },
   "screenSchedule": {
     "title": "Calendrier",
@@ -533,7 +539,8 @@
       "fallbackHint": "Choisissez « Aucune présentation de secours » pour supprimer l'affectation.",
       "discardWallTitle": "Supprimer les modifications de mur non enregistrées ?",
       "discardWallBody": "La configuration du mur de votre groupe d'affichage comporte des modifications qui n'ont pas été enregistrées.",
-      "membersSummary_many": "Les écrans {{count}} partagent actuellement l'état de lecture de ce groupe."
+      "membersSummary_many": "Les écrans {{count}} partagent actuellement l'état de lecture de ce groupe.",
+      "touchHint": "Ce contenu comporte des actions tactiles. Les écrans d’un groupe d’affichage ignorent les appuis : les visiteurs ne voient que la première page."
     },
     "createShort": "Créer un groupe",
     "updated": "Groupe d'affichage mis à jour.",
@@ -1807,148 +1814,5 @@
     "manageDownloads": "Gérer les téléchargements",
     "connectNoAddress": "Ouvrez Tilecast Player et recherchez votre serveur, ou réessayez de charger son adresse.",
     "recommended": "Recommandé"
-  },
-  "commandCatalog": {
-    "groups": {
-      "playback": "Lecture",
-      "display": "Écran",
-      "recovery": "Récupération",
-      "player": "Lecteur",
-      "maintenance": "Maintenance",
-      "presentation": "Présentation",
-      "updates": "Mises à jour"
-    },
-    "commands": {
-      "identify_screen": {
-        "title": "Écran d'identification",
-        "description": "Affiche brièvement le nom et l'emplacement de l'écran.",
-        "parameters": {
-          "durationSeconds": "Durée"
-        }
-      },
-      "sync_now": {
-        "title": "Synchronisez maintenant",
-        "description": "Demande au lecteur de relire sa configuration et son contenu."
-      },
-      "reload_playback": {
-        "title": "Recharger la lecture",
-        "description": "Relance le contenu actuel depuis le début."
-      },
-      "retry_current_item": {
-        "title": "Réessayer l'élément",
-        "description": "Recharge l'élément en cours de lecture."
-      },
-      "skip_current_item": {
-        "title": "Passer l'élément",
-        "description": "Passe à l'élément suivant."
-      },
-      "disable_playback": {
-        "title": "Désactiver la lecture",
-        "confirmTitle": "Désactiver la lecture ordinaire ?",
-        "confirmBody": "Le lecteur restera couplé et connecté, mais la lecture programmée ordinaire s'arrêtera."
-      },
-      "enable_playback": {
-        "title": "Activer la lecture"
-      },
-      "display_power_on": {
-        "title": "Affichage de mise sous tension"
-      },
-      "display_power_off": {
-        "title": "Affichage hors tension",
-        "confirmTitle": "Éteindre l'écran ?",
-        "confirmBody": "L'écran reste éteint jusqu'à ce qu'il soit rallumé."
-      },
-      "display_set_input": {
-        "title": "Définir l'entrée d'affichage",
-        "description": "Saisissez l'adresse physique CEC indiquée par l'écran, par exemple 1.0.0.0.",
-        "parameters": {
-          "input": "Adresse physique de la CEC"
-        }
-      },
-      "display_set_volume": {
-        "title": "Régler le volume de l'affichage",
-        "parameters": {
-          "volume": "Volume"
-        }
-      },
-      "display_mute": {
-        "title": "Affichage muet"
-      },
-      "display_unmute": {
-        "title": "Activer l'affichage"
-      },
-      "display_set_brightness": {
-        "title": "Définir la luminosité de l'écran",
-        "parameters": {
-          "brightness": "Luminosité"
-        }
-      },
-      "display_probe": {
-        "title": "Capacités d'affichage de la sonde",
-        "description": "Demande au lecteur de vérifier les commandes prises en charge par l'écran."
-      },
-      "power_assist_sleep": {
-        "title": "Tester le sommeil",
-        "confirmTitle": "Tester la mise en veille maintenant ?",
-        "confirmBody": "Le lecteur demande à l'écran de se mettre en veille. Utilisez le test de réveil pour le rallumer."
-      },
-      "power_assist_wake": {
-        "title": "Test de sillage"
-      },
-      "recreate_renderer": {
-        "title": "Recréer le moteur de rendu",
-        "description": "Remplace le moteur de rendu qui affiche le contenu."
-      },
-      "recreate_playback_session": {
-        "title": "Recréer une session",
-        "description": "Démarre une nouvelle session de lecture avec le contenu actuel."
-      },
-      "restart_activity": {
-        "title": "Redémarrer l'activité",
-        "description": "Redémarre l'écran du lecteur sans redémarrer son processus."
-      },
-      "restart_player_process": {
-        "title": "Redémarrer le lecteur",
-        "confirmTitle": "Redémarrer le lecteur ?",
-        "confirmBody": "L'écran devient vide un court instant pendant le redémarrage du lecteur."
-      },
-      "resynchronize_player": {
-        "title": "Resynchroniser",
-        "description": "Réaligne le lecteur sur son groupe de synchronisation."
-      },
-      "retry_player_recovery": {
-        "title": "Réessayez la récupération"
-      },
-      "exit_safe_mode": {
-        "title": "Quitter le mode sans échec",
-        "confirmTitle": "Quitter le mode sans échec ?",
-        "confirmBody": "Le lecteur reprend la lecture normale. Si le problème persiste, il peut revenir en mode sans échec."
-      },
-      "run_player_self_test": {
-        "title": "Exécuter un autotest",
-        "description": "Vérifie le stockage, le rendu et la connexion, puis indique le résultat."
-      },
-      "install_autostart": {
-        "title": "Configurer le démarrage automatique"
-      },
-      "remove_autostart": {
-        "title": "Supprimer le démarrage automatique",
-        "confirmTitle": "Supprimer le démarrage automatique du lecteur ?",
-        "confirmBody": "Cet écran continuera à jouer maintenant, mais ne reviendra pas de lui-même après un redémarrage ou une mise à jour du lecteur."
-      },
-      "test_airplay_support": {
-        "title": "Tester la prise en charge d'AirPlay"
-      },
-      "clear_media_cache": {
-        "title": "Vider le cache multimédia",
-        "confirmTitle": "Effacer les médias non protégés ?",
-        "confirmBody": "Tilecast supprimera les médias mis en cache que la lecture active ou en attente ne protège pas."
-      },
-      "clear_website_data": {
-        "title": "Effacer les données du site Web",
-        "confirmTitle": "Effacer les données du site Web ?",
-        "confirmBody": "Cela efface les cookies, le cache, le stockage DOM et l'état WebView pour ce lecteur."
-      }
-    }
   }
 }

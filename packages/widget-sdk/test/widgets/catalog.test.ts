@@ -85,6 +85,64 @@ describe("Widget catalog", () => {
         ).toMatchObject({ ok: true });
       });
 
+      const input = widget.manifest.component.interaction?.input ?? [];
+      it.runIf(input.length > 0)(
+        "marks what a visitor can use, and only for a visitor",
+        async () => {
+          const [, value] = Object.entries(fixtures).find(
+            ([path, entry]) =>
+              dirOf(path) === dir &&
+              (entry as { expect?: string }).expect === "ready",
+          )!;
+          const fixture = widgetFixtureSchema.parse(value);
+          const show = async (events?: string[]) => {
+            const container = document.createElement("div");
+            document.body.appendChild(container);
+            const { mount } = renderFixture({
+              definition: widget.definition,
+              manifest: widget.manifest,
+              fixture: {
+                ...fixture,
+                context: {
+                  ...fixture.context,
+                  ...(events ? { interaction: { events } } : {}),
+                },
+              },
+              container,
+            });
+            const element = mount.element as HTMLElement & {
+              updateComplete: Promise<unknown>;
+            };
+            await element.updateComplete;
+            return element;
+          };
+          const display = await show();
+          expect(display.hasAttribute("data-interactive")).toBe(false);
+          const element = await show(["select"]);
+          expect(element.hasAttribute("data-interactive")).toBe(true);
+          const root = element.shadowRoot!;
+          if (input.includes("scroll"))
+            expect(root.querySelectorAll("[data-tc-scroller]")).toHaveLength(1);
+          if (!input.includes("select")) return;
+          const known = new Set(
+            Object.values(fixture.documents ?? {}).flatMap((document) =>
+              (
+                document as {
+                  datasets: { records?: { id: string }[] }[];
+                }
+              ).datasets.flatMap((dataset) =>
+                (dataset.records ?? []).map((record) => record.id),
+              ),
+            ),
+          );
+          const items = [...root.querySelectorAll("[data-tc-item]")].map(
+            (item) => item.getAttribute("data-tc-item")!,
+          );
+          expect(items.length).toBeGreaterThan(0);
+          expect(items.every((id) => known.has(id))).toBe(true);
+        },
+      );
+
       it("maps every compatibility provider onto its current version", () => {
         for (const alias of aliases.values()) {
           if (alias.component!.type !== widget.definition.type) continue;

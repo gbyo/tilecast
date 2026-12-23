@@ -6,6 +6,8 @@
  * schema-11/12 record values arrive as strings; only DataDocument (v13)
  * carries real typed scalars.
  */
+import type { InteractionAction } from "@tilecast/presentation-model";
+import type { RuntimeInteractionLimitsV1 } from "../../host/contract";
 
 // ---------------------------------------------------------------------------
 // Manifest widget + data source entries
@@ -258,6 +260,8 @@ export interface ComponentPresentation {
     digest: string;
     frame?: { sha256: string; fileSize: number; downloadPath: string };
   };
+  /** The input and events of the verified Widget manifest. */
+  interaction?: { input: string[]; events?: string[] } | null;
 }
 
 export interface WidgetPresentation {
@@ -280,6 +284,8 @@ export interface LayoutBinding {
   fallbackText?: string;
   hideWhenEmpty?: boolean;
   format?: string;
+  /** `selected`: the record that the visitor opened this page for. */
+  record?: string | null;
 }
 
 export interface LayoutPrimitive {
@@ -338,6 +344,16 @@ export interface LayoutPlacement {
   overrides?: Record<string, unknown> | null;
   primitive?: LayoutPrimitive | null;
   playback?: LayoutPlayback | null;
+  interaction?: {
+    label: string;
+    on: { activate?: InteractionAction | null };
+  } | null;
+  widgetInput?: {
+    label: string;
+    on?: Record<string, InteractionAction> | null;
+  } | null;
+  /** `selected`: the Widget shows only the record that the page is for. */
+  record?: string | null;
 }
 
 export interface LayoutCanvas {
@@ -354,6 +370,12 @@ export interface LayoutDocument {
   schemaVersion: number;
   canvas: LayoutCanvas;
   placements: LayoutPlacement[];
+  interaction?:
+    | (RuntimeInteractionLimitsV1 & {
+        /** The Layout is a details page for a record of this Data Source. */
+        record?: { dataSourceId: string } | null;
+      })
+    | null;
 }
 
 export interface ManifestLayoutFontFace {

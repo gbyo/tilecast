@@ -5,8 +5,8 @@ import type { HostMessageV1 } from "@tilecast/player-runtime/host-contract";
  * watches every message the Host sends to the Runtime, so the pairing code
  * and every other surface pass through it. It answers with the same
  * reasons as Player Core (`crates/player-core/src/capture.rs`): setup,
- * pairing, safe mode, an external presentation, and the identify overlay
- * are protected, and a Player that shows nothing yet has nothing to
+ * pairing, safe mode, an external presentation, text that a visitor enters,
+ * and the identify overlay are protected, and a Player that shows nothing yet has nothing to
  * capture.
  *
  * Capture reads presented pixels, and the browser paints a new surface a
@@ -34,6 +34,7 @@ const PROTECTED = new Set([
 
 export class CaptureGate {
   private shown: string | undefined;
+  private privateInput = false;
   private identifyUntil = 0;
   private protectedUntil = 0;
   /** When the last protected surface or identify overlay ended. */
@@ -47,15 +48,8 @@ export class CaptureGate {
   /** Records one Host message before it reaches the Runtime. */
   observe(message: HostMessageV1): void {
     if (message.type === "presentation") {
-      const next = message.presentation.state;
-      const was = this.shown !== undefined && PROTECTED.has(this.shown);
-      if (was && !PROTECTED.has(next)) {
-        this.clearAt = Math.max(this.clearAt, this.now());
-        this.protectedUntil = this.clearAt + SETTLE_MS;
-      }
-      if (!was && PROTECTED.has(next)) this.generation += 1;
-      this.shown = next;
-      this.changed();
+      // A new presentation ends each visitor session.
+      this.show(message.presentation.state, false);
     } else if (message.type === "identify") {
       const ends = this.now() + message.durationSeconds * 1000;
       this.clearAt = Math.max(this.clearAt, ends);
@@ -63,6 +57,11 @@ export class CaptureGate {
       this.generation += 1;
       this.changed();
     }
+  }
+
+  /** Records whether the screen shows text that a visitor enters. */
+  visitor(privateInput: boolean): void {
+    if (privateInput !== this.privateInput) this.show(this.shown, privateInput);
   }
 
   /**
@@ -92,7 +91,7 @@ export class CaptureGate {
   block(): CaptureBlock | undefined {
     if (this.revoked) return "protected_state";
     if (this.shown === undefined) return "nothing_shown";
-    if (PROTECTED.has(this.shown)) return "protected_state";
+    if (this.isProtected()) return "protected_state";
     const now = this.now();
     if (now < this.protectedUntil || now < this.identifyUntil) {
       return "protected_state";
@@ -103,6 +102,26 @@ export class CaptureGate {
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  private isProtected(): boolean {
+    return (
+      this.privateInput ||
+      (this.shown !== undefined && PROTECTED.has(this.shown))
+    );
+  }
+
+  private show(shown: string | undefined, privateInput: boolean): void {
+    const was = this.isProtected();
+    this.shown = shown;
+    this.privateInput = privateInput;
+    const is = this.isProtected();
+    if (was && !is) {
+      this.clearAt = Math.max(this.clearAt, this.now());
+      this.protectedUntil = this.clearAt + SETTLE_MS;
+    }
+    if (!was && is) this.generation += 1;
+    this.changed();
   }
 
   private changed(): void {

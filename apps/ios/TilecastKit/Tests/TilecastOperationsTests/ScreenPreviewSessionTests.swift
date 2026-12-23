@@ -12,20 +12,14 @@ func detail(preview: String?) throws -> Result<ScreenDetail, OperationsError> {
     .success(try decode(ScreenDetail.self, screenDetailJSON(preview: preview)))
 }
 
-private func metadata(_ json: String) throws -> Result<ScreenPreview, OperationsError> {
-    .success(try decode(ScreenPreview.self, json))
-}
-
 @MainActor
 @Suite struct ScreenPreviewSessionTests {
     @Test func loadsTheImageOnceForEachCapture() async throws {
         let service = FakeOperationsService()
         service.details = [
             try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
-        ]
-        service.previewStates = [
-            try metadata(previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
-            try metadata(previewJSON(capturedAt: "2026-12-15T20:00:30Z")),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:30Z")),
         ]
         let session = ScreenPreviewSession(screenID: "s-gym", service: service)
         await session.reload()
@@ -43,9 +37,7 @@ private func metadata(_ json: String) throws -> Result<ScreenPreview, Operations
         let service = FakeOperationsService()
         service.details = [
             try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
-        ]
-        service.previewStates = [
-            try metadata(previewJSON(capturedAt: "2026-12-15T20:00:10Z", protected: true)),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:10Z", protected: true)),
         ]
         let session = ScreenPreviewSession(screenID: "s-gym", service: service)
         await session.reload()
@@ -60,9 +52,7 @@ private func metadata(_ json: String) throws -> Result<ScreenPreview, Operations
         let service = FakeOperationsService()
         service.details = [
             try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
-        ]
-        service.previewStates = [
-            try metadata(previewJSON(capturedAt: "2026-12-15T20:00:10Z", protected: true)),
+            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:10Z", protected: true)),
         ]
         let gate = PreviewReadGate()
         service.beforeImageRead = { await gate.wait() }
@@ -101,8 +91,6 @@ private func metadata(_ json: String) throws -> Result<ScreenPreview, Operations
         let service = FakeOperationsService()
         service.details = [
             try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
-        ]
-        service.previewStates = [
             .failure(.unauthenticated),
         ]
         let session = ScreenPreviewSession(screenID: "s-gym", service: service)
@@ -127,7 +115,6 @@ private func metadata(_ json: String) throws -> Result<ScreenPreview, Operations
     @Test func holdsTheLeaseLikeStudio() async throws {
         let service = FakeOperationsService()
         service.details = [try detail(preview: previewJSON(capturedAt: nil, available: false))]
-        service.previewStates = [try metadata(previewJSON(capturedAt: nil, available: false))]
         let ticks = Counter()
         let leaseTicks = Counter()
         let session = ScreenPreviewSession(screenID: "s-gym", service: service, leaseSleep: { _ in
@@ -145,34 +132,8 @@ private func metadata(_ json: String) throws -> Result<ScreenPreview, Operations
         // The first renewal asks for a capture; after 30 seconds of polling
         // the lease is only renewed.
         #expect(renewals == ["renew:s-gym:true", "renew:s-gym:false"])
-        #expect(service.calls.filter { $0.hasPrefix("screen:") }.count == 1)
-        #expect(service.calls.filter { $0.hasPrefix("preview:") }.count == 6)
+        #expect(service.calls.filter { $0.hasPrefix("screen:") }.count == 7)
         #expect(!service.calls.contains { $0.hasPrefix("image:") }, "no image while none is available")
-    }
-
-    @Test func sixMetadataPollsThenDetailAndWithheldImage() async throws {
-        let service = FakeOperationsService()
-        service.details = [
-            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
-            try detail(preview: previewJSON(capturedAt: "2026-12-15T20:01:00Z")),
-        ]
-        service.previewStates = [
-            try metadata(previewJSON(capturedAt: "2026-12-15T20:00:00Z")),
-            try metadata(previewJSON(capturedAt: nil, available: false)),
-        ]
-        let session = ScreenPreviewSession(screenID: "s-gym", service: service)
-        await session.reload()
-        #expect(session.imageData != nil)
-        await session.reload()
-        #expect(session.imageData != nil)
-        await session.reload()
-        #expect(session.imageData == nil)
-        for _ in 0..<4 { await session.reload() }
-        #expect(service.calls.filter { $0.hasPrefix("screen:") }.count == 1)
-        #expect(service.calls.filter { $0.hasPrefix("preview:") }.count == 6)
-        await session.reload()
-        #expect(service.calls.filter { $0.hasPrefix("screen:") }.count == 2)
-        #expect(session.imageData != nil)
     }
 
     @Test func reportsARefusedRefresh() async throws {
@@ -203,7 +164,7 @@ actor Counter {
     func current() -> Int { value }
 }
 
-actor PreviewReadGate {
+private actor PreviewReadGate {
     private var started = false
     private var opened = false
     private var startWaiter: CheckedContinuation<Void, Never>?

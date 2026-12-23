@@ -23,6 +23,7 @@ import { playlistKeys, playlistQueries } from "../data/playlists";
 import { api } from "../api/client";
 import { apiErrorMessage } from "../i18n";
 import { useConfirm } from "../components/ConfirmDialog";
+import { useLinkedFromNotice } from "../content/useLinkedFromNotice";
 import { toast } from "../components/ui/toast";
 import {
   ActionContextMenu,
@@ -234,6 +235,7 @@ export function PlaylistLibraryPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const { confirm, dialog } = useConfirm();
+  const withLinkedFrom = useLinkedFromNotice();
   const { t: tScreens } = useTranslation("screens");
   const { t: tContent } = useTranslation("content");
   const duplicate = useMutation({
@@ -256,10 +258,17 @@ export function PlaylistLibraryPage() {
       toast.add({ title: apiErrorMessage(error), type: "error" }),
   });
   const requestDelete = async (playlist: PlaylistLibraryItem) => {
+    // The list has no usage. Without it, the confirmation is still correct.
+    const detail = await client
+      .fetchQuery(playlistQueries.detail(playlist.id))
+      .catch(() => undefined);
     if (
       await confirm({
         title: t("editor.deleteTitle", { name: playlist.name }),
-        body: t("editor.deleteDescription"),
+        body: withLinkedFrom(
+          t("editor.deleteDescription"),
+          detail?.usage?.linkedFrom,
+        ),
         action: t("editor.deleteConfirm"),
         destructive: true,
       })

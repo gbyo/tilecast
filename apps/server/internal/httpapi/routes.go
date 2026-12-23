@@ -178,12 +178,8 @@ func (s *server) routes() chi.Router {
 			s.demoRoutes(dashboard)
 			// Compact operational status for native clients. See operations_status.go.
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/fleet", s.operationsFleet)
-			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/overview", s.operationsOverview)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/screens", s.operationsScreens)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/screens/{id}", s.operationsScreen)
-			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/screens/{id}/settings", s.operationsScreenSettings)
-			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/commands", s.operationsCommands)
-			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/groups/{id}/settings", s.operationsGroupSettings)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/groups/{id}", s.operationsGroup)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenManage), s.operationsRateLimit, s.requireCSRF, s.requireScope("write")).Post("/operations/groups/{id}/commands", s.operationsGroupCommand)
 			dashboard.With(opsNoStore, s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/operations/activity", s.operationsActivity)
@@ -310,8 +306,6 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapRolesManage), s.requireCSRF, s.requireScope("admin")).Patch("/roles/{key}", s.updateRole)
 			dashboard.With(s.requireCapability(auth.CapRolesManage), s.requireCSRF, s.requireScope("admin")).Delete("/roles/{key}", s.deleteRole)
 			dashboard.With(s.requireScope("read")).Get("/me/access", s.getMyAccess)
-			// Studio's navigation for native clients that have not loaded Studio.
-			dashboard.With(s.requireScope("read")).Get("/navigation", s.getNavigation)
 			dashboard.With(s.requireScope("read")).Get("/me/preferences", s.getPreferences)
 			dashboard.With(s.requireCSRF, s.requireScope("write")).Patch("/me/preferences", s.updatePreferences)
 			dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.requireScope("write")).Patch("/settings", s.updateSettings)
@@ -524,6 +518,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/package-playlists", s.listPackagePlaylists)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts", s.listLayouts)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}", s.getLayout)
+			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/pages", s.getLayoutPages)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/preview-image", s.getLayoutPreviewImage)
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/playlists/{id}/revisions", s.listPlaylistRevisions)
 			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).
@@ -548,6 +543,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Delete("/playlists/{id}/items/{itemId}", s.deletePlaylistItem)
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/items/order", s.reorderPlaylistItems)
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/tag-rule", s.setPlaylistTagRule)
+			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/interaction", s.setPlaylistInteraction)
 			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Post("/playlists/{id}/publish", s.publishPlaylist)
 			if s.campaigns != nil {
 				dashboard.With(s.requireCapability(auth.CapCampaignRead), s.requireScope("read")).Get("/campaigns", s.listCampaigns)

@@ -16,9 +16,12 @@
 import {
   createWidgetResources,
   TILECAST_DISPLAY_THEME,
+  type WidgetAction,
   type WidgetClock,
   type WidgetContext,
   type WidgetDataDocument,
+  type WidgetInteraction,
+  type WidgetTextRequest,
   type WidgetRegistry,
 } from "@tilecast/widget-sdk";
 import {
@@ -95,6 +98,14 @@ export interface RuntimeWidgetHostOptions {
   externalFrameMedia?: "uri" | "blob";
 }
 
+/** A placement that a visitor can use. */
+export interface WidgetVisitor {
+  interaction: WidgetInteraction;
+  onAction(action: WidgetAction): void;
+  onView(view: unknown): void;
+  onTextRequest(request: WidgetTextRequest): void;
+}
+
 /** Reads one granted media URI in the trusted document. */
 function grantedMediaBlob(uri: string): Promise<Blob | null> {
   return fetch(uri).then(
@@ -134,7 +145,10 @@ export class RuntimeWidgetHost {
     return this.registry.capabilities();
   }
 
-  context(payload: RuntimeWidgetComponentPayload): WidgetContext {
+  context(
+    payload: RuntimeWidgetComponentPayload,
+    interaction?: WidgetInteraction,
+  ): WidgetContext {
     const { regional } = payload;
     return Object.freeze({
       clock: this.clock,
@@ -147,6 +161,7 @@ export class RuntimeWidgetHost {
           this.options.animationScale === 0 || this.options.reducedMotion(),
       }),
       mode: "playback" as const,
+      ...(interaction ? { interaction: Object.freeze(interaction) } : {}),
     });
   }
 
@@ -160,6 +175,7 @@ export class RuntimeWidgetHost {
     container: HTMLElement,
     payload: RuntimeWidgetComponentPayload,
     onState: (state: WidgetMountState) => void,
+    visitor?: WidgetVisitor,
   ): WidgetExecution {
     const { component } = payload;
     // Library faces register once per document. The Widget draws with its
@@ -188,8 +204,15 @@ export class RuntimeWidgetHost {
           fonts: fonts.map((font) => font.id),
         },
       ),
-      context: this.context(payload),
+      context: this.context(payload, visitor?.interaction),
       onState,
+      ...(visitor
+        ? {
+            onAction: visitor.onAction,
+            onView: visitor.onView,
+            onTextRequest: visitor.onTextRequest,
+          }
+        : {}),
     };
     if (payload.execution?.kind === "sandboxed") {
       // The Server compiled these grants from the Widget manifest, so

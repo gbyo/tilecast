@@ -31,6 +31,8 @@ export const DIAGNOSTIC_COUNTERS = [
   "stale-readings",
   "stalls",
   "reuse-failures",
+  /** A page that a visitor opened could not show, or a part of it failed. */
+  "page-errors",
 ] as const;
 
 export type DiagnosticCounter = (typeof DIAGNOSTIC_COUNTERS)[number];

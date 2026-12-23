@@ -239,6 +239,12 @@
           "title": "Wis websitegegevens bij opnieuw opstarten"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "Aanraking en bezoekersinvoer",
+          "description": "Bezoekers kunnen de tikacties van een lay-out gebruiken. Schermen in een weergavegroep nemen nooit invoer aan."
+        }
+      },
       "identify": {
         "show_location": {
           "title": "Toon locatie bij identificatie"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "Identificatie en diagnostiek"
+      },
+      "interaction": {
+        "title": "Aanraken"
       }
     },
     "reliability": {
@@ -1839,6 +1848,10 @@
       "sync": {
         "title": "Synchronisatie",
         "description": "Serverafstemming, status en diagnostiek."
+      },
+      "interaction": {
+        "title": "Aanraken",
+        "description": "Of bezoekers dit scherm kunnen gebruiken."
       },
       "websites": {
         "title": "Websites",

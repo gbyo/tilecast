@@ -412,7 +412,13 @@
     "precedenceTitle": "选择优先级",
     "contentPathTitle": "内容路径",
     "contentPathBody": "{{name}} 背后的演示和数据。",
-    "inspectAnotherTime": "下次再检查一下"
+    "inspectAnotherTime": "下次再检查一下",
+    "touchOffTitle": "访客无法在此处使用此内容",
+    "touchDisplayGroup": "此内容包含点按操作，但 {{group}} 会在所有屏幕上同时播放。显示组中的屏幕会忽略触控。",
+    "touchTurnedOff": "此内容包含点按操作，但此屏幕已关闭“触摸和访客输入”。请在屏幕的设置中开启。",
+    "touchPlayerUnsupported": "此内容包含点按操作，但此屏幕上的 Player 不支持。请更新 Player。",
+    "touchLastUsed": "访客可以触控此内容。上次访问：{{at}}",
+    "touchNotUsed": "访客可以触控此内容。尚无访问记录。要测试触摸屏，请使用“识别屏”。"
   },
   "screenSchedule": {
     "title": "时间表",
@@ -530,7 +536,8 @@
       "fallbackNoMatch": "没有匹配的演示文稿",
       "fallbackHint": "选择“无后备演示”以删除分配。",
       "discardWallTitle": "放弃未保存的墙更改？",
-      "discardWallBody": "您的显示组墙配置有尚未保存的更改。"
+      "discardWallBody": "您的显示组墙配置有尚未保存的更改。",
+      "touchHint": "此内容包含点按操作。显示组中的屏幕会忽略触控，因此访客只能看到第一页。"
     },
     "createShort": "创建群组",
     "updated": "显示组已更新。",
@@ -1733,148 +1740,5 @@
     "manageDownloads": "管理播放器下载",
     "connectNoAddress": "打开 Tilecast Player 并发现服务器，或重试加载上方的服务器地址。",
     "recommended": "推荐"
-  },
-  "commandCatalog": {
-    "groups": {
-      "playback": "播放",
-      "display": "显示器",
-      "recovery": "恢复",
-      "player": "播放器",
-      "maintenance": "维护",
-      "presentation": "演示",
-      "updates": "更新"
-    },
-    "commands": {
-      "identify_screen": {
-        "title": "识别屏",
-        "description": "在显示器上短暂显示屏幕的名称和位置。",
-        "parameters": {
-          "durationSeconds": "时长"
-        }
-      },
-      "sync_now": {
-        "title": "立即同步",
-        "description": "让播放器重新读取配置和内容。"
-      },
-      "reload_playback": {
-        "title": "重新加载播放",
-        "description": "从头重新开始当前内容。"
-      },
-      "retry_current_item": {
-        "title": "重试项目",
-        "description": "重新加载正在播放的项目。"
-      },
-      "skip_current_item": {
-        "title": "跳过项目",
-        "description": "跳到下一个项目。"
-      },
-      "disable_playback": {
-        "title": "禁用播放",
-        "confirmTitle": "禁用普通播放？",
-        "confirmBody": "播放器将保持配对和连接状态，但普通的预定播放将停止。"
-      },
-      "enable_playback": {
-        "title": "启用播放"
-      },
-      "display_power_on": {
-        "title": "开机显示"
-      },
-      "display_power_off": {
-        "title": "断电显示",
-        "confirmTitle": "关闭显示器？",
-        "confirmBody": "显示器将保持关闭，直到再次开启。"
-      },
-      "display_set_input": {
-        "title": "设置显示输入",
-        "description": "输入显示器报告的 CEC 物理地址，例如 1.0.0.0。",
-        "parameters": {
-          "input": "CEC物理地址"
-        }
-      },
-      "display_set_volume": {
-        "title": "设置显示音量",
-        "parameters": {
-          "volume": "体积"
-        }
-      },
-      "display_mute": {
-        "title": "静音显示"
-      },
-      "display_unmute": {
-        "title": "取消静音显示"
-      },
-      "display_set_brightness": {
-        "title": "设置显示亮度",
-        "parameters": {
-          "brightness": "亮度"
-        }
-      },
-      "display_probe": {
-        "title": "探头显示功能",
-        "description": "让播放器检查显示器支持哪些控制。"
-      },
-      "power_assist_sleep": {
-        "title": "测试睡眠",
-        "confirmTitle": "现在测试睡眠？",
-        "confirmBody": "播放器会让显示器进入睡眠。使用“测试唤醒”将其唤醒。"
-      },
-      "power_assist_wake": {
-        "title": "测试唤醒"
-      },
-      "recreate_renderer": {
-        "title": "重新创建渲染器",
-        "description": "替换绘制内容的渲染器。"
-      },
-      "recreate_playback_session": {
-        "title": "重新创建会话",
-        "description": "使用当前内容开始新的播放会话。"
-      },
-      "restart_activity": {
-        "title": "重新启动活动",
-        "description": "重新启动播放器的界面，但不重启其进程。"
-      },
-      "restart_player_process": {
-        "title": "重新启动播放器",
-        "confirmTitle": "重新启动播放器？",
-        "confirmBody": "播放器重新启动期间，屏幕会短暂空白。"
-      },
-      "resynchronize_player": {
-        "title": "重新同步",
-        "description": "让播放器重新与其同步组对齐。"
-      },
-      "retry_player_recovery": {
-        "title": "重试恢复"
-      },
-      "exit_safe_mode": {
-        "title": "退出安全模式",
-        "confirmTitle": "退出安全模式？",
-        "confirmBody": "播放器将恢复正常播放。如果故障仍然存在，它可能会再次进入安全模式。"
-      },
-      "run_player_self_test": {
-        "title": "运行自检",
-        "description": "检查存储、渲染和连接，并报告结果。"
-      },
-      "install_autostart": {
-        "title": "设置自动启动"
-      },
-      "remove_autostart": {
-        "title": "删除自动启动",
-        "confirmTitle": "删除播放器自动启动？",
-        "confirmBody": "该屏幕现在将继续播放，但在重新启动或播放器更新后不会自行返回。"
-      },
-      "test_airplay_support": {
-        "title": "测试 AirPlay 支持"
-      },
-      "clear_media_cache": {
-        "title": "清除媒体缓存",
-        "confirmTitle": "清除未受保护的媒体？",
-        "confirmBody": "Tilecast 将删除活动或挂起的播放不受保护的缓存媒体。"
-      },
-      "clear_website_data": {
-        "title": "清除网站数据",
-        "confirmTitle": "清除网站数据？",
-        "confirmBody": "这会清除该播放器的 cookie、缓存、DOM 存储和 WebView 状态。"
-      }
-    }
   }
 }

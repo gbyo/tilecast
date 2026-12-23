@@ -1,6 +1,7 @@
 import { contentQueries } from "../../data/content";
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -22,6 +23,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { WidgetMountState } from "@tilecast/widget-sdk/mount";
 import { layoutPreviewDateToMs, V2ZonePreview } from "./V2ZonePreview";
 import type { LayoutCaptureCoordinator } from "./layoutCaptureReadiness";
+import type { SelectedRecord } from "../../content/selectedRecord";
+import { VisitorWidgets } from "./visitorWidgets";
 import { studioPreviewComponent } from "../../content/studioWidgets";
 import { api } from "../../api/client";
 import {
@@ -38,23 +41,10 @@ import { playbackDefaultsFromSettings } from "../../content/playbackDefaults";
 import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
 import type {
   Asset,
-  CalendarEvent,
-  DataSourceProvider,
   LayoutPlacement,
   Playlist,
   PlaylistItem,
-  StructuredRecord,
 } from "../../api/types";
-
-// Resolved live data for one Data Source, keyed by its id, shared by every
-// widget/binding that references it so the preview mirrors the Player.
-export type LivePreviewSource = {
-  provider: DataSourceProvider;
-  records?: StructuredRecord[];
-  events?: CalendarEvent[];
-  emptyState: string;
-};
-export type LivePreviewData = Record<string, LivePreviewSource>;
 
 export function assetPreviewStyle(
   fit: NonNullable<LayoutPlacement["playback"]>["fit"],
@@ -569,10 +559,13 @@ export function WidgetLivePreview({
   asset,
   item,
   previewDate,
+  record,
   captureTracking,
 }: {
   asset: Asset;
   item: LayoutPlacement;
+  /** The Widget shows only this item. */
+  record?: SelectedRecord;
   /** Layout-selected preview date (YYYY-MM-DD); absent means live. */
   previewDate?: string;
   /** Present only on the editor canvas, which Layout thumbnails capture. */
@@ -583,6 +576,11 @@ export function WidgetLivePreview({
   });
   const provider = asset.widget!.provider;
   const v2 = studioPreviewComponent(definitions.data, provider);
+  const visitorWidget = useContext(VisitorWidgets);
+  const visitor = useMemo(
+    () => (item.widgetInput && visitorWidget?.(item)) || undefined,
+    [item, visitorWidget],
+  );
   // Register capture-relevant zones while a V2 component is mounted. Static
   // content (snapshots, placeholders) has nothing asynchronous to wait for.
   // The asset id joins the deps so a swapped Widget re-registers as pending.
@@ -614,6 +612,8 @@ export function WidgetLivePreview({
         fit="fill"
         transparentBackdrop
         previewDate={previewDate}
+        record={record}
+        visitor={visitor}
         onState={
           captureTracking
             ? (state: WidgetMountState) =>

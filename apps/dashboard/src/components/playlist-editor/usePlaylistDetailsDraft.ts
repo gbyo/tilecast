@@ -91,6 +91,17 @@ export function usePlaylistDetailsDraft({
     onError: (error) => onError?.(apiErrorMessage(error)),
   });
 
+  const saveInteraction = useMutation({
+    mutationFn: (startLayoutId: string | null) =>
+      api.setPlaylistInteraction(id, startLayoutId, csrf),
+    onSuccess: (playlist) => {
+      update(playlist);
+      onError?.("");
+    },
+    // The details can be closed before the save fails.
+    onError: (error) => onError?.(apiErrorMessage(error)),
+  });
+
   return {
     name,
     description,
@@ -110,5 +121,6 @@ export function usePlaylistDetailsDraft({
     setTagImageSeconds,
     save,
     saveTagRule,
+    saveInteraction,
   };
 }

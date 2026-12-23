@@ -108,10 +108,24 @@ export class HostRemoteWebSurface implements MediaSurface {
     });
     const presentation = this.spec.presentation;
     this.loadTimer.after(presentation.loadTimeoutSeconds * 1_000, () =>
-      this.fail("load timeout"),
+      this.fail(`load timeout (${this.timeoutStage()})`),
     );
     void this.open();
     return ready;
+  }
+
+  /**
+   * Which step of the Website's start had not finished when the load timeout
+   * fired, so one generic timeout does not hide where it stopped:
+   * the host never created the surface, the page did not load, the helper
+   * sent no frame, or frames came but none reached the screen.
+   */
+  private timeoutStage(): string {
+    if (this.surfaceId === null) return "surface_not_created";
+    if (!this.loaded) return "page_not_loaded";
+    if (!this.sourceReady) return "no_frames";
+    if (!this.streamReady) return "frame_not_presented";
+    return "not_ready";
   }
 
   /** Settle a still-pending prepare: content shows, or it never can. */

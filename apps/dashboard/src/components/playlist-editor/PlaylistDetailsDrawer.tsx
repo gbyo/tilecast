@@ -46,7 +46,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { Textarea } from "../ui/textarea";
 import { Toggle } from "../ui/toggle";
 
-export type PlaylistDetailsTab = "general" | "source" | "usage";
+export type PlaylistDetailsTab = "general" | "source" | "touch" | "usage";
 
 const sourceTypeOptions: {
   value: "static" | "tag";
@@ -77,6 +77,7 @@ export function PlaylistDetailsDrawer({
   tagIds,
   tagImageSeconds,
   tags,
+  touch,
   usage,
   metadataDirty,
   tagRuleDirty,
@@ -107,6 +108,8 @@ export function PlaylistDetailsDrawer({
   tagIds: string[];
   tagImageSeconds: number;
   tags: ContentTag[];
+  /** The start page composition shown under the Touch tab. */
+  touch: ReactNode;
   /** The Used By composition shown under the Usage tab. */
   usage: ReactNode;
   metadataDirty: boolean;
@@ -145,6 +148,7 @@ export function PlaylistDetailsDrawer({
       <TabsList variant="line" className="mx-4 shrink-0">
         <TabsTrigger value="general">{t("details.tabs.general")}</TabsTrigger>
         <TabsTrigger value="source">{t("details.tabs.source")}</TabsTrigger>
+        <TabsTrigger value="touch">{t("details.tabs.touch")}</TabsTrigger>
         <TabsTrigger value="usage">{t("details.tabs.usage")}</TabsTrigger>
       </TabsList>
       <div className="min-h-0 flex-1 overflow-y-auto border-t px-4 pt-5 pb-4">
@@ -339,6 +343,7 @@ export function PlaylistDetailsDrawer({
           </FieldGroup>
         </TabsContent>
 
+        <TabsContent value="touch">{touch}</TabsContent>
         <TabsContent value="usage">{usage}</TabsContent>
       </div>
     </Tabs>

@@ -53,6 +53,15 @@
     "empty_content": {
       "expected": true
     },
+    "visitor_navigation": {
+      "expected": true
+    },
+    "idle_timeout": {
+      "expected": true
+    },
+    "session_limit": {
+      "expected": true
+    },
     "player_restart": {
       "expected": false
     },

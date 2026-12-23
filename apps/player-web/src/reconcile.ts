@@ -65,6 +65,11 @@ export interface ReconcileDependencies {
   storeOptions: StoreOptions;
   /** A clock step or resume invalidated the last accepted offset. */
   reanchor?: boolean;
+  /**
+   * Whether a change of content waits for the visitor on the screen. It is
+   * asked only about a change that nothing else makes urgent.
+   */
+  holdsChange?(next: PresentationPlan): boolean;
   /** The profile-wide lock that serializes preparation and restoration. */
   exclusively<T>(run: () => Promise<T>): Promise<T>;
   now?(): number;
@@ -74,7 +79,7 @@ export type ReconcileResult = {
   upcoming?: Upcoming[];
   config: PlayerConfig;
 } & (
-  | { changed: false; plan: PresentationPlan }
+  | { changed: false; plan: PresentationPlan; held?: true }
   | {
       changed: true;
       plan: PresentationPlan;
@@ -307,6 +312,16 @@ export async function reconcileSelection(
       pluginOnly: true,
     };
   }
+  // Without an accepted key, with a new clock anchor or configuration, or
+  // with expired content, the active activation is not a valid one to stay on.
+  if (
+    memory.key &&
+    !dependencies.reanchor &&
+    memory.configRevision === config.configRevision &&
+    !(memory.plan && contentExpired(memory.plan, correctedNow)) &&
+    dependencies.holdsChange?.(plan)
+  )
+    return { changed: false, held: true, plan, config };
   const result = await dependencies.exclusively(async () => {
     const release = await prepare(await openStore(), claims);
     try {
@@ -326,6 +341,24 @@ export async function reconcileSelection(
   });
   remember();
   return { changed: true, plan, upcoming, config, ...result };
+}
+
+/**
+ * Whether the availability of any media the plan shows, or of an item in a
+ * Playlist that a visitor can open, has ended.
+ */
+function contentExpired(plan: PresentationPlan, at: number): boolean {
+  const required = new Set(
+    plan.requirements.map(({ assetId, variantId }) => assetId + variantId),
+  );
+  const ended = ({ expiresAt }: { expiresAt?: string | null }) =>
+    Boolean(expiresAt) && Date.parse(expiresAt!) <= at;
+  return (
+    plan.linkedWindows.some(ended) ||
+    plan.input.manifest.assets.some(
+      (asset) => ended(asset) && required.has(asset.assetId + asset.variantId),
+    )
+  );
 }
 
 /** The manifest fields a plugin-only revision may change. */

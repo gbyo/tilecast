@@ -1,7 +1,13 @@
 import { useSearchParams } from "react-router";
 
 export type ActivityTabName =
-  "overview" | "proof" | "incidents" | "content-health" | "events" | "audit";
+  | "overview"
+  | "proof"
+  | "visitors"
+  | "incidents"
+  | "content-health"
+  | "events"
+  | "audit";
 
 /** Exact-identifier proof filters, kept behind a disclosure but still chipped. */
 export const advancedProofFilterKeys = [
@@ -84,6 +90,8 @@ export const terminalReasonOptions = [
   "renderer_failure",
   "decoder_failure",
   "manual_skip",
+  "empty_content",
+  "visitor_navigation",
   "recovery_action",
   "bounded_timeout",
   "unknown",
@@ -99,6 +107,7 @@ export const activityTabFilterKeys: Record<ActivityTabName, readonly string[]> =
     overview: [],
     // Content health is a rollup of current state, not a filtered report.
     "content-health": [],
+    visitors: ["screen", "group"],
     incidents: [
       "search",
       "status",
