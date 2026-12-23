@@ -53,7 +53,36 @@ const image = (id: string, extra = {}) => ({
   ...extra,
 });
 
-function projection(): ProjectionContextV1 {
+const WIDGETS = [
+  {
+    assetId: "web",
+    name: "Web",
+    provider: "website",
+    configVersion: 1,
+    configuration: {},
+    presentation: {
+      schemaVersion: 1,
+      kind: "web",
+      web: { mode: "remote", url: "https://example.com/" },
+    },
+  },
+  {
+    assetId: "notice",
+    name: "Notice",
+    provider: "text",
+    configVersion: 1,
+    configuration: {},
+    presentation: {
+      schemaVersion: 1,
+      kind: "native",
+      native: {
+        root: { type: "text", binding: { source: "literal", value: "Open" } },
+      },
+    },
+  },
+];
+
+function projection(tour: object[] = []): ProjectionContextV1 {
   const assets = ["poster", "clip-a", "clip-b"].map((assetId) => ({
     assetId,
     variantId: "v",
@@ -78,9 +107,10 @@ function projection(): ProjectionContextV1 {
           id: "tour",
           revision: 1,
           name: "Tour",
-          items: [image("clip-a"), image("clip-b")],
+          items: tour.length ? tour : [image("clip-a"), image("clip-b")],
         },
       ],
+      widgets: WIDGETS,
       layouts: [
         layout("start", [
           button("to-floor", 0, { action: "open_layout", layoutId: "floor" }),
@@ -112,6 +142,13 @@ function projection(): ProjectionContextV1 {
           }),
         ]),
         { id: "broken", document: { schemaVersion: 9 } },
+        layout("web-page", [
+          button("frame", 0, undefined, {
+            type: "widget",
+            primitive: null,
+            widgetId: "web",
+          }),
+        ]),
       ],
     },
   };
@@ -336,6 +373,74 @@ describe("visitor sessions", () => {
     expect(h.controller.describe()).toMatchObject({
       interaction: { active: true, depth: 1 },
     });
+  });
+
+  it("shows the message for a later Playlist item that does not prepare", () => {
+    h.tap("to-tour");
+    h.show(0);
+    h.clock.advance(5_000);
+    expect(h.shown()).toBe("item-clip-b");
+    h.clock.advance(PAGE_PREPARE_LIMIT_MS - 1);
+    expect(h.view()!.problem).toBe(false);
+    h.clock.advance(1);
+    expect(h.view()).toMatchObject({ problem: true, wayBack: { back: false } });
+    // It still replaces the message when it is ready.
+    h.show();
+    expect(h.view()!.problem).toBe(false);
+  });
+
+  it("gives a Playlist item that failed late the full idle time", () => {
+    h.present([START], {
+      projection: projection([
+        image("clip-a", { durationMs: 90_000 }),
+        image("clip-b"),
+      ]),
+    });
+    h.show();
+    h.tap("to-tour");
+    h.show(0);
+    h.clock.advance(90_000);
+    h.clock.advance(PAGE_PREPARE_LIMIT_MS);
+    expect(h.view()).toMatchObject({ problem: true, warningSeconds: null });
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "idle_timeout" });
+  });
+
+  it("keeps space for Home beside web content in an opened Playlist", () => {
+    h.present([START], {
+      projection: projection([
+        { ...image("web-page"), assetType: "layout", layoutId: "web-page" },
+      ]),
+    });
+    h.show();
+    h.tap("to-tour");
+    h.show();
+    expect(h.view()).toMatchObject({
+      remoteWeb: true,
+      controls: [],
+      wayBack: { back: false },
+    });
+  });
+
+  it("ends when an item without media is no longer available", () => {
+    const notice = (id: string, extra = {}) => ({
+      ...image("notice", { durationMs: 120_000, ...extra }),
+      id,
+      assetType: "widget",
+    });
+    h.present([START], {
+      projection: projection([
+        notice("first", { expiresAt: iso(T0 + 45_000) }),
+        notice("second"),
+      ]),
+    });
+    h.show();
+    h.tap("to-tour");
+    h.show();
+    expect(h.shown()).toBe("first");
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "content_ended" });
+    expect(h.shown()).toBe("root");
   });
 
   it("shows the message for a Playlist that cannot play, and does not wait", () => {
