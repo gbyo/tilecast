@@ -239,7 +239,6 @@ func TestPreviewLifecyclePostgreSQL(t *testing.T) {
 	if err != nil || metadata.Status != "capture_error" || !metadata.ImageAvailable || metadata.CaptureFailureStatus != "pixel_copy_failed" {
 		t.Fatalf("failure metadata = %#v, %v", metadata, err)
 	}
-	assertListAgrees(t, service, screenID, metadata)
 	if stored, err = service.GetImage(ctx, screenID); err != nil || !bytes.Equal(stored.Data, image) {
 		t.Fatalf("a transient capture failure must retain the last successful image, got %#v %v", stored, err)
 	}
@@ -251,7 +250,6 @@ func TestPreviewLifecyclePostgreSQL(t *testing.T) {
 		if err != nil || metadata.Status != "capture_error" || metadata.ImageAvailable || metadata.CaptureFailureStatus != reason {
 			t.Fatalf("startup failure metadata = %#v, %v", metadata, err)
 		}
-		assertListAgrees(t, service, screenID, metadata)
 		if _, err = service.GetImage(ctx, screenID); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("startup failure leaked the cached image: %v", err)
 		}
@@ -263,7 +261,6 @@ func TestPreviewLifecyclePostgreSQL(t *testing.T) {
 	if err != nil || metadata.ImageAvailable {
 		t.Fatalf("ambiguous legacy failure must hide the cached image: %#v %v", metadata, err)
 	}
-	assertListAgrees(t, service, screenID, metadata)
 	if _, err = service.GetImage(ctx, screenID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("ambiguous failure leaked the cached image: %v", err)
 	}
@@ -272,13 +269,6 @@ func TestPreviewLifecyclePostgreSQL(t *testing.T) {
 	}
 	if _, err = service.GetImage(ctx, screenID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("protected failure leaked the cached image: %v", err)
-	}
-	if metadata, err = service.GetMetadata(ctx, screenID); err != nil || metadata.Status != "unavailable" {
-		t.Fatalf("protected metadata = %#v, %v", metadata, err)
-	}
-	assertListAgrees(t, service, screenID, metadata)
-	if listed, err := service.ListMetadata(ctx, []uuid.UUID{uuid.New()}); err != nil || len(listed) != 0 {
-		t.Fatalf("an unknown screen must have no entry: %#v %v", listed, err)
 	}
 
 	now = now.Add(time.Second)
@@ -306,29 +296,4 @@ func TestPreviewLifecyclePostgreSQL(t *testing.T) {
 	if _, err = service.Renew(ctx, uuid.New(), true); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown screen renew error = %v", err)
 	}
-}
-
-// assertListAgrees checks that the screen list's bulk read classifies a
-// screen exactly as the single read does.
-func assertListAgrees(t *testing.T, service *Service, screenID uuid.UUID, single Metadata) {
-	t.Helper()
-	listed, err := service.ListMetadata(context.Background(), []uuid.UUID{screenID})
-	if err != nil {
-		t.Fatalf("list metadata: %v", err)
-	}
-	got, ok := listed[screenID]
-	if !ok {
-		t.Fatalf("list metadata has no entry for %s", screenID)
-	}
-	if got.Status != single.Status || got.ImageAvailable != single.ImageAvailable ||
-		got.CaptureFailureStatus != single.CaptureFailureStatus || !equalTime(got.CapturedAt, single.CapturedAt) {
-		t.Fatalf("list metadata %#v differs from single read %#v", got, single)
-	}
-}
-
-func equalTime(a, b *time.Time) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return a.Equal(*b)
 }

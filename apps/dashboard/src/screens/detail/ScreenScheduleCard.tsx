@@ -63,7 +63,7 @@ function scheduleTimeContext(
 ): string | null {
   if (!schedule) return null;
   if (schedule.type === "weekly") {
-    const days = [...(schedule.daysOfWeek ?? [])]
+    const days = [...schedule.daysOfWeek]
       .sort((a, b) => a - b)
       .map(weekdays)
       .join(" · ");

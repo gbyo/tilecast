@@ -61,10 +61,6 @@ public final class StudioHost {
     /// On-device search for the resources Studio shows. The app target
     /// provides it, because it writes with Core Spotlight.
     @ObservationIgnored public var searchIndex: ResourceSearchIndex?
-    /// The destinations the app shows natively, given the native contracts
-    /// a Server reports. The app target provides it: only the app knows its
-    /// native views. Every other destination opens in Studio.
-    @ObservationIgnored public var nativeDestinations: @MainActor (Set<String>) -> Set<String> = { _ in [] }
     /// Why the last deep link could not be opened, for the app to tell the
     /// person. Cleared by `dismissDeepLinkNotice()`.
     public private(set) var deepLinkNotice: DeepLinkNotice?
@@ -73,12 +69,10 @@ public final class StudioHost {
     @ObservationIgnored private let identityClient: any InstallationIdentityFetching
     @ObservationIgnored private let credentials: any NativeCredentialStore
     @ObservationIgnored private let sessionService: @Sendable (ServerAddress) -> any IOSSessionExchanging
-    @ObservationIgnored private let serverNavigation: @Sendable (NativeAuthSession) async -> ServerNavigationResult
     @ObservationIgnored private let applicationName: String
     /// Incremented on every activation so a slow identity check for a
     /// server the user already left cannot build a page.
     @ObservationIgnored private var generation = 0
-    @ObservationIgnored private var navigationReadGeneration = 0
     @ObservationIgnored private var nativeAuthEvents: Task<Void, Never>?
     /// One auth actor per verified credential identity. Keeping it across
     /// page/server switches preserves refresh-token single-flight rotation.
@@ -102,7 +96,6 @@ public final class StudioHost {
         identityClient: any InstallationIdentityFetching,
         credentials: any NativeCredentialStore,
         sessionService: @escaping @Sendable (ServerAddress) -> any IOSSessionExchanging = { IOSSessionClient(address: $0) },
-        serverNavigation: @escaping @Sendable (NativeAuthSession) async -> ServerNavigationResult = { await ServerNavigation.fetch(with: $0) },
         applicationName: String,
         mediaIntake: MediaIntakeCoordinator = MediaIntakeCoordinator(),
         now: @escaping @Sendable () -> Date = { .now }
@@ -115,7 +108,6 @@ public final class StudioHost {
         self.identityClient = identityClient
         self.credentials = credentials
         self.sessionService = sessionService
-        self.serverNavigation = serverNavigation
         self.applicationName = applicationName
         system.fileExport = { [weak self] command, bridge in
             guard let self, let page = self.page, !page.signInRequired,
@@ -232,7 +224,7 @@ public final class StudioHost {
 
     /// Saves the current Studio path so the next launch reopens it.
     public func recordState() {
-        guard let page, page.hasStarted else { return }
+        guard let page else { return }
         directory.recordStudioPath(page.currentStudioPath, for: page.serverID)
     }
 
@@ -321,75 +313,16 @@ public final class StudioHost {
                 pageReadinessChange?()
                 self?.deliverPendingDeepLink()
             }
-            page.bridge.navigation.requestStudioStart = { [weak self, weak page] id in
-                guard let self, let page, page === self.page else { return }
-                page.start(at: page.bridge.navigation.path(for: id))
-            }
             connection = .connected(page)
-            await startNavigation(page, auth: auth, attempt: attempt)
+            page.start()
         }
-    }
-
-    /// Native navigation first: with a native credential, the Server's
-    /// navigation document lets native views show before Studio loads, and
-    /// Studio starts only for a Studio destination. Without a credential, an
-    /// older Server, or a failed read, Studio starts at once and its own
-    /// catalog drives navigation, as it did before the document existed.
-    private func startNavigation(_ page: StudioPage, auth: NativeAuthSession, attempt: Int) async {
-        if let profile = directory.server(withID: page.serverID), profile.signedOutAt == nil,
-           await auth.hasCredential, attempt == generation, page === self.page {
-            if await applyServerNavigation(to: page, auth: auth) {
-                let navigation = page.bridge.navigation
-                // A Studio destination was selected first: start Studio there.
-                if navigation.nativeSelection == nil {
-                    let selected = navigation.compactSelectedTab
-                    if case .destination(let id) = selected {
-                        page.start(at: navigation.path(for: id))
-                    } else {
-                        page.start()
-                    }
-                }
-                deliverPendingDeepLink()
-                return
-            }
-        }
-        guard attempt == generation, page === self.page else { return }
-        page.start()
-    }
-
-    /// Reads and applies the Server's navigation document. False when the
-    /// Server has none, or the read failed.
-    @discardableResult
-    private func applyServerNavigation(to page: StudioPage, auth: NativeAuthSession) async -> Bool {
-        navigationReadGeneration += 1
-        let attempt = navigationReadGeneration
-        let result = await serverNavigation(auth)
-        guard attempt == navigationReadGeneration, page === self.page, auth === nativeAuth,
-              !page.isClosed, !page.signInRequired,
-              directory.server(withID: page.serverID)?.signedOutAt == nil else { return false }
-        guard case .available(let navigation) = result else { return false }
-        page.bridge.navigation.applyServer(navigation, nativeDestinations: nativeDestinations(navigation.features))
-        if navigation.catalog.isEmpty { page.start() }
-        return true
-    }
-
-    /// Reads the Server's navigation again, for example after sign-in or
-    /// when the app returns to the foreground: a role change can add or
-    /// remove destinations.
-    public func refreshServerNavigation() async {
-        guard let page, let auth = nativeAuth, !page.signInRequired,
-              directory.server(withID: page.serverID)?.signedOutAt == nil,
-              await auth.hasCredential, page === self.page, auth === nativeAuth,
-              directory.server(withID: page.serverID)?.signedOutAt == nil else { return }
-        await applyServerNavigation(to: page, auth: auth)
     }
 
     /// Check only after Studio is ready and the verified installation has a
     /// native credential. Permission and transport failures are advisory:
     /// ordinary users, offline servers and older APIs continue normally.
     public func serverUpdateRecommendation(appVersion: String) async -> ServerUpdateRecommendation? {
-        guard let page, page.phase == .ready || page.bridge.navigation.serverNavigation != nil,
-              !page.signInRequired,
+        guard let page, page.phase == .ready, !page.signInRequired,
               let auth = nativeAuth, let profile = directory.server(withID: page.serverID),
               await auth.hasCredential, !Task.isCancelled,
               page === self.page, auth === nativeAuth else { return nil }
@@ -465,7 +398,6 @@ public final class StudioHost {
         directory.recordSignIn(page.serverID)
         page.resumeAfterSignIn()
         mediaIntake.offerInterrupted()
-        Task { await refreshServerNavigation() }
     }
 
     /// Signs the app out of the active server: the native credential
@@ -479,8 +411,6 @@ public final class StudioHost {
         page.presentations.discard()
         endSessionScopedWork()
         directory.recordSignOut(page.serverID)
-        // Withdraw the catalog before the first suspension during sign-out.
-        page.bridge.navigation.applyServer(nil)
         if let nativeAuth, nativeAuth.key.serverID == page.serverID { await nativeAuth.signOut() }
         _ = await page.bridge.requestSignOut()
         guard page === self.page, !page.isClosed else { return }
@@ -503,7 +433,6 @@ public final class StudioHost {
         page.presentations.discard()
         endSessionScopedWork()
         directory.recordSignOut(page.serverID)
-        page.bridge.navigation.applyServer(nil)
         if let nativeAuth { Task { await nativeAuth.signOut() } }
     }
 
@@ -517,18 +446,10 @@ public final class StudioHost {
                 guard let self, auth === self.nativeAuth, page === self.page else { return }
                 switch event {
                 case .authenticationLost:
-                    self.navigationReadGeneration += 1
-                    page.bridge.navigation.applyServer(nil)
                     guard !page.signInRequired else { continue }
                     page.presentations.discard()
                     endSessionScopedWork()
                     directory.recordSignOut(page.serverID)
-                    // Studio shows its own sign-in; a page that never
-                    // loaded starts now so it can.
-                    if !page.hasStarted {
-                        page.start()
-                        continue
-                    }
                     if await !page.bridge.requestSignOut(), page === self.page { page.reload() }
                 }
             }
@@ -539,7 +460,6 @@ public final class StudioHost {
     /// scan that the session owned, and a link that waited for the session
     /// it just lost. Temporary media is removed.
     private func endSessionScopedWork() {
-        navigationReadGeneration += 1
         mediaIntake.cancelActive()
         fileExports.cancelReceiving()
         page?.scanners.withdrawAll()
@@ -609,16 +529,7 @@ public final class StudioHost {
             pendingDeepLink = nil
             return
         }
-        if !page.hasStarted {
-            // Studio never loaded: start it at the link's path. The page
-            // keeps the path through sign-in.
-            pendingDeepLink = nil
-            page.bridge.navigation.revealStudio()
-            page.start(at: pending.link.path)
-            return
-        }
         guard page.bridge.canReceiveDeepLink, !isDeliveringDeepLink else { return }
-        page.bridge.navigation.revealStudio()
         isDeliveringDeepLink = true
         Task { [weak self, weak page] in
             // Studio may report ready a moment before its router listens.
@@ -648,38 +559,6 @@ public final class StudioHost {
     /// single-flight rotation. A server without a stored credential, or
     /// whose address now answers as another installation, has none: the
     /// credential is sent only after the installation identity matches.
-    /// Opens a Studio presentation that a native surface asked for, at a
-    /// path the Server reported in an operations projection. Starts the
-    /// main Studio page when it has not started, because the presentation
-    /// page needs the Studio session it negotiates. Returns false when the
-    /// path is not a presentation path, no server is connected, or another
-    /// presentation shows.
-    @discardableResult
-    public func openPresentation(path: String, title: String, serverID: UUID, installationID: UUID) async -> Bool {
-        guard case .connected(let page) = connection, page === self.page,
-              page.serverID == serverID, let profile = directory.activeServer,
-              profile.id == serverID, profile.installationID == installationID, profile.signedOutAt == nil,
-              PresentationPaths.isPresentationPath(path), !page.isClosed else { return false }
-        // Native navigation can be active for hours without a Studio cookie.
-        // Establish the cookie before a cold WebKit boot, otherwise the main
-        // page can redirect to sign-in and discard the pending presentation.
-        if !page.hasStarted {
-            guard let auth = nativeAuth, await auth.hasCredential else { return false }
-            do {
-                let cookie = try await auth.renewStudioSession()
-                guard !Task.isCancelled, page === self.page, auth === nativeAuth, !page.isClosed else { return false }
-                await page.websiteDataStore.httpCookieStore.setCookie(cookie)
-                guard !Task.isCancelled, page === self.page, auth === nativeAuth, !page.isClosed else { return false }
-            } catch {
-                return false
-            }
-        }
-        guard !Task.isCancelled, page === self.page,
-              page.presentations.openFromNative(path: path, title: title) else { return false }
-        if !page.hasStarted { page.start() }
-        return true
-    }
-
     public func nativeSession(forServer id: UUID, installationID: UUID) async -> NativeAuthSession? {
         guard let profile = directory.server(withID: id), profile.installationID == installationID,
               profile.signedOutAt == nil else { return nil }
@@ -717,7 +596,7 @@ public final class StudioHost {
         mediaIntake.detach()
         fileExports.cancelReceiving()
         guard let page else { return }
-        if page.hasStarted { directory.recordStudioPath(page.currentStudioPath, for: page.serverID) }
+        directory.recordStudioPath(page.currentStudioPath, for: page.serverID)
         page.close()
         connection = .noServer
     }

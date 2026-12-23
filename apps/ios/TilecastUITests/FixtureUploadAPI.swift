@@ -11,7 +11,6 @@ final class FixtureUploadAPI: @unchecked Sendable {
         var path: String
         var headers: [String: String]
         var body: Data
-        var query: [String: String] = [:]
     }
 
     struct Response {
