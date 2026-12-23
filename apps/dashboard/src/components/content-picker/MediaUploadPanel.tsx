@@ -24,7 +24,10 @@ import {
 import type { Asset, AssetStatus } from "../../api/types";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { useNativeHaptic } from "../../native-host/useNativeSystem";
-import { useNativeMediaIntake } from "../../native-host/useNativeMediaIntake";
+import {
+  carriesExternalFiles,
+  useNativeMediaIntake,
+} from "../../native-host/useNativeMediaIntake";
 import type { MediaIntakeCompletedPayload } from "../../native-host/protocol";
 import { droppedFiles } from "../content/dragDrop";
 import { AttachmentAction } from "../ui/attachment";
@@ -286,8 +289,27 @@ export function MediaUploadPanel({
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
+    // The native overlay and WebKit are exclusive drop targets. If WebKit
+    // actually receives the drop, it owns it even if a native acknowledgement
+    // or cancellation is still in flight.
     if (destination === null) return;
     for (const file of droppedFiles(event.dataTransfer)) void upload(file);
+  };
+  // In a native host, a drag from another app hands the zone to the host's
+  // own drop target, which uploads into the same destination.
+  const armNativeDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    )
+      return;
+    if (destination === null || needsAssets || !nativeIntake.available) return;
+    if (!carriesExternalFiles(event.dataTransfer)) return;
+    setNativeResult(null);
+    void nativeIntake.armDrop(event.currentTarget, {
+      accept: ["image", "video"],
+      ...(destination ? { folderId: destination } : {}),
+    });
   };
   const dismiss = (id: string) =>
     setUploads((current) => current.filter((upload) => upload.id !== id));
@@ -333,6 +355,7 @@ export function MediaUploadPanel({
           "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 text-center transition-colors data-dragging:border-primary data-dragging:bg-muted",
           uploads.length ? "py-6" : "py-12",
         )}
+        onDragEnter={armNativeDrop}
         onDragOver={(event) => {
           event.preventDefault();
           setDragging(true);

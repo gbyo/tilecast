@@ -1,4 +1,5 @@
 import Foundation
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// Suspends callers until opened.

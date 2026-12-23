@@ -28,6 +28,18 @@ public enum MediaUploadError: Error, Equatable, Sendable {
     /// because it is not valid media.
     case processingFailed
     case cancelled
+    /// The system ended the time the app had to upload. The server keeps
+    /// the upload session, and the intake's checkpoint can resume it.
+    case interrupted
+}
+
+/// A step of an upload the caller records, so an interrupted upload can
+/// resume without sending bytes twice or completing twice.
+public enum UploadStep: Equatable, Sendable {
+    /// The server opened this upload session.
+    case session(String)
+    /// Every byte was sent; completion is being asked for.
+    case finalizing
 }
 
 /// A finished upload. `assetID` is nil when the server accepted the upload
@@ -88,12 +100,50 @@ public struct MediaUploader: Sendable {
     /// `folderID` is the Media folder the asset is created in. Nil is the
     /// library root, which the server accepts only for an account with access
     /// to the whole library; a restricted account must name one of its folders.
-    public func upload(_ file: MediaIntakeFile, folderID: UUID? = nil, progress: @Sendable (Int64) -> Void = { _ in }) async throws(MediaUploadError) -> UploadedMedia {
+    ///
+    /// `sessionID` resumes an upload session this upload opened before.
+    /// The server's answer to HEAD decides what happens: a finalized
+    /// session is a finished upload and is not completed again, an open one
+    /// continues at the server's offset, and one the server no longer has
+    /// starts again. `step` reports what a checkpoint must record. When
+    /// `isInterrupted` answers true as the upload stops, the server session
+    /// is kept and the upload throws `.interrupted`.
+    public func upload(
+        _ file: MediaIntakeFile,
+        folderID: UUID? = nil,
+        resuming sessionID: String? = nil,
+        progress: @Sendable (Int64) -> Void = { _ in },
+        isInterrupted: @Sendable () -> Bool = { false },
+        step: @Sendable (UploadStep) throws(MediaUploadError) -> Void = { _ in }
+    ) async throws(MediaUploadError) -> UploadedMedia {
         guard file.size > 0, let handle = try? FileHandle(forReadingFrom: file.url) else { throw .unreadable }
         defer { try? handle.close() }
-        let session = try await createSession(for: file, folderID: folderID)
+        let session: Session
+        do throws(MediaUploadError) {
+            switch try await resume(sessionID, size: file.size) {
+            case .finalized:
+                progress(file.size)
+                return UploadedMedia(assetID: nil)
+            case .open(let resumed):
+                session = resumed
+                progress(resumed.offset)
+            case nil:
+                if let sessionID { await cancel(Session(id: sessionID, offset: 0)) }
+                session = try await createSession(for: file, folderID: folderID)
+                do throws(MediaUploadError) {
+                    try step(.session(session.id))
+                } catch {
+                    // No bytes or finalize request may follow an unrecorded session.
+                    await cancel(session)
+                    throw error
+                }
+            }
+        } catch {
+            throw isInterrupted() ? .interrupted : error
+        }
         do {
             try await send(file, session: session, handle: handle, progress: progress)
+            try step(.finalizing)
             var resyncs = 0
             while true {
                 switch try await finalize(session) {
@@ -109,9 +159,18 @@ public struct MediaUploader: Sendable {
             // The server keeps an abandoned session until it expires, but
             // there is no reason to leave one behind on purpose.
             let failure = MediaUploadError(error)
+            // An interruption is not the end of the upload: the session
+            // stays for the resume.
+            if isInterrupted() { throw .interrupted }
             if failure != .unauthenticated { await cancel(session) }
             throw failure
         }
+    }
+
+    /// Ends a session an interrupted upload left open, when the person
+    /// discards the upload. Best effort.
+    public func abandon(sessionID: String) async {
+        await cancel(Session(id: sessionID, offset: 0))
     }
 
     /// Reads how far the server got with an asset. It never throws: an
@@ -140,6 +199,37 @@ public struct MediaUploader: Sendable {
     private enum Finalized {
         case done(UploadedMedia)
         case incomplete
+    }
+
+    private enum Resumed {
+        case open(Session)
+        case finalized
+    }
+
+    /// What the server knows of a session an earlier run opened. Nil when
+    /// there is none to continue: no id, or a session the server ended,
+    /// expired, or forgot, or one for a different file length.
+    private func resume(_ sessionID: String?, size: Int64) async throws(MediaUploadError) -> Resumed? {
+        guard let sessionID, let id = UUID(uuidString: sessionID) else { return nil }
+        let normalized = id.uuidString.lowercased()
+        return try await retrying {
+            switch try await client.inspectUploadSession(.init(path: .init(id: normalized))) {
+            case .noContent(let response):
+                let headers = response.headers
+                if headers.uploadStatus == .finalized { return Resumed.finalized }
+                switch headers.uploadStatus {
+                case .pending, .uploading, .finalizing:
+                    guard headers.uploadLength == nil || headers.uploadLength == size,
+                          let offset = headers.uploadOffset, offset >= 0, offset <= size else { return nil }
+                    return .open(Session(id: normalized, offset: offset))
+                default:
+                    return nil
+                }
+            case .undocumented(let status, _):
+                if status == 404 || status == 410 { return nil }
+                throw MediaUploadError(status: status)
+            }
+        }
     }
 
     private func createSession(for file: MediaIntakeFile, folderID: UUID?) async throws(MediaUploadError) -> Session {

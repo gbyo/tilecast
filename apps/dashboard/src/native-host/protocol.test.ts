@@ -16,6 +16,8 @@ import {
   isStudioPath,
   studioCapabilities,
   validateSystemMap,
+  validateCapturePrepared,
+  validateResourceContext,
   validateSystemShare,
 } from "./protocol";
 
@@ -31,6 +33,7 @@ type FixtureCase = {
   endedOutcome?: string;
   replyReason?: string;
   share?: { title: string | null; text: string | null; url: string | null };
+  resource?: { type: string; id: string; title: string } | null;
   message: unknown;
 };
 
@@ -149,6 +152,39 @@ describe("system messages Studio sends", () => {
         expect(validated?.url ?? null).toBe(entry.share?.url);
         expect(validated?.text ?? null).toBe(entry.share?.text);
         expect(validated?.title ?? null).toBe(entry.share?.title);
+      } else {
+        expect(validated).toBeNull();
+      }
+    },
+  );
+
+  // Studio sends a capture answer only in the shape the host accepts.
+  it.each(
+    sends("capture/prepared").map((entry) => [entry.name, entry] as const),
+  )("capture/prepared: %s", (_, entry) => {
+    const validated = validateCapturePrepared(payloadOf(entry));
+    if (entry.outcome === "accept") {
+      expect(validated).toEqual(payloadOf(entry));
+    } else {
+      expect(validated).toBeNull();
+    }
+  });
+
+  // Studio sends a resource only when the host would accept it, so a
+  // malformed resource never costs the host its navigation state.
+  const resourceStates = sends("navigation/state").filter(
+    (entry) => "resource" in payloadOf(entry),
+  );
+  it.each(resourceStates.map((entry) => [entry.name, entry] as const))(
+    "resource context: %s",
+    (_, entry) => {
+      const payload = payloadOf(entry);
+      const validated = validateResourceContext(
+        payload.path as string | undefined,
+        payload.resource,
+      );
+      if (entry.outcome === "accept") {
+        expect(validated).toEqual(entry.resource ?? null);
       } else {
         expect(validated).toBeNull();
       }
@@ -326,6 +362,12 @@ describe("messages Studio sends", () => {
       accept: ["image", "video"],
       multiple: true,
     }),
+    mediaDropTarget: frontendMessage("system/media-drop-target", {
+      requestId: "md-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
+      accept: ["image", "video"],
+      folderId: "0f8fad5b-d9cb-469f-a165-70867728950e",
+      rect: { x: 16, y: 240, width: 361, height: 180 },
+    }),
     scanQr: frontendMessage("system/scan-qr", {
       requestId: "qr-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
     }),
@@ -348,6 +390,15 @@ describe("messages Studio sends", () => {
       presentationId,
       value: { kind: "playlist", id: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e" },
     }),
+    navigationStateWithResource: frontendMessage("navigation/state", {
+      activeDestinationId: "fleet",
+      path: "/screens/6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+      resource: {
+        type: "screen",
+        id: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+        title: "Lobby north",
+      },
+    }),
     presentationUpdateWorkflow: frontendMessage("presentation/update", {
       presentationId,
       header: {
@@ -369,6 +420,22 @@ describe("messages Studio sends", () => {
     }),
   };
   const encoded = cases.filter((entry) => entry.studioEncodes !== undefined);
+  // Studio's capture answers, checked as it sends them.
+  goldens.capturePreparedReady = frontendMessage(
+    "capture/prepared",
+    validateCapturePrepared({
+      captureId: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+      outcome: "ready",
+      width: 393,
+      height: 4210.5,
+      visibleRect: { x: 0, y: 1180, width: 393, height: 852 },
+    })!,
+  );
+  goldens.capturePreparedRefused = frontendMessage("capture/prepared", {
+    captureId: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+    outcome: "refused",
+    reason: "too-large",
+  });
   it.each(encoded.map((entry) => [entry.name, entry] as const))(
     "encodes like the corpus: %s",
     (_, entry) => {

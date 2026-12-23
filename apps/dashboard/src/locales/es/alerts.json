@@ -107,6 +107,14 @@
     }
   },
   "quickPresent": {
+    "active": "Presentación rápida activa",
+    "endsAt": "Finaliza {{time}}",
+    "end": "Finalizar presentación rápida",
+    "stopped": "Presentación rápida finalizada.",
+    "endGroup": "¿Finalizar la presentación rápida del grupo?",
+    "endGroupBody": "Esto finaliza la sesión temporal en todas las pantallas de {{name}}.",
+    "loadFailed": "No se pudieron cargar las sesiones de presentación rápida.",
+    "retry": "Reintentar",
     "title": "Muestra ahora",
     "description": "Muestra contenido temporal en <destination>{{name}}</destination>. El contenido normal vuelve al terminar esta sesión. Las tomas de control de emergencia y AirPlay mantienen prioridad.",
     "contentLabel": "Contenido",

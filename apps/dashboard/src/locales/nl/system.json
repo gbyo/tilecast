@@ -564,6 +564,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "Kan de code niet weergeven. Voer het onderstaande adres in.",
+    "addToTilecast": "Toevoegen aan Tilecast",
+    "scanServer": "Open Server toevoegen op je iPhone of iPad en scan deze code. Controleer het adres voordat je bevestigt.",
     "addressTitle": "Adres",
     "addressHint": "Het adres waarop browsers en schermen Tilecast bereiken.",
     "address": "Tilecast adres",

@@ -191,7 +191,9 @@ test("upload, publish, assign, interrupt, resume, reload and reset", async ({
     0,
   );
   await other.close();
-  await page.goto("/installation/");
+  // Let Astro finish loading its lazy islands before leaving the docs page.
+  // Firefox can reject a dynamic import when its document is replaced.
+  await page.goto("/installation/", { waitUntil: "networkidle" });
   await page.evaluate(() => localStorage.setItem("docs-pref", "keep"));
   await page.goto("/demo/");
   await expect(
@@ -213,7 +215,7 @@ test("upload, publish, assign, interrupt, resume, reload and reset", async ({
     page.getByText("Around Campus", { exact: true }).first(),
   ).toBeVisible();
   expect((await api(page, "assets?search=visitor-private")).data.total).toBe(0);
-  await page.goto("/installation/");
+  await page.goto("/installation/", { waitUntil: "networkidle" });
   expect(await page.evaluate(() => localStorage.getItem("docs-pref"))).toBe(
     "keep",
   );

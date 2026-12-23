@@ -1,0 +1,13 @@
+// Complications and Smart Stack widgets. Xcode embeds them in TilecastWatch.app.
+PRODUCT_NAME = TilecastWatchWidgets
+PRODUCT_BUNDLE_IDENTIFIER = $(TILECAST_BUNDLE_ID).watchkitapp.widgets
+SDKROOT = watchos
+SUPPORTED_PLATFORMS = watchos watchsimulator
+TARGETED_DEVICE_FAMILY = 4
+INFOPLIST_FILE = Config/TilecastWatchWidgets-Info.plist
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = Tilecast
+CODE_SIGN_ENTITLEMENTS = Config/TilecastWatchWidgets.entitlements
+SKIP_INSTALL = YES
+APPLICATION_EXTENSION_API_ONLY = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks

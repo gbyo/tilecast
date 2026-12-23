@@ -162,5 +162,10 @@
       "title": "Limitações de conteúdo do Player web",
       "body": "O Player web reproduz sites e YouTube no Chrome e no Microsoft Edge, mas recusa um agente de usuário personalizado ou uma posição de rolagem. Teste a apresentação publicada no navegador antes de atribuí-la."
     }
+  },
+  "actionMenu": {
+    "title": "Ações",
+    "unavailable": "Estas ações não estão disponíveis.",
+    "notReturned": "O Studio não recebeu sua escolha. Tente novamente."
   }
 }

@@ -162,5 +162,10 @@
       "title": "Limites de contenu du lecteur web",
       "body": "Le lecteur web lit les sites web et YouTube dans Chrome et Microsoft Edge, mais refuse un agent utilisateur personnalisé ou une position de défilement. Testez la présentation publiée dans le navigateur avant de l'affecter."
     }
+  },
+  "actionMenu": {
+    "title": "Actions",
+    "unavailable": "Ces actions ne sont pas disponibles.",
+    "notReturned": "Studio n’a pas reçu votre choix. Réessayez."
   }
 }

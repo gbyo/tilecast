@@ -210,6 +210,47 @@ func TestPlaybackPlanHTTPBoundary(t *testing.T) {
 				t.Fatalf("duplicate agenda parameter status=%d", response.Code)
 			}
 		})
+		t.Run("fleet follows current playback plan", func(t *testing.T) {
+			exec(`UPDATE playlists SET name='Default playlist' WHERE id=$1`, fallback)
+			exec(`UPDATE playlists SET name='Special event' WHERE id=$1`, scheduled)
+			now := time.Now().UTC()
+			exec(`UPDATE schedules SET one_time_start=$2,one_time_end=$3 WHERE id=$1`, scheduleID, now.Add(-time.Hour), now.Add(time.Hour))
+			check := func(want string) {
+				t.Helper()
+				request := httptest.NewRequest(http.MethodGet, "/api/v1/screens", nil)
+				request.Header.Set("Authorization", "Bearer "+token)
+				response := httptest.NewRecorder()
+				api.ServeHTTP(response, request)
+				if response.Code != http.StatusOK {
+					t.Fatalf("fleet status=%d body=%s", response.Code, response.Body.String())
+				}
+				var envelope struct {
+					Data struct {
+						Items []struct {
+							ID             uuid.UUID `json:"id"`
+							NowPlayingName string    `json:"nowPlayingName"`
+							NowPlayingType string    `json:"nowPlayingType"`
+						} `json:"items"`
+					} `json:"data"`
+				}
+				if err := json.Unmarshal(response.Body.Bytes(), &envelope); err != nil {
+					t.Fatal(err)
+				}
+				if len(envelope.Data.Items) != 1 || envelope.Data.Items[0].ID != inScope {
+					t.Fatalf("scoped fleet=%#v", envelope.Data.Items)
+				}
+				item := envelope.Data.Items[0]
+				plan := read(get(token, inScope.String(), ""))
+				if plan.Current.Selected == nil || item.NowPlayingName != want ||
+					item.NowPlayingType != "playlist" || plan.Current.Selected.Name != want {
+					t.Fatalf("fleet=%#v selection=%#v want=%q", item, plan.Current.Selected, want)
+				}
+			}
+			check("Special event")
+			// When the schedule ends, the same list returns to the default.
+			exec(`UPDATE schedules SET one_time_start=$2,one_time_end=$3 WHERE id=$1`, scheduleID, now.Add(-2*time.Hour), now.Add(-time.Hour))
+			check("Default playlist")
+		})
 		// Two authoritative windows are a conflict, never a guessed winner.
 		exec(`INSERT INTO expected_playback_windows(id,screen_id,presentation_type,presentation_id,presentation_revision,trigger_source,expected_start,expected_end) VALUES($1,$2,'playlist','another-recorded','1','assignment',$3,$4)`, uuid.New(), inScope, past, past.Add(time.Hour))
 		if response := get(token, inScope.String(), "?at="+past.Format(time.RFC3339)); response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "playback_expectation_ambiguous") {

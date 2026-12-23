@@ -112,6 +112,8 @@ extension MediaUploadError {
             String(localized: "The server couldn’t process this file.")
         case .cancelled:
             String(localized: "Cancelled")
+        case .interrupted:
+            String(localized: "Paused")
         }
     }
 }

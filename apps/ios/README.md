@@ -1,25 +1,28 @@
 # Tilecast for iOS and iPadOS
 
-A native host for Tilecast Studio. Read [`docs/ios-app.md`](../../docs/ios-app.md) before you change the app: it contains the architecture rules, the hosting model, and the transport security policy.
+A native host for Tilecast Studio, with its Apple Watch companion. Read [`docs/ios-app.md`](../../docs/ios-app.md) before you change the app: it contains the architecture rules, the hosting model, and the transport security policy. Read [`docs/watchos-app.md`](../../docs/watchos-app.md) before you change the Watch app, its widgets, or the Player update Live Activity.
 
 ## Requirements
 
 - Xcode 26 or later
 - an iOS 26 or later simulator, or a device
+- for the Watch app, a watchOS 26 or later simulator, or a paired Apple Watch
 
 The app's only packages are Apple's [Swift OpenAPI Generator](https://github.com/apple/swift-openapi-generator), OpenAPI Runtime, OpenAPI URLSession, and HTTP Types. `TilecastKit/Package.resolved` pins them; Xcode and `swift test` both use it. You do not need other tools.
 
 ## Build and run
 
-Open `Tilecast.xcodeproj` and run the **Tilecast** scheme. The project uses synchronized folders, so a new file below `Tilecast/`, `TilecastUITests/`, or `TilecastKit/` does not change the project file. Put build settings in `Config/*.xcconfig`, not in the project file.
+Open `Tilecast.xcodeproj` and run the **Tilecast** scheme. The project uses synchronized folders, so a new file below `Tilecast/`, `TilecastWatch/`, `TilecastWatchWidgets/`, `TilecastWidgets/`, `TilecastUITests/`, or `TilecastKit/` does not change the project file. Put build settings in `Config/*.xcconfig`, not in the project file.
 
 To run on a device, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and set your team and a bundle identifier that your team can register. Git ignores `Local.xcconfig`.
 
 To connect to a local development server from the simulator, add `http://127.0.0.1:8080`, or the port your server uses.
 
+The **Tilecast** scheme embeds the Watch app and builds both widget extensions. The **TilecastWatch** scheme builds and runs the Watch app alone. In a Debug build, the launch argument `-TilecastWatchFixture` gives the Watch app one server and sample Server answers, so you can check its screens without a paired iPhone.
+
 ## Test
 
-Core logic tests run on the Mac without a simulator:
+Core and operations logic tests run on the Mac without a simulator:
 
 ```sh
 cd apps/ios/TilecastKit
@@ -42,11 +45,11 @@ xcodebuild test-without-building -project Tilecast.xcodeproj -scheme Tilecast -d
 
 ## Generated API client
 
-`TilecastKit/Sources/TilecastAPI` is generated at build time from the composed contract. Its `openapi.yaml` is a symbolic link to `docs/openapi.yaml`. Change the contract in `docs/openapi/core.yaml` or a plugin's `api/openapi.yaml`, run `npm run plugins:generate`, and rebuild. Do not copy the contract or check in generated Swift.
+`TilecastKit/Sources/TilecastAPI` is generated at build time from the composed contract. `TilecastAPIWatch` generates the same client for watchOS from the same files, because Xcode cannot run one package build plugin for the iOS app and its embedded Watch app. Its `openapi.yaml` is a symbolic link to `docs/openapi.yaml`. Change the contract in `docs/openapi/core.yaml` or a plugin's `api/openapi.yaml`, run `npm run plugins:generate`, and rebuild. Do not copy the contract or check in generated Swift.
 
 The generator runs as a package build plugin. Xcode asks you to trust it the first time. From the command line, pass `-skipPackagePluginValidation` to `xcodebuild`, as the commands above do. To update a dependency, run `swift package update` in `TilecastKit` and commit `Package.resolved`. CI resolves with `-disableAutomaticPackageResolution`, so a stale `Package.resolved` fails the build.
 
-Native API code lives in `TilecastCore/Auth/`. Read [Authentication](../../docs/ios-app.md#authentication) before you change it: the access token stays in memory, the refresh token stays in the Keychain, and neither may reach page JavaScript or the bridge.
+Native API code lives in `TilecastClient/Auth/`. Read [Authentication](../../docs/ios-app.md#authentication) before you change it: the access token stays in memory, the refresh token stays in the Keychain, and neither may reach page JavaScript or the bridge.
 
 ## Native bridge and navigation
 
@@ -96,4 +99,4 @@ Tabs, the compact More list, and the adaptable iPad sidebar use Studio's Lucide 
 
 ## Localization
 
-Add user-visible text as a SwiftUI literal or with `String(localized:)`. Then add the key, with Spanish and Russian translations, to `Tilecast/Resources/Localizable.xcstrings`. `scripts/check-localization.py` fails when a translation is missing.
+Add user-visible text as a SwiftUI literal or with `String(localized:)`. Then add the key, with Spanish and Russian translations, to the `Localizable.xcstrings` of the target: `Tilecast/Resources/`, `TilecastWatch/Resources/`, `TilecastWatchWidgets/`, or `TilecastWidgets/`. `scripts/check-localization.py` fails when a translation is missing.

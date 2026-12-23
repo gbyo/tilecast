@@ -648,6 +648,8 @@ contract of the Server's zeroconf advertisement: service type
 and the TXT keys `path`, `base-url`, `installation-id`, and `api-version`.
 `base-url` is the local Player origin, never the public Studio origin. The
 Server keeps `TILECAST_MDNS_ENABLED=false`, so one advertiser exists.
+The optional [`studio-url` key](mdns-discovery.md) gives the iOS app
+the configured HTTPS origin for Studio.
 
 - The record is published only on the interface that holds the local
   address, or the chosen interface.

@@ -28,6 +28,7 @@ final class NativeNavigationUITests: XCTestCase {
         addServer.tap()
         let address = app.textFields["addServer.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
         address.typeText("\(server.address)\n")
         let add = app.buttons["addServer.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
@@ -140,7 +141,8 @@ final class NativeNavigationUITests: XCTestCase {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         launchWithFixtureServer()
 
-        XCTAssertTrue(studioText("Overview page").waitForExistence(timeout: 10))
+        // A cold WebKit document can take longer than ten seconds to load.
+        XCTAssertTrue(studioText("Overview page").waitForExistence(timeout: 40))
         let sidebar = NativeSidebar(app: app)
         XCTAssertTrue(sidebar.toggle.wait(for: \.isHittable, toEqual: true, timeout: 20),
                       "iPadOS exposes its adaptable navigation")

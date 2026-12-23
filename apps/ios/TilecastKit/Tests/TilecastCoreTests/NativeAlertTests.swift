@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import WebKit
+@testable import TilecastClient
 @testable import TilecastCore
 
 func alertPayload(_ id: String, buttons: [[String: Any]]? = nil) -> [String: Any] {
