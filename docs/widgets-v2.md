@@ -246,6 +246,25 @@ A component can declare what a visitor can do in it. The declaration is `compone
 
 The element receives four typed properties: `config`, `data` (null unless the resolution is ready), `empty` (the empty reason, or null) and `context`. The mount assigns them as object properties, never as attributes.
 
+### 4.1 Visitor input
+
+The host owns each pointer and key event. It sends the Widget these messages through the optional element method `receiveInput(input)`: `press`, `release`, `tap`, `scroll`, `focus`, and `activate`. Points and distances are CSS pixels in the box of the Widget. `WidgetInput` in `packages/widget-sdk/src/input.ts` is the type.
+
+`TilecastWidgetElement` from `@tilecast/widget-kit` handles the messages. A Widget only marks its content:
+
+- `data-tc-item="<record id>"` on each item that a visitor can select.
+- `data-tc-scroller` on the one element that scrolls.
+- `data-tc-rows` on that element when its items are full-width rows. The selected look then gets space around the text.
+- `data-tc-control` on a control of the Widget, for example a filter. It receives a click.
+
+The host element has `data-interactive` when a visitor can use the Widget, and `data-selectable` when `select` does something. Use these attributes in CSS for the interactive appearance: items keep a readable size, and the content scrolls. A display-only Widget must keep its appearance.
+
+`announceAction(element, event, recordId?)` sends a declared event. The host accepts one event for each `tap` or `activate`, for one second. The placement decides the result. The Widget does not know it.
+
+`announceView(element, view)` gives the host the position of the visitor. The host keeps it in memory for the session and returns it as `context.interaction.view` when the visitor comes back to the page. Do not put visitor text or personal data in it.
+
+In a test, `mountForTest()` accepts `interaction`, and returns `actions` and `view()`. A fixture can have `context.interaction` to show the interactive appearance.
+
 A Player reports the newest component version it renders. The registry therefore gives version N of a definition to any presentation compiled for a version from 1 to N.
 
 ## 5. Context and resources
@@ -259,6 +278,12 @@ interface WidgetContext {
   readonly theme: WidgetTheme;
   readonly motion: { readonly reduced: boolean };
   readonly mode: "playback" | "preview";
+  readonly interaction?: WidgetInteraction; // absent = display-only
+}
+
+interface WidgetInteraction {
+  readonly events: readonly string[]; // declared events that do something
+  readonly view?: unknown; // the last view from announceView()
 }
 
 interface WidgetClock {

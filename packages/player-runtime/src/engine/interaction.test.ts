@@ -687,3 +687,292 @@ describe("display-only screens", () => {
     expect(h.view()).toBeNull();
   });
 });
+
+describe("Widgets that a visitor can use", () => {
+  const PEOPLE = "people";
+  const widget = (id: string, interaction?: object) => ({
+    assetId: id,
+    name: id,
+    provider: "list",
+    revisionId: "r",
+    configuration: {},
+    presentation: {
+      schemaVersion: 3,
+      kind: "component",
+      component: {
+        type: "tilecast.list",
+        version: 1,
+        config: { dataSourceId: PEOPLE },
+        dataSources: [PEOPLE],
+        media: [],
+        empty: "render",
+        ...(interaction ? { interaction } : {}),
+      },
+    },
+  });
+  const text = (id: string, extra = {}) => ({
+    ...button(id, 40),
+    primitive: {
+      kind: "text",
+      binding: { dataSourceId: PEOPLE, field: "name", ...extra },
+    },
+  });
+  const list = (id: string, extra = {}) => ({
+    ...button(id, 0),
+    type: "widget",
+    primitive: null,
+    widgetId: "list",
+    ...extra,
+  });
+  const select = { action: "open_record", layoutId: "person" };
+
+  function context(expiresAt?: string): ProjectionContextV1 {
+    const base = projection();
+    return {
+      ...base,
+      manifest: {
+        ...base.manifest,
+        widgets: [
+          widget("list", { input: ["select", "scroll"], events: ["select"] }),
+        ],
+        dataSources: [
+          {
+            id: PEOPLE,
+            provider: "csv",
+            configuration: {},
+            dataDocument: {
+              schemaVersion: 1,
+              datasets: [
+                {
+                  id: "records",
+                  kind: "records",
+                  cache: {
+                    usingCachedData: false,
+                    unavailable: false,
+                    ...(expiresAt ? { upstreamExpiry: expiresAt } : {}),
+                  },
+                  fields: [{ key: "name", label: "Name", type: "text" }],
+                  records: ["Ada", "Grace"].map((name, index) => ({
+                    id: `p${index + 1}`,
+                    values: { name: { kind: "text", text: name } },
+                  })),
+                },
+              ],
+            },
+          },
+        ],
+        layouts: [
+          layout("start", [
+            list("people", {
+              widgetInput: {
+                label: "Staff",
+                on: {
+                  select,
+                  // The Widget does not declare this one.
+                  swipe: { action: "home" },
+                },
+              },
+            }),
+            list("plain"),
+          ]),
+          layout(
+            "person",
+            [
+              text("name", { record: "selected" }),
+              text("first"),
+              list("one", { record: "selected" }),
+              list("others", {
+                widgetInput: { label: "Others", on: { select } },
+              }),
+            ],
+            { record: { dataSourceId: PEOPLE } },
+          ),
+        ],
+      },
+    };
+  }
+
+  const open = (options: { expiresAt?: string } = {}) => {
+    const h = harness();
+    h.present([START], { projection: context(options.expiresAt) });
+    h.show();
+    return h;
+  };
+  const touch = (h: ReturnType<typeof harness>, controlId = "people") =>
+    h.controller.interact({ type: "widget", controlId, selects: true });
+  const answer = (
+    h: ReturnType<typeof harness>,
+    recordId: string | undefined,
+    { controlId = "people", event = "select" } = {},
+  ) =>
+    h.controller.widgetMessage(h.stage()!.mount, controlId, {
+      type: "action",
+      event,
+      ...(recordId === undefined ? {} : { recordId }),
+    });
+  const zones = (h: ReturnType<typeof harness>) =>
+    (
+      h.stage()!.item.layout as unknown as {
+        zones: { id: string; [key: string]: unknown }[];
+      }
+    ).zones;
+  const zone = (h: ReturnType<typeof harness>, id: string) =>
+    zones(h).find((entry) => entry.id === id)!;
+
+  it("offers only the declared input that the author turned on", () => {
+    const h = open();
+    expect(h.view()!.controls).toMatchObject([
+      { id: "people", label: "Staff", widget: { scroll: true } },
+    ]);
+    expect(zone(h, "people")["widgetInput"]).toEqual({
+      label: "Staff",
+      input: ["select", "scroll"],
+      on: { select },
+    });
+    expect(zone(h, "plain")).not.toHaveProperty("widgetInput");
+  });
+
+  it("opens the details page of the selected record", () => {
+    const h = open();
+    expect(touch(h)).toBe(true);
+    answer(h, "p2");
+    h.show();
+    const text = (id: string) => JSON.stringify(zone(h, id)["render"]);
+    expect(text("name")).toContain("Grace");
+    // Only the placements that ask for the selected record change.
+    expect(text("first")).toContain("Ada");
+    const records = (id: string) =>
+      (
+        zone(h, id)["component"] as {
+          documents: Record<
+            string,
+            { datasets: { records: { id: string }[] }[] }
+          >;
+        }
+      ).documents[PEOPLE]!.datasets[0]!.records.map((record) => record.id);
+    expect(records("one")).toEqual(["p2"]);
+    expect(records("others")).toEqual(["p1", "p2"]);
+    // The next record is another page, and Back returns to this one.
+    touch(h, "others");
+    answer(h, "p1", { controlId: "others" });
+    h.show();
+    expect(text("name")).toContain("Ada");
+    h.controller.interact({ type: "back" });
+    h.show();
+    expect(text("name")).toContain("Grace");
+    expect(h.sessions.at(-1)).toMatchObject({
+      actions: [
+        { layoutId: "start", placementId: "people", count: 1 },
+        { layoutId: "person", placementId: "others", count: 1 },
+      ],
+    });
+    expect(JSON.stringify(h.sessions)).not.toMatch(/p1|p2|Ada|Grace/);
+  });
+
+  it("does nothing for a hostile Widget", () => {
+    const h = open();
+    const { mount } = h.stage()!;
+    // No visitor: an answer cannot start a session.
+    answer(h, "p1");
+    expect(h.sessions).toEqual([]);
+
+    touch(h);
+    for (const attempt of [
+      () => answer(h, "nobody"),
+      () => answer(h, undefined),
+      () => answer(h, "p1", { event: "swipe" }),
+      () => answer(h, "p1", { event: "constructor" }),
+      () => answer(h, "p1", { controlId: "plain" }),
+      () =>
+        h.controller.widgetMessage(mount - 1, "people", {
+          type: "action",
+          event: "select",
+          recordId: "p1",
+        }),
+    ]) {
+      touch(h);
+      attempt();
+      expect(h.stage()!.mount).toBe(mount);
+    }
+    // Too late, and then a second answer to the same tap.
+    touch(h);
+    h.clock.advance(1_001);
+    answer(h, "p1");
+    expect(h.stage()!.mount).toBe(mount);
+
+    // Its messages do not keep the session alive.
+    for (let second = 0; second < 70; second += 1) {
+      h.controller.widgetMessage(mount, "people", {
+        type: "view",
+        view: { second },
+      });
+      answer(h, "p1");
+      h.clock.advance(1_000);
+    }
+    expect(h.sessions.at(-1)).toMatchObject({
+      state: "ended",
+      reason: "idle_timeout",
+    });
+  });
+
+  it("gives a Widget its view again on the way back, and only then", () => {
+    const h = open();
+    const keep = (view: unknown) =>
+      h.controller.widgetMessage(h.stage()!.mount, "people", {
+        type: "view",
+        view,
+      });
+    expect(h.controller.widgetView("people")).toBeUndefined();
+    touch(h);
+    keep({ top: 400 });
+    answer(h, "p1");
+    // The page that leaves cannot write to the next one.
+    keep({ top: 0 });
+    h.show();
+    expect(h.controller.widgetView("people")).toBeUndefined();
+    h.controller.interact({ type: "back" });
+    expect(h.controller.widgetView("people")).toEqual({ top: 400 });
+    h.show();
+    touch(h);
+    answer(h, "p1");
+    h.show();
+    h.controller.interact({ type: "home" });
+    expect(h.controller.widgetView("people")).toBeUndefined();
+    h.show();
+    touch(h);
+    keep({ top: 9 });
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ state: "ended" });
+    expect(h.controller.widgetView("people")).toBeUndefined();
+  });
+
+  it("closes the details page when its data expires", () => {
+    const h = open({ expiresAt: iso(T0 + 30_000) });
+    touch(h);
+    answer(h, "p1");
+    h.show();
+    h.clock.advance(40_000);
+    expect(h.sessions.at(-1)).toMatchObject({
+      state: "ended",
+      reason: "content_ended",
+    });
+  });
+
+  it.each([
+    ["a Display Group", { synchronized: true }],
+    ["an attract loop", { interaction: { startLayoutId: "start" } }],
+  ])("is display-only in %s", (_name, extra) => {
+    const h = harness();
+    h.controller.present({
+      type: "presentation",
+      presentation: {
+        state: "playing",
+        items: [START],
+        generation: 1,
+        ...extra,
+      },
+      projection: context(),
+    });
+    expect(zone(h, "people")).not.toHaveProperty("widgetInput");
+  });
+});

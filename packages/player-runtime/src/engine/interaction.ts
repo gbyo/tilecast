@@ -46,6 +46,12 @@ import { layoutPayload, type StageEntry } from "./model";
  */
 export const PAGE_PREPARE_LIMIT_MS = 5_000;
 
+/**
+ * How long after a tap a Widget can answer with an event. A Widget cannot act
+ * without a visitor, and one tap gives one event.
+ */
+export const WIDGET_EVENT_WINDOW_MS = 1_000;
+
 /** A placement that the visitor can activate, in canvas units. */
 export interface InteractionControl {
   id: string;
@@ -54,6 +60,8 @@ export interface InteractionControl {
   y: number;
   width: number;
   height: number;
+  /** The Widget receives the input. Otherwise the placement has one action. */
+  widget?: { scroll: boolean };
 }
 
 export interface InteractionView {
@@ -84,8 +92,15 @@ export type InteractionInput =
   /** Input that is not for a control. */
   | { type: "touch" }
   | { type: "activate"; controlId: string }
+  /** Input for a Widget. `selects`: the Widget can answer with an event. */
+  | { type: "widget"; controlId: string; selects: boolean }
   | { type: "back" }
   | { type: "home" };
+
+/** What a mounted Widget says to the session. */
+export type WidgetMessage =
+  | { type: "action"; event: string; recordId?: string }
+  | { type: "view"; view: unknown };
 
 /** A session report without the activation, which the controller adds. */
 export type VisitReport = InteractionSessionReportV1 extends infer Report
@@ -98,6 +113,7 @@ export interface InteractionPorts {
   clock: RuntimeClock;
   sessionId: () => string;
   targets: () => InteractionTargets;
+  hasRecord(layoutId: string, recordId: string): boolean;
   /** What the start page is, so that a link to it is the same as Home. */
   startPage: (item: RuntimeItem) => InteractionPage;
   /**
@@ -140,8 +156,13 @@ export class VisitorInteraction {
   private wayBack: InteractionView["wayBack"] = null;
   private published = "null";
   private pages = 0;
+  private depth = 1;
   private readonly actions = new Map<string, InteractionActionCountV1>();
   private reported = "";
+  /** The Widget that can answer, after a visitor selected something in it. */
+  private asked: { controlId: string; untilMs: number } | null = null;
+  /** What Widgets keep for the visitor's way back, for each history entry. */
+  private widgetViews: Map<string, unknown>[] = [];
 
   constructor(private readonly ports: InteractionPorts) {
     this.timers = new TimerGroup(ports.clock);
@@ -194,21 +215,42 @@ export class VisitorInteraction {
       this.pageReady(now);
   }
 
-  input(input: InteractionInput): void {
+  /** True when input for a Widget can go to it. */
+  input(input: InteractionInput): boolean {
     const now = this.ports.clock.monotonicNow();
+    this.asked = null;
     if (!this.session) {
-      if (!this.begin(now)) return;
+      if (!this.begin(now)) return false;
       // The input that opens the start page is not for a control on it.
       if (this.fromLoop) {
         this.navigate();
         this.schedule();
         this.publish();
-        return;
+        return false;
       }
     }
     const session = this.session!;
     const phase = this.phase(session, now);
-    if (phase.phase === "ended") return this.end(phase.reason);
+    if (phase.phase === "ended") {
+      this.end(phase.reason);
+      return false;
+    }
+    if (input.type === "widget") {
+      const takes =
+        phase.phase === "active" &&
+        session.acceptsInputAtMs !== null &&
+        now >= session.acceptsInputAtMs &&
+        this.widgetInput(input.controlId) !== null;
+      if (takes && input.selects)
+        this.asked = {
+          controlId: input.controlId,
+          untilMs: now + WIDGET_EVENT_WINDOW_MS,
+        };
+      this.session = recordInteractionInput(session, this.limits, now);
+      this.schedule();
+      this.publish();
+      return takes;
+    }
     const from = currentInteractionPage(session);
     const action =
       // Input during the warning means "I am still here", and nothing more: the
@@ -227,12 +269,89 @@ export class VisitorInteraction {
       this.session = result.session;
       if (result.result === "navigated") {
         if (input.type === "activate") this.count(from, input.controlId);
-        this.pages += 1;
-        this.navigate();
+        this.opened(input.type === "home");
       }
     }
     this.schedule();
     this.publish();
+    return false;
+  }
+
+  /**
+   * A Widget on screen answers. The answer cannot start or extend a session,
+   * and it can cause only what the author set for the event.
+   */
+  widgetMessage(
+    mount: number,
+    controlId: string,
+    message: WidgetMessage,
+  ): void {
+    const { session } = this;
+    if (!session || mount !== this.shown?.mount || this.problem) return;
+    // The page that this Widget is on is about to be replaced.
+    if (session.acceptsInputAtMs === null) return;
+    if (message.type === "view") {
+      this.widgetViews[session.history.length - 1]?.set(
+        controlId,
+        message.view,
+      );
+      return;
+    }
+    const now = this.ports.clock.monotonicNow();
+    const { asked } = this;
+    this.asked = null;
+    if (!asked || asked.controlId !== controlId || now > asked.untilMs) return;
+    const on = this.widgetInput(controlId)?.on ?? {};
+    const action = Object.hasOwn(on, message.event) ? on[message.event] : null;
+    if (!action || this.phase(session, now).phase !== "active") return;
+    const from = currentInteractionPage(session);
+    const { recordId } = message;
+    const result = applyInteractionAction(
+      session,
+      this.limits,
+      this.ports.targets(),
+      action,
+      now,
+      action.action === "open_record" &&
+        recordId !== undefined &&
+        this.ports.hasRecord(action.layoutId, recordId)
+        ? recordId
+        : undefined,
+    );
+    if (result.result !== "navigated") return;
+    this.session = { ...result.session, lastInputAtMs: session.lastInputAtMs };
+    this.count(from, controlId);
+    this.opened(action.action === "home");
+    this.schedule();
+    this.publish();
+  }
+
+  /** What a Widget kept when the visitor left the page that shows now. */
+  widgetView(controlId: string): unknown {
+    return this.session
+      ? this.widgetViews[this.session.history.length - 1]?.get(controlId)
+      : undefined;
+  }
+
+  /** Another page is on top. Back keeps what the page below it showed. */
+  private opened(home: boolean): void {
+    const depth = this.session!.history.length;
+    this.widgetViews = home ? [] : this.widgetViews.slice(0, depth);
+    if (depth > this.depth) this.widgetViews[depth - 1] = new Map();
+    this.depth = depth;
+    for (let at = 0; at < depth; at += 1) this.widgetViews[at] ??= new Map();
+    this.pages += 1;
+    this.navigate();
+  }
+
+  private widgetInput(controlId: string) {
+    const layout = this.layout();
+    return (
+      (layout &&
+        this.offered(layout).find((zone) => zone.id === controlId)
+          ?.widgetInput) ??
+      null
+    );
   }
 
   /** The page on screen failed after it was presented. */
@@ -255,6 +374,8 @@ export class VisitorInteraction {
       this.session!,
       this.ports.clock.monotonicNow(),
     );
+    this.depth = this.session.history.length;
+    this.widgetViews.length = this.depth;
     this.navigate();
     this.schedule();
     this.publish();
@@ -268,6 +389,8 @@ export class VisitorInteraction {
     this.session = null;
     this.fromLoop = false;
     this.loopMount = null;
+    this.asked = null;
+    this.widgetViews = [];
     this.problem = false;
     this.wayBack = null;
     this.shown = null;
@@ -319,6 +442,8 @@ export class VisitorInteraction {
       this.fromLoop,
     );
     this.pages = 1;
+    this.depth = 1;
+    this.widgetViews = [new Map()];
     this.actions.clear();
     this.reported = "";
     this.ports.started();
@@ -410,6 +535,7 @@ export class VisitorInteraction {
   private actionOf(input: InteractionInput): InteractionAction | null {
     switch (input.type) {
       case "touch":
+      case "widget":
         return null;
       case "back":
       case "home":
@@ -441,11 +567,12 @@ export class VisitorInteraction {
     return layoutPayload(this.shown.item);
   }
 
-  /** Zones with an action that can do something on this page. */
+  /** Zones that can do something on this page. */
   private offered(layout: RuntimeLayoutPayload) {
     const targets = this.ports.targets();
     const depth = this.session?.history.length ?? 1;
     return layout.zones.filter((zone) => {
+      if (zone.widgetInput) return true;
       const action = zone.interaction?.action;
       switch (action?.action) {
         case "open_layout":
@@ -480,8 +607,11 @@ export class VisitorInteraction {
     const placements = this.placements(layout);
     return this.offered(layout).map((zone) => ({
       id: zone.id,
-      label: zone.interaction!.label,
+      label: (zone.widgetInput ?? zone.interaction)!.label,
       ...interactionControlBounds(placements, zone.id)!,
+      ...(zone.widgetInput
+        ? { widget: { scroll: zone.widgetInput.input.includes("scroll") } }
+        : {}),
     }));
   }
 

@@ -274,6 +274,28 @@ export class TilecastTableWidget extends TilecastWidgetElement<
         padding: min(0.7cqh, 0.7cqw) min(1.4cqh, 1.4cqw);
       }
 
+      /* The header stays while a visitor scrolls the rows. */
+      :host([data-interactive]) .heading {
+        flex: none;
+      }
+      :host([data-interactive]) .scroller:has(thead) {
+        --before: 0px;
+      }
+      :host([data-interactive]) .grid thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--tc-color-bg);
+      }
+      :host([data-selectable]) .grid tbody td {
+        height: var(--tc-touch-target);
+      }
+      /* A pressed row shows through its striped cells. */
+      :host([data-interactive]) .grid tbody [data-tc-pressed] td,
+      :host([data-interactive]) .grid tbody [data-tc-focused] td {
+        background: none;
+      }
+
       /* Small Layout zone: the first two columns carry the comparison. */
       @container tc-widget (max-width: 200px) {
         .grid th:nth-child(n + 3),
@@ -282,7 +304,7 @@ export class TilecastTableWidget extends TilecastWidgetElement<
         }
       }
       @container tc-widget (max-height: 150px) {
-        .grid tbody tr:nth-child(n + 4) {
+        :host(:not([data-interactive])) .grid tbody tr:nth-child(n + 4) {
           display: none;
         }
       }
@@ -330,15 +352,42 @@ export class TilecastTableWidget extends TilecastWidgetElement<
           ? html`<div class="heading">${this.config.heading}</div>`
           : nothing
       }
-      <table class="grid" ?data-stripes=${this.config.alternatingRows}>
-        ${
-          this.config.showHeader
-            ? html`<thead>
-                <tr>
+      <div class="scroller" data-tc-scroller>
+        <table class="grid" ?data-stripes=${this.config.alternatingRows}>
+          ${
+            this.config.showHeader
+              ? html`<thead>
+                  <tr>
+                    ${visible.map((column) => {
+                      const field = data.fields[column.field];
+                      const align = effectiveAlign(column, field);
+                      return html`<th
+                        class=${
+                          align === "right"
+                            ? "numeric"
+                            : align === "center"
+                              ? "center"
+                              : nothing
+                        }
+                        scope="col"
+                      >
+                        ${column.label || field?.label || column.field}
+                      </th>`;
+                    })}
+                  </tr>
+                </thead>`
+              : nothing
+          }
+          <tbody>
+            ${data.rows.map(
+              (record) =>
+                html`<tr data-tc-item=${record.id}>
                   ${visible.map((column) => {
-                    const field = data.fields[column.field];
-                    const align = effectiveAlign(column, field);
-                    return html`<th
+                    const align = effectiveAlign(
+                      column,
+                      data.fields[column.field],
+                    );
+                    return html`<td
                       class=${
                         align === "right"
                           ? "numeric"
@@ -346,40 +395,15 @@ export class TilecastTableWidget extends TilecastWidgetElement<
                             ? "center"
                             : nothing
                       }
-                      scope="col"
                     >
-                      ${column.label || field?.label || column.field}
-                    </th>`;
+                      ${cell(record, column)}
+                    </td>`;
                   })}
-                </tr>
-              </thead>`
-            : nothing
-        }
-        <tbody>
-          ${data.rows.map(
-            (record) =>
-              html`<tr>
-                ${visible.map((column) => {
-                  const align = effectiveAlign(
-                    column,
-                    data.fields[column.field],
-                  );
-                  return html`<td
-                    class=${
-                      align === "right"
-                        ? "numeric"
-                        : align === "center"
-                          ? "center"
-                          : nothing
-                    }
-                  >
-                    ${cell(record, column)}
-                  </td>`;
-                })}
-              </tr>`,
-          )}
-        </tbody>
-      </table>
+                </tr>`,
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>`;
   }
 }

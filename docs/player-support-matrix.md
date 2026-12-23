@@ -26,7 +26,7 @@ All platforms have the same 3 schema versions.
 
 ## Declarative capabilities
 
-All platforms have the same 39 capabilities.
+All platforms have the same 40 capabilities.
 
 ## Widget components
 

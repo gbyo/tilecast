@@ -16,9 +16,15 @@ import {
   safeColor,
   type RegionalFormatting,
 } from "./format";
-import { normalizeSource } from "./datasource";
+import { normalizeSource, selectRecord } from "./datasource";
 import { isAvailableAt } from "./content-availability";
-import { resolveMediaEligibility } from "@tilecast/presentation-model";
+import {
+  resolveMediaEligibility,
+  type InteractionAction,
+  type InteractionTargets,
+} from "@tilecast/presentation-model";
+import type { RuntimeZoneWidgetInputV1 } from "../../host/contract";
+import { widgetInteraction } from "../../widgets/projection";
 import type {
   LayoutDocument,
   LayoutPlacement,
@@ -62,6 +68,13 @@ export interface LayoutRenderContext {
   regionalFormat?: RegionalFormatting;
   /** The Layout's library families by ID (`ManifestLayout.fonts`). */
   fonts?: ReadonlyMap<string, ManifestLayoutFont>;
+  /**
+   * What a visitor can open from this Layout. Absent where nobody can use it:
+   * in a Display Group, an attract loop, and an opened Playlist.
+   */
+  visitor?: InteractionTargets;
+  /** The record that a details page shows. */
+  recordId?: string;
 }
 
 /** Index a manifest Layout's library families for `renderLayout`. */
@@ -145,6 +158,14 @@ export function renderLayout(
     return null;
   }
 
+  const source = document.interaction?.record?.dataSourceId;
+  const shown = source ? ctx.dataSources.get(source) : undefined;
+  /** Each placement that shows the selected record reads this one instead. */
+  const selected =
+    source && shown
+      ? new Map(ctx.dataSources).set(source, selectRecord(shown, ctx.recordId))
+      : ctx.dataSources;
+
   const zones: LayoutZone[] = [];
   let hasVisiblePlacement = false;
   let hasVisiblePlacementInViewport = false;
@@ -165,7 +186,13 @@ export function renderLayout(
       continue;
     }
     hasVisiblePlacementInViewport = true;
-    const zone = renderPlacement(placement, ctx);
+    const zone = renderPlacement(
+      placement,
+      placement.record === "selected" ||
+        placement.primitive?.binding?.record === "selected"
+        ? { ...ctx, dataSources: selected }
+        : ctx,
+    );
     if (zone) {
       const projected = viewport ? clipZone(zone, viewport) : zone;
       if (projected) {
@@ -307,8 +334,13 @@ function renderPlacement(
       }
       if (projected.kind === "remote-web")
         return { ...base, remoteWeb: projected.remoteWeb };
+      const widgetInput = projectWidgetInput(placement, widget, ctx);
       return "component" in projected.widget
-        ? { ...base, component: projected.widget }
+        ? {
+            ...base,
+            component: projected.widget,
+            ...(widgetInput && !projected.widget.hidden ? { widgetInput } : {}),
+          }
         : { ...base, render: projected.widget.root };
     }
     case "asset": {
@@ -547,6 +579,54 @@ function renderPrimitive(
       return null;
   }
   void placement;
+}
+
+/**
+ * The input that the author turned on. Events that the Widget does not declare
+ * and events whose target is not on this Player are left out, so a Widget never
+ * offers a selection that does nothing.
+ */
+function projectWidgetInput(
+  placement: LayoutPlacement,
+  widget: ManifestWidget,
+  ctx: LayoutRenderContext,
+): RuntimeZoneWidgetInputV1 | null {
+  const authored = placement.widgetInput;
+  const { visitor } = ctx;
+  // A downloaded Widget runs in a frame, which does not take input yet.
+  const declared = widget.presentation?.component?.package
+    ? null
+    : widgetInteraction(widget);
+  if (!authored || !visitor || !declared) return null;
+  const on = Object.fromEntries(
+    Object.entries(authored.on ?? {}).filter(
+      ([event, action]) =>
+        declared.events.includes(event) && canOpen(action, visitor),
+    ),
+  );
+  const usable = declared.input.some((kind) => kind !== "select");
+  return usable || Object.keys(on).length > 0
+    ? { label: authored.label, input: declared.input, on }
+    : null;
+}
+
+function canOpen(
+  action: InteractionAction,
+  targets: InteractionTargets,
+): boolean {
+  switch (action.action) {
+    case "open_layout":
+      return targets.layoutIds.includes(action.layoutId);
+    case "open_record":
+      return targets.recordLayoutIds?.includes(action.layoutId) === true;
+    case "open_playlist":
+      return targets.playlistIds.includes(action.playlistId);
+    case "back":
+    case "home":
+      return true;
+    default:
+      return false;
+  }
 }
 
 function resolvePrimitiveText(

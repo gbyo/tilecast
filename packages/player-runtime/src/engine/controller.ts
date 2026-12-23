@@ -34,6 +34,7 @@ import {
   VisitorInteraction,
   type InteractionInput,
   type InteractionView,
+  type WidgetMessage,
 } from "./interaction";
 import {
   contentKey,
@@ -400,8 +401,22 @@ export class PlaybackController {
   }
 
   /** Visitor input from the view. */
-  interact(input: InteractionInput): void {
-    this.interaction?.input(input);
+  interact(input: InteractionInput): boolean {
+    return this.interaction?.input(input) ?? false;
+  }
+
+  /** An answer of a Widget that is mounted for an occurrence. */
+  widgetMessage(
+    mount: number,
+    controlId: string,
+    message: WidgetMessage,
+  ): void {
+    this.interaction?.widgetMessage(mount, controlId, message);
+  }
+
+  /** What a Widget on the page that is being mounted continues with. */
+  widgetView(controlId: string): unknown {
+    return this.interaction?.widgetView(controlId);
   }
 
   onInteraction(listener: (view: InteractionView | null) => void): () => void {
@@ -523,6 +538,12 @@ export class PlaybackController {
       sessionId,
       targets: () =>
         this.projected?.projector.targets ?? { layoutIds: [], playlistIds: [] },
+      hasRecord: (layoutId, recordId) =>
+        this.projected?.projector.hasRecord(
+          layoutId,
+          recordId,
+          this.clock.wallNow(),
+        ) ?? false,
       startPage: (item) => {
         const root = this.projected?.message.presentation;
         const layout =

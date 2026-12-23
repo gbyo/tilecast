@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { WidgetInput } from "@tilecast/widget-sdk";
 import type { InteractionInput, InteractionView } from "../engine/interaction";
-import { InteractionLayer, nextFocus } from "./interaction-layer";
+import { nearestInDirection } from "@tilecast/widget-kit";
+import { InteractionLayer } from "./interaction-layer";
 import { interactionText } from "./interaction-text";
 
 const box = (x: number, y: number, width: number, height: number) =>
@@ -53,6 +55,8 @@ const VIEW: InteractionView = {
 describe("the visitor input layer", () => {
   let layer: InteractionLayer;
   let sent: InteractionInput[];
+  let delivered: [string, WidgetInput][];
+  let accepts: boolean;
   const originalRect = HTMLElement.prototype.getBoundingClientRect;
 
   const show = async (view: Partial<InteractionView> | null) => {
@@ -95,7 +99,13 @@ describe("the visitor input layer", () => {
     };
     sent = [];
     layer = new InteractionLayer();
-    layer.send = (input) => sent.push(input);
+    delivered = [];
+    accepts = true;
+    layer.send = (input) => {
+      sent.push(input);
+      return accepts && input.type === "widget";
+    };
+    layer.deliver = (id, input) => delivered.push([id, input]);
     document.body.appendChild(layer);
     await show({});
   });
@@ -103,6 +113,127 @@ describe("the visitor input layer", () => {
   afterEach(() => {
     HTMLElement.prototype.getBoundingClientRect = originalRect;
     layer.remove();
+  });
+
+  describe("over a Widget", () => {
+    const widgets: Partial<InteractionView> = {
+      controls: [
+        { ...control("a", 100), widget: { scroll: true } },
+        control("b", 600),
+      ],
+    };
+    const types = () => delivered.map(([, input]) => input.type);
+    let frames: FrameRequestCallback[];
+    const originalFrame = globalThis.requestAnimationFrame;
+    const originalCancel = globalThis.cancelAnimationFrame;
+    const frame = (at: number) => frames.splice(0).forEach((run) => run(at));
+
+    beforeEach(async () => {
+      frames = [];
+      globalThis.requestAnimationFrame = (run) => frames.push(run);
+      globalThis.cancelAnimationFrame = () => frames.splice(0);
+      await show(widgets);
+    });
+    afterEach(() => {
+      globalThis.requestAnimationFrame = originalFrame;
+      globalThis.cancelAnimationFrame = originalCancel;
+    });
+
+    it("hands a tap to the Widget with its point", () => {
+      pointer("pointerdown", 300, 300);
+      pointer("pointerup", 302, 301);
+      expect(delivered).toEqual([
+        ["a", { type: "press", x: 300, y: 300 }],
+        ["a", { type: "release" }],
+        ["a", { type: "tap", x: 302, y: 301 }],
+      ]);
+      expect(sent).toEqual([{ type: "widget", controlId: "a", selects: true }]);
+    });
+
+    it("keeps a tap that the session does not accept", () => {
+      accepts = false;
+      pointer("pointerdown", 300, 300);
+      pointer("pointerup", 300, 300);
+      expect(types()).not.toContain("tap");
+    });
+
+    it("scrolls with the finger and slows down after it", () => {
+      const at = (timeStamp: number) => ({ timeStamp });
+      const move = (type: string, y: number, time: number) => {
+        const event = new MouseEvent(type, {
+          clientX: 300,
+          clientY: y,
+          bubbles: true,
+        });
+        Object.assign(event, { pointerId: 1, pointerType: "touch" });
+        Object.defineProperty(
+          event,
+          "timeStamp",
+          at(time).timeStamp ? { value: time } : {},
+        );
+        hits().dispatchEvent(event);
+      };
+      move("pointerdown", 300, 1);
+      move("pointermove", 280, 20);
+      move("pointermove", 260, 40);
+      frame(41);
+      expect(types()).toEqual(["press", "release", "scroll"]);
+      expect(delivered.at(-1)![1]).toMatchObject({ dx: 0, dy: 40 });
+      move("pointerup", 260, 45);
+      // Nothing is selected, and the idle time ran on for the visitor.
+      expect(types()).not.toContain("tap");
+      expect(sent.every((input) => input.type === "widget")).toBe(true);
+      const inputs = sent.length;
+      for (let time = 60; time < 4_000; time += 16) frame(time);
+      const glided = delivered
+        .slice(3)
+        .reduce(
+          (total, [, input]) =>
+            total + (input.type === "scroll" ? input.dy : 0),
+          0,
+        );
+      expect(glided).toBeGreaterThan(100);
+      expect(glided).toBeLessThan(500);
+      // The glide stops, and it is not visitor input.
+      expect(frames).toHaveLength(0);
+      expect(sent).toHaveLength(inputs);
+    });
+
+    it("moves the arrow keys into the Widget and out of it", async () => {
+      key("ArrowRight");
+      expect(focused()).toBe("a");
+      key("Enter");
+      key("ArrowDown");
+      key("Enter");
+      expect(delivered.map(([, input]) => input)).toEqual([
+        { type: "focus", move: "enter" },
+        { type: "focus", move: "down" },
+        { type: "activate" },
+      ]);
+      key("Escape");
+      expect(delivered.at(-1)![1]).toEqual({ type: "focus", move: "exit" });
+      // The first press leaves the Widget. The next one is for the page.
+      expect(sent.at(-1)).toEqual({ type: "touch" });
+      key("Escape");
+      expect(sent.at(-1)).toEqual({ type: "back" });
+      key("ArrowRight");
+      expect(focused()).toBe("b");
+    });
+
+    it("scrolls with a wheel", () => {
+      hits().dispatchEvent(
+        new WheelEvent("wheel", {
+          clientX: 300,
+          clientY: 300,
+          deltaY: 3,
+          deltaMode: 1,
+          cancelable: true,
+        }),
+      );
+      expect(delivered).toEqual([
+        ["a", { type: "scroll", x: 300, y: 300, dx: 0, dy: 96 }],
+      ]);
+    });
   });
 
   it("activates the control below display-only content", () => {
@@ -244,11 +375,11 @@ it("moves along a row before it leaves the row", () => {
     created.title = name;
     return created;
   };
-  const near = { element: element("diagonal"), rect: box(20, 20, 10, 10) };
-  const row = { element: element("row"), rect: box(50, 0, 10, 10) };
-  expect(nextFocus(from, [near, row], "ArrowRight")?.title).toBe("row");
-  expect(nextFocus(from, [near, row], "ArrowDown")?.title).toBe("diagonal");
-  expect(nextFocus(from, [near, row], "ArrowLeft")).toBeNull();
+  const near = { value: element("diagonal"), rect: box(20, 20, 10, 10) };
+  const row = { value: element("row"), rect: box(50, 0, 10, 10) };
+  expect(nearestInDirection(from, [near, row], "right")?.title).toBe("row");
+  expect(nearestInDirection(from, [near, row], "down")?.title).toBe("diagonal");
+  expect(nearestInDirection(from, [near, row], "left")).toBeNull();
 });
 
 it("has text for each language that Studio supports", () => {

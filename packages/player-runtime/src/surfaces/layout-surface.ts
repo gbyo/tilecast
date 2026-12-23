@@ -27,6 +27,7 @@ import {
 } from "../engine/zone-machine";
 import { applyAutoFit, buildRenderNode } from "../compat/render-tree-dom";
 import type { MediaSurface, SurfaceEnvironment, SurfaceSink } from "./surface";
+import type { WidgetInput } from "@tilecast/widget-sdk";
 import type { WidgetExecution } from "@tilecast/widget-sdk/executor";
 import { ImageSurface } from "./image-surface";
 import { HtmlVideoSurface, VIDEO_PROGRESS_INTERVAL_MS } from "./video-surface";
@@ -53,6 +54,10 @@ export class LayoutSurface implements MediaSurface {
   private youtubeZones = 0;
   private active = false;
   private readonly widgetMounts: WidgetExecution[] = [];
+  private readonly visitorWidgets = new Map<
+    string,
+    { box: HTMLElement; widget: WidgetExecution }
+  >();
   private disposed = false;
   private declared = false;
   private readonly declarations: { id: string; rotating: boolean }[] = [];
@@ -140,6 +145,23 @@ export class LayoutSurface implements MediaSurface {
     return Promise.resolve();
   }
 
+  input(zoneId: string, input: WidgetInput): void {
+    const found = this.visitorWidgets.get(zoneId);
+    if (!found) return;
+    if (!("x" in input)) return found.widget.input(input);
+    const rect = found.box.getBoundingClientRect();
+    // The document can be drawn scaled, for example in a preview.
+    const scale = found.box.offsetWidth / rect.width || 1;
+    found.widget.input({
+      ...input,
+      x: (input.x - rect.left) * scale,
+      y: (input.y - rect.top) * scale,
+      ...(input.type === "scroll"
+        ? { dx: input.dx * scale, dy: input.dy * scale }
+        : {}),
+    });
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -184,8 +206,12 @@ export class LayoutSurface implements MediaSurface {
         zoneFailed("widget components are unavailable");
       } else {
         let readinessReported = false;
-        this.widgetMounts.push(
-          widgets.mount(el, zone.component, (state) => {
+        const { visitor } = this.env;
+        const interactive = zone.widgetInput && visitor;
+        const widget = widgets.mount(
+          el,
+          zone.component,
+          (state) => {
             if (this.disposed) return;
             if (state.state === "error") {
               zoneFailed(`widget ${state.code}`);
@@ -201,8 +227,22 @@ export class LayoutSurface implements MediaSurface {
             }
             readinessReported = true;
             rendered();
-          }),
+          },
+          interactive
+            ? {
+                interaction: {
+                  events: Object.keys(zone.widgetInput!.on),
+                  view: visitor.view(zone.id),
+                },
+                onAction: (action) =>
+                  visitor.message(zone.id, { type: "action", ...action }),
+                onView: (view) =>
+                  visitor.message(zone.id, { type: "view", view }),
+              }
+            : undefined,
         );
+        this.widgetMounts.push(widget);
+        if (interactive) this.visitorWidgets.set(zone.id, { box: el, widget });
       }
     } else if (zone.render) {
       const node = buildRenderNode(zone.render, {

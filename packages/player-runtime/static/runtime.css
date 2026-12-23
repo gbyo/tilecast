@@ -133,6 +133,11 @@ body {
   outline-offset: 0;
   box-shadow: 0 0 0 max(8px, 1vmin) #000;
 }
+/* The Widget draws its own focus while it has the keys. */
+.interaction-control.inside:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .interaction-button {
   min-width: calc(var(--tc-touch) * 1.6);
   min-height: var(--tc-touch);

@@ -363,22 +363,26 @@ makes a Widget on an existing Layout react to touch. A Widget can have `widgetIn
 without an event, for example to let a visitor scroll. The start page is then
 interactive without a link.
 
-The Widget context gets one member, `interactive`, that is `true` or `false`. The
-SDK supplies controllers for selection, scrolling, focus, and local search in
-prepared Data Documents. Bundled and external Widgets use the same controllers.
+The Widget context gets one optional member, `interaction`. It has `events`, the
+declared events that do something on this placement, and `view`, the last view that
+the Widget reported. A Widget without the member is display-only. The Widget kit
+supplies one controller for selection, scrolling, and focus, and a helper for local
+search in prepared Data Documents. Bundled and external Widgets use the same code.
 
 #### Delivery of input
 
 The Runtime receives all input. It finds the target with the rules in section 2 and
 gives a Widget these messages:
 
-| Message    | Content                                       |
-| ---------- | --------------------------------------------- |
-| `tap`      | A point in the Widget                         |
-| `scroll`   | A start point and a distance                  |
-| `focus`    | `enter`, a direction, or `exit`               |
-| `activate` | None. The visitor selected the focused item   |
-| `text`     | The text that the visitor entered for a field |
+| Message    | Content                                                          |
+| ---------- | ---------------------------------------------------------------- |
+| `press`    | A point in the Widget. A finger is down, and nothing is selected |
+| `release`  | None. The finger moved away, or the tap follows                  |
+| `tap`      | A point in the Widget                                            |
+| `scroll`   | A start point and a distance                                     |
+| `focus`    | `enter`, a direction, or `exit`                                  |
+| `activate` | None. The visitor selected the focused item                      |
+| `text`     | The text that the visitor entered for a field                    |
 
 The Widget never receives a native pointer or key event. The message goes to a
 bundled element through a method, and to an external frame through the bridge. The
@@ -389,14 +393,19 @@ A Widget sends `tilecast-widget-action` with a declared event name and an option
 record ID. The placement maps the event to an action. The Widget does not know the
 target. A Widget sends `tilecast-widget-text-request` to open the Runtime keyboard.
 
+A Widget sends `tilecast-widget-view` with its scroll position and similar values, at
+most 4,096 characters of JSON. The Runtime keeps the last view of each Widget in
+memory with the page in the history. When the visitor uses Back, the Widget gets that
+view again. Home and the end of the session remove it.
+
 An external Widget stays in its `allow-scripts` frame, and the frame stays inert.
-Bridge protocol 2 adds the parent message `input` and the frame messages `action`
-and `text-request`.
+Bridge protocol 2 adds the parent message `input` and the frame messages `action`,
+`view`, and `text-request`.
 
 - The parent accepts only event names in the verified package manifest.
-- The parent accepts one frame message for each `tap`, `activate`, or `text` message
-  that it sent, and only for one second after it. A frame therefore cannot send an
-  action without a visitor.
+- The parent accepts one `action` for each `tap` or `activate` message that it sent,
+  and only for one second after it. A frame therefore cannot send an action without a
+  visitor.
 - The message can cause only the action that the operator set.
 - A frame message cannot start a session or extend it. Only input that the Runtime
   receives does that.

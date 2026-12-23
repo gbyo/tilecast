@@ -20,6 +20,12 @@ export {
   MotionController,
 } from "./controllers/motion.ts";
 export {
+  VisitorController,
+  type VisitorControllerOptions,
+  type VisitorView,
+} from "./controllers/visitor.ts";
+export { nearestInDirection, type FocusDirection } from "./focus.ts";
+export {
   boundText,
   formatDate,
   formatDisplayNumber,
@@ -63,6 +69,7 @@ export {
   BUNDLED_FONT_STACK,
   displayTokens,
   hostStyles,
+  interactionStyles,
   mixColors,
   surfaceStyles,
   themeProperties,

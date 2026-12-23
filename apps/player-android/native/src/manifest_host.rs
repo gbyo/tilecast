@@ -114,10 +114,11 @@ pub mod profile {
                     )
                     // The install script sets interaction, so the Runtime
                     // runs visitor sessions.
-                    .chain(std::iter::once((
-                        token(crate::renderer_profile::INTERACTION_SESSION_CAPABILITY),
-                        crate::renderer_profile::INTERACTION_SESSION_VERSION,
-                    )))
+                    .chain(
+                        crate::renderer_profile::INTERACTION_CAPABILITIES
+                            .iter()
+                            .map(|(name, version)| (token(name), *version)),
+                    )
                     .collect(),
                 WIDGET_COMPONENTS
                     .iter()
@@ -713,12 +714,10 @@ mod tests {
             contract["externalPluginRuntime"]["name"].as_str().expect("name").to_owned(),
             contract["externalPluginRuntime"]["version"].clone(),
         );
-        declarative.insert(
-            contract["interactionSession"]["name"].as_str().expect("name").to_owned(),
-            contract["interactionSession"]["version"].clone(),
-        );
-        assert_eq!(contract["interactionSession"]["name"], player_core::INTERACTION_SESSION_CAPABILITY);
-        assert_eq!(contract["interactionSession"]["version"], player_core::INTERACTION_SESSION_VERSION);
+        for capability in contract["interaction"].as_array().expect("interaction") {
+            declarative.insert(capability["name"].as_str().expect("name").to_owned(), capability["version"].clone());
+        }
+        assert_eq!(crate::renderer_profile::INTERACTION_CAPABILITIES, player_core::INTERACTION_CAPABILITIES);
         let live = serde_json::json!({
             "features": contract["features"],
             "support": {

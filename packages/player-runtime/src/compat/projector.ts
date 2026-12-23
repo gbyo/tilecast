@@ -13,6 +13,7 @@ import type {
   RuntimeItem,
   RuntimePresentation,
 } from "../host/contract";
+import { hasRecord } from "./projection/datasource";
 import { ExpiredPublications, expireDataSources } from "./projection/expiry";
 import { resolveRegionalFormatting } from "./projection/format";
 import {
@@ -70,6 +71,8 @@ export interface Projector {
    * request to the host.
    */
   page(page: InteractionPage, wallNowMs: number): RuntimeItem[] | null;
+  /** Whether a details page can show a record now. */
+  hasRecord(layoutId: string, recordId: string, wallNowMs: number): boolean;
 }
 
 const UNAVAILABLE: RuntimePresentation = {
@@ -255,17 +258,45 @@ export function createProjector(
     if (playlist) playlists.set(playlist.id, playlist);
   }
 
+  /** Layouts by what opens them. Only a selected record opens a details page. */
+  const byRecord = (details: boolean) =>
+    [...layouts.values()]
+      .filter(
+        ({ document }) =>
+          (document?.interaction?.record?.dataSourceId !== undefined) ===
+          details,
+      )
+      .map(({ id }) => id);
+  const targets: InteractionTargets = {
+    layoutIds: byRecord(false),
+    recordLayoutIds: byRecord(true),
+    playlistIds: [...playlists.keys()],
+  };
+
   const projector: Projector = {
     offsetMs,
     needsProjection: presentationNeedsProjection,
     locale: regionalFormat.locale,
-    targets: {
-      layoutIds: [...layouts.keys()],
-      playlistIds: [...playlists.keys()],
+    targets,
+    hasRecord(layoutId, recordId, wallNowMs) {
+      const source =
+        layouts.get(layoutId)?.document?.interaction?.record?.dataSourceId;
+      if (!source) return false;
+      const { dataSources } = expireDataSources(
+        sources,
+        wallNowMs + offsetMs,
+        expiredPublications,
+      );
+      return hasRecord(dataSources.get(source), recordId);
     },
     page(page, wallNowMs) {
       let items: RuntimeItem[];
       if (page.kind === "layout") {
+        if (
+          page.recordId !== undefined &&
+          !projector.hasRecord(page.layoutId, page.recordId, wallNowMs)
+        )
+          return null;
         items = [
           {
             id: `page:${page.layoutId}`,
@@ -295,9 +326,10 @@ export function createProjector(
       } else {
         return null;
       }
-      const projected = projector.project(
+      const projected = projectItems(
         { state: "playing", items, generation: 0 },
         wallNowMs,
+        page.kind === "layout" ? { recordId: page.recordId } : null,
       );
       return projected.state === "playing" && projected.items.length > 0
         ? projected.items
@@ -312,109 +344,127 @@ export function createProjector(
       return next === null ? null : next - offsetMs;
     },
     project(presentation, wallNowMs) {
-      if (presentation.state !== "playing") return presentation;
-      if (!presentationNeedsProjection(presentation)) return presentation;
-      const at = new Date(wallNowMs + offsetMs);
-      const { dataSources } = expireDataSources(
-        sources,
-        at.getTime(),
-        expiredPublications,
+      return projectItems(
+        presentation,
+        wallNowMs,
+        presentation.state === "playing" &&
+          !presentation.synchronized &&
+          !presentation.interaction
+          ? {}
+          : null,
       );
-      const items: RuntimeItem[] = [];
-      for (const item of presentation.items) {
-        if (isWidgetReference(item)) {
-          const id = (item.widget as { widgetAssetId: string }).widgetAssetId;
-          const widget = widgets.get(id);
-          if (widget && isRemoteWebWidget(widget)) {
-            // A web or YouTube Widget plays as a remote web item; the same
-            // surface shows it at the root and inside a Layout zone.
-            const remoteWeb = remoteWebForWidget(widget, manifest.assets, at, {
-              screenId: manifest.screenId,
-              dataSources,
-            });
-            if (remoteWeb) {
-              const { widget: _reference, ...rest } = item;
-              void _reference;
-              items.push({
-                ...rest,
-                kind: widget.provider === "youtube" ? "youtube" : "website",
-                src:
-                  remoteWeb.content.kind === "page"
-                    ? remoteWeb.content.url
-                    : "",
-                remoteWeb: translateMedia(
-                  remoteWeb,
-                  media,
-                  frames,
-                  sandboxMedia,
-                ) as RuntimeItem["remoteWeb"],
-              });
-            }
-            continue;
-          }
-          const payload = !widget
-            ? null
-            : widget.presentation?.kind === "component"
-              ? projectWidgetComponent(widget, {
-                  dataSources,
-                  assets: manifest.assets,
-                  regionalFormat,
-                  at,
-                })
-              : renderWidget(widget, {
-                  dataSources,
-                  at,
-                  assets: manifest.assets,
-                  regionalFormat,
-                });
-          // The reference player skips an item that cannot render and keeps
-          // the rest of the playlist.
-          if (payload) {
-            items.push({
-              ...item,
-              widget: translateMedia(
-                payload,
-                media,
-                frames,
-                sandboxMedia,
-              ) as RuntimeItem["widget"],
-            });
-          }
-        } else if (isLayoutReference(item)) {
-          const id = (item.layout as { layoutId: string }).layoutId;
-          const layout = layouts.get(id);
-          const payload = layout
-            ? renderLayout(
-                layout.document,
-                {
-                  manifest,
-                  widgets,
-                  dataSources,
-                  at,
-                  playback,
-                  regionalFormat,
-                  fonts: layoutFonts(layout.fonts),
-                },
-                spanViewport(manifest),
-              )
-            : null;
-          if (payload) {
-            items.push({
-              ...item,
-              layout: translateMedia(
-                payload,
-                media,
-                frames,
-                sandboxMedia,
-              ) as RuntimeItem["layout"],
-            });
-          }
-        } else {
-          items.push(item);
-        }
-      }
-      return items.length > 0 ? { ...presentation, items } : UNAVAILABLE;
     },
   };
+
+  /** `visitor` is null where nobody can use the content. */
+  function projectItems(
+    presentation: RuntimePresentation,
+    wallNowMs: number,
+    visitor: { recordId?: string } | null,
+  ): RuntimePresentation {
+    if (presentation.state !== "playing") return presentation;
+    if (!presentationNeedsProjection(presentation)) return presentation;
+    const at = new Date(wallNowMs + offsetMs);
+    const { dataSources } = expireDataSources(
+      sources,
+      at.getTime(),
+      expiredPublications,
+    );
+    const items: RuntimeItem[] = [];
+    for (const item of presentation.items) {
+      if (isWidgetReference(item)) {
+        const id = (item.widget as { widgetAssetId: string }).widgetAssetId;
+        const widget = widgets.get(id);
+        if (widget && isRemoteWebWidget(widget)) {
+          // A web or YouTube Widget plays as a remote web item; the same
+          // surface shows it at the root and inside a Layout zone.
+          const remoteWeb = remoteWebForWidget(widget, manifest.assets, at, {
+            screenId: manifest.screenId,
+            dataSources,
+          });
+          if (remoteWeb) {
+            const { widget: _reference, ...rest } = item;
+            void _reference;
+            items.push({
+              ...rest,
+              kind: widget.provider === "youtube" ? "youtube" : "website",
+              src:
+                remoteWeb.content.kind === "page" ? remoteWeb.content.url : "",
+              remoteWeb: translateMedia(
+                remoteWeb,
+                media,
+                frames,
+                sandboxMedia,
+              ) as RuntimeItem["remoteWeb"],
+            });
+          }
+          continue;
+        }
+        const payload = !widget
+          ? null
+          : widget.presentation?.kind === "component"
+            ? projectWidgetComponent(widget, {
+                dataSources,
+                assets: manifest.assets,
+                regionalFormat,
+                at,
+              })
+            : renderWidget(widget, {
+                dataSources,
+                at,
+                assets: manifest.assets,
+                regionalFormat,
+              });
+        // The reference player skips an item that cannot render and keeps
+        // the rest of the playlist.
+        if (payload) {
+          items.push({
+            ...item,
+            widget: translateMedia(
+              payload,
+              media,
+              frames,
+              sandboxMedia,
+            ) as RuntimeItem["widget"],
+          });
+        }
+      } else if (isLayoutReference(item)) {
+        const id = (item.layout as { layoutId: string }).layoutId;
+        const layout = layouts.get(id);
+        const payload = layout
+          ? renderLayout(
+              layout.document,
+              {
+                manifest,
+                widgets,
+                dataSources,
+                at,
+                playback,
+                regionalFormat,
+                fonts: layoutFonts(layout.fonts),
+                ...(visitor
+                  ? { visitor: targets, recordId: visitor.recordId }
+                  : {}),
+              },
+              spanViewport(manifest),
+            )
+          : null;
+        if (payload) {
+          items.push({
+            ...item,
+            layout: translateMedia(
+              payload,
+              media,
+              frames,
+              sandboxMedia,
+            ) as RuntimeItem["layout"],
+          });
+        }
+      } else {
+        items.push(item);
+      }
+    }
+    return items.length > 0 ? { ...presentation, items } : UNAVAILABLE;
+  }
   return projector;
 }

@@ -280,6 +280,12 @@ fails or does not render cannot promote its pending manifest.
 
 A playing presentation can have `interaction.startLayoutId`. Its items are then an attract loop. Any input opens that Layout, which is the start page of the session. Until then, one control covers the page, and the actions of the items do nothing. A native host copies the member from the Playlist in the manifest (`player_core::attract_start_layout`), and always sends the projection context with it. If the Layout cannot be projected, the items play without input. If the host cannot make the projection context and the items do not need it, the host sends the items without `interaction`. A native Website view that the host draws above the document receives its own input, so input on that view does not open the Layout.
 
+A zone can have `widgetInput`: a label, the input kinds of the Widget, and the actions of its events. The projection adds it only when the author turned it on, the Widget declares it, and a visitor can use the page. It leaves out an event whose target is not in the manifest. The layer finds the zone, and `surfaces/layout-surface.ts` changes the point to pixels of the Widget box and gives the message to its `WidgetExecution`. The layer draws no state on the Widget. The Widget shows its own pressed and focused items. With arrow keys, the first Enter goes into the Widget, and Back leaves it.
+
+An action from a Widget is accepted only from the control that received a `tap` or `activate` less than one second before. It never starts a session and never extends one.
+
+A details page (`interaction.record`) opens only with a record that its Data Source has. The projection then gives the selected record to the text bindings and Widgets with `record: "selected"`. The page is no longer valid when the record is not in the data. The session then ends.
+
 The layer exists only while interactive content shows. Content that is not interactive keeps its current behavior.
 
 During a session, the item of the start page does not complete, and the periodic projection does not change the content. The session ends if the content that shows is no longer valid. At the end, the Runtime projects the start page again, mounts it from the beginning, and continues the Playlist from that item.

@@ -7,6 +7,7 @@
  * API a future plugin-contributed Widget would use.
  */
 import type { WidgetContext } from "./context.ts";
+import type { WidgetInput } from "./input.ts";
 import { identityProblem } from "./identity.ts";
 import type { WidgetResolution, WidgetResources } from "./resources.ts";
 
@@ -27,8 +28,17 @@ export interface WidgetElementInputs<Config, Data> {
   context: WidgetContext;
 }
 
+/**
+ * What an element adds when its manifest declares `component.interaction`.
+ * TilecastWidgetElement from @tilecast/widget-kit implements it.
+ */
+export interface WidgetInputReceiver {
+  receiveInput?(input: WidgetInput): void;
+}
+
 export type WidgetElement<Config, Data> = HTMLElement &
-  WidgetElementInputs<Config, Data>;
+  WidgetElementInputs<Config, Data> &
+  WidgetInputReceiver;
 
 export type WidgetElementConstructor<Config, Data> = new () => WidgetElement<
   Config,

@@ -278,7 +278,9 @@ describe("exact resource closure", () => {
             type: "asset",
             assetId: id(media),
             variantId: id(media + 100),
-            interaction: { label: "Open", on: { activate: action } },
+            ...(n === 803
+              ? { widgetInput: { label: "Open", on: { select: action } } }
+              : { interaction: { label: "Open", on: { activate: action } } }),
           }),
         ],
       },

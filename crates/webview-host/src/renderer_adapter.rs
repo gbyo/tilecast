@@ -68,10 +68,7 @@ pub(crate) fn packaged_profile() -> player_core::PackagedRendererProfile {
                 // Plugin API v2 contributions with its own services.
                 .chain(player_core::shared_runtime_plugin_capabilities().map(|(name, version)| (token(name), version)))
                 // The host sets interaction, so the Runtime runs visitor sessions.
-                .chain(std::iter::once((
-                    token(player_core::INTERACTION_SESSION_CAPABILITY),
-                    player_core::INTERACTION_SESSION_VERSION,
-                )))
+                .chain(player_core::INTERACTION_CAPABILITIES.iter().map(|(name, version)| (token(*name), *version)))
                 .collect(),
             crate::widget_capabilities::WIDGET_COMPONENTS
                 .iter()

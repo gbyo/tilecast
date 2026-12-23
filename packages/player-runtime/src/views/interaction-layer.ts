@@ -7,79 +7,70 @@
  * technology the same actions with an accessible name.
  *
  * Positions and keys stay here: the engine learns only which control was
- * activated, or that there was input.
+ * activated, or that there was input. When the control is a Widget and the
+ * engine agrees, this layer hands the input to the Widget itself.
  */
 import { LitElement, html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
-import { cssProps } from "@tilecast/widget-kit";
+import {
+  cssProps,
+  nearestInDirection,
+  type FocusDirection,
+} from "@tilecast/widget-kit";
 import { isTap, resolveHitTarget } from "@tilecast/presentation-model";
+import type { WidgetInput } from "@tilecast/widget-sdk";
 import type { InteractionInput, InteractionView } from "../engine/interaction";
+import { Glide } from "./glide";
 import { interactionText } from "./interaction-text";
 
 /** Keys that mean "back" on a keyboard or a remote control. */
 const BACK_KEYS = new Set(["Escape", "Backspace", "BrowserBack", "GoBack"]);
 const ACTIVATE_KEYS = new Set(["Enter", " ", "Select"]);
 
-type Direction = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";
-const DIRECTIONS = new Set<string>([
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
+const DIRECTIONS = new Map<string, FocusDirection>([
+  ["ArrowUp", "up"],
+  ["ArrowDown", "down"],
+  ["ArrowLeft", "left"],
+  ["ArrowRight", "right"],
 ]);
 
-/**
- * The nearest focusable element in a direction. Distance across the direction
- * counts double, so a key moves along a row or a column before it leaves it.
- */
-export function nextFocus(
-  from: DOMRect,
-  candidates: readonly { element: HTMLElement; rect: DOMRect }[],
-  direction: Direction,
-): HTMLElement | null {
-  const center = (rect: DOMRect) => ({
-    x: rect.left + rect.width / 2,
-    y: rect.top + rect.height / 2,
-  });
-  const origin = center(from);
-  let best: { element: HTMLElement; score: number } | null = null;
-  for (const { element, rect } of candidates) {
-    const to = center(rect);
-    const dx = to.x - origin.x;
-    const dy = to.y - origin.y;
-    const horizontal = direction === "ArrowLeft" || direction === "ArrowRight";
-    const forward =
-      direction === "ArrowRight"
-        ? dx
-        : direction === "ArrowLeft"
-          ? -dx
-          : direction === "ArrowDown"
-            ? dy
-            : -dy;
-    if (forward <= 1) continue;
-    const score = forward + 2 * Math.abs(horizontal ? dy : dx);
-    if (!best || score < best.score) best = { element, score };
-  }
-  return best?.element ?? null;
-}
+/** Pixels that one line of a mouse wheel scrolls. */
+const WHEEL_LINE = 32;
 
 export class InteractionLayer extends LitElement {
   static override properties = {
     view: { attribute: false },
     send: { attribute: false },
+    deliver: { attribute: false },
     locale: { attribute: false },
     pressed: { state: true },
     mouse: { state: true },
+    inside: { state: true },
   };
 
   declare view: InteractionView | null;
-  declare send: ((input: InteractionInput) => void) | null;
+  /** True when input for a Widget can go to it. */
+  declare send: ((input: InteractionInput) => boolean) | null;
+  declare deliver: ((controlId: string, input: WidgetInput) => void) | null;
   declare locale: string;
   declare pressed: string | null;
   /** A mouse moved, so the pointer has to be visible. */
   declare mouse: boolean;
+  /** The Widget that has the arrow keys. */
+  declare inside: string | null;
 
-  private press: { pointerId: number; x: number; y: number } | null = null;
+  private press: {
+    pointerId: number;
+    x: number;
+    y: number;
+    at: number;
+  } | null = null;
+  /** The Widget that a finger scrolls. */
+  private scrolling: string | null = null;
+  private readonly glide = new Glide((x, y, dx, dy) => {
+    const controlId = this.scrolling;
+    if (controlId) this.deliver?.(controlId, { type: "scroll", x, y, dx, dy });
+  });
   /** The last input was a key, so focus follows the page. */
   private keyboard = false;
   private page: number | null = null;
@@ -88,6 +79,8 @@ export class InteractionLayer extends LitElement {
     super();
     this.view = null;
     this.send = null;
+    this.deliver = null;
+    this.inside = null;
     this.locale = "en";
     this.pressed = null;
     this.mouse = false;
@@ -105,6 +98,7 @@ export class InteractionLayer extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.ownerDocument.removeEventListener("keydown", this.onKeyDown);
+    this.glide.stop();
   }
 
   override render() {
@@ -128,6 +122,7 @@ export class InteractionLayer extends LitElement {
                 @pointerdown=${this.onPointerDown}
                 @pointerup=${this.onPointerUp}
                 @pointercancel=${this.cancelPress}
+                @wheel=${this.onWheel}
               >
                 ${
                   view.attract
@@ -145,7 +140,8 @@ export class InteractionLayer extends LitElement {
                       type="button"
                       class=${classMap({
                         "interaction-control": true,
-                        pressed: this.pressed === control.id,
+                        pressed: this.pressed === control.id && !control.widget,
+                        inside: this.inside === control.id,
                       })}
                       data-control=${control.id}
                       aria-label=${control.label}
@@ -156,7 +152,12 @@ export class InteractionLayer extends LitElement {
                         height: `${(control.height / view.canvas.height) * 100}%`,
                       })}
                       @click=${() =>
-                        this.emit({ type: "activate", controlId: control.id })}
+                        control.widget
+                          ? this.enter(control.id)
+                          : this.emit({
+                              type: "activate",
+                              controlId: control.id,
+                            })}
                     ></button>`,
                 )}
               </div>`
@@ -242,6 +243,9 @@ export class InteractionLayer extends LitElement {
     if (page !== this.page) {
       this.page = page;
       this.cancelPress();
+      this.glide.stop();
+      this.scrolling = null;
+      this.inside = null;
       // A visitor who uses keys starts on the new page's first control. After a
       // touch, nothing keeps the focus of the page that left.
       if (this.keyboard) this.focusables()[0]?.focus();
@@ -255,13 +259,40 @@ export class InteractionLayer extends LitElement {
     }
   }
 
-  private emit(input: InteractionInput): void {
-    this.send?.(input);
+  private emit(input: InteractionInput): boolean {
+    return this.send?.(input) ?? false;
+  }
+
+  /** The control's Widget, when the control is one. */
+  private widget(controlId: string | null) {
+    return (
+      this.view?.controls.find((control) => control.id === controlId)?.widget ??
+      null
+    );
+  }
+
+  /** Input for a Widget, when the session accepts it. */
+  private toWidget(controlId: string, input: WidgetInput): boolean {
+    const selects = input.type === "tap" || input.type === "activate";
+    const accepted = this.emit({ type: "widget", controlId, selects });
+    if (accepted) this.deliver?.(controlId, input);
+    return accepted;
+  }
+
+  private enter(controlId: string): void {
+    if (this.toWidget(controlId, { type: "focus", move: "enter" }))
+      this.inside = controlId;
+  }
+
+  private leave(): void {
+    if (!this.inside) return;
+    this.deliver?.(this.inside, { type: "focus", move: "exit" });
+    this.inside = null;
   }
 
   // ------------------------------------------------------------- pointer
 
-  private canvasPoint(event: PointerEvent): { x: number; y: number } | null {
+  private canvasPoint(event: MouseEvent): { x: number; y: number } | null {
     const view = this.view;
     const box =
       this.querySelector(".interaction-hits")?.getBoundingClientRect();
@@ -272,7 +303,7 @@ export class InteractionLayer extends LitElement {
     };
   }
 
-  private hit(event: PointerEvent): string | null {
+  private hit(event: MouseEvent): string | null {
     const point = this.canvasPoint(event);
     return point && this.view
       ? resolveHitTarget(this.view.placements, point)
@@ -281,27 +312,84 @@ export class InteractionLayer extends LitElement {
 
   private readonly onPointerDown = (event: PointerEvent): void => {
     this.keyboard = false;
+    this.glide.stop();
+    this.leave();
     // A second finger is not a tap.
     if (this.press || event.button > 0) return this.cancelPress();
     this.press = {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      at: event.timeStamp,
     };
+    this.scrolling = null;
     this.pressed = this.hit(event);
+    if (this.widget(this.pressed))
+      this.deliver?.(this.pressed!, {
+        type: "press",
+        x: event.clientX,
+        y: event.clientY,
+      });
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
     if (event.pointerType === "mouse") this.mouse = true;
-    if (this.press && event.pointerId === this.press.pointerId) {
-      if (!this.isTap(event)) this.pressed = null;
-    }
+    if (!this.press || event.pointerId !== this.press.pointerId) return;
+    if (this.scrolling) return this.follow(event);
+    if (this.isTap(event)) return;
+    const pressed = this.pressed;
+    const widget = this.widget(pressed);
+    this.release();
+    if (!widget?.scroll) return;
+    this.scrolling = pressed;
+    this.glide.start(this.press.x, this.press.y, this.press.at);
+    this.follow(event);
+  };
+
+  private follow(event: PointerEvent): void {
+    // The Widget follows the finger only while the session accepts input.
+    if (
+      this.emit({
+        type: "widget",
+        controlId: this.scrolling!,
+        selects: false,
+      })
+    )
+      this.glide.move(event.clientX, event.clientY, event.timeStamp);
+  }
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    const controlId = this.hit(event);
+    if (!controlId || !this.widget(controlId)?.scroll) return;
+    event.preventDefault();
+    this.glide.stop();
+    const unit = event.deltaMode === 0 ? 1 : WHEEL_LINE;
+    this.toWidget(controlId, {
+      type: "scroll",
+      x: event.clientX,
+      y: event.clientY,
+      dx: event.deltaX * unit,
+      dy: event.deltaY * unit,
+    });
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
     const pressed = this.pressed;
-    const tap = event.pointerId === this.press?.pointerId && this.isTap(event);
+    const ours = event.pointerId === this.press?.pointerId;
+    const tap = ours && this.isTap(event);
+    if (ours && this.scrolling) {
+      this.press = null;
+      return this.glide.release(event.timeStamp);
+    }
     this.cancelPress();
+    if (tap && this.widget(pressed) && this.hit(event) === pressed) {
+      this.toWidget(pressed!, {
+        type: "tap",
+        x: event.clientX,
+        y: event.clientY,
+      });
+      return;
+    }
     this.emit(
       tap && pressed && this.hit(event) === pressed
         ? { type: "activate", controlId: pressed }
@@ -311,8 +399,14 @@ export class InteractionLayer extends LitElement {
 
   private readonly cancelPress = (): void => {
     this.press = null;
-    this.pressed = null;
+    this.release();
   };
+
+  private release(): void {
+    if (this.widget(this.pressed))
+      this.deliver?.(this.pressed!, { type: "release" });
+    this.pressed = null;
+  }
 
   private isTap(event: PointerEvent): boolean {
     return (
@@ -355,32 +449,48 @@ export class InteractionLayer extends LitElement {
     this.keyboard = true;
     if (view.warningSeconds !== null) {
       event.preventDefault();
-      return this.emit({ type: "touch" });
+      this.emit({ type: "touch" });
+      return;
     }
     const active = this.ownerDocument.activeElement;
     const focused =
       active instanceof HTMLElement && this.contains(active) ? active : null;
+    const direction = DIRECTIONS.get(event.key);
+    if (this.inside) {
+      event.preventDefault();
+      if (BACK_KEYS.has(event.key) || event.key === "Tab") {
+        this.leave();
+        this.emit({ type: "touch" });
+      } else if (direction) {
+        this.toWidget(this.inside, { type: "focus", move: direction });
+      } else if (!event.repeat) {
+        this.toWidget(this.inside, { type: "activate" });
+      }
+      return;
+    }
     if (BACK_KEYS.has(event.key)) {
       event.preventDefault();
-      return this.emit({ type: "back" });
+      this.emit({ type: "back" });
+      return;
     }
     const candidates = this.focusables();
-    if (DIRECTIONS.has(event.key)) {
+    if (direction) {
       event.preventDefault();
       const next = focused
-        ? nextFocus(
+        ? nearestInDirection(
             focused.getBoundingClientRect(),
             candidates
               .filter((element) => element !== focused)
               .map((element) => ({
-                element,
+                value: element,
                 rect: element.getBoundingClientRect(),
               })),
-            event.key as Direction,
+            direction,
           )
         : candidates[0];
       next?.focus();
-      return this.emit({ type: "touch" });
+      this.emit({ type: "touch" });
+      return;
     }
     if (ACTIVATE_KEYS.has(event.key)) {
       // One activation for each press, also when a key repeats.

@@ -125,10 +125,10 @@ pub struct ActiveInteraction {
     pub session: InteractionSession,
 }
 
-/// The declarative capability a Player reports when its renderer runs visitor
-/// sessions and its host holds content changes for them.
-pub const INTERACTION_SESSION_CAPABILITY: &str = "interaction.session";
-pub const INTERACTION_SESSION_VERSION: u32 = 1;
+/// The declarative capabilities a Player reports when its renderer runs visitor
+/// sessions and its host holds content changes for them. A Widget takes its
+/// input inside the shared Runtime, so each such host has both.
+pub const INTERACTION_CAPABILITIES: &[(&str, u32)] = &[("interaction.session", 1), ("interaction.widget", 1)];
 
 /// Longest time a change can still wait for this session.
 pub(crate) fn interaction_hold_remaining_ms(session: InteractionSession) -> i64 {

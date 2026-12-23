@@ -289,13 +289,17 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
         }
       }
 
+      :host([data-interactive]) .heading {
+        flex: none;
+      }
+
       /* Small Layout zone: titles and prices only, first items. */
       @container tc-widget (max-height: 150px) or (max-width: 200px) {
         .description,
         .section-name {
           display: none;
         }
-        .item:nth-child(n + 5) {
+        :host(:not([data-interactive])) .item:nth-child(n + 5) {
           display: none;
         }
         .item {
@@ -341,7 +345,7 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
           ? html`<div class="heading">${this.config.heading}</div>`
           : nothing
       }
-      <div class="sections">
+      <div class="sections" data-tc-scroller data-tc-rows>
         ${sections.map(
           (section) =>
             html`<section>
@@ -355,7 +359,7 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
                 const description = cell(item, this.config.descriptionField);
                 const price = cell(item, this.config.priceField);
                 if (!title && !description && !price) return nothing;
-                return html`<div class="item">
+                return html`<div class="item" data-tc-item=${item.id}>
                   <div class="dish">
                     ${title ? html`<div class="title">${title}</div>` : nothing}
                     ${

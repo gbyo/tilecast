@@ -17,6 +17,7 @@ import type {
   RuntimeInteractionLimitsV1,
   RuntimeRemoteWebSpecV1,
   RuntimeZoneInteractionV1,
+  RuntimeZoneWidgetInputV1,
 } from "../../host/contract";
 
 export interface BoxStyle {
@@ -153,6 +154,7 @@ export interface LayoutZone {
   remoteWeb?: RuntimeRemoteWebSpecV1;
   groupId?: string;
   interaction?: RuntimeZoneInteractionV1;
+  widgetInput?: RuntimeZoneWidgetInputV1;
 }
 
 export type LayoutPlaylistItem =
