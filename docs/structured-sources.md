@@ -24,7 +24,7 @@ A Feed source can store the pictures of its entries on the Server. The option is
 
 - The Server stores the pictures of the first 16 entries that have one. A Player downloads them from the Server with the manifest, keeps them offline, and never contacts the publisher.
 - A download uses the fetch policy in [Security](#security) and the picture limits of plugin feeds. The Server checks the format and the dimensions, then processes the file like an uploaded picture.
-- One refresh spends a maximum of 20 seconds on pictures. The next refresh downloads the rest. A failed address is tried again after six hours. A picture that cannot be stored leaves its entry without one and never fails the refresh.
+- One refresh spends a maximum of 20 seconds on pictures. The next refresh downloads the rest. A picture that fails to download or to process is tried again after six hours. A picture that cannot be stored leaves its entry without one and never fails the refresh.
 - One source can keep 256 MiB of pictures.
 - Each picture is a private asset. It does not show in the Media library and is available only to the Data Source that downloaded it. `data_source_images` records it.
 - The Server discards a picture 24 hours after the last entry that uses it is gone. It discards all pictures of a source when the source is deleted.
