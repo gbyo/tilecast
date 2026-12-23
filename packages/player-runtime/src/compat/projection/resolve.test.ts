@@ -284,9 +284,16 @@ describe("exact resource closure", () => {
       },
     });
     // 801 opens 802, which opens a Playlist and 801 again. 803 has no link.
-    const plan = planPresentation(
+    const input = (items?: object[]) =>
       base({
         manifest: manifest({
+          ...(items
+            ? {
+                playlists: manifest().playlists.map((playlist) =>
+                  playlist.id === OTHER ? { ...playlist, items } : playlist,
+                ) as Manifest["playlists"],
+              }
+            : {}),
           layouts: [
             layout(801, 6, { action: "open_layout", layoutId: id(802) }),
             layout(802, 8, { action: "open_playlist", playlistId: OTHER }),
@@ -298,10 +305,26 @@ describe("exact resource closure", () => {
           contentType: "layout",
           contentId: id(801),
         },
-      }),
-    );
+      });
+    const plan = planPresentation(input());
     expect(plan.kind).toBe("playing");
     expect(required(plan)).toEqual([id(3), id(4), id(6), id(8), LOGO].sort());
+    expect(plan.validUntil).toBeNull();
+
+    // The opened Playlist changes from item 3 to item 4 one minute later.
+    const change = new Date(input().at.getTime() + 60_000);
+    const [first, second] = manifest().playlists.find(
+      ({ id }) => id === OTHER,
+    )!.items;
+    const switching = planPresentation(
+      input([
+        { ...first, expiresAt: change.toISOString() },
+        { ...second, availableFrom: change.toISOString() },
+      ]),
+    );
+    expect(required(switching)).toEqual([id(3), id(6), id(8), LOGO].sort());
+    expect(switching.validUntil).toEqual(change);
+    expect(switching.linkedWindows).toHaveLength(2);
   });
 
   it("starts an attract loop from the selected Playlist", () => {

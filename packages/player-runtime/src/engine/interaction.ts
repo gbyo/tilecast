@@ -102,10 +102,11 @@ export interface InteractionPorts {
   startPage: (item: RuntimeItem) => InteractionPage;
   /**
    * The start page of the attract loop that plays, or null when the content is
-   * not one or its start page cannot show now.
+   * not one. A loop takes no input while its start page cannot show.
    */
   attract: () => {
     layoutId: string;
+    available: boolean;
     interaction: RuntimeInteractionLimitsV1 | undefined;
   } | null;
   /** Present a page; null is the start page. False when it cannot show. */
@@ -134,12 +135,16 @@ export class VisitorInteraction {
   private startCorner: WayBackCorner | null | undefined;
   private limits: InteractionLimits = resolveInteractionLimits();
   private shown: Shown | null = null;
+  /** The Playlist item that prepares behind the one on screen. */
+  private incoming: number | null = null;
   /** The start page accepts a first input from this time. */
   private readyAtMs: number | null = null;
   private problem = false;
   private wayBack: InteractionView["wayBack"] = null;
   private published = "null";
   private pages = 0;
+  /** The page that the visitor opened did not show yet. */
+  private arriving = false;
   private readonly actions = new Map<string, InteractionActionCountV1>();
   private reported = "";
 
@@ -178,12 +183,17 @@ export class VisitorInteraction {
       // What is still on screen is about to be replaced.
       this.shown = null;
     }
+    this.watchPlaylistItem(stage);
     this.publish();
   }
 
   /** The transition to an occurrence is over. */
   settled(mount: number): void {
     if (mount !== this.shown?.mount) return;
+    if (this.incoming === mount) {
+      this.incoming = null;
+      this.pageTimer.cancelAll();
+    }
     const now = this.ports.clock.monotonicNow();
     this.readyAtMs = now + PAGE_SETTLE_MS;
     // A page that was late replaces the message that stood in for it.
@@ -227,7 +237,7 @@ export class VisitorInteraction {
       this.session = result.session;
       if (result.result === "navigated") {
         if (input.type === "activate") this.count(from, input.controlId);
-        this.pages += 1;
+        this.arriving = true;
         this.navigate();
       }
     }
@@ -268,6 +278,7 @@ export class VisitorInteraction {
     this.session = null;
     this.fromLoop = false;
     this.loopMount = null;
+    this.incoming = null;
     this.problem = false;
     this.wayBack = null;
     this.shown = null;
@@ -302,6 +313,7 @@ export class VisitorInteraction {
     if (!this.shown || this.readyAtMs === null || now < this.readyAtMs)
       return false;
     const loop = this.ports.attract();
+    if (loop && !loop.available) return false;
     const layout = loop ?? layoutPayload(this.shown.item);
     if (!layout) return false;
     if (!loop && this.controls(layout as RuntimeLayoutPayload).length === 0)
@@ -318,7 +330,9 @@ export class VisitorInteraction {
       now,
       this.fromLoop,
     );
-    this.pages = 1;
+    // A linked page counts when it first shows.
+    this.arriving = this.fromLoop;
+    this.pages = this.fromLoop ? 0 : 1;
     this.actions.clear();
     this.reported = "";
     this.ports.started();
@@ -360,11 +374,34 @@ export class VisitorInteraction {
 
   private navigate(): void {
     this.problem = false;
+    this.incoming = null;
     this.pageTimer.cancelAll();
     this.announce();
     if (!this.ports.show(this.page)) return this.fail();
     // The start page is the root presentation, which recovers on its own.
     if (!this.page) return;
+    this.limitPreparation();
+  }
+
+  /**
+   * Each later item of an opened Playlist also has a limited time to prepare.
+   * Until the first one shows, the limit of the page applies to all of them.
+   */
+  private watchPlaylistItem(stage: StageEntry | null): void {
+    if (
+      stage?.phase !== "preparing" ||
+      stage.mount === this.incoming ||
+      this.page?.kind !== "playlist" ||
+      this.problem ||
+      this.session!.acceptsInputAtMs === null
+    )
+      return;
+    this.incoming = stage.mount;
+    this.limitPreparation();
+  }
+
+  private limitPreparation(): void {
+    this.pageTimer.cancelAll();
     this.pageTimer.after(PAGE_PREPARE_LIMIT_MS, () => {
       this.fail();
       this.schedule();
@@ -376,6 +413,11 @@ export class VisitorInteraction {
     this.pageTimer.cancelAll();
     this.problem = false;
     this.session = settleInteractionPage(this.session!, now);
+    if (this.arriving) {
+      this.arriving = false;
+      this.pages += 1;
+      this.announce();
+    }
     this.schedule();
     this.publish();
   }
@@ -386,10 +428,11 @@ export class VisitorInteraction {
     // Nothing is behind the start page but the loop.
     if (this.session!.history.length === 1) return this.end("content_ended");
     this.problem = true;
-    this.session = settleInteractionPage(
-      this.session!,
-      this.ports.clock.monotonicNow(),
-    );
+    const now = this.ports.clock.monotonicNow();
+    this.session = settleInteractionPage(this.session!, now);
+    // The idle time did not run while the Playlist played.
+    if (this.page?.kind === "playlist")
+      this.session = { ...this.session, lastInputAtMs: now };
   }
 
   private schedule(): void {
@@ -490,7 +533,7 @@ export class VisitorInteraction {
     if (!shown) return null;
     const layout = this.layout();
     const controls = layout ? this.controls(layout) : [];
-    const attract = !session && this.ports.attract() !== null;
+    const attract = !session && (this.ports.attract()?.available ?? false);
     if (!session && !attract && controls.length === 0) return null;
     const offered = new Set(controls.map((control) => control.id));
     const now = this.ports.clock.monotonicNow();
@@ -529,7 +572,12 @@ export class VisitorInteraction {
       controls,
       attract,
       wayBack: this.wayBack,
-      remoteWeb: web || (layout?.zones.some((zone) => zone.remoteWeb) ?? false),
+      // Read from what is on screen: a Layout in an opened Playlist offers no
+      // controls, but its web content can still cover the way back.
+      remoteWeb:
+        web ||
+        (layoutPayload(shown.item)?.zones.some((zone) => zone.remoteWeb) ??
+          false),
       passThrough: web && !this.problem && !attract,
       problem: this.problem,
       warningSeconds:

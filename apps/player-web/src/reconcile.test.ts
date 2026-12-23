@@ -732,6 +732,76 @@ describe("a visitor on the screen", () => {
     h.remote.select(PLAYLIST_A);
     expect((await h.reconcile(true, () => true)).changed).toBe(true);
   });
+
+  it("does not hold the media of a linked Playlist whose item expired", async () => {
+    clock.ms = Date.now();
+    const change = new Date(clock.ms + 60_000).toISOString();
+    const menu = id(970);
+    const base = manifest(1);
+    const h = await setup(
+      PLAYLIST_A,
+      {},
+      {
+        ...base,
+        get serverTime() {
+          return new Date(clock.ms).toISOString();
+        },
+        layouts: [
+          {
+            id: menu,
+            document: {
+              schemaVersion: 2,
+              canvas: { width: 100, height: 100, backgroundColor: "#000000" },
+              placements: [
+                {
+                  id: "open",
+                  type: "primitive",
+                  x: 0,
+                  y: 0,
+                  width: 10,
+                  height: 10,
+                  layer: 0,
+                  opacity: 1,
+                  visible: true,
+                  primitive: { kind: "rectangle", fill: "#123456" },
+                  interaction: {
+                    label: "Open",
+                    on: {
+                      activate: {
+                        action: "open_playlist",
+                        playlistId: PLAYLIST_B,
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+        playlists: [
+          {
+            ...base.playlists[0]!,
+            items: [
+              { ...item(1), assetId: "", assetType: "layout", layoutId: menu },
+            ],
+          },
+          {
+            ...base.playlists[1]!,
+            items: [
+              { ...item(3), expiresAt: change },
+              { ...item(4), availableFrom: change },
+            ],
+          },
+        ],
+      },
+    );
+    await h.reconcile();
+    expect(h.remote.downloads).toHaveLength(1);
+    expect((await h.reconcile(false, () => true)).changed).toBe(false);
+    clock.ms += 61_000;
+    expect((await h.reconcile(false, () => true)).changed).toBe(true);
+    expect(h.remote.downloads).toHaveLength(2);
+  });
 });
 
 describe("plugin-only refresh", () => {

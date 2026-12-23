@@ -11,7 +11,9 @@ import (
 var (
 	ErrNotFound = errors.New("layout not found")
 	ErrConflict = errors.New("layout revision conflict")
-	ErrInUse    = errors.New("layout is in use")
+	// ErrIDInUse reports a new Layout whose ID already names another one.
+	ErrIDInUse = errors.New("layout ID is in use")
+	ErrInUse   = errors.New("layout is in use")
 )
 
 type Layout struct {

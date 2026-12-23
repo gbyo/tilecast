@@ -14720,7 +14720,7 @@ type Playlist struct {
 	HasUnpublishedChanges bool                  `json:"hasUnpublishedChanges"`
 	Id                    openapi_types.UUID    `json:"id"`
 
-	// Interaction The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists.
+	// Interaction The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts.
 	Interaction *PlaylistInteraction `json:"interaction,omitempty"`
 
 	// Interactive True when visitors can open a page while the published playlist fills the screen. List rows only.
@@ -14772,7 +14772,7 @@ type PlaylistDetailsInput struct {
 	Name        string  `json:"name"`
 }
 
-// PlaylistInteraction The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists.
+// PlaylistInteraction The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts.
 type PlaylistInteraction struct {
 	Published       bool               `json:"published"`
 	StartLayoutId   openapi_types.UUID `json:"startLayoutId"`
@@ -19062,11 +19062,14 @@ type ListLayoutsParams struct {
 
 // CreateLayoutJSONBody defines parameters for CreateLayout.
 type CreateLayoutJSONBody struct {
-	CanvasHeight int                             `json:"canvasHeight"`
-	CanvasWidth  int                             `json:"canvasWidth"`
-	Description  *string                         `json:"description,omitempty"`
-	Name         string                          `json:"name"`
-	Orientation  CreateLayoutJSONBodyOrientation `json:"orientation"`
+	CanvasHeight int     `json:"canvasHeight"`
+	CanvasWidth  int     `json:"canvasWidth"`
+	Description  *string `json:"description,omitempty"`
+
+	// Id Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+	Id          *openapi_types.UUID             `json:"id,omitempty"`
+	Name        string                          `json:"name"`
+	Orientation CreateLayoutJSONBodyOrientation `json:"orientation"`
 }
 
 // CreateLayoutParams defines parameters for CreateLayout.
@@ -24509,13 +24512,13 @@ type ClientInterface interface {
 	// SetPlaylistInteractionWithBody performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 	SetPlaylistInteractionWithBody(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetPlaylistInteraction performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 	SetPlaylistInteraction(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AddPlaylistItemWithBody performs a POST /api/v1/playlists/{id}/items (the `AddPlaylistItem` operationId) request,
@@ -32822,7 +32825,7 @@ func (c *Client) DuplicatePlaylist(ctx context.Context, id ResourceID, params *D
 // SetPlaylistInteractionWithBody performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
 // with any type of body and a specified content type.
 //
-// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 func (c *Client) SetPlaylistInteractionWithBody(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetPlaylistInteractionRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
@@ -32838,7 +32841,7 @@ func (c *Client) SetPlaylistInteractionWithBody(ctx context.Context, id Resource
 // SetPlaylistInteraction performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 func (c *Client) SetPlaylistInteraction(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetPlaylistInteractionRequest(c.Server, id, params, body)
 	if err != nil {
@@ -68080,7 +68083,7 @@ type ClientWithResponsesInterface interface {
 	// SetPlaylistInteractionWithBodyWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	SetPlaylistInteractionWithBodyWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error)
@@ -68088,7 +68091,7 @@ type ClientWithResponsesInterface interface {
 	// SetPlaylistInteractionWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 	SetPlaylistInteractionWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error)
 
 	// AddPlaylistItemWithBodyWithResponse performs a POST /api/v1/playlists/{id}/items (the `AddPlaylistItem` operationId) request,
@@ -100263,7 +100266,7 @@ func (c *ClientWithResponses) DuplicatePlaylistWithResponse(ctx context.Context,
 // SetPlaylistInteractionWithBodyWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
 // with any type of body and a specified content type.
 //
-// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) SetPlaylistInteractionWithBodyWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error) {
@@ -100277,7 +100280,7 @@ func (c *ClientWithResponses) SetPlaylistInteractionWithBodyWithResponse(ctx con
 // SetPlaylistInteractionWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout.
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
 func (c *ClientWithResponses) SetPlaylistInteractionWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error) {
 	rsp, err := c.SetPlaylistInteraction(ctx, id, params, body, reqEditors...)
 	if err != nil {
@@ -109872,6 +109875,9 @@ func ParseCreateLayoutResponse(rsp *http.Response) (*CreateLayoutResponse, error
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case rsp.StatusCode == 409:
+		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type
