@@ -302,7 +302,8 @@ needs no request.
 and a prepared decision wait while a visitor uses the screen, for one session
 and for at most its limit. These changes do not wait: a takeover, a Quick
 Present, the end of either, a new Player configuration, a clock correction,
-media that is no longer available, and a plugin-only change. The rest policy
+media that is no longer available, the end of an item in a Playlist that the
+visitor can open, and a plugin-only change. The rest policy
 runs independently, so active hours end on time.
 
 A change that waits is not downloaded until the session ends. The Host then
