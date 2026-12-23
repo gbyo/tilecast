@@ -19,6 +19,8 @@ export interface VisitorView {
 }
 
 export interface VisitorControllerOptions {
+  /** Whether a visitor can use the Widget. Otherwise nothing is observed. */
+  active(): boolean;
   /** Whether items can be selected. Otherwise a visitor can only scroll. */
   selectable(): boolean;
   select(id: string): void;
@@ -48,17 +50,15 @@ export class VisitorController implements ReactiveController {
   }
 
   hostConnected(): void {
-    if (typeof ResizeObserver === "undefined") return;
-    this.observer = new ResizeObserver(() => this.markEdges());
-    this.observer.observe(this.host);
+    this.watchSize(this.options.active());
   }
 
   hostDisconnected(): void {
-    this.observer?.disconnect();
-    this.observer = null;
+    this.watchSize(false);
   }
 
   hostUpdated(): void {
+    this.watchSize(this.options.active());
     const scroller = this.scroller;
     if (scroller && this.restore) {
       [scroller.scrollLeft, scroller.scrollTop] = this.restore;
@@ -71,6 +71,17 @@ export class VisitorController implements ReactiveController {
       if (again) this.setFocus(again);
     }
     this.markEdges();
+  }
+
+  private watchSize(watch: boolean): void {
+    if (watch === (this.observer !== null)) return;
+    if (!watch) {
+      this.observer?.disconnect();
+      this.observer = null;
+    } else if (typeof ResizeObserver !== "undefined") {
+      this.observer = new ResizeObserver(() => this.markEdges());
+      this.observer.observe(this.host);
+    }
   }
 
   /** Continue where the visitor was. Applied with the next render. */
