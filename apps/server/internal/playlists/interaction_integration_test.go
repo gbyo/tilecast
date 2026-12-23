@@ -100,7 +100,7 @@ func expectLayouts(t *testing.T, manifest Manifest, want ...uuid.UUID) {
 
 func hasActions(manifest Manifest) bool {
 	for _, layout := range append(slices.Clone(manifest.Layouts), *manifest.Layout) {
-		if layout.Document.Interaction != nil || slices.ContainsFunc(layout.Document.Placements, func(p layouts.Placement) bool { return p.Interaction != nil }) {
+		if layout.Document.Interaction != nil || slices.ContainsFunc(layout.Document.Placements, func(p layouts.Placement) bool { return p.Interaction != nil || p.WidgetInput != nil }) {
 			return true
 		}
 	}

@@ -16,6 +16,15 @@ import (
 // not download the linked pages.
 const interactionSessionCapability = "interaction.session"
 
+// interactionWidgetCapability is reported by a Player that gives input to
+// Widgets and opens details pages. Another Player receives the tap actions of
+// placements only.
+const interactionWidgetCapability = "interaction.widget"
+
+// ErrDetailsPageAlone reports content that would show a details page without a
+// selected record.
+var ErrDetailsPageAlone = errors.New("a details page opens only from a selected record, so it cannot play by itself")
+
 // ErrStartLayoutNotFound reports a start page that does not exist.
 var ErrStartLayoutNotFound = errors.New("playlist start layout not found")
 
@@ -73,7 +82,7 @@ func (s *Service) assignmentInteraction(ctx context.Context, a Assignment) (*Ass
 // and that this screen can show. A page that is not published, not approved,
 // not ready, or not supported is left out: the Player offers only actions
 // whose target is in the manifest.
-func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs, playlistIDs, fullScreenPlaylists []uuid.UUID, at time.Time) (linkedPageSet, error) {
+func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs, playlistIDs, fullScreenPlaylists []uuid.UUID, detailsPages bool, at time.Time) (linkedPageSet, error) {
 	result := linkedPageSet{attractLoops: map[uuid.UUID]uuid.UUID{}}
 	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
@@ -119,7 +128,7 @@ func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs
 			firstPages = append(firstPages, start.layout)
 		}
 	}
-	links := layoutgraph.NewLinks(tx)
+	links := layoutgraph.NewLinks(tx, detailsPages)
 	for _, first := range uniqueUUIDs(firstPages) {
 		closure, err := links.Closure(ctx, first)
 		if err != nil {
@@ -184,6 +193,13 @@ func (s *Service) SetInteraction(ctx context.Context, id, userID uuid.UUID, inpu
 		if !exists {
 			return Playlist{}, ErrStartLayoutNotFound
 		}
+		details, err := isDetailsPage(ctx, tx, *input.StartLayoutID)
+		if err != nil {
+			return Playlist{}, err
+		}
+		if details {
+			return Playlist{}, ErrDetailsPageAlone
+		}
 	}
 	if _, err = bumpDraftTx(ctx, tx, id, userID); err != nil {
 		return Playlist{}, err
@@ -198,6 +214,12 @@ func (s *Service) SetInteraction(ctx context.Context, id, userID uuid.UUID, inpu
 		return Playlist{}, err
 	}
 	return s.GetDraft(ctx, id)
+}
+
+func isDetailsPage(ctx context.Context, q presentationQuery, layoutID uuid.UUID) (bool, error) {
+	var details bool
+	err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts layout WHERE layout.id=$1 AND layout.deleted_at IS NULL AND `+layoutgraph.DetailsPage("layout")+`)`, layoutID).Scan(&details)
+	return details, err
 }
 
 func (s *Service) pageAvailable(ctx context.Context, tx pgx.Tx, screenID uuid.UUID, page layoutgraph.Page, at time.Time) (bool, error) {

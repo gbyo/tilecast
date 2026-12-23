@@ -452,6 +452,8 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 		writeError(w, http.StatusNotFound, "playlist_not_found", "The requested playlist was not found.")
 	case errors.Is(err, playlists.ErrStartLayoutNotFound):
 		writeError(w, http.StatusNotFound, "start_layout_not_found", "The Layout that a touch opens does not exist.")
+	case errors.Is(err, playlists.ErrDetailsPageAlone):
+		writeError(w, http.StatusUnprocessableEntity, "layout_is_details_page", "This Layout is a details page. It opens only from a selected record, so it cannot play by itself.")
 	case errors.Is(err, playlists.ErrInvalidAsset):
 		writeError(w, http.StatusUnprocessableEntity, "asset_not_ready", "Only ready assets with a playable variant may be added.")
 	case errors.Is(err, playlists.ErrInvalidItem):

@@ -203,12 +203,16 @@ Layout that shows one selected record.
 
 - A Layout declares `interaction.record` with one `dataSourceId`.
 - A text binding or a Widget placement on that Layout can use `record: "selected"`.
-  The Runtime then supplies a dataset with that one record.
+  The Runtime then supplies a dataset with that one record. A text binding with
+  this member can read each Data Source that supplies records. An ordinary text
+  binding still needs a CSV or JSON Data Source.
 - An interactive Widget sends the `id` of a record in its own prepared data. The
   Runtime checks that the record exists in the Data Source that the page declares.
 - Studio shows a sample record in the editor and lets the author select another.
-- Only `open_record` can open a details page. It cannot be a start page or the
-  target of `open_layout`.
+- Only `open_record` can open a details page. It cannot be a start page, an item of
+  a Playlist, or the target of `open_layout`. The Server refuses to assign it. The
+  Server also refuses to publish a details page while a screen, a schedule, a
+  Playlist, or a campaign shows that Layout by itself.
 
 A record ID is valid during one session only. Some Data Sources derive the ID from
 the row position, so an ID can change after a refresh. The Player keeps the active
@@ -223,7 +227,9 @@ the same method.
 | Location                          | Added member                                                         |
 | --------------------------------- | -------------------------------------------------------------------- |
 | Layout document                   | `interaction` on the document and on a placement                     |
+| Widget placement                  | `widgetInput`                                                        |
 | Text binding and Widget placement | `record`                                                             |
+| Widget component                  | `interaction`, the input and events of the verified Widget manifest  |
 | Playlist                          | `interaction.startLayoutId`                                          |
 | Manifest                          | `forms[]`, the bounded public projection of each form in the closure |
 
@@ -337,37 +343,91 @@ a visitor reads for a long time is not a playback stall.
 
 ### 7. Interactive Widgets
 
-A Widget declares in its manifest the event names that it can send and its input
-needs: `select`, `scroll`, or `text`. A Widget without the declaration stays
-display-only. Its placement can still have `activate`.
+A Widget declares its input needs in its manifest: `select`, `scroll`, or `text`. It
+also declares the events that it can send. An event can name the Data Source whose
+record it selects. A Widget without the declaration stays display-only. Its
+placement can still have `activate`.
+
+An author turns the input on for each placement:
+
+```json
+{
+  "id": "44c0…",
+  "type": "widget",
+  "widgetInput": {
+    "label": "Staff directory",
+    "on": { "select": { "action": "open_record", "layoutId": "9ab1…" } }
+  }
+}
+```
+
+A placement has `interaction` or `widgetInput`, not both. An update therefore never
+makes a Widget on an existing Layout react to touch. A Widget can have `widgetInput`
+without an event, for example to let a visitor scroll. The start page is then
+interactive without a link.
 
 The Widget context gets one member, `interactive`, that is `true` or `false`. The
-SDK supplies controllers for selection, scrolling, paging, focus, and local search
-in prepared Data Documents. Bundled and external Widgets use the same controllers.
+SDK supplies controllers for selection, scrolling, focus, and local search in
+prepared Data Documents. Bundled and external Widgets use the same controllers.
+
+#### Delivery of input
+
+The Runtime receives all input. It finds the target with the rules in section 2 and
+gives a Widget these messages:
+
+| Message    | Content                                       |
+| ---------- | --------------------------------------------- |
+| `tap`      | A point in the Widget                         |
+| `scroll`   | A start point and a distance                  |
+| `focus`    | `enter`, a direction, or `exit`               |
+| `activate` | None. The visitor selected the focused item   |
+| `text`     | The text that the visitor entered for a field |
+
+The Widget never receives a native pointer or key event. The message goes to a
+bundled element through a method, and to an external frame through the bridge. The
+same rules for a tap, a page transition, and a double tap therefore apply to each
+Widget.
 
 A Widget sends `tilecast-widget-action` with a declared event name and an optional
 record ID. The placement maps the event to an action. The Widget does not know the
-target.
+target. A Widget sends `tilecast-widget-text-request` to open the Runtime keyboard.
 
-An external Widget stays in its `allow-scripts` frame. Bridge protocol 2 adds
-three frame messages: `action`, `input-activity`, and `text-request`.
+An external Widget stays in its `allow-scripts` frame, and the frame stays inert.
+Bridge protocol 2 adds the parent message `input` and the frame messages `action`
+and `text-request`.
 
-- The parent accepts only event names in the verified package manifest and at most
-  five messages each second.
-- The parent cannot prove that a visitor caused a message from an opaque frame. The
-  message can therefore cause only the action that the operator set.
-- A frame message cannot start a session. The Runtime starts a session only from
-  input that it receives, or from focus that moves into the frame.
-- `input-activity` extends the idle time. It does not extend the maximum length.
+- The parent accepts only event names in the verified package manifest.
+- The parent accepts one frame message for each `tap`, `activate`, or `text` message
+  that it sent, and only for one second after it. A frame therefore cannot send an
+  action without a visitor.
+- The message can cause only the action that the operator set.
+- A frame message cannot start a session or extend it. Only input that the Runtime
+  receives does that.
 - `text-request` opens the Runtime keyboard for local search. The frame receives
   only the text that the visitor enters for that Widget.
 - The frame receives no form value and no submission result.
 - Plugin surfaces stay inert.
 
-The first interactive Widgets are List, Table, Cards, Agenda, and Menu Board. A new
+The first proposal gave native input to the frame and trusted an `input-activity`
+message. A hostile frame could then take the focus, start a session, and keep it
+active. Delivery through the Runtime removes these three problems.
+
+The first interactive Widgets are List, Table, Cards, Agenda, and Menu Board. The
 Directory Widget adds search. It uses the existing `directory-entries` definition,
 which accepts at most 100 entries. A larger directory uses another Data Source that
 supplies records.
+
+#### Local search and the keyboard
+
+The Runtime draws the keyboard. Search compares text without case and without Latin,
+Greek, or Cyrillic accents. A keyboard therefore needs no accent keys. The keyboard
+is QWERTY, AZERTY for French, or the Russian layout, from the language of the
+organization. The Russian keyboard can change to Latin letters.
+
+Bengali, Hindi, and Chinese need an input method. Until open question 3 has an
+answer, the Widget context says that text input is not available in these
+languages. A Widget then offers its groups and scrolling, and does not draw a
+search field that cannot work.
 
 ### 8. Visitor input
 
@@ -552,9 +612,19 @@ Do the test again after a change of rotation.
 Phase 0 decides the Edge approach. Complete it before phase 1. Phase 3 needs the
 keyboard from phase 2. Phase 4 needs phase 1 only.
 
+Phase 2 has these changes, in this order. Each one builds on the change before it:
+
+1. The Server contract: `widgetInput`, details pages, and the Widget declaration.
+2. The Runtime: input delivery, details pages, the SDK controllers, and the first
+   five Widgets.
+3. The on-screen keyboard and the protected screen state.
+4. Bridge protocol 2 for external Widgets.
+5. Studio: authoring, the sample record, the preview, and a directory starter.
+6. Search in the Directory Widget.
+
 ### Test evidence
 
-- `packages/player-contracts/fixtures/interaction/` is the one corpus. It covers
+- `packages/player-contracts/fixtures/interaction.json` is the one corpus. It covers
   hit targets, actions, history, limits, deferred activation, and refused messages.
   Each implementation of a rule runs it.
 - The conformance suite sends synthetic input to each engine.
@@ -599,5 +669,6 @@ keyboard from phase 2. Phase 4 needs phase 1 only.
    adapter before phase 1.
 2. Is a 30-day default retention period correct for schools and local governments?
 3. Which open-source input method can the Runtime use offline for Bengali, Hindi,
-   and Chinese? Select one before the keyboard contract is final.
+   and Chinese? Local search works without one. Select one before a visitor form
+   offers free text in these languages.
 4. Does visitor check-in need badge printing? This record excludes it.

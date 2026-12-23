@@ -12294,6 +12294,16 @@ export interface components {
       maximumRecords?: number;
       refreshSeconds?: number;
     };
+    /** @description What a visitor can do in the Widget. A Widget without it is display-only. */
+    ContentWidgetInteraction: {
+      input: ("select" | "scroll" | "text")[];
+      events?: {
+        name: string;
+        label: string;
+        /** @description The configuration key of the Data Source whose record the event selects. */
+        recordSource?: string;
+      }[];
+    };
     ContentDefinitionComponent: {
       type: string;
       version: number;
@@ -12304,6 +12314,7 @@ export interface components {
         [key: string]: unknown;
       };
       dataSourceFields?: string[];
+      interaction?: components["schemas"]["ContentWidgetInteraction"];
       /** @enum {string} */
       empty: "render" | "skip-eligible";
     };
@@ -13597,6 +13608,11 @@ export interface components {
       /** @enum {string} */
       format?:
         "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
+      /**
+       * @description Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
+       * @enum {string}
+       */
+      record?: "selected";
     };
     LayoutPrimitive: {
       /** @enum {string} */
@@ -13688,7 +13704,13 @@ export interface components {
       overrides?: components["schemas"]["LayoutPlacementOverrides"];
       primitive?: components["schemas"]["LayoutPrimitive"];
       playback?: components["schemas"]["LayoutPlayback"];
+      /**
+       * @description Shows only the selected record in the Widget. The Layout must be a details page.
+       * @enum {string}
+       */
+      record?: "selected";
       interaction?: components["schemas"]["LayoutPlacementInteraction"];
+      widgetInput?: components["schemas"]["LayoutWidgetInput"];
     };
     /** @description The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it. */
     LayoutPlacementInteraction: {
@@ -13698,10 +13720,28 @@ export interface components {
         activate: components["schemas"]["LayoutAction"];
       };
     };
+    /** @description Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it. */
+    LayoutWidgetInput: {
+      /** @description The accessible name of the Widget. */
+      label: string;
+      /** @description Maps an event that the Widget declares to an action. */
+      on?: {
+        [key: string]: components["schemas"]["LayoutWidgetAction"];
+      };
+    };
     /** @description open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404. */
     LayoutAction: {
       /** @enum {string} */
       action: "open_layout" | "open_playlist" | "back" | "home";
+      /** Format: uuid */
+      layoutId?: string;
+      /** Format: uuid */
+      playlistId?: string;
+    };
+    /** @description A LayoutAction, or open_record. open_record requires layoutId, and opens that details page for the record that the event selected. */
+    LayoutWidgetAction: {
+      /** @enum {string} */
+      action: "open_layout" | "open_record" | "open_playlist" | "back" | "home";
       /** Format: uuid */
       layoutId?: string;
       /** Format: uuid */
@@ -13717,6 +13757,11 @@ export interface components {
        * @enum {string}
        */
       wayBack?: "bottom_left" | "bottom_right" | "top_left" | "top_right";
+      /** @description Makes the Layout a details page, which shows one selected record of this Data Source. It opens only from a selected record. Publishing answers 409 while a screen, schedule, playlist, or campaign shows the Layout by itself. */
+      record?: {
+        /** Format: uuid */
+        dataSourceId: string;
+      };
     };
     LayoutCanvas: {
       width: number;
@@ -13813,8 +13858,13 @@ export interface components {
       updatedAt: string;
       previewImageUrl?: string;
       previewCaptureVersion?: number;
-      /** @description True when visitors can open a page from the published revision. */
+      /** @description True when visitors can open a page from the published revision, or use a Widget in it. */
       interactive?: boolean;
+      /**
+       * Format: uuid
+       * @description Set when the draft is a details page.
+       */
+      recordDataSourceId?: string;
     };
     LayoutPageMap: {
       pages: components["schemas"]["LayoutMapPage"][];
@@ -13833,12 +13883,19 @@ export interface components {
        * @enum {string}
        */
       state: "published" | "changed" | "unpublished" | "deleted";
+      /**
+       * Format: uuid
+       * @description Set for a details page. Only open_record opens it.
+       */
+      recordDataSourceId?: string;
       openedFrom: components["schemas"]["LayoutPageLink"][];
     };
     LayoutPageLink: {
       /** Format: uuid */
       layoutId: string;
       label: string;
+      /** @enum {string} */
+      action: "open_layout" | "open_record" | "open_playlist";
     };
     LayoutList: {
       items: components["schemas"]["LayoutSummary"][];

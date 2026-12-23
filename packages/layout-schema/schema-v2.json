@@ -71,7 +71,12 @@
         "overrides": { "type": "object", "maxProperties": 12 },
         "primitive": { "$ref": "#/$defs/primitive" },
         "playback": { "$ref": "#/$defs/playback" },
-        "interaction": { "$ref": "#/$defs/placementInteraction" }
+        "record": {
+          "const": "selected",
+          "description": "The Widget shows only the record that a visitor selected. The Layout is a details page."
+        },
+        "interaction": { "$ref": "#/$defs/placementInteraction" },
+        "widgetInput": { "$ref": "#/$defs/widgetInput" }
       }
     },
     "documentInteraction": {
@@ -88,6 +93,15 @@
         },
         "wayBack": {
           "enum": ["bottom_left", "bottom_right", "top_left", "top_right"]
+        },
+        "record": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Makes the Layout a details page, which shows one selected record of this Data Source. Only open_record opens it.",
+          "required": ["dataSourceId"],
+          "properties": {
+            "dataSourceId": { "type": "string", "format": "uuid" }
+          }
         }
       }
     },
@@ -106,6 +120,21 @@
         }
       }
     },
+    "widgetInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Lets a visitor use the Widget. A placement has interaction or widgetInput, not both. on maps the events that the Widget declares to actions. Only these events can use open_record.",
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "on": {
+          "type": "object",
+          "maxProperties": 8,
+          "propertyNames": { "pattern": "^(?!activate$)[a-z][a-z0-9_]{0,39}$" },
+          "additionalProperties": { "$ref": "#/$defs/action" }
+        }
+      }
+    },
     "action": {
       "oneOf": [
         {
@@ -113,7 +142,7 @@
           "additionalProperties": false,
           "required": ["action", "layoutId"],
           "properties": {
-            "action": { "const": "open_layout" },
+            "action": { "enum": ["open_layout", "open_record"] },
             "layoutId": { "type": "string", "format": "uuid" }
           }
         },
@@ -188,6 +217,10 @@
             "integer",
             "currency"
           ]
+        },
+        "record": {
+          "const": "selected",
+          "description": "The text shows the record that a visitor selected. Without it, the text shows the first record."
         }
       }
     },

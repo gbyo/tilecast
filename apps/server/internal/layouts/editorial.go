@@ -48,7 +48,10 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 	if err := s.validatePlaybackLimitsTx(ctx, tx, document); err != nil {
 		return err
 	}
-	return s.validateStructuredBindingsTx(ctx, tx, document)
+	if err := s.validateStructuredBindingsTx(ctx, tx, document); err != nil {
+		return err
+	}
+	return s.validateWidgetInputTx(ctx, tx, document)
 }
 
 func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, raw json.RawMessage, _ int64, userID uuid.UUID) (editorial.Published, error) {
@@ -60,6 +63,9 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	}
 	var document Document
 	if err := json.Unmarshal(raw, &document); err != nil {
+		return editorial.Published{}, err
+	}
+	if err := validateDetailsPageTx(ctx, tx, id, document); err != nil {
 		return editorial.Published{}, err
 	}
 	if err := s.gateManagedDependencies(ctx, tx, Dependencies(PlaybackDocument(document))); err != nil {

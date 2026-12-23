@@ -67,8 +67,10 @@ type Summary struct {
 	PreviewImageURL       string     `json:"previewImageUrl,omitempty"`
 	PreviewCaptureVersion *int       `json:"previewCaptureVersion,omitempty"`
 	// Interactive reports that visitors can open a page from the published
-	// revision.
+	// revision, or use a Widget in it.
 	Interactive bool `json:"interactive,omitempty"`
+	// RecordDataSourceID is set when the draft is a details page.
+	RecordDataSourceID *uuid.UUID `json:"recordDataSourceId,omitempty"`
 }
 
 type PreviewImage struct {
@@ -140,8 +142,13 @@ type Placement struct {
 	Overrides  json.RawMessage `json:"overrides,omitempty"`
 	Primitive  *Primitive      `json:"primitive,omitempty"`
 	Playback   *Playback       `json:"playback,omitempty"`
+	// Record is "selected" when the Widget shows only the record that a visitor
+	// selected. The Layout must be a details page.
+	Record string `json:"record,omitempty"`
 	// Interaction gives the placement an action that a visitor can start.
 	Interaction *PlacementInteraction `json:"interaction,omitempty"`
+	// WidgetInput lets a visitor use the Widget. It replaces Interaction.
+	WidgetInput *WidgetInput `json:"widgetInput,omitempty"`
 }
 
 type Primitive struct {
@@ -181,6 +188,9 @@ type Binding struct {
 	FallbackText  string    `json:"fallbackText,omitempty"`
 	HideWhenEmpty bool      `json:"hideWhenEmpty,omitempty"`
 	Format        string    `json:"format,omitempty"`
+	// Record is "selected" when the text shows the record that a visitor
+	// selected. Without it, the text shows the first record.
+	Record string `json:"record,omitempty"`
 }
 
 type Playback struct {

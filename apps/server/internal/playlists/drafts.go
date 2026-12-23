@@ -320,6 +320,16 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			return err
 		}
 	}
+	// A restored revision can name a Layout that became a details page.
+	if document.StartLayoutID != nil {
+		details, err := isDetailsPage(ctx, tx, *document.StartLayoutID)
+		if err != nil {
+			return err
+		}
+		if details {
+			return ErrDetailsPageAlone
+		}
+	}
 	return nil
 }
 

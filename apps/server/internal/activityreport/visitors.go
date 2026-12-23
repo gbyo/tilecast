@@ -102,7 +102,7 @@ func (r *Reports) Visitors(ctx context.Context, filter VisitorFilter, window Win
 		LEFT JOIN layouts l ON l.id=top.layout_id AND l.deleted_at IS NULL
 		LEFT JOIN layout_revisions published ON published.id=l.published_revision_id
 		LEFT JOIN LATERAL (
-			SELECT item->'interaction'->>'label' AS label
+			SELECT COALESCE(item->'interaction'->>'label',item->'widgetInput'->>'label') AS label
 			FROM jsonb_array_elements(published.document->'placements') item
 			WHERE item->>'id'=top.placement_id::text LIMIT 1) placement ON TRUE
 		ORDER BY top.uses DESC,top.layout_id,top.placement_id`, args...)
