@@ -67,6 +67,13 @@ func TestLayoutDraftPublishAndRestoreLifecycle(t *testing.T) {
 	if err = service.StorePreviewImage(ctx, layout.ID, owner.User.ID, layout.DraftRevision, jpegPreview(t, 960, 540)); err != nil {
 		t.Fatal(err)
 	}
+	// A repeated request receives the Layout of the first one.
+	if again, repeatErr := service.CreateWithID(ctx, layout.ID, owner.User.ID, "Lobby board", "", "landscape", 1920, 1080); repeatErr != nil || again.ID != layout.ID || !again.CreatedAt.Equal(layout.CreatedAt) {
+		t.Fatalf("repeated creation = %#v err=%v", again, repeatErr)
+	}
+	if _, err = service.CreateWithID(ctx, layout.ID, uuid.New(), "Lobby board", "", "landscape", 1920, 1080); !errors.Is(err, ErrIDInUse) {
+		t.Fatalf("creation with the ID of another user's Layout: %v", err)
+	}
 	listed, err := service.List(ctx, "Lobby", 1, 10)
 	if err != nil || len(listed.Items) != 1 || listed.Items[0].PreviewImageURL == "" {
 		t.Fatalf("listed Layout preview: %#v err=%v", listed, err)

@@ -32469,6 +32469,11 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
+          /**
+           * Format: uuid
+           * @description Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+           */
+          id?: string;
           name: string;
           description?: string;
           /** @enum {string} */
@@ -32489,6 +32494,13 @@ export interface operations {
             data: components["schemas"]["Layout"];
           };
         };
+      };
+      /** @description Another Layout already uses the ID */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Layout details rejected */
       422: {

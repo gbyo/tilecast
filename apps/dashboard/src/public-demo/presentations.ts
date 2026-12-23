@@ -157,6 +157,7 @@ function usage(s: State, id: string) {
 /** The pages that visitors can reach from a Layout, as the Server lists them. */
 function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
   const pages: Schema["LayoutMapPage"][] = [];
+  const layouts = new Map(s.layouts.map((layout) => [layout.id, layout]));
   const read = (type: "layout" | "playlist", id: string) => {
     const known = pages.find((page) => page.type === type && page.id === id);
     if (known) return known;
@@ -182,7 +183,7 @@ function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
   // The list grows while the loop follows the links.
   for (const page of pages) {
     if (page.type !== "layout") continue;
-    const layout = s.layouts.find((item) => item.id === page.id);
+    const layout = layouts.get(page.id);
     for (const { visible, interaction } of layout?.draft.placements ?? []) {
       const action = interaction?.on.activate;
       const id = action?.layoutId ?? action?.playlistId;

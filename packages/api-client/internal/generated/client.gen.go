@@ -18896,11 +18896,14 @@ type ListLayoutsParams struct {
 
 // CreateLayoutJSONBody defines parameters for CreateLayout.
 type CreateLayoutJSONBody struct {
-	CanvasHeight int                             `json:"canvasHeight"`
-	CanvasWidth  int                             `json:"canvasWidth"`
-	Description  *string                         `json:"description,omitempty"`
-	Name         string                          `json:"name"`
-	Orientation  CreateLayoutJSONBodyOrientation `json:"orientation"`
+	CanvasHeight int     `json:"canvasHeight"`
+	CanvasWidth  int     `json:"canvasWidth"`
+	Description  *string `json:"description,omitempty"`
+
+	// Id Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+	Id          *openapi_types.UUID             `json:"id,omitempty"`
+	Name        string                          `json:"name"`
+	Orientation CreateLayoutJSONBodyOrientation `json:"orientation"`
 }
 
 // CreateLayoutParams defines parameters for CreateLayout.
@@ -109706,6 +109709,9 @@ func ParseCreateLayoutResponse(rsp *http.Response) (*CreateLayoutResponse, error
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case rsp.StatusCode == 409:
+		break // No content-type
 
 	case rsp.StatusCode == 422:
 		break // No content-type

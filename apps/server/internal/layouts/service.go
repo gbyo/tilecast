@@ -96,6 +96,13 @@ func validateDetails(name, description, orientation string, width, height int) e
 }
 
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, name, description, orientation string, width, height int) (Layout, error) {
+	return s.CreateWithID(ctx, ids.New(ctx), userID, name, description, orientation, width, height)
+}
+
+// CreateWithID creates a Layout with an ID that the caller chose. A caller that
+// lost the answer can repeat the request: the same user then receives the
+// Layout that the first request created, as it is now.
+func (s *Service) CreateWithID(ctx context.Context, id, userID uuid.UUID, name, description, orientation string, width, height int) (Layout, error) {
 	name, description = strings.TrimSpace(name), strings.TrimSpace(description)
 	if err := validateDetails(name, description, orientation, width, height); err != nil {
 		return Layout{}, err
@@ -106,10 +113,19 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, name, descriptio
 	}
 	document := defaultDocument(orientation, width, height)
 	encoded, _ := json.Marshal(document)
-	id := ids.New(ctx)
-	_, err := s.db.Exec(ctx, `INSERT INTO layouts(id,organization_id,name,description,orientation,canvas_width,canvas_height,draft_document,created_by,updated_by)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$9)`, id, org, name, description, orientation, width, height, encoded, userID)
+	inserted, err := s.db.Exec(ctx, `INSERT INTO layouts(id,organization_id,name,description,orientation,canvas_width,canvas_height,draft_document,created_by,updated_by)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$9) ON CONFLICT(id) DO NOTHING`, id, org, name, description, orientation, width, height, encoded, userID)
 	if err != nil {
 		return Layout{}, err
+	}
+	if inserted.RowsAffected() == 0 {
+		var repeated bool
+		if err = s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND created_by=$2 AND deleted_at IS NULL)`, id, userID).Scan(&repeated); err != nil {
+			return Layout{}, err
+		}
+		if !repeated {
+			return Layout{}, ErrIDInUse
+		}
+		return s.Get(ctx, id)
 	}
 	_ = s.audit(ctx, userID, "layout.created", id)
 	return s.Get(ctx, id)

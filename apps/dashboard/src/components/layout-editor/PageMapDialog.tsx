@@ -69,7 +69,11 @@ export function PageMapDialog({
       for (const page of unpublished) {
         // One at a time: each publication refreshes the same screens.
         // react-doctor-disable-next-line react-doctor/async-await-in-loop
-        const { draftRevision } = await api.layout(page.id);
+        const { draftRevision, publishedRevision } = await api.layout(page.id);
+        // Another author published it while the map was open, so its draft can
+        // hold unfinished edits. The Server refuses the publication when the
+        // draft changes after this check.
+        if (publishedRevision) continue;
         const result = await api.publishLayout(page.id, draftRevision, csrf);
         const submission = "submission" in result ? result.submission : result;
         if ("status" in submission && submission.status !== "published")

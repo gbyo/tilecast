@@ -63,7 +63,7 @@ func (s *Service) assignmentInteraction(ctx context.Context, a Assignment) (*Ass
 	switch {
 	case !allowed:
 		result.Limitation = limitationTurnedOff
-	case reported.Reported && reported.Native[interactionSessionCapability] < 1:
+	case reported.Native[interactionSessionCapability] < 1:
 		result.Limitation = limitationPlayerUnsupported
 	}
 	return &result, nil

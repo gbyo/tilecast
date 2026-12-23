@@ -634,6 +634,8 @@ func TestAssignmentSaysWhyTouchDoesNotWork(t *testing.T) {
 	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
 		t.Fatal(err)
 	}
+	// A screen that never reported receives no actions either.
+	expect(limitationPlayerUnsupported)
 	f.reportCapabilities(t, "{1,2,3}", nil)
 	expect(limitationPlayerUnsupported)
 	f.reportCapabilities(t, "{1,2,3}", interactive)

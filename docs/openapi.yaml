@@ -9030,6 +9030,11 @@ paths:
               type: object
               required: [name, orientation, canvasWidth, canvasHeight]
               properties:
+                id:
+                  type: string
+                  format: uuid
+                  description: >-
+                    Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
                 name: { type: string, minLength: 1, maxLength: 180 }
                 description: { type: string, maxLength: 2000 }
                 orientation:
@@ -9046,6 +9051,7 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Layout" }
+        "409": { description: Another Layout already uses the ID }
         "422": { description: Layout details rejected }
   /api/v1/layouts/{id}:
     get:
