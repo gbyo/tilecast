@@ -62,106 +62,131 @@
   },
   "builder": {
     "actions": {
+      "move": "Déplacer",
       "moveUp": "Monter",
       "moveDown": "Descendre",
       "moveTop": "Déplacer vers le haut",
       "moveBottom": "Déplacer vers le bas",
-      "deleteField": "Supprimer le champ",
-      "move": "Déplacer"
+      "duplicate": "Dupliquer",
+      "deleteQuestion": "Supprimer la question"
     },
     "row": {
-      "editField": "Modifier {{name}}",
-      "actionsFor": "Actions pour {{name}}"
+      "edit": "Modifier {{name}}, {{type}}",
+      "editRequired": "Modifier {{name}}, {{type}}, obligatoire",
+      "actionsFor": "Actions pour {{name}}",
+      "reorder": "Réorganiser {{name}}",
+      "reorderHint": "Faites glisser pour réorganiser",
+      "duplicate": "Dupliquer {{name}}",
+      "delete": "Supprimer {{name}}"
     },
-    "fieldsPanel": "Champs de formulaire",
-    "emptyFields": "Aucun champ pour l'instant. Ajoutez le premier ci-dessous.",
-    "previewPanel": "Aperçu du formulaire",
-    "formTitle": "Titre du formulaire",
-    "formDescription": "Description du formulaire",
-    "inspectorPanel": "Paramètres de champ",
-    "inspectorEyebrow": "Inspecteur",
-    "inspectorEmpty": "Sélectionnez un champ pour modifier ses paramètres.",
+    "question": {
+      "label": "Question",
+      "heading": "Titre",
+      "text": "Texte",
+      "textPlaceholder": "Rédigez vos instructions",
+      "untitled": "Question sans titre",
+      "type": "Type : {{type}}",
+      "moreSettings": "Plus de réglages"
+    },
+    "types": {
+      "title": "Types de question",
+      "search": "Rechercher un type de question",
+      "none": "Aucun type correspondant.",
+      "questions": "Questions",
+      "layout": "Mise en page"
+    },
+    "problems": {
+      "summary": "Corrigez d’abord la question signalée.",
+      "sameOption": "Deux options sont identiques.",
+      "range": "Le minimum est supérieur au maximum.",
+      "length": "La longueur minimale est supérieure à la longueur maximale."
+    },
+    "preview": {
+      "open": "Aperçu",
+      "title": "Aperçu",
+      "body": "Voici ce que voient les répondants. Les réponses saisies ici ne sont pas enregistrées."
+    },
+    "state": {
+      "published": "Publié",
+      "changed": "Modifications non publiées"
+    },
     "status": {
       "saving": "Sauvegarde…",
-      "saveFailed": "Échec de l'enregistrement",
-      "unsaved": "Modifications non enregistrées",
+      "saveFailed": "Non enregistré",
       "saved": "Enregistré"
     },
-    "saveDraft": "Enregistrer le brouillon",
-    "publish": "Publier",
+    "questionList": "Questions",
+    "addQuestion": "Ajouter une question",
+    "empty": "Aucune question pour l’instant",
+    "emptyHint": "Ajoutez une question pour commencer le formulaire.",
+    "limit": "Un formulaire peut contenir jusqu’à {{max}} questions.",
+    "deleted": "{{name}} : question supprimée.",
+    "undo": "Annuler",
+    "formTitle": "Titre du formulaire",
+    "formDescription": "Description du formulaire",
+    "descriptionPlaceholder": "Description (facultative)",
     "leave": {
-      "title": "Partir sans économiser ?",
-      "body": "Vous avez des modifications non enregistrées dans ce formulaire. En partant maintenant, vous les éliminerez."
+      "title": "Quitter sans enregistrer ?",
+      "body": "Certaines modifications de ce formulaire n’ont pas pu être enregistrées. Si vous quittez maintenant, elles seront perdues."
     },
     "draftError": "Brouillon non enregistré",
     "draftFallback": "Impossible d'enregistrer le brouillon.",
-    "publishTitle": "Publier une nouvelle révision ?",
-    "publishBody": "La publication crée une nouvelle révision immuable. Les soumissions existantes restent liées à la révision pour laquelle elles ont été créées.",
-    "publishConfirm": "Publier la révision",
-    "publishConflict": "La forme a changé ailleurs. Rechargez et réessayez.",
-    "publishFallback": "Impossible de publier.",
-    "layout": {
-      "group": "Champs de formulaire, aperçu et inspecteur",
-      "fields": "Champs de formulaire",
-      "resizeFieldsPreview": "Redimensionner les champs et les volets d'aperçu",
-      "preview": "Aperçu du formulaire",
-      "resizePreviewInspector": "Redimensionner les volets d'aperçu et d'inspecteur",
-      "inspector": "Paramètres de champ"
-    }
+    "retrySave": "Réessayer",
+    "publish": "Publier",
+    "publishTitle": "Publier ce formulaire ?",
+    "publishBody": "Les personnes autorisées pourront alors le remplir. Vous les choisissez dans l’onglet Accès.",
+    "publishAgainTitle": "Publier vos modifications ?",
+    "publishAgainBody": "Les répondants verront la nouvelle version. Les réponses déjà reçues ne changent pas.",
+    "publishFallback": "Impossible de publier le formulaire"
   },
   "fieldEditor": {
-    "publishedTitle": "Champ publié",
-    "publishedWithType": "Ce champ fait partie du formulaire publié, sa clé et son type de sortie sont donc verrouillés pour que Widgets et les vues enregistrées fonctionnent. Vous pouvez toujours modifier son étiquette, son texte d'aide, sa validation et son ordre.",
-    "publishedBase": "Ce champ fait partie du formulaire publié, sa clé est donc verrouillée pour que Widgets et les vues enregistrées fonctionnent. Vous pouvez toujours modifier son étiquette, son texte d'aide, sa validation et son ordre.",
-    "label": "Étiquette",
+    "options": "Possibilités",
+    "addOption": "Ajouter une option",
+    "removeOption": "Retirer {{name}}",
+    "optionLabel": "Option {{n}}",
+    "optionValue": "Valeur enregistrée de l’option {{n}}",
+    "storedValues": "Valeurs enregistrées",
+    "storedValuesHint": "Les vues et les Widgets utilisent ces valeurs. Elles sont normalement identiques aux options.",
     "key": "Clé de champ",
-    "keyHint": "Identifiant stable utilisé par Widgets et les vues.",
-    "type": "Type de champ",
+    "keyHint": "Les vues et les Widgets utilisent ce nom pour trouver la réponse.",
+    "keyLocked": "Le formulaire publié ou une vue utilise cette clé. Elle ne peut donc pas changer.",
     "help": "Texte d'aide",
-    "helpHint": "Montré sous le champ.",
     "required": "Obligatoire",
-    "defaultValue": "Valeur par défaut",
+    "defaultValue": "Réponse par défaut",
+    "noDefault": "Aucune",
+    "startsChecked": "Cochée par défaut",
     "minimum": "Minimum",
     "maximum": "Maximale",
     "minLength": "Longueur minimale",
-    "maxLength": "Longueur maximale",
-    "options": "Possibilités",
-    "remove": "Supprimer",
-    "addOption": "Ajouter une option",
-    "optionLabel": "Option Étiquette {{n}}",
-    "optionValue": "Valeur de l'option {{n}}",
-    "newOptionLabel": "Option {{index}}"
-  },
-  "palette": {
-    "title": "Ajouter un champ"
+    "maxLength": "Longueur maximale"
   },
   "controls": {
     "shortText": {
-      "label": "Texte court",
+      "label": "Réponse courte",
       "description": "Une seule ligne de texte."
     },
     "longText": {
-      "label": "Texte long",
-      "description": "Un paragraphe multiligne."
+      "label": "Paragraphe",
+      "description": "Plusieurs lignes de texte."
     },
     "number": {
-      "label": "Numéro",
-      "description": "Un nombre décimal."
+      "label": "Nombre",
+      "description": "Un nombre, avec ou sans décimales."
     },
     "integer": {
-      "label": "Entier",
-      "description": "Un nombre entier."
+      "label": "Nombre entier",
+      "description": "Un nombre sans décimales."
     },
     "boolean": {
-      "label": "Oui/non",
-      "description": "Une case à cocher."
+      "label": "Case à cocher",
+      "description": "Oui ou non."
     },
     "select": {
-      "label": "Sélectionnez",
+      "label": "Choix unique",
       "description": "Choisissez une option."
     },
     "multiSelect": {
-      "label": "Sélection multiple",
+      "label": "Choix multiple",
       "description": "Choisissez une ou plusieurs options."
     },
     "date": {
@@ -173,27 +198,24 @@
       "description": "Un rendez-vous avec une heure."
     },
     "url": {
-      "label": "URL",
+      "label": "Lien",
       "description": "Un lien internet."
     },
     "image": {
-      "label": "Téléchargement d'images",
+      "label": "Photo",
       "description": "Une image téléchargée."
     },
     "section": {
-      "label": "Titre de section",
-      "description": "Un en-tête pour regrouper les champs."
+      "label": "Titre",
+      "description": "Un titre pour un groupe de questions."
     },
     "helpText": {
-      "label": "Texte d'aide",
-      "description": "Conseils présentés aux soumissionnaires."
+      "label": "Texte",
+      "description": "Des instructions pour la personne qui remplit le formulaire."
     }
   },
   "defaults": {
-    "sectionLabel": "Section",
-    "helpTextLabel": "Texte d'aide",
-    "optionLabel": "Option {{n}}",
-    "titleLabel": "Titre"
+    "optionLabel": "Option {{n}}"
   },
   "renderer": {
     "empty": "Ce formulaire n'a pas encore de champs.",
@@ -459,7 +481,7 @@
     "dateInvalid": "{{label}} doit être une date.",
     "keyPattern": "Les clés doivent commencer par une lettre et utiliser uniquement des lettres, des chiffres et des traits de soulignement.",
     "keyReserved": "\"{{key}}\" est une clé réservée.",
-    "keyTaken": "Un autre champ utilise déjà cette clé."
+    "keyTaken": "Une autre question utilise déjà cette clé."
   },
   "outputFields": {
     "synthetic": {
@@ -484,21 +506,20 @@
     "breadcrumb": "Plugins",
     "title": "Formulaires",
     "subtitle": "Créez des formulaires, gérez les réponses et mettez les enregistrements approuvés à disposition pour la signalisation.",
-    "create": "Créer un formulaire",
+    "create": "Nouveau formulaire",
     "loadError": "Impossible de charger les formulaires",
     "loadFallback": "Les formulaires n'ont pas pu être chargés.",
     "empty": "Aucun formulaire pour l'instant",
     "emptyCreate": "Créez un formulaire pour commencer à collecter les soumissions.",
     "emptyDenied": "Vous n’avez accès à aucun formulaire.",
-    "publishedRevision": "Révision publiée {{number}}",
     "draft": "Brouillon",
     "noDescription": "Pas de description",
-    "manage": "Gérer le formulaire"
+    "published": "Publié"
   },
   "detail": {
     "tabs": {
       "responses": "Réponses",
-      "form": "Formulaire",
+      "form": "Questions",
       "workflow": "Flux de travail",
       "views": "Vues",
       "outputs": "Sorties",
@@ -507,7 +528,6 @@
     "loading": "Chargement du formulaire…",
     "unavailable": "Formulaire indisponible",
     "unavailableBody": "Ce formulaire n'a pas pu être chargé.",
-    "pluginEyebrow": "Plugin de formulaires",
     "sectionsLabel": "Sections du formulaire",
     "filters": {
       "needsReview": "Besoin d'un examen",
@@ -560,60 +580,15 @@
     "saveDetails": "Enregistrer les détails",
     "readOnlyTitle": "Lecture seule",
     "readOnlyBody": "Vous pouvez consulter ce formulaire mais vous n'êtes pas autorisé à le modifier.",
-    "publishedMeta": "Révision publiée {{revision}} · {{date}}"
+    "publishedMeta": "Révision publiée {{revision}} · {{date}}",
+    "editDetailsHint": "Le nom et la description affichés dans Studio. Les répondants voient le titre du formulaire."
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "A quoi sert ce formulaire ?",
-        "description": "Le nom affiché dans le plugin Forms et lors de la sélection de la sortie du formulaire dans Widgets.",
-        "label": "Nom du formulaire"
-      },
-      "description": {
-        "title": "Décrire le but",
-        "description": "Facultatif. Une courte note pour les autres auteurs de Studio sur ce que ce formulaire collecte.",
-        "label": "Description du formulaire"
-      },
-      "formTitle": {
-        "title": "Que voient les soumissionnaires en premier ?",
-        "description": "Facultatif. Le titre affiché au-dessus du formulaire à la personne qui le remplit.",
-        "label": "Titre destiné à l'expéditeur"
-      },
-      "formDescription": {
-        "title": "Ajouter des conseils pour les soumissionnaires",
-        "description": "Facultatif. Brèves instructions affichées sous le titre sur le formulaire lui-même.",
-        "label": "Description destinée à l'expéditeur"
-      }
-    },
-    "phasePurpose": "Objectif",
-    "phaseDisplay": "Affichage",
-    "phaseReview": "Examen",
-    "starterFieldLabel": "Titre",
-    "createFallback": "Impossible de créer le formulaire.",
-    "nameRequired": "Un nom est requis.",
+    "title": "Nouveau formulaire",
+    "subtitle": "Choisissez un point de départ. Vous pouvez modifier toutes les questions.",
+    "untitled": "Formulaire sans titre",
     "deniedTitle": "Accès insuffisant",
-    "deniedBody": "Vous n'êtes pas autorisé à créer des formulaires.",
-    "reviewEyebrow": "Plugin Forms · Étape 3 sur 3 · Révision",
-    "reviewTitle": "Réviser et créer",
-    "reviewBody": "Vérifiez les détails avant de créer ce formulaire.",
-    "createErrorTitle": "Impossible de créer le formulaire",
-    "summaryName": "Nom du formulaire",
-    "summaryPurpose": "Objectif",
-    "summarySubmitterTitle": "Titre de l'auteur",
-    "summaryGuidance": "Conseils à l'expéditeur",
-    "starterTitle": "Un terrain de démarrage est inclus",
-    "starterBody": "Votre formulaire commence par un champ obligatoire « {{starterLabel}} » et reste un brouillon jusqu’à sa publication. Ajoutez vos champs dans le générateur, puis publiez le formulaire pour recevoir des réponses. Qui peut soumettre et les règles de révision sont configurées dans les onglets Accès et Workflow du générateur après la création.",
-    "createButton": "Créer un formulaire",
-    "backToQuestions": "Retour aux questions",
-    "backHint": "Revient à la création guidée sans perdre vos réponses.",
-    "stepHeader": "Plugin de formulaires · Étape {{step}} sur 3 · {{phase}}",
-    "createTitle": "Créer un formulaire",
-    "createSubtitle": "Collectez les soumissions, approuvez-les et publiez les enregistrements sur Widgets.",
-    "progress": "Question {{index}} de {{total}}",
-    "navPrevious": "Précédent",
-    "navSkip": "Sauter",
-    "navNext": "Suivant",
-    "navReview": "Examen"
+    "deniedBody": "Vous n'êtes pas autorisé à créer des formulaires."
   },
   "portal": {
     "loadingIcon": "Chargement",
@@ -708,9 +683,7 @@
     }
   },
   "toasts": {
-    "formCreated": "Formulaire créé.",
     "accessUpdated": "Accès au formulaire mis à jour.",
-    "draftSaved": "Brouillon de formulaire enregistré.",
     "published": "Formulaire publié.",
     "outputsRebuilt": "Sorties de formulaire reconstruites.",
     "submissionUpdated": "Soumission mise à jour.",
@@ -719,5 +692,52 @@
     "attachmentRemoved": "Pièce jointe supprimée.",
     "viewSaved": "Vue formulaire enregistrée.",
     "workflowSaved": "Flux de travail du formulaire enregistré."
+  },
+  "templates": {
+    "blank": {
+      "name": "Formulaire vierge",
+      "description": "Commencez sans question."
+    },
+    "announcement": {
+      "name": "Annonce",
+      "headline": "Titre",
+      "message": "Message"
+    },
+    "event": {
+      "name": "Événement",
+      "eventName": "Nom de l’événement",
+      "startsAt": "Date et heure",
+      "location": "Lieu",
+      "details": "Détails"
+    },
+    "shoutout": {
+      "name": "Félicitations",
+      "recipient": "Pour qui ?",
+      "message": "Qu’a fait cette personne ?",
+      "from": "De la part de"
+    },
+    "photo": {
+      "name": "Photo",
+      "caption": "Légende",
+      "takenBy": "Prise par"
+    },
+    "fields": {
+      "photo": "Photo"
+    }
+  },
+  "actions": {
+    "menu": "Actions pour {{name}}",
+    "open": "Modifier",
+    "duplicate": "Dupliquer",
+    "delete": "Supprimer le formulaire",
+    "copyName": "{{name}} (copie)",
+    "duplicateTitle": "Dupliquer {{name}} ?",
+    "duplicateBody": "La copie contient les mêmes questions, étapes de validation et vues. Elle n’a aucune réponse et reste un brouillon jusqu’à sa publication.",
+    "duplicateError": "Impossible de dupliquer le formulaire",
+    "duplicated": "{{name}} créé.",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteBody": "Le formulaire, ses réponses et leurs photos sont supprimés définitivement. Un formulaire utilisé par un Widget ne peut pas être supprimé.",
+    "deleteError": "Impossible de supprimer le formulaire",
+    "deleted": "{{name}} supprimé."
   }
 }

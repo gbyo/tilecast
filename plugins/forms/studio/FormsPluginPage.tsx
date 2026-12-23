@@ -1,13 +1,24 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, Plus } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { formsApi } from "./api";
+import { canManageForm } from "./forms/capabilities";
 import {
+  DeleteFormDialog,
+  DuplicateFormDialog,
+  type FormDialog,
+} from "./forms/FormDialogs";
+import type { FormSummary } from "./types";
+import {
+  ActionMenuButton,
   ApiError,
   apiErrorMessage,
   PluginActionsMenu,
+  toast,
   usePluginTranslation,
   useStudioSession,
+  type StudioActionGroup,
 } from "@tilecast/studio";
 import en from "./locales/en.json";
 import { Alert, AlertDescription, AlertTitle } from "@tilecast/studio/ui/alert";
@@ -119,34 +130,127 @@ export function FormsPluginPage() {
       ) : loadFailed ? null : (
         <ItemGroup className="gap-2">
           {forms.data?.map((form) => (
-            <Item variant="outline" key={form.id}>
-              <ItemContent>
-                <ItemTitle>
-                  <h2 className="truncate text-sm font-medium">{form.name}</h2>
-                  <Badge variant="secondary">
-                    {form.publishedRevisionNumber
-                      ? t("plugin.publishedRevision", {
-                          number: form.publishedRevisionNumber,
-                        })
-                      : t("plugin.draft")}
-                  </Badge>
-                </ItemTitle>
-                <ItemDescription>
-                  {form.description || t("plugin.noDescription")}
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Link
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                  to={`/plugins/forms/${form.id}`}
-                >
-                  {t("plugin.manage")}
-                </Link>
-              </ItemActions>
-            </Item>
+            <FormRow key={form.id} form={form} canCreate={canCreate} />
           ))}
         </ItemGroup>
       )}
     </main>
+  );
+}
+
+function FormRow({
+  form,
+  canCreate,
+}: {
+  form: FormSummary;
+  canCreate: boolean;
+}) {
+  const { t } = usePluginTranslation("forms", en);
+  const csrf = useStudioSession().csrfToken;
+  const navigate = useNavigate();
+  const [dialog, setDialog] = useState<FormDialog | null>(null);
+  const close = () => setDialog(null);
+  const href = `/plugins/forms/${form.id}`;
+  const canManage = canManageForm(form.grantedCapabilities);
+  const actions: StudioActionGroup[] = [
+    {
+      actions: [
+        {
+          id: "open",
+          label: t("actions.open"),
+          icon: "edit",
+          onSelect: () => void navigate(href),
+        },
+        ...(canCreate
+          ? [
+              {
+                id: "duplicate",
+                label: t("actions.duplicate"),
+                icon: "duplicate",
+                onSelect: () => setDialog("duplicate"),
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      actions: [
+        {
+          id: "delete",
+          label: t("actions.delete"),
+          icon: "delete",
+          role: "destructive",
+          onSelect: () => setDialog("delete"),
+        },
+      ],
+    },
+  ];
+
+  return (
+    <Item
+      variant="outline"
+      className="relative hover:bg-muted/50 has-[a:focus-visible]:border-ring has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50"
+    >
+      <ItemContent className="min-w-0">
+        <ItemTitle className="max-w-full">
+          <h2 className="min-w-0 truncate text-sm font-medium">
+            {/* The link covers the row, so a click anywhere opens the form. */}
+            <Link
+              to={href}
+              className="outline-none after:absolute after:inset-0 after:rounded-lg"
+            >
+              {form.name}
+            </Link>
+          </h2>
+          <Badge variant="secondary">
+            {t(
+              form.publishedRevisionNumber
+                ? "plugin.published"
+                : "plugin.draft",
+            )}
+          </Badge>
+        </ItemTitle>
+        <ItemDescription>
+          {form.description || t("plugin.noDescription")}
+        </ItemDescription>
+      </ItemContent>
+      {canManage && (
+        <ItemActions className="relative z-10">
+          <ActionMenuButton
+            label={t("actions.menu", { name: form.name })}
+            actions={actions}
+            variant="ghost"
+            size="icon-sm"
+          />
+          {dialog === "duplicate" && (
+            <DuplicateFormDialog
+              form={form}
+              csrf={csrf}
+              open
+              onClose={close}
+              onDuplicated={(copy) => {
+                toast.add({
+                  title: t("actions.duplicated", { name: copy.name }),
+                  type: "success",
+                });
+                void navigate(`/plugins/forms/${copy.id}`);
+              }}
+            />
+          )}
+          <DeleteFormDialog
+            form={form}
+            csrf={csrf}
+            open={dialog === "delete"}
+            onClose={close}
+            onDeleted={() =>
+              toast.add({
+                title: t("actions.deleted", { name: form.name }),
+                type: "success",
+              })
+            }
+          />
+        </ItemActions>
+      )}
+    </Item>
   );
 }

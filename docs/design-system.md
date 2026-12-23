@@ -450,6 +450,15 @@ Schedule Editor are composed from the generated components by these rules:
   The desktop library, canvas, and inspector panes keep their sizes when the
   selection changes: the inspector shows Layout settings when nothing is
   selected.
+- **Form builder.** The header follows the Playlist Editor: name, one
+  publication-state badge, passive save status, Preview, Publish, and a More
+  menu. Questions are `Card`s in one centered column, shown as submitters see
+  them. Selecting a question edits it in place, and one question is open at a
+  time. The type list is a `Popover` with a `Command`. Rarely used settings are
+  in a `Collapsible` on desktop and in a `Drawer` on narrow screens. Each
+  question has a drag handle. Its menu has the same moves, and Alt with an
+  arrow key also moves it. Drafts save automatically. Publish is the only action that
+  changes what submitters see.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)
   that uses the Studio editor header. The header holds the save state, Save

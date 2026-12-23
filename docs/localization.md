@@ -137,7 +137,7 @@ feature that owns them; a reused string goes in `common`.
 | `layouts`     | `LayoutsPage`, `LayoutEditorPage`, `components/layout-editor/`, `SpanWallEditor`                                                                                                     |
 | `schedules`   | `SchedulesPage`, `src/schedules/`, `TimeRangePicker`, date picker                                                                                                                    |
 | `activity`    | `Activity*` pages, `OperationsDashboard`, `FleetUptimePanel`, `MetricTile`, `src/notifications/`                                                                                     |
-| `forms`       | `Forms*` pages, `FormDataSourcePage`, `CreateFormDataSourcePage`, `src/forms/`                                                                                                       |
+| `forms`       | `Forms*` pages, `FormDataSourcePage`, `NewFormPage`, `src/forms/`                                                                                                                    |
 | `plugins`     | `PluginsPage`, `src/plugins/`, `BrandBugsPage`, `CountdownBarsPage`, `NoiseMeter*` pages                                                                                             |
 | `alerts`      | `EmergencyAlertsPage`, `CampaignsPage`, `QuickPresentDialog`, `AirPlayPresentDialog`, `LiveStreamDialog`, presentations                                                              |
 | `definitions` | Author-facing text of Tilecast's own Widget definitions (Website, YouTube): labels, descriptions, and select options. Not a page namespace; see [Definition text](#definition-text). |

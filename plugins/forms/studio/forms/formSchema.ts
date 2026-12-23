@@ -1,12 +1,6 @@
 import type { PluginT } from "@tilecast/studio";
-import type {
-  FormDataSource,
-  FormField,
-  FormFieldControl,
-  FormSchema,
-} from "../types";
+import type { FormDataSource, FormFieldControl, FormSchema } from "../types";
 import type en from "../locales/en.json";
-import { uniqueKey } from "./formKeys";
 
 export type FormsT = PluginT<typeof en>;
 
@@ -202,34 +196,6 @@ export function isPresentationControl(control: FormFieldControl): boolean {
   return controlMeta(control).presentation;
 }
 
-// newField builds a sensible default field for a control, with a unique key derived from a label.
-// Default labels are translated so a new field starts in the author's language; they are stored
-// content the author can edit afterwards.
-export function newField(
-  control: FormFieldControl,
-  existingKeys: Iterable<string>,
-  t: FormsT,
-): FormField {
-  const meta = controlMeta(control);
-  const label = meta.presentation
-    ? control === "section"
-      ? t("defaults.sectionLabel")
-      : t("defaults.helpTextLabel")
-    : t(meta.labelKey);
-  const field: FormField = {
-    key: uniqueKey(label, existingKeys),
-    label,
-    control,
-  };
-  if (meta.hasOptions) {
-    field.options = [
-      { value: "option_1", label: t("defaults.optionLabel", { n: 1 }) },
-      { value: "option_2", label: t("defaults.optionLabel", { n: 2 }) },
-    ];
-  }
-  return field;
-}
-
 // publishedOutputKeys returns key -> output type for every output-producing field in the current
 // published revision. The builder uses it to lock keys and output-changing control swaps.
 export function publishedOutputKeys(
@@ -257,14 +223,9 @@ export function controlsWithOutputType(outputType: string): FormFieldControl[] {
   );
 }
 
-// schemasEquivalent reports whether two schemas are semantically identical, normalizing optional
-// fields so a draft object and a server-published schema (which omits empty properties) compare
-// equal when they carry the same content. Used to disable a no-op publish.
-export function schemasEquivalent(a: FormSchema, b: FormSchema): boolean {
-  return canonicalSchema(a) === canonicalSchema(b);
-}
-
-function canonicalSchema(schema: FormSchema): string {
+// schemaText returns the same text for schemas with the same content. It normalizes optional
+// fields, because the Server omits empty properties.
+export function schemaText(schema: FormSchema): string {
   return JSON.stringify({
     title: schema.title ?? "",
     description: schema.description ?? "",
@@ -286,16 +247,3 @@ function canonicalSchema(schema: FormSchema): string {
     })),
   });
 }
-
-export const INITIAL_FORM_SCHEMA = (t: FormsT): FormSchema => ({
-  title: "",
-  description: "",
-  fields: [
-    {
-      key: "title",
-      label: t("defaults.titleLabel"),
-      control: "short_text",
-      required: true,
-    },
-  ],
-});
