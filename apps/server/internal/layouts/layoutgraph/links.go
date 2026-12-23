@@ -32,12 +32,15 @@ type querier interface {
 // Links reads the published link graph. It keeps what it read, so one Links
 // value serves many start pages in one transaction or manifest build.
 type Links struct {
-	q       querier
-	targets map[Page][]Page
+	q            querier
+	detailsPages bool
+	targets      map[Page][]Page
 }
 
-func NewLinks(q querier) *Links {
-	return &Links{q: q, targets: map[Page][]Page{}}
+// NewLinks reads links. Without detailsPages it leaves out each details page,
+// because a Player that gives no input to Widgets cannot open one.
+func NewLinks(q querier, detailsPages bool) *Links {
+	return &Links{q: q, detailsPages: detailsPages, targets: map[Page][]Page{}}
 }
 
 // Closure is the set of pages that a visitor can reach from one start page.
@@ -113,7 +116,8 @@ func (l *Links) load(ctx context.Context, pages []Page) error {
 			JOIN layout_links link ON link.revision_id=layout.published_revision_id AND link.visible
 			WHERE playlist.id=ANY($2::uuid[]) AND playlist.deleted_at IS NULL AND playlist.source_type='static'
 		) links
-		ORDER BY kind,id,item_position,position`, layouts, playlists)
+		WHERE $3 OR target_type<>'layout' OR NOT EXISTS(SELECT 1 FROM layouts target WHERE target.id=target_id AND `+DetailsPage("target")+`)
+		ORDER BY kind,id,item_position,position`, layouts, playlists, l.detailsPages)
 	if err != nil {
 		return err
 	}

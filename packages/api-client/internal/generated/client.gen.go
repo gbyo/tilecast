@@ -1209,6 +1209,27 @@ func (e ContentWidgetDefinitionRuntime) Valid() bool {
 	}
 }
 
+// Defines values for ContentWidgetInteractionInput.
+const (
+	ContentWidgetInteractionInputScroll ContentWidgetInteractionInput = "scroll"
+	ContentWidgetInteractionInputSelect ContentWidgetInteractionInput = "select"
+	ContentWidgetInteractionInputText   ContentWidgetInteractionInput = "text"
+)
+
+// Valid indicates whether the value is a known member of the ContentWidgetInteractionInput enum.
+func (e ContentWidgetInteractionInput) Valid() bool {
+	switch e {
+	case ContentWidgetInteractionInputScroll:
+		return true
+	case ContentWidgetInteractionInputSelect:
+		return true
+	case ContentWidgetInteractionInputText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DataSourceDateSelectionDateFormat.
 const (
 	DataSourceDateSelectionDateFormatAuto          DataSourceDateSelectionDateFormat = "auto"
@@ -2021,22 +2042,22 @@ func (e LayoutOrientation) Valid() bool {
 
 // Defines values for LayoutActionAction.
 const (
-	Back         LayoutActionAction = "back"
-	Home         LayoutActionAction = "home"
-	OpenLayout   LayoutActionAction = "open_layout"
-	OpenPlaylist LayoutActionAction = "open_playlist"
+	LayoutActionActionBack         LayoutActionAction = "back"
+	LayoutActionActionHome         LayoutActionAction = "home"
+	LayoutActionActionOpenLayout   LayoutActionAction = "open_layout"
+	LayoutActionActionOpenPlaylist LayoutActionAction = "open_playlist"
 )
 
 // Valid indicates whether the value is a known member of the LayoutActionAction enum.
 func (e LayoutActionAction) Valid() bool {
 	switch e {
-	case Back:
+	case LayoutActionActionBack:
 		return true
-	case Home:
+	case LayoutActionActionHome:
 		return true
-	case OpenLayout:
+	case LayoutActionActionOpenLayout:
 		return true
-	case OpenPlaylist:
+	case LayoutActionActionOpenPlaylist:
 		return true
 	default:
 		return false
@@ -2163,6 +2184,42 @@ func (e LayoutMapPageType) Valid() bool {
 	case LayoutMapPageTypeLayout:
 		return true
 	case LayoutMapPageTypePlaylist:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutPageLinkAction.
+const (
+	LayoutPageLinkActionOpenLayout   LayoutPageLinkAction = "open_layout"
+	LayoutPageLinkActionOpenPlaylist LayoutPageLinkAction = "open_playlist"
+	LayoutPageLinkActionOpenRecord   LayoutPageLinkAction = "open_record"
+)
+
+// Valid indicates whether the value is a known member of the LayoutPageLinkAction enum.
+func (e LayoutPageLinkAction) Valid() bool {
+	switch e {
+	case LayoutPageLinkActionOpenLayout:
+		return true
+	case LayoutPageLinkActionOpenPlaylist:
+		return true
+	case LayoutPageLinkActionOpenRecord:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutPlacementRecord.
+const (
+	LayoutPlacementRecordSelected LayoutPlacementRecord = "selected"
+)
+
+// Valid indicates whether the value is a known member of the LayoutPlacementRecord enum.
+func (e LayoutPlacementRecord) Valid() bool {
+	switch e {
+	case LayoutPlacementRecordSelected:
 		return true
 	default:
 		return false
@@ -2463,6 +2520,21 @@ func (e LayoutPrimitiveBindingFormat) Valid() bool {
 	}
 }
 
+// Defines values for LayoutPrimitiveBindingRecord.
+const (
+	LayoutPrimitiveBindingRecordSelected LayoutPrimitiveBindingRecord = "selected"
+)
+
+// Valid indicates whether the value is a known member of the LayoutPrimitiveBindingRecord enum.
+func (e LayoutPrimitiveBindingRecord) Valid() bool {
+	switch e {
+	case LayoutPrimitiveBindingRecordSelected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LayoutSummaryOrientation.
 const (
 	LayoutSummaryOrientationCustom    LayoutSummaryOrientation = "custom"
@@ -2478,6 +2550,33 @@ func (e LayoutSummaryOrientation) Valid() bool {
 	case LayoutSummaryOrientationLandscape:
 		return true
 	case LayoutSummaryOrientationPortrait:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutWidgetActionAction.
+const (
+	LayoutWidgetActionActionBack         LayoutWidgetActionAction = "back"
+	LayoutWidgetActionActionHome         LayoutWidgetActionAction = "home"
+	LayoutWidgetActionActionOpenLayout   LayoutWidgetActionAction = "open_layout"
+	LayoutWidgetActionActionOpenPlaylist LayoutWidgetActionAction = "open_playlist"
+	LayoutWidgetActionActionOpenRecord   LayoutWidgetActionAction = "open_record"
+)
+
+// Valid indicates whether the value is a known member of the LayoutWidgetActionAction enum.
+func (e LayoutWidgetActionAction) Valid() bool {
+	switch e {
+	case LayoutWidgetActionActionBack:
+		return true
+	case LayoutWidgetActionActionHome:
+		return true
+	case LayoutWidgetActionActionOpenLayout:
+		return true
+	case LayoutWidgetActionActionOpenPlaylist:
+		return true
+	case LayoutWidgetActionActionOpenRecord:
 		return true
 	default:
 		return false
@@ -9687,9 +9786,12 @@ type ContentDefinitionComponent struct {
 	DataSourceFields *[]string                       `json:"dataSourceFields,omitempty"`
 	Empty            ContentDefinitionComponentEmpty `json:"empty"`
 	Entrypoint       string                          `json:"entrypoint"`
-	TagName          string                          `json:"tagName"`
-	Type             string                          `json:"type"`
-	Version          int                             `json:"version"`
+
+	// Interaction What a visitor can do in the Widget. A Widget without it is display-only.
+	Interaction *ContentWidgetInteraction `json:"interaction,omitempty"`
+	TagName     string                    `json:"tagName"`
+	Type        string                    `json:"type"`
+	Version     int                       `json:"version"`
 }
 
 // ContentDefinitionComponentEmpty defines model for ContentDefinitionComponent.Empty.
@@ -10103,6 +10205,21 @@ type ContentWidgetGalleryPreview struct {
 	Url   string `json:"url"`
 	Width int    `json:"width"`
 }
+
+// ContentWidgetInteraction What a visitor can do in the Widget. A Widget without it is display-only.
+type ContentWidgetInteraction struct {
+	Events *[]struct {
+		Label string `json:"label"`
+		Name  string `json:"name"`
+
+		// RecordSource The configuration key of the Data Source whose record the event selects.
+		RecordSource *string `json:"recordSource,omitempty"`
+	} `json:"events,omitempty"`
+	Input []ContentWidgetInteractionInput `json:"input"`
+}
+
+// ContentWidgetInteractionInput defines model for ContentWidgetInteraction.Input.
+type ContentWidgetInteractionInput string
 
 // CountdownBarInstance defines model for CountdownBarInstance.
 type CountdownBarInstance struct {
@@ -11312,7 +11429,12 @@ type LayoutDocumentSchemaVersion int
 type LayoutInteraction struct {
 	IdleSeconds       *int `json:"idleSeconds,omitempty"`
 	MaxSessionSeconds *int `json:"maxSessionSeconds,omitempty"`
-	WarningSeconds    *int `json:"warningSeconds,omitempty"`
+
+	// Record Makes the Layout a details page, which shows one selected record of this Data Source. It opens only from a selected record. Publishing answers 409 while a screen, schedule, playlist, or campaign shows the Layout by itself.
+	Record *struct {
+		DataSourceId openapi_types.UUID `json:"dataSourceId"`
+	} `json:"record,omitempty"`
+	WarningSeconds *int `json:"warningSeconds,omitempty"`
 
 	// WayBack The corner of the Back and Home buttons that the Player draws on a page that has none. A page without a value uses the start page's.
 	WayBack *LayoutInteractionWayBack `json:"wayBack,omitempty"`
@@ -11337,6 +11459,9 @@ type LayoutMapPage struct {
 	Name       string           `json:"name"`
 	OpenedFrom []LayoutPageLink `json:"openedFrom"`
 
+	// RecordDataSourceId Set for a details page. Only open_record opens it.
+	RecordDataSourceId *openapi_types.UUID `json:"recordDataSourceId,omitempty"`
+
 	// State A Player opens only published content. A changed page has draft changes that are not published.
 	State LayoutMapPageState `json:"state"`
 	Type  LayoutMapPageType  `json:"type"`
@@ -11350,9 +11475,13 @@ type LayoutMapPageType string
 
 // LayoutPageLink defines model for LayoutPageLink.
 type LayoutPageLink struct {
-	Label    string             `json:"label"`
-	LayoutId openapi_types.UUID `json:"layoutId"`
+	Action   LayoutPageLinkAction `json:"action"`
+	Label    string               `json:"label"`
+	LayoutId openapi_types.UUID   `json:"layoutId"`
 }
+
+// LayoutPageLinkAction defines model for LayoutPageLink.Action.
+type LayoutPageLinkAction string
 
 // LayoutPageMap defines model for LayoutPageMap.
 type LayoutPageMap struct {
@@ -11381,14 +11510,23 @@ type LayoutPlacement struct {
 	Playback   *LayoutPlayback           `json:"playback,omitempty"`
 	PlaylistId *openapi_types.UUID       `json:"playlistId,omitempty"`
 	Primitive  *LayoutPrimitive          `json:"primitive,omitempty"`
-	Type       LayoutPlacementType       `json:"type"`
-	VariantId  *openapi_types.UUID       `json:"variantId,omitempty"`
-	Visible    bool                      `json:"visible"`
-	WidgetId   *openapi_types.UUID       `json:"widgetId,omitempty"`
-	Width      float32                   `json:"width"`
-	X          float32                   `json:"x"`
-	Y          float32                   `json:"y"`
+
+	// Record Shows only the selected record in the Widget. The Layout must be a details page.
+	Record    *LayoutPlacementRecord `json:"record,omitempty"`
+	Type      LayoutPlacementType    `json:"type"`
+	VariantId *openapi_types.UUID    `json:"variantId,omitempty"`
+	Visible   bool                   `json:"visible"`
+	WidgetId  *openapi_types.UUID    `json:"widgetId,omitempty"`
+
+	// WidgetInput Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it.
+	WidgetInput *LayoutWidgetInput `json:"widgetInput,omitempty"`
+	Width       float32            `json:"width"`
+	X           float32            `json:"x"`
+	Y           float32            `json:"y"`
 }
+
+// LayoutPlacementRecord Shows only the selected record in the Widget. The Layout must be a details page.
+type LayoutPlacementRecord string
 
 // LayoutPlacementType defines model for LayoutPlacement.Type.
 type LayoutPlacementType string
@@ -11497,11 +11635,17 @@ type LayoutPrimitiveBinding struct {
 	Format        *LayoutPrimitiveBindingFormat `json:"format,omitempty"`
 	HideWhenEmpty *bool                         `json:"hideWhenEmpty,omitempty"`
 	Prefix        *string                       `json:"prefix,omitempty"`
-	Suffix        *string                       `json:"suffix,omitempty"`
+
+	// Record Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
+	Record *LayoutPrimitiveBindingRecord `json:"record,omitempty"`
+	Suffix *string                       `json:"suffix,omitempty"`
 }
 
 // LayoutPrimitiveBindingFormat defines model for LayoutPrimitiveBinding.Format.
 type LayoutPrimitiveBindingFormat string
+
+// LayoutPrimitiveBindingRecord Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
+type LayoutPrimitiveBindingRecord string
 
 // LayoutRevision defines model for LayoutRevision.
 type LayoutRevision struct {
@@ -11532,7 +11676,7 @@ type LayoutSummary struct {
 	HasUnpublishedChanges bool               `json:"hasUnpublishedChanges"`
 	Id                    openapi_types.UUID `json:"id"`
 
-	// Interactive True when visitors can open a page from the published revision.
+	// Interactive True when visitors can open a page from the published revision, or use a Widget in it.
 	Interactive           *bool                    `json:"interactive,omitempty"`
 	Name                  string                   `json:"name"`
 	Orientation           LayoutSummaryOrientation `json:"orientation"`
@@ -11541,7 +11685,10 @@ type LayoutSummary struct {
 	PublishedAt           *time.Time               `json:"publishedAt,omitempty"`
 	PublishedRevision     *int64                   `json:"publishedRevision,omitempty"`
 	PublishedRevisionId   *openapi_types.UUID      `json:"publishedRevisionId,omitempty"`
-	UpdatedAt             time.Time                `json:"updatedAt"`
+
+	// RecordDataSourceId Set when the draft is a details page.
+	RecordDataSourceId *openapi_types.UUID `json:"recordDataSourceId,omitempty"`
+	UpdatedAt          time.Time           `json:"updatedAt"`
 }
 
 // LayoutSummaryOrientation defines model for LayoutSummary.Orientation.
@@ -11564,6 +11711,25 @@ type LayoutUsage struct {
 type LayoutUsageItem struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
+}
+
+// LayoutWidgetAction A LayoutAction, or open_record. open_record requires layoutId, and opens that details page for the record that the event selected.
+type LayoutWidgetAction struct {
+	Action     LayoutWidgetActionAction `json:"action"`
+	LayoutId   *openapi_types.UUID      `json:"layoutId,omitempty"`
+	PlaylistId *openapi_types.UUID      `json:"playlistId,omitempty"`
+}
+
+// LayoutWidgetActionAction defines model for LayoutWidgetAction.Action.
+type LayoutWidgetActionAction string
+
+// LayoutWidgetInput Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it.
+type LayoutWidgetInput struct {
+	// Label The accessible name of the Widget.
+	Label string `json:"label"`
+
+	// On Maps an event that the Widget declares to an action.
+	On *map[string]LayoutWidgetAction `json:"on,omitempty"`
 }
 
 // LiveStreamSession defines model for LiveStreamSession.

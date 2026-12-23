@@ -48,6 +48,30 @@ type ComponentPresentation struct {
 	// component: its identity, verified digest, and bundle download.
 	// It is nil for release components, which Players already bundle.
 	Package *ExternalPackageRef `json:"package,omitempty"`
+	// Interaction is what a visitor can do in the component. Only a Player
+	// that gives input to Widgets receives it.
+	Interaction *ComponentInteraction `json:"interaction,omitempty"`
+}
+
+// ComponentInteraction is the part of the Widget manifest that the Player
+// enforces: the input that the component takes and the events that it can send.
+type ComponentInteraction struct {
+	Input  []string `json:"input"`
+	Events []string `json:"events"`
+}
+
+// componentInteraction returns nil for a display-only component.
+func (s *Service) componentInteraction(provider string) *ComponentInteraction {
+	definition, ok := s.definitions.Widget(provider)
+	if !ok || definition.Component == nil || definition.Component.Interaction == nil {
+		return nil
+	}
+	declared := definition.Component.Interaction
+	result := ComponentInteraction{Input: declared.Input, Events: []string{}}
+	for _, event := range declared.Events {
+		result.Events = append(result.Events, event.Name)
+	}
+	return &result
 }
 
 // ExternalPackageRef is the verified download claim for one external

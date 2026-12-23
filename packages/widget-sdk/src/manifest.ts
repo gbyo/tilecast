@@ -96,6 +96,62 @@ const jsonValue: z.ZodType<unknown> = z.lazy(() =>
   ]),
 );
 
+/** An event name. A placement owns "activate", so a Widget cannot send it. */
+export const WIDGET_EVENT_PATTERN = /^[a-z][a-z0-9_]{0,39}$/;
+
+export const MAX_WIDGET_EVENTS = 8;
+
+const interactionSchema = z
+  .object({
+    input: z
+      .array(z.enum(["select", "scroll", "text"]))
+      .min(1)
+      .max(3)
+      .refine((input) => new Set(input).size === input.length, {
+        message: "must not repeat an input",
+      })
+      .describe(
+        "The input the component takes. scroll receives drags, select receives taps on its items, and text can ask for the on-screen keyboard.",
+      ),
+    events: z
+      .array(
+        z
+          .object({
+            name: z
+              .string()
+              .regex(WIDGET_EVENT_PATTERN)
+              .refine((name) => name !== "activate", {
+                message: "activate belongs to the placement",
+              }),
+            label: z
+              .string()
+              .min(1)
+              .max(80)
+              .describe("What Studio calls the event."),
+            recordSource: z
+              .string()
+              .min(1)
+              .max(80)
+              .optional()
+              .describe(
+                "The dataSourceFields key whose record the event selects. The event can then open a details page.",
+              ),
+          })
+          .strict(),
+      )
+      .max(MAX_WIDGET_EVENTS)
+      .refine(
+        (events) =>
+          new Set(events.map((event) => event.name)).size === events.length,
+        { message: "must not repeat an event name" },
+      )
+      .optional()
+      .describe(
+        "The events the component can send. The author of a Layout maps each one to an action.",
+      ),
+  })
+  .strict();
+
 const componentSchema = z
   .object({
     type: z
@@ -139,8 +195,27 @@ const componentSchema = z
       .describe(
         "render: an empty Widget shows its empty presentation. skip-eligible: a later release may skip it in unsynchronized playlists.",
       ),
+    interaction: interactionSchema
+      .optional()
+      .describe(
+        "What a visitor can do in the component. A component without it is display-only.",
+      ),
   })
-  .strict();
+  .strict()
+  .superRefine((component, ctx) => {
+    component.interaction?.events?.forEach((event, index) => {
+      if (
+        event.recordSource !== undefined &&
+        !component.dataSourceFields?.includes(event.recordSource)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["interaction", "events", index, "recordSource"],
+          message: "must name one of dataSourceFields",
+        });
+      }
+    });
+  });
 
 /** Bounds, in pixels, of a recommended frame side. The Server enforces the same range. */
 export const RECOMMENDED_FRAME_BOUNDS = { min: 32, max: 3840 } as const;

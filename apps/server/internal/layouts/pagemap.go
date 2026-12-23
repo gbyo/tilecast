@@ -30,15 +30,19 @@ type MapPage struct {
 	Type string    `json:"type"`
 	ID   uuid.UUID `json:"id"`
 	// Name is empty when the page was deleted.
-	Name       string     `json:"name"`
-	State      string     `json:"state"`
-	OpenedFrom []PageLink `json:"openedFrom"`
+	Name  string `json:"name"`
+	State string `json:"state"`
+	// RecordDataSourceID is set for a details page.
+	RecordDataSourceID *uuid.UUID `json:"recordDataSourceId,omitempty"`
+	OpenedFrom         []PageLink `json:"openedFrom"`
 }
 
-// PageLink is a tap action that opens a page.
+// PageLink is an action that opens a page. An open_record action opens only a
+// details page, and each other action opens only another page.
 type PageLink struct {
 	LayoutID uuid.UUID `json:"layoutId"`
 	Label    string    `json:"label"`
+	Action   string    `json:"action"`
 }
 
 // PageMap reads the pages that a visitor can reach from a Layout.
@@ -61,31 +65,28 @@ func (s *Service) PageMap(ctx context.Context, id uuid.UUID) (PageMap, error) {
 		}
 		for _, document := range documents {
 			for _, placement := range document.Placements {
-				if !placement.Visible || placement.Interaction == nil || placement.Interaction.On.Activate == nil {
+				if !placement.Visible {
 					continue
 				}
-				var target layoutgraph.Page
-				switch action := placement.Interaction.On.Activate; {
-				case action.LayoutID != nil:
-					target = layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: *action.LayoutID}
-				case action.PlaylistID != nil:
-					target = layoutgraph.Page{Kind: layoutgraph.KindPlaylist, ID: *action.PlaylistID}
-				default:
-					continue
-				}
-				position, known := index[target]
-				if !known {
-					if counts[target.Kind] == limits[target.Kind] {
-						result.Exceeded = true
+				for _, action := range placement.actions() {
+					target, ok := action.target()
+					if !ok {
 						continue
 					}
-					counts[target.Kind]++
-					position = len(result.Pages)
-					index[target] = position
-					result.Pages = append(result.Pages, MapPage{Type: target.Kind, ID: target.ID, State: PageDeleted, OpenedFrom: []PageLink{}})
+					position, known := index[target]
+					if !known {
+						if counts[target.Kind] == limits[target.Kind] {
+							result.Exceeded = true
+							continue
+						}
+						counts[target.Kind]++
+						position = len(result.Pages)
+						index[target] = position
+						result.Pages = append(result.Pages, MapPage{Type: target.Kind, ID: target.ID, State: PageDeleted, OpenedFrom: []PageLink{}})
+					}
+					page := &result.Pages[position]
+					page.OpenedFrom = append(page.OpenedFrom, PageLink{LayoutID: document.id, Label: placement.controlLabel(), Action: action.Action})
 				}
-				page := &result.Pages[position]
-				page.OpenedFrom = append(page.OpenedFrom, PageLink{LayoutID: document.id, Label: placement.Interaction.Label})
 			}
 		}
 	}
@@ -140,6 +141,9 @@ func (s *Service) readPages(ctx context.Context, pages []MapPage) ([]pageDraft, 
 				return nil, err
 			}
 			documents[found.ID] = document
+			if document.Interaction != nil && document.Interaction.Record != nil {
+				page.RecordDataSourceID = &document.Interaction.Record.DataSourceID
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {

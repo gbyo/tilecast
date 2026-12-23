@@ -231,6 +231,19 @@ type WidgetResolution<Data> =
 
 `defineWidget()` copies and freezes the definition. It does not throw and does not register anything globally, because a throw while the runtime bundle loads would stop the display. Discovery validates each definition with `definitionProblem()` and leaves out a Widget that fails, with a diagnostic; the host tests fail on any diagnostic.
 
+A component can declare what a visitor can do in it. The declaration is `component.interaction` in `tilecast.widget.json`:
+
+```json
+"interaction": {
+  "input": ["select", "scroll"],
+  "events": [
+    { "name": "select", "label": "A row is selected", "recordSource": "dataSourceId" }
+  ]
+}
+```
+
+`input` lists `select`, `scroll`, or `text`. Each event has a name and the label that Studio shows. `recordSource` names one of `dataSourceFields` when the event selects a record of that Data Source. The event can then open a details page. A component without the declaration is display-only. The declaration does not change the component version. See [ADR: Interactive presentations](adr/interactive-presentations.md).
+
 The element receives four typed properties: `config`, `data` (null unless the resolution is ready), `empty` (the empty reason, or null) and `context`. The mount assigns them as object properties, never as attributes.
 
 A Player reports the newest component version it renders. The registry therefore gives version N of a definition to any presentation compiled for a version from 1 to N.

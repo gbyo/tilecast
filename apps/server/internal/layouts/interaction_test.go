@@ -46,6 +46,7 @@ func TestValidatePlacementInteraction(t *testing.T) {
 		"layout with playlist":       {activate("open_layout", nil, &id), false},
 		"playlist with both targets": {activate("open_playlist", &id, &id), false},
 		"home with target":           {activate("home", &id, nil), false},
+		"record without a Widget":    {activate("open_record", &id, nil), false},
 	} {
 		if err := ValidateDocument(interactiveDocument(test.interaction)); (err == nil) != test.valid {
 			t.Errorf("%s: valid=%v, error %v", name, test.valid, err)
@@ -102,6 +103,100 @@ func TestDisplayOnlyDocumentLeavesTheRevisionUnchanged(t *testing.T) {
 		t.Fatalf("interaction member remains: %s", encoded)
 	}
 	if document.Interaction == nil || document.Placements[0].Interaction == nil {
+		t.Fatal("the source document changed")
+	}
+}
+
+func widgetDocument(input *WidgetInput) Document {
+	document := interactiveDocument(nil)
+	document.Placements[0].WidgetInput = input
+	widget := uuid.New()
+	document.Placements[0].Type, document.Placements[0].Primitive, document.Placements[0].WidgetID = "widget", nil, &widget
+	return document
+}
+
+func TestValidateWidgetInput(t *testing.T) {
+	id := uuid.New()
+	for name, test := range map[string]struct {
+		on    map[string]InteractionAction
+		valid bool
+	}{
+		"no events":        {nil, true},
+		"open record":      {map[string]InteractionAction{"select": {Action: "open_record", LayoutID: &id}}, true},
+		"open layout":      {map[string]InteractionAction{"select": {Action: "open_layout", LayoutID: &id}}, true},
+		"record no target": {map[string]InteractionAction{"select": {Action: "open_record"}}, false},
+		"activate":         {map[string]InteractionAction{"activate": {Action: "home"}}, false},
+		"bad event name":   {map[string]InteractionAction{"Select Row": {Action: "home"}}, false},
+	} {
+		document := widgetDocument(&WidgetInput{Label: "People", On: test.on})
+		if err := ValidateDocument(document); (err == nil) != test.valid {
+			t.Errorf("%s: valid=%v, error %v", name, test.valid, err)
+		}
+	}
+}
+
+func TestWidgetInputBelongsToOneWidget(t *testing.T) {
+	both := widgetDocument(&WidgetInput{Label: "People"})
+	both.Placements[0].Interaction = activate("home", nil, nil)
+	text := interactiveDocument(nil)
+	text.Placements[0].WidgetInput = &WidgetInput{Label: "People"}
+	for name, document := range map[string]Document{"with interaction": both, "on text": text, "without a label": widgetDocument(&WidgetInput{})} {
+		if err := ValidateDocument(document); err == nil {
+			t.Errorf("widgetInput %s was accepted", name)
+		}
+	}
+}
+
+func detailsDocument(source uuid.UUID) Document {
+	document := widgetDocument(nil)
+	document.Interaction = &DocumentInteraction{Record: &DetailsRecord{DataSourceID: source}}
+	document.Placements[0].Record = "selected"
+	name := interactiveDocument(nil).Placements[0]
+	name.Primitive = &Primitive{Kind: "text", Binding: &Binding{DataSourceID: source, Field: "title", Record: "selected"}}
+	document.Placements = append(document.Placements, name)
+	return document
+}
+
+func TestValidateDetailsPage(t *testing.T) {
+	source := uuid.New()
+	if err := ValidateDocument(detailsDocument(source)); err != nil {
+		t.Fatal(err)
+	}
+	if dependencies := Dependencies(detailsDocument(source)); dependencies[0] != (Dependency{Type: "data_source", ID: source}) {
+		t.Fatalf("the Data Source is not a dependency: %+v", dependencies)
+	}
+	for name, change := range map[string]func(*Document){
+		"no Data Source":               func(d *Document) { d.Interaction.Record.DataSourceID = uuid.Nil },
+		"Widget on an ordinary page":   func(d *Document) { d.Interaction, d.Placements = nil, d.Placements[:1] },
+		"text on an ordinary page":     func(d *Document) { d.Interaction, d.Placements = nil, d.Placements[1:] },
+		"text of another Data Source":  func(d *Document) { d.Placements[1].Primitive.Binding.DataSourceID = uuid.New() },
+		"unknown record on text":       func(d *Document) { d.Placements[1].Primitive.Binding.Record = "first" },
+		"record on another placement":  func(d *Document) { d.Placements[1].Record = "selected" },
+		"unknown record on the Widget": func(d *Document) { d.Placements[0].Record = "first" },
+	} {
+		document := detailsDocument(source)
+		change(&document)
+		if err := ValidateDocument(document); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+}
+
+func TestTapOnlyDocumentKeepsPlacementActions(t *testing.T) {
+	id := uuid.New()
+	document := detailsDocument(uuid.New())
+	document.Placements[0].WidgetInput = &WidgetInput{Label: "People", On: map[string]InteractionAction{"select": {Action: "open_record", LayoutID: &id}}}
+	document.Placements[1].Interaction = activate("home", nil, nil)
+	before, _ := json.Marshal(document)
+	result := TapOnlyDocument(document)
+	if result.Placements[0].WidgetInput != nil || result.Placements[1].Interaction == nil {
+		t.Fatalf("placements = %+v", result.Placements)
+	}
+	encoded, _ := json.Marshal(result)
+	if strings.Contains(string(encoded), `"record"`) || strings.Contains(string(encoded), "widgetInput") {
+		t.Fatalf("a member of Widget input remains: %s", encoded)
+	}
+	if after, _ := json.Marshal(document); string(after) != string(before) {
 		t.Fatal("the source document changed")
 	}
 }

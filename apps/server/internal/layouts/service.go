@@ -170,14 +170,14 @@ func (s *Service) ListAfter(ctx context.Context, search string, after *keyset.Af
 
 var interactiveLayout = layoutgraph.InteractiveLayout("l")
 
-var layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,` + interactiveLayout + ` FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
+var layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,` + interactiveLayout + `,(l.draft_document->'interaction'->'record'->>'dataSourceId')::uuid FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
 
 func scanLayoutSummaries(rows pgx.Rows) ([]Summary, error) {
 	items := []Summary{}
 	for rows.Next() {
 		var item Summary
 		var hasPreview bool
-		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion, &item.Interactive); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion, &item.Interactive, &item.RecordDataSourceID); err != nil {
 			return nil, err
 		}
 		if hasPreview {
@@ -450,6 +450,12 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 		return Revision{}, err
 	}
 	if err = s.validateStructuredBindingsTx(ctx, tx, document); err != nil {
+		return Revision{}, err
+	}
+	if err = s.validateWidgetInputTx(ctx, tx, document); err != nil {
+		return Revision{}, err
+	}
+	if err = validateDetailsPageTx(ctx, tx, id, document); err != nil {
 		return Revision{}, err
 	}
 	if err = s.gateManagedDependencies(ctx, tx, Dependencies(PlaybackDocument(document))); err != nil {
@@ -872,8 +878,16 @@ func (s *Service) validateStructuredBindingsTx(ctx context.Context, tx pgx.Tx, d
 			}
 			return err
 		}
-		if provider != "csv" && provider != "json" {
+		if provider == "csv" || provider == "json" {
+			continue
+		}
+		// A details page shows a record that a Widget lists, so its text can
+		// read each Data Source that supplies records.
+		if binding.Record == "" {
 			return errors.New("structured binding requires a CSV or JSON data Source")
+		}
+		if !s.suppliesRecords(provider) {
+			return errors.New("a layout text that shows a selected record requires a Data Source that supplies records")
 		}
 	}
 	return nil

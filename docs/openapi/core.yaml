@@ -20877,6 +20877,31 @@ components:
           additionalProperties: { type: string }
         maximumRecords: { type: integer, minimum: 0 }
         refreshSeconds: { type: integer, minimum: 0 }
+    ContentWidgetInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        What a visitor can do in the Widget. A Widget without it is
+        display-only.
+      required: [input]
+      properties:
+        input:
+          type: array
+          items: { type: string, enum: [select, scroll, text] }
+        events:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, label]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              recordSource:
+                type: string
+                description: >-
+                  The configuration key of the Data Source whose record the
+                  event selects.
     ContentDefinitionComponent:
       type: object
       additionalProperties: false
@@ -20891,6 +20916,7 @@ components:
           type: object
           description: Release-owned component configuration template.
         dataSourceFields: { type: array, items: { type: string } }
+        interaction: { $ref: "#/components/schemas/ContentWidgetInteraction" }
         empty: { type: string, enum: [render, skip-eligible] }
     ContentDefinitionCompatibility:
       type: object
@@ -22769,6 +22795,12 @@ components:
             type: string,
             enum: [text, date-short, date-long, number, integer, currency],
           }
+        record:
+          type: string
+          enum: [selected]
+          description: >-
+            Shows the record that a visitor selected. The Layout must be a
+            details page of the same Data Source.
     LayoutPrimitive:
       type: object
       additionalProperties: false
@@ -22856,7 +22888,14 @@ components:
         overrides: { $ref: "#/components/schemas/LayoutPlacementOverrides" }
         primitive: { $ref: "#/components/schemas/LayoutPrimitive" }
         playback: { $ref: "#/components/schemas/LayoutPlayback" }
+        record:
+          type: string
+          enum: [selected]
+          description: >-
+            Shows only the selected record in the Widget. The Layout must be a
+            details page.
         interaction: { $ref: "#/components/schemas/LayoutPlacementInteraction" }
+        widgetInput: { $ref: "#/components/schemas/LayoutWidgetInput" }
     LayoutPlacementInteraction:
       type: object
       additionalProperties: false
@@ -22876,6 +22915,26 @@ components:
           required: [activate]
           properties:
             activate: { $ref: "#/components/schemas/LayoutAction" }
+    LayoutWidgetInput:
+      type: object
+      additionalProperties: false
+      description: >-
+        Lets a visitor use the Widget of the placement. The Widget must declare
+        its input. A placement has interaction or widgetInput, not both. Only a
+        Player that reports interaction.widget receives it.
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: The accessible name of the Widget.
+        on:
+          type: object
+          maxProperties: 8
+          description: Maps an event that the Widget declares to an action.
+          additionalProperties:
+            { $ref: "#/components/schemas/LayoutWidgetAction" }
     LayoutAction:
       type: object
       additionalProperties: false
@@ -22886,6 +22945,19 @@ components:
       required: [action]
       properties:
         action: { type: string, enum: [open_layout, open_playlist, back, home] }
+        layoutId: { type: string, format: uuid }
+        playlistId: { type: string, format: uuid }
+    LayoutWidgetAction:
+      type: object
+      additionalProperties: false
+      description: >-
+        A LayoutAction, or open_record. open_record requires layoutId, and
+        opens that details page for the record that the event selected.
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [open_layout, open_record, open_playlist, back, home]
         layoutId: { type: string, format: uuid }
         playlistId: { type: string, format: uuid }
     LayoutInteraction:
@@ -22904,6 +22976,17 @@ components:
           description: >-
             The corner of the Back and Home buttons that the Player draws on a
             page that has none. A page without a value uses the start page's.
+        record:
+          type: object
+          additionalProperties: false
+          required: [dataSourceId]
+          description: >-
+            Makes the Layout a details page, which shows one selected record of
+            this Data Source. It opens only from a selected record. Publishing
+            answers 409 while a screen, schedule, playlist, or campaign shows
+            the Layout by itself.
+          properties:
+            dataSourceId: { type: string, format: uuid }
     LayoutCanvas:
       type: object
       additionalProperties: false
@@ -23052,7 +23135,12 @@ components:
         interactive:
           type: boolean
           description: >-
-            True when visitors can open a page from the published revision.
+            True when visitors can open a page from the published revision, or
+            use a Widget in it.
+        recordDataSourceId:
+          type: string
+          format: uuid
+          description: Set when the draft is a details page.
     LayoutPageMap:
       type: object
       additionalProperties: false
@@ -23083,16 +23171,23 @@ components:
           description: >-
             A Player opens only published content. A changed page has draft
             changes that are not published.
+        recordDataSourceId:
+          type: string
+          format: uuid
+          description: >-
+            Set for a details page. Only open_record opens it.
         openedFrom:
           type: array
           items: { $ref: "#/components/schemas/LayoutPageLink" }
     LayoutPageLink:
       type: object
       additionalProperties: false
-      required: [layoutId, label]
+      required: [layoutId, label, action]
       properties:
         layoutId: { type: string, format: uuid }
         label: { type: string }
+        action:
+          { type: string, enum: [open_layout, open_record, open_playlist] }
     LayoutList:
       type: object
       additionalProperties: false

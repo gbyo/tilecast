@@ -827,6 +827,13 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 		if err != nil {
 			return input, assetInfo{}, err
 		}
+		var details bool
+		if err = q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts layout WHERE layout.id=$1 AND `+layoutgraph.DetailsPage("layout")+`)`, *input.LayoutID).Scan(&details); err != nil {
+			return input, assetInfo{}, err
+		}
+		if details {
+			return input, assetInfo{}, ErrDetailsPageAlone
+		}
 		if input.DurationMS == nil || *input.DurationMS <= 0 {
 			return input, assetInfo{}, errors.New("Layout durationMs must be positive")
 		}
@@ -2088,7 +2095,7 @@ func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLin
 	}
 	// One visitor must not move the content of other screens, so a
 	// synchronized Display Group and a Span wall stay display-only.
-	interactive := false
+	interactive, widgetInput := false, false
 	if manifest.SyncGroup == nil && !spanEnabled {
 		reported, capabilityErr := readPlayerPresentationCapabilities(ctx, s.db, screenID)
 		if capabilityErr != nil {
@@ -2100,9 +2107,10 @@ func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLin
 				return Manifest{}, "", linked, capabilityErr
 			}
 		}
+		widgetInput = interactive && reported.Native[interactionWidgetCapability] >= 1
 	}
 	if interactive && withLinks {
-		pages, linkErr := s.linkedPages(ctx, screenID, layoutIDs, playlistIDs, fullScreenPlaylists, now)
+		pages, linkErr := s.linkedPages(ctx, screenID, layoutIDs, playlistIDs, fullScreenPlaylists, widgetInput, now)
 		if linkErr != nil {
 			return Manifest{}, "", linked, linkErr
 		}
@@ -2137,6 +2145,8 @@ func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLin
 		item.Document = layouts.PlaybackDocument(item.Document)
 		if !interactive {
 			item.Document = layouts.DisplayOnlyDocument(item.Document)
+		} else if !widgetInput {
+			item.Document = layouts.TapOnlyDocument(item.Document)
 		}
 		if assetID := item.Document.Canvas.BackgroundAssetID; assetID != nil {
 			resolved, resolveErr := s.resolveAssetVariant(ctx, *assetID, item.Document.Canvas.BackgroundVariantID)
@@ -2620,6 +2630,9 @@ func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLin
 			}
 			if err = s.projectComponentFonts(ctx, &manifest, manifest.Widgets[index], compiled[index]); err != nil {
 				return Manifest{}, "", linked, err
+			}
+			if widgetInput {
+				compiled[index].Component.Interaction = s.componentInteraction(manifest.Widgets[index].Provider)
 			}
 		}
 		for index := range manifest.Widgets {
