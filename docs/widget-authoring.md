@@ -233,7 +233,9 @@ provider. A Widget fits a source when these conditions are true:
 2. Each slot named in the control's `ui.needs` can be filled from the fields of
    the source. A slot is a `data_source_field` control that reads the source. A
    name in `ui.needs` is a slot key. When no slot has that key, it is a field
-   key or a semantic role of the source. Without `ui.needs`, the first slot is
+   key or a semantic role of the source. The comparison of field keys ignores
+   case, spaces, and punctuation. `|` separates names that serve equally well,
+   for example `"headsign|destination"`. Without `ui.needs`, the first slot is
    the one needed.
 3. Each required slot can be filled from the fields of the source, by role,
    `legacyKeys`, or compatible type.

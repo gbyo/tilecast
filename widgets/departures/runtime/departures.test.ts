@@ -7,10 +7,12 @@ import {
 } from "@tilecast/widget-sdk/testing";
 import fixture from "../fixtures/default.json";
 import gone from "../fixtures/unavailable.json";
+import manifest from "../tilecast.widget.json";
 import widget from "./index.ts";
 import {
   departuresAt,
   minutesUntil,
+  NAMES,
   nextChange,
   parseDeparturesConfig,
   resolveDeparturesData,
@@ -31,6 +33,18 @@ function parsed(overrides: Record<string, unknown> = {}) {
   if (!result.ok) throw new Error(result.problem);
   return result.config;
 }
+
+it("tells Studio the fields that a source has to have", () => {
+  const field = manifest.configurationSchema.fields.find(
+    ({ key }) => key === "dataSourceId",
+  );
+  expect(field?.ui).toMatchObject({
+    needs: [
+      [...NAMES.destination, ...NAMES.route].join("|"),
+      [...NAMES.expected, ...NAMES.scheduled].join("|"),
+    ],
+  });
+});
 
 function board(): DeparturesData {
   const result = resolveDeparturesData(parsed(), resources(fixture));

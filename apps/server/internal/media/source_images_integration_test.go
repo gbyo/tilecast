@@ -108,6 +108,28 @@ func TestFeedPicturesAreStoredServedAndDiscarded(t *testing.T) {
 		t.Fatalf("the refresh does not look again at the minimum refresh interval: %v", err)
 	}
 
+	// Media processing gives up on the picture. A refresh tries it again, but
+	// only after the retry delay.
+	if _, err := pool.Exec(ctx, `UPDATE assets SET processing_status='failed' WHERE id=$1`, assetID); err != nil {
+		t.Fatal(err)
+	}
+	refresh()
+	if got := downloads.Load(); got != 2 {
+		t.Fatalf("%d downloads: a failed picture has no retry delay", got)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE data_source_images SET attempted_at=attempted_at-interval '7 hours' WHERE asset_id=$1`, assetID); err != nil {
+		t.Fatal(err)
+	}
+	refresh()
+	failed := assetID
+	if err := pool.QueryRow(ctx, `SELECT asset_id FROM data_source_images WHERE data_source_id=$1 AND asset_id IS NOT NULL`, source.ID).Scan(&assetID); err != nil || assetID == failed {
+		t.Fatalf("a failed picture was not stored again: %v", err)
+	}
+	var discarded bool
+	if err := pool.QueryRow(ctx, `SELECT deleted_at IS NOT NULL FROM assets WHERE id=$1`, failed).Scan(&discarded); err != nil || !discarded {
+		t.Fatalf("the failed picture stays: %v", err)
+	}
+
 	for _, status := range []string{"inspecting", "processing", "ready"} {
 		if _, err := pool.Exec(ctx, `UPDATE assets SET processing_status=$2 WHERE id=$1`, assetID, status); err != nil {
 			t.Fatal(err)
@@ -118,8 +140,8 @@ func TestFeedPicturesAreStoredServedAndDiscarded(t *testing.T) {
 	if typed.Records[0].Values["picture"] != assetID.String() || typed.Records[1].Values["picture"] != assetID.String() || typed.Records[2].Values["picture"] != "" {
 		t.Fatalf("projected pictures: %+v", typed.Records)
 	}
-	if got := downloads.Load(); got != 2 {
-		t.Fatalf("%d downloads for two addresses over two refreshes", got)
+	if got := downloads.Load(); got != 3 {
+		t.Fatalf("%d downloads for two addresses, one of them again", got)
 	}
 	previewed, err := service.PreviewDataSourceByID(ctx, source.ID, "")
 	if err != nil {
@@ -128,7 +150,7 @@ func TestFeedPicturesAreStoredServedAndDiscarded(t *testing.T) {
 	if got := previewed.(StructuredPreview).Configuration.Data.Records; got[0].ImageAssetID != assetID.String() || got[2].ImageAssetID != "" {
 		t.Fatalf("previewed pictures: %+v", got)
 	}
-	if got := downloads.Load(); got != 2 {
+	if got := downloads.Load(); got != 3 {
 		t.Fatalf("the preview downloaded pictures: %d", got)
 	}
 	var variantID uuid.UUID

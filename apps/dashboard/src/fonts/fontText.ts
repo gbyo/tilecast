@@ -16,6 +16,18 @@ export function weightName(
   return named ? t(`fonts.weightNames.${named}`) : String(weight);
 }
 
+/**
+ * The weights chosen at first. Widgets and Layouts draw headings bold, and
+ * Tilecast never fakes a bold style, so a bold one comes along when there is one.
+ */
+export function defaultWeights(weights: readonly number[]): number[] {
+  const regular = weights.includes(400) ? 400 : (weights[0] ?? 400);
+  const bold = weights.includes(700)
+    ? 700
+    : weights.find((weight) => weight >= 600);
+  return bold && bold !== regular ? [regular, bold] : [regular];
+}
+
 const SCRIPTS: Record<string, string> = {
   latin: "Latn",
   cyrillic: "Cyrl",

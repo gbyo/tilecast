@@ -55,6 +55,26 @@ function namesSlot(slot: ContentDefinitionField, source: SourceShape): boolean {
   );
 }
 
+/** A Widget can read "Scheduled time" and "scheduled_time" as one name. */
+const plainName = (name: string) =>
+  name.toLowerCase().replace(/[^a-z0-9]/gu, "");
+
+/** Whether the source has what one entry of `ui.needs` names. */
+function meetsNeed(
+  need: string,
+  slots: readonly ContentDefinitionField[],
+  source: SourceShape,
+): boolean {
+  return need.split("|").some((name) => {
+    const slot = slots.find((candidate) => candidate.key === name);
+    if (slot) return canFill(slot, source);
+    return source.fields.some(
+      (field) =>
+        field.role === name || plainName(field.key) === plainName(name),
+    );
+  });
+}
+
 export function widgetDataFit(
   definition: WidgetDefinition,
   source: SourceShape,
@@ -71,15 +91,7 @@ export function widgetDataFit(
   if (!field) return null;
   const slots = collectSelectableFields(fields, field.key);
   const needs = field.ui?.needs ?? slots.slice(0, 1).map((slot) => slot.key);
-  const met = needs.every((need) => {
-    const slot = slots.find((candidate) => candidate.key === need);
-    return slot
-      ? canFill(slot, source)
-      : source.fields.some(
-          (entry) => entry.key === need || entry.role === need,
-        );
-  });
-  if (!met) return null;
+  if (!needs.every((need) => meetsNeed(need, slots, source))) return null;
   if (slots.some((slot) => slot.required && !canFill(slot, source)))
     return null;
   const named = slots.filter((slot) => namesSlot(slot, source)).length;

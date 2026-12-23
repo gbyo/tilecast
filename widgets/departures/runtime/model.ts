@@ -142,8 +142,9 @@ export function parseDeparturesConfig(
 /**
  * The names each part of a departure goes by. The first is the Transit
  * source's own field; the others are what a spreadsheet timetable may use.
+ * `ui.needs` in the manifest repeats the names that a source has to have.
  */
-const NAMES = {
+export const NAMES = {
   route: ["route", "line", "service"],
   color: ["routecolor", "color", "colour"],
   destination: ["headsign", "destination", "to", "title"],
