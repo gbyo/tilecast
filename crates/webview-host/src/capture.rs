@@ -100,10 +100,7 @@ pub(crate) fn capture_check(
     presentation: &std::sync::Mutex<crate::presentation::PresentationEngine>,
 ) -> Result<(), CaptureError> {
     let engine = presentation.lock().unwrap_or_else(|poison| poison.into_inner());
-    let Some(active) = engine.current() else {
-        return Err(CaptureError::NothingShown);
-    };
-    active.renderer_metadata.capture_state.check(false)
+    engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)
 }
 
 /// `true` when the active presentation must never be captured (setup,

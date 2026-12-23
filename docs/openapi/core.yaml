@@ -3065,6 +3065,44 @@ paths:
                   data: { $ref: "#/components/schemas/ProofSummary" }
         "401": { description: Dashboard authentication required }
         "422": { description: Range or proof filter invalid }
+  /api/v1/activity/visitors:
+    get:
+      operationId: getVisitorReport
+      description: >-
+        Report how visitors used interactive screens. It counts sessions and
+        actions, not people: one person can start many sessions, and several
+        people can share one. Linked pages are not plays and are not in proof
+        of play. Requires an authenticated dashboard user with the read scope.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - in: query
+          name: from
+          required: false
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          required: false
+          schema: { type: string, format: date-time }
+        - in: query
+          name: screen
+          required: false
+          schema: { type: string, format: uuid }
+        - in: query
+          name: group
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Visitor sessions that started in the range
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/VisitorReport" }
+        "401": { description: Dashboard authentication required }
+        "422": { description: Range or filter invalid }
   /api/v1/activity/proof-of-play/export.csv:
     get:
       operationId: exportProofOfPlay
@@ -8257,6 +8295,39 @@ paths:
           {
             description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
           }
+  /api/v1/playlists/{id}/interaction:
+    put:
+      operationId: setPlaylistInteraction
+      description: >-
+        Set or remove the start page of a playlist draft. The first touch on
+        the playlist opens this Layout when the playlist fills the screen.
+        Requires playlist.edit, and also layout.read to set a Layout.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistInteractionInput" }
+      responses:
+        "200":
+          description: Playlist draft updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Playlist" }
+        "404":
+          {
+            description: "not_found, or start_layout_not_found when the Layout does not exist.",
+          }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/{itemId}:
     parameters:
       - $ref: "#/components/parameters/ResourceID"
@@ -9556,6 +9627,13 @@ paths:
               type: object
               required: [name, orientation, canvasWidth, canvasHeight]
               properties:
+                id:
+                  type: string
+                  format: uuid
+                  description: >-
+                    Optional ID of the new Layout. A client that lost the
+                    answer can repeat the request with the same ID, and then
+                    receives the Layout that the first request created.
                 name: { type: string, minLength: 1, maxLength: 180 }
                 description: { type: string, maxLength: 2000 }
                 orientation:
@@ -9572,6 +9650,7 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/Layout" }
+        "409": { description: Another Layout already uses the ID }
         "422": { description: Layout details rejected }
   /api/v1/layouts/{id}:
     get:
@@ -9759,6 +9838,28 @@ paths:
                 properties:
                   data: { $ref: "#/components/schemas/Layout" }
         "401": { description: Dashboard authentication required }
+  /api/v1/layouts/{id}/pages:
+    get:
+      operationId: getLayoutPages
+      description: >-
+        List the pages that visitors can reach from a Layout. The list follows
+        the drafts, so it includes links that are not published. Requires
+        layout.read.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ResourceID" }
+      responses:
+        "200":
+          description: Reachable pages in breadth-first order, the Layout first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/LayoutPageMap" }
+        "401": { description: Dashboard authentication required }
+        "404": { description: Layout not found }
   /api/v1/layouts/{id}/revisions:
     get:
       operationId: listLayoutRevisions
@@ -15376,6 +15477,9 @@ components:
           decoder_failure,
           recovery_action,
           bounded_timeout,
+          visitor_navigation,
+          idle_timeout,
+          session_limit,
           unknown,
         ]
     ProofTerminalReasonFilter:
@@ -15400,6 +15504,9 @@ components:
           decoder_failure,
           recovery_action,
           bounded_timeout,
+          visitor_navigation,
+          idle_timeout,
+          session_limit,
           unknown,
           unexpected,
         ]
@@ -15502,6 +15609,65 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/ProofSummaryItem" }
+    VisitorReport:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sessions,
+          averageDurationMs,
+          averagePages,
+          actions,
+          topActions,
+          screens,
+        ]
+      properties:
+        sessions: { type: integer, format: int64 }
+        averageDurationMs: { type: integer, format: int64 }
+        averagePages:
+          type: number
+          format: double
+          description: >-
+            Pages per session with one decimal, the start page included.
+        actions:
+          type: integer
+          format: int64
+          description: How often visitors used a tap action.
+        topActions:
+          type: array
+          description: At most 50 actions, most used first.
+          items: { $ref: "#/components/schemas/VisitorActionUse" }
+        screens:
+          type: array
+          description: At most 50 screens, most sessions first.
+          items: { $ref: "#/components/schemas/VisitorScreenUse" }
+    VisitorActionUse:
+      type: object
+      additionalProperties: false
+      required: [layoutId, layoutName, placementId, label, uses, sessions]
+      properties:
+        layoutId: { type: string, format: uuid }
+        layoutName:
+          type: string
+          description: Empty when the Layout was deleted.
+        placementId: { type: string, format: uuid }
+        label:
+          type: string
+          description: >-
+            What the published Layout calls the action now. Empty when the
+            Layout does not have the action any more.
+        uses: { type: integer, format: int64 }
+        sessions: { type: integer, format: int64 }
+    VisitorScreenUse:
+      type: object
+      additionalProperties: false
+      required: [screenId, screenName, sessions, averageDurationMs, actions]
+      properties:
+        screenId: { type: string, format: uuid }
+        screenName: { type: string }
+        sessions: { type: integer, format: int64 }
+        averageDurationMs: { type: integer, format: int64 }
+        actions: { type: integer, format: int64 }
     ActivitySeverity:
       type: string
       enum: [debug, info, warning, error, critical]
@@ -20719,6 +20885,31 @@ components:
           additionalProperties: { type: string }
         maximumRecords: { type: integer, minimum: 0 }
         refreshSeconds: { type: integer, minimum: 0 }
+    ContentWidgetInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        What a visitor can do in the Widget. A Widget without it is
+        display-only.
+      required: [input]
+      properties:
+        input:
+          type: array
+          items: { type: string, enum: [select, scroll, text] }
+        events:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, label]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              recordSource:
+                type: string
+                description: >-
+                  The configuration key of the Data Source whose record the
+                  event selects.
     ContentDefinitionComponent:
       type: object
       additionalProperties: false
@@ -20733,6 +20924,7 @@ components:
           type: object
           description: Release-owned component configuration template.
         dataSourceFields: { type: array, items: { type: string } }
+        interaction: { $ref: "#/components/schemas/ContentWidgetInteraction" }
         empty: { type: string, enum: [render, skip-eligible] }
     ContentDefinitionCompatibility:
       type: object
@@ -21971,7 +22163,7 @@ components:
         Screens, schedules, and campaigns that play a playlist. Populated
         on the detail read only, and shaped like the Layout usage read so
         one panel renders both.
-      required: [screens, schedules, campaigns]
+      required: [screens, schedules, campaigns, linkedFrom]
       properties:
         screens:
           type: array
@@ -21981,6 +22173,12 @@ components:
           items: { $ref: "#/components/schemas/PlaylistUsageItem" }
         campaigns:
           type: array
+          items: { $ref: "#/components/schemas/PlaylistUsageItem" }
+        linkedFrom:
+          type: array
+          description: >-
+            Layouts with an action that opens this content. A link does not
+            block deletion.
           items: { $ref: "#/components/schemas/PlaylistUsageItem" }
     PlaylistTagRule:
       type: object
@@ -22051,6 +22249,33 @@ components:
           items: { type: string, format: uuid }
         sourceType: { type: string, enum: [static, tag] }
         tagRule: { $ref: "#/components/schemas/PlaylistTagRule" }
+        interactive:
+          type: boolean
+          description: >-
+            True when visitors can open a page while the published playlist
+            fills the screen. List rows only.
+        interaction: { $ref: "#/components/schemas/PlaylistInteraction" }
+    PlaylistInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        The Layout that the first touch opens. Present on the detail read when
+        the playlist has one. An empty name means that the Layout no longer
+        exists, or that the caller cannot read Layouts.
+      required: [startLayoutId, startLayoutName, published]
+      properties:
+        startLayoutId: { type: string, format: uuid }
+        startLayoutName: { type: string }
+        published: { type: boolean }
+    PlaylistInteractionInput:
+      type: object
+      additionalProperties: false
+      required: [startLayoutId]
+      properties:
+        startLayoutId:
+          type: [string, "null"]
+          format: uuid
+          description: Null removes the start page.
     PlaylistList:
       type: object
       additionalProperties: false
@@ -22498,6 +22723,24 @@ components:
         lastCommandCompletedAt: { type: string, format: date-time }
         activeConfigRevision: { type: integer, format: int64, minimum: 0 }
         configurationError: { type: string }
+        interaction:
+          $ref: "#/components/schemas/ScreenAssignmentInteraction"
+    ScreenAssignmentInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        Present when visitors can open a page from the assigned content.
+      properties:
+        limitation:
+          type: string
+          enum: [display_group, turned_off, player_unsupported]
+          description: >-
+            Why the screen shows the content as display-only. Absent when
+            visitors can use it.
+        lastSessionAt:
+          type: string
+          format: date-time
+          description: When a visitor last started to use the screen.
     PowerAssistResult:
       type: string
       enum:
@@ -22560,6 +22803,12 @@ components:
             type: string,
             enum: [text, date-short, date-long, number, integer, currency],
           }
+        record:
+          type: string
+          enum: [selected]
+          description: >-
+            Shows the record that a visitor selected. The Layout must be a
+            details page of the same Data Source.
     LayoutPrimitive:
       type: object
       additionalProperties: false
@@ -22647,6 +22896,105 @@ components:
         overrides: { $ref: "#/components/schemas/LayoutPlacementOverrides" }
         primitive: { $ref: "#/components/schemas/LayoutPrimitive" }
         playback: { $ref: "#/components/schemas/LayoutPlayback" }
+        record:
+          type: string
+          enum: [selected]
+          description: >-
+            Shows only the selected record in the Widget. The Layout must be a
+            details page.
+        interaction: { $ref: "#/components/schemas/LayoutPlacementInteraction" }
+        widgetInput: { $ref: "#/components/schemas/LayoutWidgetInput" }
+    LayoutPlacementInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        The action that a visitor starts with this placement. Only a Player
+        that reports interaction.session receives it.
+      required: [label, on]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: The accessible name of the control.
+        on:
+          type: object
+          additionalProperties: false
+          required: [activate]
+          properties:
+            activate: { $ref: "#/components/schemas/LayoutAction" }
+    LayoutWidgetInput:
+      type: object
+      additionalProperties: false
+      description: >-
+        Lets a visitor use the Widget of the placement. The Widget must declare
+        its input. A placement has interaction or widgetInput, not both. Only a
+        Player that reports interaction.widget receives it.
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: The accessible name of the Widget.
+        on:
+          type: object
+          maxProperties: 8
+          description: Maps an event that the Widget declares to an action.
+          additionalProperties:
+            { $ref: "#/components/schemas/LayoutWidgetAction" }
+    LayoutAction:
+      type: object
+      additionalProperties: false
+      description: >-
+        open_layout requires layoutId. open_playlist requires playlistId. back
+        and home have no target. A new link to a Layout or playlist that does
+        not exist is refused with 404.
+      required: [action]
+      properties:
+        action: { type: string, enum: [open_layout, open_playlist, back, home] }
+        layoutId: { type: string, format: uuid }
+        playlistId: { type: string, format: uuid }
+    LayoutWidgetAction:
+      type: object
+      additionalProperties: false
+      description: >-
+        A LayoutAction, or open_record. open_record requires layoutId, and
+        opens that details page for the record that the event selected.
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [open_layout, open_record, open_playlist, back, home]
+        layoutId: { type: string, format: uuid }
+        playlistId: { type: string, format: uuid }
+    LayoutInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        Session limits that this Layout supplies when it is the start page. An
+        absent value uses the Player default.
+      properties:
+        idleSeconds: { type: integer, minimum: 15, maximum: 600 }
+        warningSeconds: { type: integer, minimum: 5, maximum: 30 }
+        maxSessionSeconds: { type: integer, minimum: 60, maximum: 1800 }
+        wayBack:
+          type: string
+          enum: [bottom_left, bottom_right, top_left, top_right]
+          description: >-
+            The corner of the Back and Home buttons that the Player draws on a
+            page that has none. A page without a value uses the start page's.
+        record:
+          type: object
+          additionalProperties: false
+          required: [dataSourceId]
+          description: >-
+            Makes the Layout a details page, which shows one selected record of
+            this Data Source. It opens only from a selected record. Publishing
+            answers 409 while a screen, schedule, playlist, or campaign shows
+            the Layout by itself.
+          properties:
+            dataSourceId: { type: string, format: uuid }
     LayoutCanvas:
       type: object
       additionalProperties: false
@@ -22675,6 +23023,7 @@ components:
           type: array
           maxItems: 200
           items: { $ref: "#/components/schemas/LayoutPlacement" }
+        interaction: { $ref: "#/components/schemas/LayoutInteraction" }
     LayoutDependency:
       type: object
       additionalProperties: false
@@ -22692,7 +23041,7 @@ components:
     LayoutUsage:
       type: object
       additionalProperties: false
-      required: [screens, schedules, campaigns]
+      required: [screens, schedules, campaigns, linkedFrom, startPageOf]
       properties:
         screens:
           type: array
@@ -22702,6 +23051,18 @@ components:
           items: { $ref: "#/components/schemas/LayoutUsageItem" }
         campaigns:
           type: array
+          items: { $ref: "#/components/schemas/LayoutUsageItem" }
+        linkedFrom:
+          type: array
+          description: >-
+            Layouts with an action that opens this content. A link does not
+            block deletion.
+          items: { $ref: "#/components/schemas/LayoutUsageItem" }
+        startPageOf:
+          type: array
+          description: >-
+            Playlists whose first touch opens this Layout. This does not block
+            deletion.
           items: { $ref: "#/components/schemas/LayoutUsageItem" }
     Layout:
       type: object
@@ -22779,6 +23140,67 @@ components:
         updatedAt: { type: string, format: date-time }
         previewImageUrl: { type: string }
         previewCaptureVersion: { type: integer, minimum: 1 }
+        interactive:
+          type: boolean
+          description: >-
+            True when visitors can open a page from the published revision, or
+            use a Widget in it.
+        recordDataSourceId:
+          type: string
+          format: uuid
+          description: Set when the draft is a details page.
+        publishedDetailsPage:
+          type: boolean
+          description: >-
+            True when the published revision is a details page, which cannot play
+            by itself. The draft can differ.
+    LayoutPageMap:
+      type: object
+      additionalProperties: false
+      required: [pages, exceeded]
+      properties:
+        pages:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/LayoutMapPage" }
+        exceeded:
+          type: boolean
+          description: >-
+            True when more pages are linked than one start page allows. Pages
+            then holds the first ones.
+    LayoutMapPage:
+      type: object
+      additionalProperties: false
+      required: [type, id, name, state, openedFrom]
+      properties:
+        type: { type: string, enum: [layout, playlist] }
+        id: { type: string, format: uuid }
+        name:
+          type: string
+          description: Empty when the page was deleted.
+        state:
+          type: string
+          enum: [published, changed, unpublished, deleted]
+          description: >-
+            A Player opens only published content. A changed page has draft
+            changes that are not published.
+        recordDataSourceId:
+          type: string
+          format: uuid
+          description: >-
+            Set for a details page. Only open_record opens it.
+        openedFrom:
+          type: array
+          items: { $ref: "#/components/schemas/LayoutPageLink" }
+    LayoutPageLink:
+      type: object
+      additionalProperties: false
+      required: [layoutId, label, action]
+      properties:
+        layoutId: { type: string, format: uuid }
+        label: { type: string }
+        action:
+          { type: string, enum: [open_layout, open_record, open_playlist] }
     LayoutList:
       type: object
       additionalProperties: false

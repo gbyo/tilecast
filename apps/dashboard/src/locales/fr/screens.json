@@ -412,7 +412,13 @@
     "precedenceTitle": "Priorité de sélection",
     "contentPathTitle": "Chemin du contenu",
     "contentPathBody": "Présentations et données derrière {{name}}.",
-    "inspectAnotherTime": "Inspecter une autre fois"
+    "inspectAnotherTime": "Inspecter une autre fois",
+    "touchOffTitle": "Les visiteurs ne peuvent pas utiliser ce contenu ici",
+    "touchDisplayGroup": "Ce contenu comporte des actions tactiles, mais {{group}} le diffuse sur tous les écrans en même temps. Les écrans d’un groupe d’affichage ignorent les appuis.",
+    "touchTurnedOff": "Ce contenu comporte des actions tactiles, mais « Tactile et saisie des visiteurs » est désactivé pour cet écran. Activez ce réglage dans les paramètres de l’écran.",
+    "touchPlayerUnsupported": "Ce contenu comporte des actions tactiles, mais le lecteur de cet écran ne les prend pas en charge. Mettez le lecteur à jour.",
+    "touchLastUsed": "Les visiteurs peuvent toucher ce contenu. Dernière visite : {{at}}",
+    "touchNotUsed": "Les visiteurs peuvent toucher ce contenu. Aucune visite n’est encore enregistrée. Pour tester l’écran tactile, utilisez l’identification de l’écran."
   },
   "screenSchedule": {
     "title": "Calendrier",
@@ -533,7 +539,8 @@
       "fallbackHint": "Choisissez « Aucune présentation de secours » pour supprimer l'affectation.",
       "discardWallTitle": "Supprimer les modifications de mur non enregistrées ?",
       "discardWallBody": "La configuration du mur de votre groupe d'affichage comporte des modifications qui n'ont pas été enregistrées.",
-      "membersSummary_many": "Les écrans {{count}} partagent actuellement l'état de lecture de ce groupe."
+      "membersSummary_many": "Les écrans {{count}} partagent actuellement l'état de lecture de ce groupe.",
+      "touchHint": "Ce contenu comporte des actions tactiles. Les écrans d’un groupe d’affichage ignorent les appuis : les visiteurs ne voient que la première page."
     },
     "createShort": "Créer un groupe",
     "updated": "Groupe d'affichage mis à jour.",

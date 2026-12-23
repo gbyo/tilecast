@@ -278,6 +278,8 @@ impl player_core::OfflineActivationHost for Host {
             },
             accepted: engine.current_is_accepted(),
             evidence: engine.current_has_activation_evidence(),
+            // Content that this installation may no longer show never waits.
+            interaction: if crate::mismatch::content_blocked(&self.0).is_some() { None } else { engine.interaction() },
             playing: matches!(&activation.document, PresentationDocument::Playing { items, .. } if !items.is_empty()),
         })
     }

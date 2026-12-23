@@ -131,6 +131,7 @@ impl player_core::OfflineActivationHost for Host {
             },
             accepted: engine.current_is_accepted(),
             evidence: engine.current_has_activation_evidence(),
+            interaction: engine.interaction(),
             playing: activation.document.get("state").and_then(serde_json::Value::as_str) == Some("playing"),
         })
     }

@@ -3,7 +3,7 @@ import { GuidanceNotice } from "../../guidance/GuidanceNotice";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Pointer } from "lucide-react";
 import type { PlaylistAssignment } from "../../api/types";
 import { PlaylistPicker } from "../../components/content-picker/PlaylistPicker";
 import { AssignmentErrorAlert } from "../../components/AssignmentErrorAlert";
@@ -277,6 +277,9 @@ function DefaultContentSection({
           onRemove={() => requestChange({ kind: "remove" })}
         />
       )}
+      {assignment?.interaction && (
+        <TouchState interaction={assignment.interaction} group={group?.name} />
+      )}
 
       <PlaylistPicker
         open={pickerOpen}
@@ -314,6 +317,44 @@ function DefaultContentSection({
         />
       )}
     </section>
+  );
+}
+
+const touchLimitationKeys = {
+  display_group: "playback.touchDisplayGroup",
+  turned_off: "playback.touchTurnedOff",
+  player_unsupported: "playback.touchPlayerUnsupported",
+} as const;
+
+/** Whether visitors can use the tap actions of the default content here. */
+function TouchState({
+  interaction,
+  group,
+}: {
+  interaction: NonNullable<PlaylistAssignment["interaction"]>;
+  group?: string;
+}) {
+  const { t } = useTranslation("screens");
+  const locale = useFormatLocale();
+  if (interaction.limitation)
+    return (
+      <Alert className="mt-3">
+        <Pointer aria-hidden="true" />
+        <AlertTitle>{t("playback.touchOffTitle")}</AlertTitle>
+        <AlertDescription>
+          {t(touchLimitationKeys[interaction.limitation], { group })}
+        </AlertDescription>
+      </Alert>
+    );
+  return (
+    <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
+      <Pointer className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {interaction.lastSessionAt
+        ? t("playback.touchLastUsed", {
+            at: new Date(interaction.lastSessionAt).toLocaleString(locale),
+          })
+        : t("playback.touchNotUsed")}
+    </p>
   );
 }
 

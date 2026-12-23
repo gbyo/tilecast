@@ -1703,6 +1703,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/activity/visitors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope. */
+    get: operations["getVisitorReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/activity/proof-of-play/export.csv": {
     parameters: {
       query?: never;
@@ -4319,6 +4336,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/playlists/{id}/interaction": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout. */
+    put: operations["setPlaylistInteraction"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/playlists/{id}/items/{itemId}": {
     parameters: {
       query?: never;
@@ -5089,6 +5123,23 @@ export interface paths {
     put?: never;
     /** @description Duplicate layout. Requires an authenticated dashboard user. */
     post: operations["duplicateLayout"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/layouts/{id}/pages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read. */
+    get: operations["getLayoutPages"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -8952,6 +9003,9 @@ export interface components {
       | "decoder_failure"
       | "recovery_action"
       | "bounded_timeout"
+      | "visitor_navigation"
+      | "idle_timeout"
+      | "session_limit"
       | "unknown";
     /**
      * @description A terminal reason, or `unexpected`, which matches every interrupted reason the Interrupted plays metric counts.
@@ -8973,6 +9027,9 @@ export interface components {
       | "decoder_failure"
       | "recovery_action"
       | "bounded_timeout"
+      | "visitor_navigation"
+      | "idle_timeout"
+      | "session_limit"
       | "unknown"
       | "unexpected";
     ProofOfPlayRecord: {
@@ -9056,6 +9113,51 @@ export interface components {
     ProofSummary: {
       dimension: string;
       items: components["schemas"]["ProofSummaryItem"][];
+    };
+    VisitorReport: {
+      /** Format: int64 */
+      sessions: number;
+      /** Format: int64 */
+      averageDurationMs: number;
+      /**
+       * Format: double
+       * @description Pages per session with one decimal, the start page included.
+       */
+      averagePages: number;
+      /**
+       * Format: int64
+       * @description How often visitors used a tap action.
+       */
+      actions: number;
+      /** @description At most 50 actions, most used first. */
+      topActions: components["schemas"]["VisitorActionUse"][];
+      /** @description At most 50 screens, most sessions first. */
+      screens: components["schemas"]["VisitorScreenUse"][];
+    };
+    VisitorActionUse: {
+      /** Format: uuid */
+      layoutId: string;
+      /** @description Empty when the Layout was deleted. */
+      layoutName: string;
+      /** Format: uuid */
+      placementId: string;
+      /** @description What the published Layout calls the action now. Empty when the Layout does not have the action any more. */
+      label: string;
+      /** Format: int64 */
+      uses: number;
+      /** Format: int64 */
+      sessions: number;
+    };
+    VisitorScreenUse: {
+      /** Format: uuid */
+      screenId: string;
+      screenName: string;
+      /** Format: int64 */
+      sessions: number;
+      /** Format: int64 */
+      averageDurationMs: number;
+      /** Format: int64 */
+      actions: number;
     };
     /** @enum {string} */
     ActivitySeverity: "debug" | "info" | "warning" | "error" | "critical";
@@ -12192,6 +12294,16 @@ export interface components {
       maximumRecords?: number;
       refreshSeconds?: number;
     };
+    /** @description What a visitor can do in the Widget. A Widget without it is display-only. */
+    ContentWidgetInteraction: {
+      input: ("select" | "scroll" | "text")[];
+      events?: {
+        name: string;
+        label: string;
+        /** @description The configuration key of the Data Source whose record the event selects. */
+        recordSource?: string;
+      }[];
+    };
     ContentDefinitionComponent: {
       type: string;
       version: number;
@@ -12202,6 +12314,7 @@ export interface components {
         [key: string]: unknown;
       };
       dataSourceFields?: string[];
+      interaction?: components["schemas"]["ContentWidgetInteraction"];
       /** @enum {string} */
       empty: "render" | "skip-eligible";
     };
@@ -13059,6 +13172,8 @@ export interface components {
       screens: components["schemas"]["PlaylistUsageItem"][];
       schedules: components["schemas"]["PlaylistUsageItem"][];
       campaigns: components["schemas"]["PlaylistUsageItem"][];
+      /** @description Layouts with an action that opens this content. A link does not block deletion. */
+      linkedFrom: components["schemas"]["PlaylistUsageItem"][];
     };
     PlaylistTagRule: {
       /** @enum {string} */
@@ -13095,6 +13210,23 @@ export interface components {
       /** @enum {string} */
       sourceType: "static" | "tag";
       tagRule?: components["schemas"]["PlaylistTagRule"];
+      /** @description True when visitors can open a page while the published playlist fills the screen. List rows only. */
+      interactive?: boolean;
+      interaction?: components["schemas"]["PlaylistInteraction"];
+    };
+    /** @description The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts. */
+    PlaylistInteraction: {
+      /** Format: uuid */
+      startLayoutId: string;
+      startLayoutName: string;
+      published: boolean;
+    };
+    PlaylistInteractionInput: {
+      /**
+       * Format: uuid
+       * @description Null removes the start page.
+       */
+      startLayoutId: string | null;
     };
     PlaylistList: {
       items: components["schemas"]["Playlist"][];
@@ -13415,6 +13547,20 @@ export interface components {
       /** Format: int64 */
       activeConfigRevision?: number;
       configurationError?: string;
+      interaction?: components["schemas"]["ScreenAssignmentInteraction"];
+    };
+    /** @description Present when visitors can open a page from the assigned content. */
+    ScreenAssignmentInteraction: {
+      /**
+       * @description Why the screen shows the content as display-only. Absent when visitors can use it.
+       * @enum {string}
+       */
+      limitation?: "display_group" | "turned_off" | "player_unsupported";
+      /**
+       * Format: date-time
+       * @description When a visitor last started to use the screen.
+       */
+      lastSessionAt?: string;
     };
     /** @enum {string} */
     PowerAssistResult:
@@ -13462,6 +13608,11 @@ export interface components {
       /** @enum {string} */
       format?:
         "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
+      /**
+       * @description Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
+       * @enum {string}
+       */
+      record?: "selected";
     };
     LayoutPrimitive: {
       /** @enum {string} */
@@ -13553,6 +13704,64 @@ export interface components {
       overrides?: components["schemas"]["LayoutPlacementOverrides"];
       primitive?: components["schemas"]["LayoutPrimitive"];
       playback?: components["schemas"]["LayoutPlayback"];
+      /**
+       * @description Shows only the selected record in the Widget. The Layout must be a details page.
+       * @enum {string}
+       */
+      record?: "selected";
+      interaction?: components["schemas"]["LayoutPlacementInteraction"];
+      widgetInput?: components["schemas"]["LayoutWidgetInput"];
+    };
+    /** @description The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it. */
+    LayoutPlacementInteraction: {
+      /** @description The accessible name of the control. */
+      label: string;
+      on: {
+        activate: components["schemas"]["LayoutAction"];
+      };
+    };
+    /** @description Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it. */
+    LayoutWidgetInput: {
+      /** @description The accessible name of the Widget. */
+      label: string;
+      /** @description Maps an event that the Widget declares to an action. */
+      on?: {
+        [key: string]: components["schemas"]["LayoutWidgetAction"];
+      };
+    };
+    /** @description open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404. */
+    LayoutAction: {
+      /** @enum {string} */
+      action: "open_layout" | "open_playlist" | "back" | "home";
+      /** Format: uuid */
+      layoutId?: string;
+      /** Format: uuid */
+      playlistId?: string;
+    };
+    /** @description A LayoutAction, or open_record. open_record requires layoutId, and opens that details page for the record that the event selected. */
+    LayoutWidgetAction: {
+      /** @enum {string} */
+      action: "open_layout" | "open_record" | "open_playlist" | "back" | "home";
+      /** Format: uuid */
+      layoutId?: string;
+      /** Format: uuid */
+      playlistId?: string;
+    };
+    /** @description Session limits that this Layout supplies when it is the start page. An absent value uses the Player default. */
+    LayoutInteraction: {
+      idleSeconds?: number;
+      warningSeconds?: number;
+      maxSessionSeconds?: number;
+      /**
+       * @description The corner of the Back and Home buttons that the Player draws on a page that has none. A page without a value uses the start page's.
+       * @enum {string}
+       */
+      wayBack?: "bottom_left" | "bottom_right" | "top_left" | "top_right";
+      /** @description Makes the Layout a details page, which shows one selected record of this Data Source. It opens only from a selected record. Publishing answers 409 while a screen, schedule, playlist, or campaign shows the Layout by itself. */
+      record?: {
+        /** Format: uuid */
+        dataSourceId: string;
+      };
     };
     LayoutCanvas: {
       width: number;
@@ -13574,6 +13783,7 @@ export interface components {
       schemaVersion: 2;
       canvas: components["schemas"]["LayoutCanvas"];
       placements: components["schemas"]["LayoutPlacement"][];
+      interaction?: components["schemas"]["LayoutInteraction"];
     };
     LayoutDependency: {
       /** @enum {string} */
@@ -13590,6 +13800,10 @@ export interface components {
       screens: components["schemas"]["LayoutUsageItem"][];
       schedules: components["schemas"]["LayoutUsageItem"][];
       campaigns: components["schemas"]["LayoutUsageItem"][];
+      /** @description Layouts with an action that opens this content. A link does not block deletion. */
+      linkedFrom: components["schemas"]["LayoutUsageItem"][];
+      /** @description Playlists whose first touch opens this Layout. This does not block deletion. */
+      startPageOf: components["schemas"]["LayoutUsageItem"][];
     };
     Layout: {
       /** Format: uuid */
@@ -13644,6 +13858,46 @@ export interface components {
       updatedAt: string;
       previewImageUrl?: string;
       previewCaptureVersion?: number;
+      /** @description True when visitors can open a page from the published revision, or use a Widget in it. */
+      interactive?: boolean;
+      /**
+       * Format: uuid
+       * @description Set when the draft is a details page.
+       */
+      recordDataSourceId?: string;
+      /** @description True when the published revision is a details page, which cannot play by itself. The draft can differ. */
+      publishedDetailsPage?: boolean;
+    };
+    LayoutPageMap: {
+      pages: components["schemas"]["LayoutMapPage"][];
+      /** @description True when more pages are linked than one start page allows. Pages then holds the first ones. */
+      exceeded: boolean;
+    };
+    LayoutMapPage: {
+      /** @enum {string} */
+      type: "layout" | "playlist";
+      /** Format: uuid */
+      id: string;
+      /** @description Empty when the page was deleted. */
+      name: string;
+      /**
+       * @description A Player opens only published content. A changed page has draft changes that are not published.
+       * @enum {string}
+       */
+      state: "published" | "changed" | "unpublished" | "deleted";
+      /**
+       * Format: uuid
+       * @description Set for a details page. Only open_record opens it.
+       */
+      recordDataSourceId?: string;
+      openedFrom: components["schemas"]["LayoutPageLink"][];
+    };
+    LayoutPageLink: {
+      /** Format: uuid */
+      layoutId: string;
+      label: string;
+      /** @enum {string} */
+      action: "open_layout" | "open_record" | "open_playlist";
     };
     LayoutList: {
       items: components["schemas"]["LayoutSummary"][];
@@ -22069,6 +22323,47 @@ export interface operations {
       };
     };
   };
+  getVisitorReport: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        screen?: string;
+        group?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Visitor sessions that started in the range */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VisitorReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Range or filter invalid */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   exportProofOfPlay: {
     parameters: {
       query?: {
@@ -30245,6 +30540,51 @@ export interface operations {
       };
     };
   };
+  setPlaylistInteraction: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaylistInteractionInput"];
+      };
+    };
+    responses: {
+      /** @description Playlist draft updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Playlist"];
+          };
+        };
+      };
+      /** @description not_found, or start_layout_not_found when the Layout does not exist. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   deletePlaylistItem: {
     parameters: {
       query?: never;
@@ -32188,6 +32528,11 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
+          /**
+           * Format: uuid
+           * @description Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+           */
+          id?: string;
           name: string;
           description?: string;
           /** @enum {string} */
@@ -32208,6 +32553,13 @@ export interface operations {
             data: components["schemas"]["Layout"];
           };
         };
+      };
+      /** @description Another Layout already uses the ID */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Layout details rejected */
       422: {
@@ -32520,6 +32872,44 @@ export interface operations {
       };
       /** @description Dashboard authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getLayoutPages: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reachable pages in breadth-first order, the Layout first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["LayoutPageMap"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Layout not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

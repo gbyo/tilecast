@@ -101,6 +101,8 @@ Unsupported capabilities:
 - `RendererHost::presents` is `false`. The heartbeat reports no
   presentation schemas and no native presentation capabilities. The
   presentation task parks with `renderer_unavailable`.
+- Visitor sessions need the renderer. The shared host contains them, but this
+  host does not report `interaction.session`.
 - Capture returns `unavailable`. Player Core settles preview requests as
   unavailable.
 - `install_player_update` fails with `unsupported_command`. The heartbeat

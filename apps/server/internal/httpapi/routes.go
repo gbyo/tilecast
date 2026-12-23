@@ -518,6 +518,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/package-playlists", s.listPackagePlaylists)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts", s.listLayouts)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}", s.getLayout)
+			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/pages", s.getLayoutPages)
 			dashboard.With(s.requireCapability(auth.CapLayoutRead), s.requireScope("read")).Get("/layouts/{id}/preview-image", s.getLayoutPreviewImage)
 			dashboard.With(s.requireCapability(auth.CapPlaylistRead), s.requireScope("read")).Get("/playlists/{id}/revisions", s.listPlaylistRevisions)
 			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).
@@ -542,6 +543,7 @@ func (s *server) routes() chi.Router {
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Delete("/playlists/{id}/items/{itemId}", s.deletePlaylistItem)
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/items/order", s.reorderPlaylistItems)
 			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/tag-rule", s.setPlaylistTagRule)
+			dashboard.With(s.requireCapability(auth.CapPlaylistEdit), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Put("/playlists/{id}/interaction", s.setPlaylistInteraction)
 			dashboard.With(s.requireCapability(auth.CapPlaylistPublish), s.requireCSRF, s.requireScope("write"), s.refuseManagedPlaylist).Post("/playlists/{id}/publish", s.publishPlaylist)
 			if s.campaigns != nil {
 				dashboard.With(s.requireCapability(auth.CapCampaignRead), s.requireScope("read")).Get("/campaigns", s.listCampaigns)

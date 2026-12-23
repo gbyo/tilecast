@@ -18,6 +18,7 @@ import type { RuntimeClock } from "../clock/scheduler";
 import { contentKey, widgetComponent, type StageEntry } from "../engine/model";
 import { PlaybackDiagnostics } from "../engine/diagnostics";
 import type { SurfaceEvent } from "../engine/presentation-machine";
+import type { WidgetMessage } from "../engine/interaction";
 import type { SyncPosition } from "../engine/timeline";
 import {
   shouldClearOutgoingLayer,
@@ -39,6 +40,7 @@ import type { RuntimeItem } from "../host/contract";
 import { WidgetSurface } from "./widget-surface";
 import { ComponentWidgetSurface } from "./component-widget-surface";
 import type { RuntimeWidgetHost } from "../widgets/host";
+import type { WidgetInput } from "@tilecast/widget-sdk";
 
 interface Layer {
   el: HTMLDivElement;
@@ -55,6 +57,13 @@ export interface StageOptions {
   clock: RuntimeClock;
   capabilities: RuntimeCapabilitiesV1;
   send: (event: SurfaceEvent) => void;
+  /** The transition to an occurrence is over, and it is still the current one. */
+  settled?: (mount: number) => void;
+  /** The visitor session, for Widgets that take input. */
+  visitor?: {
+    view(zoneId: string): unknown;
+    message(mount: number, zoneId: string, message: WidgetMessage): void;
+  };
   /** 0 makes transitions instant (snapshot conformance runs). */
   animationScale: number;
   /** Present when the host advertises `remoteWeb: "host-view"`. */
@@ -154,6 +163,12 @@ export class Stage {
       layer.el.classList.remove("visible");
       this.empty(layer);
     }
+  }
+
+  /** Visitor input for a Widget of the occurrence on screen. */
+  input(zoneId: string, input: WidgetInput): void {
+    if (this.front.mount === this.currentMount)
+      this.front.surface?.input?.(zoneId, input);
   }
 
   /** Hold the visible video on the shared timeline. */
@@ -323,6 +338,8 @@ export class Stage {
     });
     void transition.finished.then(() => {
       if (this.transition === transition) this.transition = null;
+      if (this.currentMount === entry.mount)
+        this.options.settled?.(entry.mount);
       if (shouldPauseOutgoingLayer(state())) outgoing.surface?.pause();
       if (shouldClearOutgoingLayer(state())) this.empty(outgoing);
     });
@@ -388,6 +405,7 @@ export class Stage {
   }
 
   private create(entry: StageEntry, sink: SurfaceSink): MediaSurface {
+    const { visitor } = this.options;
     const env = {
       clock: this.options.clock,
       sink,
@@ -395,6 +413,15 @@ export class Stage {
       remoteWeb: (item: RuntimeItem, zoneSink: SurfaceSink) =>
         this.remoteSurface(item, zoneSink, entry.mount),
       widgets: this.options.widgets,
+      ...(visitor
+        ? {
+            visitor: {
+              view: (zoneId: string) => visitor.view(zoneId),
+              message: (zoneId: string, message: WidgetMessage) =>
+                visitor.message(entry.mount, zoneId, message),
+            },
+          }
+        : {}),
       ...(this.options.diagnostics
         ? { diagnostics: this.options.diagnostics }
         : {}),

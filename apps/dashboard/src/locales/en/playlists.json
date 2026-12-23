@@ -126,7 +126,14 @@
     "tabs": {
       "general": "General",
       "source": "Content source",
+      "touch": "Touch",
       "usage": "Usage"
+    },
+    "touch": {
+      "hint": "Choose the Layout that opens when someone touches this playlist. The playlist continues after the visit.",
+      "label": "First touch opens",
+      "remove": "Open nothing",
+      "limits": "This works when the playlist fills the screen. Screens in a Display Group ignore touch."
     },
     "descriptionHint": "Saved separately from timeline edits.",
     "sourceHint": "Choose a manual timeline, or let matching ready media appear from tags.",

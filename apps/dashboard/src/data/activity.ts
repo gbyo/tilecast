@@ -5,11 +5,13 @@ import {
   getIncidentAnalytics,
   getPlaybackCompliance,
   getScreenTimeline,
+  getVisitorReport,
   listIncidents,
   normalizeScreenEvent,
   type ActivityRange,
   type ComplianceDimension,
   type IncidentFilters,
+  type VisitorFilters,
 } from "../api/domains/activity";
 
 type ComplianceQuery = ActivityRange & { dimension?: ComplianceDimension };
@@ -28,6 +30,8 @@ export const activityKeys = {
     [...activityKeys.incidents, "analytics", range.from, range.to] as const,
   compliance: ({ from, to, dimension }: ComplianceQuery) =>
     [...activityKeys.all, "compliance", { from, to, dimension }] as const,
+  visitors: (filters: VisitorFilters) =>
+    [...activityKeys.all, "visitors", filters] as const,
 };
 
 export const activityQueries = {
@@ -76,5 +80,10 @@ export const activityQueries = {
     queryOptions({
       queryKey: activityKeys.compliance({ from, to, dimension }),
       queryFn: () => getPlaybackCompliance({ from, to, dimension }),
+    }),
+  visitors: (filters: VisitorFilters) =>
+    queryOptions({
+      queryKey: activityKeys.visitors(filters),
+      queryFn: () => getVisitorReport(filters),
     }),
 };
