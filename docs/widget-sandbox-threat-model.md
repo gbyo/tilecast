@@ -13,7 +13,8 @@ handles, filesystem paths, the Player host object, server auth tokens,
 package-management APIs, other Widgets' data, or the top-level page.
 The bridge carries only the Widget contract: bounded config, prepared
 data documents, host-authorized media URIs, and a serializable context
-snapshot. Frames report only lifecycle states through bounded codes.
+snapshot. Frames report lifecycle states through bounded codes. A frame
+that a visitor can use can also send three visitor messages.
 
 ## Controls
 
@@ -45,6 +46,27 @@ the frame drops element events from older revisions and echoes the
 current one on every report, and the parent drops reports for a
 superseded revision. A slow Widget can never settle a previous input
 after an update. Message sizes stay strictly bounded on both sides.
+
+The host keeps the visitor. The frame is `inert`, and the host takes the
+focus back when a script in the frame moves it. The frame therefore gets no
+pointer event and no key event, and it cannot stop the keys of a remote
+control. The host sends input as `input` messages of bridge protocol 2, and
+only to a placement that a visitor can use. The frame can answer with an
+event name and a record ID, with its view, or with a request for the
+keyboard. The parent parses each answer into a bounded shape. The frame
+bytes are hostile and hold the port, so the parent expects forged messages:
+
+- The Runtime accepts one action or keyboard request for each tap that it
+  sent, for one second. A frame cannot act without a visitor.
+- An action can only be one that the author of the Layout set. The frame
+  cannot name a target. An unknown record opens nothing.
+- No message from a frame starts a session, extends it, or changes its
+  maximum time.
+- The frame gets the text that a visitor enters for its own field only. The
+  Runtime draws the keyboard and shows the label from the Layout.
+
+`apps/player-web/e2e/frames/input.spec.ts` runs a hostile frame against the
+production executor in Chromium. Other engines have no such run.
 
 Verification precedes execution. Players verify the assembled frame
 against the package digest and cache only verified bytes. A Player

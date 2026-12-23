@@ -108,6 +108,7 @@ describe("sandbox bridge", () => {
       protocol: SANDBOX_BRIDGE_PROTOCOL,
       kind: "frame-hello",
       helloToken: "token-1",
+      offers: SANDBOX_BRIDGE_PROTOCOL,
     });
     for (const data of [
       null,
