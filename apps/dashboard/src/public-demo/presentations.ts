@@ -143,16 +143,26 @@ function usage(s: State, id: string) {
     campaigns: [],
     linkedFrom: s.layouts
       .filter((layout) =>
-        layout.draft.placements.some(({ interaction }) => {
-          const action = interaction?.on.activate;
-          return action?.layoutId === id || action?.playlistId === id;
-        }),
+        layout.draft.placements
+          .flatMap(linksOf)
+          .some((action) => (action.layoutId ?? action.playlistId) === id),
       )
       .map(summary),
     startPageOf: s.playlists
       .filter((playlist) => playlist.interaction?.startLayoutId === id)
       .map(summary),
   };
+}
+type LayoutLink = Schema["LayoutWidgetAction"];
+/** The actions of a placement that open another page. */
+function linksOf({
+  interaction,
+  widgetInput,
+}: State["layouts"][number]["draft"]["placements"][number]): LayoutLink[] {
+  return [
+    ...(interaction?.on.activate ? [interaction.on.activate] : []),
+    ...Object.values(widgetInput?.on ?? {}),
+  ].filter((action) => action.layoutId ?? action.playlistId);
 }
 /** The pages that visitors can reach from a Layout, as the Server lists them. */
 function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
@@ -162,6 +172,10 @@ function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
     if (known) return known;
     const rows: Presentation[] = type === "layout" ? s.layouts : s.playlists;
     const row = rows.find((item) => item.id === id);
+    const record =
+      type === "layout"
+        ? s.layouts.find((item) => item.id === id)?.draft.interaction?.record
+        : null;
     const page: Schema["LayoutMapPage"] = {
       type,
       id,
@@ -174,6 +188,7 @@ function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
             ? "changed"
             : "published",
       openedFrom: [],
+      ...(record ? { recordDataSourceId: record.dataSourceId } : {}),
     };
     pages.push(page);
     return page;
@@ -183,14 +198,19 @@ function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
   for (const page of pages) {
     if (page.type !== "layout") continue;
     const layout = s.layouts.find((item) => item.id === page.id);
-    for (const { visible, interaction } of layout?.draft.placements ?? []) {
-      const action = interaction?.on.activate;
-      const id = action?.layoutId ?? action?.playlistId;
-      if (!visible || !interaction || !id) continue;
-      read(action?.layoutId ? "layout" : "playlist", id).openedFrom.push({
-        layoutId: page.id,
-        label: interaction.label,
-      });
+    for (const placement of layout?.draft.placements ?? []) {
+      if (!placement.visible) continue;
+      for (const { action, layoutId, playlistId } of linksOf(placement)) {
+        read(
+          layoutId ? "layout" : "playlist",
+          (layoutId ?? playlistId)!,
+        ).openedFrom.push({
+          layoutId: page.id,
+          label: (placement.interaction ?? placement.widgetInput)!.label,
+          action:
+            action as Schema["LayoutMapPage"]["openedFrom"][number]["action"],
+        });
+      }
     }
   }
   return { pages, exceeded: false };
