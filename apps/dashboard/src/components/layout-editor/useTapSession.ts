@@ -11,7 +11,7 @@ import {
   type InteractionPage,
   type InteractionSession,
 } from "@tilecast/presentation-model";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LayoutInteractionLimits } from "../../api/types";
 
 /**
@@ -31,6 +31,13 @@ export function useTapSession(
   );
   const [session, setSession] = useState<InteractionSession | null>(null);
   const [nowMs, setNowMs] = useState(0);
+  // Two inputs can arrive before the next render, so each one reads the
+  // session that the one before it left.
+  const running = useRef<InteractionSession | null>(null);
+  const change = useCallback((next: InteractionSession | null) => {
+    running.current = next;
+    setSession(next);
+  }, []);
 
   const input = useCallback(
     (action?: InteractionAction) => {
@@ -40,47 +47,55 @@ export function useTapSession(
         layoutId: startLayoutId,
       };
       setNowMs(now);
-      setSession((running) => {
-        const current = running ?? startInteraction("preview", start, now);
-        const phase = interactionPhase(current, limits, now).phase;
-        if (phase === "ended") return null;
-        // Input during the warning only answers it.
-        if (!action || phase === "warning")
-          return recordInteractionInput(current, limits, now);
-        const result = applyInteractionAction(
-          current,
-          limits,
-          {
-            layoutIds: action.action === "open_layout" ? [action.layoutId] : [],
-            playlistIds:
-              action.action === "open_playlist" ? [action.playlistId] : [],
-          },
-          action,
-          now,
-        );
-        return result.result === "navigated"
+      const current =
+        running.current ?? startInteraction("preview", start, now);
+      const phase = interactionPhase(current, limits, now).phase;
+      if (phase === "ended") {
+        change(null);
+        return;
+      }
+      // Input during the warning only answers it.
+      if (!action || phase === "warning") {
+        change(recordInteractionInput(current, limits, now));
+        return;
+      }
+      const result = applyInteractionAction(
+        current,
+        limits,
+        {
+          layoutIds: action.action === "open_layout" ? [action.layoutId] : [],
+          playlistIds:
+            action.action === "open_playlist" ? [action.playlistId] : [],
+        },
+        action,
+        now,
+      );
+      change(
+        result.result === "navigated"
           ? settleInteractionPage(result.session, now)
-          : result.session;
-      });
+          : result.session,
+      );
     },
-    [limits, startLayoutId],
+    [change, limits, startLayoutId],
   );
   const playlistEnded = useCallback(() => {
     const now = performance.now();
     setNowMs(now);
-    setSession(
-      (running) =>
-        running &&
-        settleInteractionPage(completeInteractionPlaylist(running, now), now),
-    );
-  }, []);
+    if (running.current)
+      change(
+        settleInteractionPage(
+          completeInteractionPlaylist(running.current, now),
+          now,
+        ),
+      );
+  }, [change]);
 
   useEffect(() => {
     if (!session) return;
     const now = performance.now();
     const phase = interactionPhase(session, limits, now);
     if (phase.phase === "ended") {
-      setSession(null);
+      change(null);
       return;
     }
     const wait = Math.max(0, phase.nextChangeAtMs - now);
@@ -88,7 +103,7 @@ export function useTapSession(
     const next = phase.phase === "warning" ? wait % 1_000 || 1_000 : wait;
     const timer = window.setTimeout(() => setNowMs(performance.now()), next);
     return () => window.clearTimeout(timer);
-  }, [session, nowMs, limits]);
+  }, [change, session, nowMs, limits]);
 
   const phase = session ? interactionPhase(session, limits, nowMs) : null;
   return {

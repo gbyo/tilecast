@@ -420,6 +420,9 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 		return Revision{}, err
 	}
 	defer tx.Rollback(ctx)
+	if err = layoutgraph.LockPublication(ctx, tx); err != nil {
+		return Revision{}, err
+	}
 	var raw []byte
 	var current int64
 	// Publishing changes the revision pointer, not the Layout identity.

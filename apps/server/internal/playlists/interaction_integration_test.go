@@ -1,6 +1,7 @@
 package playlists
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -397,10 +398,11 @@ func TestAttractLoopSendsItsStartPage(t *testing.T) {
 
 	// The start page is not published yet, so a touch opens nothing.
 	f.reportCapabilities(t, "{1,2,3}", interactive)
+	// The Player still learns that the items of the playlist are display-only.
 	manifest := f.manifest(t)
 	expectLayouts(t, manifest)
-	if startOf(manifest, loop) != nil {
-		t.Fatal("the playlist names a start page that the screen does not have")
+	if start := startOf(manifest, loop); start == nil || *start != home {
+		t.Fatalf("start page = %v, want the Layout that is not available", start)
 	}
 	version := manifest.ManifestVersion
 	f.publish(t, home, pageDocument(opens("layout", floor)))
@@ -671,5 +673,119 @@ func TestAssignmentSaysWhyTouchDoesNotWork(t *testing.T) {
 	}
 	if !marked() {
 		t.Fatal("an attract loop is interactive")
+	}
+}
+
+// publishItems replaces the published items of a playlist.
+func (f linkFixture) publishItems(t *testing.T, id uuid.UUID, layoutIDs ...uuid.UUID) error {
+	t.Helper()
+	duration := int64(5000)
+	document := playlistSnapshot{Name: "Tour", SourceType: "static", TagMatch: "any", TagImageDurationMS: 10000}
+	for _, layout := range layoutIDs {
+		document.Items = append(document.Items, playlistSnapshotItem{ID: uuid.New(), LayoutID: &layout, DurationMS: &duration, FitMode: "contain", Transition: "none", DeliveryPolicy: "stream"})
+	}
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := f.pool.Begin(f.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(f.ctx)
+	if _, err = f.service.PublishSnapshotTx(f.ctx, tx, id, raw, 0, f.user); err != nil {
+		return err
+	}
+	return tx.Commit(f.ctx)
+}
+
+func TestLayoutsInLinkedPlaylistsCountTowardTheLimit(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, hub := f.page(t, "Home"), f.page(t, "Hub")
+	pages := []uuid.UUID{}
+	for index := range 65 {
+		id := f.page(t, fmt.Sprintf("Page %d", index))
+		f.publish(t, id, pageDocument())
+		pages = append(pages, id)
+	}
+	tour, err := f.service.Create(f.ctx, f.user, "Tour", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := func(err error) {
+		t.Helper()
+		var limit *layouts.LinkLimitError
+		if !errors.As(err, &limit) || limit.StartPage != "Home" {
+			t.Fatalf("publication over the limit: %v", err)
+		}
+	}
+
+	// A new link to a playlist with 65 Layouts exceeds the limit.
+	if err = f.publishItems(t, tour.ID, pages...); err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.layouts.Publish(f.ctx, home, f.user, f.draft(t, home, pageDocument(opens("playlist", tour.ID))))
+	refused(err)
+
+	// A Layout that is both an item and a link target counts one time.
+	if err = f.publishItems(t, tour.ID, pages[:64]...); err != nil {
+		t.Fatal(err)
+	}
+	f.publish(t, home, pageDocument(opens("playlist", tour.ID), opens("layout", pages[0])))
+
+	// The items of a playlist are published separately from the start page.
+	refused(f.publishItems(t, tour.ID, pages...))
+
+	// An item can also open more pages than the start page may reach.
+	if err = f.publishItems(t, tour.ID, pages[:63]...); err != nil {
+		t.Fatal(err)
+	}
+	f.publish(t, hub, pageDocument(opens("layout", pages[63])))
+	refused(f.publishItems(t, tour.ID, append(slices.Clone(pages[:63]), hub)...))
+
+	if _, err = f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	if got := len(f.manifest(t).Layouts); got != 64 {
+		t.Fatalf("%d Layouts, want the start page and 63 items", got)
+	}
+}
+
+func TestConcurrentPublicationsCannotExceedTheLinkLimit(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, left, right := f.page(t, "Home"), f.page(t, "Left"), f.page(t, "Right")
+	actions := []*layouts.InteractionAction{}
+	for index := range 63 {
+		id := f.page(t, fmt.Sprintf("Page %d", index))
+		f.publish(t, id, pageDocument())
+		actions = append(actions, opens("layout", id))
+	}
+	f.publish(t, left, pageDocument())
+	f.publish(t, right, pageDocument())
+	// Home reaches 61 pages and the two hubs. There is room for one more page.
+	f.publish(t, home, pageDocument(append(slices.Clone(actions[:61]), opens("layout", left), opens("layout", right))...))
+	drafts := map[uuid.UUID]int64{
+		left:  f.draft(t, left, pageDocument(actions[61])),
+		right: f.draft(t, right, pageDocument(actions[62])),
+	}
+	results := make(chan error, len(drafts))
+	for id, revision := range drafts {
+		go func() {
+			_, err := f.layouts.Publish(f.ctx, id, f.user, revision)
+			results <- err
+		}()
+	}
+	refused := 0
+	for range drafts {
+		var limit *layouts.LinkLimitError
+		if err := <-results; errors.As(err, &limit) {
+			refused++
+		} else if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if refused != 1 {
+		t.Fatalf("%d of 2 concurrent publications refused, want 1", refused)
 	}
 }

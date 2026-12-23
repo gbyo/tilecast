@@ -23,7 +23,8 @@ var ErrStartLayoutNotFound = errors.New("playlist start layout not found")
 type linkedPageSet struct {
 	playlists, layouts []uuid.UUID
 	// attractLoops maps each full-screen playlist to the Layout that its first
-	// touch opens.
+	// touch opens. It also names a Layout that the screen does not have, because
+	// the items of such a playlist are display-only.
 	attractLoops map[uuid.UUID]uuid.UUID
 }
 
@@ -113,8 +114,8 @@ func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs
 		if err != nil {
 			return result, err
 		}
+		result.attractLoops[start.playlist] = start.layout
 		if available {
-			result.attractLoops[start.playlist] = start.layout
 			firstPages = append(firstPages, start.layout)
 		}
 	}

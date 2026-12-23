@@ -53,7 +53,36 @@ const image = (id: string, extra = {}) => ({
   ...extra,
 });
 
-function projection(): ProjectionContextV1 {
+const WIDGETS = [
+  {
+    assetId: "web",
+    name: "Web",
+    provider: "website",
+    configVersion: 1,
+    configuration: {},
+    presentation: {
+      schemaVersion: 1,
+      kind: "web",
+      web: { mode: "remote", url: "https://example.com/" },
+    },
+  },
+  {
+    assetId: "notice",
+    name: "Notice",
+    provider: "text",
+    configVersion: 1,
+    configuration: {},
+    presentation: {
+      schemaVersion: 1,
+      kind: "native",
+      native: {
+        root: { type: "text", binding: { source: "literal", value: "Open" } },
+      },
+    },
+  },
+];
+
+function projection(tour: object[] = []): ProjectionContextV1 {
   const assets = ["poster", "clip-a", "clip-b"].map((assetId) => ({
     assetId,
     variantId: "v",
@@ -78,9 +107,10 @@ function projection(): ProjectionContextV1 {
           id: "tour",
           revision: 1,
           name: "Tour",
-          items: [image("clip-a"), image("clip-b")],
+          items: tour.length ? tour : [image("clip-a"), image("clip-b")],
         },
       ],
+      widgets: WIDGETS,
       layouts: [
         layout("start", [
           button("to-floor", 0, { action: "open_layout", layoutId: "floor" }),
@@ -112,6 +142,13 @@ function projection(): ProjectionContextV1 {
           }),
         ]),
         { id: "broken", document: { schemaVersion: 9 } },
+        layout("web-page", [
+          button("frame", 0, undefined, {
+            type: "widget",
+            primitive: null,
+            widgetId: "web",
+          }),
+        ]),
       ],
     },
   };
@@ -226,10 +263,12 @@ describe("visitor sessions", () => {
     const toFloor = { layoutId: "start", placementId: "to-floor", count: 1 };
     expect(h.sessions).toEqual([
       { ...active, away: false, pages: 1, actions: [] },
-      { ...active, away: true, pages: 2, actions: [toFloor] },
+      { ...active, away: true, pages: 1, actions: [toFloor] },
     ]);
     expect(h.shown()).toBe("page:floor");
     h.show();
+    // The page counts from the time that it shows.
+    expect(h.sessions.at(-1)).toMatchObject({ away: true, pages: 2 });
     // The page has no control of its own that leaves it.
     expect(h.view()!.wayBack).toMatchObject({ back: false });
     h.tap("deeper");
@@ -244,7 +283,7 @@ describe("visitor sessions", () => {
     expect(h.sessions.at(-1)).toEqual({
       ...active,
       away: false,
-      pages: 5,
+      pages: 4,
       // The way back that the Player draws belongs to no Layout.
       actions: [
         toFloor,
@@ -379,6 +418,74 @@ describe("visitor sessions", () => {
     });
   });
 
+  it("shows the message for a later Playlist item that does not prepare", () => {
+    h.tap("to-tour");
+    h.show(0);
+    h.clock.advance(5_000);
+    expect(h.shown()).toBe("item-clip-b");
+    h.clock.advance(PAGE_PREPARE_LIMIT_MS - 1);
+    expect(h.view()!.problem).toBe(false);
+    h.clock.advance(1);
+    expect(h.view()).toMatchObject({ problem: true, wayBack: { back: false } });
+    // It still replaces the message when it is ready.
+    h.show();
+    expect(h.view()!.problem).toBe(false);
+  });
+
+  it("gives a Playlist item that failed late the full idle time", () => {
+    h.present([START], {
+      projection: projection([
+        image("clip-a", { durationMs: 90_000 }),
+        image("clip-b"),
+      ]),
+    });
+    h.show();
+    h.tap("to-tour");
+    h.show(0);
+    h.clock.advance(90_000);
+    h.clock.advance(PAGE_PREPARE_LIMIT_MS);
+    expect(h.view()).toMatchObject({ problem: true, warningSeconds: null });
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "idle_timeout" });
+  });
+
+  it("keeps space for Home beside web content in an opened Playlist", () => {
+    h.present([START], {
+      projection: projection([
+        { ...image("web-page"), assetType: "layout", layoutId: "web-page" },
+      ]),
+    });
+    h.show();
+    h.tap("to-tour");
+    h.show();
+    expect(h.view()).toMatchObject({
+      remoteWeb: true,
+      controls: [],
+      wayBack: { back: false },
+    });
+  });
+
+  it("ends when an item without media is no longer available", () => {
+    const notice = (id: string, extra = {}) => ({
+      ...image("notice", { durationMs: 120_000, ...extra }),
+      id,
+      assetType: "widget",
+    });
+    h.present([START], {
+      projection: projection([
+        notice("first", { expiresAt: iso(T0 + 45_000) }),
+        notice("second"),
+      ]),
+    });
+    h.show();
+    h.tap("to-tour");
+    h.show();
+    expect(h.shown()).toBe("first");
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "content_ended" });
+    expect(h.shown()).toBe("root");
+  });
+
   it("shows the message for a Playlist that cannot play, and does not wait", () => {
     h.tap("to-tour");
     for (let index = 0; index < 2; index++) {
@@ -392,7 +499,11 @@ describe("visitor sessions", () => {
     });
     expect(h.errors).toEqual([]);
     h.clock.advance(60_000);
-    expect(h.sessions.at(-1)).toMatchObject({ reason: "idle_timeout" });
+    // The start page is the only one that the visitor saw.
+    expect(h.sessions.at(-1)).toMatchObject({
+      reason: "idle_timeout",
+      pages: 1,
+    });
     expect(h.shown()).toBe("root");
   });
 
@@ -405,6 +516,7 @@ describe("visitor sessions", () => {
     });
     // The host is not told that its own presentation failed.
     expect(h.errors).toEqual([]);
+    expect(h.sessions.at(-1)).toMatchObject({ away: true, pages: 1 });
     h.clock.advance(300);
     h.controller.interact({ type: "home" });
     expect(h.view()!.problem).toBe(false);
@@ -416,8 +528,10 @@ describe("visitor sessions", () => {
     h.tap("to-floor");
     h.clock.advance(PAGE_PREPARE_LIMIT_MS);
     expect(h.view()).toMatchObject({ problem: true, wayBack: { back: false } });
+    expect(h.sessions.at(-1)).toMatchObject({ pages: 1 });
     h.show();
     expect(h.view()!.problem).toBe(false);
+    expect(h.sessions.at(-1)).toMatchObject({ pages: 2 });
   });
 
   it("reports the root item as playing while a linked page plays", () => {
@@ -568,7 +682,7 @@ describe("an attract loop", () => {
     h.controller.interact({ type: "touch" });
     // The item that the visitor left is not on screen from the first report.
     expect(h.sessions).toMatchObject([
-      { state: "active", away: true, pages: 1, actions: [] },
+      { state: "active", away: true, pages: 0, actions: [] },
     ]);
     expect(h.shown()).toBe("page:floor");
     h.tap("deeper");
@@ -617,12 +731,16 @@ describe("an attract loop", () => {
 
   it("stays a plain Playlist when the start page cannot show", () => {
     for (const start of ["gone", "broken"]) {
-      const h = loop(start, [item("one")]);
-      h.show();
-      expect(h.view()).toBeNull();
-      h.controller.interact({ type: "touch" });
-      expect(h.sessions).toEqual([]);
-      expect(h.shown()).toBe("one");
+      // The second item is a Layout with actions of its own.
+      for (const first of [item("one"), poster]) {
+        const h = loop(start, [first]);
+        h.show();
+        expect(h.view()).toBeNull();
+        h.controller.interact({ type: "touch" });
+        h.tap("to-floor");
+        expect(h.sessions).toEqual([]);
+        expect(h.shown()).toBe(first.id);
+      }
     }
   });
 
@@ -631,7 +749,10 @@ describe("an attract loop", () => {
     h.show();
     h.controller.interact({ type: "touch" });
     h.clock.advance(PAGE_PREPARE_LIMIT_MS);
-    expect(h.sessions.at(-1)).toMatchObject({ reason: "content_ended" });
+    expect(h.sessions.at(-1)).toMatchObject({
+      reason: "content_ended",
+      pages: 0,
+    });
     expect(h.shown()).toBe("one");
   });
 });

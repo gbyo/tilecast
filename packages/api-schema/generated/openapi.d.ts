@@ -4344,7 +4344,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** @description Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit and access to both the playlist and the Layout. */
+    /** @description Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout. */
     put: operations["setPlaylistInteraction"];
     post?: never;
     delete?: never;
@@ -13203,7 +13203,7 @@ export interface components {
       interactive?: boolean;
       interaction?: components["schemas"]["PlaylistInteraction"];
     };
-    /** @description The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists. */
+    /** @description The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts. */
     PlaylistInteraction: {
       /** Format: uuid */
       startLayoutId: string;
