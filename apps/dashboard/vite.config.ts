@@ -91,7 +91,7 @@ export default defineConfig({
   build: {
     sourcemap: dashboardSourceMap,
     assetsInlineLimit: (filePath) =>
-      /[\\\/]favicon(?:-dark)?\.png$/.test(filePath) ? false : undefined,
+      /[\\/]favicon(?:-dark)?\.png$/.test(filePath) ? false : undefined,
   },
   test: {
     coverage: {

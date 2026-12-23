@@ -12,8 +12,12 @@ struct MediaIntakeProgressView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Array(coordinator.items.enumerated()), id: \.element.id) { index, item in
-                    MediaIntakeRow(item: item, index: index + 1)
+                Section {
+                    ForEach(Array(coordinator.items.enumerated()), id: \.element.id) { index, item in
+                        MediaIntakeRow(item: item, index: index + 1)
+                    }
+                } footer: {
+                    if let note { Text(note) }
                 }
             }
             .navigationTitle("Uploading Media")
@@ -23,19 +27,42 @@ struct MediaIntakeProgressView: View {
                     if isTransferring {
                         Button("Cancel") { coordinator.cancel() }
                             .accessibilityIdentifier("media.intake.cancel")
+                    } else if coordinator.canResume {
+                        // Closing without resuming ends the paused uploads.
+                        Button("Discard", role: .destructive) { coordinator.dismiss() }
+                            .accessibilityIdentifier("media.intake.discard")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { coordinator.dismiss() }
-                        .disabled(isTransferring)
-                        .accessibilityIdentifier("media.intake.done")
+                    if coordinator.canResume {
+                        Button("Resume") { coordinator.resume() }
+                            .accessibilityIdentifier("media.intake.resume")
+                    } else {
+                        Button("Done") { coordinator.dismiss() }
+                            .disabled(isTransferring)
+                            .accessibilityIdentifier("media.intake.done")
+                    }
                 }
             }
         }
         .presentationDetents([.medium, .large])
-        // Swiping the sheet away would end an upload by accident. Cancel is explicit.
-        .interactiveDismissDisabled(isTransferring)
+        // Swiping the sheet away would end an upload by accident. Cancel
+        // and Discard are explicit.
+        .interactiveDismissDisabled(isTransferring || coordinator.canResume)
         .accessibilityIdentifier("media.intake.sheet")
+    }
+
+    /// What happens if the person leaves, said plainly.
+    private var note: LocalizedStringKey? {
+        if isTransferring {
+            return coordinator.continuesInBackground
+                ? "Uploads continue for a while if you leave Tilecast. iOS shows their progress and may pause them."
+                : "Keep Tilecast open until the uploads finish."
+        }
+        if coordinator.canResume {
+            return "iOS paused these uploads. Resume to continue from where each one stopped."
+        }
+        return nil
     }
 }
 
@@ -69,6 +96,10 @@ private struct MediaIntakeRow: View {
                     .foregroundStyle(.red)
             case .cancelled:
                 status("Cancelled", tint: .secondary)
+            case .interrupted:
+                Label("Paused", systemImage: "pause.circle")
+                    .font(.geist(.footnote))
+                    .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)

@@ -46,8 +46,15 @@ jobs:
           -skipPackagePluginValidation
           -disableAutomaticPackageResolution
           CODE_SIGNING_ALLOWED=NO
+      # The Tilecast scheme builds the embedded Watch app and both widget
+      # extensions, so this check covers all four String Catalogs.
       - name: Check localization
         run: scripts/check-localization.py "$DERIVED_DATA"
+      # TilecastOperations has no WebKit dependency, so its suites run as
+      # package tests on the Mac instead of inside the app.
+      - name: Operations package tests
+        timeout-minutes: 15
+        run: swift test --package-path TilecastKit --force-resolved-versions --filter TilecastOperationsTests
       # All Core test sources run in Tilecast.app so WebKit has UIApplication
       # lifecycle and events. Keep the real-WebKit bridge suite isolated from the
       # Core tests. A stuck WebKit process must not consume the entire Core-test

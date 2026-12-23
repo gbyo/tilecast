@@ -134,6 +134,8 @@ struct StudioShell: View {
         Menu {
             if let page = host.page {
                 Button("Reload", systemImage: "arrow.clockwise") { page.reload() }
+                FindOnPageButton()
+                ScreenPreviewButton()
                 SignOutButton(page: page)
             }
             Button("Manage Servers…", systemImage: "server.rack") { managingServers = true }

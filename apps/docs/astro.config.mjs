@@ -214,6 +214,7 @@ export default defineConfig({
             { label: "Campaigns", slug: "campaigns" },
             { label: "Review & forms", slug: "studio/review-and-forms" },
             { label: "iPhone & iPad app", slug: "studio/ios-app" },
+            { label: "Apple Watch", slug: "studio/apple-watch" },
           ],
         },
         {

@@ -23,6 +23,9 @@ import {
   useStudioNavigation,
 } from "@/navigation/studioNavigation";
 import { useNativeNavigation } from "@/native-host/useNativeNavigation";
+import { useNativeHost } from "@/native-host/NativeHostProvider";
+import { useNativeFullPageCapture } from "@/native-host/useNativeFullPageCapture";
+import { useCurrentResource } from "@/navigation/useBreadcrumbs";
 import {
   isImmersiveEditorRoute,
   useStudioRoutes,
@@ -215,20 +218,31 @@ function StudioChrome({
   const auth = useAuth();
   const location = useLocation();
   const navigation = useStudioNavigation();
-  const hosted = useNativeNavigation(navigation) !== "browser";
+  const routes = useStudioRoutes();
+  const nativeHost = useNativeHost();
+  // The resource the page shows, for a host's Handoff, Quick Notes, and
+  // on-device search. Read only when the host asks for it.
+  const resource = useCurrentResource(
+    routes,
+    location.pathname,
+    nativeHost.capabilities.resourceContext === true,
+  );
+  const hosted = useNativeNavigation(navigation, resource) !== "browser";
   // Immersive editors (Layouts, Widgets) are full-bleed workspaces with one
   // merged header; their routes say so in their handle.
-  const routes = useStudioRoutes();
   const editorRoute = isImmersiveEditorRoute(routes, location.pathname);
   const signOut = () => void auth.logout();
   const { t } = useTranslation("navigation");
   const viewport = useStudioViewport(editorRoute);
+  useNativeFullPageCapture(routes, location.pathname, viewport);
 
   return (
     <SidebarProvider
       className="h-dvh min-h-0 overflow-hidden"
       open={sidebarMode === "expanded"}
-      onOpenChange={(open) => onSidebarModeChange(open ? "expanded" : "compact")}
+      onOpenChange={(open) =>
+        onSidebarModeChange(open ? "expanded" : "compact")
+      }
       shortcutsEnabled={!hosted}
     >
       <a
@@ -304,6 +318,7 @@ function StudioPageLoading() {
     <div
       role="status"
       aria-label={t("a11y.loading")}
+      data-slot="studio-page-loading"
       className="grid min-w-0 gap-5"
     >
       <div className="grid gap-2">

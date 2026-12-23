@@ -3,12 +3,20 @@ import TilecastCore
 
 @main
 struct TilecastApp: App {
-    @State private var host = StudioHost.live()
+    @State private var host: StudioHost
+    @State private var operations: OperationalRefresh
     @State private var feedback = SystemFeedback()
+    @State private var screenPreviews = ScreenPreviewRoute()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Typography.applyAppearance()
+        let host = StudioHost.live()
+        if !ProcessInfo.processInfo.arguments.contains("-TilecastEphemeralServers") {
+            host.searchIndex = ResourceSearchIndex(directory: host.directory, writer: SpotlightWriter(), settings: DefaultsSearchSettings())
+        }
+        _host = State(initialValue: host)
+        _operations = State(initialValue: OperationalRefresh(host: host))
     }
 
     var body: some Scene {
@@ -16,24 +24,34 @@ struct TilecastApp: App {
             RootView()
                 .font(.geist(.body))
                 .environment(host)
+                .environment(screenPreviews)
                 .systemFeedback(feedback)
                 // The bridge asks; the app decides how. Set before Studio loads.
                 .task {
                     host.system.haptic = { [feedback] in feedback.perform($0) }
                     host.system.share = { SystemSharePresenter.present($0) }
-                    host.fileExports.present = { url, completion in SystemSharePresenter.presentFile(url, completion: completion) }
+                    host.fileExports.present = { StagedFilePresenter.present($0) }
+                    host.mediaIntake.continuedProcessing = ContinuedUploadTasks()
                     host.system.isQRScannerAvailable = { SystemQRScanner.isAvailable }
                     host.system.scanQR = { await SystemQRScanner.scan($0) }
                     host.system.chooseFiles = { await SystemFileInputPicker.choose(allowsMultiple: $0) }
                     await host.start()
+                    operations.start()
                 }
                 // A link that brings the person back into a configured
                 // installation. The OAuth callback is the sign-in session's
                 // own and is ignored here.
                 .onOpenURL { url in Task { await host.open(url) } }
+                .onChange(of: operations.activeScope) { _, _ in operations.activeSignInChanged() }
         }
+        .commands { FindOnPageCommands(host: host) }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { host.recordState() }
+            if phase == .active {
+                operations.appBecameActive()
+            } else {
+                host.recordState()
+                operations.appLeftForeground()
+            }
         }
     }
 }

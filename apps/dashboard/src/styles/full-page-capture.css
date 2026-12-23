@@ -1,0 +1,30 @@
+/* A native host's full-page screenshot (see
+   native-host/useNativeFullPageCapture.ts). While the root carries
+   data-full-page-capture, the Studio shell lays out as one document: the
+   content viewport and the nested scroll containers Studio marked grow to
+   their full height, and sticky or fixed parts take their place in the flow,
+   so the capture shows each part once and cuts nothing off. */
+html[data-full-page-capture],
+html[data-full-page-capture] body,
+html[data-full-page-capture] [data-slot="sidebar-wrapper"],
+html[data-full-page-capture] [data-slot="sidebar-inset"],
+html[data-full-page-capture] #studio-content,
+html[data-full-page-capture] [data-capture-expand] {
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+  overscroll-behavior: auto !important;
+}
+
+html[data-full-page-capture] #studio-content {
+  flex: none !important;
+}
+
+html[data-full-page-capture] [data-capture-static] {
+  position: static !important;
+}
+
+/* Transient feedback is not part of the page. */
+html[data-full-page-capture] [data-slot="toast-viewport"] {
+  display: none !important;
+}

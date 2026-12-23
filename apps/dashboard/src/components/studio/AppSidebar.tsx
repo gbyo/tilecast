@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { User } from "@/api/types";
 import { Brand } from "@/components/Brand";
+import { TilecastMark } from "@/components/TilecastLogo";
 import {
   Sidebar,
   SidebarContent,
@@ -59,10 +60,14 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              className="px-2"
+              className="px-2 group-data-[collapsible=icon]:h-12! group-data-[collapsible=icon]:justify-center"
               render={<Link to="/" aria-label={t("brand.home")} />}
             >
-              <Brand compact={!isMobile && !open && collapseMode === "icon"} />
+              {!isMobile && !open && collapseMode === "icon" ? (
+                <TilecastMark className="size-6! shrink-0" />
+              ) : (
+                <Brand />
+              )}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

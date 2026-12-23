@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import WebKit
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// A driver the test completes by hand, so withdrawal can run first.

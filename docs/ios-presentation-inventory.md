@@ -10,17 +10,17 @@ apply to the iOS app only.
 
 ## Categories
 
-| Category             | iOS behavior                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------------- |
-| Native sheet         | A route below `/__native/modal`. The main page opens it by identifier. The sheet saves on its own. |
-| Result picker        | A route that returns a typed result to the main page with `presentation/complete`.                 |
-| Native alert         | `useConfirm` with a plain-text body. The app shows a native alert.                                 |
-| Confirmation to move | A local `AlertDialog` or `Dialog` that only confirms. It must move to `useConfirm`.                |
-| Action menu          | `ActionMenu`. A coarse pointer on a phone gets a Drawer.                                           |
-| Contextual           | A popover, filter panel, or menu attached to a control. It stays in the page.                      |
-| Page draft           | The surface edits unsaved state of the page beneath. It stays in the page.                         |
-| Secret               | The surface shows or accepts a password, a recovery code, or a one-time link. It stays local.      |
-| Frame to consolidate | A second adaptive Dialog and Drawer frame. It must move to `WorkflowDialog`.                       |
+| Category             | iOS behavior                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Native sheet         | A route below `/__native/modal`. The main page opens it by identifier. The sheet saves on its own.       |
+| Result picker        | A route that returns a typed result to the main page with `presentation/complete`.                       |
+| Native alert         | `useConfirm` with a plain-text body. The app shows a native alert.                                       |
+| Confirmation to move | A local `AlertDialog` or `Dialog` that only confirms. It must move to `useConfirm`.                      |
+| Action menu          | `ActionMenu`. On a phone with a coarse pointer, the iOS app shows a native sheet and a browser a Drawer. |
+| Contextual           | A popover, filter panel, or menu attached to a control. It stays in the page.                            |
+| Page draft           | The surface edits unsaved state of the page beneath. It stays in the page.                               |
+| Secret               | The surface shows or accepts a password, a recovery code, or a one-time link. It stays local.            |
+| Frame to consolidate | A second adaptive Dialog and Drawer frame. It must move to `WorkflowDialog`.                             |
 
 A secret surface must never use presentation input or results. The bridge does
 not carry credentials, and a second page must not show a secret that the first
@@ -55,6 +55,7 @@ playlist editor has no unsaved changes or pending writes.
 | `PlaylistPicker`   | `playlist-picker`    | `playlist-selection`    | Layout editor, Campaigns, Fleet bulk, Quick Present, Schedules, hosted playlist fields |
 | `ContentPicker`    | `content-picker`     | `content-selection`     | Layout editor, Quick Present, Widget media fields, definition media fields             |
 | `DataSourcePicker` | `data-source-picker` | `data-source-selection` | Layout bindings, definition data fields                                                |
+| `ActionMenuButton` | `action-menu`        | `action-selection`      | Every `ActionMenuButton` on a phone with a coarse pointer                              |
 
 A result picker uses the native sheet only for a caller that needs the
 selection alone. These callers keep the web dialog:
@@ -99,7 +100,13 @@ restore plan show structured content. They stay dialogs or become sheets.
 ## Action menus
 
 `components/studio/ActionMenu.tsx` gives row and header menus a Drawer on a
-phone with a coarse pointer. Context menus open on a pointer only, so each one
+phone with a coarse pointer. In the iOS app, `ActionMenuButton` opens the menu
+in a compact native sheet instead, which also covers the tab bar. The sheet
+gets the labels, icons, and identifiers of the commands, and it returns the
+chosen identifier as an `action-selection` result. The main page runs the
+command only if its current menu still offers it enabled. The Drawer stays for
+a browser, for an app without `presentationWorkflows`, and for a menu in a page
+that is already in a sheet. Context menus open on a pointer only, so each one
 also has an `ActionMenu` button. Users: screen fleet rows, Display Group
 headers and lists, widget cards and lists, playlist timeline items, schedule
 rows, Layout library, playlist library, data sources, the media library, the

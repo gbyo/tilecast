@@ -28,6 +28,8 @@ public final class NativeNavigationModel {
     public private(set) var activeDestinationID: String?
     /// Diagnostics only.
     public private(set) var path: String?
+    /// The resource the current page shows, from the same state as `path`.
+    public private(set) var resource: StudioResource?
     /// What compact navigation highlights: a primary destination or More.
     /// A tab tap updates this immediately so the control responds natively.
     public private(set) var compactSelectedTab: NavigationTab = .more
@@ -147,8 +149,13 @@ public final class NativeNavigationModel {
 
     public func apply(_ state: NavigationState) {
         let changed = state.activeDestinationID != activeDestinationID
+        let metadataOnly = state.resourceOnly && !changed && state.path == path
         activeDestinationID = state.activeDestinationID
         path = state.path
+        resource = state.resource
+        // Resource reads can complete while Studio is still handling a native
+        // request. Refresh the metadata without settling its optimistic tab.
+        if metadataOnly { return }
         let acknowledged = pendingRequest != nil
         pendingRequest = nil
         // While the More list covers Studio, an unrelated update (a changed
@@ -160,11 +167,17 @@ public final class NativeNavigationModel {
         self.chrome = chrome
     }
 
+    func clearResourceContext() {
+        path = nil
+        resource = nil
+    }
+
     public func reset() {
         chrome = NavigationChrome()
         catalog = nil
         activeDestinationID = nil
         path = nil
+        resource = nil
         compactSelectedTab = .more
         compactSettledTab = .more
         settledDestinationID = nil

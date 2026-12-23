@@ -1,6 +1,184 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Couldn’t Save Edited Copy": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo guardar la copia editada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось сохранить отредактированную копию" } }
+      }
+    },
+    "No servers found yet": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Aún no se han encontrado servidores" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Серверы пока не найдены" } }
+      }
+    },
+    "Scan QR Code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear código QR"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать QR-код"
+          }
+        }
+      }
+    },
+    "Camera unavailable. Enter the server address.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara no disponible. Introduce la dirección del servidor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера недоступна. Введите адрес сервера."
+          }
+        }
+      }
+    },
+    "Find Nearby Servers": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar servidores cercanos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти серверы поблизости"
+          }
+        }
+      }
+    },
+    "Looking for servers…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando servidores…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск серверов…"
+          }
+        }
+      }
+    },
+    "Allow Local Network access for Tilecast in Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite a Tilecast acceder a la red local en Ajustes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите Tilecast доступ к локальной сети в настройках."
+          }
+        }
+      }
+    },
+    "Discovery unavailable": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda no disponible"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск недоступен"
+          }
+        }
+      }
+    },
+    "Stop Searching": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener búsqueda"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить поиск"
+          }
+        }
+      }
+    },
+    "If your server doesn’t appear, enter its address or scan its QR code.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si no aparece el servidor, introduce su dirección o escanea su código QR."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если сервер не появился, введите его адрес или отсканируйте QR-код."
+          }
+        }
+      }
+    },
+    "The edited file could not be copied.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo copiar el archivo editado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось скопировать отредактированный файл." } }
+      }
+    },
+    "This address belongs to a different installation. Check the server address.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta dirección pertenece a otra instalación. Comprueba la dirección del servidor."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот адрес принадлежит другой установке. Проверьте адрес сервера."
+          }
+        }
+      }
+    },
+    "Scan the Add to Tilecast code from Studio’s Network settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código de Añadir a Tilecast en los ajustes de red de Studio."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканируйте код «Добавить в Tilecast» в настройках сети Studio."
+          }
+        }
+      }
+    },
     "%@ now belongs to a different Tilecast installation (%@). Tilecast didn’t open it, so your sign-in for %@ wasn’t sent to it.": {
       "localizations": {
         "es": {
@@ -1233,18 +1411,18 @@
         }
       }
     },
-    "Tilecast can’t scan QR codes without camera access. Enter the pairing code from the Player instead, or allow the camera in Settings.": {
+    "To scan QR codes, allow Tilecast to use the camera in Settings.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tilecast no puede escanear códigos QR sin acceso a la cámara. Introduce el código de emparejamiento del reproductor o permite el acceso a la cámara en Ajustes."
+            "value": "Para escanear códigos QR, permite a Tilecast usar la cámara en Ajustes."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tilecast не может сканировать QR-коды без доступа к камере. Введите код подключения с плеера или разрешите доступ к камере в «Настройках»."
+            "value": "Чтобы сканировать QR-коды, разрешите Tilecast доступ к камере в настройках."
           }
         }
       }
@@ -1551,6 +1729,276 @@
             "value": "Добро пожаловать в Tilecast"
           }
         }
+      }
+    },
+    "Not Now": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ahora no" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не сейчас" } }
+      }
+    },
+    "Server Update Recommended": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Se recomienda actualizar el servidor" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Рекомендуется обновить сервер" } }
+      }
+    },
+    "Upgrade Guide": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Guía de actualización" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Руководство по обновлению" } }
+      }
+    },
+    "View Update": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ver actualización" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Посмотреть обновление" } }
+      }
+    },
+    "Your server is running Tilecast %@. Update to Tilecast %@ to use the latest features and improvements. You can continue using this server.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Su servidor ejecuta Tilecast %1$@. Actualice a Tilecast %2$@ para usar las funciones y mejoras más recientes. Puede seguir usando este servidor." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На сервере работает Tilecast %1$@. Обновите его до Tilecast %2$@, чтобы использовать новые функции и улучшения. Этим сервером можно продолжать пользоваться." } }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "%1$@ · %2$@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%1$@ · %2$@" } }
+      }
+    },
+    "Data Source": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Fuente de datos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Источник данных" } }
+      }
+    },
+    "Display Group": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Grupo de pantallas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Группа экранов" } }
+      }
+    },
+    "Layout": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Diseño" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Макет" } }
+      }
+    },
+    "Playlist": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Lista de reproducción" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Плейлист" } }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Programación" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Расписание" } }
+      }
+    },
+    "Screen": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Pantalla" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экран" } }
+      }
+    },
+    "Widget": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Widget" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Виджет" } }
+      }
+    },
+    "Show in Spotlight": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mostrar en Spotlight" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показывать в Spotlight" } }
+      }
+    },
+    "Screens, playlists, and other items you open appear in Spotlight on this device, with the name of their server. Turning this off removes them.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Las pantallas, listas de reproducción y otros elementos que abras aparecen en Spotlight en este dispositivo, con el nombre de su servidor. Al desactivarlo, se eliminan." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экраны, плейлисты и другие объекты, которые вы открываете, появляются в Spotlight на этом устройстве с названием своего сервера. Если выключить параметр, они будут удалены." } }
+      }
+    },
+    "Find on Page…": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar en la página…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Найти на странице…" } }
+      }
+    },
+    "Find on Page": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar en la página" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Найти на странице" } }
+      }
+    },
+    "%@ (Edited)": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "%@ (editado)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%@ (изменено)" } }
+      }
+    },
+    "Captured %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Capturada %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снято %@" } }
+      }
+    },
+    "Double-tap to zoom.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para ampliar." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Коснитесь дважды, чтобы увеличить." } }
+      }
+    },
+    "Live Text": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Texto en vivo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Живой текст" } }
+      }
+    },
+    "Markup": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Marcación" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Разметка" } }
+      }
+    },
+    "No Screenshot Yet": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Aún no hay captura" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимка пока нет" } }
+      }
+    },
+    "No text found in this screenshot.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se encontró texto en esta captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На этом снимке не найден текст." } }
+      }
+    },
+    "Out of date": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Desactualizada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Устарел" } }
+      }
+    },
+    "Protected Content": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Contenido protegido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Защищённое содержимое" } }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Actualizar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Обновить" } }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Captura" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок экрана" } }
+      }
+    },
+    "Screenshot Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Captura no disponible" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок недоступен" } }
+      }
+    },
+    "Screenshot of %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Captura de %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимок экрана «%@»" } }
+      }
+    },
+    "Screenshots Unavailable": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Capturas no disponibles" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снимки недоступны" } }
+      }
+    },
+    "Share…": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Compartir…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поделиться…" } }
+      }
+    },
+    "Sign in to this server again to see screenshots.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Vuelve a iniciar sesión en este servidor para ver las capturas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Снова войдите на этот сервер, чтобы видеть снимки." } }
+      }
+    },
+    "The screen couldn't take a new screenshot.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla no pudo tomar una captura nueva." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экрану не удалось сделать новый снимок." } }
+      }
+    },
+    "The screen shows protected content, so no screenshot is shown.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "La pantalla muestra contenido protegido, así que no se muestra ninguna captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На экране защищённое содержимое, поэтому снимок не показывается." } }
+      }
+    },
+    "The screenshot couldn't be prepared.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo preparar la captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось подготовить снимок." } }
+      }
+    },
+    "The server couldn't be reached.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo contactar con el servidor." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось связаться с сервером." } }
+      }
+    },
+    "Waiting for the screen to send a screenshot.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando a que la pantalla envíe una captura." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ожидание снимка от экрана." } }
+      }
+    },
+    "%lld of %lld uploaded": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "%lld de %lld subidos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Загружено: %lld из %lld" } }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Descartar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отменить загрузку" } }
+      }
+    },
+    "Keep Tilecast open until the uploads finish.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Mantén Tilecast abierta hasta que terminen las subidas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не закрывайте Tilecast, пока загрузка не завершится." } }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "En pausa" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Приостановлено" } }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Reanudar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Продолжить" } }
+      }
+    },
+    "Uploads continue for a while if you leave Tilecast. iOS shows their progress and may pause them.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Las subidas continúan un tiempo si sales de Tilecast. iOS muestra su progreso y puede pausarlas." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Загрузка продолжится какое-то время, если вы выйдете из Tilecast. iOS показывает её ход и может её приостановить." } }
+      }
+    },
+    "iOS paused these uploads. Resume to continue from where each one stopped.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "iOS pausó estas subidas. Reanúdalas para continuar desde donde se detuvo cada una." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "iOS приостановила эту загрузку. Продолжите, чтобы возобновить каждый файл с места остановки." } }
       }
     }
   },

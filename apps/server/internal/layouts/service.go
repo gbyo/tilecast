@@ -139,6 +139,19 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 	return result, err
 }
 
+// ListPublishedFirst returns at most limit Layouts whose name matches search:
+// published ones first, then the most recently changed, so a published Layout
+// is never displaced by newer drafts.
+func (s *Service) ListPublishedFirst(ctx context.Context, search string, limit int) ([]Summary, error) {
+	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND($1='' OR l.name ILIKE '%'||$1||'%')
+		ORDER BY (l.published_revision_id IS NOT NULL) DESC,l.updated_at DESC,l.id LIMIT $2`, strings.TrimSpace(search), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanLayoutSummaries(rows)
+}
+
 // ListAfter is the keyset form of List for callers that need stable
 // continuation: oldest first by creation, the id as the final tie-breaker,
 // at most limit rows after the position.

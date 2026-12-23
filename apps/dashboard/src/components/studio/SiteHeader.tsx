@@ -181,7 +181,7 @@ export function SiteHeader({
               <DropdownMenuContent align="start">
                 <DropdownMenuRadioGroup
                   value={sidebarMode}
-                  onValueChange={(value) => {
+                  onValueChange={(value: unknown) => {
                     if (
                       value === "expanded" ||
                       value === "compact" ||

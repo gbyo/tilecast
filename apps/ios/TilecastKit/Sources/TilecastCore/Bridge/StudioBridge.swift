@@ -65,6 +65,9 @@ public final class StudioBridge {
     /// Called when Studio reports that it signed out. The message carries
     /// nothing; the owner decides what signing out means for the app.
     public var onSignedOut: (@MainActor () -> Void)?
+    /// Main page: Studio reported a navigation state, after the model
+    /// applied it. System integrations such as search read it here.
+    public var onNavigationState: (@MainActor (NavigationState) -> Void)?
     /// Main page: Studio asks for a presentation. Studio shows its own
     /// dialog when the app refuses, unless the app is busy with another.
     var onPresentationOpen: (@MainActor (NativePresentation) -> PresentationOpenDecision)?
@@ -89,6 +92,8 @@ public final class StudioBridge {
     /// The page asks to choose media natively. Returns whether the app
     /// began. Studio uses its own uploader when it did not.
     public var onMediaIntake: (@MainActor (MediaIntakeRequest) -> Bool)?
+    /// Arms the native drop target over a Studio drop zone.
+    public var onMediaDropTarget: (@MainActor (MediaDropTarget) -> Bool)?
     var onFileExport: (@MainActor (FileExportCommand) -> Bool)?
     var isFileExportSupported: (@MainActor () -> Bool)?
     var onFileExportInvalidated: (@MainActor () -> Void)?
@@ -100,6 +105,9 @@ public final class StudioBridge {
     weak var scanners: QRScanCenter?
     /// The one native map the main page may present.
     weak var maps: SystemMapCenter?
+    /// Main page: Studio answered `capture/prepare`. Returns whether a
+    /// capture was waiting for this answer.
+    var onCapturePrepared: (@MainActor (CapturePreparation) -> Bool)?
 
     let origin: WebOrigin
     private weak var page: WebPage?
@@ -111,6 +119,7 @@ public final class StudioBridge {
     private var negotiatedSinceNavigationStarted = true
     /// A result belongs to the document that initiated the operation.
     private(set) var documentGeneration = 0
+    private(set) var routeGeneration = 0
     private var signOutWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
     private var signOutTimeouts: [UUID: Task<Void, Never>] = [:]
 
@@ -166,6 +175,7 @@ public final class StudioBridge {
         onShare = nil
         isMediaIntakeAvailable = nil
         onMediaIntake = nil
+        onMediaDropTarget = nil
         onFileExport = nil
         isFileExportSupported = nil
         onFileExportInvalidated = nil
@@ -189,6 +199,8 @@ public final class StudioBridge {
     func mainFrameNavigationStarted() {
         invalidateDocumentOperations()
         negotiatedSinceNavigationStarted = false
+        navigation.clearResourceContext()
+        notifyStateChange()
         // An alert belongs to the document that asked for it.
         alerts?.withdraw(from: self)
         // So does a scan: a result must never reach a new document.
@@ -199,7 +211,15 @@ public final class StudioBridge {
 
     /// A new document replaced the old one.
     func mainFrameCommitted() {
-        if !negotiatedSinceNavigationStarted { reset() }
+        if !negotiatedSinceNavigationStarted {
+            reset()
+        } else {
+            // An early config/get does not identify the sending document.
+            // Preserve negotiated capabilities and catalog, but never publish
+            // a path or resource that may belong to the replaced document.
+            navigation.clearResourceContext()
+            notifyStateChange()
+        }
     }
 
     private func reset() {
@@ -302,7 +322,9 @@ public final class StudioBridge {
                 navigation.apply(catalog)
                 notifyStateChange()
             case .navigationState(let state):
+                if navigation.path != state.path { routeGeneration += 1 }
                 navigation.apply(state)
+                onNavigationState?(state)
             case .navigationChrome(let chrome):
                 navigation.apply(chrome)
             case .presentationOpen(let presentation):
@@ -336,6 +358,11 @@ public final class StudioBridge {
                       onMediaIntake?(request) == true else {
                     return NativeBridgeProtocol.reply(id: id, error: .unavailable)
                 }
+            case .mediaDropTarget(let target):
+                guard isFrontendReady, frontendCapabilities.nativeMediaIntake, isMediaIntakeAvailable?() == true,
+                      onMediaDropTarget?(target) == true else {
+                    return NativeBridgeProtocol.reply(id: id, error: .unavailable)
+                }
             case .fileExport(let command):
                 guard isFrontendReady, isFileExportSupported?() == true, onFileExport?(command) == true else {
                     return NativeBridgeProtocol.reply(id: id, error: .unavailable)
@@ -361,6 +388,11 @@ public final class StudioBridge {
                 }
             case .systemMapDismiss(let mapID):
                 maps?.dismiss(mapID: mapID, from: self)
+            case .capturePrepared(let preparation):
+                guard isFrontendReady, frontendCapabilities.fullPageCapture,
+                      onCapturePrepared?(preparation) == true else {
+                    return NativeBridgeProtocol.reply(id: id, error: .unavailable)
+                }
             case .presentationReady:
                 onPresentationMessage?(.ready)
             case .presentationUpdate(let update):
@@ -408,6 +440,26 @@ public final class StudioBridge {
     public func sendSystemMapDismissed(mapID: String) async -> Bool {
         guard context == .main, isFrontendReady, frontendCapabilities.systemMap else { return false }
         return await send(NativeBridgeProtocol.systemMapDismissed(mapID: mapID))
+    }
+
+    /// Whether Studio in this page can lay itself out for a full-page
+    /// capture: it reported the capability and shows its signed-in chrome.
+    public var canCaptureFullPage: Bool {
+        context == .main && isFrontendReady && frontendCapabilities.fullPageCapture && navigation.isAvailable
+    }
+
+    @discardableResult
+    func sendCapturePrepare(captureID: String) async -> Bool {
+        guard canCaptureFullPage else { return false }
+        return await send(NativeBridgeProtocol.capturePrepare(captureID: captureID))
+    }
+
+    /// Sent even when Studio refused or the page changed: Studio ignores
+    /// an end for a capture it is not in.
+    @discardableResult
+    func sendCaptureEnd(captureID: String) async -> Bool {
+        guard context == .main, isFrontendReady, frontendCapabilities.fullPageCapture else { return false }
+        return await send(NativeBridgeProtocol.captureEnd(captureID: captureID))
     }
 
     /// Whether Studio in this page can receive a deep link's path now: it

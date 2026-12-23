@@ -12,9 +12,11 @@ import {
   type ResolvedStudioNavigation,
 } from "@/navigation/studioNavigation";
 import { useNativeHost } from "./NativeHostProvider";
-import type {
-  NavigationCatalogPayload,
-  NavigationStatePayload,
+import {
+  validateResourceContext,
+  type NavigationCatalogPayload,
+  type NavigationStatePayload,
+  type ResourceContext,
 } from "./protocol";
 
 /**
@@ -44,19 +46,29 @@ export function buildNavigationCatalog(
 }
 
 /**
- * The path is for the host's diagnostics only, so it carries no query
- * string: a query can hold values, such as OAuth approval parameters, that
- * the host has no reason to see.
+ * The path carries no query string: a query can hold values, such as OAuth
+ * approval parameters, that the host has no reason to see.
+ *
+ * resource is left out while it is not known, which includes a host that
+ * does not read it. null says the page definitively shows no resource. A
+ * resource that would fail the host's own rules is sent as null, so it
+ * never costs the host its navigation state.
  */
 export function navigationState(
   navigation: ResolvedStudioNavigation,
   location: { pathname: string },
+  resource?: ResourceContext | null,
 ): NavigationStatePayload {
-  return {
+  const state: NavigationStatePayload = {
     activeDestinationId:
       resolveActiveDestination(location.pathname, navigation.destinations)
         ?.id ?? null,
     path: location.pathname,
+  };
+  if (resource === undefined) return state;
+  return {
+    ...state,
+    resource: validateResourceContext(location.pathname, resource),
   };
 }
 
@@ -99,6 +111,7 @@ function afterNextPaint(callback: () => void): () => void {
  */
 export function useNativeNavigation(
   navigation: ResolvedStudioNavigation,
+  resource?: ResourceContext | null,
 ): NativeNavigationMode {
   const host = useNativeHost();
   const location = useLocation();
@@ -111,7 +124,10 @@ export function useNativeNavigation(
   const [stateNonce, setStateNonce] = useState(0);
   // The first state can publish immediately. A changed route waits for a
   // paint so native selection never outruns WebKit's visible page.
-  const lastPublishedState = useRef<string | null>(null);
+  const lastPublishedState = useRef<{
+    json: string;
+    nonce: number;
+  } | null>(null);
 
   const enabled =
     host.status === "ready" &&
@@ -121,7 +137,13 @@ export function useNativeNavigation(
     () => JSON.stringify(buildNavigationCatalog(navigation)),
     [navigation],
   );
-  const stateJson = JSON.stringify(navigationState(navigation, location));
+  const stateJson = JSON.stringify(
+    navigationState(
+      navigation,
+      location,
+      host.capabilities.resourceContext ? resource : undefined,
+    ),
+  );
 
   const latest = useRef({ navigation, location, navigate });
 
@@ -161,18 +183,30 @@ export function useNativeNavigation(
     }
 
     const state = JSON.parse(stateJson) as NavigationStatePayload;
+    const previous = lastPublishedState.current;
+    const previousState = previous
+      ? (JSON.parse(previous.json) as NavigationStatePayload)
+      : null;
+    const resourceOnly =
+      host.capabilities.resourceContext &&
+      previous !== null &&
+      previous.nonce === stateNonce &&
+      previous.json !== stateJson &&
+      previousState !== null &&
+      previousState.path === state.path &&
+      previousState.activeDestinationId === state.activeDestinationId;
     const publish = () => {
-      lastPublishedState.current = stateJson;
-      void host.send("navigation/state", state);
+      lastPublishedState.current = { json: stateJson, nonce: stateNonce };
+      void host.send(
+        "navigation/state",
+        resourceOnly ? { ...state, resourceOnly: true } : state,
+      );
     };
 
-    // Initial state and same-location acknowledgements do not move the
-    // native tab, so publish them immediately. A changed route waits until
+    // Initial state, resource refreshes and same-location acknowledgements
+    // do not move the native tab. A changed route waits until
     // WebKit has had a chance to paint the new Studio page.
-    if (
-      lastPublishedState.current === null ||
-      lastPublishedState.current === stateJson
-    ) {
+    if (previous === null || previous.json === stateJson || resourceOnly) {
       publish();
       return;
     }

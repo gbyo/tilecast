@@ -33,6 +33,7 @@ final class NativeSystemUITests: XCTestCase {
         addServer.tap()
         let address = app.textFields["addServer.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
         address.typeText("\(server.address)\n")
         let add = app.buttons["addServer.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
@@ -57,15 +58,24 @@ final class NativeSystemUITests: XCTestCase {
         app.otherElements["ActivityListView"]
     }
 
+    /// The area around a system popover, on iPad and on iPhone.
+    @MainActor private var popoverOutside: XCUIElement {
+        app.otherElements["PopoverDismissRegion"].firstMatch
+    }
+
+    /// Taps beside the popover, below the status bar, which takes no taps.
+    @MainActor private func dismissPopover() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.2)).tap()
+    }
+
     @MainActor private func closeShareSheet() {
         let close = app.buttons.matching(NSPredicate(
             format: "label ==[c] 'Close' OR identifier ==[c] 'Close'"
         )).firstMatch
         if close.exists && close.isHittable {
             close.tap()
-        } else if isPad {
-            // The popover dismisses on an outside tap.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+        } else if popoverOutside.exists {
+            dismissPopover()
         } else {
             // iOS can present the share sheet without a Close button.
             // Dismiss that sheet with its native downward gesture, not a
@@ -202,7 +212,7 @@ final class NativeSystemUITests: XCTestCase {
         } else {
             // The system omits the Cancel row when it uses a popover.
             // Dismissing outside the source choice must report cancellation.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+            dismissPopover()
         }
         XCTAssertTrue(source.waitForNonExistence(timeout: 10), "the native source choice closes")
         XCTAssertTrue(webText("Intake cancelled 0").waitForExistence(timeout: 15))
