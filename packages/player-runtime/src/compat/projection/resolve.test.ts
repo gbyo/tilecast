@@ -342,6 +342,7 @@ describe("exact resource closure", () => {
             source: "schedule",
             contentType: "playlist",
             contentId: PLAYLIST,
+            playbackAnchor: "2026-10-01T00:00:00Z",
           },
         }),
       );
@@ -358,7 +359,12 @@ describe("exact resource closure", () => {
     const synchronized = plan({
       syncGroup: { id: "lobby", playbackEpoch: "2026-01-01T00:00:00Z" },
     });
+    expect(shown(synchronized)).toMatchObject({
+      state: "playing",
+      synchronized: true,
+    });
     expect(shown(synchronized)).not.toHaveProperty("interaction");
+    expect(required(synchronized)).not.toContain(id(8));
   });
 
   it("includes Website fallback images and brand bug media but not other assets", () => {

@@ -3,8 +3,8 @@ import { AlignCenter } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   resolveInteractionLimits,
-  resolveWayBackCorner,
   WAY_BACK_CORNERS,
+  type WayBackCorner,
 } from "@tilecast/presentation-model";
 import type { LayoutDocument, LayoutInteractionLimits } from "../../api/types";
 import { useFormatLocale } from "../../i18n";
@@ -70,21 +70,25 @@ function WayBackField({
   update: (change: (draft: LayoutDocument) => void) => void;
 }) {
   const { t } = useTranslation("layouts");
-  const options = WAY_BACK_CORNERS.map((corner) => ({
-    value: corner,
-    label: t(wayBackCornerKeys[corner]),
-  }));
+  // No stored corner means the one of the first page, which can differ from
+  // every fixed choice here.
+  const options: { value: WayBackCorner | "inherit"; label: string }[] = [
+    { value: "inherit", label: t("tap.wayBackInherit") },
+    ...WAY_BACK_CORNERS.map((corner) => ({
+      value: corner,
+      label: t(wayBackCornerKeys[corner]),
+    })),
+  ];
   return (
     <Field>
       <FieldLabel htmlFor="session-wayBack">{t("tap.wayBack")}</FieldLabel>
-      <Select
-        value={resolveWayBackCorner(document.interaction?.wayBack)}
+      <Select<WayBackCorner | "inherit">
+        value={document.interaction?.wayBack ?? "inherit"}
         items={options}
         onValueChange={(next) =>
           update((draft) => {
             const interaction = { ...draft.interaction };
-            if (!next || next === resolveWayBackCorner())
-              delete interaction.wayBack;
+            if (!next || next === "inherit") delete interaction.wayBack;
             else interaction.wayBack = next;
             if (Object.keys(interaction).length)
               draft.interaction = interaction;
@@ -179,9 +183,12 @@ function SessionLimitFields({
 
 export function CanvasInspector({
   document,
+  opened = false,
   update,
 }: {
   document: LayoutDocument;
+  /** Another Layout or a playlist opens this one, so a visit can show it. */
+  opened?: boolean;
   update: (change: (draft: LayoutDocument) => void) => void;
 }) {
   const { t } = useTranslation("layouts");
@@ -303,7 +310,7 @@ export function CanvasInspector({
           </span>
         </div>
       </InspectorSection>
-      {hasTapActions(document) && (
+      {(opened || hasTapActions(document)) && (
         <InspectorSection value="session" title={t("tap.sessionTitle")}>
           <SessionLimitFields document={document} update={update} />
           <WayBackField document={document} update={update} />

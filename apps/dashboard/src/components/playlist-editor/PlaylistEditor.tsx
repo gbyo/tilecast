@@ -163,6 +163,7 @@ export function PlaylistEditorPage() {
     setTagImageSeconds,
     save,
     saveTagRule,
+    saveInteraction,
   } = usePlaylistDetailsDraft({
     id,
     csrf,
@@ -565,6 +566,7 @@ export function PlaylistEditorPage() {
   const savingDraft =
     save.isPending ||
     saveTagRule.isPending ||
+    saveInteraction.isPending ||
     itemWrites > 0 ||
     addWrites > 0 ||
     updateItem.isPending ||
@@ -607,6 +609,7 @@ export function PlaylistEditorPage() {
     !dirty &&
     !save.isPending &&
     !saveTagRule.isPending &&
+    !saveInteraction.isPending &&
     itemDrafts.current.size === 0 &&
     reorderPending.current === 0 &&
     !publish.isPending &&
@@ -980,7 +983,7 @@ export function PlaylistEditorPage() {
           <PlaylistTouchPanel
             playlist={playlist}
             canManage={canManage}
-            csrf={csrf}
+            save={saveInteraction}
           />
         }
         usage={usage}
