@@ -139,6 +139,27 @@
       });
     },
   };
+  if (capabilities && capabilities.interaction) {
+    host.interaction = {
+      reportSession: function (report) {
+        post({
+          kind: "interaction-session",
+          activation:
+            report.activation === undefined ? null : report.activation,
+          sessionId: text(report.sessionId, 64),
+          state: report.state,
+          maxSessionSeconds:
+            report.state === "active" ? report.maxSessionSeconds : null,
+          privateInput:
+            report.state === "active" ? report.privateInput === true : null,
+          reason: report.state === "ended" ? report.reason : null,
+          away: report.away === true,
+          pages: report.pages,
+          actions: report.actions,
+        });
+      },
+    };
+  }
   if (capabilities && capabilities.setup) {
     host.setup = {
       submitServerUrl: function (url) {

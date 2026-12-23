@@ -18,7 +18,11 @@ export type ActivityResult =
   | "success";
 
 export type ActivitySessionType =
-  "presentation" | "content" | "layout_placement" | "playlist_item";
+  | "presentation"
+  | "content"
+  | "layout_placement"
+  | "playlist_item"
+  | "interaction";
 
 export interface ActivityEventInput {
   eventType: string;

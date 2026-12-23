@@ -353,6 +353,12 @@ on_first_frame (gpointer data)
 }
 
 static void
+on_frame_failure (gpointer data)
+{
+  fail (data, TC_RW_EVENT_FAILED, "stream_failed");
+}
+
+static void
 on_buffer_rendered (WPEView *view, WPEBuffer *buffer, gpointer data)
 {
   (void) view;
@@ -360,8 +366,6 @@ on_buffer_rendered (WPEView *view, WPEBuffer *buffer, gpointer data)
   if (surface->frames == NULL)
     return;
   tc_frames_push (surface->frames, buffer);
-  if (tc_frames_failed (surface->frames))
-    fail (surface, TC_RW_EVENT_FAILED, "stream_failed");
 }
 
 /* ------------------------------------------------------------ lifecycle */
@@ -430,7 +434,8 @@ tc_surface_create (TcWeb *web, TcRwCreate *create, const char **code)
   g_autofree char *socket_name = g_strdup_printf ("%s.sock", surface->capability);
   g_autofree char *socket_path = g_build_filename (web->frames_dir, socket_name, NULL);
   g_autoptr (GError) error = NULL;
-  surface->frames = tc_frames_new (socket_path, web->egl_display, on_first_frame, surface, &error);
+  surface->frames =
+    tc_frames_new (socket_path, web->egl_display, web->software_frames, on_first_frame, on_frame_failure, surface, &error);
   if (surface->frames == NULL) {
     g_warning ("surface %s: frame export unavailable: %s", surface->id, error->message);
     *code = "unavailable";

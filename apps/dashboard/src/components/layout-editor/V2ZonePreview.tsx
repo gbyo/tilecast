@@ -18,6 +18,8 @@ import type {
   WidgetMountState,
 } from "@tilecast/widget-sdk/mount";
 import type { Asset } from "../../api/types";
+import type { SelectedRecord } from "../../content/selectedRecord";
+import type { VisitorWidget } from "./visitorWidgets";
 import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
 import { PreviewClock } from "../../content/previewClock";
 import { studioPreviewComponent } from "../../content/studioWidgets";
@@ -123,6 +125,8 @@ export function V2ZonePreview({
   fit = "shrink",
   previewDate,
   transparentBackdrop,
+  record,
+  visitor,
 }: {
   provider: string;
   asset?: Asset;
@@ -148,6 +152,10 @@ export function V2ZonePreview({
    * Widgets agree with the Layout's text bindings. Absent means live.
    */
   previewDate?: string;
+  /** The Widget shows only this item of the source. */
+  record?: SelectedRecord;
+  /** A visitor can use the Widget in this preview. */
+  visitor?: VisitorWidget;
 }) {
   const { t } = useTranslation(["content", "common"]);
   const regional = useOrganizationRegionalProfile();
@@ -212,6 +220,7 @@ export function V2ZonePreview({
     previewDate,
     [],
     fonts,
+    record,
   );
   // A granted source that cannot be loaded is a preview error, not an
   // empty Widget: without this the mount would resolve a missing document
@@ -282,6 +291,7 @@ export function V2ZonePreview({
       }),
       motion: { reduced: reducedMotion },
       mode: "preview" as const,
+      ...(visitor ? { interaction: visitor.interaction } : {}),
     };
   }, [
     clock,
@@ -291,6 +301,7 @@ export function V2ZonePreview({
     regional.timezone,
     regional.timeFormat,
     configuration,
+    visitor,
   ]);
 
   // The sandbox bridge carries exactly the grants the trusted mount
@@ -326,6 +337,7 @@ export function V2ZonePreview({
       fit={fit}
       transparentBackdrop={transparentBackdrop}
       sandbox={sandbox}
+      visitor={visitor}
     />
   );
 }

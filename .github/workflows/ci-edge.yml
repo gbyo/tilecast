@@ -1,62 +1,48 @@
 name: Edge CI
 
-# Tilecast Edge is developed as a stack of pull requests whose bases are other
-# Edge branches, so this workflow runs for pull requests against any base.
-# (Pull request validation also runs for pull requests against any base.)
+# Pull request validation calls this workflow for the areas a change touches,
+# on pull requests and on main. The schedule and manual runs cover everything.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: parallel
+      edge_rust:
+        type: boolean
+        default: false
+      edge_wpe:
+        type: boolean
+        default: false
+      edge_runtime:
+        type: boolean
+        default: false
+      edge_conformance:
+        type: boolean
+        default: false
+      edge_server:
+        type: boolean
+        default: false
+      edge_migration:
+        type: boolean
+        default: false
+      edge_activity:
+        type: boolean
+        default: false
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 permissions:
+  actions: read
   contents: read
 
 jobs:
-  changes:
-    name: Detect changed areas
-    runs-on: ubuntu-latest
-    outputs:
-      edge_rust: ${{ steps.paths.outputs.edge_rust }}
-      edge_wpe: ${{ steps.paths.outputs.edge_wpe }}
-      edge_runtime: ${{ steps.paths.outputs.edge_runtime }}
-      edge_conformance: ${{ steps.paths.outputs.edge_conformance }}
-      edge_server: ${{ steps.paths.outputs.edge_server }}
-      edge_migration: ${{ steps.paths.outputs.edge_migration }}
-      edge_activity: ${{ steps.paths.outputs.edge_activity }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Validate affected-area graph
-        run: node --test scripts/ci/affected.test.mjs
-      - name: Classify changed paths
-        id: paths
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "schedule" ]; then
-            node scripts/ci/affected.mjs --full --github-output
-          elif [ "${{ github.event_name }}" = "push" ]; then
-            node scripts/ci/affected.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --edge-full --github-output
-          else
-            node scripts/ci/affected.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --github-output
-          fi
-
   rust:
-    needs: changes
-    if: needs.changes.outputs.edge_rust == 'true'
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, inputs.mode == 'compact' && 'compact-0' || inputs.mode == 'reduced' && 'reduced-0' || 'rust') }}
+      queue: max
+    if: inputs.edge_rust || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Rust workspace
     runs-on: ubuntu-latest
     defaults:
@@ -86,8 +72,10 @@ jobs:
         run: ci/run-kernel-cec.sh
 
   wpe:
-    needs: changes
-    if: needs.changes.outputs.edge_wpe == 'true'
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, inputs.mode == 'compact' && 'compact-1' || inputs.mode == 'reduced' && 'reduced-1' || 'wpe') }}
+      queue: max
+    if: inputs.edge_wpe || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: WPE headless end to end
     runs-on: ubuntu-latest
     steps:
@@ -143,8 +131,10 @@ jobs:
           if-no-files-found: ignore
 
   runtime:
-    needs: changes
-    if: needs.changes.outputs.edge_runtime == 'true'
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, inputs.mode == 'compact' && 'compact-0' || inputs.mode == 'reduced' && 'reduced-2' || 'runtime') }}
+      queue: max
+    if: inputs.edge_runtime || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Player Runtime
     runs-on: ubuntu-latest
     steps:
@@ -161,8 +151,10 @@ jobs:
       - run: npm run build --workspace @tilecast/player-runtime
 
   conformance:
-    needs: changes
-    if: needs.changes.outputs.edge_conformance == 'true'
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, inputs.mode == 'compact' && 'compact-1' || inputs.mode == 'reduced' && 'reduced-1' || 'conformance') }}
+      queue: max
+    if: inputs.edge_conformance || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: WPE Runtime conformance
     runs-on: ubuntu-latest
     steps:
@@ -199,8 +191,10 @@ jobs:
           if-no-files-found: ignore
 
   server_e2e:
-    needs: changes
-    if: needs.changes.outputs.edge_server == 'true'
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, inputs.mode == 'compact' && 'compact-0' || inputs.mode == 'reduced' && 'reduced-2' || 'server_e2e') }}
+      queue: max
+    if: inputs.edge_server || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Real server end to end
     runs-on: ubuntu-latest
     steps:
@@ -224,8 +218,10 @@ jobs:
             tilecast-edge-e2e /src/apps/edge/ci/run-e2e-server.sh
 
   migration:
-    needs: changes
-    if: needs.changes.outputs.edge_migration == 'true'
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, inputs.mode == 'compact' && 'compact-1' || inputs.mode == 'reduced' && 'reduced-3' || 'migration') }}
+      queue: max
+    if: inputs.edge_migration || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Migration under systemd
     runs-on: ubuntu-latest
     steps:
@@ -255,8 +251,10 @@ jobs:
 
   # Keep the existing job identity and required gate, but use Edge alone.
   activity_parity:
-    needs: changes
-    if: needs.changes.outputs.edge_activity == 'true'
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, inputs.mode == 'compact' && 'compact-0' || inputs.mode == 'reduced' && 'reduced-3' || 'activity_parity') }}
+      queue: max
+    if: inputs.edge_activity || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     name: Edge proof of play and offline Activity
     runs-on: ubuntu-latest
     steps:
@@ -284,63 +282,3 @@ jobs:
           name: activity-parity-records
           path: ${{ runner.temp }}/edge-target/activity-parity-records.json
           if-no-files-found: ignore
-
-  required:
-    name: Required Edge validation
-    if: always()
-    needs:
-      [
-        changes,
-        rust,
-        wpe,
-        runtime,
-        conformance,
-        server_e2e,
-        migration,
-        activity_parity,
-      ]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require every selected job to pass
-        env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          RUST_SELECTED: ${{ needs.changes.outputs.edge_rust == 'true' }}
-          RUST_RESULT: ${{ needs.rust.result }}
-          WPE_SELECTED: ${{ needs.changes.outputs.edge_wpe == 'true' }}
-          WPE_RESULT: ${{ needs.wpe.result }}
-          RUNTIME_SELECTED: ${{ needs.changes.outputs.edge_runtime == 'true' }}
-          RUNTIME_RESULT: ${{ needs.runtime.result }}
-          CONFORMANCE_SELECTED: ${{ needs.changes.outputs.edge_conformance == 'true' }}
-          CONFORMANCE_RESULT: ${{ needs.conformance.result }}
-          SERVER_E2E_SELECTED: ${{ needs.changes.outputs.edge_server == 'true' }}
-          SERVER_E2E_RESULT: ${{ needs.server_e2e.result }}
-          MIGRATION_SELECTED: ${{ needs.changes.outputs.edge_migration == 'true' }}
-          MIGRATION_RESULT: ${{ needs.migration.result }}
-          ACTIVITY_PARITY_SELECTED: ${{ needs.changes.outputs.edge_activity == 'true' }}
-          ACTIVITY_PARITY_RESULT: ${{ needs.activity_parity.result }}
-        run: |
-          set -euo pipefail
-          if [ "$CHANGES_RESULT" != "success" ]; then
-            echo "::error title=Required validation failed::Changed-area detection was $CHANGES_RESULT"
-            exit 1
-          fi
-          check() {
-            local job="$1"
-            local selected="$2"
-            local result="$3"
-            if [ "$result" = "success" ]; then
-              return 0
-            fi
-            if [ "$selected" = "false" ] && [ "$result" = "skipped" ]; then
-              return 0
-            fi
-            echo "::error title=Required validation failed::$job was $result (selected=$selected)"
-            return 1
-          }
-          check rust "$RUST_SELECTED" "$RUST_RESULT"
-          check wpe "$WPE_SELECTED" "$WPE_RESULT"
-          check runtime "$RUNTIME_SELECTED" "$RUNTIME_RESULT"
-          check conformance "$CONFORMANCE_SELECTED" "$CONFORMANCE_RESULT"
-          check server_e2e "$SERVER_E2E_SELECTED" "$SERVER_E2E_RESULT"
-          check migration "$MIGRATION_SELECTED" "$MIGRATION_RESULT"
-          check activity_parity "$ACTIVITY_PARITY_SELECTED" "$ACTIVITY_PARITY_RESULT"

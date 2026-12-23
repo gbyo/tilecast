@@ -1,12 +1,18 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https: http: tcmedia:; media-src data: https: http: tcmedia:; font-src data: https: http: tcmedia:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:12px/1.4 monospace}</style></head><body><script>(function () {
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https: http: tcmedia:; media-src data: blob: https: http: tcmedia:; font-src data: blob: https: http: tcmedia:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:12px/1.4 monospace}</style></head><body><script>(function () {
   "use strict";
-  var PROTOCOL = "tilecast.widget.bridge/1";
+  var HELLO_PROTOCOL = "tilecast.widget.bridge/1";
+  var INPUT_PROTOCOL = "tilecast.widget.bridge/2";
+  var ACTION_EVENT = "tilecast-widget-action";
+  var VIEW_EVENT = "tilecast-widget-view";
+  var TEXT_REQUEST_EVENT = "tilecast-widget-text-request";
   var READY_EVENT = "tilecast-widget-ready";
   var EMPTY_EVENT = "tilecast-widget-empty";
   var ERROR_EVENT = "tilecast-widget-error";
   var DEFINITION_GLOBAL = "__tilecastWidgetDefinition";
   var INTERPOLATED_TOKEN = "";
   var REVISION_KEY = "tilecast.widget.inputRevision";
+  // The parent chooses it with the init.
+  var protocol = null;
   var nonce = null;
   var port = null;
   var revision = 0;
@@ -27,7 +33,17 @@
 
   function post(state) {
     if (port === null || nonce === null || disposed) return;
-    port.postMessage({ protocol: PROTOCOL, nonce: nonce, revision: revision, state: state });
+    port.postMessage({ protocol: protocol, nonce: nonce, revision: revision, state: state });
+  }
+  // What a visitor did. The parent parses it, and decides what it does.
+  function relay(name, kind) {
+    element.addEventListener(name, function (event) {
+      event.stopPropagation();
+      if (!frameContext.interaction || port === null || disposed) return;
+      var message = { protocol: protocol, nonce: nonce, revision: revision };
+      message[kind] = event.detail;
+      try { port.postMessage(message); } catch (err) {}
+    });
   }
   function fail(code) { post({ state: "error", code: code }); }
 
@@ -66,7 +82,7 @@
   }
 
   function toContext(context) {
-    return {
+    var result = {
       clock: frameClock(context),
       locale: context.locale,
       timeZone: context.timeZone,
@@ -75,11 +91,44 @@
       motion: { reduced: context.reducedMotion },
       mode: context.mode
     };
+    if (context.interaction) result.interaction = context.interaction;
+    return result;
+  }
+
+  var objectUrls = [];
+  function releaseObjectUrls(urls) {
+    for (var i = 0; i < urls.length; i++) {
+      try { URL.revokeObjectURL(urls[i]); } catch (err) {}
+    }
+  }
+  // A transferred Blob becomes an object URL of this document: it loads
+  // without any network source. The previous input's URLs are released
+  // after the next input has had time to replace them.
+  function grantedMedia(list) {
+    var previous = objectUrls;
+    objectUrls = [];
+    var grants = [];
+    for (var i = 0; i < list.length; i++) {
+      var grant = list[i];
+      if (!grant) continue;
+      var uri = grant.uri;
+      if (typeof Blob !== "undefined" && grant.blob instanceof Blob) {
+        try {
+          uri = URL.createObjectURL(grant.blob);
+          objectUrls.push(uri);
+        } catch (err) {
+          continue;
+        }
+      }
+      grants.push({ assetId: grant.assetId, variantId: grant.variantId, uri: uri });
+    }
+    if (previous.length) setTimeout(function () { releaseObjectUrls(previous); }, 10000);
+    return grants;
   }
 
   function toResources(snapshot) {
     var documents = snapshot.documents || {};
-    var grants = snapshot.media || [];
+    var grants = grantedMedia(snapshot.media || []);
     function has(map, key) {
       return Object.prototype.hasOwnProperty.call(map, key);
     }
@@ -91,22 +140,41 @@
       }
       return null;
     }
+    function documentOf(id) {
+      return has(documents, id) ? documents[id] : null;
+    }
+    function mediaForAsset(assetId) {
+      var found = null;
+      for (var i = 0; i < grants.length; i++) {
+        if (grants[i].assetId !== assetId) continue;
+        if (found !== null) return null;
+        found = grants[i].uri;
+      }
+      return found;
+    }
     return {
-      dataDocument: function (id) { return has(documents, id) ? documents[id] : null; },
+      dataDocument: documentOf,
       dataset: function (id, datasetId) {
-        var document = has(documents, id) ? documents[id] : null;
-        if (!document || !document.datasets) return null;
-        return has(document.datasets, datasetId) ? document.datasets[datasetId] : null;
+        var document = documentOf(id);
+        var datasets = document && document.datasets;
+        if (!datasets) return null;
+        for (var i = 0; i < datasets.length; i++) {
+          if (datasets[i] && datasets[i].id === datasetId) return datasets[i];
+        }
+        return null;
       },
       media: mediaUri,
-      mediaVariant: function (assetId) {
-        var found = null;
-        for (var i = 0; i < grants.length; i++) {
-          if (grants[i].assetId !== assetId) continue;
-          if (found !== null) return null;
-          found = grants[i].uri;
+      mediaForAsset: mediaForAsset,
+      // Earlier bootstrap name, kept for package bundles that used it.
+      mediaVariant: mediaForAsset,
+      attribution: function (id) {
+        var document = documentOf(id);
+        var datasets = (document && document.datasets) || [];
+        for (var i = 0; i < datasets.length; i++) {
+          var text = datasets[i] && datasets[i].attribution;
+          if (text) return String(text).slice(0, 280);
         }
-        return found;
+        return null;
       }
     };
   }
@@ -179,6 +247,9 @@
       if (eventRevision(event) !== revision) return;
       post({ state: "error", code: event.detail && event.detail.code });
     });
+    relay(ACTION_EVENT, "action");
+    relay(VIEW_EVENT, "view");
+    relay(TEXT_REQUEST_EVENT, "textRequest");
     assignRevision(revision);
     if (!applyInputs(snapshot.component, snapshot.component.version)) return;
     document.body.appendChild(element);
@@ -186,7 +257,7 @@
 
   function onPortMessage(event) {
     var message = event.data;
-    if (!message || message.protocol !== PROTOCOL) return;
+    if (!message || message.protocol !== protocol) return;
     if (message.nonce !== nonce) return;
     if (disposed) return;
     if (message.kind === "update") {
@@ -195,21 +266,22 @@
         assignRevision(message.revision);
         resources = toResources(message.snapshot);
         frameContext = toContext(message.snapshot.context);
-        var outcome = applyInputs(message.snapshot.component, message.snapshot.component.version);
-        // The element reports its own boot; on update the frame also
-        // reports the resolution outcome, tagged with the new revision.
-        // A slow element's event for the previous input carries the old
-        // revision and is dropped above.
-        if (outcome === "ready") {
-          post({ state: "ready" });
-        } else if (outcome === "empty") {
-          post({ state: "empty", reason: element.empty });
-        }
+        // A resolved input is not a rendered one: the placement stays
+        // pending until the element announces for this revision, exactly
+        // as WidgetMount waits. A slow element's event for the previous
+        // input carries the old revision and is dropped above.
+        applyInputs(message.snapshot.component, message.snapshot.component.version);
       } catch (err) {
         fail("frame_error");
       }
+    } else if (message.kind === "input") {
+      if (element && frameContext.interaction && typeof element.receiveInput === "function") {
+        element.receiveInput(message.input);
+      }
     } else if (message.kind === "dispose") {
       disposed = true;
+      releaseObjectUrls(objectUrls);
+      objectUrls = [];
       if (element && element.parentNode) element.parentNode.removeChild(element);
       element = null;
     }
@@ -219,13 +291,15 @@
   // that transfers the port. Everything after it travels the port.
   window.addEventListener("message", function (event) {
     var message = event.data;
-    if (!message || message.protocol !== PROTOCOL) return;
+    if (!message) return;
+    if (message.protocol !== HELLO_PROTOCOL && message.protocol !== INPUT_PROTOCOL) return;
     if (message.kind !== "init") return;
     if (nonce !== null) return;
     if (typeof message.nonce !== "string" || message.nonce === "") return;
     if (!validRevision(message.revision)) return;
     var framePort = event.ports && event.ports[0];
     if (!framePort) return;
+    protocol = message.protocol;
     nonce = message.nonce;
     revision = message.revision;
     port = framePort;
@@ -236,7 +310,7 @@
       fail("frame_error");
     }
   });
-  window.parent.postMessage({ protocol: PROTOCOL, kind: "frame-hello", helloToken: HELLO_TOKEN }, "*");
+  window.parent.postMessage({ protocol: HELLO_PROTOCOL, kind: "frame-hello", helloToken: HELLO_TOKEN, supports: [INPUT_PROTOCOL] }, "*");
 })();</script><script>/* Conformance fixture: a well-behaved external Widget (classic script,
  * deterministic). The bundle gates its ready signal on every input the
  * host must deliver: compiled configuration, prepared Data Source

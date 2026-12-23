@@ -57,7 +57,13 @@ function mockServer() {
     previewImageUrl: "https://example.com/preview.png",
     previewCaptureVersion: LAYOUT_PREVIEW_CAPTURE_VERSION,
     dependencies: [],
-    usage: { screens: [], schedules: [], campaigns: [] },
+    usage: {
+      screens: [],
+      schedules: [],
+      campaigns: [],
+      linkedFrom: [],
+      startPageOf: [],
+    },
   };
   vi.spyOn(api, "layout").mockResolvedValue(layout);
   const assets = vi.spyOn(api, "assets").mockResolvedValue({

@@ -9,7 +9,10 @@ import {
   type SessionSelection,
   type TerminalReason,
 } from "@tilecast/player-activity";
-import type { EvidenceKind } from "@tilecast/player-runtime/host-contract";
+import type {
+  EvidenceKind,
+  InteractionSessionReportV1,
+} from "@tilecast/player-runtime/host-contract";
 import type { ActivityRecorder } from "./recorder";
 
 /** What an activation presents, in the terms the shared tracker needs. */
@@ -64,6 +67,8 @@ export class ProofOfPlay {
       this.recorder.sessions.stopPresentation(replacedBecause);
     }
     const same = this.shadow?.context.key === context.key;
+    // The Runtime starts the content over, so a visitor session is over.
+    this.recorder.sessions.finishVisit(replacedBecause);
     this.shadow = {
       presentation,
       context,
@@ -124,6 +129,23 @@ export class ProofOfPlay {
       itemId,
       shadow.presentation.items,
     );
+  }
+
+  /** The Runtime reported a visitor session of the current activation. */
+  visit(report: InteractionSessionReportV1): void {
+    if (!this.shadow) return;
+    // The page that shows is not an item. The Runtime reports the item again
+    // when the visitor returns to it.
+    if (report.away) this.shadow.currentItemId = null;
+    if (!this.eligible()) return;
+    this.sync();
+    this.recorder.sessions.reportVisit({
+      sessionId: report.sessionId,
+      away: report.away,
+      pages: report.pages,
+      actions: report.actions,
+      ...(report.state === "ended" ? { ended: report.reason } : {}),
+    });
   }
 
   /** A playback failure is recorded as a failure even when it is not a play. */

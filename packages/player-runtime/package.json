@@ -25,6 +25,15 @@
       "types": "./dist/node/clock/synchronized.d.ts",
       "default": "./dist/node/clock/synchronized.js"
     },
+    "./interaction-text": {
+      "types": "./src/views/interaction-text.ts",
+      "default": "./src/views/interaction-text.ts"
+    },
+    "./visitor": {
+      "types": "./src/visitor.ts",
+      "default": "./src/visitor.ts"
+    },
+    "./interaction.css": "./static/interaction.css",
     "./widget-capabilities": {
       "types": "./dist/node/widgets/capabilities.gen.d.ts",
       "default": "./dist/node/widgets/capabilities.gen.js"

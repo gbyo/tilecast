@@ -60,7 +60,7 @@ func (s *server) createPlaylist(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusCreated, result)
 }
 func (s *server) getPlaylist(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
@@ -81,8 +81,26 @@ func (s *server) getPlaylist(w http.ResponseWriter, r *http.Request) {
 	if principal, ok := principalOf(r); !ok || !principal.Can(auth.CapDataSourceRead) {
 		result.DataSourceIDs = []uuid.UUID{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusOK, result)
 }
+
+// writePlaylist removes the details of the start Layout when the caller's role
+// cannot read Layouts. The reference stays, so the author still sees that the
+// playlist has a start page.
+func writePlaylist(w http.ResponseWriter, r *http.Request, status int, playlist playlists.Playlist) {
+	hideStartLayout(r, &playlist)
+	writeJSON(w, status, map[string]any{"data": playlist})
+}
+
+func hideStartLayout(r *http.Request, playlist *playlists.Playlist) {
+	if playlist.Interaction == nil {
+		return
+	}
+	if principal, ok := principalOf(r); !ok || !principal.Can(auth.CapLayoutRead) {
+		playlist.Interaction = &playlists.Interaction{StartLayoutID: playlist.Interaction.StartLayoutID}
+	}
+}
+
 func (s *server) updatePlaylist(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
 	if !ok {
@@ -104,7 +122,7 @@ func (s *server) updatePlaylist(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusOK, result)
 }
 func (s *server) deletePlaylist(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
@@ -139,7 +157,7 @@ func (s *server) duplicatePlaylist(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusCreated, result)
 }
 
 func (s *server) publishPlaylist(w http.ResponseWriter, r *http.Request) {
@@ -205,7 +223,7 @@ func (s *server) addPlaylistItem(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusCreated, result)
 }
 
 func (s *server) bulkUpdatePlaylistItems(w http.ResponseWriter, r *http.Request) {
@@ -229,7 +247,7 @@ func (s *server) bulkUpdatePlaylistItems(w http.ResponseWriter, r *http.Request)
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusOK, result)
 }
 
 func (s *server) updatePlaylistItem(w http.ResponseWriter, r *http.Request) {
@@ -258,7 +276,7 @@ func (s *server) updatePlaylistItem(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusOK, result)
 }
 func (s *server) deletePlaylistItem(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
@@ -281,7 +299,7 @@ func (s *server) deletePlaylistItem(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusOK, result)
 }
 func (s *server) reorderPlaylistItems(w http.ResponseWriter, r *http.Request) {
 	id, ok := urlUUID(w, r, "id")
@@ -306,7 +324,7 @@ func (s *server) reorderPlaylistItems(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusOK, result)
 }
 
 func (s *server) setPlaylistTagRule(w http.ResponseWriter, r *http.Request) {
@@ -330,7 +348,34 @@ func (s *server) setPlaylistTagRule(w http.ResponseWriter, r *http.Request) {
 		s.writePlaylistError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+	writePlaylist(w, r, http.StatusOK, result)
+}
+
+func (s *server) setPlaylistInteraction(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlUUID(w, r, "id")
+	if !ok {
+		return
+	}
+	var body playlists.InteractionInput
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	if body.StartLayoutID != nil && !principal.Can(auth.CapLayoutRead) {
+		writeError(w, http.StatusForbidden, "forbidden", "Reading Layouts is required to set the Layout that a touch opens.")
+		return
+	}
+	result, err := s.playlists.SetInteraction(r.Context(), id, principal.User.ID, body)
+	if err != nil {
+		s.writePlaylistError(w, r, err)
+		return
+	}
+	writePlaylist(w, r, http.StatusOK, result)
 }
 
 func (s *server) getPlaylistAssignment(w http.ResponseWriter, r *http.Request) {
@@ -405,6 +450,10 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 			strings.TrimSpace(reason+" Approve it under Content review first."))
 	case errors.Is(err, playlists.ErrNotFound):
 		writeError(w, http.StatusNotFound, "playlist_not_found", "The requested playlist was not found.")
+	case errors.Is(err, playlists.ErrStartLayoutNotFound):
+		writeError(w, http.StatusNotFound, "start_layout_not_found", "The Layout that a touch opens does not exist.")
+	case errors.Is(err, playlists.ErrDetailsPageAlone):
+		writeError(w, http.StatusUnprocessableEntity, "layout_is_details_page", "This Layout is a details page. It opens only from a selected record, so it cannot play by itself.")
 	case errors.Is(err, playlists.ErrInvalidAsset):
 		writeError(w, http.StatusUnprocessableEntity, "asset_not_ready", "Only ready assets with a playable variant may be added.")
 	case errors.Is(err, playlists.ErrInvalidItem):
@@ -457,5 +506,6 @@ func (s *server) restorePlaylistRevision(w http.ResponseWriter, r *http.Request)
 		s.writePlaylistError(w, r, err)
 		return
 	}
+	hideStartLayout(r, &result.Playlist)
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }

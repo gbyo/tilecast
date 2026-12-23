@@ -23,6 +23,14 @@ import { Steps } from "@astrojs/starlight/components";
 downloads on native Players. It keeps media needed by the current or pending
 presentation and downloads that are in progress.
 
+**Identify screen** shows the screen's name on the display. While the name is
+showing, a ring appears wherever you touch or click, so you can check that a
+touchscreen works and lines up with the picture. Touch each corner and the
+center. If a ring appears away from your finger, check the display's rotation or
+touch calibration on the device. Do this while the screen shows something other
+than a Website, because a Website can receive the touch itself. Tilecast doesn't
+record where you touch.
+
 Studio reports when a command is queued. Check the result after the Player collects the command and reports its outcome. A command cannot be undone after the Player collects it, and commands may expire before a disconnected Player reconnects.
 
 ## Send the same command to several screens

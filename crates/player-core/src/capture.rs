@@ -61,6 +61,8 @@ pub enum CaptureState {
     /// A mirrored AirPlay session. Its frames belong to the presenter and
     /// never leave the screen (docs/tilecast-edge-airplay-threat-review.md §8).
     ExternalPresentation,
+    /// A visitor enters text on the screen (docs/adr/interactive-presentations.md).
+    PrivateInput,
     Presentation,
 }
 
@@ -68,9 +70,7 @@ impl CaptureState {
     pub fn check(self, safe_mode_source: bool) -> Result<(), CaptureError> {
         if self == Self::NothingShown {
             Err(CaptureError::NothingShown)
-        } else if safe_mode_source
-            || matches!(self, Self::Setup | Self::Pairing | Self::SafeMode | Self::ExternalPresentation)
-        {
+        } else if safe_mode_source || self != Self::Presentation {
             Err(CaptureError::ProtectedState)
         } else {
             Ok(())
@@ -164,9 +164,13 @@ mod tests {
 
     #[test]
     fn protected_states_refuse_capture() {
-        for state in
-            [CaptureState::Setup, CaptureState::Pairing, CaptureState::SafeMode, CaptureState::ExternalPresentation]
-        {
+        for state in [
+            CaptureState::Setup,
+            CaptureState::Pairing,
+            CaptureState::SafeMode,
+            CaptureState::ExternalPresentation,
+            CaptureState::PrivateInput,
+        ] {
             assert_eq!(state.check(false), Err(CaptureError::ProtectedState));
         }
         assert_eq!(CaptureState::Presentation.check(true), Err(CaptureError::ProtectedState));

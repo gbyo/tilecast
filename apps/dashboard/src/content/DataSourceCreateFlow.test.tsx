@@ -20,7 +20,16 @@ import {
 import announcementsManifest from "../../../../data-sources/announcements/tilecast.datasource.json";
 
 vi.mock("./data-sources/dispatcher", () => ({
-  DataSourceEditor: () => <input aria-label="Mock data-source field" />,
+  DataSourceEditor: ({
+    onEditedChange,
+  }: {
+    onEditedChange: (edited: boolean) => void;
+  }) => (
+    <input
+      aria-label="Mock data-source field"
+      onChange={() => onEditedChange(true)}
+    />
+  ),
 }));
 
 afterEach(() => {
@@ -177,5 +186,49 @@ describe("Connect Data modal focus", () => {
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
     });
     expect(screen.getByLabelText("Mock data-source field")).toBeInTheDocument();
+  });
+
+  it("asks before going back or closing would lose what was typed", async () => {
+    vi.spyOn(api, "contentDefinitions").mockResolvedValue({
+      revision: "1",
+      compilerVersion: "1",
+      fingerprint: "test",
+      widgets: [],
+      dataSources: [announcements],
+    });
+    vi.spyOn(api, "plugins").mockResolvedValue({
+      items: [],
+      unsupportedInstallations: [],
+    });
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <ConnectFlowHarness />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Announcements/ }),
+    );
+    fireEvent.change(await screen.findByLabelText("Mock data-source field"), {
+      target: { value: "typed" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "All providers" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Keep editing" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.getByLabelText("Mock data-source field")).toHaveValue(
+      "typed",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Discard changes" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

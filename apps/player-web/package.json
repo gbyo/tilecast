@@ -20,7 +20,8 @@
     "@tilecast/package-sdk": "*",
     "@tilecast/player-active-hours": "*",
     "@tilecast/player-activity": "*",
-    "@tilecast/player-runtime": "*"
+    "@tilecast/player-runtime": "*",
+    "@tilecast/presentation-model": "*"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

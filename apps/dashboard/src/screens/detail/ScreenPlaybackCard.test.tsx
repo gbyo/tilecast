@@ -13,7 +13,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import { ApiError } from "../../api/errors";
-import type { ScreenGroup } from "../../api/types";
+import type { PlaylistAssignment, ScreenGroup } from "../../api/types";
 import { ScreenPlaybackCard } from "./ScreenPlaybackCard";
 import {
   assignmentFixture,
@@ -201,6 +201,42 @@ describe("ScreenPlaybackCard default content", () => {
     expect(
       screen.getByRole("button", { name: "Choose default" }),
     ).toBeVisible();
+  });
+
+  it("says whether visitors can use touch content on this screen", () => {
+    const touch = (
+      interaction: PlaylistAssignment["interaction"],
+      groups: PlaylistAssignment["groups"] = [],
+    ) => {
+      vi.spyOn(api, "screenGroup").mockResolvedValue({
+        membershipCount: 2,
+      } as ScreenGroup);
+      renderCard({
+        assignment: assignmentFixture({
+          layoutId: "layout-1",
+          layoutName: "Lobby",
+          interaction,
+          groups,
+        }),
+      });
+    };
+    touch(undefined);
+    expect(screen.queryByText(/Visitors can/)).not.toBeInTheDocument();
+    cleanup();
+    touch({});
+    expect(screen.getByText(/No visit is recorded yet/)).toBeVisible();
+    cleanup();
+    touch({ lastSessionAt: "2026-12-20T15:00:00Z" });
+    expect(screen.getByText(/Last visit: 12\/20\/2026/)).toBeVisible();
+    cleanup();
+    touch({ limitation: "player_unsupported" });
+    expect(screen.getByText(/Update the Player/)).toBeVisible();
+    cleanup();
+    touch({ limitation: "display_group" }, [{ id: "group-1", name: "Hall" }]);
+    expect(
+      screen.getByText("Visitors can’t use this content here"),
+    ).toBeVisible();
+    expect(screen.getByText(/but Hall plays it on every screen/)).toBeVisible();
   });
 
   it("links a group-managed default to its display group", () => {

@@ -143,6 +143,8 @@ updates:
         versions: [">= 2.12"]
       - dependency-name: "androidx.webkit:webkit"
         versions: [">= 1.16"]
+      - dependency-name: "androidx.core:core-ktx"
+        versions: [">= 1.20"]
       # Compose BOM 2026.11 brings material3-ripple 1.5 (minSdk 24) and needs
       # compileSdk 37.1.
       - dependency-name: "androidx.compose:compose-bom"

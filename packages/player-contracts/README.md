@@ -4,6 +4,7 @@ This directory contains only cross-player fixtures that do not already have a na
 
 - `fixtures/server-url-policy.json` is the shared normalization and security corpus for Linux, Android, and Edge server-address entry.
 - `fixtures/phone-setup-envelope.json` holds the phone setup envelope vectors from `docs/phone-setup.md`. Player Core opens the JavaScript-sealed HPKE vector through `player-client`, Studio checks the vector and sender, and the setup relay carries it unchanged.
+- `fixtures/interaction.json` holds the shared rules for interactive presentations. The Presentation Model runs every section. Player Core runs `holds`, the rule for a content change that waits for a visitor.
 - `fixtures/extension-security/` is the shared external extension security corpus: one hostile Widget and one hostile Plugin surface, the vectors they attempt, and the evaluator that turns a host run into evidence. Each Player host runs it through its own production frame delivery. See its README.
 - `fixtures/widget-frames.json` is the shared v19 sandbox-frame contract: the `tcwidget://cap/` URI shape (exact on the authorization table, handshake-fragment-tolerant at the serving layer), the served sandbox headers, the range-refusal rule, and the `widget.external-runtime` execution-ABI version every frame-capable host advertises.
 

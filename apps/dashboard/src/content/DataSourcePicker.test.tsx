@@ -128,12 +128,11 @@ describe("DataSourcePicker", () => {
     const gallery = screen.getByRole("dialog", { name: "Create Data Source" });
     expect(within(gallery).getByRole("button", { name: /CSV/ })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: /CSV/ }));
-    // The chosen provider opens with the same setup guidance the page shows, not a bare
-    // editor.
-    expect(screen.getByText("Setup checklist")).toBeTruthy();
+    // The chosen provider opens under one title, with a way back to the gallery.
     expect(
       screen.getByRole("heading", { name: "Create CSV Data Source" }),
     ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "All providers" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Save csv" }));
 
     expect(onChange).toHaveBeenCalledWith("created-source");
@@ -145,7 +144,7 @@ describe("DataSourcePicker", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("lets the guided create dialog use desktop width without losing viewport margins", async () => {
+  it("keeps the create dialog inside the viewport, at the width of one column", async () => {
     picker([]);
 
     await userEvent.click(
@@ -160,7 +159,7 @@ describe("DataSourcePicker", () => {
     expect(dialogContent).toHaveClass(
       "max-h-[calc(100dvh-2rem)]",
       "sm:w-[calc(100vw-2rem)]",
-      "sm:max-w-5xl",
+      "sm:max-w-3xl",
       "overflow-y-auto",
     );
   });

@@ -166,6 +166,24 @@
       }
     }
   },
+  "visitors": {
+    "emptyTitle": "没有访客会话",
+    "empty": "当有人触摸内容带有点按操作的屏幕时，会话开始。",
+    "title": "访客会话",
+    "description": "会话从第一次触摸开始，到屏幕重新开始时结束。会话数不是人数：一个人可以开始多次会话。",
+    "sessions": "会话",
+    "averageDuration": "平均时长",
+    "averagePages": "每次会话的页数",
+    "actions": "点按操作",
+    "topActions": "最常用的点按操作",
+    "action": "操作",
+    "layout": "布局",
+    "uses": "使用次数",
+    "removedAction": "已不在布局中",
+    "deletedLayout": "已删除的布局",
+    "screens": "屏幕",
+    "screen": "屏幕"
+  },
   "events": {
     "title": "屏幕事件",
     "description": "技术状态转换和重要的播放器或服务器活动。不包括常规成功心跳。",
@@ -496,6 +514,7 @@
     "tabs": {
       "overview": "概览",
       "proof": "播放证明",
+      "visitors": "访客",
       "incidents": "事件",
       "contentHealth": "内容健康状态",
       "events": "屏幕事件",
@@ -577,6 +596,8 @@
         "renderer_failure": "渲染器故障",
         "decoder_failure": "解码器故障",
         "manual_skip": "手动跳过",
+        "empty_content": "无内容可显示",
+        "visitor_navigation": "访客打开了页面",
         "recovery_action": "恢复操作",
         "bounded_timeout": "限定超时",
         "unknown": "未知"

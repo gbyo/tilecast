@@ -91,6 +91,19 @@ export function getProofOfPlaySummary(
   });
 }
 
+export type VisitorFilters = {
+  from: string;
+  to: string;
+  screen?: string;
+  group?: string;
+};
+
+export function getVisitorReport(
+  filters: VisitorFilters,
+): Promise<components["schemas"]["VisitorReport"]> {
+  return apiGet("/api/v1/activity/visitors", { params: { query: filters } });
+}
+
 export type EventFilters = {
   from?: string;
   to?: string;

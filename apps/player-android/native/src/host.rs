@@ -780,6 +780,13 @@ impl AndroidHost {
                     activation_generation,
                     report.get("code").and_then(serde_json::Value::as_str),
                 ),
+                "interaction" => {
+                    let Some(session) = report.get("session").and_then(player_core::InteractionReport::from_value)
+                    else {
+                        return MALFORMED;
+                    };
+                    engine.interaction_reported(generation, activation, activation_generation, session)
+                }
                 "error" => {
                     let (Some(code), Some(message)) = (
                         report.get("code").and_then(serde_json::Value::as_str),

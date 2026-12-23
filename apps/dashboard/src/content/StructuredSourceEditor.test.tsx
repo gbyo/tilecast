@@ -192,9 +192,21 @@ describe("StructuredDataSourceEditor", () => {
     vi.spyOn(api, "inspectDataSource").mockResolvedValue(csvInspection);
     editor("csv");
 
-    await userEvent.click(screen.getByText("Select records by local date"));
+    // Nothing to choose from until there is data.
+    expect(screen.queryByRole("group", { name: "Fields" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Show" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Paste data/ }));
+    await userEvent.click(screen.getByPlaceholderText(/title,subtitle,date/));
+    await userEvent.paste("title,date\nPizza,2026-08-12");
     await userEvent.click(
-      screen.getByRole("combobox", { name: "Date format" }),
+      await screen.findByRole("combobox", { name: "Show" }, { timeout: 3_000 }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Today’s rows" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    await userEvent.click(
+      await screen.findByRole("combobox", { name: "Date format" }),
     );
 
     expect(

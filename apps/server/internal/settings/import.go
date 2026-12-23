@@ -38,8 +38,8 @@ func (s *Service) ValidateImport(ctx context.Context, values map[string]any, gro
 				if policy.Priority < -1000 || policy.Priority > 1000 {
 					return errors.New("invalid_setting_value: policy priority")
 				}
-				if _, ok := policy.Values["edge.airplay.beta_enabled"]; ok {
-					return errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
+				if err := refuseScreenOnlyKeys(policy.Values); err != nil {
+					return err
 				}
 			}
 			if _, err := Validate(policy.Values, ScopePolicy); err != nil {
