@@ -104,6 +104,8 @@ export class VisitorInteraction {
   private session: InteractionSession | null = null;
   private limits: InteractionLimits = resolveInteractionLimits();
   private shown: Shown | null = null;
+  /** The Playlist item that prepares behind the one on screen. */
+  private incoming: number | null = null;
   /** The start page accepts a first input from this time. */
   private readyAtMs: number | null = null;
   private problem = false;
@@ -145,12 +147,17 @@ export class VisitorInteraction {
       // What is still on screen is about to be replaced.
       this.shown = null;
     }
+    this.watchPlaylistItem(stage);
     this.publish();
   }
 
   /** The transition to an occurrence is over. */
   settled(mount: number): void {
     if (mount !== this.shown?.mount) return;
+    if (this.incoming === mount) {
+      this.incoming = null;
+      this.pageTimer.cancelAll();
+    }
     const now = this.ports.clock.monotonicNow();
     this.readyAtMs = now + PAGE_SETTLE_MS;
     // A page that was late replaces the message that stood in for it.
@@ -219,6 +226,7 @@ export class VisitorInteraction {
     this.timers.cancelAll();
     this.pageTimer.cancelAll();
     this.session = null;
+    this.incoming = null;
     this.problem = false;
     this.wayBack = null;
     this.shown = null;
@@ -259,10 +267,33 @@ export class VisitorInteraction {
 
   private navigate(): void {
     this.problem = false;
+    this.incoming = null;
     this.pageTimer.cancelAll();
     if (!this.ports.show(this.page)) return this.fail();
     // The start page is the root presentation, which recovers on its own.
     if (!this.page) return;
+    this.limitPreparation();
+  }
+
+  /**
+   * Each later item of an opened Playlist also has a limited time to prepare.
+   * Until the first one shows, the limit of the page applies to all of them.
+   */
+  private watchPlaylistItem(stage: StageEntry | null): void {
+    if (
+      stage?.phase !== "preparing" ||
+      stage.mount === this.incoming ||
+      this.page?.kind !== "playlist" ||
+      this.problem ||
+      this.session!.acceptsInputAtMs === null
+    )
+      return;
+    this.incoming = stage.mount;
+    this.limitPreparation();
+  }
+
+  private limitPreparation(): void {
+    this.pageTimer.cancelAll();
     this.pageTimer.after(PAGE_PREPARE_LIMIT_MS, () => {
       this.fail();
       this.schedule();
@@ -282,10 +313,11 @@ export class VisitorInteraction {
   private fail(): void {
     this.pageTimer.cancelAll();
     this.problem = true;
-    this.session = settleInteractionPage(
-      this.session!,
-      this.ports.clock.monotonicNow(),
-    );
+    const now = this.ports.clock.monotonicNow();
+    this.session = settleInteractionPage(this.session!, now);
+    // The idle time did not run while the Playlist played.
+    if (this.page?.kind === "playlist")
+      this.session = { ...this.session, lastInputAtMs: now };
   }
 
   private schedule(): void {
@@ -406,7 +438,12 @@ export class VisitorInteraction {
       placements: layout ? this.placements(layout) : [],
       controls,
       wayBack: this.wayBack,
-      remoteWeb: web || (layout?.zones.some((zone) => zone.remoteWeb) ?? false),
+      // Read from what is on screen: a Layout in an opened Playlist offers no
+      // controls, but its web content can still cover the way back.
+      remoteWeb:
+        web ||
+        (layoutPayload(shown.item)?.zones.some((zone) => zone.remoteWeb) ??
+          false),
       passThrough: web && !this.problem,
       problem: this.problem,
       warningSeconds:

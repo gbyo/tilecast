@@ -231,10 +231,12 @@ The Server computes the link closure of each interactive Layout that the manifes
 can show. It visits each target one time, in breadth-first order. The pages go
 into the existing `layouts[]` and `playlists[]` arrays, and the media goes into
 `assets[]`. The proposed limit is 64 linked Layouts and 32 linked Playlists for
-each start page.
+each start page. A Layout that a linked Playlist shows counts as a linked Layout.
 
 A change to one page can increase the closure of another start page. The Server
-checks each affected start page when an author publishes. It refuses a revision
+checks each affected start page when an author publishes a Layout or a Playlist.
+It runs these publications one at a time, so two of them cannot exceed the limit
+together. It refuses a revision
 that exceeds the limit. The message names only pages that the author can access.
 The manifest projection also stops at the limit, so an old document cannot create
 an unbounded manifest.

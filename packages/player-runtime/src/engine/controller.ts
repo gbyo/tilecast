@@ -130,6 +130,16 @@ function mediaOf(value: unknown, found = new Set<string>()): Set<string> {
   return found;
 }
 
+/** The items on screen, with those that play in a zone of a Layout. */
+function itemIds(items: readonly RuntimeItem[]): string[] {
+  return items.flatMap((item) => [
+    item.id,
+    ...(layoutPayload(item)?.zones ?? []).flatMap((zone) =>
+      (zone.playlistItems ?? []).map(({ id }) => `${item.id}/${zone.id}/${id}`),
+    ),
+  ]);
+}
+
 type Playing = Extract<RuntimePresentation, { state: "playing" }>;
 
 interface Projected {
@@ -329,6 +339,9 @@ export class PlaybackController {
       const keys = new Set(current.map(contentKey));
       return shown.every((item) => keys.has(contentKey(item)));
     }
+    // An item without media, such as a text Widget, is known only by its ID.
+    const ids = new Set(itemIds(current));
+    if (!itemIds(shown).every((id) => ids.has(id))) return false;
     const media = mediaOf(current);
     return [...mediaOf(shown)].every((uri) => media.has(uri));
   }

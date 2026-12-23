@@ -284,7 +284,7 @@ During a session, the item of the start page does not complete, and the periodic
 
 A linked page replaces the start page on the stage. The host knows only the root presentation. When a linked page reports progress, the Runtime therefore reports `layout-alive` and `layout-zone-rendered` for the root item, at most one time each 10 seconds. A linked page that stops sends no evidence, so the normal recovery of the host still applies. An error on a linked page is a `page-errors` diagnostic and not a playback error.
 
-A linked page that is not ready after 5 seconds, or that cannot show, gets a message with Back and Home. If the page becomes ready later, it replaces the message. A Layout inside an opened Playlist is display-only.
+A linked page that is not ready after 5 seconds, or that cannot show, gets a message with Back and Home. The same limit applies to each later item of an opened Playlist. If the page becomes ready later, it replaces the message. A Layout inside an opened Playlist is display-only.
 
 A host layer can draw above the document. If a page shows remote web content, the way back gets its own space below the page. The Runtime hides host layers while a message covers the page.
 
