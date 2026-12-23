@@ -163,7 +163,7 @@ describe("review settings", () => {
     const user = userEvent.setup();
     renderSettings({ everyoneCanSubmit: true });
 
-    const direct = { name: "Show responses right away" };
+    const direct = { name: "No review needed" };
     await user.click(screen.getByRole("radio", direct));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Everyone with an account can submit");
@@ -175,7 +175,7 @@ describe("review settings", () => {
 
     await user.click(screen.getByRole("radio", direct));
     await user.click(
-      await screen.findByRole("button", { name: "Show right away" }),
+      await screen.findByRole("button", { name: "Turn off review" }),
     );
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     const saved = save.mock.calls[0]![1];
@@ -204,7 +204,11 @@ describe("review settings", () => {
     expect(screen.getByText("This form has its own steps")).toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(
-      within(screen.getByRole("list", { name: "The way to screens" }))
+      within(
+        screen.getByRole("list", {
+          name: "Steps until a response is ready to use",
+        }),
+      )
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Draft", "Submitted", "Approved"]);
@@ -212,7 +216,7 @@ describe("review settings", () => {
 });
 
 describe("step editor", () => {
-  it("adds a status to screens and to the view that shows it", async () => {
+  it("adds a status that is ready to use to the view that shows it", async () => {
     const save = stubSave();
     const saveView = vi
       .spyOn(formsApi, "upsertFormView")
@@ -222,7 +226,7 @@ describe("step editor", () => {
     expect(screen.getByRole("button", { name: "Save steps" })).toBeDisabled();
 
     await user.click(
-      screen.getByRole("button", { name: "Add status to On screens" }),
+      screen.getByRole("button", { name: "Add status to Ready to use" }),
     );
     const name = screen.getByLabelText("Status name");
     expect(name).toHaveFocus();
@@ -251,7 +255,7 @@ describe("step editor", () => {
     );
   });
 
-  it("states what comes off screens before it saves", async () => {
+  it("states which responses stop being ready to use before it saves", async () => {
     const save = stubSave();
     const user = userEvent.setup();
     renderSettings({}, "&steps=edit");
@@ -260,19 +264,19 @@ describe("step editor", () => {
       screen.getByRole("combobox", { name: "Where the response is" }),
     );
     await user.click(await screen.findByRole("option", { name: "Closed" }));
-    // Another status has to show on screens first.
+    // Another status has to be ready to use first.
     await user.click(screen.getByRole("button", { name: "Save steps" }));
     expect(
-      screen.getByText("Add at least one status that shows on screens."),
+      screen.getByText("Add at least one status to Ready to use."),
     ).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: "Add status to On screens" }),
+      screen.getByRole("button", { name: "Add status to Ready to use" }),
     );
     await user.type(screen.getByLabelText("Status name"), "Live");
     await user.click(screen.getByRole("button", { name: "Save steps" }));
     expect(await screen.findByRole("alertdialog")).toHaveTextContent(
-      "12 “Approved” responses come off screens.",
+      "12 “Approved” responses are no longer ready to use.",
     );
     expect(save).not.toHaveBeenCalled();
   });

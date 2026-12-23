@@ -542,7 +542,7 @@
       "pagination": "Página {{page}} de {{totalPages}} · {{total}} total",
       "updatedAt": "{{date}} atualizado",
       "untitled": "Envio sem título",
-      "sentLiveBody": "Seu envio já pode aparecer nas telas. Você pode acompanhar o status abaixo."
+      "sentLiveBody": "Seu envio foi aceito. Você pode acompanhar o status abaixo."
     },
     "submission": {
       "loading": "Carregando…",
@@ -673,9 +673,9 @@
       "title": "Revisão",
       "description": "O que acontece depois que alguém envia este formulário.",
       "approval": "Alguém aprova cada resposta",
-      "approvalHint": "Uma resposta aparece nas telas depois que um revisor a aprova.",
-      "direct": "Mostrar as respostas imediatamente",
-      "directHint": "Uma resposta aparece nas telas assim que é enviada.",
+      "approvalHint": "Uma resposta fica pronta para uso depois que um revisor a aprova.",
+      "direct": "Sem revisão",
+      "directHint": "Uma resposta fica pronta para uso assim que é enviada.",
       "requestChanges": "Os revisores podem solicitar alterações",
       "requestChangesHint": "Devolve a resposta a quem a enviou, com uma observação.",
       "requestChangesLabel": "Solicitar alterações",
@@ -690,17 +690,17 @@
       "waiting_other": "{{count}} respostas ainda aguardam uma decisão.",
       "openWaiting": "Abrir respostas",
       "custom": "Este formulário tem etapas próprias",
-      "path": "O caminho até as telas",
+      "path": "Etapas até uma resposta ficar pronta para uso",
       "customize": "Personalizar etapas",
       "saved": "Configurações de revisão salvas.",
       "error": "Configurações de revisão não salvas",
-      "directTitle": "Mostrar as respostas imediatamente?",
-      "directBody": "As novas respostas aparecem nas telas sem revisão.",
+      "directTitle": "Desativar a revisão?",
+      "directBody": "As novas respostas ficam prontas para uso sem revisão.",
       "directEveryone": "Todas as pessoas com uma conta podem enviar este formulário.",
       "directWaiting_one": "{{count}} resposta que já aguarda ainda precisa de uma decisão.",
       "directWaiting_many": "{{count}} de respostas que já aguardam ainda precisam de uma decisão.",
       "directWaiting_other": "{{count}} respostas que já aguardam ainda precisam de uma decisão.",
-      "directAction": "Mostrar imediatamente"
+      "directAction": "Desativar revisão"
     },
     "people": {
       "title": "Pessoas",
@@ -714,10 +714,10 @@
         "submitterHint": "Quem enviou pode editar a resposta.",
         "review": "Aguardando revisão",
         "reviewHint": "A resposta fica em Aprovações até que alguém decida.",
-        "screens": "Nas telas",
-        "screensHint": "As visualizações podem mostrar a resposta entre as datas dela.",
+        "screens": "Pronta para uso",
+        "screensHint": "Widgets e layouts podem mostrar a resposta entre as datas dela.",
         "closed": "Encerrada",
-        "closedHint": "A resposta não está nas telas."
+        "closedHint": "Widgets e layouts não podem mostrar a resposta."
       },
       "who": {
         "submit": "Quem enviou",
@@ -766,7 +766,7 @@
         "noName": "Insira um nome.",
         "noButtonName": "Insira um nome para cada botão.",
         "sameTarget": "Dois botões levam ao mesmo status.",
-        "noScreens": "Adicione pelo menos um status que apareça nas telas."
+        "noScreens": "Adicione pelo menos um status a “Pronta para uso”."
       },
       "warnings": {
         "stuck": "As respostas param aqui. Adicione um botão para que avancem.",
@@ -784,12 +784,12 @@
       "confirmTitle": "Salvar estas etapas?",
       "confirmAction": "Salvar etapas",
       "effects": {
-        "leaves_one": "{{count}} resposta em “{{status}}” sai das telas.",
-        "leaves_many": "{{count}} de respostas em “{{status}}” saem das telas.",
-        "leaves_other": "{{count}} respostas em “{{status}}” saem das telas.",
-        "enters_one": "{{count}} resposta em “{{status}}” pode aparecer nas telas.",
-        "enters_many": "{{count}} de respostas em “{{status}}” podem aparecer nas telas.",
-        "enters_other": "{{count}} respostas em “{{status}}” podem aparecer nas telas."
+        "leaves_one": "{{count}} resposta em “{{status}}” deixa de estar pronta para uso.",
+        "leaves_many": "{{count}} de respostas em “{{status}}” deixam de estar prontas para uso.",
+        "leaves_other": "{{count}} respostas em “{{status}}” deixam de estar prontas para uso.",
+        "enters_one": "{{count}} resposta em “{{status}}” fica pronta para uso.",
+        "enters_many": "{{count}} de respostas em “{{status}}” ficam prontas para uso.",
+        "enters_other": "{{count}} respostas em “{{status}}” ficam prontas para uso."
       },
       "standard": {
         "draft": "Rascunho",

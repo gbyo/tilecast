@@ -29,29 +29,31 @@ To copy or remove a form, open the **…** menu next to it and select **Duplicat
 
 A form's **Settings** tab decides what happens after someone submits it:
 
-- **Someone approves each response**: a response shows on screens after a reviewer approves it. **Reviewers can request changes** lets a reviewer send a response back to its submitter with a note.
-- **Show responses right away**: a response shows on screens as soon as it is submitted. Responses that already wait for review still need a decision.
+- **Someone approves each response**: a response is ready to use after a reviewer approves it. **Reviewers can request changes** lets a reviewer send a response back to its submitter with a note.
+- **No review needed**: a response is ready to use as soon as it is submitted. Responses that already wait for review still need a decision.
+
+A response that is ready to use shows only where you add the form's View to a Widget or Layout.
 
 A change applies at once. Under **People**, choose who can submit, review, approve, and manage the form.
 
 :::caution
-If everyone with an account can submit to the form, **Show responses right away** lets any of them put content on your screens.
+If everyone with an account can submit to the form, **No review needed** lets any of them add content to the Widgets and Layouts that use it.
 :::
 
 ### Customize the steps
 
 Select **Customize steps** to rename a status or to add steps, such as a second approval. A response has one status at a time, and each status is in one of four groups:
 
-| Group                  | What it means                                           |
-| ---------------------- | ------------------------------------------------------- |
-| **With the submitter** | The submitter can edit the response.                    |
-| **Waiting for review** | The response is in **Approvals** until someone decides. |
-| **On screens**         | Views can show the response.                            |
-| **Closed**             | The response is not on screens.                         |
+| Group                  | What it means                                                |
+| ---------------------- | ------------------------------------------------------------ |
+| **With the submitter** | The submitter can edit the response.                         |
+| **Waiting for review** | The response is in **Approvals** until someone decides.      |
+| **Ready to use**       | Widgets and Layouts can show the response between its dates. |
+| **Closed**             | Widgets and Layouts cannot show the response.                |
 
 1. Select a status to change its name, its group, or its buttons. A button moves a response to another status. For each one, choose its name, where it leads, and who can use it.
-2. Select **Add status** next to a group to add a status there. For a new status in **On screens**, keep **Show in the … View** on, or no View shows its responses.
-3. Select **Save steps**. If responses would leave or enter your screens, Studio says how many and asks you to confirm.
+2. Select **Add status** next to a group to add a status there. For a new status in **Ready to use**, keep **Show in the … View** on, or no View shows its responses.
+3. Select **Save steps**. If responses would start or stop being ready to use, Studio says how many and asks you to confirm.
 
 You cannot delete a status that responses have or that a View uses. A form with its own steps shows **Use the standard steps** in the step editor when it can go back to them.
 
@@ -77,7 +79,7 @@ A Form View chooses which records and fields can be used by Tilecast content.
 
 A View with no fields selected includes every field, up to 16, and picks up new fields when you publish the form. The **Approved** View starts this way.
 
-A response with a **Display from** date appears on screens from that time. It leaves screens at its **Expires at** time.
+A View includes a response from its **Display from** date until its **Expires at** time.
 
 Approved records can then feed Widgets and Layouts like other structured data in Tilecast.
 

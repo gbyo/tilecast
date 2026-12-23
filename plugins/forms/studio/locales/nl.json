@@ -538,7 +538,7 @@
       "pagination": "Pagina {{page}} van {{totalPages}} · {{total}} totaal",
       "updatedAt": "{{date}} bijgewerkt",
       "untitled": "Inzending zonder titel",
-      "sentLiveBody": "Uw inzending kan nu op schermen verschijnen. Hieronder kunt u de status ervan volgen."
+      "sentLiveBody": "Uw inzending is geaccepteerd. Hieronder kunt u de status ervan volgen."
     },
     "submission": {
       "loading": "Laden…",
@@ -664,9 +664,9 @@
       "title": "Beoordeling",
       "description": "Wat er gebeurt nadat iemand dit formulier indient.",
       "approval": "Iemand keurt elke reactie goed",
-      "approvalHint": "Een reactie verschijnt op schermen nadat een beoordelaar deze goedkeurt.",
-      "direct": "Reacties direct tonen",
-      "directHint": "Een reactie verschijnt op schermen zodra deze is ingediend.",
+      "approvalHint": "Een reactie is klaar voor gebruik nadat een beoordelaar deze goedkeurt.",
+      "direct": "Geen beoordeling nodig",
+      "directHint": "Een reactie is klaar voor gebruik zodra deze is ingediend.",
       "requestChanges": "Beoordelaars kunnen wijzigingen vragen",
       "requestChangesHint": "Stuurt een reactie met een notitie terug naar de indiener.",
       "requestChangesLabel": "Wijzigingen vragen",
@@ -678,16 +678,16 @@
       "waiting_other": "{{count}} reacties wachten nog op een beslissing.",
       "openWaiting": "Reacties openen",
       "custom": "Dit formulier heeft eigen stappen",
-      "path": "De weg naar de schermen",
+      "path": "Stappen tot een reactie klaar is voor gebruik",
       "customize": "Stappen aanpassen",
       "saved": "Beoordelingsinstellingen opgeslagen.",
       "error": "Beoordelingsinstellingen niet opgeslagen",
-      "directTitle": "Reacties direct tonen?",
-      "directBody": "Nieuwe reacties verschijnen zonder beoordeling op schermen.",
+      "directTitle": "Beoordeling uitschakelen?",
+      "directBody": "Nieuwe reacties zijn zonder beoordeling klaar voor gebruik.",
       "directEveryone": "Iedereen met een account kan dit formulier indienen.",
       "directWaiting_one": "{{count}} reactie die nu wacht, heeft nog een beslissing nodig.",
       "directWaiting_other": "{{count}} reacties die nu wachten, hebben nog een beslissing nodig.",
-      "directAction": "Direct tonen"
+      "directAction": "Beoordeling uitschakelen"
     },
     "people": {
       "title": "Personen",
@@ -701,10 +701,10 @@
         "submitterHint": "De indiener kan de reactie bewerken.",
         "review": "Wacht op beoordeling",
         "reviewHint": "De reactie staat in Goedkeuringen totdat iemand beslist.",
-        "screens": "Op schermen",
-        "screensHint": "Weergaven kunnen de reactie tussen de datums tonen.",
+        "screens": "Klaar voor gebruik",
+        "screensHint": "Widgets en lay-outs kunnen de reactie tussen de datums tonen.",
         "closed": "Gesloten",
-        "closedHint": "De reactie staat niet op schermen."
+        "closedHint": "Widgets en lay-outs kunnen de reactie niet tonen."
       },
       "who": {
         "submit": "Indiener",
@@ -751,7 +751,7 @@
         "noName": "Voer een naam in.",
         "noButtonName": "Voer voor elke knop een naam in.",
         "sameTarget": "Twee knoppen leiden naar dezelfde status.",
-        "noScreens": "Voeg minstens één status toe die op schermen verschijnt."
+        "noScreens": "Voeg minstens één status toe aan ‘Klaar voor gebruik’."
       },
       "warnings": {
         "stuck": "Reacties blijven hier steken. Voeg een knop toe om ze verder te brengen.",
@@ -769,10 +769,10 @@
       "confirmTitle": "Deze stappen opslaan?",
       "confirmAction": "Stappen opslaan",
       "effects": {
-        "leaves_one": "{{count}} reactie met status ‘{{status}}’ verdwijnt van de schermen.",
-        "leaves_other": "{{count}} reacties met status ‘{{status}}’ verdwijnen van de schermen.",
-        "enters_one": "{{count}} reactie met status ‘{{status}}’ kan op schermen verschijnen.",
-        "enters_other": "{{count}} reacties met status ‘{{status}}’ kunnen op schermen verschijnen."
+        "leaves_one": "{{count}} reactie met status ‘{{status}}’ is niet meer klaar voor gebruik.",
+        "leaves_other": "{{count}} reacties met status ‘{{status}}’ zijn niet meer klaar voor gebruik.",
+        "enters_one": "{{count}} reactie met status ‘{{status}}’ wordt klaar voor gebruik.",
+        "enters_other": "{{count}} reacties met status ‘{{status}}’ worden klaar voor gebruik."
       },
       "standard": {
         "draft": "Concept",

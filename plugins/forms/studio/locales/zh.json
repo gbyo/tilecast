@@ -534,7 +534,7 @@
       "pagination": "第 {{page}} 页，共 {{totalPages}} 页 · 共 {{total}} 条",
       "updatedAt": "更新于 {{date}}",
       "untitled": "无标题提交",
-      "sentLiveBody": "您的提交现在可以显示在屏幕上。您可以在下方查看状态。"
+      "sentLiveBody": "您的提交已被接受。您可以在下方查看状态。"
     },
     "submission": {
       "loading": "正在加载…",
@@ -655,9 +655,9 @@
       "title": "审核",
       "description": "有人提交此表单后会发生什么。",
       "approval": "每条回复都由人批准",
-      "approvalHint": "审核者批准后，回复会显示在屏幕上。",
-      "direct": "立即显示回复",
-      "directHint": "回复一经提交就会显示在屏幕上。",
+      "approvalHint": "审核者批准后，回复即可使用。",
+      "direct": "无需审核",
+      "directHint": "回复一经提交即可使用。",
       "requestChanges": "审核者可以要求修改",
       "requestChangesHint": "将回复连同备注退回给提交者。",
       "requestChangesLabel": "要求修改",
@@ -666,15 +666,15 @@
       "waiting_other": "仍有 {{count}} 条回复等待决定。",
       "openWaiting": "打开回复",
       "custom": "此表单使用自己的步骤",
-      "path": "显示到屏幕的过程",
+      "path": "回复可供使用前的步骤",
       "customize": "自定义步骤",
       "saved": "审核设置已保存。",
       "error": "审核设置未保存",
-      "directTitle": "立即显示回复？",
-      "directBody": "新回复无需审核即会显示在屏幕上。",
+      "directTitle": "关闭审核？",
+      "directBody": "新回复无需审核即可使用。",
       "directEveryone": "所有拥有账户的人都可以提交此表单。",
       "directWaiting_other": "目前等待中的 {{count}} 条回复仍需要决定。",
-      "directAction": "立即显示"
+      "directAction": "关闭审核"
     },
     "people": {
       "title": "人员",
@@ -688,10 +688,10 @@
         "submitterHint": "提交者可以编辑回复。",
         "review": "等待审核",
         "reviewHint": "在有人作出决定之前，回复会留在“审批”中。",
-        "screens": "在屏幕上",
-        "screensHint": "视图可以在回复的起止日期之间显示它。",
+        "screens": "可供使用",
+        "screensHint": "Widgets 和布局可以在回复的起止日期之间显示它。",
         "closed": "已关闭",
-        "closedHint": "回复不在屏幕上。"
+        "closedHint": "Widgets 和布局无法显示该回复。"
       },
       "who": {
         "submit": "提交者",
@@ -736,7 +736,7 @@
         "noName": "请输入名称。",
         "noButtonName": "请为每个按钮输入名称。",
         "sameTarget": "两个按钮指向同一状态。",
-        "noScreens": "请至少添加一个显示在屏幕上的状态。"
+        "noScreens": "请至少在“可供使用”中添加一个状态。"
       },
       "warnings": {
         "stuck": "回复会停在这里。请添加按钮让其继续。",
@@ -754,8 +754,8 @@
       "confirmTitle": "保存这些步骤？",
       "confirmAction": "保存步骤",
       "effects": {
-        "leaves_other": "{{count}} 条“{{status}}”回复会从屏幕上消失。",
-        "enters_other": "{{count}} 条“{{status}}”回复可以显示在屏幕上。"
+        "leaves_other": "{{count}} 条“{{status}}”回复将不再可供使用。",
+        "enters_other": "{{count}} 条“{{status}}”回复将可供使用。"
       },
       "standard": {
         "draft": "草稿",

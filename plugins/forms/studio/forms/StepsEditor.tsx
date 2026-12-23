@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Clock, MonitorPlay, PenLine, Plus } from "lucide-react";
+import { Archive, CircleCheck, Clock, PenLine, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
@@ -44,7 +44,7 @@ import {
 const GROUP_ICONS = {
   submitter: PenLine,
   review: Clock,
-  screens: MonitorPlay,
+  screens: CircleCheck,
   closed: Archive,
 };
 

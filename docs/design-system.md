@@ -474,7 +474,7 @@ Schedule Editor are composed from the generated components by these rules:
   groups. One status is open at a time, and its buttons are in it. Problems and
   warnings are on the status that has them. Save steps is explicit, because a
   save can change what is on screens. A dialog first states the number of
-  responses that enter or leave screens. A form with steps of its own never
+  responses that start or stop being ready to use. A form with steps of its own never
   shows the choice cards, so a preset cannot replace those steps.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)

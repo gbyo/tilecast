@@ -542,7 +542,7 @@
       "pagination": "Página {{page}} de {{totalPages}} · {{total}} en total",
       "updatedAt": "Actualizado {{date}}",
       "untitled": "Envío sin título",
-      "sentLiveBody": "Tu envío ya puede mostrarse en las pantallas. Puedes seguir su estado abajo."
+      "sentLiveBody": "Tu envío se ha aceptado. Puedes seguir su estado abajo."
     },
     "submission": {
       "loading": "Cargando…",
@@ -673,9 +673,9 @@
       "title": "Revisión",
       "description": "Qué ocurre cuando alguien envía este formulario.",
       "approval": "Alguien aprueba cada respuesta",
-      "approvalHint": "Una respuesta aparece en las pantallas cuando una persona revisora la aprueba.",
-      "direct": "Mostrar las respuestas de inmediato",
-      "directHint": "Una respuesta aparece en las pantallas en cuanto se envía.",
+      "approvalHint": "Una respuesta está lista para usar cuando una persona revisora la aprueba.",
+      "direct": "Sin revisión",
+      "directHint": "Una respuesta está lista para usar en cuanto se envía.",
       "requestChanges": "Quienes revisan pueden solicitar cambios",
       "requestChangesHint": "Devuelve la respuesta a quien la envió, con una nota.",
       "requestChangesLabel": "Solicitar cambios",
@@ -690,17 +690,17 @@
       "waiting_other": "{{count}} respuestas aún esperan una decisión.",
       "openWaiting": "Abrir respuestas",
       "custom": "Este formulario tiene sus propios pasos",
-      "path": "El camino hasta las pantallas",
+      "path": "Pasos hasta que una respuesta está lista para usar",
       "customize": "Personalizar pasos",
       "saved": "Ajustes de revisión guardados.",
       "error": "Ajustes de revisión no guardados",
-      "directTitle": "¿Mostrar las respuestas de inmediato?",
-      "directBody": "Las respuestas nuevas aparecen en las pantallas sin revisión.",
+      "directTitle": "¿Desactivar la revisión?",
+      "directBody": "Las respuestas nuevas están listas para usar sin revisión.",
       "directEveryone": "Todas las personas con una cuenta pueden enviar este formulario.",
       "directWaiting_one": "{{count}} respuesta que ya espera sigue necesitando una decisión.",
       "directWaiting_many": "{{count}} de respuestas que ya esperan siguen necesitando una decisión.",
       "directWaiting_other": "{{count}} respuestas que ya esperan siguen necesitando una decisión.",
-      "directAction": "Mostrar de inmediato"
+      "directAction": "Desactivar revisión"
     },
     "people": {
       "title": "Personas",
@@ -714,10 +714,10 @@
         "submitterHint": "Quien envía puede editar la respuesta.",
         "review": "En espera de revisión",
         "reviewHint": "La respuesta está en Aprobaciones hasta que alguien decida.",
-        "screens": "En pantallas",
-        "screensHint": "Las vistas pueden mostrar la respuesta entre sus fechas.",
+        "screens": "Lista para usar",
+        "screensHint": "Los widgets y los diseños pueden mostrar la respuesta entre sus fechas.",
         "closed": "Cerrada",
-        "closedHint": "La respuesta no está en las pantallas."
+        "closedHint": "Los widgets y los diseños no pueden mostrar la respuesta."
       },
       "who": {
         "submit": "Quien envía",
@@ -766,7 +766,7 @@
         "noName": "Escribe un nombre.",
         "noButtonName": "Escribe un nombre para cada botón.",
         "sameTarget": "Dos botones llevan al mismo estado.",
-        "noScreens": "Añade al menos un estado que se muestre en las pantallas."
+        "noScreens": "Añade al menos un estado a «Lista para usar»."
       },
       "warnings": {
         "stuck": "Las respuestas se detienen aquí. Añade un botón para que avancen.",
@@ -784,12 +784,12 @@
       "confirmTitle": "¿Guardar estos pasos?",
       "confirmAction": "Guardar pasos",
       "effects": {
-        "leaves_one": "{{count}} respuesta en «{{status}}» deja de mostrarse en las pantallas.",
-        "leaves_many": "{{count}} de respuestas en «{{status}}» dejan de mostrarse en las pantallas.",
-        "leaves_other": "{{count}} respuestas en «{{status}}» dejan de mostrarse en las pantallas.",
-        "enters_one": "{{count}} respuesta en «{{status}}» puede mostrarse en las pantallas.",
-        "enters_many": "{{count}} de respuestas en «{{status}}» pueden mostrarse en las pantallas.",
-        "enters_other": "{{count}} respuestas en «{{status}}» pueden mostrarse en las pantallas."
+        "leaves_one": "{{count}} respuesta en «{{status}}» deja de estar lista para usar.",
+        "leaves_many": "{{count}} de respuestas en «{{status}}» dejan de estar listas para usar.",
+        "leaves_other": "{{count}} respuestas en «{{status}}» dejan de estar listas para usar.",
+        "enters_one": "{{count}} respuesta en «{{status}}» pasa a estar lista para usar.",
+        "enters_many": "{{count}} de respuestas en «{{status}}» pasan a estar listas para usar.",
+        "enters_other": "{{count}} respuestas en «{{status}}» pasan a estar listas para usar."
       },
       "standard": {
         "draft": "Borrador",

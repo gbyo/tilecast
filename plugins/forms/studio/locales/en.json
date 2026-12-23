@@ -538,7 +538,7 @@
       "pagination": "Page {{page}} of {{totalPages}} · {{total}} total",
       "updatedAt": "Updated {{date}}",
       "untitled": "Untitled submission",
-      "sentLiveBody": "Your submission can now show on screens. You can follow its status below."
+      "sentLiveBody": "Your submission was accepted. You can follow its status below."
     },
     "submission": {
       "loading": "Loading…",
@@ -664,9 +664,9 @@
       "title": "Review",
       "description": "What happens after someone submits this form.",
       "approval": "Someone approves each response",
-      "approvalHint": "A response shows on screens after a reviewer approves it.",
-      "direct": "Show responses right away",
-      "directHint": "A response shows on screens as soon as it is submitted.",
+      "approvalHint": "A response is ready to use after a reviewer approves it.",
+      "direct": "No review needed",
+      "directHint": "A response is ready to use as soon as it is submitted.",
       "requestChanges": "Reviewers can request changes",
       "requestChangesHint": "Sends a response back to its submitter with a note.",
       "requestChangesLabel": "Request changes",
@@ -678,16 +678,16 @@
       "waiting_other": "{{count}} responses still wait for a decision.",
       "openWaiting": "Open responses",
       "custom": "This form has its own steps",
-      "path": "The way to screens",
+      "path": "Steps until a response is ready to use",
       "customize": "Customize steps",
       "saved": "Review settings saved.",
       "error": "Review settings not saved",
-      "directTitle": "Show responses right away?",
-      "directBody": "New responses show on screens without a review.",
+      "directTitle": "Turn off review?",
+      "directBody": "New responses are ready to use without a review.",
       "directEveryone": "Everyone with an account can submit to this form.",
       "directWaiting_one": "{{count}} response that waits now still needs a decision.",
       "directWaiting_other": "{{count}} responses that wait now still need a decision.",
-      "directAction": "Show right away"
+      "directAction": "Turn off review"
     },
     "people": {
       "title": "People",
@@ -701,10 +701,10 @@
         "submitterHint": "The submitter can edit the response.",
         "review": "Waiting for review",
         "reviewHint": "The response is in Approvals until someone decides.",
-        "screens": "On screens",
-        "screensHint": "Views can show the response between its dates.",
+        "screens": "Ready to use",
+        "screensHint": "Widgets and Layouts can show the response between its dates.",
         "closed": "Closed",
-        "closedHint": "The response is not on screens."
+        "closedHint": "Widgets and Layouts cannot show the response."
       },
       "who": {
         "submit": "Submitter",
@@ -751,7 +751,7 @@
         "noName": "Enter a name.",
         "noButtonName": "Enter a name for each button.",
         "sameTarget": "Two buttons lead to the same status.",
-        "noScreens": "Add at least one status that shows on screens."
+        "noScreens": "Add at least one status to Ready to use."
       },
       "warnings": {
         "stuck": "Responses stop here. Add a button to move them on.",
@@ -769,10 +769,10 @@
       "confirmTitle": "Save these steps?",
       "confirmAction": "Save steps",
       "effects": {
-        "leaves_one": "{{count}} “{{status}}” response comes off screens.",
-        "leaves_other": "{{count}} “{{status}}” responses come off screens.",
-        "enters_one": "{{count}} “{{status}}” response can show on screens.",
-        "enters_other": "{{count}} “{{status}}” responses can show on screens."
+        "leaves_one": "{{count}} “{{status}}” response is no longer ready to use.",
+        "leaves_other": "{{count}} “{{status}}” responses are no longer ready to use.",
+        "enters_one": "{{count}} “{{status}}” response becomes ready to use.",
+        "enters_other": "{{count}} “{{status}}” responses become ready to use."
       },
       "standard": {
         "draft": "Draft",

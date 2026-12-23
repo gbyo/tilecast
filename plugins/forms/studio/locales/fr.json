@@ -542,7 +542,7 @@
       "pagination": "Page {{page}} de {{totalPages}} · Total {{total}}",
       "updatedAt": "{{date}} mis à jour",
       "untitled": "Soumission sans titre",
-      "sentLiveBody": "Votre soumission peut maintenant s’afficher sur les écrans. Vous pouvez suivre son statut ci-dessous."
+      "sentLiveBody": "Votre soumission a été acceptée. Vous pouvez suivre son statut ci-dessous."
     },
     "submission": {
       "loading": "Chargement…",
@@ -673,9 +673,9 @@
       "title": "Examen",
       "description": "Ce qui se passe quand quelqu’un soumet ce formulaire.",
       "approval": "Quelqu’un approuve chaque réponse",
-      "approvalHint": "Une réponse s’affiche sur les écrans après son approbation.",
-      "direct": "Afficher les réponses immédiatement",
-      "directHint": "Une réponse s’affiche sur les écrans dès qu’elle est soumise.",
+      "approvalHint": "Une réponse est prête à l’emploi après son approbation.",
+      "direct": "Aucun examen requis",
+      "directHint": "Une réponse est prête à l’emploi dès qu’elle est soumise.",
       "requestChanges": "Demander des modifications pendant l’examen",
       "requestChangesHint": "Renvoie la réponse à la personne qui l’a soumise, avec une note.",
       "requestChangesLabel": "Demander des modifications",
@@ -690,17 +690,17 @@
       "waiting_other": "{{count}} réponses attendent encore une décision.",
       "openWaiting": "Ouvrir les réponses",
       "custom": "Ce formulaire a ses propres étapes",
-      "path": "Le chemin jusqu’aux écrans",
+      "path": "Étapes avant qu’une réponse soit prête à l’emploi",
       "customize": "Personnaliser les étapes",
       "saved": "Paramètres d’examen enregistrés.",
       "error": "Paramètres d’examen non enregistrés",
-      "directTitle": "Afficher les réponses immédiatement ?",
-      "directBody": "Les nouvelles réponses s’affichent sur les écrans sans examen.",
+      "directTitle": "Désactiver l’examen ?",
+      "directBody": "Les nouvelles réponses sont prêtes à l’emploi sans examen.",
       "directEveryone": "Toute personne disposant d’un compte peut soumettre ce formulaire.",
       "directWaiting_one": "{{count}} réponse déjà en attente nécessite toujours une décision.",
       "directWaiting_many": "{{count}} de réponses déjà en attente nécessitent toujours une décision.",
       "directWaiting_other": "{{count}} réponses déjà en attente nécessitent toujours une décision.",
-      "directAction": "Afficher immédiatement"
+      "directAction": "Désactiver l’examen"
     },
     "people": {
       "title": "Personnes",
@@ -714,10 +714,10 @@
         "submitterHint": "L’auteur peut modifier la réponse.",
         "review": "En attente d’examen",
         "reviewHint": "La réponse reste dans Approbations jusqu’à ce que quelqu’un décide.",
-        "screens": "Sur les écrans",
-        "screensHint": "Les vues peuvent afficher la réponse entre ses dates.",
+        "screens": "Prête à l’emploi",
+        "screensHint": "Les widgets et les mises en page peuvent afficher la réponse entre ses dates.",
         "closed": "Fermée",
-        "closedHint": "La réponse n’est pas sur les écrans."
+        "closedHint": "Les widgets et les mises en page ne peuvent pas afficher la réponse."
       },
       "who": {
         "submit": "Auteur",
@@ -766,7 +766,7 @@
         "noName": "Saisissez un nom.",
         "noButtonName": "Saisissez un nom pour chaque bouton.",
         "sameTarget": "Deux boutons mènent au même statut.",
-        "noScreens": "Ajoutez au moins un statut qui s’affiche sur les écrans."
+        "noScreens": "Ajoutez au moins un statut à « Prête à l’emploi »."
       },
       "warnings": {
         "stuck": "Les réponses s’arrêtent ici. Ajoutez un bouton pour les faire avancer.",
@@ -784,12 +784,12 @@
       "confirmTitle": "Enregistrer ces étapes ?",
       "confirmAction": "Enregistrer les étapes",
       "effects": {
-        "leaves_one": "{{count}} réponse « {{status}} » disparaît des écrans.",
-        "leaves_many": "{{count}} de réponses « {{status}} » disparaissent des écrans.",
-        "leaves_other": "{{count}} réponses « {{status}} » disparaissent des écrans.",
-        "enters_one": "{{count}} réponse « {{status}} » peut s’afficher sur les écrans.",
-        "enters_many": "{{count}} de réponses « {{status}} » peuvent s’afficher sur les écrans.",
-        "enters_other": "{{count}} réponses « {{status}} » peuvent s’afficher sur les écrans."
+        "leaves_one": "{{count}} réponse « {{status}} » n’est plus prête à l’emploi.",
+        "leaves_many": "{{count}} de réponses « {{status}} » ne sont plus prêtes à l’emploi.",
+        "leaves_other": "{{count}} réponses « {{status}} » ne sont plus prêtes à l’emploi.",
+        "enters_one": "{{count}} réponse « {{status}} » devient prête à l’emploi.",
+        "enters_many": "{{count}} de réponses « {{status}} » deviennent prêtes à l’emploi.",
+        "enters_other": "{{count}} réponses « {{status}} » deviennent prêtes à l’emploi."
       },
       "standard": {
         "draft": "Brouillon",
