@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   defineWidget,
   ready,
@@ -95,7 +95,10 @@ async function open(interaction?: WidgetInteraction) {
   return { test, element, root, scroller, marked };
 }
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
 
 describe("a Widget that a visitor can use", () => {
   it("selects the item below the finger", async () => {
@@ -201,5 +204,26 @@ describe("a Widget that a visitor can use", () => {
     const silent = await open({ events: [] });
     (silent.element as Rows).search("Ada");
     expect(silent.test.textRequests).toEqual([]);
+  });
+
+  it("observes its size only while a visitor can use it", async () => {
+    const observed = new Set<object>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {
+          observed.add(this);
+        }
+        disconnect() {
+          observed.delete(this);
+        }
+      },
+    );
+    await open();
+    expect(observed.size).toBe(0);
+    const { element } = await open({ events: ["select"] });
+    expect(observed.size).toBe(1);
+    element.remove();
+    expect(observed.size).toBe(0);
   });
 });
