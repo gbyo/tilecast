@@ -24,6 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -31,6 +32,7 @@ jobs:
     name: Detect changed areas
     runs-on: ubuntu-latest
     outputs:
+      mode: ${{ steps.pressure.outputs.mode }}
       windows: ${{ steps.paths.outputs.windows }}
     steps:
       - uses: actions/checkout@v7
@@ -55,13 +57,24 @@ jobs:
           else
             node scripts/ci/affected.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --github-output
           fi
+      - name: Select CI scheduling mode
+        id: pressure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TILECAST_CI_RUNNER_LIMIT: ${{ vars.TILECAST_CI_RUNNER_LIMIT }}
+          TILECAST_CI_MODE: ${{ vars.TILECAST_CI_MODE }}
+        run: node scripts/ci/runner-pressure.mjs
 
   rust:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-windows-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-rust' || format('rust-{0}', matrix.runner)) }}
+      queue: max
     if: needs.changes.outputs.windows == 'true'
     name: Rust unit tests (${{ matrix.runner }})
     strategy:
       fail-fast: false
+      max-parallel: ${{ needs.changes.outputs.mode == 'parallel' && 2 || 1 }}
       matrix:
         include:
           - runner: windows-latest
@@ -102,6 +115,9 @@ jobs:
 
   gnu:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-windows-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-1' || 'gnu') }}
+      queue: max
     if: needs.changes.outputs.windows == 'true'
     name: Windows-only code cross-check
     runs-on: ubuntu-latest
@@ -201,10 +217,14 @@ jobs:
   # Windows 10 client.
   security:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-windows-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-security' || format('security-{0}', matrix.runner)) }}
+      queue: max
     if: needs.changes.outputs.windows == 'true'
     name: WebView2 extension security (${{ matrix.runner }})
     strategy:
       fail-fast: false
+      max-parallel: ${{ needs.changes.outputs.mode == 'parallel' && 2 || 1 }}
       matrix:
         include:
           - runner: windows-latest
