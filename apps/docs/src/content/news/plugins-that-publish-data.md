@@ -2,6 +2,7 @@
 title: "Plugins that publish data for your screens"
 description: "Plugins and installed packages publish feeds that you show in your own Widgets."
 publishedAt: 2026-12-16T00:00:00Z
+draft: true
 category: announcement
 edition: "Tilecast 1.7"
 topics: ["plugins", "widgets", "data-sources"]
