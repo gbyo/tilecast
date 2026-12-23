@@ -113,19 +113,13 @@ pub fn manifest_playlists(document: &Value) -> impl Iterator<Item = &Value> {
 
 /// The Layout that the first touch on a full-screen Playlist opens, or `None`
 /// when the Playlist is not an attract loop. A synchronized screen never takes
-/// visitor input. A Layout that the manifest does not carry gives `None`, so
-/// the Playlist still plays.
+/// visitor input. The Runtime keeps the items display-only when the manifest
+/// does not carry the Layout.
 pub fn attract_start_layout<'a>(document: &Value, playlist: &'a Value) -> Option<&'a str> {
     if document.get("syncGroup").is_some_and(|group| !group.is_null()) {
         return None;
     }
-    let start = playlist.get("interaction")?.get("startLayoutId")?.as_str()?;
-    document
-        .get("layouts")?
-        .as_array()?
-        .iter()
-        .any(|layout| layout.get("id").and_then(Value::as_str) == Some(start))
-        .then_some(start)
+    playlist.get("interaction")?.get("startLayoutId")?.as_str()
 }
 
 /// The largest Span canvas edge, panel edge, offset and bezel, in pixels.

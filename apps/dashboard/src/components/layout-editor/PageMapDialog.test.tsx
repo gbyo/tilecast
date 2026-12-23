@@ -111,6 +111,20 @@ it("publishes only the linked Layouts that were never published", async () => {
   expect(mocks.publishLayout.mock.calls).toEqual([["rooms", 4, "csrf"]]);
 });
 
+it("leaves a page that was published while the map was open", async () => {
+  mocks.layout.mockResolvedValue({
+    id: "rooms",
+    draftRevision: 6,
+    publishedRevision: 1,
+  });
+  setup();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Publish 1 linked Layout" }),
+  );
+  await waitFor(() => expect(mocks.layoutPageMap).toHaveBeenCalledTimes(2));
+  expect(mocks.publishLayout).not.toHaveBeenCalled();
+});
+
 it("offers no publishing without permission", async () => {
   setup(false, { ...map, exceeded: true });
   await screen.findByText("Visitors start here");

@@ -32,7 +32,8 @@ var ErrStartLayoutNotFound = errors.New("playlist start layout not found")
 type linkedPageSet struct {
 	playlists, layouts []uuid.UUID
 	// attractLoops maps each full-screen playlist to the Layout that its first
-	// touch opens.
+	// touch opens. It also names a Layout that the screen does not have, because
+	// the items of such a playlist are display-only.
 	attractLoops map[uuid.UUID]uuid.UUID
 }
 
@@ -71,7 +72,7 @@ func (s *Service) assignmentInteraction(ctx context.Context, a Assignment) (*Ass
 	switch {
 	case !allowed:
 		result.Limitation = limitationTurnedOff
-	case reported.Reported && reported.Native[interactionSessionCapability] < 1:
+	case reported.Native[interactionSessionCapability] < 1:
 		result.Limitation = limitationPlayerUnsupported
 	}
 	return &result, nil
@@ -122,8 +123,8 @@ func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs
 		if err != nil {
 			return result, err
 		}
+		result.attractLoops[start.playlist] = start.layout
 		if available {
-			result.attractLoops[start.playlist] = start.layout
 			firstPages = append(firstPages, start.layout)
 		}
 	}
@@ -217,7 +218,7 @@ func (s *Service) SetInteraction(ctx context.Context, id, userID uuid.UUID, inpu
 
 func isDetailsPage(ctx context.Context, q presentationQuery, layoutID uuid.UUID) (bool, error) {
 	var details bool
-	err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts layout WHERE layout.id=$1 AND `+layoutgraph.DetailsPage("layout")+`)`, layoutID).Scan(&details)
+	err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts layout WHERE layout.id=$1 AND layout.deleted_at IS NULL AND `+layoutgraph.DetailsPage("layout")+`)`, layoutID).Scan(&details)
 	return details, err
 }
 

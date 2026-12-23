@@ -38,13 +38,14 @@ export function VisitorsTab({
 }) {
   const { t } = useTranslation("activity");
   const locale = useFormatLocale();
-  const report = useQuery(
-    activityQueries.visitors({
+  const report = useQuery({
+    ...activityQueries.visitors({
       ...range,
       screen: filters.screen || undefined,
       group: filters.group || undefined,
     }),
-  );
+    refetchInterval: 30_000,
+  });
   if (report.isPending) return <Loading />;
   if (report.error) return <ErrorNotice error={report.error} />;
   const { data } = report;

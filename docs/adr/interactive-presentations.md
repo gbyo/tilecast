@@ -169,7 +169,8 @@ interrupted. These rules apply:
 - The items of an attract loop do not receive input. This also applies to an item
   that is a Layout with actions, and to a Website that the Runtime draws.
 - If the start Layout is not published or cannot show, the Playlist plays without
-  input. The deletion of the start Layout does not block an edit or the publication
+  input. The manifest still names that Layout, so the Player keeps the items
+  display-only. The deletion of the start Layout does not block an edit or the publication
   of the Playlist.
 - The Runtime does not draw a prompt. The author adds one to the content.
 
@@ -253,10 +254,12 @@ The Server computes the link closure of each interactive Layout that the manifes
 can show. It visits each target one time, in breadth-first order. The pages go
 into the existing `layouts[]` and `playlists[]` arrays, and the media goes into
 `assets[]`. The proposed limit is 64 linked Layouts and 32 linked Playlists for
-each start page.
+each start page. A Layout that a linked Playlist shows counts as a linked Layout.
 
 A change to one page can increase the closure of another start page. The Server
-checks each affected start page when an author publishes. It refuses a revision
+checks each affected start page when an author publishes a Layout or a Playlist.
+It runs these publications one at a time, so two of them cannot exceed the limit
+together. It refuses a revision
 that exceeds the limit. The message names only pages that the author can access.
 The manifest projection also stops at the limit, so an old document cannot create
 an unbounded manifest.
