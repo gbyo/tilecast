@@ -16,6 +16,7 @@ import {
   type Fact,
   type Tone,
 } from "./shared";
+import { GuidedSetupSection } from "./GuidedSetupSection";
 import { WatchedJob } from "./MaintenanceJob";
 import { TuningControls } from "./TuningControls";
 import { issueFamily, sortIssues } from "./issues";
@@ -277,6 +278,7 @@ export function SystemOverview() {
           <InstallationFacts data={data} />
           <ServiceFacts data={data} />
           <StorageSummary />
+          <GuidedSetupSection />
           <SystemSection
             title={t("tuning.generalTitle")}
             description={t("tuning.generalHint")}

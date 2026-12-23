@@ -88,7 +88,7 @@ hyper-util = { version = "0.1", features = ["tokio", "http1", "server", "client-
 # Android platform host only: the shared Player crates never depend on JNI.
 jni = "0.22"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-manual-roots-no-provider", "stream", "json", "http2"] }
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 rustix = { version = "1", features = ["fs"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "logging", "tls12"] }
 rustls-native-certs = "0.8"
@@ -127,7 +127,7 @@ windows-core = "0.62"
 # WebView2 COM bindings, for the Windows Player renderer host only.
 webview2-com = "0.39"
 # Minimal HWND/message-loop hosting, for the Windows Player UI thread only.
-windows-window = "0.100"
+windows-window = "0.101"
 # macOS Player only: sysctl reads, Foundation and CoreGraphics facts, and the
 # login Keychain item that holds the state sealing key.
 core-foundation = "0.10"

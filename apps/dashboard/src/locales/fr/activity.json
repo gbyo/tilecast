@@ -458,6 +458,8 @@
     },
     "openDetails": "Ouvrir les détails",
     "inProgress": "En cours",
+    "unverified": "Non vérifié",
+    "unverifiedDescription": "Le lecteur a tenté d’afficher ce contenu, sans pouvoir confirmer qu’il s’est affiché.",
     "openRecordDetails": "Ouvrir les détails de la lecture de {{screen}}",
     "emptyFilteredTitle": "Aucune lecture ne correspond aux filtres actuels",
     "emptyNoneTitle": "Aucune lecture confirmée trouvée",
@@ -864,6 +866,9 @@
     "pairDetail_many": "Demandes d'association {{count}} en attente"
   },
   "firstRun": {
+    "checkDisplay": "Vérifiez l’écran et ouvrez sa fiche pour consulter le diagnostic.",
+    "waiting": "En attente de la confirmation de lecture par ce lecteur.",
+    "readiness": "Vérifier le démarrage, les sauvegardes et la récupération",
     "title": "Bien démarrer avec Tilecast",
     "description": "Connectez votre premier écran et lancez la lecture de contenu.",
     "dismiss": "Masquer le guide de configuration",

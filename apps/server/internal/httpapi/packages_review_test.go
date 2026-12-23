@@ -190,7 +190,7 @@ func TestRenderReviewIncludesConnectionsAndSettings(t *testing.T) {
 			} `json:"organization"`
 		} `json:"settings"`
 		Capabilities struct {
-			Connections []reviewConnection `json:"connections"`
+			Connections []pipeline.ConnectionReview `json:"connections"`
 		} `json:"capabilities"`
 	}
 	if err := json.Unmarshal(encoded, &decoded); err != nil {

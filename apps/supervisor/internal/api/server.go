@@ -122,6 +122,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/network/interfaces", s.networkInterfaces)
 	mux.HandleFunc("POST /v1/network/cancel", s.cancelNetwork)
 	mux.HandleFunc("POST /v1/network/reset", s.resetNetwork)
+	mux.HandleFunc("POST /v1/network/cloudflare/authorization", s.authorizeCloudflare)
+	mux.HandleFunc("GET /v1/network/cloudflare/authorization", s.cloudflareAuthorization)
+	mux.HandleFunc("DELETE /v1/network/cloudflare/authorization", s.forgetCloudflare)
 	registerUpdateRoutes(mux, s)
 	registerHostRoutes(mux, s)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -337,6 +340,46 @@ func (s *Server) resetNetwork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeJob(w, job, err)
+}
+
+// CloudflareTokenRequest carries an API token entered on the host.
+type CloudflareTokenRequest struct {
+	Token string `json:"token"`
+}
+
+// authorizeCloudflare verifies an API token entered on the host. The
+// token never crosses the local network; Studio continues with the
+// authorization it creates.
+func (s *Server) authorizeCloudflare(w http.ResponseWriter, r *http.Request) {
+	var body CloudflareTokenRequest
+	if !decode(w, r, &body) {
+		return
+	}
+	authorization, err := s.supervisor.AuthorizeCloudflare(r.Context(), body.Token, supervisor.AuthorizedOnHost)
+	var refusal *supervisor.CloudflareError
+	switch {
+	case err == nil:
+		s.logger.Info("Cloudflare authorized on the host", "requester", requesterOf(r), "zones", len(authorization.Zones))
+		writeData(w, http.StatusOK, authorization)
+	case errors.As(err, &refusal):
+		writeError(w, http.StatusUnprocessableEntity, "cloudflare_"+refusal.Code, refusal.Message)
+	default:
+		s.internalError(w, err)
+	}
+}
+
+func (s *Server) cloudflareAuthorization(w http.ResponseWriter, _ *http.Request) {
+	authorization, err := s.supervisor.CurrentCloudflareAuthorization()
+	if err != nil {
+		writeError(w, http.StatusNotFound, "cloudflare_authorization_required", "No Cloudflare authorization is waiting.")
+		return
+	}
+	writeData(w, http.StatusOK, authorization)
+}
+
+func (s *Server) forgetCloudflare(w http.ResponseWriter, _ *http.Request) {
+	s.supervisor.ForgetCloudflareAuthorization()
+	writeData(w, http.StatusOK, map[string]bool{"forgotten": true})
 }
 
 func (s *Server) writeJob(w http.ResponseWriter, job state.Job, err error) {

@@ -113,6 +113,14 @@ export interface SandboxedWidgetRequest extends WidgetExecutionRequest {
    * verified store. Other embeddings fail closed with `response`.
    */
   readonly frameSandbox?: "attribute" | "response";
+  /**
+   * Resolves one granted media URI to its bytes in the parent. Hosts set
+   * it when an opaque frame cannot load their media route itself; the
+   * frame then receives a Blob per grant and loads an object URL it mints
+   * in its own document. A grant that does not resolve is withheld, so
+   * the Widget sees missing media rather than an unloadable URI.
+   */
+  readonly mediaBlob?: (uri: string) => Promise<Blob | null>;
 }
 
 export interface SandboxedWidgetExecutorOptions {
@@ -163,9 +171,9 @@ export const SANDBOX_FRAME_META_POLICY =
   "default-src 'none'; " +
   "script-src 'unsafe-inline'; " +
   "style-src 'unsafe-inline'; " +
-  "img-src data: https: http: tcmedia:; " +
-  "media-src data: https: http: tcmedia:; " +
-  "font-src data: https: http: tcmedia:; " +
+  "img-src data: blob: https: http: tcmedia:; " +
+  "media-src data: blob: https: http: tcmedia:; " +
+  "font-src data: blob: https: http: tcmedia:; " +
   "connect-src 'none'; worker-src 'none'; object-src 'none'; " +
   "base-uri 'none'; form-action 'none';";
 
@@ -277,9 +285,40 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
     };
   }
 
+  var objectUrls = [];
+  function releaseObjectUrls(urls) {
+    for (var i = 0; i < urls.length; i++) {
+      try { URL.revokeObjectURL(urls[i]); } catch (err) {}
+    }
+  }
+  // A transferred Blob becomes an object URL of this document: it loads
+  // without any network source. The previous input's URLs are released
+  // after the next input has had time to replace them.
+  function grantedMedia(list) {
+    var previous = objectUrls;
+    objectUrls = [];
+    var grants = [];
+    for (var i = 0; i < list.length; i++) {
+      var grant = list[i];
+      if (!grant) continue;
+      var uri = grant.uri;
+      if (typeof Blob !== "undefined" && grant.blob instanceof Blob) {
+        try {
+          uri = URL.createObjectURL(grant.blob);
+          objectUrls.push(uri);
+        } catch (err) {
+          continue;
+        }
+      }
+      grants.push({ assetId: grant.assetId, variantId: grant.variantId, uri: uri });
+    }
+    if (previous.length) setTimeout(function () { releaseObjectUrls(previous); }, 10000);
+    return grants;
+  }
+
   function toResources(snapshot) {
     var documents = snapshot.documents || {};
-    var grants = snapshot.media || [];
+    var grants = grantedMedia(snapshot.media || []);
     function has(map, key) {
       return Object.prototype.hasOwnProperty.call(map, key);
     }
@@ -424,6 +463,8 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       }
     } else if (message.kind === "dispose") {
       disposed = true;
+      releaseObjectUrls(objectUrls);
+      objectUrls = [];
       if (element && element.parentNode) element.parentNode.removeChild(element);
       element = null;
     }
@@ -558,6 +599,9 @@ class SandboxedWidgetExecution implements WidgetExecution {
   private channel: MessageChannel | null = null;
   private timer: { cancel(): void } | null = null;
   private disposed = false;
+  /** Resolved media bytes by granted URI, when the host sets `mediaBlob`. */
+  private readonly blobs = new Map<string, Blob>();
+  private media: Promise<void> = Promise.resolve();
   private readonly onMessage: (event: MessageEvent) => void;
   private readonly onPortMessage: (event: MessageEvent) => void;
   private readonly container: HTMLElement;
@@ -575,6 +619,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
     this.onPortMessage = (event: MessageEvent) => this.handlePortMessage(event);
     window.addEventListener("message", this.onMessage);
     this.report({ state: "pending" });
+    this.media = this.prepareMedia();
     this.attach();
   }
 
@@ -607,6 +652,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
       // never settle. A remount re-handshakes a fresh document.
       return;
     }
+    this.media = this.prepareMedia();
     if (identityChanged || this.iframe === null) {
       this.detach();
       this.report({ state: "pending" });
@@ -617,13 +663,52 @@ class SandboxedWidgetExecution implements WidgetExecution {
     // snapshot, and reports for any older revision are dropped.
     this.revision += 1;
     this.report({ state: "pending" });
-    try {
-      this.post("update", this.snapshot(request));
-    } catch {
-      this.settle({ state: "error", code: "frame_error" });
-      return;
-    }
+    const revision = this.revision;
+    const send = () => {
+      // A later update supersedes this one and sends its own snapshot.
+      if (this.disposed || revision !== this.revision) return;
+      try {
+        this.post("update", this.snapshot(this.request));
+      } catch {
+        this.settle({ state: "error", code: "frame_error" });
+      }
+    };
+    if (this.request.mediaBlob) void this.media.then(send);
+    else send();
     this.armTimeout();
+  }
+
+  /**
+   * Resolves every declared media grant to its bytes through the host's
+   * `mediaBlob`. Bytes stay cached by URI for the life of the placement;
+   * grants that are no longer declared are dropped.
+   */
+  private prepareMedia(): Promise<void> {
+    const resolve = this.request.mediaBlob;
+    if (!resolve) {
+      this.blobs.clear();
+      return Promise.resolve();
+    }
+    const uris = new Set(
+      snapshotDeclaredResources(
+        this.request.resources,
+        this.request.declared,
+      ).media.map((grant) => grant.uri),
+    );
+    for (const uri of [...this.blobs.keys()])
+      if (!uris.has(uri)) this.blobs.delete(uri);
+    return Promise.all(
+      [...uris]
+        .filter((uri) => !this.blobs.has(uri))
+        .map((uri) =>
+          resolve(uri).then(
+            (blob) => {
+              if (blob instanceof Blob) this.blobs.set(uri, blob);
+            },
+            () => undefined,
+          ),
+        ),
+    ).then(() => undefined);
   }
 
   dispose(): void {
@@ -652,7 +737,12 @@ class SandboxedWidgetExecution implements WidgetExecution {
         config: request.component.config,
       },
       documents,
-      media,
+      media: request.mediaBlob
+        ? media.flatMap((grant) => {
+            const blob = this.blobs.get(grant.uri);
+            return blob ? [{ ...grant, blob }] : [];
+          })
+        : media,
       context: snapshotSandboxContext(request.context),
     };
   }
@@ -854,6 +944,24 @@ class SandboxedWidgetExecution implements WidgetExecution {
     if (hello === null) return;
     if (hello.helloToken !== this.helloToken) return;
     this.handshake = true;
+    const source = event.source;
+    const channel = this.channel;
+    if (!this.request.mediaBlob) {
+      this.sendInit(source, channel);
+      return;
+    }
+    // The init carries the resolved bytes; nothing else may claim this
+    // attach meanwhile, because the handshake is already spent.
+    void this.media.then(() => {
+      if (this.disposed || this.channel !== channel) return;
+      this.sendInit(source, channel);
+    });
+  }
+
+  private sendInit(
+    source: MessageEventSource,
+    channel: MessageChannel | null,
+  ): void {
     const message: ParentToFrameMessage = {
       protocol: SANDBOX_BRIDGE_PROTOCOL,
       nonce: this.nonce,
@@ -869,7 +977,6 @@ class SandboxedWidgetExecution implements WidgetExecution {
       this.settle({ state: "error", code: "frame_error" });
       return;
     }
-    const channel = this.channel;
     if (channel === null) {
       this.settle({ state: "error", code: "frame_error" });
       return;
@@ -878,7 +985,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
     // delivers to an opaque target with "*": the hello checks above
     // already authenticated this single-shot transfer, and every later
     // message travels the transferred port instead.
-    event.source.postMessage(message, "*", [channel.port2]);
+    (source as Window).postMessage(message, "*", [channel.port2]);
   }
 
   private handlePortMessage(event: MessageEvent): void {

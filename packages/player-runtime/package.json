@@ -47,10 +47,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm test --workspace @tilecast/presentation-model && vitest run",
     "conformance": "node conformance/run.mjs",
-    "build:conformance": "vite build --config vite.conformance.config.ts"
+    "build:conformance": "vite build --config vite.conformance.config.ts && vite build --config vite.security.config.ts"
   },
   "dependencies": {
-    "xstate": "^5.33.4",
+    "xstate": "^5.33.5",
     "@tilecast/presentation-model": "*",
     "@tilecast/plugin-sdk": "*",
     "qrcode-generator": "^2.0.4",
@@ -58,13 +58,13 @@
     "@tilecast/widget-kit": "*"
   },
   "devDependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
-    "jsdom": "^31.0.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "jsdom": "^31.2.0",
     "lit": "^3.3.3",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "typescript": "~6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.0.2"
   }
 }

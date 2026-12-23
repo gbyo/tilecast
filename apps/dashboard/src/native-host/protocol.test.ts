@@ -16,6 +16,8 @@ import {
   isStudioPath,
   studioCapabilities,
   validateSystemMap,
+  validateCapturePrepared,
+  validateResourceContext,
   validateSystemShare,
 } from "./protocol";
 
@@ -28,7 +30,10 @@ type FixtureCase = {
   hostContext?: string | null;
   hostCapabilities?: Record<string, boolean>;
   hapticFeedback?: string | null;
+  endedOutcome?: string;
+  replyReason?: string;
   share?: { title: string | null; text: string | null; url: string | null };
+  resource?: { type: string; id: string; title: string } | null;
   message: unknown;
 };
 
@@ -153,6 +158,39 @@ describe("system messages Studio sends", () => {
     },
   );
 
+  // Studio sends a capture answer only in the shape the host accepts.
+  it.each(
+    sends("capture/prepared").map((entry) => [entry.name, entry] as const),
+  )("capture/prepared: %s", (_, entry) => {
+    const validated = validateCapturePrepared(payloadOf(entry));
+    if (entry.outcome === "accept") {
+      expect(validated).toEqual(payloadOf(entry));
+    } else {
+      expect(validated).toBeNull();
+    }
+  });
+
+  // Studio sends a resource only when the host would accept it, so a
+  // malformed resource never costs the host its navigation state.
+  const resourceStates = sends("navigation/state").filter(
+    (entry) => "resource" in payloadOf(entry),
+  );
+  it.each(resourceStates.map((entry) => [entry.name, entry] as const))(
+    "resource context: %s",
+    (_, entry) => {
+      const payload = payloadOf(entry);
+      const validated = validateResourceContext(
+        payload.path as string | undefined,
+        payload.resource,
+      );
+      if (entry.outcome === "accept") {
+        expect(validated).toEqual(entry.resource ?? null);
+      } else {
+        expect(validated).toBeNull();
+      }
+    },
+  );
+
   it("reads what a host offers from its config/get reply", () => {
     const replies = cases.filter((entry) => entry.hostCapabilities);
     expect(replies.length).toBeGreaterThan(0);
@@ -178,6 +216,40 @@ describe("system messages Studio sends", () => {
       "stop",
     ]);
   });
+});
+
+describe("presentation workflows", () => {
+  const ended = cases.filter((entry) => entry.endedOutcome !== undefined);
+  it.each(ended.map((entry) => [entry.name, entry] as const))(
+    "reads the outcome: %s",
+    (_, entry) => {
+      const decoded = decodeNativeMessage(entry.message);
+      if (
+        decoded.outcome !== "accept" ||
+        decoded.message.type !== "presentation/ended"
+      ) {
+        throw new Error("expected presentation/ended");
+      }
+      expect(decoded.message.payload.outcome).toBe(entry.endedOutcome);
+      const value = (
+        entry.message as { payload: { value?: Record<string, unknown> } }
+      ).payload.value;
+      expect(decoded.message.payload.value).toEqual(
+        entry.endedOutcome === "completed" ? value : undefined,
+      );
+    },
+  );
+  const reasons = cases.filter((entry) => entry.replyReason !== undefined);
+  it.each(reasons.map((entry) => [entry.name, entry] as const))(
+    "reads the refusal reason: %s",
+    (_, entry) => {
+      const reply = decodeNativeReply(entry.message);
+      if (reply.outcome !== "accept" || reply.message.ok) {
+        throw new Error("expected an error reply");
+      }
+      expect(reply.message.error.reason).toBe(entry.replyReason);
+    },
+  );
 });
 
 describe("system maps", () => {
@@ -290,6 +362,12 @@ describe("messages Studio sends", () => {
       accept: ["image", "video"],
       multiple: true,
     }),
+    mediaDropTarget: frontendMessage("system/media-drop-target", {
+      requestId: "md-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
+      accept: ["image", "video"],
+      folderId: "0f8fad5b-d9cb-469f-a165-70867728950e",
+      rect: { x: 16, y: 240, width: 361, height: 180 },
+    }),
     scanQr: frontendMessage("system/scan-qr", {
       requestId: "qr-7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e",
     }),
@@ -297,8 +375,67 @@ describe("messages Studio sends", () => {
       presentationId,
       path: "/screens/screen-1?tab=activity",
     }),
+    presentationOpenForResult: frontendMessage("presentation/open", {
+      presentationId,
+      path: "/__native/modal/playlist-picker",
+      title: "Choose a Playlist",
+      size: "full",
+      input: {
+        kinds: ["playlist", "layout"],
+        selectedId: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+      },
+      result: "playlist-selection",
+    }),
+    presentationComplete: frontendMessage("presentation/complete", {
+      presentationId,
+      value: { kind: "playlist", id: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e" },
+    }),
+    navigationStateWithResource: frontendMessage("navigation/state", {
+      activeDestinationId: "fleet",
+      path: "/screens/6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+      resource: {
+        type: "screen",
+        id: "6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+        title: "Lobby north",
+      },
+    }),
+    presentationUpdateWorkflow: frontendMessage("presentation/update", {
+      presentationId,
+      header: {
+        title: "Choose a Playlist",
+        navigation: "cancel",
+        navigationLabel: "Cancel",
+        actions: [
+          { id: "preview", label: "Preview", icon: "eye" },
+          {
+            id: "choose",
+            label: "Add",
+            icon: "check",
+            role: "primary",
+            disabled: true,
+          },
+        ],
+      },
+      dismissible: false,
+    }),
   };
   const encoded = cases.filter((entry) => entry.studioEncodes !== undefined);
+  // Studio's capture answers, checked as it sends them.
+  goldens.capturePreparedReady = frontendMessage(
+    "capture/prepared",
+    validateCapturePrepared({
+      captureId: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+      outcome: "ready",
+      width: 393,
+      height: 4210.5,
+      visibleRect: { x: 0, y: 1180, width: 393, height: 852 },
+    })!,
+  );
+  goldens.capturePreparedRefused = frontendMessage("capture/prepared", {
+    captureId: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e",
+    outcome: "refused",
+    reason: "too-large",
+  });
   it.each(encoded.map((entry) => [entry.name, entry] as const))(
     "encodes like the corpus: %s",
     (_, entry) => {

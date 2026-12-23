@@ -1,10 +1,10 @@
 ---
 // Release status of Tilecast Managed, from deploy/managed/readiness.json.
-// Early-access downloads and qualification are separate.
-// Historical VM testing is displayed separately from release qualification.
+// Show the hosts accepted by the public installer. Release qualification
+// remains a separate maintainer record.
 import { Aside, Badge } from "@astrojs/starlight/components";
 import readiness from "../../../../deploy/managed/readiness.json";
-import { managedPlatformEvidence, managedStatus } from "../managed/status.mjs";
+import { managedStatus } from "../managed/status.mjs";
 
 interface Props {
   platforms?: boolean;
@@ -14,30 +14,17 @@ const { platforms = false } = Astro.props;
 const status = managedStatus(readiness);
 const architectures = ["amd64", "arm64"];
 const systems = [...new Map(status.platforms.map((p) => [p.name, p])).keys()];
-const vmReports = Object.values(
-  import.meta.glob("../../../../docs/qualification/managed-phase7/vm/*.json", {
-    eager: true,
-    import: "default",
-  }),
-);
+const version = status.launch?.version ?? status.earlyAccess?.version;
 ---
 
 {
-  status.enabled ? (
-    <Aside type="note" title="Tilecast Managed is released">
-      Tilecast Managed is available from Tilecast {status.launch!.version} and is
-      recommended on supported, dedicated hosts. {platforms ? (
+  status.available ? (
+    <Aside type="note" title="Tilecast Managed is available">
+      The signed Tilecast {version} installer is available for dedicated Debian
+      and Ubuntu hosts. {platforms ? (
         "See the supported platforms below."
       ) : (
         <a href="/setup/installation-methods/">Check the supported platforms.</a>
-      )}
-    </Aside>
-  ) : status.earlyAccess ? (
-    <Aside type="note" title="Tilecast Managed early access">
-      Try the signed Tilecast {status.earlyAccess.version} installer on a dedicated
-      Debian or Ubuntu test host. Use Tilecast Container for production installations.
-      {!platforms && (
-        <>{" "}<a href="/administration/managed/#install-tilecast-managed">Install Tilecast Managed.</a></>
       )}
     </Aside>
   ) : (
@@ -65,15 +52,9 @@ const vmReports = Object.values(
               const platform = status.platforms.find(
                 (p) => p.name === system && p.architecture === arch,
               );
-              const evidence = managedPlatformEvidence(platform, vmReports);
               return (
                 <td>
-                  <Badge text={evidence.label} variant={evidence.variant} />
-                  {evidence.detail && (
-                    <div>
-                      <small>{evidence.detail}</small>
-                    </div>
-                  )}
+                  <Badge text={platform?.supported ? "Supported" : "Not available"} variant={platform?.supported ? "success" : "default"} />
                 </td>
               );
             })}
@@ -86,12 +67,11 @@ const vmReports = Object.values(
 {
   platforms && (
     <p>
-      <strong>VM tested</strong> means a development build was tested in a
-      virtual machine. Use platforms marked <strong>Qualified</strong> for
-      production installations. See the{" "}
+      This table lists hosts accepted by the current installer. Release
+      qualification is tracked separately in the{" "}
       <a href="https://github.com/gbyo/tilecast/blob/main/docs/tilecast-managed-phase7-qualification.md">
-        test results
-      </a>{" "}for the hardware and checks covered.
+        qualification results
+      </a>.
     </p>
   )
 }

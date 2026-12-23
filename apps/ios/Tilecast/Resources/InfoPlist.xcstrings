@@ -31,19 +31,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilecast uses the camera to scan pairing QR codes shown by Tilecast Player."
+            "value" : "Tilecast scans QR codes to add servers and pair displays."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilecast usa la cámara para escanear los códigos QR de emparejamiento que muestra Tilecast Player."
+            "value" : "Tilecast escanea códigos QR para añadir servidores y emparejar pantallas."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilecast использует камеру для сканирования QR-кодов подключения, которые показывает Tilecast Player."
+            "value" : "Tilecast сканирует QR-коды для добавления серверов и подключения экранов."
           }
         }
       }
@@ -54,19 +54,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilecast connects to Tilecast servers on your local network."
+            "value" : "Tilecast finds nearby servers and connects to the server you select on your local network."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilecast se conecta a servidores de Tilecast en tu red local."
+            "value" : "Tilecast busca servidores cercanos y se conecta al servidor que elijas en tu red local."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tilecast подключается к серверам Tilecast в вашей локальной сети."
+            "value" : "Tilecast находит серверы в локальной сети и подключается к выбранному серверу."
           }
         }
       }

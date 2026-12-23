@@ -131,6 +131,8 @@
     },
     "openDetails": "打开详情",
     "inProgress": "进行中",
+    "unverified": "未验证",
+    "unverifiedDescription": "播放器尝试显示此内容，但无法确认其已显示。",
     "openRecordDetails": "打开 {{screen}} 的播放详情",
     "emptyFilteredTitle": "没有符合当前筛选条件的播放",
     "emptyNoneTitle": "未找到已确认的播放",
@@ -768,6 +770,9 @@
     "emptyTitle": "没有预期播放"
   },
   "firstRun": {
+    "checkDisplay": "请检查显示屏并在 Studio 中打开该屏幕查看诊断信息。",
+    "waiting": "正在等待此播放器确认播放。",
+    "readiness": "检查启动、备份和恢复",
     "title": "开始使用 Tilecast",
     "description": "连接第一块显示屏并开始播放内容。",
     "dismiss": "隐藏设置指南",

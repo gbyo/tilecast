@@ -31,8 +31,29 @@ export type NativeCapabilities = {
   nativeMediaIntake: boolean;
   /** The host can deliver a deep link's path with navigation/open-path. */
   deepLinks: boolean;
+  /**
+   * The host reads navigation/state.resource for system integrations such
+   * as Handoff, Quick Notes, and on-device search.
+   */
+  resourceContext?: boolean;
+  /**
+   * The host offers a full-page screenshot of the main page: it sends
+   * capture/prepare and capture/end.
+   */
+  fullPageCapture?: boolean;
+  /**
+   * The host takes media dropped from other apps on a drop zone Studio arms
+   * with system/media-drop-target, and uploads it itself.
+   */
+  nativeMediaDrop?: boolean;
   /** The host shows a native alert for alert/present, on either page. */
   nativeAlerts: boolean;
+  /**
+   * The host relays a presentation's input and result, reports how a
+   * presentation ended, renders primary actions and the cancel navigation,
+   * and refuses an open with reason busy while another presentation shows.
+   */
+  presentationWorkflows?: boolean;
 };
 
 export const noNativeCapabilities: NativeCapabilities = {
@@ -63,6 +84,9 @@ export type FrontendCapabilities = {
   systemMap?: boolean;
   deepLinks?: boolean;
   nativeAlerts?: boolean;
+  presentationWorkflows?: boolean;
+  /** Studio lays a qualified page out for a host's full-page capture. */
+  fullPageCapture?: boolean;
 };
 
 /**
@@ -77,6 +101,8 @@ export const studioCapabilities: FrontendCapabilities = {
   systemMap: true,
   deepLinks: true,
   nativeAlerts: true,
+  presentationWorkflows: true,
+  fullPageCapture: true,
 };
 
 /** The one presentation route root a host knows. Studio owns its children. */
@@ -91,6 +117,11 @@ export type PresentationAction = {
   icon: string;
   disabled?: boolean;
   busy?: boolean;
+  /**
+   * primary is the confirming action of the step, such as Save, Add, or
+   * Done. A host without presentationWorkflows shows it as an icon action.
+   */
+  role?: "primary";
 };
 
 export type PresentationMenuItem = {
@@ -105,13 +136,25 @@ export type PresentationMenuItem = {
 export type PresentationHeader = {
   title: string;
   subtitle?: string;
-  /** close dismisses; back reports the action id "back". */
-  navigation?: "close" | "back";
+  /**
+   * close dismisses; back reports the action id "back". cancel dismisses a
+   * dismissible presentation and otherwise reports the action id "cancel".
+   * Send cancel only to a host that offers presentationWorkflows.
+   */
+  navigation?: "close" | "back" | "cancel";
   navigationLabel?: string;
   menuLabel?: string;
   actions?: PresentationAction[];
   menu?: PresentationMenuItem[];
 };
+
+/** Bounded and opaque to the host. Never a credential or a secret. */
+export type PresentationInput = Record<string, unknown>;
+/** Bounded and opaque to the host. Studio validates it on both pages. */
+export type PresentationResultValue = Record<string, unknown>;
+
+export const MAX_PRESENTATION_INPUT_BYTES = 16_384;
+export const MAX_PRESENTATION_RESULT_BYTES = 32_768;
 
 export type PresentationOpenPayload = {
   presentationId: string;
@@ -120,6 +163,20 @@ export type PresentationOpenPayload = {
   subtitle?: string;
   size?: PresentationSize;
   dismissible?: boolean;
+  /** Needs presentationWorkflows on both sides. */
+  input?: PresentationInput;
+  /** The result type the caller awaits. Needs presentationWorkflows. */
+  result?: string;
+};
+
+/** How a presentation ended. A value Studio does not know reads as cancelled. */
+export type PresentationOutcome = "completed" | "cancelled" | "failed";
+
+export type PresentationEndedPayload = {
+  presentationId: string;
+  outcome: PresentationOutcome;
+  resultType?: string;
+  value?: PresentationResultValue;
 };
 
 export type PresentationUpdatePayload = {
@@ -193,6 +250,25 @@ export type MediaIntakePayload = {
   folderId?: string;
 };
 
+/** A drop zone's visible part, in CSS pixels from the viewport's top left. */
+export type DropZoneRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** The largest drop zone side the host accepts, in CSS pixels. */
+export const MAX_DROP_ZONE_LENGTH = 8192;
+
+export type MediaDropTargetPayload = {
+  requestId: string;
+  accept?: MediaIntakeKind[];
+  /** As for system/media-intake: absent only where the root is allowed. */
+  folderId?: string;
+  rect: DropZoneRect;
+};
+
 export type MediaIntakeOutcome =
   "completed" | "partial" | "failed" | "cancelled";
 
@@ -253,12 +329,57 @@ export type NavigationCatalogPayload = {
   }[];
 };
 
+/**
+ * The Studio resource a page shows, for a host's system integrations. Studio
+ * sends it only after its own authorized read of the resource, and only to a
+ * host that offers resourceContext. It names the resource; it never carries
+ * its contents.
+ */
+export type ResourceContext = {
+  /** Studio's resource type, such as screen or playlist. */
+  type: string;
+  /** The identifier, as it appears in one segment of the path. */
+  id: string;
+  /** The display name Studio shows for it. */
+  title: string;
+};
+
 export type NavigationStatePayload = {
   activeDestinationId: string | null;
   path: string;
+  resource?: ResourceContext | null;
+  /** A same-location resource refresh, not a navigation acknowledgement. */
+  resourceOnly?: boolean;
 };
 
 /** Messages Studio sends, keyed by type. */
+/**
+ * The tallest document, in CSS pixels, that a full-page capture may have:
+ * the largest PDF page that readers display reliably. Studio refuses a
+ * taller page rather than send a cut-off document.
+ */
+export const MAX_CAPTURE_LENGTH = 14_400;
+
+export type CaptureRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** Why Studio cannot lay a page out for a capture now. */
+export type CaptureRefusal = "unsupported" | "not-ready" | "too-large" | "busy";
+
+export type CapturePreparedPayload =
+  | {
+      captureId: string;
+      outcome: "ready";
+      width: number;
+      height: number;
+      visibleRect: CaptureRect;
+    }
+  | { captureId: string; outcome: "refused"; reason: string };
+
 export type FrontendToNativePayloads = {
   "config/get": Record<string, never>;
   "frontend/ready": { capabilities?: FrontendCapabilities };
@@ -274,6 +395,11 @@ export type FrontendToNativePayloads = {
   "presentation/close": { presentationId: string };
   /** Dismiss, then navigate the main Studio page to path. */
   "presentation/navigate": { presentationId: string; path: string };
+  /** Return the result of the active presentation and end it. */
+  "presentation/complete": {
+    presentationId: string;
+    value: PresentationResultValue;
+  };
   /** Either page: standard system feedback for a meaningful state change. */
   "system/haptic": { feedback: HapticFeedback };
   /** Either page: the system share sheet for normal user-visible content. */
@@ -282,6 +408,11 @@ export type FrontendToNativePayloads = {
   "system/media-intake-status": Record<string, never>;
   /** Either attached page: choose media with system pickers and upload it natively. */
   "system/media-intake": MediaIntakePayload;
+  /**
+   * Either attached page: a drag from another app is over a drop zone. The
+   * host places its drop target over the rect and takes the drop.
+   */
+  "system/media-drop-target": MediaDropTargetPayload;
   "system/file-export": FileExportPayload;
   /** Either page: scan one QR code. The host answers system/qr-scan-result. */
   "system/scan-qr": QrScanRequestPayload;
@@ -295,6 +426,8 @@ export type FrontendToNativePayloads = {
   "alert/cancel": { alertId: string };
   /** Main page: describe the native navigation bar for this page. */
   "navigation/chrome": NavigationChromePayload;
+  /** Main page: the answer to the host's capture/prepare. */
+  "capture/prepared": CapturePreparedPayload;
 };
 
 export type FrontendToNativeType = keyof FrontendToNativePayloads;
@@ -307,13 +440,18 @@ export type NativeToFrontendPayloads = {
   /** Main page: a presentation asked Studio to navigate here. */
   "navigation/open-path": { path: string };
   /** Presentation page: show this route for this presentation. */
-  "presentation/show": { presentationId: string; path: string };
+  "presentation/show": {
+    presentationId: string;
+    path: string;
+    input?: PresentationInput;
+    result?: string;
+  };
   /** Presentation page: the user chose a header action. */
   "presentation/action": { presentationId: string; actionId: string };
   /** Presentation page: the native sheet went away. */
   "presentation/dismissed": { presentationId: string };
   /** Main page: a presentation ended, so what it changed may be stale. */
-  "presentation/ended": { presentationId: string };
+  "presentation/ended": PresentationEndedPayload;
   /** Main page: native media intake finished. Studio refetches its media. */
   "system/media-intake-completed": MediaIntakeCompletedPayload;
   /** Either page: the outcome of a system/scan-qr this page requested. */
@@ -326,6 +464,10 @@ export type NativeToFrontendPayloads = {
   "alert/action": { alertId: string; actionId: string };
   /** Main page: the user tapped the native back button. */
   "navigation/back": Record<string, never>;
+  /** Main page: lay the whole page out for a full-page screenshot. */
+  "capture/prepare": { captureId: string };
+  /** Main page: the host finished with the capture. Restore the layout. */
+  "capture/end": { captureId: string };
 };
 
 export type NativeToFrontendType = keyof NativeToFrontendPayloads;
@@ -343,7 +485,12 @@ export type NativeReply =
   | {
       ok: false;
       id?: string;
-      error: { code: NativeErrorCode; supportedVersions?: number[] };
+      error: {
+        code: NativeErrorCode;
+        supportedVersions?: number[];
+        /** busy: another presentation shows. */
+        reason?: string;
+      };
     };
 
 export type NativeErrorCode =
@@ -382,6 +529,30 @@ function onlyKeys(value: JsonObject, allowed: readonly string[]) {
 
 function isBoundedString(value: unknown, max: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= max;
+}
+
+const resultTypePattern = /^[a-z][a-z0-9.-]*$/;
+const tokenPattern = /^[a-z][a-z0-9-]*$/;
+
+function isToken(value: unknown): value is string {
+  return isBoundedString(value, 32) && tokenPattern.test(value);
+}
+
+export function isResultType(value: unknown): value is string {
+  return isBoundedString(value, 64) && resultTypePattern.test(value);
+}
+
+/** A JSON object of at most max bytes as UTF-8 JSON. */
+export function isBoundedObject(
+  value: unknown,
+  max: number,
+): value is Record<string, unknown> {
+  if (!isObject(value)) return false;
+  try {
+    return new TextEncoder().encode(JSON.stringify(value)).length <= max;
+  } catch {
+    return false;
+  }
 }
 
 export function isDestinationId(value: unknown): value is string {
@@ -591,6 +762,115 @@ export function validateSystemMap(value: unknown): SystemMapPayload | null {
   return { mapId, title, points: normalized };
 }
 
+const resourceTypePattern = /^[a-z][a-z0-9-]*$/;
+const resourceIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
+
+/**
+ * The resource context a host accepts with this path, or null. The id must
+ * be one whole segment of the path, so a host can tie the resource to the
+ * page that shows it without knowing Studio's routes. A host applies the
+ * same rules with the shared fixtures.
+ */
+export function validateResourceContext(
+  path: string | undefined,
+  value: unknown,
+): ResourceContext | null {
+  if (path === undefined || !isObject(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.some((key) => key !== "type" && key !== "id" && key !== "title")) {
+    return null;
+  }
+  const { type, id, title } = value;
+  if (
+    typeof type !== "string" ||
+    type.length > 40 ||
+    !resourceTypePattern.test(type) ||
+    typeof id !== "string" ||
+    id.length > 128 ||
+    !resourceIdPattern.test(id) ||
+    typeof title !== "string" ||
+    title.length === 0 ||
+    [...title].length > 200 ||
+    carriesCredential(title)
+  ) {
+    return null;
+  }
+  const segments = path.split(/[?#]/, 1)[0]!.split("/");
+  const named = segments.some((segment) => {
+    try {
+      return decodeURIComponent(segment) === id;
+    } catch {
+      return false;
+    }
+  });
+  return named ? { type, id, title } : null;
+}
+
+function isCaptureLength(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= MAX_CAPTURE_LENGTH
+  );
+}
+
+function isCaptureOffset(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+/**
+ * The capture/prepared payload as a host accepts it, or null. Studio checks
+ * what it sends with the same rules, so a host never receives a visible
+ * rect outside the document it describes.
+ */
+export function validateCapturePrepared(
+  value: unknown,
+): CapturePreparedPayload | null {
+  if (!isObject(value) || !isOpaqueId(value.captureId)) return null;
+  const { captureId, outcome } = value;
+  if (outcome === "refused") {
+    if (!onlyKeys(value, ["captureId", "outcome", "reason"])) return null;
+    if (!isToken(value.reason)) return null;
+    return { captureId, outcome, reason: value.reason };
+  }
+  if (outcome !== "ready") return null;
+  const { width, height, visibleRect: rect } = value;
+  if (
+    !onlyKeys(value, [
+      "captureId",
+      "outcome",
+      "width",
+      "height",
+      "visibleRect",
+    ]) ||
+    !isCaptureLength(width) ||
+    !isCaptureLength(height) ||
+    !isObject(rect) ||
+    !onlyKeys(rect, ["x", "y", "width", "height"]) ||
+    !isCaptureOffset(rect.x) ||
+    !isCaptureOffset(rect.y) ||
+    !isCaptureLength(rect.width) ||
+    !isCaptureLength(rect.height) ||
+    rect.x + rect.width > width ||
+    rect.y + rect.height > height
+  ) {
+    return null;
+  }
+  return {
+    captureId,
+    outcome,
+    width,
+    height,
+    visibleRect: {
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+    },
+  };
+}
+
 export function validateSystemShare(value: unknown): SystemSharePayload | null {
   if (!isObject(value)) return null;
   const { title, text, url } = value;
@@ -691,7 +971,10 @@ export function decodeNativeMessage(
     case "presentation/show":
       if (
         !isOpaqueId(payload.presentationId) ||
-        !isPresentationPath(payload.path)
+        !isPresentationPath(payload.path) ||
+        (payload.input !== undefined &&
+          !isBoundedObject(payload.input, MAX_PRESENTATION_INPUT_BYTES)) ||
+        (payload.result !== undefined && !isResultType(payload.result))
       ) {
         return { outcome: "malformed" };
       }
@@ -703,6 +986,8 @@ export function decodeNativeMessage(
           payload: {
             presentationId: payload.presentationId,
             path: payload.path,
+            ...(payload.input !== undefined ? { input: payload.input } : {}),
+            ...(payload.result !== undefined ? { result: payload.result } : {}),
           },
         },
       };
@@ -818,8 +1103,46 @@ export function decodeNativeMessage(
         },
       };
     }
+    case "presentation/ended": {
+      const { presentationId, outcome, resultType, value } = payload;
+      if (
+        !isOpaqueId(presentationId) ||
+        (outcome !== undefined && !isToken(outcome)) ||
+        (resultType !== undefined && !isResultType(resultType)) ||
+        (value !== undefined &&
+          (resultType === undefined ||
+            !isBoundedObject(value, MAX_PRESENTATION_RESULT_BYTES)))
+      ) {
+        return { outcome: "malformed" };
+      }
+      // A host before presentation workflows names no outcome, and a newer
+      // host may name one this Studio does not know: neither has a result.
+      const known: PresentationOutcome =
+        outcome === "completed" || outcome === "failed" ? outcome : "cancelled";
+      const completed = known === "completed" && value !== undefined;
+      return {
+        outcome: "accept",
+        message: {
+          type,
+          ...withId,
+          payload: {
+            presentationId,
+            outcome: known,
+            ...(completed ? { resultType, value } : {}),
+          },
+        },
+      };
+    }
+    case "capture/prepare":
+    case "capture/end":
+      if (!onlyKeys(payload, ["captureId"]) || !isOpaqueId(payload.captureId)) {
+        return { outcome: "malformed" };
+      }
+      return {
+        outcome: "accept",
+        message: { type, ...withId, payload: { captureId: payload.captureId } },
+      };
     case "presentation/dismissed":
-    case "presentation/ended":
       if (!isOpaqueId(payload.presentationId)) return { outcome: "malformed" };
       return {
         outcome: "accept",
@@ -853,8 +1176,11 @@ export function decodeNativeReply(value: unknown): Decoded<NativeReply> {
   if (ok !== false || payload !== undefined || !isObject(error)) {
     return { outcome: "malformed" };
   }
-  const { code, supportedVersions } = error;
+  const { code, supportedVersions, reason } = error;
   if (typeof code !== "string" || !errorCodes.has(code)) {
+    return { outcome: "malformed" };
+  }
+  if (reason !== undefined && !isToken(reason)) {
     return { outcome: "malformed" };
   }
   if (
@@ -878,6 +1204,7 @@ export function decodeNativeReply(value: unknown): Decoded<NativeReply> {
         ...(supportedVersions
           ? { supportedVersions: supportedVersions as number[] }
           : {}),
+        ...(reason !== undefined ? { reason } : {}),
       },
     },
   };
@@ -918,7 +1245,19 @@ export function decodeHostConfig(
       systemMap: capabilities.systemMap === true,
       nativeMediaIntake: capabilities.nativeMediaIntake === true,
       deepLinks: capabilities.deepLinks === true,
+      ...(capabilities.resourceContext === true
+        ? { resourceContext: true }
+        : {}),
       nativeAlerts: capabilities.nativeAlerts === true,
+      ...(capabilities.presentationWorkflows === true
+        ? { presentationWorkflows: true }
+        : {}),
+      ...(capabilities.fullPageCapture === true
+        ? { fullPageCapture: true }
+        : {}),
+      ...(capabilities.nativeMediaDrop === true
+        ? { nativeMediaDrop: true }
+        : {}),
     },
   };
 }

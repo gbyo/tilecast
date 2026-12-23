@@ -19,21 +19,15 @@ import { api, ApiError } from "../api/client";
 import { hasNextPage } from "../api/pagination";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import type { DataSource, DataSourceDefinition } from "../api/types";
-import { galleryHiddenProviders } from "../content/dataSourceProviderMeta";
+import {
+  galleryHiddenProviders,
+  pluginManagedProviders,
+} from "../content/dataSourceProviderMeta";
 import { useAuth } from "../auth/AuthProvider";
 import { FilterBar, type FilterDefinition } from "../components/FilterBar";
 import { PageHeader } from "../components/PageHeader";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Button, buttonVariants } from "../components/ui/button";
 import {
   ActionContextMenu,
@@ -79,7 +73,7 @@ export function DataSourcesPage() {
   const [search, setSearch] = useState("");
   const [provider, setProvider] = useState("");
   const [sortAscending, setSortAscending] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<DataSource | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (provider) params.set("provider", provider);
@@ -97,7 +91,14 @@ export function DataSourcesPage() {
     queryKey: ["provider-catalog"],
     queryFn: api.providerCatalog,
   });
-  const hiddenProviders = new Set(galleryHiddenProviders(catalog.data));
+  // A plugin's feeds are listed like any source, but only the plugin changes
+  // them.
+  const managedProviders = new Set(pluginManagedProviders(catalog.data));
+  const hiddenProviders = new Set(
+    galleryHiddenProviders(catalog.data).filter(
+      (id) => !managedProviders.has(id),
+    ),
+  );
   const providerOptions = (definitions.data?.dataSources ?? [])
     .filter((item) => !hiddenProviders.has(item.id))
     .map((item) => ({ value: item.id, label: item.name }));
@@ -140,18 +141,30 @@ export function DataSourcesPage() {
       void queryClient.invalidateQueries({ queryKey: ["data-sources"] });
     },
   });
+  const requestDelete = async (source: DataSource) => {
+    const confirmed = await confirm({
+      title: t("dataSources.list.deleteTitle", {
+        name: source.name || t("dataSources.providerNames.dataSource"),
+      }),
+      body: t("dataSources.list.deleteDescription"),
+      action: t("common:actions.delete"),
+      destructive: true,
+    });
+    if (confirmed) remove.mutate(source.id);
+  };
   const actionsFor = (source: DataSource): StudioActionGroup[] => {
+    const canEdit = canManage && !managedProviders.has(source.provider);
     const primary: StudioAction[] = [
       {
         id: "open",
-        label: canManage
+        label: canEdit
           ? t("common:actions.edit")
           : t("dataSources.list.openAction"),
         icon: "edit",
         onSelect: () => void navigate(`/data-sources/${source.id}`),
       },
     ];
-    if (canManage)
+    if (canEdit)
       primary.push({
         id: "duplicate",
         label: t("dataSources.list.duplicateAction"),
@@ -159,7 +172,7 @@ export function DataSourcesPage() {
         disabled: duplicate.isPending,
         onSelect: () => duplicate.mutate(source.id),
       });
-    const danger: StudioAction[] = canManage
+    const danger: StudioAction[] = canEdit
       ? [
           {
             id: "delete",
@@ -167,7 +180,7 @@ export function DataSourcesPage() {
             icon: "trash",
             role: "destructive",
             disabled: remove.isPending,
-            onSelect: () => setPendingDelete(source),
+            onSelect: () => void requestDelete(source),
           },
         ]
       : [];
@@ -356,42 +369,7 @@ export function DataSourcesPage() {
           </Button>
         </div>
       )}
-      <AlertDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("dataSources.list.deleteTitle", {
-                name:
-                  pendingDelete?.name ??
-                  t("dataSources.providerNames.dataSource"),
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("dataSources.list.deleteDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (pendingDelete) {
-                  remove.mutate(pendingDelete.id);
-                  setPendingDelete(null);
-                }
-              }}
-            >
-              {t("common:actions.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </section>
   );
 }
@@ -585,8 +563,11 @@ export function DataSourceEditorPage() {
         aria-label={t("dataSources.detail.loadingSource")}
       />
     );
-  const editor = provider ? canonical(provider)?.canonicalEditor : undefined;
-  if (editor && id) {
+  const hints = provider ? canonical(provider) : undefined;
+  const editor = hints?.canonicalEditor;
+  // A plugin's page needs plugins.use. A reader without it stays on the
+  // read-only Data Source details.
+  if (editor && id && hasCapability(auth.status, "plugins.use")) {
     return (
       <Navigate to={`${editor.replace(":id", id)}${location.search}`} replace />
     );
@@ -624,7 +605,13 @@ export function DataSourceEditorPage() {
           provider={provider}
           dataSource={dataSource}
           csrf={csrf}
-          readOnly={!hasCapability(auth.status, "datasource.edit")}
+          readOnly={
+            !hasCapability(auth.status, "datasource.edit") ||
+            hints?.library === "managed" ||
+            // Only the provider's own editor saves it; a caller who reaches
+            // this page instead lacks plugin access.
+            editor !== undefined
+          }
           onClose={close}
           onSaved={saved}
           page

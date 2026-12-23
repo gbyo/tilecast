@@ -84,6 +84,22 @@ pub struct ConformanceUi {
     /// The fixture viewport: the window's exact client size.
     pub width: i32,
     pub height: i32,
+    /// Positive-control frames for the extension security corpus: frame
+    /// capability → the weakened response policy served for it instead of
+    /// the production policy. Every other frame keeps the production
+    /// policy. A product window never has a `ConformanceUi`.
+    pub control_frame_policies: std::collections::HashMap<String, String>,
+    /// Only the security corpus supplies a loopback observation port.
+    pub canary_port: Option<u16>,
+}
+
+impl ConformanceUi {
+    pub fn is_control_canary(port: u16, uri: &str) -> bool {
+        port != 0
+            && ["widget-control", "plugin-control"]
+                .iter()
+                .any(|phase| uri.starts_with(&format!("http://127.0.0.1:{port}/phase/{phase}/tc-canary/")))
+    }
 }
 
 #[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]
@@ -229,6 +245,25 @@ pub const WINDOW_CLOSED: &str = "the window closed";
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_weakened_controls_bypass_the_production_request_filter() {
+        for phase in ["widget-control", "plugin-control"] {
+            let url = format!("http://127.0.0.1:4123/phase/{phase}/tc-canary/img");
+            assert!(ConformanceUi::is_control_canary(4123, &url));
+            assert!(!ConformanceUi::is_control_canary(4124, &url));
+        }
+        for rejected in [
+            "http://127.0.0.1:4123/phase/widget/tc-canary/self-navigation",
+            "http://127.0.0.1:4123/phase/plugin/tc-canary/meta-refresh",
+            "http://127.0.0.1:41230/phase/widget-control/tc-canary/font",
+            "http://127.0.0.1:4123@example.org/phase/widget/",
+            "http://127.0.0.1:4123/api/v1/player/",
+            "https://example.org/phase/widget/",
+        ] {
+            assert!(!ConformanceUi::is_control_canary(4123, rejected));
+        }
+    }
 
     #[test]
     fn bootstrap_exposes_exactly_the_contract_global() {

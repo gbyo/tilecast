@@ -299,6 +299,23 @@ func (s *server) oauthIOSSession(w http.ResponseWriter, r *http.Request) {
 		s.revokeIOSGrant(w, r, grant)
 		return
 	}
+	// A Studio session carries the user's full authority and passes every
+	// scope check, so only a grant that holds every scope may start one. A
+	// narrower code is refused and its grant revoked, as for an inactive
+	// account. A narrower refresh keeps its rotated credential, without a
+	// session.
+	if issueSession && !grantCoversStudioSession(grant) {
+		if body.GrantType == "refresh_token" {
+			writeIOSCredential(w, tokens, false)
+			return
+		}
+		if err := s.oauth.RevokeGrant(r.Context(), grant.UserID, grant.ID); err != nil && !errors.Is(err, oauth.ErrGrantNotFound) {
+			s.internalError(w, r, err)
+			return
+		}
+		writeError(w, http.StatusBadRequest, "invalid_scope", "Tilecast for iOS needs the read, write, and admin scopes.")
+		return
+	}
 	if issueSession {
 		pending, err := s.enrollmentPending(r.Context(), user, s.mfaPolicy(r))
 		if err != nil {
@@ -334,6 +351,19 @@ func (s *server) oauthIOSSession(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	writeIOSCredential(w, tokens, issueSession)
+}
+
+// grantCoversStudioSession reports whether grant holds every scope that a
+// Studio session implies. A session passes requireScope for any scope, so
+// a grant that lacks one must not start a session.
+func grantCoversStudioSession(grant oauth.Grant) bool {
+	principal := auth.Principal{CredentialKind: auth.CredentialKindGrant, Scopes: grant.Scopes}
+	for scope := range oauth.Scopes {
+		if !principal.GrantsScope(scope) {
+			return false
+		}
+	}
+	return true
 }
 
 // writeIOSCredential answers an iOS bootstrap with the grant's native
@@ -401,6 +431,56 @@ func (s *server) oauthRevoke(w http.ResponseWriter, r *http.Request) {
 		Summary: "Revoked a grant from a presented credential",
 	})
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// oauthWatchDelegation lets Tilecast for iOS give the paired Apple Watch a
+// grant of its own. The Watch made the PKCE verifier and sent only the
+// challenge to the iPhone; the iPhone presents its own bearer credential
+// here and passes the single-use code back to the Watch, which redeems it at
+// the token endpoint. A Studio session cannot delegate: the request must
+// come from the native credential of a tilecast-ios grant.
+func (s *server) oauthWatchDelegation(w http.ResponseWriter, r *http.Request) {
+	principal, ok := principalOf(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	if principal.CredentialKind != auth.CredentialKindGrant || principal.ClientID != oauth.ClientIOS || principal.GrantID == nil {
+		writeError(w, http.StatusForbidden, "ios_credential_required", "Only Tilecast for iOS can set up Apple Watch access.")
+		return
+	}
+	var body struct {
+		CodeChallenge       string `json:"codeChallenge"`
+		CodeChallengeMethod string `json:"codeChallengeMethod"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if body.CodeChallengeMethod != "S256" {
+		writeError(w, http.StatusUnprocessableEntity, "invalid_code_challenge", "The code challenge must use S256.")
+		return
+	}
+	delegation, err := s.oauth.Delegate(r.Context(), principal.User.ID, *principal.GrantID, body.CodeChallenge)
+	switch {
+	case errors.Is(err, oauth.ErrBadChallenge):
+		writeError(w, http.StatusUnprocessableEntity, "invalid_code_challenge", "The code challenge must be an S256 digest.")
+		return
+	case errors.Is(err, oauth.ErrDelegationParent), errors.Is(err, oauth.ErrDelegationScope):
+		writeError(w, http.StatusForbidden, "delegation_refused", "This authorization cannot set up Apple Watch access.")
+		return
+	case err != nil:
+		s.internalError(w, r, err)
+		return
+	}
+	_ = audit.Record(r.Context(), s.db, audit.Event{
+		Action: "oauth.watch_delegated", ResourceType: "oauth_grant", ResourceID: delegation.GrantID.String(),
+		Summary: "Set up Apple Watch access from Tilecast for iOS",
+	})
+	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
+		"code": delegation.Code, "clientId": oauth.ClientWatch,
+		"redirectUri": oauth.WatchDelegationRedirectURI, "expiresAt": delegation.ExpiresAt,
+	}})
 }
 
 // listOAuthGrants shows the caller's grants, revoked included, in the

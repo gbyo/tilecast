@@ -1,0 +1,96 @@
+{
+  "apiVersion": 6,
+  "packageId": "example-labs.fleet-view",
+  "packageVersion": "1.0.0",
+  "name": "Fleet View",
+  "description": "Screen status for a staff display.",
+  "publisher": {
+    "id": "example-labs",
+    "name": "Example Labs"
+  },
+  "repository": "https://github.com/example/fleet-view",
+  "license": "Apache-2.0",
+  "tilecast": {
+    "version": ">=1.7.0 <2.0.0"
+  },
+  "distribution": {
+    "oci": "ghcr.io/example/fleet-view"
+  },
+  "contributions": [
+    {
+      "type": "widget",
+      "path": "./wallboard"
+    }
+  ],
+  "runtime": {
+    "module": "./runtime/server.wasm"
+  },
+  "feeds": [
+    {
+      "id": "screens",
+      "version": 1,
+      "title": "Screen status",
+      "description": "One record for each screen.",
+      "expectedRefreshSeconds": 300,
+      "fields": [
+        {
+          "key": "name",
+          "label": "Screen",
+          "control": "text",
+          "required": true,
+          "maxLength": 120
+        },
+        {
+          "key": "state",
+          "label": "State",
+          "control": "select",
+          "options": [
+            {
+              "value": "online",
+              "label": "Online"
+            },
+            {
+              "value": "offline",
+              "label": "Offline"
+            }
+          ]
+        },
+        {
+          "key": "plays",
+          "label": "Plays today",
+          "control": "integer",
+          "minimum": 0
+        },
+        {
+          "key": "lastSeen",
+          "label": "Last seen",
+          "control": "datetime"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "background": {
+      "jobs": [
+        {
+          "id": "refresh",
+          "intervalMinutes": 5
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "feeds.publish",
+        "version": 1
+      }
+    ]
+  },
+  "migrations": {
+    "managedPresentation": {
+      "dataSource": "example-labs.fleet-view.fleet",
+      "feed": "screens",
+      "fromVersions": "<1.0.0",
+      "script": "./migrate.js"
+    }
+  }
+}

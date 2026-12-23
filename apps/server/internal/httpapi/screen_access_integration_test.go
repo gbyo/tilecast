@@ -268,6 +268,30 @@ func TestScreenAccessMatrix(t *testing.T) {
 			}
 		})
 
+		t.Run("screen previews", func(t *testing.T) {
+			// The preview routes serve in front of the main router and decide
+			// the screen like every other screen route.
+			east := "/api/v1/screens/" + f.sEast.String()
+			for label, client := range map[string]*rbacClient{"admin-west": f.adminWest, "viewer-west": f.viewerWest} {
+				for _, response := range []rbacResponse{
+					client.get(east + "/preview"),
+					client.get(east + "/preview/image"),
+					client.post(east+"/preview-session", map[string]any{"forceCapture": true}),
+				} {
+					if response.status != http.StatusNotFound || response.code() != "screen_not_found" {
+						t.Errorf("%s out of reach preview = %d %s", label, response.status, response.raw)
+					}
+				}
+			}
+			if count(`SELECT count(*) FROM screen_previews WHERE screen_id=$1`, f.sEast) != 0 {
+				t.Error("a refused preview session reached the screen")
+			}
+			west := "/api/v1/screens/" + f.sWest.String()
+			env.must("in reach preview", f.viewerWest.get(west+"/preview"), http.StatusOK)
+			env.must("in reach preview session", f.viewerWest.post(west+"/preview-session", map[string]any{"forceCapture": true}), http.StatusOK)
+			env.must("whole fleet preview", f.adminAll.get(east+"/preview"), http.StatusOK)
+		})
+
 		t.Run("screen mutations", func(t *testing.T) {
 			env.must("out of reach rename", f.adminWest.patch("/api/v1/screens/"+f.sEast.String(), map[string]any{"name": "Renamed", "locationId": f.east}), http.StatusNotFound)
 			if count(`SELECT count(*) FROM screens WHERE id=$1 AND name='East Lobby'`, f.sEast) != 1 {
@@ -545,6 +569,47 @@ func TestScreenAccessMatrix(t *testing.T) {
 			if access := env.must("no policy me access", f.noPolicy.get("/api/v1/me/access"), http.StatusOK).data()["screens"].(map[string]any); access["mode"] != "restricted" {
 				t.Errorf("missing policy reads as %v", access)
 			}
+		})
+
+		t.Run("account management stays within the manager's screen access", func(t *testing.T) {
+			create := func(username string, screenAccess map[string]any) (string, *rbacClient) {
+				t.Helper()
+				id := env.id(env.must("create "+username, env.owner.post("/api/v1/users", map[string]any{"name": "User " + username, "username": username, "password": env.password, "role": "editor", "screenAccess": screenAccess}), http.StatusCreated))
+				return id, env.login(username)
+			}
+			wideID, wide := create("fleet-editor", map[string]any{"mode": "all"})
+			narrowID, _ := create("west-editor", map[string]any{"mode": "restricted", "scopes": []map[string]any{{"type": "location", "id": f.west}}})
+			newPassword := map[string]any{"name": "User fleet-editor", "username": "fleet-editor", "role": "editor", "password": "a-new-password-for-takeover"}
+
+			// A restricted administrator may assign the editor role, but not
+			// take over an account that reaches the whole fleet.
+			for label, response := range map[string]rbacResponse{
+				"set password":       f.adminWest.patch("/api/v1/users/"+wideID, newPassword),
+				"reset sign-in":      f.adminWest.post("/api/v1/users/"+wideID+"/security/reset", nil),
+				"deactivate":         f.adminWest.delete("/api/v1/users/" + wideID),
+				"no policy resets":   f.noPolicy.post("/api/v1/users/"+wideID+"/security/reset", nil),
+				"no policy password": f.noPolicy.patch("/api/v1/users/"+wideID, newPassword),
+			} {
+				if response.status != http.StatusForbidden || response.code() != "screen_scope_delegation" {
+					t.Errorf("%s = %d %s", label, response.status, response.raw)
+				}
+			}
+			if resets := count(`SELECT count(*) FROM audit_logs WHERE action='auth.mfa.reset' AND resource_id=$1`, wideID); resets != 0 {
+				t.Errorf("a refused reset recorded %d resets", resets)
+			}
+			env.must("wide session survives", wide.get("/api/v1/me/access"), http.StatusOK)
+			env.login("fleet-editor")
+
+			// An account inside the administrator's own grants stays manageable.
+			env.must("set narrow password", f.adminWest.patch("/api/v1/users/"+narrowID, map[string]any{"name": "User west-editor", "username": "west-editor", "role": "editor", "password": "a-new-password-for-west"}), http.StatusOK)
+			env.must("reset narrow sign-in", f.adminWest.post("/api/v1/users/"+narrowID+"/security/reset", nil), http.StatusNoContent)
+			env.must("narrow the wide account", f.adminWest.put("/api/v1/users/"+wideID+"/screen-scopes", map[string]any{"mode": "restricted", "scopes": []map[string]any{{"type": "location", "id": f.west}}}), http.StatusOK)
+			env.must("reset narrowed sign-in", f.adminWest.post("/api/v1/users/"+wideID+"/security/reset", nil), http.StatusNoContent)
+
+			// Unrestricted managers are unaffected.
+			env.must("widen again", env.owner.put("/api/v1/users/"+wideID+"/screen-scopes", map[string]any{"mode": "all"}), http.StatusOK)
+			env.must("unrestricted admin resets", f.adminAll.post("/api/v1/users/"+wideID+"/security/reset", nil), http.StatusNoContent)
+			env.must("owner deactivates", env.owner.delete("/api/v1/users/"+wideID), http.StatusNoContent)
 		})
 
 		t.Run("revocation applies to the next request", func(t *testing.T) {

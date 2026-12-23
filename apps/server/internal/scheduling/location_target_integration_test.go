@@ -189,6 +189,38 @@ func TestScheduleLocationTargets(t *testing.T) {
 		t.Fatalf("preflight target screens = %d, want 3", preflight.TargetScreenCount)
 	}
 
+	// Preview places a location-targeted draft on the location's screens, as
+	// its saved copy would be, so it competes with the saved schedule there.
+	proposed := input(scheduling.Target{Type: "location", ID: library})
+	proposed.Priority = 10
+	preview, err := service.Preview(ctx, lobby, time.Date(2026, 7, 13, 7, 30, 0, 0, time.UTC), &proposed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preview.WinningSchedule == nil || preview.WinningSchedule.ID != uuid.Nil || len(preview.Applicable) != 2 || len(preview.Conflicts) != 1 {
+		t.Fatalf("location draft preview: winner=%+v applicable=%d conflicts=%v, want the draft to win over the saved schedule", preview.WinningSchedule, len(preview.Applicable), preview.Conflicts)
+	}
+
+	// A full tie is decided by ID, and the draft has none until it is saved,
+	// so preview must not promise it the win.
+	tied := input(scheduling.Target{Type: "location", ID: library})
+	preview, err = service.Preview(ctx, lobby, time.Date(2026, 7, 13, 7, 30, 0, 0, time.UTC), &tied)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preview.WinningSchedule == nil || preview.WinningSchedule.ID != record.ID || len(preview.Applicable) != 2 {
+		t.Fatalf("tied location draft preview: winner=%+v applicable=%d, want the saved schedule to keep the tie", preview.WinningSchedule, len(preview.Applicable))
+	}
+	drafts := 0
+	for _, applicable := range preview.Applicable {
+		if applicable.ID == uuid.Nil {
+			drafts++
+		}
+	}
+	if drafts != 1 {
+		t.Fatalf("tied location draft preview lists the draft %d times, want once with the zero ID", drafts)
+	}
+
 	// Rejected shapes.
 	if _, err = service.Create(ctx, user, input(scheduling.Target{Type: "location", ID: uuid.New()})); err == nil || !strings.Contains(err.Error(), "schedule target is invalid") {
 		t.Fatalf("unknown location error = %v", err)

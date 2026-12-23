@@ -19,21 +19,26 @@ import (
 
 // FeedDatasetDocument is one dataset as Studio lists it.
 type FeedDatasetDocument struct {
-	ID           uuid.UUID  `json:"id"`
-	Feed         string     `json:"feed"`
-	FeedVersion  int        `json:"feedVersion"`
-	Title        string     `json:"title"`
-	Provider     string     `json:"provider"`
-	Name         string     `json:"name"`
-	InstanceID   *uuid.UUID `json:"instanceId,omitempty"`
-	Revision     int64      `json:"revision"`
-	Records      int        `json:"records"`
-	PublishedAt  *time.Time `json:"publishedAt,omitempty"`
-	ValidUntil   *time.Time `json:"validUntil,omitempty"`
-	Stale        bool       `json:"stale"`
+	ID          uuid.UUID  `json:"id"`
+	Feed        string     `json:"feed"`
+	FeedVersion int        `json:"feedVersion"`
+	Title       string     `json:"title"`
+	Provider    string     `json:"provider"`
+	Name        string     `json:"name"`
+	InstanceID  *uuid.UUID `json:"instanceId,omitempty"`
+	Revision    int64      `json:"revision"`
+	Records     int        `json:"records"`
+	PublishedAt *time.Time `json:"publishedAt,omitempty"`
+	ValidUntil  *time.Time `json:"validUntil,omitempty"`
+	Stale       bool       `json:"stale"`
+	// State is the one state Studio shows: see feedState.
+	State        string     `json:"state"`
+	FailedAt     *time.Time `json:"failedAt,omitempty"`
+	FailureCode  *string    `json:"failureCode,omitempty"`
 	ImageIssues  int        `json:"imageIssues"`
 	Overrides    int        `json:"overrides"`
 	WidgetsUsing int        `json:"widgetsUsing"`
+	LayoutsUsing int        `json:"layoutsUsing"`
 }
 
 // FeedFieldDocument is one declared field as Studio shows it.
@@ -62,30 +67,72 @@ func (s *Service) feedDatasetDocument(ctx context.Context, q queryer, hosted hos
 	feed, _ := hosted.manifest.FeedByID(dataset.feedID)
 	document := FeedDatasetDocument{ID: dataset.id, Feed: dataset.feedID, FeedVersion: dataset.version, Title: feed.Title,
 		Provider: feed.ProviderID(hosted.manifest.ID), InstanceID: dataset.instanceID, Revision: dataset.revision,
-		PublishedAt: dataset.publishedAt, ValidUntil: dataset.validUntil}
+		PublishedAt: dataset.publishedAt, ValidUntil: dataset.validUntil,
+		FailedAt: dataset.failedAt, FailureCode: dataset.failureCode}
 	err := q.QueryRow(ctx, `SELECT d.name,
 		(SELECT count(*) FROM plugin_feed_records r WHERE r.dataset_id=$1),
 		(SELECT count(*) FROM plugin_feed_image_failures f WHERE f.dataset_id=$1),
-		(SELECT count(*) FROM plugin_feed_overrides o WHERE o.dataset_id=$1),
-		(SELECT count(*) FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL WHERE w.configuration->>'dataSourceId'=$1::text)
-		FROM data_sources d WHERE d.id=$1`, dataset.id).Scan(&document.Name, &document.Records, &document.ImageIssues, &document.Overrides, &document.WidgetsUsing)
+		(SELECT count(*) FROM plugin_feed_overrides o WHERE o.dataset_id=$1)
+		FROM data_sources d WHERE d.id=$1`, dataset.id).Scan(&document.Name, &document.Records, &document.ImageIssues, &document.Overrides)
 	if err != nil {
 		return FeedDatasetDocument{}, err
 	}
+	use, err := feedUse(ctx, q, []uuid.UUID{dataset.id}, FeedUseExcept{})
+	if err != nil {
+		return FeedDatasetDocument{}, err
+	}
+	document.WidgetsUsing, document.LayoutsUsing = use.Widgets, use.Layouts
 	document.Stale = feedStale(dataset, feed, s.clock.Now())
+	document.State = feedState(dataset, feed, document.Records, s.clock.Now())
 	return document, nil
 }
 
-// feedStale reports a dataset whose last publication is older than twice
-// the feed's expected refresh interval, or that has none yet.
+// Feed states. A pending feed waits for its first publication, an empty one
+// published no records, a stale one is late, an expired one passed its
+// validity, and a failed one had its last publication refused.
+const (
+	FeedPending = "pending"
+	FeedHealthy = "healthy"
+	FeedEmpty   = "empty"
+	FeedStale   = "stale"
+	FeedExpired = "expired"
+	FeedFailed  = "failed"
+)
+
+func feedState(dataset feedDataset, feed plugin.Feed, records int, now time.Time) string {
+	switch {
+	case dataset.validUntil != nil && !dataset.validUntil.After(now):
+		return FeedExpired
+	case dataset.failedAt != nil:
+		return FeedFailed
+	case feedStale(dataset, feed, now):
+		return FeedStale
+	case dataset.publishedAt == nil:
+		return FeedPending
+	case records == 0:
+		return FeedEmpty
+	}
+	return FeedHealthy
+}
+
+// feedStale reports a dataset whose last publication, or whose activation
+// when it has none yet, is older than twice the feed's expected refresh
+// interval.
 func feedStale(dataset feedDataset, feed plugin.Feed, now time.Time) bool {
-	return dataset.publishedAt == nil || now.Sub(*dataset.publishedAt) > 2*feed.ExpectedRefresh()
+	since := dataset.createdAt
+	if dataset.publishedAt != nil {
+		since = *dataset.publishedAt
+	}
+	return now.Sub(since) > 2*feed.ExpectedRefresh()
 }
 
 // ListFeedDatasets lists a plugin's feed datasets.
 func (s *Service) ListFeedDatasets(ctx context.Context, pluginID string) ([]FeedDatasetDocument, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 || len(hosted.manifest.Feeds) == 0 {
+	hosted, err := s.declared(ctx, s.db, pluginID)
+	if err != nil {
+		return nil, err
+	}
+	if hosted.manifest.APIVersion < 3 || len(hosted.manifest.Feeds) == 0 {
 		return nil, ErrPluginNotFound
 	}
 	rows, err := s.db.Query(ctx, `SELECT `+feedDatasetColumns+` FROM plugin_feed_datasets WHERE plugin_id=$1 ORDER BY feed_id,created_at,id`, pluginID)
@@ -115,8 +162,11 @@ func feedNotFound() error {
 }
 
 func (s *Service) feedDatasetOf(ctx context.Context, q queryer, pluginID string, id uuid.UUID, lock bool) (hostedPlugin, plugin.Feed, feedDataset, error) {
-	hosted, ok := s.hostedPlugin(pluginID)
-	if !ok || hosted.manifest.APIVersion < 3 || len(hosted.manifest.Feeds) == 0 {
+	hosted, err := s.declared(ctx, q, pluginID)
+	if err != nil {
+		return hostedPlugin{}, plugin.Feed{}, feedDataset{}, err
+	}
+	if hosted.manifest.APIVersion < 3 || len(hosted.manifest.Feeds) == 0 {
 		return hostedPlugin{}, plugin.Feed{}, feedDataset{}, ErrPluginNotFound
 	}
 	query := `SELECT ` + feedDatasetColumns + ` FROM plugin_feed_datasets WHERE id=$1 AND plugin_id=$2`
@@ -256,29 +306,36 @@ func (s *Service) SetFeedOverride(ctx context.Context, pluginID string, id uuid.
 // deleted. A dataset a Widget still uses blocks the deletion; otherwise the
 // dataset and its Data Source go with the instance.
 func (s *Service) releaseInstanceFeeds(ctx context.Context, tx pgx.Tx, pluginID string, instanceID uuid.UUID) error {
-	rows, err := tx.Query(ctx, `SELECT d.id,ds.name,(SELECT count(*) FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
-		WHERE w.configuration->>'dataSourceId'=d.id::text) FROM plugin_feed_datasets d JOIN data_sources ds ON ds.id=d.id
-		WHERE d.plugin_id=$1 AND d.instance_id=$2 FOR UPDATE OF d`, pluginID, instanceID)
+	rows, err := tx.Query(ctx, `SELECT d.id,ds.name FROM plugin_feed_datasets d JOIN data_sources ds ON ds.id=d.id
+		WHERE d.plugin_id=$1 AND d.instance_id=$2 FOR UPDATE OF d,ds`, pluginID, instanceID)
 	if err != nil {
 		return err
 	}
 	type dataset struct {
-		id    uuid.UUID
-		name  string
-		using int
+		id   uuid.UUID
+		name string
 	}
 	datasets, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (dataset, error) {
 		var item dataset
-		return item, row.Scan(&item.id, &item.name, &item.using)
+		return item, row.Scan(&item.id, &item.name)
 	})
 	if err != nil {
 		return err
 	}
 	for _, item := range datasets {
-		if item.using > 0 {
+		use, err := feedUse(ctx, tx, []uuid.UUID{item.id}, FeedUseExcept{})
+		if err != nil {
+			return err
+		}
+		if use.Widgets > 0 {
 			return &plugin.APIError{Status: http.StatusConflict, Code: "plugin_instance_in_use",
 				Message: "Widgets show this item's data. Remove the Data Source from those Widgets first.",
-				Details: map[string]any{"dataSource": item.id, "dataSourceName": item.name, "widgets": item.using}}
+				Details: map[string]any{"dataSource": item.id, "dataSourceName": item.name, "widgets": use.Widgets}}
+		}
+		if use.Layouts > 0 {
+			return &plugin.APIError{Status: http.StatusConflict, Code: "plugin_instance_in_use",
+				Message: "Layouts show this item's data. Remove the Data Source from those Layouts first.",
+				Details: map[string]any{"dataSource": item.id, "dataSourceName": item.name, "layouts": use.Layouts}}
 		}
 	}
 	for _, item := range datasets {

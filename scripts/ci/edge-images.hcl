@@ -36,19 +36,3 @@ target "migration" {
   cache-from = CI_CACHE ? ["type=gha,scope=edge-migration"] : []
   cache-to = CI_CACHE ? ["type=gha,scope=edge-migration,mode=max"] : []
 }
-
-target "electron" {
-  context = "apps/player-linux/conformance"
-  tags = ["tilecast-conformance-electron"]
-  cache-from = CI_CACHE ? ["type=gha,scope=edge-electron"] : []
-  cache-to = CI_CACHE ? ["type=gha,scope=edge-electron,mode=max"] : []
-}
-
-target "activity" {
-  context = "apps/edge/ci"
-  dockerfile = "Dockerfile.parity"
-  contexts = { tilecast-edge-e2e = "target:server" }
-  tags = ["tilecast-edge-parity"]
-  cache-from = CI_CACHE ? ["type=gha,scope=edge-activity"] : []
-  cache-to = CI_CACHE ? ["type=gha,scope=edge-activity,mode=max"] : []
-}

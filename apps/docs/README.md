@@ -32,10 +32,14 @@ shallow clone shows the wrong date. Use a full clone.
 | `src/components/SetupAdvisor.astro` | The Setup Advisor wizard shown on `/setup/`                          |
 | `src/setup-advisor/model.ts`        | Advisor questions, decision rules, and the guide each step links to  |
 | `src/setup-advisor/model.test.ts`   | Tests for the rules and for every guide link the advisor can show    |
+| `src/components/Calculator.astro`   | The calculator form and results shown on each `/tools/` page         |
+| `src/tools/`                        | Calculator fields, formulas, result rendering, and their tests       |
+| `src/catalog/`                      | The plugin and Widget directories. See below.                        |
 | `src/styles/tilecast.css`           | Starlight theme variables mapped to `@tilecast/design-tokens`        |
 | `scripts/check-links.mjs`           | Post-build check for internal links and heading anchors              |
 | `scripts/check-redirects.mjs`       | Checks the redirect registry and the links that point at a redirect  |
 | `scripts/check-navigation.mjs`      | Post-build check that every page is in the sidebar or linked         |
+| `scripts/check-catalog.mjs`         | Post-build check of the plugin and Widget directories                |
 | `STYLE.md`                          | Writing rules for public pages                                       |
 
 Public pages live below `src/content/docs/`. Engineering specifications and
@@ -48,6 +52,23 @@ tilecast/
 ├── wiki/                        Engineering wiki (not published to the site).
 └── README.md files              Build, test, and operator notes per area.
 ```
+
+## The plugin and Widget directories
+
+`/plugins/` and `/widgets/` show the components of `packages/catalog`, which
+Studio also uses. Do not add an Astro copy of one. `src/catalog/catalog.css`
+applies Tailwind only to these pages, below `.tc-catalog`.
+
+The content comes from the catalog, plugin manifests, and Widget manifests in
+this repository. `src/catalog/notes.ts` holds the only copy written for the
+website. The tests fail when a published Widget has no entry there.
+
+These commands refresh the committed data. Each deployment also runs them.
+
+| Command                                                | Result                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| `npm run refresh:catalog --workspace @tilecast/docs`   | Records the plugins and Widgets that Stable releases contain |
+| `go run ./cmd/tilecast-public-catalog` (`apps/server`) | Verifies Marketplace packages and saves their artwork        |
 
 ## Add a page
 
@@ -70,7 +91,7 @@ not a table of contents, and not every public page belongs in it.
 
 - The sidebar has eight groups: Start here, Create & publish, Screens &
   players, Manage Tilecast, Automate & extend, Troubleshooting, Developers,
-  and Reference. Home, News, Guides, and Privacy stand alone.
+  and Reference. Home, News, Guides, Calculators, and Privacy stand alone.
 - Keep each group to direct links. Do not add a subgroup. Put deeper material
   on a hub page instead.
 - A deeper page can stay out of the sidebar when its hub links to it. It stays
@@ -121,6 +142,16 @@ The page at `/setup/` is an interactive wizard that recommends a deployment and 
 - Change questions, rules, and recommendation text in `src/setup-advisor/model.ts`. The first rule in `TOPOLOGY_RULES` that applies wins; there is no scoring.
 - Each step in `STEPS` links to a public page. The wizard builds its links at run time, so the link checker cannot see them. `model.test.ts` checks that every page and heading exists, so run `npm test` after you rename or move one of those guides.
 - Keep the commands in the guides, not in the advisor. The advisor routes readers to the canonical page.
+
+## Calculators
+
+The pages below `/tools/` are calculators for any signage platform. They run only in the browser and need no account.
+
+- Each calculator is a `Tool` in `src/tools/`: groups of fields and a pure `calculate()` that returns formatted results. `src/tools/index.ts` registers it, and an `.mdx` page below `src/content/docs/tools/` shows it with `<Calculator tool="<id>" />`.
+- The build renders the results for the default values, so the page has an example without JavaScript. The browser renders the same HTML with `src/tools/render.ts` after each change.
+- The URL fragment keeps the values that differ from the defaults, so a reader can bookmark or share a calculation.
+- `src/tools/tools.test.ts` checks the formulas, the limits of every field, and that each calculator has a page. Run `npm test` after you change a formula or a field.
+- Explain each formula on its page under "How the calculator works". When a formula changes, change that section in the same commit.
 
 ## Drafts and search
 
@@ -185,15 +216,23 @@ These outputs cover the same public pages as the site. Draft pages are
 excluded. Engineering documents in `docs/` are not public product
 documentation and are not included.
 
+The Markdown version of a page is at `/<page>.md`, one folder above the HTML
+page at `/<page>/`, and readers may paste it into another site. Thus the build
+and the development server change each relative or site-root link in it to a
+full `https://tilecast.org` URL that goes to the same page as the HTML link.
+The link check fails if a copy has a link that is not a full URL.
+
 ## Theme
 
 `src/styles/tilecast.css` sets the documented Starlight color, font, and type
 scale variables to Tilecast tokens.
 
 `src/components/Header.astro` gives product and news pages a compact navigation
-with Features, Docs, Guides, News, GitHub, search, and the theme picker. It
-reuses Starlight's site title, search, social links, and theme controls. All
-other pages render Starlight's default header.
+with Features, Docs, News, Download, GitHub, search, and the theme picker.
+Features links to the plugin and Widget directories; Guides remains in the
+footer and documentation. The header reuses Starlight's site title, search,
+social links, and theme controls. All other pages render Starlight's default
+header.
 
 The design tokens select dark values with the `html.dark` class. Starlight
 stores the theme in the `data-theme` attribute. An inline script in
@@ -234,8 +273,30 @@ change the site or its dependencies. It can also be started manually.
 
 ## Website quality checks
 
-The production build checks product-page canonicals, metadata, news JSON-LD,
-preview images and sitemap coverage. It also reports site-wide SEO warnings.
+The production build checks canonicals, metadata, structured data, preview
+images, link reachability and sitemap coverage across all indexable pages.
+Duplicate metadata and navigation-only links are reported for review.
+
+`src/seo.mjs` provides the project identity, software metadata, article
+metadata and breadcrumbs. Generated API descriptions use `docs/openapi.yaml`.
+The sitemap generator includes local content images, excludes redirects and
+`noindex` pages, and records `lastmod` only when a date is known.
+
+The Pages workflow reads the previous deployment's `seo-state.json`, a public
+manifest of canonical paths, content fingerprints and modification dates.
+Fingerprints include page content, links, images and metadata, not styles,
+scripts or navigation chrome. Unchanged pages retain their dates. New and
+changed pages receive the deployment date. The first deployment uses available
+source Git history; unknown dates are omitted, not replaced with the build date.
+If the previous manifest is unavailable or invalid, the site still builds from
+source dates, but the notification job is skipped.
+
+After a successful deployment, the IndexNow job sends new, changed and removed
+canonical URLs. `public/indexnow.txt` is the public verification key; it is not a
+secret. The job does not run for unchanged builds or pull requests. If the
+notification fails, rerun the failed job; it does not roll back the deployment.
+Submit `https://tilecast.org/sitemap-index.xml` to Google Search Console and Bing
+Webmaster Tools separately.
 
 After `npm run docs:build`, run the browser checks from the repository root:
 

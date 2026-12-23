@@ -10,7 +10,7 @@ The player captures immediately after it observes a new session and then approxi
 
 ## Security and privacy
 
-- Preview endpoints require an authenticated Studio session or the paired player's device credential.
+- Management preview endpoints require `screen.read` and `read` scope. A request can use an enrolled Studio session or a bearer credential, for example the credential of the iOS or Apple Watch app. Player preview endpoints require the device credential of the paired Player.
 - Every lookup is scoped through the screen and current organization.
 - Preview images are served only through an authenticated, `no-store` endpoint. Tilecast does not issue permanent or public image URLs.
 - The Android player captures only Tilecast's own activity window and visible video surfaces owned by that window.
@@ -24,7 +24,7 @@ The player captures immediately after it observes a new session and then approxi
   - **Fallback.** The renderer uses `webkit_web_view_get_snapshot()` for a request only when it cannot read the presented buffer: no buffer has been presented yet, the import is not supported, the format is not supported, the GBM mapping fails, or the size or stride is not valid. A WebKit snapshot can show a black rectangle where hardware-decoded video plays. The renderer never runs both paths for one request, and a capture problem never stops playback.
   - **Diagnostics.** The renderer logs the capture backend when it changes, not for each frame. `preview: using presented WPE buffer 1920x1080 dmabuf XRGB8888 modifier 0x0` shows the primary path. `preview: WPE buffer import unavailable (<reason>); falling back to WebKit snapshot` shows the fallback and its reason. The reasons are `no_presented_buffer`, `unsupported_buffer_type`, `unsupported_format`, `import_unsupported`, `import_failed`, `import_returned_nothing`, `buffer_bad_dimensions`, `buffer_bad_size`, `buffer_bad_stride`, and `buffer_too_large`. A log never contains pixel data, a content URL, or a credential. Find the lines with `journalctl -u tilecast-renderer.service | grep 'preview:'`.
   - **Qualification.** On a physical DRM screen running `0.26.0-beta.6`, a Studio capture showed a black rectangle below a transparent overlay while the video played. The presented-buffer capture path addresses that failure. The real-server end-to-end test checks the pixels of a Studio preview and Watch Live frames for the same Layout in headless WPE. Repeat the test on a physical DRM screen to qualify the DRM and DMA-BUF path.
-- **Other platforms:** only claim preview capture where a host advertises the relevant capability. The browser-hosted Player does not provide unattended display capture; do not apply the Electron settings to Android, Windows, or Browser Player.
+- **Other platforms:** only claim preview capture where a host advertises the relevant capability. The Browser Player captures previews only from its own tab, after a person turns capture on in the Tilecast Browser Companion; without it, the Player sends `capture_not_authorized` and no image ([Browser Player capture](browser-player.md#capture)). Do not apply the Electron settings to Android, Windows, or Browser Player.
 - Pairing, administrator PIN, maintenance, update approval, identify, and other protected player states report an unavailable status instead of uploading an image.
 
 ## Image limits
@@ -39,11 +39,13 @@ Native Player Core's capture timeout circuit breaker now makes a single guarded 
 
 ## Endpoints
 
-### Studio
+### Studio and native clients
 
 - `POST /api/v1/screens/{id}/preview-session` starts or renews the lease. Body: `{ "forceCapture": true|false }`.
 - `GET /api/v1/screens/{id}/preview` returns capture metadata and status.
-- `GET /api/v1/screens/{id}/preview/image` returns the latest image through the authenticated session.
+- `GET /api/v1/screens/{id}/preview/image` returns the latest image to the authenticated caller. The optional `maxWidth` parameter, from 64 to 960, scales a wider image down to that width and returns it as JPEG. A narrower image comes back unchanged. Other values answer `422 invalid_max_width`. The Apple Watch app uses `maxWidth` so that it downloads a small image.
+
+A native client follows the Studio lease rules. It renews the lease only while the preview is visible and stops when the preview leaves the screen. It shows the capture time with the image. A refreshed screenshot is a still image, not a live stream.
 
 ### Paired player
 

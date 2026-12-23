@@ -73,7 +73,15 @@ type NetworkChange struct {
 	// Token is used only with TokenReplace. It is written to the secret
 	// file and never stored, logged, or returned anywhere else.
 	Token string
+	// provision plans a tunnel that automatic Cloudflare setup creates
+	// later. Only the Supervisor sets it, and only to plan: the tunnel ID
+	// is a placeholder until the tunnel exists.
+	provision bool
 }
+
+// placeholderTunnelID stands for a tunnel that is not created yet. It is
+// never part of a stored generation.
+const placeholderTunnelID = "00000000-0000-4000-8000-000000000000"
 
 // TunnelToken is the content of a Cloudflare Tunnel connector token. Only
 // the tunnel ID leaves this package.
@@ -150,6 +158,7 @@ type NetworkView struct {
 	Certificate   *CertificateStatus  `json:"certificate,omitempty"`
 	Transaction   *NetworkTransaction `json:"transaction,omitempty"`
 	LastResult    *NetworkTransaction `json:"lastResult,omitempty"`
+	Cloudflare    *CloudflareStatus   `json:"cloudflare,omitempty"`
 }
 
 // ModeAvailability says which optional modes the installed release can
@@ -219,6 +228,7 @@ func (s *Supervisor) Network(ctx context.Context) (NetworkView, error) {
 	if err := s.store.NetworkResult(&last); err == nil {
 		view.LastResult = &last
 	}
+	view.Cloudflare = s.CloudflareStatus()
 	return view, nil
 }
 
@@ -273,7 +283,12 @@ func (s *Supervisor) prepareNetwork(current state.Generation, change NetworkChan
 	if proposed.Remote.TunnelID != "" || proposed.Remote.TokenSet {
 		return deployment.DesiredState{}, fmt.Errorf("%w: tunnelId and tokenSet are derived from the token action", deployment.ErrInvalid)
 	}
-	if proposed.Remote.Mode == deployment.RemoteCloudflareTunnel {
+	if change.provision {
+		if proposed.Remote.Mode != deployment.RemoteCloudflareTunnel || (change.TokenAction != "" && change.TokenAction != TokenKeep) || change.Token != "" {
+			return deployment.DesiredState{}, fmt.Errorf("%w: automatic setup plans a Cloudflare tunnel without a token", deployment.ErrInvalid)
+		}
+		proposed.Remote.TunnelID, proposed.Remote.TokenSet = placeholderTunnelID, true
+	} else if proposed.Remote.Mode == deployment.RemoteCloudflareTunnel {
 		switch change.TokenAction {
 		case TokenReplace:
 			id, err := ParseTunnelToken(change.Token)
@@ -348,7 +363,13 @@ func (s *Supervisor) PlanNetwork(ctx context.Context, change NetworkChange) (Net
 		}
 		plan.PlayerOrigins = append(plan.PlayerOrigins, PlayerOrigin{Kind: kind, URL: origin})
 	}
-	plan.Checks = s.preflight(ctx, current.Desired, next)
+	// A plan for a tunnel that automatic setup creates does not look up
+	// the host name: a lookup before the record exists would put a
+	// negative answer in the host resolver's cache.
+	plan.Checks = s.preflightWith(ctx, current.Desired, next, !change.provision)
+	if change.provision {
+		plan.Network.Remote.TunnelID, plan.Network.Remote.TokenSet = "", false
+	}
 	plan.Ready = !slices.ContainsFunc(plan.Checks, func(check NetworkCheck) bool { return check.Status == "fail" })
 	return plan, nil
 }
@@ -357,6 +378,12 @@ func (s *Supervisor) PlanNetwork(ctx context.Context, change NetworkChange) (Net
 // ports, and DNS. It never sends a request to an address the settings do
 // not name.
 func (s *Supervisor) preflight(ctx context.Context, current, next deployment.DesiredState) []NetworkCheck {
+	return s.preflightWith(ctx, current, next, true)
+}
+
+// preflightWith runs the preflight, with the DNS lookup of the public
+// host name only when lookupDNS is true.
+func (s *Supervisor) preflightWith(ctx context.Context, current, next deployment.DesiredState, lookupDNS bool) []NetworkCheck {
 	network := *next.Network
 	var checks []NetworkCheck
 	add := func(id, status, code, detail, value string) {
@@ -459,7 +486,7 @@ func (s *Supervisor) preflight(ctx context.Context, current, next deployment.Des
 		}
 	}
 
-	if network.RemoteEnabled() {
+	if network.RemoteEnabled() && lookupDNS {
 		lookupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		addresses, lookupErr := s.prober.Lookup(lookupCtx, network.Remote.Hostname)
 		cancel()

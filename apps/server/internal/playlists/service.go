@@ -214,6 +214,56 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 	return ListResult{Items: items, Total: total, Page: page, PageSize: pageSize}, nil
 }
 
+// Presentable is a playlist as a presentation picker offers it. Ready says
+// whether the published playlist has anything to play. The draft decides
+// neither readiness nor playback, so a draft with no items does not make a
+// published playlist unavailable, and a first draft item does not make an
+// empty published playlist ready.
+type Presentable struct {
+	ID        uuid.UUID
+	Name      string
+	Ready     bool
+	UpdatedAt time.Time
+}
+
+// ListPresentable returns at most limit playlists whose name matches search,
+// ready ones first and then the most recently changed, so a ready playlist is
+// never displaced by newer playlists that cannot play.
+func (s *Service) ListPresentable(ctx context.Context, search string, limit int) ([]Presentable, error) {
+	rows, err := s.db.Query(ctx, `SELECT id,name,updated_at,ready FROM (
+		SELECT p.id,COALESCE(d.name,p.name) AS name,COALESCE(d.updated_at,p.updated_at) AS updated_at,
+		CASE WHEN p.source_type='static' THEN EXISTS(SELECT 1 FROM playlist_items pi WHERE pi.playlist_id=p.id)
+		ELSE EXISTS(
+			SELECT 1 FROM assets a
+			WHERE a.deleted_at IS NULL AND a.archived_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>now()) AND a.origin='library' AND a.type IN('image','video') AND a.processing_status='ready'
+			  AND EXISTS(SELECT 1 FROM asset_variants v WHERE v.asset_id=a.id AND v.deleted_at IS NULL AND v.player_compatible=TRUE)
+			  AND EXISTS(SELECT 1 FROM playlist_tags selected WHERE selected.playlist_id=p.id)
+			  AND ((p.tag_match='any' AND EXISTS(
+			       SELECT 1 FROM content_asset_tags at JOIN playlist_tags selected ON selected.tag_id=at.tag_id
+			       WHERE at.asset_id=a.id AND selected.playlist_id=p.id
+			  )) OR (p.tag_match='all' AND NOT EXISTS(
+			       SELECT 1 FROM playlist_tags selected WHERE selected.playlist_id=p.id
+			       AND NOT EXISTS(SELECT 1 FROM content_asset_tags at WHERE at.asset_id=a.id AND at.tag_id=selected.tag_id)
+			  )))
+		) END AS ready
+		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
+		WHERE p.deleted_at IS NULL AND p.system_managed=FALSE AND ($1='' OR COALESCE(d.name,p.name) ILIKE '%'||$1||'%')
+	) x ORDER BY ready DESC,updated_at DESC,id LIMIT $2`, strings.TrimSpace(search), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Presentable{}
+	for rows.Next() {
+		var item Presentable
+		if err := rows.Scan(&item.ID, &item.Name, &item.UpdatedAt, &item.Ready); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
 // ListAfter is the keyset form of List for callers that need stable
 // continuation: oldest first by creation, the id as the final tie-breaker,
 // at most limit rows after the position. It reads the same summary as List.
@@ -637,6 +687,14 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 	return s.GetDraft(ctx, created.ID)
 }
 
+// LiveOverrideTargetSQL is the predicate "this presentation_overrides row
+// targets a screen that is still in the fleet, or a Display Group". An
+// override that a screen archive left open before archives stopped them
+// plays nowhere and cannot be stopped, so it is not a use.
+func LiveOverrideTargetSQL(alias string) string {
+	return `NOT EXISTS(SELECT 1 FROM screens s WHERE ` + alias + `.target_type='screen' AND s.id=` + alias + `.target_id AND (s.archived_at IS NOT NULL OR s.deleted_at IS NOT NULL))`
+}
+
 // UsesInTx counts the uses that keep a playlist from being deleted. Every
 // path that projects a playlist into a manifest counts: a screen or Display
 // Group assignment, a schedule, a Layout, a takeover that can still play,
@@ -649,7 +707,7 @@ func UsesInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (int, error) {
 		(SELECT count(*) FROM screen_group_playlist_assignments WHERE playlist_id=$1)+
 		(SELECT count(*) FROM schedules WHERE playlist_id=$1 AND deleted_at IS NULL)+
 		(SELECT count(*) FROM takeovers WHERE playlist_id=$1 AND status IN ('draft','active','cancelling'))+
-		(SELECT count(*) FROM presentation_overrides WHERE content_type='playlist' AND content_id=$1 AND stopped_at IS NULL AND (expires_at IS NULL OR expires_at>now()))+
+		(SELECT count(*) FROM presentation_overrides o WHERE o.content_type='playlist' AND o.content_id=$1 AND o.stopped_at IS NULL AND (o.expires_at IS NULL OR o.expires_at>now()) AND `+LiveOverrideTargetSQL("o")+`)+
 		(SELECT count(*) FROM layout_draft_dependencies d JOIN layouts l ON l.id=d.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)+
 		(SELECT count(*) FROM layout_revision_dependencies d JOIN layout_revisions r ON r.id=d.revision_id JOIN layouts l ON l.id=r.layout_id AND l.deleted_at IS NULL WHERE d.dependency_type='playlist' AND d.dependency_id=$1)`, id).Scan(&uses)
 	return uses, err
@@ -729,7 +787,10 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 	if input.LayoutID != nil {
 		input = normalizeItemDefaults(input, "layout")
 		var published bool
-		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL`, *input.LayoutID).Scan(&published)
+		// Layout deletion explicitly takes FOR UPDATE. KEY SHARE fences it
+		// without blocking non-key draft/publication writes that may themselves
+		// hold a playlist dependency lock.
+		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR KEY SHARE`, *input.LayoutID).Scan(&published)
 		if errors.Is(err, pgx.ErrNoRows) || !published {
 			return input, assetInfo{}, errors.New("Layout must be published before it can be added")
 		}
@@ -966,13 +1027,15 @@ func (s *Service) AddItem(ctx context.Context, playlistID, userID uuid.UUID, inp
 	if err = ensureDraftTx(ctx, tx, playlistID); err != nil {
 		return Playlist{}, err
 	}
-	var position int
-	if err = tx.QueryRow(ctx, `SELECT COALESCE(max(position)+1,0) FROM playlist_draft_items WHERE playlist_id=$1`, playlistID).Scan(&position); err != nil {
-		return Playlist{}, err
-	}
+	// Bump the draft first: the update locks its row, so a concurrent add
+	// waits here and reads the position after this one commits.
 	var draftRevision int64
 	err = tx.QueryRow(ctx, `UPDATE playlist_drafts SET revision=revision+1,updated_by=$2,updated_at=now() WHERE playlist_id=$1 RETURNING revision`, playlistID, userID).Scan(&draftRevision)
 	if err != nil {
+		return Playlist{}, err
+	}
+	var position int
+	if err = tx.QueryRow(ctx, `SELECT COALESCE(max(position)+1,0) FROM playlist_draft_items WHERE playlist_id=$1`, playlistID).Scan(&position); err != nil {
 		return Playlist{}, err
 	}
 	var assetID any = input.AssetID
@@ -1319,7 +1382,7 @@ func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, pl
 	}
 	if layoutID != nil {
 		var exists bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL)`, layoutID).Scan(&exists); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL AND published_revision_id IS NOT NULL FOR SHARE)`, layoutID).Scan(&exists); err != nil {
 			return Assignment{}, err
 		}
 		if !exists {
@@ -1477,7 +1540,7 @@ func (s *Service) AssignGroupPresentation(ctx context.Context, groupID uuid.UUID
 	if playlistID != nil {
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN playlists p ON p.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND p.id=$2 AND p.deleted_at IS NULL)`, groupID, playlistID).Scan(&valid)
 	} else {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN layouts l ON l.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND l.id=$2 AND l.deleted_at IS NULL AND l.published_revision_id IS NOT NULL)`, groupID, layoutID).Scan(&valid)
+		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screen_groups g JOIN layouts l ON l.organization_id=g.organization_id WHERE g.id=$1 AND g.deleted_at IS NULL AND l.id=$2 AND l.deleted_at IS NULL AND l.published_revision_id IS NOT NULL FOR SHARE OF l)`, groupID, layoutID).Scan(&valid)
 	}
 	if err != nil {
 		return err
@@ -2496,6 +2559,11 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			if projectionErr != nil {
 				return Manifest{}, "", fmt.Errorf("%w: Data Source cannot be projected to v13: %v", ErrConflict, projectionErr)
 			}
+			// A Player that cannot enforce the expiry offline gets the dataset
+			// without values. Its other content keeps playing.
+			if playerCapabilities.Native[dataExpiryCapability] < 1 && s.sourceRequiresExpiry(manifest.DataSources[index].Provider) {
+				withholdDocument(document)
+			}
 			manifest.DataSources[index].DataDocument = document
 			manifest.DataSources[index].Configuration = nil
 		}
@@ -3181,6 +3249,9 @@ func (s *Service) projectDataSource(ctx context.Context, manifest *Manifest, ins
 		var err error
 		if manifest.SchemaVersion >= 12 {
 			projected, err = s.sources.PlayerTypedDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
+			if err == nil && manifest.SchemaVersion == 12 {
+				projected, err = legacyTypedRecordData(projected, time.Now())
+			}
 		} else {
 			projected, err = s.sources.PlayerDataSourceConfiguration(ctx, dataSourceID, dataSource.Provider, raw)
 		}

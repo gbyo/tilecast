@@ -336,6 +336,11 @@ New work must:
 ## Studio components
 
 Generated shadcn Base UI components live in `apps/dashboard/src/components/ui`.
+A component that the public website also uses lives in `packages/ui`, and
+Studio re-exports it from that directory. `packages/catalog` holds the plugin
+cards, plugin page sections, and Widget gallery that Studio and the public
+website share. These packages contain no requests, routes, or installation
+state. Each application supplies its data, links, and actions.
 Use them before writing equivalent markup in a page. Their current registry
 implementation and rendered semantics are the source of truth. Keep these files
 canonical; do not turn them into a Tilecast wrapper library.
@@ -381,6 +386,10 @@ Choose the component that matches the content and task:
   inside the Tilecast native host.
 - A bottom or side `Drawer` reserves the bottom safe area inside its content.
   Keep actions above the system navigation area.
+- For a form or review that is a dialog or side sheet on a wide screen and a
+  drawer on a phone, use `AdaptiveWorkflow` from `native-presentation`. Do not
+  write a new switch between `Dialog`, `Sheet`, and `Drawer`. The same frame
+  shows the workflow in a native iOS presentation.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
@@ -627,6 +636,12 @@ wider hybrid devices with a precise hovering pointer use an anchored menu
 with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
 menus respect the available collision width.
 
+The trigger is a three-dot icon by default. For a labeled trigger, such as
+"Organize" or the arrow half of a split button, put the visible content in
+`children`. The visible text is then the accessible name, and `label` names
+the menu and the drawer. Do not write a new `DropdownMenu` for commands. Keep
+`DropdownMenu` for radio and checkbox choices, such as sort and view menus.
+
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in
 visible dropdowns. A `StudioSubmenu` contains commands, never another submenu.
@@ -768,8 +783,16 @@ three stacked, slanted tiles. The logo has one color.
   Edge.
 - In Studio, the logo components use the current text color.
 - Application icons show the mark only, in light color on the signal
-  background. The Studio and documentation favicons show the mark in white on
-  black.
+  background. The documentation favicon shows the mark in white on black.
+- Studio and Browser Player have two favicons. `favicon.png` shows the white
+  mark on a rounded black tile with transparent corners, for a light browser
+  interface. `favicon-dark.png` shows the white mark on transparency, for a
+  dark browser interface. Safari puts a light backing behind a dark favicon
+  on a dark tab bar, and browsers do not all obey `media` on icon links. A
+  script therefore sets the icon from `prefers-color-scheme` and follows
+  changes. `scripts/generate-favicons.mjs` writes both files. Vite adds a
+  content hash to the production icon file names so that an updated image has
+  a new URL.
 
 Do not redraw, distort, or recolor the logo per page.
 

@@ -25,7 +25,12 @@ container named `tilecast-install-lock` prevents concurrent installers on the
 same Docker daemon from creating the project. The installer removes this
 container when it exits. It checks for an existing project after address input,
 after lock acquisition, and again before service startup. Run subsequent
-Compose commands from the installation directory.
+Compose commands from the installation directory. If startup fails after
+the installer writes the files, keep `.env` and the volumes. Check
+`docker compose -p tilecast ps` and correct the fault before you retry
+`docker compose -p tilecast up -d --wait`. A loopback address works
+only on the host. For a separate display, check the published port and
+the public URL from the display network.
 
 `https://tilecast.org/install-container.sh` serves the same installer at a
 permanent address. `https://tilecast.org/install-managed.sh` is the Tilecast
@@ -90,7 +95,7 @@ When Players stay on the local network and staff use the public URL, Players use
 
 This is also what makes passkeys possible. Browsers refuse WebAuthn outside a secure context and reject an IP address as a relying party identifier, so a plain-HTTP LAN installation can offer authenticator apps and recovery codes but not passkeys. `TILECAST_PUBLIC_URL` must be the address browsers actually use. When the proxy's external hostname differs from what the server sees, set `TILECAST_WEBAUTHN_RP_ID` (a bare hostname) and `TILECAST_WEBAUTHN_ORIGINS` (comma-separated, with scheme) together. The server logs the reason at startup whenever passkeys are disabled. See [multi-factor-authentication.md](multi-factor-authentication.md).
 
-Behind a proxy, every sender shares the proxy's address, and the address limits of inbound plugin webhooks would count them together. Set `TILECAST_TRUSTED_PROXIES` to the proxy addresses or CIDR ranges, such as the Docker network of the proxy. The Server then counts a webhook request under the client address that a listed proxy reports in `X-Forwarded-For`. It reads that header from no other peer, and it uses the setting for no other limit. See [plugin-webhooks.md](plugin-webhooks.md).
+Behind a proxy, every client shares the proxy's address. The sign-in, setup code, pairing and plugin webhook limits then count all clients together, so a few wrong passwords from one visitor can block sign-in for everyone for ten minutes. Set `TILECAST_TRUSTED_PROXIES` to the exact addresses of controlled reverse proxies. Only use a CIDR when every address in it is a trusted proxy; never trust a shared Docker network. For the bundled Cloudflare Tunnel profile, set `TILECAST_TRUSTED_PROXY_SERVICE=cloudflared` instead so trust follows only the connector address. Managed automatically trusts its selected proxy or tunnel service. The Server then uses the client address that a listed proxy reports in `X-Forwarded-For` for these limits, for audit entries, and for the address shown on a pairing request. It reads that header from no other peer. See [plugin-webhooks.md](plugin-webhooks.md).
 
 ### TLS key agreement
 
@@ -142,6 +147,13 @@ Cloudflare is optional. Follow [`deploy/cloudflare/README.md`](../deploy/cloudfl
 Do not apply a Cloudflare Access login policy to the hostname that players use. A player cannot complete an Access login or send Access service-token headers. Players using a Tunnel normally enter its public HTTPS hostname manually. LAN discovery advertises local services only and is not a Tunnel discovery mechanism.
 
 The dashboard CSP permits Cloudflare Web Analytics' beacon when a proxied deployment injects it. Automatic injection reports to the same origin. Keep `script-src` free of `unsafe-inline` when applying a custom CSP.
+
+Do not enable HTML rewriting or analytics injection on verified Player frame
+downloads under `/api/v1/player/packages/`. The Server sets
+`Cache-Control: private, no-cache, no-transform` for these frames.
+If a Player reports `widget_frame_digest_invalid`, check for proxy
+modifications. Disable Rocket Loader and Web Analytics for the frame URLs
+with a hostname-specific configuration rule.
 
 ## Presentation Networks
 
@@ -242,6 +254,13 @@ A complete backup requires:
 - `/data/media/variants` and `/data/media/thumbnails` (or time to regenerate them in a future recovery tool).
 - deployment configuration, excluding copied secrets from documentation or source control.
 - the original Player artifact, manifest, and detached signature for each direct release upload, stored separately.
+
+Backup creation takes the database snapshot first and then archives the media
+files. A deletion that finishes in between removes files the snapshot still
+names, so the server compares the files named by active asset variants with the
+archive and takes the snapshot again, up to three times. A backup that still
+differs fails with `media files changed during the backup`; run it again. A
+file that was already missing before the backup does not fail it.
 
 Manual and scheduled Tilecast archives omit Player update files. The automatic
 pre-restore archive also includes verified direct uploads. Provider-backed

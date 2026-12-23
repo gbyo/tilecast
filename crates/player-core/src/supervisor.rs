@@ -19,6 +19,9 @@ pub enum ProgressEvidence {
     /// The Runtime declares a Layout zone that owes first and continuing renders.
     LayoutZoneRotating,
     WebsiteLoaded,
+    /// A website was attempted but the host saw only a frame load, which also
+    /// fires for an error page or a refused frame. Never progress.
+    WebsiteUnverifiable,
     WebsiteAlive,
     SurfaceShown,
     FrameChanged,
@@ -171,10 +174,12 @@ pub(crate) fn is_meaningful(kind: ProgressEvidence, expectation: Expectation) ->
         ProgressEvidence::WidgetAlive | ProgressEvidence::LayoutAlive | ProgressEvidence::WebsiteAlive => {
             expectation == Expectation::Indefinite
         }
-        // Declarations describe what a Layout owes; they are not progress.
-        ProgressEvidence::WidgetEmpty | ProgressEvidence::LayoutZoneDeclared | ProgressEvidence::LayoutZoneRotating => {
-            false
-        }
+        // Declarations describe what a Layout owes; they are not progress,
+        // and neither is a website nobody could verify.
+        ProgressEvidence::WidgetEmpty
+        | ProgressEvidence::LayoutZoneDeclared
+        | ProgressEvidence::LayoutZoneRotating
+        | ProgressEvidence::WebsiteUnverifiable => false,
     }
 }
 
@@ -255,6 +260,7 @@ mod tests {
                 ProgressEvidence::WidgetAlive,
                 ProgressEvidence::LayoutAlive,
                 ProgressEvidence::WebsiteAlive,
+                ProgressEvidence::WebsiteUnverifiable,
                 ProgressEvidence::WidgetEmpty,
                 ProgressEvidence::SurfaceShown,
                 ProgressEvidence::LayoutZoneDeclared,
@@ -274,6 +280,55 @@ mod tests {
         ] {
             assert!(is_content_evidence(kind, expectation));
             assert!(!is_content_evidence(kind, Expectation::Indefinite));
+        }
+    }
+
+    /// The shared corpus the Browser Player runs too.
+    #[test]
+    fn meaningful_progress_matches_the_shared_corpus() {
+        let corpus: serde_json::Value =
+            serde_json::from_str(include_str!("../../../packages/player-contracts/fixtures/progress-evidence.json"))
+                .unwrap();
+        let kind = |name: &str| match name {
+            "item-started" => ProgressEvidence::ItemStarted,
+            "item-transition" => ProgressEvidence::ItemTransition,
+            "video-progress" => ProgressEvidence::VideoProgress,
+            "image-shown" => ProgressEvidence::ImageShown,
+            "widget-shown" => ProgressEvidence::WidgetShown,
+            "widget-alive" => ProgressEvidence::WidgetAlive,
+            "widget-empty" => ProgressEvidence::WidgetEmpty,
+            "layout-shown" => ProgressEvidence::LayoutShown,
+            "layout-alive" => ProgressEvidence::LayoutAlive,
+            "layout-zone-rendered" => ProgressEvidence::LayoutZoneRendered,
+            "layout-zone-declared" => ProgressEvidence::LayoutZoneDeclared,
+            "layout-zone-rotating" => ProgressEvidence::LayoutZoneRotating,
+            "website-loaded" => ProgressEvidence::WebsiteLoaded,
+            "website-unverifiable" => ProgressEvidence::WebsiteUnverifiable,
+            "website-alive" => ProgressEvidence::WebsiteAlive,
+            "surface-shown" => ProgressEvidence::SurfaceShown,
+            "frame-changed" => ProgressEvidence::FrameChanged,
+            other => panic!("unknown evidence kind {other}"),
+        };
+        let expectation = |name: &str| match name {
+            "still" => Expectation::Still,
+            "video" => Expectation::Video,
+            "website" => Expectation::Website,
+            "layout" => Expectation::Layout,
+            "indefinite" => Expectation::Indefinite,
+            other => panic!("unknown expectation {other}"),
+        };
+        let kinds: Vec<&str> = corpus["kinds"].as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect();
+        let meaningful = corpus["meaningful"].as_object().unwrap();
+        assert_eq!(meaningful.len(), 5, "every expectation has vectors");
+        for (name, listed) in meaningful {
+            let listed: Vec<&str> = listed.as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect();
+            for candidate in &kinds {
+                assert_eq!(
+                    is_meaningful(kind(candidate), expectation(name)),
+                    listed.contains(candidate),
+                    "{candidate} for {name}"
+                );
+            }
         }
     }
 }

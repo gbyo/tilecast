@@ -225,7 +225,10 @@ function GenericEditorShell({
           </Alert>
         )}
       </div>
-      <footer className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <footer
+        data-slot="studio-bottom-actions"
+        className="flex flex-wrap justify-end gap-2 border-t border-border pt-4"
+      >
         <Button variant="outline" onClick={onClose}>
           {t("common:actions.cancel")}
         </Button>

@@ -554,6 +554,99 @@ describe("SandboxedWidgetExecutor", () => {
     execution.dispose();
   });
 
+  it("sends granted media as bytes when the host resolves them", async () => {
+    const executor = new SandboxedWidgetExecutor();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const bytes = new Blob(["png"], { type: "image/png" });
+    let release: (value: Blob | null) => void = () => {};
+    const asked: string[] = [];
+    const execution = executor.mount(
+      container,
+      requestFor(() => {}, {
+        resources: fixtureResources({
+          media: {
+            "hero/full": "/player/media/1/hero",
+            "hero/thumb": "/player/media/1/thumb",
+          },
+        }),
+        declared: {
+          dataSources: [],
+          media: [
+            { assetId: "hero", variantId: "full" },
+            { assetId: "hero", variantId: "thumb" },
+          ],
+        },
+        mediaBlob: (uri) => {
+          asked.push(uri);
+          return uri.endsWith("/hero")
+            ? new Promise<Blob | null>((resolve) => (release = resolve))
+            : Promise.resolve(null);
+        },
+      }),
+    );
+    const frame = container.querySelector("iframe")!;
+    const spy = vi
+      .spyOn(frame.contentWindow!, "postMessage")
+      .mockImplementation(() => {});
+    hello(frame, helloTokenFrom(frame));
+    await Promise.resolve();
+    // The init waits for the bytes it carries.
+    expect(postedInits(spy)).toHaveLength(0);
+    release(bytes);
+    await vi.waitFor(() => expect(postedInits(spy)).toHaveLength(1));
+    expect(asked.sort()).toEqual([
+      "/player/media/1/hero",
+      "/player/media/1/thumb",
+    ]);
+    const snapshot = postedInits(spy)[0]?.message.snapshot as
+      { media?: unknown } | undefined;
+    const media = snapshot?.media as {
+      variantId: string;
+      uri: string;
+      blob?: Blob;
+    }[];
+    // A grant that did not resolve is withheld, never sent as a URI.
+    expect(media).toHaveLength(1);
+    expect(media[0]?.variantId).toBe("full");
+    expect(media[0]?.blob).toBe(bytes);
+    // A duplicate hello while the bytes resolve still answers nothing.
+    hello(frame, helloTokenFrom(frame));
+    expect(spy).toHaveBeenCalledTimes(1);
+    // Updates carry the cached bytes without asking again.
+    const sent: { kind: string; snapshot: { media: { blob?: Blob }[] } }[] = [];
+    vi.spyOn(MessagePort.prototype, "postMessage").mockImplementation(function (
+      message: unknown,
+    ) {
+      sent.push(message as (typeof sent)[number]);
+    });
+    execution.update(
+      requestFor(() => {}, {
+        component: {
+          type: "acme.probe",
+          version: 2,
+          config: { label: "next" },
+        },
+        resources: fixtureResources({
+          media: { "hero/full": "/player/media/1/hero" },
+        }),
+        declared: {
+          dataSources: [],
+          media: [{ assetId: "hero", variantId: "full" }],
+        },
+        mediaBlob: (uri) => {
+          asked.push(uri);
+          return Promise.resolve(null);
+        },
+      }),
+    );
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.kind).toBe("update");
+    expect(sent[0]?.snapshot.media[0]?.blob).toBe(bytes);
+    expect(asked).toHaveLength(2);
+    execution.dispose();
+  });
+
   it("ignores hellos from foreign windows, origins, or documents", () => {
     const executor = new SandboxedWidgetExecutor();
     const states: WidgetMountState[] = [];

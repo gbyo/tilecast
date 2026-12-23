@@ -614,3 +614,69 @@ func TestExternalWidgetWithoutBundleCompilesNoComponent(t *testing.T) {
 		t.Fatalf("external fallback = %+v, err %v", fallback, err)
 	}
 }
+
+// A Player that applies schema 3 but has not opened third-party execution
+// (the Android profile until its WebView containment run passes) gets the
+// built-in empty policy and never an executable external Widget.
+func TestSchemaThreeWithoutTheExecutionABISelectsOnlyBuiltIns(t *testing.T) {
+	service := &Service{definitions: contentdefs.MustLoad()}
+	definition, ok := service.definitions.Widget("recognition-board")
+	if !ok {
+		t.Fatal("Widget definition not found")
+	}
+	configuration := make(map[string]any, len(definition.DefaultConfiguration)+2)
+	for key, value := range definition.DefaultConfiguration {
+		configuration[key] = value
+	}
+	configuration["dataSourceId"] = "11111111-1111-4111-8111-111111111111"
+	configuration["autoSkipWhenEmpty"] = true
+	raw, err := json.Marshal(configuration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	component, err := service.compileWidgetComponent("recognition-board", raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fallback, err := service.compileWidgetPresentation("recognition-board", raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	native := map[string]int{}
+	for capability, version := range component.RequiredCapabilities {
+		native[capability] = version
+	}
+	for capability, version := range fallback.RequiredCapabilities {
+		native[capability] = version
+	}
+	builtIn := presentationWidgetRequirement{Name: "Recognition", Component: component, Presentation: fallback}
+
+	schemaThree := playerPresentationCapabilities{Reported: true, SchemaVersions: []int32{1, 2, 3}, Native: native}
+	selected, kind := widgetCompatibilityTarget(builtIn, schemaThree)
+	if kind != "component" || selected.SchemaVersion != 3 || selected.Component.Empty != "skip-eligible" {
+		t.Fatalf("schema 3 Player selected %s %+v", kind, selected)
+	}
+	// The same Player before schema 3 keeps the compatibility presentation.
+	schemaTwo := playerPresentationCapabilities{Reported: true, SchemaVersions: []int32{1, 2}, Native: native}
+	if _, kind := widgetCompatibilityTarget(builtIn, schemaTwo); kind != "compatibility" {
+		t.Fatalf("schema 2 Player selected %s", kind)
+	}
+
+	external := &Service{definitions: externalWidgetCatalog(t)}
+	external.SetPackagePayloads(stubPackagePayloads{
+		[2]string{"acme.athletics", "scoreboard"}: {
+			PackageDigest:  "sha256:" + strings.Repeat("a", 64),
+			SHA256Hex:      strings.Repeat("b", 64),
+			Size:           42,
+			FrameSHA256Hex: strings.Repeat("c", 64),
+			FrameSize:      4242,
+		},
+	})
+	frame, err := external.compileWidgetFrameComponent("acme.athletics.scoreboard", json.RawMessage(`{"title":"Friday"}`))
+	if err != nil || frame == nil {
+		t.Fatalf("frame component: %v %+v", err, frame)
+	}
+	if supported, _ := presentationSupported(frame, schemaThree); supported {
+		t.Fatal("schema 3 alone selected an executable external Widget")
+	}
+}

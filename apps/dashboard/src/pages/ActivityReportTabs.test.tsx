@@ -86,7 +86,7 @@ function mockDesktop() {
   });
 }
 
-function stubActivityFetch() {
+function stubActivityFetch(proofRecords: unknown[] = [proofRecord]) {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
@@ -94,7 +94,7 @@ function stubActivityFetch() {
       const body = url.includes("/proof-of-play/summary")
         ? { data: { dimension: "screen", items: [] } }
         : url.includes("/proof-of-play")
-          ? { data: { items: [proofRecord] } }
+          ? { data: { items: proofRecords } }
           : url.includes("/screen-events")
             ? { data: { items: [screenEvent] } }
             : url.includes("/audit")
@@ -110,8 +110,11 @@ function stubActivityFetch() {
   );
 }
 
-function renderTab(tab: "proof" | "events" | "audit") {
-  stubActivityFetch();
+function renderTab(
+  tab: "proof" | "events" | "audit",
+  proofRecords?: unknown[],
+) {
+  stubActivityFetch(proofRecords);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -169,6 +172,36 @@ describe("Activity proof cards", () => {
     expect(
       within(dialog).getByRole("heading", { name: "Welcome slide" }),
     ).toBeInTheDocument();
+  });
+
+  it("tells a website the Player only attempted from one that failed", async () => {
+    renderTab("proof", [
+      {
+        ...proofRecord,
+        id: "rec-attempted",
+        contentType: "website",
+        contentName: "Menu board",
+        presentationEvidence: "unverifiable",
+      },
+      {
+        ...proofRecord,
+        id: "rec-failed",
+        screenName: "Lobby south",
+        contentType: "website",
+        contentName: "Bus times",
+        result: "failed",
+      },
+    ]);
+
+    const attempted = (await screen.findByText("Lobby north")).closest("li")!;
+    expect(attempted.textContent).toContain("Completed");
+    expect(within(attempted).getByText("Unverified")).toHaveAttribute(
+      "title",
+      "The Player attempted this content but could not confirm it was shown.",
+    );
+    const failed = screen.getByText("Lobby south").closest("li")!;
+    expect(failed.textContent).toContain("Failed");
+    expect(within(failed).queryByText("Unverified")).not.toBeInTheDocument();
   });
 
   it("keeps the proof table on desktop", async () => {

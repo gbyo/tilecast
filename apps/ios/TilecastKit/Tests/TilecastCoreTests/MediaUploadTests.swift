@@ -3,6 +3,7 @@ import HTTPTypes
 import OpenAPIRuntime
 import Testing
 import TilecastAPI
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// A Tilecast server's resumable upload endpoints, with the rules that
@@ -17,6 +18,8 @@ final class FakeUploadServer: @unchecked Sendable {
         case dropBeforeApplying
         case status(Int)
         case redirect
+        /// The request is handled normally.
+        case pass
     }
 
     struct Session {
@@ -64,6 +67,16 @@ final class FakeUploadServer: @unchecked Sendable {
     func answerCompleteBody(_ body: String) { lock.withLock { completeBody = body } }
     func processing(_ statuses: String...) { lock.withLock { assetStatuses = statuses } }
 
+    /// Holds every request to the `index`th session until `release()`, so a
+    /// test can act while that file is mid-upload.
+    func hold(session index: Int) { lock.withLock { held = Session.uuid("0d3a1c55-7f6e-4a52-9d5a-6e2b8f9c1a", index) } }
+    func release() {
+        lock.withLock { held = nil }
+        holdSemaphore.signal()
+    }
+    private var held: String?
+    private let holdSemaphore = DispatchSemaphore(value: 0)
+
     private func sessionJSON(_ session: Session) -> String {
         #"{"data":{"id":"\#(session.id)","filename":"\#(session.filename)","mimeType":"\#(session.mimeType)","sizeBytes":\#(session.size),"offset":0,"status":"pending","expiresAt":"2026-10-01T12:00:00.5Z","uploadEndpoint":"/api/v1/uploads/\#(session.id)","maximumSizeBytes":10737418240}}"#
     }
@@ -73,7 +86,11 @@ final class FakeUploadServer: @unchecked Sendable {
     }
 
     func handle(_ request: StubProtocol.Seen) -> StubProtocol.Answer {
-        lock.withLock {
+        if let held = lock.withLock({ held }), request.url.path.contains(held) {
+            holdSemaphore.wait()
+            holdSemaphore.signal()
+        }
+        return lock.withLock {
             let path = request.url.path
             let uploads = "/api/v1/uploads"
             if request.method == "POST", path == uploads {
@@ -107,8 +124,9 @@ final class FakeUploadServer: @unchecked Sendable {
                 return .init(status: 204, headers: ["Upload-Offset": "\(session.received.count)", "Upload-Length": "\(session.size)", "Upload-Status": status])
             case ("PATCH", false):
                 let offset = Int(request.headers["Upload-Offset"] ?? "") ?? -1
-                if !patchFaults.isEmpty {
-                    switch patchFaults.removeFirst() {
+                if !patchFaults.isEmpty, case let fault = patchFaults.removeFirst(), !fault.isPass {
+                    switch fault {
+                    case .pass: break
                     case .dropAfterApplying:
                         if offset == sessions[index].received.count { sessions[index].received.append(request.body ?? Data()) }
                         return .init(status: 0, failure: .networkConnectionLost)
@@ -124,8 +142,9 @@ final class FakeUploadServer: @unchecked Sendable {
                 sessions[index].received.append(request.body ?? Data())
                 return .init(status: 204, headers: ["Upload-Offset": "\(sessions[index].received.count)"])
             case ("POST", true):
-                if !completeFaults.isEmpty {
-                    switch completeFaults.removeFirst() {
+                if !completeFaults.isEmpty, case let fault = completeFaults.removeFirst(), !fault.isPass {
+                    switch fault {
+                    case .pass: break
                     case .dropAfterApplying:
                         guard Int64(sessions[index].received.count) == sessions[index].size else { return .init(status: 409, body: "{}") }
                         if !_completed.contains(id) { _completed.append(id) }
@@ -153,6 +172,10 @@ final class FakeUploadServer: @unchecked Sendable {
             }
         }
     }
+}
+
+extension FakeUploadServer.Fault {
+    var isPass: Bool { if case .pass = self { true } else { false } }
 }
 
 /// A file in a private temporary directory that the test removes.

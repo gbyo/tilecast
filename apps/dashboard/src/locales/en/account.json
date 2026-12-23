@@ -119,6 +119,7 @@
   "security": {
     "loading": "Loading sign-in security…",
     "loadError": "Sign-in security could not be loaded.",
+    "demoNoNewFactor": "Demo Mode can't add sign-in methods, because the demo account has no password you can enter.",
     "authenticator": {
       "title": "Authenticator app",
       "description": "A six-digit code from an app such as Aegis, Google Authenticator, or 1Password.",
@@ -136,6 +137,7 @@
       "title": "Passkeys",
       "description": "Sign in with a fingerprint, face, screen lock, or security key. A passkey signs you in on its own and counts as two-step verification.",
       "add": "Add a passkey",
+      "addDescription": "Confirm your password to add a passkey to this account.",
       "unavailableTitle": "Passkeys are unavailable on this installation.",
       "browserUnsupported": "This browser does not support passkeys.",
       "empty": "No passkeys",

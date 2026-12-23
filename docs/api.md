@@ -41,12 +41,17 @@ capability assessment. These reports do not prove actual playback. See
 
 ## Browser Player authentication
 
-Browser Player is implemented as an experimental host, not generally qualified for production deployment. See [Browser Player](browser-player.md) for the implemented behavior and remaining qualification gates.
+Browser Player is available by default. See [Browser Player](browser-player.md) for its host contract, features and remaining validation coverage.
 The `/api/v1/player/browser/` endpoints provide recovery, enrollment,
 single-use key challenges, session renewal, session metadata, and current Server selection.
 They require same-origin HTTPS requests.
 The session cookie is independent from Studio authentication.
 Shared Player endpoints accept this cookie only for the Browser Player route allowlist.
+`GET /api/v1/player/browser/selection` can return `current.upcoming` for the
+bound Screen. Each interval contains the Server decision for its start time.
+The synchronization record identifies the manifest version for all intervals.
+The optional `playbackAnchor` is the original start of the selected
+schedule occurrence, takeover or Quick Present session.
 Native platform administration and update endpoints do not accept it.
 See [Browser Player architecture](browser-player.md) and the OpenAPI contract.
 
@@ -98,6 +103,8 @@ These authenticated, read-only endpoints are rate-limited and require the `scree
 
 - `GET /api/v1/install/options` — canonical server URL and the latest available cached, verified Stable Android and Windows releases per family and architecture (requires `screen.pair`).
 - `GET /api/v1/install/native/{id}` — download an exact cached, verified Stable Android or Windows release by ID (requires `screen.pair`; no public access).
+- `POST /api/v1/install/prepare` — cache the newest Stable Android, Windows or Edge release for one device so setup can offer it; reads the provider release list first when none is listed (requires `player.releases` and CSRF). See [Setup downloads](player-updates.md#setup-downloads).
+- `GET /api/v1/install/prepare` — the same state without starting a download (requires `screen.pair`).
 
 ## Presentation Networks
 
@@ -151,7 +158,7 @@ key and recovery implications.
 
 - `GET /api/v1/auth/status` — returns `setupRequired`, `setupCodeRequired` (only while setup is required on an installation with a setup code), `authenticated`, `passkeysAvailable`, `passkeysUnavailableReason`, and, for a valid session, the user, CSRF token, `authMethod`, and `mfaEnrollmentRequired`. A signed-out response after setup also returns `loginBackground`: `default` when the built-in sign-in artwork applies, or `custom` when an administrator chose an image. The sign-in page uses it to decide whether to request `GET /api/v1/auth/background`.
 - `POST /api/v1/auth/setup/code` — checks the setup code without consuming it or creating an account. It shares the setup code and authentication rate limits. Container installations return `setup_code_not_used`.
-- `POST /api/v1/auth/setup` — creates the single organization and first owner. After setup is complete, the endpoint returns `409 setup_complete`. While setup is open and `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`. A missing, wrong, or expired code returns `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`). Ten wrong codes in 15 minutes return `429 setup_code_locked`.
+- `POST /api/v1/auth/setup` — creates the single organization and first owner. After setup is complete, the endpoint returns `409 setup_complete`. While setup is open and `TILECAST_SETUP_CODE_FILE` is set (Tilecast Managed), the body must carry `setupCode`. A missing, wrong, or expired code returns `403` (`setup_code_required`, `setup_code_invalid`, `setup_code_expired`). Ten wrong codes in 15 minutes return `429 setup_code_locked`. The optional `timezone` is a canonical IANA timezone that becomes `organization.timezone` and the schedule default. An invalid value returns `422 validation_failed`. When it is omitted, the organization starts with UTC.
 - `POST /api/v1/auth/login` — verifies a password. Creates a session, or returns a multi-factor challenge.
 - `POST /api/v1/auth/logout` — revokes the current session. Requires the session cookie and `X-CSRF-Token` header.
 
@@ -219,15 +226,15 @@ When `security.mfa_required_scope` covers a user's role and that user has no fac
 
 ### Managing your own factors
 
-These endpoints require the session cookie, and mutations require `X-CSRF-Token`. Removing a factor and generating recovery codes additionally require the account password in the body, so a borrowed session cannot weaken sign-in security on its own.
+These endpoints require the session cookie, and mutations require `X-CSRF-Token`. Adding a factor, removing a factor, and generating recovery codes additionally require the account password in the body, so a borrowed session cannot change sign-in security on its own. A borrowed session that could add a factor could use it to sign in again after the session is revoked.
 
 - `GET /api/v1/me/security` — enrollment state, passkey list, remaining recovery codes, passkey availability, and the `relyingPartyId` and `userHandle` the browser needs to report accepted credentials back to the user's passkey provider.
 - `POST /api/v1/me/security/totp` — returns a provisioning URI and typed secret for a new, unconfirmed authenticator.
-- `POST /api/v1/me/security/totp/confirm` — activates it with `{ "code": "123456" }`.
+- `POST /api/v1/me/security/totp/confirm` — activates it with `{ "code": "123456", "password": "…" }`.
 - `POST /api/v1/me/security/totp/remove` — requires `{ "password": "…" }`.
 - `POST /api/v1/me/security/recovery-codes` — replaces every unused code and returns the ten new ones exactly once.
-- `POST /api/v1/me/security/passkeys/options` — begins WebAuthn registration.
-- `POST /api/v1/me/security/passkeys` — posts the raw credential with `X-MFA-Challenge`. The passkey is named from the authenticator's AAGUID; no name is accepted.
+- `POST /api/v1/me/security/passkeys/options` — requires `{ "password": "…" }` and begins WebAuthn registration.
+- `POST /api/v1/me/security/passkeys` — posts the raw credential with `X-MFA-Challenge`. Only the challenge token from the options request is accepted, so this step does not ask for the password again. The passkey is named from the authenticator's AAGUID; no name is accepted.
 - `PATCH /api/v1/me/security/passkeys/{id}` — renames a passkey.
 - `POST /api/v1/me/security/passkeys/{id}/remove` — requires `{ "password": "…" }`.
 - `GET /api/v1/me/security/grants` — lists this account's OAuth authorization grants newest first, revoked included.
@@ -237,14 +244,15 @@ These endpoints require the session cookie, and mutations require `X-CSRF-Token`
 
 ### First-party OAuth clients
 
-The installation acts as its own authorization server for first-party clients. It uses authorization codes with PKCE S256 and approval in Studio at `/oauth/approve`. The CLI and MCP use loopback redirects. The iOS app uses the fixed `tilecast-ios://oauth/callback` redirect. There is no client registration UI. The client IDs `tilecast-cli`, `tilecast-mcp`, and `tilecast-ios` are constants in code, not database rows. Personal access tokens use the generic grant table without an OAuth client.
+The installation acts as its own authorization server for first-party clients. It uses authorization codes with PKCE S256 and approval in Studio at `/oauth/approve`. The CLI and MCP use loopback redirects. The iOS app uses the fixed `tilecast-ios://oauth/callback` redirect. There is no client registration UI. The client IDs `tilecast-cli`, `tilecast-mcp`, `tilecast-ios`, and `tilecast-watchos` are constants in code, not database rows. `tilecast-watchos` has no browser authorization: the iPhone app delegates it. Personal access tokens use the generic grant table without an OAuth client.
 
 - `GET /api/v1/oauth/authorize` — enrolled session. Describes the request (client, scopes, redirect) for the approval screen. Stores nothing.
 - `POST /api/v1/oauth/approve` — enrolled session plus CSRF. Records the grant and returns the validated redirect carrying the single-use, ten-minute code, the state, and `iss` (RFC 9207): the approval page's origin from the browser's `Origin` header. A `tilecast-ios` approval without a usable `Origin` is refused with `invalid_request` instead of returning a redirect without `iss`.
 - `POST /api/v1/oauth/deny` — answers the client with `access_denied` and records nothing. A `tilecast-ios` denial without a usable `Origin` is refused the same way.
-- `POST /api/v1/oauth/token` — public and rate-limited. Exchanges a code with its verifier, or rotates a refresh token. Access tokens live fifteen minutes; refresh tokens live thirty days and rotate on every use. Reusing a rotated refresh token revokes the whole grant.
-- `POST /api/v1/oauth/ios-session` — public and rate-limited. The Tilecast for iOS bootstrap. `authorization_code` exchanges an iOS code with its verifier, sets a normal Studio cookie, and returns the grant's native credential in an optional `credential` object. `refresh_token` rotates a `tilecast-ios` refresh token, and sets a new Studio cookie only with `studio_session: true`. When the session cannot start during a refresh, the rotated credential is still returned with `authenticated: false` and no cookie. A refresh token of another client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The `tilecast-ios` client cannot use the general token endpoint for codes or refresh tokens.
+- `POST /api/v1/oauth/token` — public and rate-limited. Exchanges a code with its verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when the exchange fails for another client, redirect, or verifier. Access tokens live fifteen minutes; refresh tokens live thirty days and rotate on every use. Reusing a rotated refresh token revokes the whole grant.
+- `POST /api/v1/oauth/ios-session` — public and rate-limited. The Tilecast for iOS bootstrap. `authorization_code` exchanges an iOS code with its verifier, sets a normal Studio cookie, and returns the grant's native credential in an optional `credential` object. `refresh_token` rotates a `tilecast-ios` refresh token, and sets a new Studio cookie only with `studio_session: true`. When the session cannot start during a refresh, the rotated credential is still returned with `authenticated: false` and no cookie. A Studio session passes every scope check, so the grant must hold the `read`, `write`, and `admin` scopes. A narrower code is refused with `invalid_scope` and its grant is revoked. A narrower refresh returns the rotated credential with `authenticated: false`. A refresh token of another client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The `tilecast-ios` client cannot use the general token endpoint for codes or refresh tokens.
 - `POST /api/v1/oauth/revoke` — public and rate-limited. Revokes the grant behind the presented credential.
+- `POST /api/v1/oauth/watch-delegations` — rate-limited. It requires the bearer credential of a live `tilecast-ios` grant and `read` scope. A Studio session and every other client are refused with `403 ios_credential_required`. The body carries the PKCE S256 `codeChallenge` that the Apple Watch made. The Server creates a `tilecast-watchos` grant as a child of the presenting grant, with at most `read` and `write` scope, and returns a single-use code that expires after five minutes. The Watch redeems the code at `POST /api/v1/oauth/token` with `client_id` `tilecast-watchos`, `redirect_uri` `urn:tilecast:watch-delegation`, and its verifier, and then rotates its own refresh token at the same endpoint. A new delegation revokes the earlier Watch grants of the same parent. A database trigger revokes every child grant when its parent is revoked, on every revocation path: sign-out, account security, refresh token reuse, a password change, and deactivation.
 
 Scopes are `read`, `write`, and `admin`. Grants always intersect the user's current role and screen access at use time, so disabling an account or narrowing its access takes effect immediately.
 
@@ -260,9 +268,13 @@ CSRF depends on the credential type. Cookie-backed browser requests require `X-C
 
 Audit rows follow the grant, never the ambient cookie. OAuth calls from the CLI carry the `cli` surface. MCP calls carry `mcp`, including when the MCP process uses a stored CLI OAuth grant and sends its fixed `tilecast-mcp` agent. This caller label is audit metadata only; the grant still controls authorization. Personal access tokens, usable by any API client, carry the `api` surface with the token name.
 
+### Native operational status
+
+Native clients read the fleet through `GET /api/v1/operations/fleet`, `GET /api/v1/operations/screens`, `GET /api/v1/operations/screens/{id}`, `GET /api/v1/operations/content`, `GET /api/v1/operations/activity`, `GET /api/v1/operations/groups/{id}`, `POST /api/v1/operations/groups/{id}/commands`, and `GET /api/v1/operations/deployments/{id}`. The Apple Watch app, its widgets, and Player update Live Activities use them with a bearer credential. The responses use open schemas and come from the same authorities as Studio. See [Operational status for native clients](operations-status.md).
+
 ### Administrative reset
 
-- `POST /api/v1/users/{id}/security/reset` — Owner/Administrator only, with the same role rules as editing that user. Clears the authenticator, every passkey, and all recovery codes, revokes the account's sessions, and writes an `auth.mfa.reset` audit entry.
+- `POST /api/v1/users/{id}/security/reset` — Owner/Administrator only, with the same role and access rules as editing that user. Clears the authenticator, every passkey, and all recovery codes, revokes the account's sessions, and writes an `auth.mfa.reset` audit entry. The caller's own account returns `403 cannot_reset_own_security`, because removing your own factors requires your password.
 - `DELETE /api/v1/users/{id}` deactivates an account and revokes its sessions. `DELETE /api/v1/users/{id}/permanent` permanently removes an already-inactive account, its account-owned preferences and credentials, and clears its attribution from retained records. Both operations use the normal user-management role hierarchy, require CSRF, forbid deleting the current account, and write audit entries.
 
 Passkeys require a secure browser context and a registrable domain. On a plain-HTTP LAN installation the ceremonies are refused with `409 passkeys_unavailable` and the reason is reported through `passkeysUnavailableReason` so Studio can hide the affordance. Authenticator apps and recovery codes work on every installation. See [multi-factor-authentication.md](multi-factor-authentication.md).
@@ -343,7 +355,7 @@ Responses include a hash-derived ETag, correct MIME type and length, and `Accept
 
 `GET /api/v1/packages/{packageId}/widgets/{widgetId}/preview` serves the gallery image of the contribution as `image/webp` for the Widget Explorer. It needs the same capabilities as the frame. The response is immutable: the catalog URL carries the image hash. Unknown packages, unknown Widgets, missing images, and malformed IDs share the same 404 `package_widget_unavailable`.
 
-`GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame` serves the same contribution as a sandboxed frame document for Studio previews: the generated bootstrap with the verified bundle interpolated. Any signed-in account may read it. The response carries a `sandbox` Content-Security-Policy without `allow-same-origin`, so the document runs at an opaque origin even when opened top-level, and `X-Frame-Options: SAMEORIGIN` permits the Studio iframe. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`. See [Widget sandbox spike](records/widget-sandbox-spike.md) for the isolation design and measurements.
+`GET /api/v1/packages/{packageId}/widgets/{widgetId}/frame` serves the same contribution as a sandboxed frame document for Studio previews: the generated bootstrap with the verified bundle interpolated. It needs `widgets.read`, `playlists.read`, or `layouts.read`. The response carries a `sandbox` Content-Security-Policy without `allow-same-origin`, so the document runs at an opaque origin even when opened top-level, and `X-Frame-Options: SAMEORIGIN` permits the Studio iframe. The policy allows only `data:` and `blob:` image, media, and font sources. Studio reads each granted preview media URL itself and sends the bytes to the frame, so the frame makes no request. Unknown packages, unknown Widgets, missing bundles, and malformed IDs share the same 404 `package_widget_unavailable`. See [Widget sandbox spike](records/widget-sandbox-spike.md) for the isolation design and measurements.
 
 `GET /api/v1/packages/{packageId}/studio/frame` serves the Studio interface entry page of an installed version 2 package with the same opaque-origin sandbox policy. `POST /api/v1/packages/{packageId}/studio/bridge` relays one Studio interface call into the package guest with the dashboard session and CSRF token the frame cannot hold; Owner or Administrator only. The request carries base64 input, and a successful invocation answers 200 with the guest status code and base64 output. `GET /api/v1/packages/{packageId}/jobs` reports the declared background jobs with the scheduler cursor. See [Extension packages](packages.md) for the runtime contract.
 
@@ -383,7 +395,7 @@ Weekly weekdays are integers `0` (Sunday) through `6` (Saturday). Times are `HH:
 
 `GET /api/v1/presentation-overrides` lists active temporary **Show now** sessions. `POST /api/v1/presentation-overrides` accepts a `targetType` of `screen` or `group`, a ready `contentType` of `playlist`, `layout`, or `asset`, the corresponding IDs, a `durationMinutes` of `5`, `15`, `30`, `60`, or `0` for until stopped, `afterAction: "resume"`, and an explicit `wakeDisplay` boolean. `POST /api/v1/presentation-overrides/{id}/stop` ends a session. Owner and Administrator mutations require CSRF and use the same screen/Display Group authorization as assignment changes.
 
-Quick Present is below Emergency Takeovers and external presentation, including the existing AirPlay runtime, and above normal schedules. An active AirPlay destination returns `409 presentation_conflict`; it is never silently interrupted. Quick Present uses the same nested readiness validator as assignment, schedules, takeovers, and manifest generation, and cannot succeed when the Player cannot produce a valid manifest. Expiration advances the affected manifests and causes Players to reevaluate current state rather than restore a saved playback snapshot. See [Quick Present](quick-present.md).
+Quick Present is below Emergency Takeovers and external presentation, including the existing AirPlay runtime, and above normal schedules. An active AirPlay destination returns `409 presentation_conflict`; it is never silently interrupted. Quick Present uses the same nested readiness validator as assignment, schedules, takeovers, and manifest generation, and cannot succeed when the Player cannot produce a valid manifest. It also checks each destination screen's Player capabilities with the assignment check. Expiration advances the affected manifests and causes Players to reevaluate current state rather than restore a saved playback snapshot. See [Quick Present](quick-present.md).
 
 ## Display Control
 
@@ -515,7 +527,7 @@ Publication verifies that every referenced Playlist/Layout is still the root rev
 
 ## Screen access
 
-`GET /users/{id}/screen-scopes` and `PUT /users/{id}/screen-scopes` manage the screen access policy of an account. The policy has an explicit `mode`: `all`, or `restricted` to the granted locations and Display Groups in `scopes`. `PUT` requires `mode`. A restricted policy without grants, and an account without a policy, reach no screen. An Owner cannot be restricted, and nobody can change their own screen access. `POST /users` takes `screenAccess` and writes it in the same transaction as the account; when it is omitted, the account is restricted with no grants. Screen routes enforce it: an out-of-scope screen answers `404 screen_not_found` rather than `403`, so a scoped operator cannot enumerate the rest of the fleet, and an operation naming a mix answers `403 out_of_scope`. `GET /screens` is filtered by the same predicate that authorizes each operation. An update deployment is not a screen, so the update-deployment routes are scoped by the set of screens the deployment reaches: the reads narrow to the caller's screens and every count is a count of those, cancelling answers `403 out_of_scope` unless the caller reaches the whole deployment, a retry follows the single-screen rule, and a deployment reaching nothing in scope answers `404`. Historical Activity reporting is not scoped. Locations and Presentation Network definitions need `screen.locations.manage` or `screen.networks.manage` and access to every screen. See [Screen access](screen-scopes.md).
+`GET /users/{id}/screen-scopes` and `PUT /users/{id}/screen-scopes` manage the screen access policy of an account. The policy has an explicit `mode`: `all`, or `restricted` to the granted locations and Display Groups in `scopes`. `PUT` requires `mode`. `GET` answers `404 user_not_found` for an unknown account and `403 forbidden` for an account the caller cannot manage, apart from the caller's own. A restricted policy without grants, and an account without a policy, reach no screen. An Owner cannot be restricted, and nobody can change their own screen access. `POST /users` takes `screenAccess` and writes it in the same transaction as the account; when it is omitted, the account is restricted with no grants. Screen routes enforce it: an out-of-scope screen answers `404 screen_not_found` rather than `403`, so a scoped operator cannot enumerate the rest of the fleet, and an operation naming a mix answers `403 out_of_scope`. `GET /screens` is filtered by the same predicate that authorizes each operation. An update deployment is not a screen, so the update-deployment routes are scoped by the set of screens the deployment reaches: the reads narrow to the caller's screens and every count is a count of those, cancelling answers `403 out_of_scope` unless the caller reaches the whole deployment, a retry follows the single-screen rule, and a deployment reaching nothing in scope answers `404`. Activity reports read only reachable screens, and an incident whose primary screen is out of scope answers `404 incident_not_found`. The audit log is not scoped. Locations and Presentation Network definitions need `screen.locations.manage` or `screen.networks.manage` and access to every screen. See [Screen access](screen-scopes.md).
 
 ### Roles and content access
 
@@ -560,7 +572,7 @@ Notification volume is derived from incidents, not from events: each incident no
 
 `GET /api/v1/provider-catalog` returns the legacy compatibility catalog. `GET /api/v1/content-definitions` returns the authoritative release definitions. `POST /api/v1/widgets/compile-preview` compiles an authorized draft into the same resolved declarative presentation document used by v13 manifests.
 
-Player heartbeats may include `presentationSchemaVersions`, `nativePresentationCapabilities`, `webRuntimeVersion`, and `webBundleLimitBytes`. The server uses these bounded fields for v13 negotiation; they never authorize arbitrary executable features.
+Player heartbeats may include `presentationSchemaVersions`, `nativePresentationCapabilities`, `webRuntimeVersion`, and `webBundleLimitBytes`. The server uses these bounded fields for v13 negotiation; they never authorize arbitrary executable features. The [Player protocol](player-protocol.md#presentation-capability-reports) tells how the server stores a full report, an empty report, and a heartbeat without a report.
 
 ## Installation management
 

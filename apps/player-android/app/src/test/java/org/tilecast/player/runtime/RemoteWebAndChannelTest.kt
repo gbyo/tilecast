@@ -11,6 +11,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.*
 import org.junit.Test
+import org.tilecast.player.core.RendererProfile
 import org.tilecast.player.network.ManifestAsset
 import org.tilecast.player.network.ManifestItem
 import org.tilecast.player.network.PlayerManifest
@@ -202,6 +203,13 @@ class HostChannelTest {
         assertFalse(script.contains("if (host =="))
         assertTrue(script.contains("resolve({ok:true,target:message.result})"))
         assertFalse(script.contains("id:\"\""))
+    }
+
+    @Test fun onlyTheProductionChannelEnablesExternalFrames() {
+        val script = HostChannel.installScript("1", "WebView/1")
+        assertTrue(script.contains("externalFrames:true,externalPluginFrames:true"))
+        assertTrue(RuntimeBridgeProtocol.bootstrapScript().contains("externalFrames:false"))
+        assertEquals(false, RuntimeBridgeProtocol.pr1Capabilities()["externalFrames"])
     }
 
     @Test fun installScriptForwardsPluginStateAndAuthorizesVariantMedia() {

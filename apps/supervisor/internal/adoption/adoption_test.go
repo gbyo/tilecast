@@ -386,6 +386,38 @@ func TestNetworkTranslation(t *testing.T) {
 	}
 }
 
+func TestTunnelProxyTrustTranslation(t *testing.T) {
+	snapshot := containerFixture()
+	server := &snapshot.Containers[0]
+	server.Ports = []Port{{HostIP: "127.0.0.1", HostPort: 8080, ContainerPort: 8080, Protocol: "tcp"}}
+	server.Env = replaceEnv(server.Env, "TILECAST_PUBLIC_URL", "https://signage.example.org")
+	server.Env = append(server.Env, "TILECAST_TRUSTED_PROXIES=172.18.0.0/16", "TILECAST_TRUSTED_PROXY_SERVICE=cloudflared")
+	inputs := testInputs()
+	inputs.Network.TunnelID = "3f0b4a8e-8a3b-4b8c-9d2e-1f2a3b4c5d6e"
+	connector := Container{
+		ID: "cf", Name: "tilecast-cloudflared-1", Project: "tilecast", Service: "cloudflared",
+		Image: "cloudflare/cloudflared:latest", Env: []string{"TUNNEL_TOKEN=eyJhIjoiYiJ9"}, Running: true,
+	}
+	translation, _ := Translate(*server, snapshot.Containers[1], &connector, inputs.Network)
+	if len(translation.Blockers) != 0 {
+		t.Fatalf("tunnel adoption blocked: %+v", translation.Blockers)
+	}
+	for _, key := range []string{"TILECAST_TRUSTED_PROXIES", "TILECAST_TRUSTED_PROXY_SERVICE"} {
+		if _, ok := translation.Settings[key]; ok {
+			t.Fatalf("unsafe source trust carried: %s", key)
+		}
+		if !slices.ContainsFunc(translation.Changes, func(change Change) bool {
+			return change.Setting == key && change.To == "tunnel service"
+		}) {
+			t.Fatalf("missing translation for %s: %+v", key, translation.Changes)
+		}
+	}
+	translation, _ = Translate(*server, snapshot.Containers[1], nil, inputs.Network)
+	if !slices.Contains(codes(translation.Blockers), "unsupported_proxy_trust") {
+		t.Fatalf("external proxy trust must not be silently dropped: %+v", translation.Blockers)
+	}
+}
+
 func TestFingerprintChangesWithTheHost(t *testing.T) {
 	base := plan(t, containerFixture(), testInputs())
 	for name, mutate := range map[string]func(*Snapshot){

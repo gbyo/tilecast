@@ -116,7 +116,38 @@
           "type": "string",
           "maxLength": 2048,
           "pattern": "^/"
+        },
+        "resource": {
+          "description": "The Studio resource the location shows, sent only to a host that offers resourceContext. null means the page shows no resource to this account: it has none, or the Server refused or failed the read. Absent means not known, for example while Studio's read is pending.",
+          "oneOf": [{ "$ref": "#/$defs/resourceContext" }, { "type": "null" }]
+        },
+        "resourceOnly": {
+          "description": "True for a same-location resource metadata refresh, not a reply to a navigation request. Absent or false retains normal navigation-state semantics.",
+          "type": "boolean"
         }
+      }
+    },
+    "resourceContext": {
+      "description": "The resource a Studio page shows, for system integrations such as Handoff, Quick Notes, and on-device search. Studio sends it in the same navigation/state as the path, and only after its own authorized read of the resource. It carries no resource contents. A host requires the path, and refuses an id that is not one of the path's segments.",
+      "type": "object",
+      "required": ["type", "id", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "Studio's resource type, such as screen, screen-group, playlist, layout, schedule, data-source, widget, or campaign. Open: a host ignores a type it does not integrate.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "id": {
+          "description": "The resource identifier, as it appears in a segment of the path. Unique within one installation only.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "title": { "$ref": "#/$defs/title" }
       }
     },
     "frontendReadyPayload": {
@@ -148,6 +179,14 @@
             },
             "deepLinks": {
               "description": "Studio handles navigation/open-path that a host sends for a deep link, and refuses the reserved authentication paths.",
+              "type": "boolean"
+            },
+            "presentationWorkflows": {
+              "description": "Studio reads the outcome and result of presentation/ended in the main page, and its presentation routes read input and send presentation/complete. A host sends input and result only to a Studio that reported this.",
+              "type": "boolean"
+            },
+            "fullPageCapture": {
+              "description": "Studio handles capture/prepare and capture/end on the main page, and answers each capture/prepare with capture/prepared.",
               "type": "boolean"
             }
           }
@@ -231,6 +270,22 @@
             },
             "deepLinks": {
               "description": "The host can deliver a validated Studio path with navigation/open-path when the app opens from a deep link. Main page only. Sent only to a Studio that reported deepLinks.",
+              "type": "boolean"
+            },
+            "resourceContext": {
+              "description": "The host reads navigation/state.resource for system integrations. Main page only. Studio sends resource only to a host that offers it.",
+              "type": "boolean"
+            },
+            "fullPageCapture": {
+              "description": "The host offers a full-page screenshot of the main page. It sends capture/prepare and capture/end only to a Studio that reported fullPageCapture. Main page only.",
+              "type": "boolean"
+            },
+            "nativeMediaDrop": {
+              "description": "The host can receive media dropped from other apps onto a drop zone Studio arms with system/media-drop-target, and upload it with its own credential. Offered with nativeMediaIntake. Studio arms a target only while system/media-intake-status reports available.",
+              "type": "boolean"
+            },
+            "presentationWorkflows": {
+              "description": "The host relays a bounded presentation input and result, sends presentation/ended with an outcome, renders primary header actions and the cancel navigation, and replies unavailable with reason busy while another presentation shows. Both contexts.",
               "type": "boolean"
             }
           }
@@ -336,7 +391,14 @@
         },
         "icon": { "$ref": "#/$defs/iconToken" },
         "disabled": { "type": "boolean" },
-        "busy": { "type": "boolean" }
+        "busy": { "type": "boolean" },
+        "role": {
+          "description": "primary is the confirming action of the step, such as Save, Add, or Done. A host shows it as a text button in the confirmation position. Absent means a secondary icon action. A host shows any other value as secondary.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
       }
     },
     "presentationMenuItem": {
@@ -358,7 +420,7 @@
         "title": { "$ref": "#/$defs/title" },
         "subtitle": { "$ref": "#/$defs/title" },
         "navigation": {
-          "description": "The leading control. close dismisses the presentation. back reports the action id back. A host shows any other value as close.",
+          "description": "The leading control. close dismisses the presentation. back reports the action id back. cancel dismisses a dismissible presentation, and otherwise reports the action id cancel so that Studio can confirm discarding changes. A host shows any other value as close.",
           "type": "string",
           "minLength": 1,
           "maxLength": 32,
@@ -385,7 +447,7 @@
       }
     },
     "presentationOpenPayload": {
-      "description": "The main Studio page asks the host to present a route. title and subtitle are already localized. dismissible defaults to true.",
+      "description": "The main Studio page asks the host to present a route. title and subtitle are already localized. dismissible defaults to true. input and result need the presentationWorkflows capability on both sides.",
       "type": "object",
       "required": ["presentationId", "path", "title"],
       "properties": {
@@ -394,7 +456,12 @@
         "title": { "$ref": "#/$defs/title" },
         "subtitle": { "$ref": "#/$defs/title" },
         "size": { "$ref": "#/$defs/presentationSize" },
-        "dismissible": { "type": "boolean" }
+        "dismissible": { "type": "boolean" },
+        "input": { "$ref": "#/$defs/presentationInput" },
+        "result": {
+          "description": "The caller awaits a result of this type. The host accepts one presentation/complete for it.",
+          "$ref": "#/$defs/resultType"
+        }
       }
     },
     "presentationUpdatePayload": {
@@ -477,7 +544,9 @@
       "required": ["presentationId", "path"],
       "properties": {
         "presentationId": { "$ref": "#/$defs/presentationId" },
-        "path": { "$ref": "#/$defs/presentationPath" }
+        "path": { "$ref": "#/$defs/presentationPath" },
+        "input": { "$ref": "#/$defs/presentationInput" },
+        "result": { "$ref": "#/$defs/resultType" }
       }
     },
     "presentationActionPayload": {
@@ -522,7 +591,10 @@
                 "system/file-export",
                 "system/scan-qr",
                 "system/map-present",
-                "system/map-dismiss"
+                "system/map-dismiss",
+                "presentation/complete",
+                "capture/prepared",
+                "system/media-drop-target"
               ]
             }
           }
@@ -675,6 +747,17 @@
           }
         },
         {
+          "description": "Either attached page. Sent when a drag from another app enters a Studio drop zone, only when the host offered nativeMediaDrop and reported media intake available. The reply is ok when the host placed its drop target over the rect.",
+          "if": {
+            "properties": { "type": { "const": "system/media-drop-target" } }
+          },
+          "then": {
+            "properties": {
+              "payload": { "$ref": "#/$defs/systemMediaDropTargetPayload" }
+            }
+          }
+        },
+        {
           "description": "Explicit export of already-authorized bytes from Studio. One transfer, sequential acknowledged chunks, no URL or native file path.",
           "if": {
             "properties": {
@@ -767,6 +850,26 @@
               "payload": { "$ref": "#/$defs/systemMapIdPayload" }
             }
           }
+        },
+        {
+          "description": "Presentation page only. Returns the result of the active presentation and ends it. Needs presentationWorkflows on both sides.",
+          "if": {
+            "properties": { "type": { "const": "presentation/complete" } }
+          },
+          "then": {
+            "properties": {
+              "payload": { "$ref": "#/$defs/presentationCompletePayload" }
+            }
+          }
+        },
+        {
+          "description": "Main page only. Studio's answer to capture/prepare. The host replies ok only while that capture is waiting for it, and unavailable otherwise.",
+          "if": { "properties": { "type": { "const": "capture/prepared" } } },
+          "then": {
+            "properties": {
+              "payload": { "$ref": "#/$defs/capturePreparedPayload" }
+            }
+          }
         }
       ]
     },
@@ -790,7 +893,9 @@
                 "system/media-intake-completed",
                 "system/qr-scan-result",
                 "system/map-action",
-                "system/map-dismissed"
+                "system/map-dismissed",
+                "capture/prepare",
+                "capture/end"
               ]
             }
           }
@@ -838,11 +943,11 @@
           }
         },
         {
-          "description": "Main page only. A presentation ended, however it was dismissed. Studio refetches what a presentation may have changed. Sent only when the main page negotiated nativePresentations.",
+          "description": "Main page only. A presentation ended, however it was dismissed. Studio refetches what a presentation may have changed, and settles a caller that awaits its result. Sent only when the main page negotiated nativePresentations.",
           "if": { "properties": { "type": { "const": "presentation/ended" } } },
           "then": {
             "properties": {
-              "payload": { "$ref": "#/$defs/presentationIdPayload" }
+              "payload": { "$ref": "#/$defs/presentationEndedPayload" }
             }
           }
         },
@@ -924,6 +1029,20 @@
               "payload": { "$ref": "#/$defs/systemMapIdPayload" }
             }
           }
+        },
+        {
+          "description": "Main page only. The person asked for a full-page screenshot. Studio lays the whole document out in one flow, if the page offers a capture, and answers with capture/prepared.",
+          "if": { "properties": { "type": { "const": "capture/prepare" } } },
+          "then": {
+            "properties": { "payload": { "$ref": "#/$defs/captureIdPayload" } }
+          }
+        },
+        {
+          "description": "Main page only. The host finished with the capture, or gave up on it. Studio restores its normal layout and scroll position. Studio also restores it on its own after a short time.",
+          "if": { "properties": { "type": { "const": "capture/end" } } },
+          "then": {
+            "properties": { "payload": { "$ref": "#/$defs/captureIdPayload" } }
+          }
         }
       ]
     },
@@ -953,6 +1072,13 @@
             "supportedVersions": {
               "type": "array",
               "items": { "type": "integer", "minimum": 1 }
+            },
+            "reason": {
+              "description": "Optional detail for unavailable. busy means another presentation shows, so the caller must not show its own dialog behind it.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z0-9-]*$"
             }
           }
         }
@@ -1035,6 +1161,38 @@
         "multiple": { "type": "boolean" }
       }
     },
+    "dropZoneRect": {
+      "description": "A drop zone's visible part, in CSS pixels from the top left corner of the page's viewport.",
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 8192 },
+        "y": { "type": "number", "minimum": 0, "maximum": 8192 },
+        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 8192 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 8192 }
+      }
+    },
+    "systemMediaDropTargetPayload": {
+      "description": "Arms the host's drop target over one Studio drop zone while a drag from another app is over it. The host takes the drop, copies the items at once, and uploads them as a media intake for requestId into folderId, then sends system/media-intake-completed. Studio does not handle a drop the host armed for. The host removes the target when the drag leaves it or ends, or after a few seconds without a drag. No file data, path, or credential crosses the bridge.",
+      "type": "object",
+      "required": ["requestId", "rect"],
+      "additionalProperties": false,
+      "properties": {
+        "requestId": { "$ref": "#/$defs/presentationId" },
+        "accept": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/mediaIntakeKind" }
+        },
+        "folderId": {
+          "description": "The Media folder Studio chose for the upload. Absent only where the account may upload to the library root.",
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "rect": { "$ref": "#/$defs/dropZoneRect" }
+      }
+    },
     "mediaIntakeCompletedPayload": {
       "description": "A small coordination result. The host uploaded the media itself. Studio refetches its own media queries.",
       "type": "object",
@@ -1086,6 +1244,117 @@
           }
         }
       ]
+    },
+    "resultType": {
+      "description": "Names the result schema a presentation returns. Studio owns the vocabulary; a host compares it and never interprets it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9.-]*$"
+    },
+    "presentationInput": {
+      "description": "Bounded input for a presentation route. The host relays it unchanged in presentation/show and never interprets it. At most 16384 bytes as JSON. It must not hold a credential or a secret.",
+      "type": "object"
+    },
+    "presentationResultValue": {
+      "description": "The value a presentation returns. The host relays it unchanged to the main page that opened the presentation and never interprets it. At most 32768 bytes as JSON. Studio validates it against the schema resultType names, on both pages.",
+      "type": "object"
+    },
+    "presentationCompletePayload": {
+      "description": "The presentation page returns a result and ends the presentation. The host accepts it once, only for the active presentation that was opened with result.",
+      "type": "object",
+      "required": ["presentationId", "value"],
+      "properties": {
+        "presentationId": { "$ref": "#/$defs/presentationId" },
+        "value": { "$ref": "#/$defs/presentationResultValue" }
+      }
+    },
+    "captureId": {
+      "description": "An opaque identifier the host creates for one full-page capture, so a late message about an earlier capture changes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9._:-]*$"
+    },
+    "captureIdPayload": {
+      "type": "object",
+      "required": ["captureId"],
+      "additionalProperties": false,
+      "properties": { "captureId": { "$ref": "#/$defs/captureId" } }
+    },
+    "captureLength": {
+      "description": "A length in CSS pixels. 14400 is the tallest document a capture may have: the largest page that PDF readers display reliably.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 14400
+    },
+    "captureRect": {
+      "description": "The part of the document that was on screen, in CSS pixels from the document's top left corner. A decoder refuses a rect outside the document.",
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "minimum": 0 },
+        "y": { "type": "number", "minimum": 0 },
+        "width": { "$ref": "#/$defs/captureLength" },
+        "height": { "$ref": "#/$defs/captureLength" }
+      }
+    },
+    "capturePreparedPayload": {
+      "description": "Studio's answer to capture/prepare. ready means the whole document now lays out in one flow, with no clipped scroll container, until capture/end. refused carries a reason token: unsupported for a page that does not offer a full-page capture, not-ready while the page is still loading or shows a dialog, too-large for a document taller than the limit, busy while another capture is active. A host reads an unknown reason as unsupported.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "captureId",
+            "outcome",
+            "width",
+            "height",
+            "visibleRect"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "captureId": { "$ref": "#/$defs/captureId" },
+            "outcome": { "const": "ready" },
+            "width": { "$ref": "#/$defs/captureLength" },
+            "height": { "$ref": "#/$defs/captureLength" },
+            "visibleRect": { "$ref": "#/$defs/captureRect" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["captureId", "outcome", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "captureId": { "$ref": "#/$defs/captureId" },
+            "outcome": { "const": "refused" },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          }
+        }
+      ]
+    },
+    "presentationEndedPayload": {
+      "description": "outcome is completed after presentation/complete, failed when the presentation could not show its content, and cancelled otherwise. A completed presentation that was opened with result carries resultType and value. A host that predates presentationWorkflows sends only presentationId, which Studio reads as cancelled.",
+      "type": "object",
+      "required": ["presentationId"],
+      "properties": {
+        "presentationId": { "$ref": "#/$defs/presentationId" },
+        "outcome": {
+          "description": "completed, cancelled, or failed. Studio reads any other value as cancelled.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "resultType": { "$ref": "#/$defs/resultType" },
+        "value": { "$ref": "#/$defs/presentationResultValue" }
+      },
+      "dependentRequired": { "value": ["resultType"] }
     }
   }
 }

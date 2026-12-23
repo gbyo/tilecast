@@ -18,6 +18,7 @@ import activity from "../locales/en/activity.json";
 import plugins from "../locales/en/plugins.json";
 import alerts from "../locales/en/alerts.json";
 import definitions from "../locales/en/definitions.json";
+import setup from "../locales/en/setup.json";
 import { pluginNamespaceFromPath } from "../plugin-host/translation";
 
 export const englishResources = {
@@ -38,6 +39,7 @@ export const englishResources = {
   plugins,
   alerts,
   definitions,
+  setup,
 } as const;
 
 export type Namespace = keyof typeof englishResources;

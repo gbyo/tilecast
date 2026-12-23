@@ -24,14 +24,14 @@ export const BROWSER_CAPABILITIES: readonly BrowserCapability[] = [
   { id: "scheduling.takeovers", status: "supported" },
   { id: "power.active_hours", status: "supported" },
   { id: "offline.last_verified_activation", status: "supported" },
-  { id: "offline.future_schedule_evaluation", status: "unsupported" },
+  { id: "offline.future_schedule_evaluation", status: "conditional" },
   { id: "offline.persistent_media_cache", status: "conditional" },
   { id: "activity.proof_of_play", status: "supported" },
   { id: "commands.operator", status: "supported" },
   { id: "install.pwa", status: "supported" },
-  { id: "playback.synchronized", status: "unsupported" },
-  { id: "capture.watch_live", status: "unsupported" },
-  { id: "website.privileged", status: "unsupported" },
+  { id: "playback.synchronized", status: "conditional" },
+  { id: "capture.watch_live", status: "conditional" },
+  { id: "website.privileged", status: "conditional" },
   { id: "display.cec_ddc", status: "unsupported" },
   { id: "device.reboot", status: "unsupported" },
   { id: "updates.native", status: "not_applicable" },
@@ -40,10 +40,16 @@ export const BROWSER_CAPABILITIES: readonly BrowserCapability[] = [
 
 export const BROWSER_COMMANDS: readonly BrowserCommand[] = [
   { type: "sync_now" },
+  { type: "resynchronize_player" },
   { type: "reload_playback" },
+  { type: "disable_playback" },
+  { type: "enable_playback" },
   { type: "identify_screen" },
   { type: "retry_current_item" },
   { type: "skip_current_item" },
+  { type: "clear_media_cache" },
+  { type: "run_player_self_test" },
+  { type: "restart_player_process" },
 ];
 
 const COMMAND_TYPES: ReadonlySet<string> = new Set(

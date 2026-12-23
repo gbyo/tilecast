@@ -53,8 +53,8 @@
     {
       "id": "offline.future_schedule_evaluation",
       "label": "Choosing future content schedules offline",
-      "status": "unsupported",
-      "note": "The server chooses content. The Browser Player waits for the server to choose again."
+      "status": "conditional",
+      "note": "The browser can follow up to 30 minutes of Server decisions if it has verified and stored the required content."
     },
     {
       "id": "offline.persistent_media_cache",
@@ -83,20 +83,20 @@
     {
       "id": "playback.synchronized",
       "label": "Synchronized playback",
-      "status": "unsupported",
-      "note": "The Browser Player does not produce shared timeline anchors."
+      "status": "conditional",
+      "note": "Display Groups require a foreground tab and a valid Server playback time. Span video requires prepared panels."
     },
     {
       "id": "capture.watch_live",
       "label": "Watch Live and screenshots",
-      "status": "unsupported",
-      "note": "A browser cannot capture its own display without a user prompt."
+      "status": "conditional",
+      "note": "Needs the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live uses H.264 at up to 960x540, or 1280x720 with a qualifying hardware encoder, otherwise MJPEG."
     },
     {
       "id": "website.privileged",
       "label": "Websites and YouTube",
-      "status": "unsupported",
-      "note": "Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened."
+      "status": "conditional",
+      "note": "Each surface is a sandboxed frame that can go only to its approved hosts. The disabled and first-party cookie policies need credentialless frames, which Chrome and Microsoft Edge provide. The Player refuses a custom user agent and a scroll position. YouTube uses the IFrame Player API from an isolated frame."
     },
     {
       "id": "display.cec_ddc",
@@ -131,9 +131,24 @@
         "note": "Refreshes the manifest, the configuration and the server selection."
       },
       {
+        "type": "resynchronize_player",
+        "label": "Resynchronize Player",
+        "note": "Refreshes the manifest, the configuration and the server selection, as Sync now does."
+      },
+      {
         "type": "reload_playback",
         "label": "Reload playback",
         "note": "Activates the current content again from the start."
+      },
+      {
+        "type": "disable_playback",
+        "label": "Disable playback",
+        "note": "Shows the disabled surface instead of content until playback is enabled again, after a reload too. A Takeover or Quick Present still shows."
+      },
+      {
+        "type": "enable_playback",
+        "label": "Enable playback",
+        "note": "Plays the selected content again after playback was disabled."
       },
       {
         "type": "identify_screen",
@@ -148,7 +163,22 @@
       {
         "type": "skip_current_item",
         "label": "Skip current item",
-        "note": "Asks the shared Runtime to advance to the next item."
+        "note": "Advances to the next item only during independent playback."
+      },
+      {
+        "type": "clear_media_cache",
+        "label": "Clear media cache",
+        "note": "Removes cached media that the current content and its prepared schedule do not need."
+      },
+      {
+        "type": "run_player_self_test",
+        "label": "Run self-test",
+        "note": "Checks local storage, the media cache, the Runtime, the Server connection and the configuration."
+      },
+      {
+        "type": "restart_player_process",
+        "label": "Restart Player",
+        "note": "Reports the result, then loads the Player page again."
       }
     ]
   }

@@ -1,11 +1,11 @@
 ---
 title: Connect the Browser Companion
-description: Give a Browser Player extra capabilities with the optional Tilecast Browser Companion extension.
+description: Turn on previews and Watch live for a Browser Player with the optional Tilecast Browser Companion extension.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. You can connect it now; it contributes no additional Player capabilities yet.
+The Tilecast Browser Companion is an optional Chrome extension for displays that run Browser Player. It lets the player tab send Studio previews, snapshots, and Watch live of what it shows.
 
 The Companion is optional. A Browser Player works fully without it, and removing the Companion never breaks playback.
 
@@ -20,24 +20,37 @@ The Companion is optional. A Browser Player works fully without it, and removing
 
 1. Install the Tilecast Browser Companion extension in the display's browser.
 2. Open the Browser Player page on the display.
-3. Open the Companion from the browser toolbar and select **Connect this player**.
-4. Approve the browser's permission prompt for exactly your Tilecast address.
-5. Reload the player page.
+3. Open the Companion from the browser toolbar. It shows three steps.
+4. Select **Connect** and approve the browser's permission prompt for exactly your Tilecast address.
 
 </Steps>
 
-The grant covers only your Tilecast address. The Companion never asks for access to every site, and it does nothing on pages outside your player.
+The player connects without a reload, and capture starts. The third step shows **On** when Studio can show the screen. If the popup says the player page did not answer, select **Reload player page**.
+
+The permission covers only your Tilecast address. The Companion never asks for access to every site, and it does nothing on pages outside your player.
+
+## Capture
+
+Capture sends Studio a still image of the player tab for **Live preview** and **Snapshot history**, and a live stream for **Watch live**. Capture starts automatically when Chrome allows it. It can stop while the Companion remains connected if three automatic grant attempts fail. Open the Companion popup on the player tab to try again.
+
+The browser allows tab capture only after a person opens the Companion on that tab, so Studio can't start it on a display where nobody has. The Companion tries to resume capture when the player page reloads on the same origin. After the tab closes, the browser restarts, or the tab goes to another address, open the Companion on the player tab once, and capture starts again.
+
+Capture shows only the player tab: never the browser's own controls, other tabs, or other windows. The Player sends no image or stream frames while it shows setup, a pairing code, safe mode, or the identify overlay.
+
+While capture is off, Studio's **Live preview** says that capture is off on the Browser Player. To turn capture off, disconnect the Companion.
+
+Browser Player connects independently of capture. **Watch live** is available while capture is on and the Screen is connected. Watch live uses H.264 when the display's browser has a suitable encoder, and MJPEG otherwise. A Browser Player streams at up to 960 × 540, or 1280 × 720 with a hardware encoder. Capture uses some of the display computer's processor while Watch live is open.
 
 ## Check the connection
 
-Open the Screen in Studio and check its diagnostics. Connected capabilities appear in the **Player capabilities** row. The row stays empty until the Companion contributes its first capability.
-
-If a future capability never appears, check that the extension is installed, the origin grant is still in place, and the player page was reloaded after connecting.
+If Studio says capture is off, open the Companion popup on the display while the player tab is in front. This retries capture. If a step shows a problem, use its button: **Reload player page** or **Try again**. Check that the extension is installed and still connected to your Tilecast address.
 
 ## Disconnect
 
-Open the Companion popup and select **Disconnect**. The browser forgets the address grant and the bridge stops for that address. The next heartbeat may still report the existing capabilities. After an unanswered refresh times out and the Companion provider is removed, a later successful heartbeat reports an empty capability set. Other connected Tilecast addresses keep their connection. Playback continues unchanged.
+Open the Companion popup and select **Disconnect**. The browser removes the extension's permission for that address, and the Companion stops working there. Studio stops showing the Companion's features for that Screen within about half a minute. Other connected Tilecast addresses keep their connection. Playback continues unchanged.
 
 If you disable or remove the extension instead, an open player notices within about half a minute that the Companion stopped answering and drops its capabilities the same way.
 
-For the exact protocol and security contract, see the engineering doc on [Player capabilities](https://github.com/gbyo/tilecast/blob/main/docs/player-capabilities.md).
+For the exact protocol and security contract, see the engineering doc on the [Browser Companion](https://github.com/gbyo/tilecast/blob/main/docs/browser-companion.md).
+
+The Browser Player and Studio tab icons follow the system color scheme, independently of Studio's appearance setting.

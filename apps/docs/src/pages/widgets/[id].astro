@@ -1,0 +1,38 @@
+---
+import CatalogLayout from "../../layouts/CatalogLayout.astro";
+import { WidgetPage } from "../../catalog/WidgetPage";
+import { relatedWidgets, widgetListing, type PublicWidget } from "../../catalog/catalog.ts";
+import { publicCatalog } from "../../catalog/public-catalog.ts";
+
+export function getStaticPaths() {
+  return publicCatalog.widgets.map((widget) => ({
+    params: { id: widget.id },
+    props: { widget },
+  }));
+}
+
+interface Props {
+  widget: PublicWidget;
+}
+
+const { widget } = Astro.props;
+const { name, description } = widget.definition;
+const plugin =
+  publicCatalog.plugins.find(({ detail }) => detail.packageId === widget.pluginId) ?? null;
+const summary = plugin
+  ? `${description} A Widget for Tilecast digital signage, from the ${plugin.detail.name} plugin.`
+  : `${description} A Widget for Tilecast digital signage.`;
+---
+
+<CatalogLayout
+  title={name}
+  pageTitle={`${name} widget for digital signage`}
+  description={summary}
+  image={{ path: `/catalog-social/widgets/${widget.id}.png`, alt: `${name}, a Tilecast Widget` }}
+>
+  <WidgetPage
+    widget={widget}
+    plugin={plugin}
+    related={relatedWidgets(publicCatalog, widget).map(widgetListing)}
+  />
+</CatalogLayout>

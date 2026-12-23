@@ -81,7 +81,8 @@ if [ ! -x "$OASDIFF_BIN" ]; then
 	mkdir -p "$(dirname "$OASDIFF_BIN")"
 	TARBALL="$(mktemp)"
 	trap 'rm -f "$BASE_SPEC" "$TARBALL"' EXIT INT TERM
-	curl -sSL -o "$TARBALL" "https://github.com/oasdiff/oasdiff/releases/download/${OASDIFF_VERSION}/oasdiff_${VERSION}_${PLATFORM}.tar.gz"
+	curl --fail --silent --show-error --location --retry 4 --retry-all-errors --connect-timeout 15 --max-time 120 \
+		-o "$TARBALL" "https://github.com/oasdiff/oasdiff/releases/download/${OASDIFF_VERSION}/oasdiff_${VERSION}_${PLATFORM}.tar.gz"
 	tar -xzf "$TARBALL" -C "$(dirname "$OASDIFF_BIN")"
 	chmod +x "$OASDIFF_BIN"
 	echo "openapi-compat: downloaded oasdiff ${OASDIFF_VERSION} to .tools (gitignored)"

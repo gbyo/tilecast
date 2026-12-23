@@ -16,7 +16,7 @@ func TestPlayerManifestConditionalRequestCannotKeepAnOldVersion(t *testing.T) {
 		if _, err := env.pool.Exec(context.Background(), `INSERT INTO screen_manifest_state(screen_id) VALUES($1) ON CONFLICT DO NOTHING`, env.screenID); err != nil {
 			t.Fatal(err)
 		}
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		request := func(etag string) *httptest.ResponseRecorder {
 			r := httptest.NewRequest(http.MethodGet, "/api/v1/player/manifest", nil)
 			if etag != "" {

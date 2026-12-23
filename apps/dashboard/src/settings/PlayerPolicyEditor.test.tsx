@@ -79,9 +79,8 @@ describe("PlayerPolicyEditor action bar", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("switch", { name: "Autoplay" }));
     const notice = await screen.findByText("Unsaved player-setting changes");
-    const bar = notice.parentElement;
-    expect(bar?.className).toContain("sticky");
-    expect(bar?.className).toContain("bottom-0");
+    const bar = notice.closest('[data-slot="settings-save-bar"]');
+    expect(bar).toHaveClass("sticky");
     const actions = within(bar as HTMLElement);
     expect(actions.getByRole("button", { name: "Cancel" })).toBeTruthy();
     expect(actions.getByRole("button", { name: "Save changes" })).toBeTruthy();

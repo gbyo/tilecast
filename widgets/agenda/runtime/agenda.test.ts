@@ -320,9 +320,10 @@ describe("Agenda time model", () => {
     expect(root.querySelector(".schedule-countdown")?.textContent).toBe(
       "Ends in 30m",
     );
+    // Set through the CSSOM: the Player Runtime CSP refuses style attributes.
     expect(
-      root.querySelector(".schedule-card")?.getAttribute("style"),
-    ).toContain("#19324d");
+      root.querySelector<HTMLElement>(".schedule-card")?.style.backgroundColor,
+    ).toBe("rgb(25, 50, 77)");
 
     clock.advance(nextStart - NOW + 8);
     await element.updateComplete;

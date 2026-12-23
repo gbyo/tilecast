@@ -110,6 +110,7 @@ export class PlayerRoot extends LitElement {
       });
       this.unsubscribers.push(
         bindings.controller.subscribe((view) => this.onView(view)),
+        bindings.controller.onExpired((current) => this.stage?.expire(current)),
         bindings.controller.onSyncPosition((position) =>
           this.stage?.correct(position),
         ),

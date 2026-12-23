@@ -311,7 +311,7 @@ test("restricted network and Windows cautions stay visible at the relevant steps
   assert.ok(
     byStep
       .get("install-windows")
-      ?.some((item) => item.id === "windows-preview"),
+      ?.some((item) => item.id === "windows-startup"),
   );
   assert.deepEqual(
     details.map((item) => item.id),
@@ -334,7 +334,7 @@ test("platform advice is deferred until the follow-up plan when no host exists",
   assert.ok(
     byStep
       .get("install-windows")
-      ?.some((item) => item.id === "windows-preview"),
+      ?.some((item) => item.id === "windows-startup"),
   );
 });
 
@@ -366,7 +366,7 @@ test("Player platform controls the install steps", () => {
   const windows = { ...local, platform: "windows" };
   assert.ok(stepIds(windows).includes("install-windows"));
   assert.ok(!stepIds(windows).includes("install-linux"));
-  assert.ok(considerationIds(windows).includes("windows-preview"));
+  assert.ok(considerationIds(windows).includes("windows-startup"));
   assert.deepEqual(normalizeFacts(windows).platforms, ["windows"]);
   assert.ok(
     considerationIds({ ...local, platform: "linux" }).includes("edge-hardware"),
@@ -380,7 +380,7 @@ test("Player platform controls the install steps", () => {
   );
 });
 
-test("Windows preview option survives the shareable URL round trip", () => {
+test("Windows option survives the shareable URL round trip", () => {
   const answers: Answers = {
     host: "yes",
     serverMethod: "container",
@@ -391,7 +391,9 @@ test("Windows preview option survives the shareable URL round trip", () => {
   };
   const encoded = encodeAnswers(answers);
   assert.deepEqual(decodeAnswers(encoded), effectiveAnswers(answers));
-  assert.match(buildSummary(answers), /Windows PC \(preview\)/);
+  assert.match(buildSummary(answers), /Windows PC/);
+  assert.doesNotMatch(buildSummary(answers), /preview/i);
+  assert.match(STEPS["install-windows"].summary, /signed MSIX/);
 });
 
 test("changing an earlier answer changes the final recommendation", () => {
@@ -552,9 +554,8 @@ test("the chosen method controls the guide rather than globally preferring Manag
     /Installation method: Tilecast Container/,
   );
 
-  const early = { managedEarlyAccess: true };
-  const qualified = { managedAvailable: true };
-  for (const options of [early, qualified]) {
+  const available = { managedAvailable: true };
+  for (const options of [{}, available]) {
     const container = recommend(answers, options);
     assert.equal(container.installation.id, "container");
     assert.equal(
@@ -563,7 +564,7 @@ test("the chosen method controls the guide rather than globally preferring Manag
     );
   }
   const managedAnswers = { ...answers, serverMethod: "managed" };
-  const released = recommend(managedAnswers, qualified);
+  const released = recommend(managedAnswers, available);
   assert.equal(released.installation.id, "managed");
   assert.match(released.installation.text, /supported, dedicated/);
   assert.equal(
@@ -571,21 +572,15 @@ test("the chosen method controls the guide rather than globally preferring Manag
     "administration/managed/#install-tilecast-managed",
   );
   assert.match(
-    buildSummary(managedAnswers, undefined, qualified),
+    buildSummary(managedAnswers, undefined, available),
     /Installation method: Tilecast Managed/,
   );
   // Without a server yet, the follow-up plan carries the same method.
   const later = recommend({ ...answers, host: "no" });
   assert.equal((later.then ?? later).installation.id, "container");
-  const preview = recommend(managedAnswers, early);
-  assert.equal(preview.installation.id, "managed");
-  assert.match(preview.installation.title, /early access/);
-  assert.equal(
-    preview.steps.find((step) => step.id === "install-server")?.href,
-    "administration/managed/#install-tilecast-managed",
-  );
+  assert.equal(released.installation.title, "Tilecast Managed");
   assert.equal(recommend(managedAnswers).installation.id, "container");
-  const unsure = recommend({ ...answers, serverMethod: "unsure" }, early);
+  const unsure = recommend({ ...answers, serverMethod: "unsure" }, available);
   assert.equal(unsure.installation.id, "container");
   assert.equal(
     unsure.steps.find((step) => step.id === "install-server")?.href,
@@ -594,7 +589,7 @@ test("the chosen method controls the guide rather than globally preferring Manag
 });
 
 test("Managed networking, backups and updates point to Supervisor-specific guides", () => {
-  const options = { managedEarlyAccess: true };
+  const options = { managedAvailable: true };
   const managed = { ...base, serverMethod: "managed" };
   const dual = recommend(
     {
@@ -613,14 +608,13 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
     /TILECAST_PUBLIC_URL|Compose profile|no setting for two addresses/,
   );
   assert.equal(
-    dual.steps.filter((step) =>
-      step.href.includes("#network-setup-on-tilecast-managed"),
-    ).length,
+    dual.steps.filter((step) => step.href.startsWith("administration/system/#"))
+      .length,
     1,
   );
   assert.equal(
     dual.steps.find((step) => step.id === "local-and-remote")?.href,
-    "administration/system/#network-setup-on-tilecast-managed",
+    "administration/system/#automatic-cloudflare-setup",
   );
   assert.equal(
     dual.steps.find((step) => step.id === "backups")?.href,
@@ -635,6 +629,11 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
       .byStep.get("local-and-remote")
       ?.some((item) => item.id === "access-policy"),
   );
+  assert.ok(
+    groupConsiderations(dual)
+      .byStep.get("local-and-remote")
+      ?.some((item) => item.id === "cloudflare-token-transport"),
+  );
   const remote = recommend(
     { ...managed, players: "elsewhere", domain: "yes" },
     options,
@@ -645,7 +644,27 @@ test("Managed networking, backups and updates point to Supervisor-specific guide
   );
   assert.equal(
     remote.steps.find((step) => step.id === "cloudflare-tunnel")?.href,
-    "administration/system/#network-setup-on-tilecast-managed",
+    "administration/system/#automatic-cloudflare-setup",
+  );
+  assert.ok(
+    groupConsiderations(remote)
+      .byStep.get("cloudflare-tunnel")
+      ?.some((item) => item.id === "cloudflare-token-transport"),
+  );
+  // A Container installation keeps the operator-managed tunnel guide.
+  const container = recommend({
+    ...base,
+    players: "elsewhere",
+    domain: "yes",
+  });
+  assert.equal(
+    container.steps.find((step) => step.id === "cloudflare-tunnel")?.href,
+    "setup/cloudflare-tunnel/",
+  );
+  assert.ok(
+    !container.considerations.some(
+      (item) => item.id === "cloudflare-token-transport",
+    ),
   );
   const local = recommend(
     { ...managed, players: "same", studio: "no", network: "flat" },
@@ -677,7 +696,7 @@ test("saved method answers round-trip and are ignored if the host is no longer a
   answers.host = "no";
   assert.equal(effectiveAnswers(answers).serverMethod, undefined);
   assert.equal(
-    recommend(answers, { managedEarlyAccess: true }).then?.installation.id,
+    recommend(answers, { managedAvailable: true }).then?.installation.id,
     "container",
   );
   assert.equal(flow(answers).complete, true);

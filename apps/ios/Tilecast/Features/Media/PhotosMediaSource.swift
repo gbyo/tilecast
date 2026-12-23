@@ -18,13 +18,7 @@ struct PhotosMediaSource: MediaIntakeSource {
         guard let picked = try await item.loadTransferable(type: PickedMedia.self) else {
             throw CocoaError(.fileReadUnknown)
         }
-        // The transfer wrote into an inbox of its own; move the file in and
-        // remove the inbox whichever way this ends.
-        let inbox = picked.url.deletingLastPathComponent()
-        defer { staging.removeInbox(inbox) }
-        let staged = directory.appending(path: picked.url.lastPathComponent, directoryHint: .notDirectory)
-        try FileManager.default.moveItem(at: picked.url, to: staged)
-        return try staging.describe(staged, displayName: picked.name)
+        return try picked.move(into: directory, staging: staging)
     }
 }
 
@@ -34,6 +28,16 @@ struct PhotosMediaSource: MediaIntakeSource {
 struct PickedMedia: Transferable {
     let url: URL
     let name: String
+
+    /// Moves the file from its inbox into an intake's directory, and
+    /// removes the inbox whichever way this ends.
+    func move(into directory: URL, staging: MediaStaging) throws -> MediaIntakeFile {
+        let inbox = url.deletingLastPathComponent()
+        defer { staging.removeInbox(inbox) }
+        let staged = directory.appending(path: url.lastPathComponent, directoryHint: .notDirectory)
+        try FileManager.default.moveItem(at: url, to: staged)
+        return try staging.describe(staged, displayName: name)
+    }
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .image) { try receive($0) }
@@ -45,7 +49,12 @@ struct PickedMedia: Transferable {
         let ext = received.file.pathExtension
         let url = inbox.appending(path: UUID().uuidString + (ext.isEmpty ? "" : ".\(ext)"), directoryHint: .notDirectory)
         // The system deletes its file when this closure returns, so copy it.
-        try FileManager.default.copyItem(at: received.file, to: url)
-        return PickedMedia(url: url, name: received.file.lastPathComponent)
+        do {
+            try FileManager.default.copyItem(at: received.file, to: url)
+            return PickedMedia(url: url, name: received.file.lastPathComponent)
+        } catch {
+            MediaStaging().removeInbox(inbox)
+            throw error
+        }
     }
 }

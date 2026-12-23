@@ -61,14 +61,18 @@ const (
 	ClientCLI = "tilecast-cli"
 	ClientMCP = "tilecast-mcp"
 	ClientIOS = "tilecast-ios"
+	// ClientWatch is Tilecast for Apple Watch. It has no browser
+	// authorization: the iPhone app delegates its grant. See Delegate.
+	ClientWatch = "tilecast-watchos"
 )
 
 // Display names for first-party clients. The client_id is the identity;
 // the display name is presentation only.
 const (
-	ClientCLIDisplayName = "Tilecast CLI"
-	ClientMCPDisplayName = "Tilecast MCP"
-	ClientIOSDisplayName = "Tilecast for iOS"
+	ClientCLIDisplayName   = "Tilecast CLI"
+	ClientMCPDisplayName   = "Tilecast MCP"
+	ClientIOSDisplayName   = "Tilecast for iOS"
+	ClientWatchDisplayName = "Tilecast for Apple Watch"
 )
 
 // DisplayNameForClient returns the presentation name for a first-party
@@ -81,6 +85,8 @@ func DisplayNameForClient(clientID string) (string, bool) {
 		return ClientMCPDisplayName, true
 	case ClientIOS:
 		return ClientIOSDisplayName, true
+	case ClientWatch:
+		return ClientWatchDisplayName, true
 	}
 	return "", false
 }
@@ -215,7 +221,7 @@ const IOSRedirectURI = "tilecast-ios://oauth/callback"
 // not a database lookup.
 func (s *Service) ValidateAuthorize(ctx context.Context, clientID, redirectURI, scope, state, challenge, method string) (AuthorizeRequest, error) {
 	display, ok := DisplayNameForClient(clientID)
-	if !ok {
+	if !ok || clientID == ClientWatch {
 		return AuthorizeRequest{}, ErrUnknownClient
 	}
 	if (clientID == ClientIOS && redirectURI != IOSRedirectURI) || (clientID != ClientIOS && !isLoopback(redirectURI)) {
@@ -264,7 +270,10 @@ func (s *Service) Approve(ctx context.Context, userID uuid.UUID, req AuthorizeRe
 
 // Exchange swaps a single-use code plus PKCE verifier for tokens. The
 // DELETE ... RETURNING consumes the code atomically, so a concurrent
-// replay cannot redeem the same code twice.
+// replay cannot redeem the same code twice. Once the code is found it is
+// spent: a refusal for a revoked grant, another client, another redirect
+// URI, or a wrong verifier still commits the deletion, so a failed
+// attempt cannot be repeated against the same code (RFC 6749, 4.1.2).
 func (s *Service) Exchange(ctx context.Context, clientID, code, redirectURI, verifier string) (Tokens, uuid.UUID, error) {
 	if _, ok := DisplayNameForClient(clientID); !ok {
 		return Tokens{}, uuid.Nil, ErrUnknownClient
@@ -282,17 +291,23 @@ func (s *Service) Exchange(ctx context.Context, clientID, code, redirectURI, ver
 	if err != nil {
 		return Tokens{}, uuid.Nil, ErrCodeExpired
 	}
+	// refuse commits the code's deletion and reports cause unchanged. If
+	// the commit fails, the caller still sees cause.
+	refuse := func(cause error) (Tokens, uuid.UUID, error) {
+		_ = tx.Commit(ctx)
+		return Tokens{}, uuid.Nil, cause
+	}
 	if err := tx.QueryRow(ctx, `SELECT client_id FROM api_grants WHERE id=$1 AND kind='oauth' AND revoked_at IS NULL`, grantID).Scan(&storedClientID); err != nil {
-		return Tokens{}, uuid.Nil, ErrGrantRevoked
+		return refuse(ErrGrantRevoked)
 	}
 	if storedClientID != clientID {
-		return Tokens{}, uuid.Nil, ErrClientMismatch
+		return refuse(ErrClientMismatch)
 	}
 	if storedRedirect != redirectURI {
-		return Tokens{}, uuid.Nil, ErrRedirectMismatch
+		return refuse(ErrRedirectMismatch)
 	}
 	if !verifyChallenge(verifier, storedChallenge) {
-		return Tokens{}, uuid.Nil, ErrPKCEFailed
+		return refuse(ErrPKCEFailed)
 	}
 	tokens, _, err := s.issueTokens(ctx, tx, grantID)
 	if err != nil {

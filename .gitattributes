@@ -1,3 +1,7 @@
 # Shipped player-state migrations are hashed byte for byte; a Windows
 # checkout must not convert their line endings.
 crates/player-state/migrations/** text eol=lf
+# The extension security corpus and the Server frame templates it builds
+# from are hashed: every host must build the same frame digests.
+packages/player-contracts/fixtures/extension-security/** text eol=lf
+apps/server/internal/extensions/sandbox/*.gen.go text eol=lf

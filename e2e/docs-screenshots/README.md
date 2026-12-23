@@ -20,7 +20,8 @@ Each capture starts with a kitchen-sink reset. Chromium uses a 1440 × 1000
 viewport, scale 2, en-US, America/Chicago, and reduced motion. Each state is
 captured in light and dark appearance through Studio's system-theme support.
 Context captures are 2880 × 2000 pixels. The figure keeps their original CSS
-dimensions while Astro generates responsive variants up to the 2× source size.
+dimensions while Astro generates at most three responsive variants per theme,
+up to the 2× source size.
 Only the Clock editor uses the visual suite's fixed browser Date. Other
 captures use real time, so contact ages and upcoming dates match the Server.
 The shared render helper waits for loading indicators, toasts, fonts, decoded

@@ -77,6 +77,11 @@
     "local_player_url_unavailable": "इस इंस्टॉलेशन में प्लेयर के लिए कोई स्थानीय पता नहीं है।",
     "preflight_failed": "जाँचों में समस्या मिली। उन्हें देखें और फिर कोशिश करें।",
     "content_not_approved": "यह सामग्री अपने वर्तमान संशोधन पर स्वीकृत नहीं है। पहले इसे सामग्री समीक्षा में स्वीकृत करें।",
-    "playlist_managed": "यह प्लेलिस्ट एक एक्सटेंशन पैकेज प्रबंधित करता है। इसे पैकेज के माध्यम से बदलें। आप अब भी इसे असाइन कर सकते हैं और सामग्री समीक्षा में स्वीकृत कर सकते हैं।"
+    "playlist_managed": "यह प्लेलिस्ट एक एक्सटेंशन पैकेज प्रबंधित करता है। इसे पैकेज के माध्यम से बदलें। आप अब भी इसे असाइन कर सकते हैं और सामग्री समीक्षा में स्वीकृत कर सकते हैं।",
+    "insecure_transport": "Cloudflare API टोकन दर्ज करने के लिए Studio को HTTPS पर, होस्ट पर या SSH टनल से खोलें। आप होस्ट पर tilecast-admin network cloudflare authorize भी चला सकते हैं।",
+    "cloudflare_token_format": "वह API टोकन पेस्ट करें जो Cloudflare ने बनाते समय दिखाया था।",
+    "cloudflare_authorization_required": "Cloudflare को फिर से अधिकृत करें। अधिकार समाप्त, उपयोग या बदल दिया गया।",
+    "cloudflare_operation_pending": "एक स्वचालित Cloudflare सेटअप चल रहा है या उसकी सफ़ाई बाकी है।",
+    "cloudflare_operation_not_found": "कोई मेल खाता स्वचालित Cloudflare सेटअप नहीं है।"
   }
 }

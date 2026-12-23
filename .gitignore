@@ -40,6 +40,7 @@ apps/server/internal/web/player-static/assets/
 apps/server/internal/web/player-static/runtime/
 apps/server/internal/web/player-static/icons/
 apps/server/internal/web/player-static/service-worker.js
+apps/server/internal/web/player-static/remote-web.js
 apps/server/internal/web/player-static/manifest.webmanifest
 apps/server/internal/web/player-static/build.json
 
@@ -71,8 +72,12 @@ e2e/docs-screenshots/test-results/
 e2e/product-tour/test-results/
 apps/player-web/e2e/test-results/
 apps/player-web/test-results/
+apps/player-web/e2e/frames/test-results/
 
 # Storybook & widget visual regression
 widgets/storybook-static/
 widgets/visual/test-results/
 widgets/visual/playwright-report/
+
+# Browser Companion store upload
+apps/browser-companion/release/

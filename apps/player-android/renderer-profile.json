@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "What the Android Player's shared Player Runtime host supports, as one definition. scripts/generate-player-contracts.mjs turns it into the Rust packaged profile and the Kotlin live ready report. Declarative presentation capabilities come from packages/manifest-schema/presentation-capabilities.json and Widget components from the Widget manifests; this file adds only what the Android host itself provides.",
+  "description": "What the Android Player's shared Player Runtime host supports, as one definition. scripts/generate-player-contracts.mjs turns it into the Rust packaged profile and the Kotlin live ready report. Declarative presentation capabilities come from packages/manifest-schema/presentation-capabilities.json, and Widget components and component presentation schemas from the Widget contract (npm run widgets:generate); this file adds only what the Android host itself provides. externalWidgetRuntime is the Widget frame execution ABI and externalPluginRuntime is the Plugin surface ABI; both are independent of component schemas.",
   "features": [
     "status-surfaces-v1",
     "image",
@@ -16,9 +16,18 @@
     "youtube"
   ],
   "presentationSchemas": {
-    "baseline": [1],
-    "componentRuntime": [2]
+    "baseline": [1]
   },
-  "webRemote": { "name": "web.remote", "version": 3 },
-  "externalWidgetRuntime": { "name": "widget.external-runtime", "version": 2 }
+  "webRemote": {
+    "name": "web.remote",
+    "version": 3
+  },
+  "externalWidgetRuntime": {
+    "name": "widget.external-runtime",
+    "version": 2
+  },
+  "externalPluginRuntime": {
+    "name": "plugin.external-runtime",
+    "version": 1
+  }
 }

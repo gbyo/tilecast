@@ -152,12 +152,14 @@ describe("StudioTopbar", () => {
       renderTopbar(path);
 
       expect(breadcrumbTrail()).toEqual([{ label, href: null, current: true }]);
+      expect(document.title).toBe(`${label} – Tilecast`);
     },
   );
 
   it("links the ancestor on a two-level route", () => {
     renderTopbar("/settings/general");
 
+    expect(document.title).toBe("General – Tilecast");
     expect(breadcrumbTrail()).toEqual([
       { label: "Settings", href: "/settings", current: false },
       { label: "General", href: null, current: true },
@@ -174,6 +176,7 @@ describe("StudioTopbar", () => {
     await screen.findByText("Lobby welcome", {
       selector: '[aria-current="page"]',
     });
+    expect(document.title).toBe("Lobby welcome – Tilecast");
     expect(breadcrumbTrail()).toEqual([
       { label: "Layouts", href: "/layouts", current: false },
       { label: "Lobby welcome", href: null, current: true },
@@ -205,6 +208,7 @@ describe("StudioTopbar", () => {
     await screen.findByText("Graduation countdown", {
       selector: '[aria-current="page"]',
     });
+    expect(document.title).toBe("Graduation countdown – Tilecast");
     expect(breadcrumbTrail()).toEqual([
       { label: "Plugins", href: "/plugins", current: false },
       {
@@ -227,6 +231,7 @@ describe("StudioTopbar", () => {
           current: true,
         }),
       );
+      expect(document.title).toBe("Nuevo – Tilecast");
     } finally {
       await i18n.changeLanguage("en");
     }
@@ -276,6 +281,26 @@ describe("StudioTopbar", () => {
         selector: '[aria-current="page"]',
       }),
     ).toBeTruthy();
+  });
+
+  it("updates the tab when a resource is renamed in the shared cache", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(["screens", "screen-1"], lobbyScreen);
+    renderTopbar("/screens/screen-1", client);
+    await waitFor(() =>
+      expect(document.title).toBe("Amazon AFTKRT – Tilecast"),
+    );
+
+    client.setQueryData(["screens", "screen-1"], {
+      ...lobbyScreen,
+      name: "Lobby TV",
+    });
+    await waitFor(() => expect(document.title).toBe("Lobby TV – Tilecast"));
+
+    fireEvent.click(screen.getByRole("link", { name: "Screens" }));
+    await waitFor(() => expect(document.title).toBe("Screens – Tilecast"));
   });
 
   it("opens search with the global shortcut and navigates with Enter", async () => {
@@ -438,6 +463,36 @@ describe("StudioTopbar", () => {
 });
 
 describe("command search", () => {
+  it("ranks an exact resource name ahead of broad route matches", () => {
+    const results = buildCommandResults(
+      studioRoutes,
+      [],
+      "Lobby",
+      undefined,
+      undefined,
+      i18n.getFixedT("en", "navigation"),
+      [
+        {
+          id: "playlist:lobby",
+          label: "Lobby",
+          description: "Playlists",
+          to: "/playlists/lobby",
+          category: "presentations",
+          Icon: () => null,
+        },
+        {
+          id: "layout:welcome",
+          label: "Lobby welcome",
+          description: "Layouts",
+          to: "/layouts/welcome",
+          category: "presentations",
+          Icon: () => null,
+        },
+      ],
+    );
+    expect(results[0]?.to).toBe("/playlists/lobby");
+  });
+
   it.each(["pair", "pair screen", "pair a screen"])(
     "finds guided Add screen for the old pairing search %s only with access",
     (query) => {

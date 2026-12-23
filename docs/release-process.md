@@ -43,7 +43,9 @@ whose signed channel disagrees with its GitHub kind.
 ## Versions and update ordering
 
 A coordinated version is `X.Y.Z` or `X.Y.Z-beta.N`, from `0.26.0` on. `N` is a
-number from 1 to 98 with no leading zero. Any other suffix is refused.
+number from 1 to 98 with no leading zero. Any other suffix is refused. `X`,
+`Y`, and `Z` also have no leading zero. For example, `0.026.0` is refused,
+because it would get the same code as `0.26.0`.
 
 Every platform compares one number, the update version code. The code is:
 
@@ -68,8 +70,9 @@ to the next Beta or the next Stable release. No code is above `2100000000`,
 which is the Android `versionCode` limit. The largest major version is
 therefore `20`.
 
-The server, Tilecast Edge, the Windows Player, the Android build, and the
-release scripts each implement this rule. All of them run one corpus,
+The server, shared native Rust crate `crates/player-release` (used by Edge,
+Windows, and macOS), the Android build, and the release scripts each implement
+this rule. All of them run one corpus,
 `packages/player-contracts/fixtures/release-versions.json`. Change the rule in
 all of them and in the corpus in one change.
 
@@ -477,16 +480,16 @@ plan. Development images from `server-image.yml` are not attested.
 amd64 and arm64, their SBOMs, and the stamped bootstrap installer, and attests
 each file. `release.yml` calls it as the `managed` job when
 `deploy/managed/readiness.json` says that releases build Tilecast Managed.
-`scripts/release/managed_readiness.py` is the only reader of that file.
+`scripts/release/managed_readiness.py` validates that file; the public site also consumes it.
 
-| Stage           | Effect on a coordinated release                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `development`   | The release does not build Managed.                                                                                                |
-| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.  |
-| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded. |
-| `enabled`       | One qualified release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
+| Stage           | Effect on a coordinated release                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `development`   | The release does not build Managed.                                                                                                          |
+| `qualification` | The release builds, attests, and verifies the packages and the installer. They are optional assets. Nothing lists or offers them.            |
+| `release`       | The files are required in every Stable and Beta release. The package build stops when the production trust anchor is not embedded.           |
+| `enabled`       | One maintainer-approved release, the launch record, is the public Tilecast Managed installation. The website offers its bootstrap installer. |
 
-The current stage is `release`. `scripts/release/contract.json` lists
+The current stage is `enabled`. `scripts/release/contract.json` lists
 the files as the `managed-amd64`, `managed-arm64`, and `managed-installer`
 components. `release_assemble.py` makes them required only from the `release`
 stage. `managed_release.py` verifies the package metadata, the SBOMs, and the
@@ -513,14 +516,13 @@ fails the gate. The `docs-accessibility` gate needs passing `Documentation`,
 `Studio browser validation`, and `Studio accessibility` checks.
 
 Only a maintainer moves the stage. A move to `enabled` also adds the launch
-record. The current evidence is in
+record. A qualified launch requires a passing gate report. An explicit `maintainer-approved` decision records the reason, supported platforms, approving maintainer and qualification record instead; it does not pass or change any qualification gate. The current evidence is in
 [`tilecast-managed-phase7-qualification.md`](tilecast-managed-phase7-qualification.md).
 
 In the `release` stage, the optional `earlyAccess` record pins an immutable
 Stable installer by version and SHA-256. The website offers that installer
 separately at `/install-managed-preview.sh` for test hosts. The production
-bootstrap and the recommendation for production installations still require
-a passing launch gate report. Remove the early-access record when the stage
+bootstrap requires an approved launch record. Remove the early-access record when the stage
 changes to `enabled`.
 
 ## Server image aliases
@@ -834,6 +836,50 @@ Do these steps in order:
 | `already exists from another build`                  | A Server image with that version tag is from another commit. Choose a new version.                                |
 | `unexpected asset` or `does not match the inventory` | The draft changed after assembly. Delete the draft and dispatch again.                                            |
 | `no usable prebuilt WPE WebKit`                      | The GHCR prebuild is missing or failed a check. The build falls back to the cache or the compile.                 |
+
+## iOS and iPadOS: Xcode Cloud
+
+The release workflow starts a separate Apple-hosted archive after the GitHub
+release is published. Draft-only releases do not start an Apple build. The
+App Store remains independent: Apple approval and availability are not release
+asset requirements, and a failed Apple job does not undo publication or stop
+Server alias promotion.
+
+One-time configuration:
+
+1. In App Store Connect, configure an enabled Tilecast Xcode Cloud workflow with
+   a manual tag start condition covering coordinated release tags, an iOS
+   archive action with App Store Connect distribution, and the desired internal
+   TestFlight post-action. Leave automatic tag triggers off for this workflow
+   so GitHub is the sole dispatcher. Keep the installed Xcode Cloud GitHub App
+   connected for Apple's commit checks. App Review submission stays manual.
+2. Create a team App Store Connect API key with the least role that can manage
+   Xcode Cloud build runs. Add its key ID, issuer ID and raw .p8 contents as
+   `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID` and `ASC_API_PRIVATE_KEY` secrets in the
+   GitHub `release-ios` environment. Restrict that environment to main.
+3. Set `XCODE_CLOUD_WORKFLOW_ID` and `XCODE_CLOUD_REPOSITORY_ID` in that
+   environment to the App Store Connect API resource IDs (not GitHub IDs).
+   Discover them using Apple's /v1/ciProducts, /v1/ciProducts/{id}/workflows
+   and /v1/ciProducts/{id}/primaryRepositories endpoints. Confirm the workflow
+   belongs to Tilecast and has the intended archive/distribution settings.
+4. Set the repository variable `XCODE_CLOUD_ENABLED=true` once the configuration
+   is ready. Until then the coordinated release skips the iOS job.
+
+The dispatcher resolves the exact published tag in Apple's SCM index, verifies
+the build commit against GitHub, reuses an existing matching build and polls
+its status. The post-clone script sets the marketing version from the release
+tag (v1.7.0 or v1.7.0-beta.1 becomes 1.7; v1.7.1 becomes 1.7.1); Xcode Cloud
+still supplies build numbers. Stable and Beta builds use the same numeric
+marketing version for a release line. Configure internal TestFlight delivery
+in Apple; this integration never submits for review or publishes an App Store
+version.
+
+For an independent retry, run **iOS and iPadOS release** on main and enter the
+published tag. Existing pending or successful builds are reused. To retry a
+terminal failed build, enable `retry_failed`. If a POST request had an ambiguous
+network failure, check Apple's build list before retrying; no POST is replayed
+automatically. An old tag must already contain the post-clone version-stamping
+script; otherwise verify the archive's marketing version manually.
 
 ## Tests
 

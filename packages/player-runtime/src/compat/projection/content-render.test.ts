@@ -181,6 +181,78 @@ describe("normalizeSource", () => {
     expect(norm.records[0]!.rawFields["price"]).toBe("3.5");
     expect(norm.records[0]!.fields["price"]).not.toMatch(/[€£$¥]/);
   });
+
+  // The Server caches every day of a date-aware Source; its maximum item count
+  // applies to the selected records.
+  describe("date-aware maximum item count", () => {
+    const days = Array.from({ length: 60 }, (_, day) =>
+      new Date(Date.UTC(2026, 10, 1 + day)).toISOString().slice(0, 10),
+    ).reverse();
+    const selection = {
+      field: "date",
+      timezone: "UTC",
+      mode: "custom_range",
+      customStartDate: "2026-11-01",
+      customEndDate: "2026-12-30",
+      excludePast: false,
+      noMatchBehavior: "empty",
+    };
+    const documentSource = (maxItems?: number): ManifestDataSource => ({
+      id: "menu",
+      name: "Menu",
+      provider: "csv",
+      configVersion: 1,
+      configuration: {},
+      dataDocument: {
+        schemaVersion: 1,
+        datasets: [
+          {
+            id: "records",
+            kind: "records",
+            fields: [{ key: "date", label: "Date", type: "date" }],
+            records: days.map((date) => ({
+              id: date,
+              values: { date: { kind: "date", date } },
+            })),
+            dateSelection: { ...selection, maxItems },
+          },
+        ],
+      },
+    });
+    const legacySource = (
+      mode: string,
+      maxItems?: number,
+    ): ManifestDataSource => ({
+      id: "menu",
+      name: "Menu",
+      provider: "csv",
+      configVersion: 1,
+      configuration: {
+        dateSelection: { ...selection, enabled: true, mode },
+        ...(maxItems ? { maxItems } : null),
+        data: {
+          records: days.map((date) => ({ id: date, title: date, date })),
+        },
+      },
+    });
+    const day = new Date("2026-11-30T12:00:00Z");
+
+    it("limits Data Document records after selection", () => {
+      expect(normalizeSource(documentSource(20), day).records).toHaveLength(20);
+      expect(normalizeSource(documentSource(), day).records).toHaveLength(60);
+    });
+
+    it("limits structured prepared records after selection", () => {
+      const today = normalizeSource(legacySource("today", 20), day).records;
+      expect(today.map((record) => record.id)).toEqual(["2026-11-30"]);
+      expect(
+        normalizeSource(legacySource("custom_range", 20), day).records,
+      ).toHaveLength(20);
+      expect(
+        normalizeSource(legacySource("custom_range"), day).records,
+      ).toHaveLength(60);
+    });
+  });
 });
 
 describe("renderWidget", () => {
@@ -597,7 +669,6 @@ describe("renderPresentation (v13 declarative)", () => {
                 },
               },
             ],
-            // @ts-expect-error a server field the projection ignores
             cache: { usingCachedData: false, unavailable: false },
           },
         ],

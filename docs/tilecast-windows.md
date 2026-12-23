@@ -63,10 +63,15 @@ so the Player cannot cancel a file dialog from a remote page: do not
 assign pages with file inputs to Windows screens. See
 `website-content.md` for the cross-engine browsing-data contract.
 
-The trusted Runtime view intercepts every resource request. It serves only
+The trusted Runtime view requires WebView2 request interception for all
+sources, including cross-origin frames. It waits for the document guard
+before navigation and removes WebView2 messaging from child documents.
+Only the top-level Runtime has a native message listener. The view serves only
 packaged Runtime files and authorized media or frame grants. Other requests
 receive a refusal. A child frame may make one initial navigation to a live
-frame grant. Later navigation is refused before a request is sent.
+frame grant. The navigation guard cancels later navigation. The request
+filter also refuses network requests that start before cancellation.
+Only the weakened controls in the security test can reach its listener.
 The host bootstrap runs only in the exact top-level Runtime document.
 Frame code receives no Runtime or native bridge.
 
@@ -76,12 +81,12 @@ Plugin state can stage an independent frame grant set in the current
 presentation generation. Successful delivery commits that set; failed delivery
 retains the previous set. Unchanged grants are reused. Removed plugin grants
 drain without changing presentation media or Widget grants.
-This delivery path does not establish physical sandbox qualification.
-Windows does not report `plugin.external-runtime@1` and does not set
-`externalPluginFrames` in its Runtime host. Real WebView2 qualification must
-pass first. See the support matrix in
-[external Player plugins](external-player-plugins.md).
-The generic plugin execution capability must stay absent until qualification.
+Windows reports `plugin.external-runtime@1` and sets `externalPluginFrames` in
+its Runtime host. The shared extension security corpus runs both frame kinds
+through this delivery path in WebView2. See the support matrix in
+[external Player plugins](external-player-plugins.md). A Windows 10 run is a
+hardware qualification step that remains, because no hosted Windows 10 runner
+exists.
 
 The WebView2 conformance engine runs the shared Runtime fixture
 corpus through this exact production path and compares it with the

@@ -6,8 +6,8 @@ import (
 	"net/mail"
 	"regexp"
 	"strings"
-	"time"
 
+	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
 
@@ -183,7 +183,11 @@ var definitions = []Definition{
 	{Key: "retention.deleted_media_metadata_days", Category: "retention", Type: "int", Default: 90.0, Min: number(1), Max: number(3650), Scope: ScopeOrganization, Title: "Deleted media metadata retention"},
 	{Key: "retention.takeover_history_days", Category: "retention", Type: "int", Default: 365.0, Min: number(1), Max: number(3650), Scope: ScopeOrganization, Title: "Takeover history retention"},
 	{Key: "retention.max_diagnostic_events_per_screen", Category: "retention", Type: "int", Default: 1000.0, Min: number(10), Max: number(100000), Scope: ScopeOrganization, Title: "Diagnostic event limit"},
-	{Key: "onboarding.state", Category: "onboarding", Type: "enum", Default: "pending", Allowed: []string{"pending", "completed", "dismissed"}, Scope: ScopeOrganization, Title: "Guided setup", Description: "Whether the guided setup of a Tilecast Managed installation is finished. Studio shows it only on Managed installations.", Documentation: "docs/tilecast-managed.md", Immediate: true},
+	// "pending" is also the value of every installation created before
+	// guided setup existed, so only "active" invites the Owner on its own.
+	{Key: "onboarding.state", Category: "onboarding", Type: "enum", Default: "pending", Allowed: []string{"pending", "active", "completed", "dismissed"}, Scope: ScopeOrganization, Title: "Guided setup", Description: "Whether guided setup was started for this installation, finished, or dismissed in Studio.", Documentation: "docs/settings.md", Immediate: true},
+	{Key: "onboarding.screen_id", Category: "onboarding", Type: "uuid_or_empty", Default: "", Scope: ScopeOrganization, Title: "Setup screen", Description: "The screen that guided setup assigns content to and checks for playback.", Documentation: "docs/settings.md", Immediate: true},
+	{Key: "onboarding.first_playback", Category: "onboarding", Type: "enum", Default: "none", Allowed: []string{"none", "reported", "confirmed"}, Scope: ScopeOrganization, Title: "First playback", Description: "Whether the setup screen reported the intended presentation, or a person confirmed it on the display.", Documentation: "docs/settings.md", Immediate: true},
 	{Key: "preference.appearance", Category: "interface", Type: "enum", Default: "system", Allowed: []string{"system", "light", "dark"}, Scope: ScopePreference, Title: "Appearance", Immediate: true},
 	// "system" follows the browser. Studio falls back to English for any
 	// language it does not ship, so this list grows only with a locale.
@@ -284,12 +288,7 @@ func validateValue(d Definition, value any) (any, error) {
 			return nil, errors.New("must be a six-digit hex color")
 		}
 		if d.Type == "timezone" {
-			if s == "Local" || isLegacyTimezoneAbbreviation(s) {
-				return nil, errors.New("must be a canonical IANA timezone")
-			}
-			if _, err := time.LoadLocation(s); err != nil {
-				return nil, errors.New("must be a canonical IANA timezone")
-			}
+			return regional.NormalizeTimezone(s)
 		}
 		if d.Type == "locale" {
 			if len(s) > 255 {
@@ -300,6 +299,11 @@ func validateValue(d Definition, value any) (any, error) {
 				return nil, errors.New("must be a valid BCP-47 language tag")
 			}
 			return canonical, nil
+		}
+		if d.Type == "uuid_or_empty" && s != "" {
+			if _, err := uuid.Parse(s); err != nil {
+				return nil, errors.New("must be a UUID or empty")
+			}
 		}
 		if d.Type == "enum" && !contains(d.Allowed, s) {
 			return nil, errors.New("is not allowed")
@@ -356,14 +360,6 @@ func validateValue(d Definition, value any) (any, error) {
 	return value, nil
 }
 
-func isLegacyTimezoneAbbreviation(value string) bool {
-	switch value {
-	case "EST", "EDT", "CST", "CDT", "MST", "MDT", "PST", "PDT":
-		return true
-	default:
-		return false
-	}
-}
 func contains(values []string, value string) bool {
 	for _, candidate := range values {
 		if candidate == value {

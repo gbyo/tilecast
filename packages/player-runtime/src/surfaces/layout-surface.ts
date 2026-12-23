@@ -274,7 +274,7 @@ export class LayoutSurface implements MediaSurface {
         if (!this.disposed) sink.evidence(kind, zone.id);
       },
       websiteFailed: (reason) => zoneFailed("website failed: " + reason),
-      websiteRecovered: () => sink.websiteRecovered(),
+      websiteRecovered: (unverifiable) => sink.websiteRecovered(unverifiable),
       fallbackShown: rendered,
       zoneFailed: (id, message) => sink.zoneFailed(id, message),
       // Empty Widget state inside a zone must not advance the containing
@@ -305,10 +305,16 @@ export class LayoutSurface implements MediaSurface {
     this.nested.push(surface);
     container.appendChild(surface.element);
     surface.prepare().then(
-      () => {
+      (readiness) => {
         if (this.disposed) return;
-        sink.evidence("website-loaded", zone.id);
-        rendered();
+        // A frame load the host could not verify is an attempt, not a
+        // rendered zone.
+        if (readiness?.unverifiable === true) {
+          sink.evidence("website-unverifiable", zone.id);
+        } else {
+          sink.evidence("website-loaded", zone.id);
+          rendered();
+        }
         if (this.active) void surface.activate();
       },
       (error: unknown) =>
@@ -441,8 +447,8 @@ export class LayoutSurface implements MediaSurface {
         ...this.env.sink,
         failed,
         websiteFailed: (reason) => failed(`website failed: ${reason}`),
-        websiteRecovered: () => {
-          if (isCurrent()) this.env.sink.websiteRecovered();
+        websiteRecovered: (unverifiable) => {
+          if (isCurrent()) this.env.sink.websiteRecovered(unverifiable);
         },
         fallbackShown: () => undefined,
         widgetEmpty: () => undefined,

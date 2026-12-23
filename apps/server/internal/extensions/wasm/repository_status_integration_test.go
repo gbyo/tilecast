@@ -33,7 +33,7 @@ import (
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
 )
 
-// The Repository Status sample end to end through the real host: install,
+// The released Repository Status 1.0.0 end to end through the real host: install,
 // operator configuration with a write-only token, a background job that
 // reads settings and calls GitHub through the host-owned connection,
 // conditional requests from package storage, a managed presentation that
@@ -91,6 +91,17 @@ func (g *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func repositoryStatusDir(t *testing.T) string {
+	t.Helper()
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate the test file")
+	}
+	return filepath.Join(filepath.Dir(file), "testdata", "repository-status-1.0.0")
+}
+
+// repositoryStatusFeedDir is the current sample, version 2.0.0, which
+// publishes the table as a feed.
+func repositoryStatusFeedDir(t *testing.T) string {
 	t.Helper()
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {

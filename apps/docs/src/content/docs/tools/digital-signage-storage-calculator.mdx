@@ -1,0 +1,36 @@
+---
+title: Digital signage storage calculator
+description: Estimate the disk space a digital signage server needs for media, playback copies, backups, and growth, and the free space each Player needs.
+template: splash
+tableOfContents: false
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+---
+
+import Calculator from "../../../components/Calculator.astro";
+import ProductFooter from "../../../components/ProductFooter.astro";
+
+Describe your media library to estimate the server disk to buy and the free space each Player needs. If you already have media, the sizes of your real files give a better estimate than averages.
+
+<Calculator tool="storage" />
+
+## How the calculator works
+
+- **Images** are the number of images multiplied by their average size.
+- **Videos** are the number of videos multiplied by their length and bitrate. A video at 8 Mbit/s uses 60 MB for each minute.
+- **Playback copies** add a second copy of the videos you choose, for servers that convert video for playback.
+- **Growth** increases the media and its copies by the percentage you enter.
+- **Backups** add one full copy of the grown media for each backup kept on the same disk.
+- **Server disk to plan for** adds the operating system, then leaves the free space you choose.
+- **Free space on the busiest Player** is twice its content, because old and new files can both be on the Player while a presentation changes.
+
+## Related
+
+- [Estimate storage for a digital signage server and Players](../../guides/digital-signage-storage/)
+- [Prepare images and videos for digital signage](../../guides/prepare-signage-media/)
+- [Choose where to run Tilecast Server](../../setup/choose-a-server/)
+- [All calculators](../)
+
+<ProductFooter />

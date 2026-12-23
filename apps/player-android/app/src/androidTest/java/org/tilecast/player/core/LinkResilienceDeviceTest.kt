@@ -13,10 +13,10 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,6 +43,7 @@ class LinkResilienceDeviceTest {
         @Volatile var installationId = UUID.randomUUID().toString()
         @Volatile var heartbeatMode = "ok"
         @Volatile var installationFlipped = false
+        @Volatile var approveReplacement = false
         val authedAfterFlip = AtomicInteger(0)
         val screenId = UUID.randomUUID().toString()
         val sessions = AtomicInteger(0)
@@ -153,7 +154,7 @@ class LinkResilienceDeviceTest {
                     "404 Not Found",
                     """{"error":{"code":"not_found","message":"no such session"}}""",
                 )
-                return if (count == 0) {
+                return if (count == 0 || (numbers[id] != 1 && !approveReplacement)) {
                     json("200 OK", """{"data":{"status":"pending"}}""")
                 } else {
                     json("200 OK", """{"data":{"status":"claimed","enrollmentToken":"${tokens[id]}"}}""")
@@ -261,13 +262,21 @@ class LinkResilienceDeviceTest {
             host.startDrivers()
             awaitLink(host, "stopped", "device_credential_rejected")
             assertEquals(null, credentials.read())
-            val repair = host.beginPairing(stub.url)
-            assertTrue("re-pair begin failed: $repair", repair.ok)
+            // Core requests the replacement code from the retained URL.
+            // Hold approval until the new session is visible to the operator.
+            withTimeout(30_000) {
+                host.pairingState.first { it is CorePairingState.Waiting && it.code == "RS2" }
+            }
+            assertEquals(2, stub.sessions.get())
+            assertEquals(null, credentials.read())
             stub.heartbeatMode = "ok"
+            stub.approveReplacement = true
             awaitPaired(host)
             awaitLink(host, "connected")
             assertEquals(2, stub.sessions.get())
-            assertNotEquals(firstCredential, credentials.read())
+            val replacement = credentials.read()
+            assertTrue("the credential must rotate", replacement != firstCredential)
+            assertTrue("the replacement session must own the credential", replacement == stub.credentialFor(2))
 
             // A disabled screen keeps the link retrying; re-enabling it
             // reconnects without any re-pairing.
@@ -285,9 +294,9 @@ class LinkResilienceDeviceTest {
             // The stored credential is never sent: identity is public,
             // everything else stays unsent. This phase runs last because
             // nothing short of fresh setup recovers from it.
+            host.stop()
             stub.installationId = UUID.randomUUID().toString()
             stub.installationFlipped = true
-            host.stop()
             host.startDrivers()
             awaitLink(host, "stopped", "installation_identity_mismatch")
             delay(2000)

@@ -33,6 +33,7 @@ type iosResponse struct {
 	status  int
 	body    map[string]any
 	cookies []*http.Cookie
+	header  http.Header
 }
 
 func (r iosResponse) data() map[string]any {
@@ -103,7 +104,7 @@ func (h *iosHarness) do(method, path string, body any, configure func(*http.Requ
 	raw, _ := io.ReadAll(response.Body)
 	decoded := map[string]any{}
 	_ = json.Unmarshal(raw, &decoded)
-	return iosResponse{status: response.StatusCode, body: decoded, cookies: response.Cookies()}
+	return iosResponse{status: response.StatusCode, body: decoded, cookies: response.Cookies(), header: response.Header}
 }
 
 // withBrowser sends the Studio browser session, its CSRF token, and the
@@ -136,8 +137,15 @@ const iosVerifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 // approve records one approval and returns the parsed callback.
 func (h *iosHarness) approve(client, redirect, origin string) url.Values {
 	h.t.Helper()
+	return h.approveScope(client, redirect, origin, "read write admin")
+}
+
+// approveScope records one approval for scope and returns the parsed
+// callback.
+func (h *iosHarness) approveScope(client, redirect, origin, scope string) url.Values {
+	h.t.Helper()
 	response := h.do(http.MethodPost, "/api/v1/oauth/approve", map[string]string{
-		"client": client, "redirectUri": redirect, "scope": "read write admin",
+		"client": client, "redirectUri": redirect, "scope": scope,
 		"state": "ios-state", "challenge": pkcePair(iosVerifier), "method": "S256",
 	}, h.withBrowser(origin))
 	if response.status != http.StatusOK {
@@ -330,10 +338,6 @@ func TestIOSBootstrapRefusesMismatchedExchanges(t *testing.T) {
 	withIOSHarness(t, func(h *iosHarness) {
 		callback := h.approve(oauth.ClientIOS, oauth.IOSRedirectURI, h.router.URL)
 		code := callback.Get("code")
-		if response := h.exchange(code, "wrong-verifier-wrong-verifier-wrong-verifier"); response.status != http.StatusBadRequest ||
-			response.errorCode() != "invalid_grant" || len(response.cookies) != 0 {
-			t.Fatalf("PKCE mismatch: %d %v", response.status, response.body)
-		}
 		for name, body := range map[string]map[string]string{
 			"another redirect": {"grant_type": "authorization_code", "client_id": oauth.ClientIOS, "code": code,
 				"redirect_uri": "tilecast-ios://oauth/other", "code_verifier": iosVerifier},
@@ -351,9 +355,67 @@ func TestIOSBootstrapRefusesMismatchedExchanges(t *testing.T) {
 		if response := h.exchange(cli.Get("code"), iosVerifier); response.status != http.StatusBadRequest || len(response.cookies) != 0 {
 			t.Fatalf("CLI code: %d %v", response.status, response.body)
 		}
-		// None of the refusals consumed the iOS code.
+		// None of the refusals above reached the iOS code, so it still works.
 		if response := h.exchange(code, iosVerifier); response.status != http.StatusOK {
 			t.Fatalf("exchange after refusals: %d %v", response.status, response.body)
+		}
+		// A wrong verifier reaches the code and spends it: the code is
+		// single-use even when its exchange fails.
+		spent := h.approve(oauth.ClientIOS, oauth.IOSRedirectURI, h.router.URL).Get("code")
+		if response := h.exchange(spent, "wrong-verifier-wrong-verifier-wrong-verifier"); response.status != http.StatusBadRequest ||
+			response.errorCode() != "invalid_grant" || len(response.cookies) != 0 {
+			t.Fatalf("PKCE mismatch: %d %v", response.status, response.body)
+		}
+		if response := h.exchange(spent, iosVerifier); response.status != http.StatusBadRequest ||
+			response.errorCode() != "invalid_grant" || len(response.cookies) != 0 {
+			t.Fatalf("exchange after a PKCE mismatch: %d %v", response.status, response.body)
+		}
+	})
+}
+
+// TestIOSStudioSessionNeedsEveryScope proves that a Studio session, which
+// passes every scope check, starts only from a grant that holds every
+// scope. A narrower code leaves no grant behind; a narrower refresh keeps
+// its rotated credential without a session.
+func TestIOSStudioSessionNeedsEveryScope(t *testing.T) {
+	withIOSHarness(t, func(h *iosHarness) {
+		for _, scope := range []string{"read", "read write"} {
+			callback := h.approveScope(oauth.ClientIOS, oauth.IOSRedirectURI, h.router.URL, scope)
+			response := h.exchange(callback.Get("code"), iosVerifier)
+			if response.status != http.StatusBadRequest || response.errorCode() != "invalid_scope" ||
+				len(response.cookies) != 0 || response.credential() != nil {
+				t.Fatalf("bootstrap with scope %q: %d %v %v", scope, response.status, response.body, response.cookies)
+			}
+			if h.liveIOSGrants() != 0 {
+				t.Fatalf("bootstrap with scope %q kept a live iOS grant", scope)
+			}
+		}
+		var sessions int
+		if err := h.env.pool.QueryRow(t.Context(), `SELECT count(*) FROM sessions WHERE api_grant_id IS NOT NULL`).Scan(&sessions); err != nil || sessions != 0 {
+			t.Fatalf("grant sessions = %d: %v", sessions, err)
+		}
+
+		// A grant that holds admin holds every scope.
+		h.exchange(h.approveScope(oauth.ClientIOS, oauth.IOSRedirectURI, h.router.URL, "admin").Get("code"), iosVerifier)
+		if h.liveIOSGrants() != 1 {
+			t.Fatal("an admin iOS grant was refused")
+		}
+		if _, err := h.env.pool.Exec(t.Context(), `UPDATE api_grants SET revoked_at=now() WHERE client_id=$1`, oauth.ClientIOS); err != nil {
+			t.Fatal(err)
+		}
+
+		// A narrower grant from an earlier release refreshes its native
+		// credential, but cannot start a Studio session.
+		first := h.bootstrap()
+		if _, err := h.env.pool.Exec(t.Context(), `UPDATE api_grants SET scopes='{read}' WHERE client_id=$1 AND revoked_at IS NULL`, oauth.ClientIOS); err != nil {
+			t.Fatal(err)
+		}
+		renewed := h.refresh(tokenString(first.credential(), "refresh_token"), true)
+		if renewed.status != http.StatusOK || renewed.data()["authenticated"] != false || len(renewed.cookies) != 0 {
+			t.Fatalf("narrow refresh: %d %v %v", renewed.status, renewed.body, renewed.cookies)
+		}
+		if access := tokenString(renewed.credential(), "access_token"); !strings.HasPrefix(access, oauth.AccessPrefix) {
+			t.Fatalf("narrow refresh credential: %v", renewed.credential())
 		}
 	})
 }

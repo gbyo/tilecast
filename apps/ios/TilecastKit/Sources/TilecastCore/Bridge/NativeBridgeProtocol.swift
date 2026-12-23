@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A JSON value, converted from what WebKit delivers for a script message
@@ -111,6 +112,13 @@ public enum NativeBridgeProtocol {
         /// Studio navigates for a deep link's `navigation/open-path`, and
         /// validates the path again.
         public var deepLinks: Bool
+        /// Studio reads the outcome and result of `presentation/ended`, and
+        /// its presentation routes read input and send
+        /// `presentation/complete`.
+        public var presentationWorkflows: Bool
+        /// Studio lays a qualified page out for a full-page capture: it
+        /// handles `capture/prepare` and `capture/end`.
+        public var fullPageCapture: Bool
 
         public init(
             authLifecycle: Bool = false,
@@ -118,7 +126,9 @@ public enum NativeBridgeProtocol {
             nativeAlerts: Bool = false,
             nativeMediaIntake: Bool = false,
             systemMap: Bool = false,
-            deepLinks: Bool = false
+            deepLinks: Bool = false,
+            presentationWorkflows: Bool = false,
+            fullPageCapture: Bool = false
         ) {
             self.authLifecycle = authLifecycle
             self.nativePresentations = nativePresentations
@@ -126,6 +136,8 @@ public enum NativeBridgeProtocol {
             self.nativeMediaIntake = nativeMediaIntake
             self.systemMap = systemMap
             self.deepLinks = deepLinks
+            self.presentationWorkflows = presentationWorkflows
+            self.fullPageCapture = fullPageCapture
         }
     }
 
@@ -145,6 +157,9 @@ public enum NativeBridgeProtocol {
         case presentationClose(presentationID: String)
         /// Dismiss, then have the main page navigate to `path`.
         case presentationNavigate(presentationID: String, path: String)
+        /// The presentation page returns the result of its presentation.
+        /// The value is Studio's own; the app only bounds it.
+        case presentationComplete(presentationID: String, value: PresentationResultValue)
         /// Standard system feedback. Nil when Studio named a value this app
         /// does not know: the request is accepted and performs nothing.
         case systemHaptic(HapticFeedback?)
@@ -152,6 +167,8 @@ public enum NativeBridgeProtocol {
         /// Either attached page asks whether native media intake can start now.
         case mediaIntakeStatus
         case mediaIntake(MediaIntakeRequest)
+        /// Either attached page arms the host's drop target over a drop zone.
+        case mediaDropTarget(MediaDropTarget)
         case fileExport(FileExportCommand)
         /// Main page: the chrome of the page Studio shows.
         case navigationChrome(NavigationChrome)
@@ -165,15 +182,18 @@ public enum NativeBridgeProtocol {
         case systemMapPresent(SystemMapPresentation)
         /// Main page withdraws the matching native map.
         case systemMapDismiss(mapID: String)
+        /// Studio's answer to `capture/prepare`.
+        case capturePrepared(CapturePreparation)
 
         /// The bridge context allowed to send this message.
         var context: Context? {
             switch self {
             case .configGet, .frontendReady, .systemHaptic, .systemShare, .alertPresent, .alertCancel, .systemScanQR,
-                 .mediaIntakeStatus, .mediaIntake, .fileExport: nil
+                 .mediaIntakeStatus, .mediaIntake, .mediaDropTarget, .fileExport: nil
             case .navigationCatalog, .navigationState, .navigationChrome, .authSignedOut, .presentationOpen,
-                 .systemMapPresent, .systemMapDismiss: .main
-            case .presentationReady, .presentationUpdate, .presentationClose, .presentationNavigate: .presentation
+                 .systemMapPresent, .systemMapDismiss, .capturePrepared: .main
+            case .presentationReady, .presentationUpdate, .presentationClose, .presentationNavigate,
+                 .presentationComplete: .presentation
             }
         }
     }
@@ -229,6 +249,7 @@ public enum NativeBridgeProtocol {
         case "system/share": message = SystemShare.decode(payload).map(FrontendMessage.systemShare)
         case "system/media-intake-status": message = .mediaIntakeStatus
         case "system/media-intake": message = mediaIntake(payload).map(FrontendMessage.mediaIntake)
+        case "system/media-drop-target": message = mediaDropTarget(payload).map(FrontendMessage.mediaDropTarget)
         case "system/file-export": message = fileExport(payload).map(FrontendMessage.fileExport)
         case "presentation/ready": message = .presentationReady
         case "presentation/update": message = presentationUpdate(payload).map(FrontendMessage.presentationUpdate)
@@ -237,11 +258,13 @@ public enum NativeBridgeProtocol {
             guard let presentationID = opaqueID(payload["presentationId"]),
                   let path = payload["path"]?.string, PresentationPaths.isStudioPath(path) else { message = nil; break }
             message = .presentationNavigate(presentationID: presentationID, path: path)
+        case "presentation/complete": message = presentationComplete(payload)
         case "navigation/chrome": message = navigationChrome(payload).map(FrontendMessage.navigationChrome)
         case "alert/present": message = alertPresent(payload).map(FrontendMessage.alertPresent)
         case "alert/cancel": message = opaqueID(payload["alertId"]).map { .alertCancel(alertID: $0) }
         case "system/scan-qr": message = scanQR(payload).map(FrontendMessage.systemScanQR)
         case "system/map-present": message = systemMap(payload).map(FrontendMessage.systemMapPresent)
+        case "capture/prepared": message = capturePrepared(payload).map(FrontendMessage.capturePrepared)
         case "system/map-dismiss":
             guard Set(payload.keys).isSubset(of: ["mapId"]) else { message = nil; break }
             message = opaqueID(payload["mapId"]).map { .systemMapDismiss(mapID: $0) }
@@ -259,8 +282,15 @@ public enum NativeBridgeProtocol {
         return .object(reply)
     }
 
-    static func reply(id: String?, error: ErrorCode) -> JSONValue {
+    /// Why the app refused a request, when Studio must know. busy: another
+    /// presentation shows, so Studio must not show its own dialog behind it.
+    enum RefusalReason: String, Sendable {
+        case busy
+    }
+
+    static func reply(id: String?, error: ErrorCode, reason: RefusalReason? = nil) -> JSONValue {
         var details: [String: JSONValue] = ["code": .string(error.rawValue)]
+        if let reason { details["reason"] = .string(reason.rawValue) }
         if error == .unsupportedVersion { details["supportedVersions"] = .array([.number(Double(version))]) }
         var reply: [String: JSONValue] = ["version": .number(Double(version)), "ok": .bool(false), "error": .object(details)]
         if let id { reply["id"] = .string(id) }
@@ -282,7 +312,11 @@ public enum NativeBridgeProtocol {
             "systemMap": .bool(context == .main),
             "nativeMediaIntake": .bool(context == .main || presentationMediaIntake),
             "deepLinks": .bool(context == .main),
+            "resourceContext": .bool(context == .main),
+            "fullPageCapture": .bool(context == .main),
+            "nativeMediaDrop": .bool(context == .main || presentationMediaIntake),
             "nativeAlerts": .bool(true),
+            "presentationWorkflows": .bool(true),
         ]
         if fileExport { capabilities["systemFileExport"] = .bool(true) }
         return [
@@ -316,8 +350,13 @@ public enum NativeBridgeProtocol {
     }
 
     /// Tells the presentation page which route to show, without a load.
-    static func presentationShow(presentationID: String, path: String) -> JSONValue {
-        message("presentation/show", ["presentationId": .string(presentationID), "path": .string(path)])
+    /// The input and result type are relayed unchanged from the open
+    /// request.
+    static func presentationShow(presentationID: String, path: String, input: JSONValue? = nil, resultType: String? = nil) -> JSONValue {
+        var payload: [String: JSONValue] = ["presentationId": .string(presentationID), "path": .string(path)]
+        if let input { payload["input"] = input }
+        if let resultType { payload["result"] = .string(resultType) }
+        return message("presentation/show", payload)
     }
 
     static func presentationAction(presentationID: String, actionID: String) -> JSONValue {
@@ -330,8 +369,15 @@ public enum NativeBridgeProtocol {
 
     /// Tells the main page a presentation ended, so it can refetch what the
     /// presentation may have changed. The presentation had its own query cache.
-    static func presentationEnded(presentationID: String) -> JSONValue {
-        message("presentation/ended", ["presentationId": .string(presentationID)])
+    /// A completed presentation that was opened for a result carries the
+    /// value Studio returned, unchanged.
+    static func presentationEnded(presentationID: String, outcome: PresentationOutcome = .cancelled) -> JSONValue {
+        var payload: [String: JSONValue] = ["presentationId": .string(presentationID), "outcome": .string(outcome.token)]
+        if case .completed(let resultType?, let value?) = outcome {
+            payload["resultType"] = .string(resultType)
+            payload["value"] = value
+        }
+        return message("presentation/ended", payload)
     }
 
     /// Tells Studio how native media intake ended. It carries only the
@@ -384,6 +430,16 @@ public enum NativeBridgeProtocol {
         return message("system/qr-scan-result", payload)
     }
 
+    /// Asks Studio to lay the page out for a full-page capture.
+    static func capturePrepare(captureID: String) -> JSONValue {
+        message("capture/prepare", ["captureId": .string(captureID)])
+    }
+
+    /// Tells Studio the capture is over, so it restores its layout.
+    static func captureEnd(captureID: String) -> JSONValue {
+        message("capture/end", ["captureId": .string(captureID)])
+    }
+
     /// Relays a presentation's navigation to the main page's router.
     static func openPath(_ path: String) -> JSONValue {
         message("navigation/open-path", ["path": .string(path)])
@@ -419,7 +475,9 @@ public enum NativeBridgeProtocol {
                 nativeAlerts: capabilities["nativeAlerts"] == .bool(true),
                 nativeMediaIntake: capabilities["nativeMediaIntake"] == .bool(true),
                 systemMap: capabilities["systemMap"] == .bool(true),
-                deepLinks: capabilities["deepLinks"] == .bool(true)
+                deepLinks: capabilities["deepLinks"] == .bool(true),
+                presentationWorkflows: capabilities["presentationWorkflows"] == .bool(true),
+                fullPageCapture: capabilities["fullPageCapture"] == .bool(true)
             )
         default: return nil
         }
@@ -490,6 +548,42 @@ public enum NativeBridgeProtocol {
 
     /// A scan request carries only its id, at the longer bound the
     /// schema sets. Anything else in the payload refuses it.
+    private static func capturePrepared(_ payload: [String: JSONValue]) -> CapturePreparation? {
+        guard let captureID = opaqueID(payload["captureId"]) else { return nil }
+        switch payload["outcome"] {
+        case .string("refused")?:
+            guard Set(payload.keys) == ["captureId", "outcome", "reason"],
+                  let reason = payload["reason"]?.string, isToken(reason, 32) else { return nil }
+            return .refused(captureID: captureID, reason: CaptureRefusal(rawValue: reason) ?? .unsupported)
+        case .string("ready")?:
+            guard Set(payload.keys) == ["captureId", "outcome", "width", "height", "visibleRect"],
+                  let width = captureLength(payload["width"]),
+                  let height = captureLength(payload["height"]),
+                  case .object(let rect)? = payload["visibleRect"],
+                  Set(rect.keys) == ["x", "y", "width", "height"],
+                  let x = captureOffset(rect["x"]), let y = captureOffset(rect["y"]),
+                  let rectWidth = captureLength(rect["width"]), let rectHeight = captureLength(rect["height"]),
+                  x + rectWidth <= width, y + rectHeight <= height else { return nil }
+            return .ready(captureID: captureID, layout: CaptureLayout(
+                width: width,
+                height: height,
+                visibleRect: CGRect(x: x, y: y, width: rectWidth, height: rectHeight)
+            ))
+        default:
+            return nil
+        }
+    }
+
+    private static func captureLength(_ value: JSONValue?) -> Double? {
+        guard let number = value?.number, number.isFinite, number > 0, number <= CaptureLayout.maximumLength else { return nil }
+        return number
+    }
+
+    private static func captureOffset(_ value: JSONValue?) -> Double? {
+        guard let number = value?.number, number.isFinite, number >= 0 else { return nil }
+        return number
+    }
+
     private static func scanQR(_ payload: [String: JSONValue]) -> QRScanRequest? {
         guard Set(payload.keys).isSubset(of: ["requestId"]),
               let id = payload["requestId"]?.string, isIdentifier(id, maximumLength: QRScanRequest.maximumIDLength) else { return nil }
@@ -530,6 +624,23 @@ public enum NativeBridgeProtocol {
         )
     }
 
+    /// The largest drop zone side, in CSS pixels.
+    static let maximumDropZoneLength: Double = 8192
+
+    private static func mediaDropTarget(_ payload: [String: JSONValue]) -> MediaDropTarget? {
+        guard Set(payload.keys).isSubset(of: ["requestId", "accept", "folderId", "rect"]),
+              payload["folderId"] == nil || payload["folderId"]?.string != nil,
+              case .object(let rect)? = payload["rect"], Set(rect.keys) == ["x", "y", "width", "height"],
+              case .number(let x)? = rect["x"], case .number(let y)? = rect["y"],
+              case .number(let width)? = rect["width"], case .number(let height)? = rect["height"],
+              x >= 0, y >= 0, x <= maximumDropZoneLength, y <= maximumDropZoneLength,
+              width > 0, height > 0, width <= maximumDropZoneLength, height <= maximumDropZoneLength,
+              var request = mediaIntake(payload.filter { $0.key != "rect" }) else { return nil }
+        // A drop always brings what the person dragged.
+        request.allowsMultiple = true
+        return MediaDropTarget(request: request, rect: CGRect(x: x, y: y, width: width, height: height))
+    }
+
     static let maximumHeaderActions = 4
     static let maximumMenuItems = 16
 
@@ -539,14 +650,48 @@ public enum NativeBridgeProtocol {
               let title = payload["title"]?.string, isBounded(title, 200),
               let subtitle = optionalText(payload["subtitle"]),
               let size = optionalSize(payload["size"]),
-              let dismissible = optionalBool(payload["dismissible"]) else { return nil }
+              let dismissible = optionalBool(payload["dismissible"]),
+              let input = boundedObject(payload["input"], maximumBytes: PresentationLimits.maximumInputBytes),
+              let resultType = optionalResultType(payload["result"]) else { return nil }
         return NativePresentation(
             id: id,
             path: path,
             header: PresentationHeader(title: title, subtitle: subtitle ?? nil),
             size: size ?? .full,
-            isDismissible: dismissible ?? true
+            isDismissible: dismissible ?? true,
+            input: input,
+            resultType: resultType
         )
+    }
+
+    private static func presentationComplete(_ payload: [String: JSONValue]) -> FrontendMessage? {
+        guard let id = opaqueID(payload["presentationId"]),
+              let bounded = boundedObject(payload["value"], maximumBytes: PresentationLimits.maximumResultBytes),
+              let value = bounded else { return nil }
+        return .presentationComplete(presentationID: id, value: PresentationResultValue(json: value))
+    }
+
+    /// An absent value decodes to `.some(nil)`; an object within the bound
+    /// to itself; anything else to nil.
+    private static func boundedObject(_ value: JSONValue?, maximumBytes: Int) -> JSONValue?? {
+        guard let value else { return .some(nil) }
+        guard let size = PresentationLimits.jsonByteCount(value), size <= maximumBytes else { return nil }
+        return .some(value)
+    }
+
+    private static func optionalResultType(_ value: JSONValue?) -> String?? {
+        switch value {
+        case nil: .some(nil)
+        case .string(let token)? where isResultType(token): .some(token)
+        default: nil
+        }
+    }
+
+    /// Result types name Studio's result schemas: lowercase letters,
+    /// digits, dots, and hyphens, at most 64.
+    static func isResultType(_ value: String) -> Bool {
+        guard let first = value.unicodeScalars.first, ("a"..."z").contains(first), isBounded(value, 64) else { return false }
+        return value.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "." || $0 == "-" }
     }
 
     private static func navigationChrome(_ payload: [String: JSONValue]) -> NavigationChrome? {
@@ -620,7 +765,12 @@ public enum NativeBridgeProtocol {
         let navigation: PresentationHeader.Navigation
         switch header["navigation"] {
         case nil: navigation = .close
-        case .string(let value)? where isToken(value, 32): navigation = value == "back" ? .back : .close
+        case .string(let value)? where isToken(value, 32):
+            navigation = switch value {
+            case "back": .back
+            case "cancel": .cancel
+            default: .close
+            }
         default: return nil
         }
         var seen = Set<String>()
@@ -635,7 +785,14 @@ public enum NativeBridgeProtocol {
                       let icon = item["icon"]?.string, isIconToken(icon),
                       let disabled = optionalBool(item["disabled"]),
                       let busy = optionalBool(item["busy"]) else { return nil }
-                actions.append(.init(id: id, label: label, icon: icon, isDisabled: disabled ?? false, isBusy: busy ?? false))
+                // An action role this app does not know is a secondary action.
+                let role: PresentationHeader.Action.Role
+                switch item["role"] {
+                case nil: role = .secondary
+                case .string(let token)? where isToken(token, 32): role = token == "primary" ? .primary : .secondary
+                default: return nil
+                }
+                actions.append(.init(id: id, label: label, icon: icon, isDisabled: disabled ?? false, isBusy: busy ?? false, role: role))
             }
         default: return nil
         }
@@ -698,6 +855,11 @@ public enum NativeBridgeProtocol {
     }
 
     /// Presentation and action ids: the destination id pattern, at most 64.
+    /// Whether `value` is a request id the protocol accepts.
+    static func isOpaqueID(_ value: String) -> Bool {
+        isIdentifier(value, maximumLength: 64)
+    }
+
     private static func opaqueID(_ value: JSONValue?) -> String? {
         guard let id = value?.string, isIdentifier(id, maximumLength: 64) else { return nil }
         return id
@@ -753,7 +915,25 @@ public enum NativeBridgeProtocol {
         case .string(let value)? where value.hasPrefix("/") && value.count <= 2048: path = value
         default: return nil
         }
-        return NavigationState(activeDestinationID: active, path: path)
+        let resource: StudioResource?
+        switch payload["resource"] {
+        case nil, .null?: resource = nil
+        case .object(let value)?:
+            // The resource belongs to the path it arrived with, so a state
+            // without one cannot name a resource.
+            guard let path, Set(value.keys) == ["type", "id", "title"],
+                  let type = value["type"]?.string, let id = value["id"]?.string, let title = value["title"]?.string,
+                  let parsed = StudioResource(type: type, id: id, title: title, path: path) else { return nil }
+            resource = parsed
+        default: return nil
+        }
+        let resourceOnly: Bool
+        switch payload["resourceOnly"] {
+        case nil: resourceOnly = false
+        case .bool(let value)?: resourceOnly = value
+        default: return nil
+        }
+        return NavigationState(activeDestinationID: active, path: path, resource: resource, reportsNoResource: payload["resource"] == .null, resourceOnly: resourceOnly)
     }
 
     // MARK: Lexical rules

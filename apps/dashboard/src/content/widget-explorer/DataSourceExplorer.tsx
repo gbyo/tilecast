@@ -32,17 +32,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { contentQueries } from "@/data/content";
 import { apiErrorMessage } from "@/i18n";
+import {
+  WidgetCard,
+  WidgetGrid,
+  WidgetGridSkeleton,
+} from "@tilecast/catalog/widgets";
 import { providerLabel, sourceIcon } from "../dataSourceProviderMeta";
 import { studioWidgetComponent } from "../studioWidgets";
 import { newWidgetPath } from "./newWidgetPath";
 import { useConnectedSource } from "./useConnectedSource";
 import { SampleTag, WidgetDataPreview } from "./WidgetDataPreview";
 import { widgetsForSource } from "./widgetDataFit";
-import {
-  WidgetExplorerCard,
-  WidgetExplorerSkeleton,
-  WidgetGrid,
-} from "./WidgetExplorerCard";
+import { unavailableReason } from "./WidgetUnavailableReason";
 import type { ExplorerWidget } from "./widgetExplorerModel";
 
 export function DataSourceExplorer({
@@ -255,7 +256,7 @@ function SourceWidgets({
       {t("widgets.gallery.source.change")}
     </Button>
   );
-  if (loading) return <WidgetExplorerSkeleton />;
+  if (loading) return <WidgetGridSkeleton />;
   if (!source)
     return (
       <div className="grid justify-items-start gap-4">
@@ -315,8 +316,9 @@ function SourceWidgets({
                 : null;
             return (
               <li key={widget.id} className="min-w-0">
-                <WidgetExplorerCard
+                <WidgetCard
                   widget={widget}
+                  unavailable={unavailableReason(widget)}
                   to={newWidgetPath(widget.id, {
                     returnTo,
                     dataSource: source.id,

@@ -25,11 +25,14 @@ import { useFormatLocale } from "@/i18n";
 import { PluginPage } from "../../PluginPage";
 import { HostedPluginLinks } from "../HostedPluginLinks";
 import { feedsClient, feedsKey } from "./api";
+import { FeedStateBadge } from "./FeedState";
 import { feedsRoute } from "./model";
 
 export type HostedFeedsProps = {
   pluginId: string;
   manifest: PluginManifestV3;
+  /** The feeds of an installed package, whose records take no override. */
+  readOnly?: boolean;
 };
 
 /**
@@ -37,7 +40,11 @@ export type HostedFeedsProps = {
  * ordinary Data Source that Widgets bind to; the records change only
  * through the plugin, except for the overrides an operator sets here.
  */
-export function HostedFeedsPage({ pluginId, manifest }: HostedFeedsProps) {
+export function HostedFeedsPage({
+  pluginId,
+  manifest,
+  readOnly = false,
+}: HostedFeedsProps) {
   const { t } = useTranslation("plugins");
   const locale = useFormatLocale();
   const feeds = useQuery({
@@ -49,7 +56,11 @@ export function HostedFeedsPage({ pluginId, manifest }: HostedFeedsProps) {
     <PluginPage
       pluginId={pluginId}
       title={t("hosted.feeds.title")}
-      description={t("hosted.feeds.description")}
+      description={t(
+        readOnly
+          ? "hosted.feeds.packageDescription"
+          : "hosted.feeds.description",
+      )}
       actions={<HostedPluginLinks manifest={manifest} current="feeds" />}
     >
       {feeds.isError && (
@@ -76,11 +87,7 @@ export function HostedFeedsPage({ pluginId, manifest }: HostedFeedsProps) {
               <ItemContent>
                 <ItemTitle>
                   <h2 className="text-sm font-medium">{dataset.name}</h2>
-                  <Badge variant={dataset.stale ? "destructive" : "secondary"}>
-                    {dataset.stale
-                      ? t("hosted.feeds.stale")
-                      : t("hosted.feeds.current")}
-                  </Badge>
+                  <FeedStateBadge state={dataset.state} />
                   {dataset.imageIssues > 0 && (
                     <Badge variant="outline">
                       {t("hosted.feeds.imageIssues", {
@@ -102,6 +109,13 @@ export function HostedFeedsPage({ pluginId, manifest }: HostedFeedsProps) {
                     t("hosted.feeds.widgetsUsing", {
                       count: dataset.widgetsUsing,
                     }),
+                    ...(dataset.layoutsUsing > 0
+                      ? [
+                          t("hosted.feeds.layoutsUsing", {
+                            count: dataset.layoutsUsing,
+                          }),
+                        ]
+                      : []),
                   ].join(" · ")}
                 </ItemDescription>
               </ItemContent>

@@ -313,9 +313,12 @@ export function PairScreenFlow({
   canManage,
   onClose,
   onOpenScreen,
+  onPaired,
   onBack,
 }: {
   onBack?: () => void;
+  /** Called with the screen record the approval created or updated. */
+  onPaired?: (screen: Screen) => void;
   initialCode?: string;
   initialPhoneSetup?: PhoneSetupCode | null;
   initialPhoneSetupProgress?: PhoneSetupProgress;
@@ -469,7 +472,10 @@ export function PairScreenFlow({
         key={request.id}
         request={request}
         csrfToken={auth.status?.csrfToken ?? ""}
-        onPaired={setPaired}
+        onPaired={(screen) => {
+          setPaired(screen);
+          onPaired?.(screen);
+        }}
         onClose={onClose}
       />
     );
@@ -496,6 +502,11 @@ export function PairScreenFlow({
                 : "phoneSetup.check",
             )}
           </p>
+          {phoneSetupProgress === "sent" ? (
+            <p className="text-sm text-muted-foreground">
+              {t("phoneSetup.notArrived")}
+            </p>
+          ) : null}
         </div>
       )}
       {phoneSetup === null && (

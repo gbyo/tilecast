@@ -119,6 +119,7 @@
   "security": {
     "loading": "Carregando segurança de login…",
     "loadError": "A segurança de login não pôde ser carregada.",
+    "demoNoNewFactor": "O modo de demonstração não pode adicionar métodos de login, porque a conta de demonstração não tem uma senha que você possa digitar.",
     "authenticator": {
       "title": "Aplicativo autenticador",
       "description": "Um código de seis dígitos de um aplicativo como Aegis, Google Authenticator ou 1Password.",
@@ -136,6 +137,7 @@
       "title": "Chaves de acesso",
       "description": "Faça login com uma impressão digital, rosto, bloqueio de tela ou chave de segurança. Uma chave de acesso faz login por conta própria e conta como verificação em duas etapas.",
       "add": "Adicionar uma chave de acesso",
+      "addDescription": "Confirme sua senha para adicionar uma chave de acesso a esta conta.",
       "unavailableTitle": "As chaves de acesso não estão disponíveis nesta instalação.",
       "browserUnsupported": "Este navegador não oferece suporte a senhas.",
       "empty": "Sem chaves de acesso",

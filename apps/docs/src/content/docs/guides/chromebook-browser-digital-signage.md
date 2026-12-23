@@ -1,13 +1,13 @@
 ---
 title: "Can you use a Chromebook for digital signage?"
-description: "Evaluate experimental browser-based signage on ChromeOS and compare it with supported native Player devices."
+description: "Evaluate browser-based signage on ChromeOS and compare it with supported native Player devices."
 ---
 
-Tilecast does not publish a native ChromeOS Player. You can evaluate the experimental Browser Player on a Chromebook; ChromeOS kiosks are not production-qualified.
+Tilecast does not publish a native ChromeOS Player. You can use Browser Player on a Chromebook; check the device’s kiosk and startup behavior before unattended deployment.
 
 ## Check the browser route
 
-Browser Player uses a private launch link from a Tilecast Server accessed through HTTPS. Follow [Use Browser Player](../../players/install-browser/) on a test device. Testing covers Chromium; verify your browser version and Chromebook model.
+Browser Player uses a private launch link from a Tilecast Server accessed through HTTPS. Follow [Use Browser Player](../../players/install-browser/) on a test device. Verify playback and recovery on your browser version and Chromebook model.
 
 A managed Chromebook may restrict application installation, startup URLs or fullscreen operation. Ask its administrator what the device is allowed to do. Test whether Browser Player starts again after sign-out or a power cut.
 
@@ -19,7 +19,7 @@ Test an outage only after content is prepared. Browser-managed storage can behav
 
 ## Choose a production option
 
-If the display must operate unattended, use a native Player on a supported Android, Linux or Windows device until Browser Player and the intended ChromeOS setup are qualified. You can still use a Chromebook to manage the installation through Studio.
+For unattended displays, use a native Player if your ChromeOS setup cannot reliably reopen the Player, keep it in the foreground or retain prepared content. You can still use a Chromebook to manage the installation through Studio.
 
 - [Compare Player capabilities](../../players/capabilities/).
 - [Choose Player hardware](../choose-a-signage-player/).

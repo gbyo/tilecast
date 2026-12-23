@@ -319,7 +319,9 @@
       "adoption": "接管",
       "adoption-recover": "接管恢复",
       "detach": "返回 Tilecast Container",
-      "attach": "返回 Tilecast Managed"
+      "attach": "返回 Tilecast Managed",
+      "cloudflare-provision": "自动设置 Cloudflare",
+      "cloudflare-cleanup": "清理 Cloudflare"
     },
     "requester": {
       "studioUser": "Studio 中的 {{name}}",
@@ -382,7 +384,14 @@
       "starting": "正在启动服务…",
       "committing": "正在完成…",
       "rolling-back": "正在恢复之前的状态…",
-      "exporting": "正在写入 Container 文件…"
+      "exporting": "正在写入 Container 文件…",
+      "cloudflare-check": "正在检查 Cloudflare…",
+      "cloudflare-tunnel": "正在创建隧道…",
+      "cloudflare-route": "正在将公共名称指向 Tilecast…",
+      "cloudflare-dns": "正在创建 DNS 记录…",
+      "cloudflare-rules": "正在添加包框架规则…",
+      "cloudflare-connector": "正在安装连接器…",
+      "cloudflare-cleanup": "正在移除 Cloudflare 资源…"
     },
     "checkpoints": {
       "rendered": "配置已准备",
@@ -554,6 +563,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "无法显示二维码。请输入下方地址。",
+    "addToTilecast": "添加到 Tilecast",
+    "scanServer": "在 iPhone 或 iPad 上打开“添加服务器”并扫描此二维码。确认前请核对地址。",
     "addressTitle": "地址",
     "addressHint": "浏览器和屏幕访问 Tilecast 的地址。",
     "address": "Tilecast 地址",
@@ -696,6 +708,11 @@
       "external-proxy": {
         "title": "您的反向代理",
         "description": "您已在使用 Caddy、nginx、Traefik、Apache 或其他代理。Tilecast 为其提供上游地址并检查结果。"
+      },
+      "recommended": "推荐",
+      "automatic": {
+        "title": "自动设置 Cloudflare",
+        "description": "Tilecast 使用临时 API 令牌创建 Cloudflare 隧道、公共名称和 DNS 记录。无需开放路由器端口。需要您的 Cloudflare 账户中有一个域名。"
       }
     },
     "validation": {
@@ -718,6 +735,9 @@
       "chooseTitle": "应如何访问 Tilecast？",
       "detailsTitle": "详细信息",
       "reviewTitle": "检查并应用",
+      "guidedChooseTitle": "选择员工访问 Studio 的方式",
+      "otherWays": "其他方式",
+      "localKept": "本地点的屏幕继续使用 {{origin}}。",
       "check": "检查",
       "checking": "正在检查地址、端口和 DNS…",
       "checkAgain": "重新检查",
@@ -791,6 +811,123 @@
       "passkeysBlocked": "您的通行密钥在新地址上将无法使用，且您的账户没有身份验证器应用或恢复码。请在账户设置中添加一种后再返回。",
       "passkeysAcknowledge": "我了解需要重新添加通行密钥",
       "passkeys_other": "有 {{count}} 个账户使用通行密钥。通行密钥与地址绑定，因此在新地址上将无法使用。这些用户需使用密码和另一个验证因素登录，然后添加新的通行密钥。"
+    },
+    "cloudflare": {
+      "steps": {
+        "authorize": "授权 Cloudflare",
+        "domain": "选择公共名称",
+        "screens": "选择屏幕的连接方式",
+        "review": "检查 Cloudflare 资源"
+      },
+      "authorizeIntro": "创建一个具有以下权限的临时 Cloudflare API 令牌。Tilecast 只在本次设置中使用它，并在您确认新地址后丢弃。",
+      "permissions": {
+        "tunnel": "Account · Cloudflare Tunnel · Edit",
+        "zone": "Zone · Zone · Read",
+        "dns": "Zone · DNS · Edit",
+        "rules": "Zone · Config Rules · Edit"
+      },
+      "restrict": "在 Cloudflare 页面上，将令牌限制为一个账户和 Tilecast 使用的域名，并设置到期日期。设置完成后在 Cloudflare 中撤销它。",
+      "compatibility": "为包框架添加兼容性规则",
+      "compatibilityHint": "添加一条 Configuration Rule，仅对此名称上的包框架关闭 Rocket Loader、Web Analytics 注入、Zaraz、电子邮件地址混淆和 HTML 重写。此时令牌还需要 Config Rules 权限。域名中的其他规则保持不变。",
+      "createAccountToken": "创建账户令牌",
+      "createUserToken": "改为创建用户令牌",
+      "userTokenHint": "账户令牌页面会填好所有权限。用户令牌页面无法填入隧道权限，请自行添加 Account · Cloudflare Tunnel · Edit。",
+      "token": "API 令牌",
+      "tokenHint": "Tilecast 最多在主机内存中保留令牌 30 分钟。令牌不会保存到磁盘、写入日志或再次显示。",
+      "verify": "验证令牌",
+      "hostReadyTitle": "已在主机上授权",
+      "hostReady": "已在主机上用 tilecast-admin 验证了一个令牌。设置可以使用它直到 {{time}}。",
+      "useHost": "使用此授权继续",
+      "insecureTitle": "请通过安全连接输入令牌",
+      "insecure": "此页面使用未加密的 HTTP，网络中的任何人都可能读取在这里输入的令牌。请在主机上授权，或通过 SSH 隧道打开 Studio。",
+      "hostOption": "在主机上运行",
+      "sshOption": "或者，在您的电脑上运行",
+      "sshThen": "然后打开",
+      "waiting": "主机获得授权后，此页面会继续。",
+      "zone": "域名",
+      "zoneHint": "只列出令牌可以读取的活动域名。",
+      "zoneUnusable": "{{name}}（无隧道权限）",
+      "zoneUnusableHint": "有些域名所在的账户中，令牌无法管理隧道。如需使用，请为该账户添加 Account · Cloudflare Tunnel · Edit。",
+      "name": "公共名称",
+      "nameHint": "员工通过此名称打开 Studio。Tilecast 从不替换现有的 DNS 记录。",
+      "nameTaken": "{{hostname}} 已有 DNS 记录（{{types}}）。请选择其他名称，或先在 Cloudflare 中删除这些记录。",
+      "label": {
+        "empty": "请输入名称，例如 signage。",
+        "format": "请使用小写字母、数字和连字符，不要使用点。"
+      },
+      "truncated": "令牌可读取的域名多于 Tilecast 列出的数量。请将令牌限制为 Tilecast 使用的域名。",
+      "checkName": "检查名称",
+      "displays": "屏幕",
+      "displayModes": {
+        "local": {
+          "title": "此站点的屏幕使用本地网络",
+          "description": "员工使用 {{hostname}}。此网络上的屏幕保留本地地址，在互联网中断时继续播放。"
+        },
+        "remote": {
+          "title": "所有屏幕都使用公共名称",
+          "description": "员工和屏幕都使用 {{hostname}}。本地网络上不提供任何服务。"
+        }
+      },
+      "creates": "Tilecast 会在 {{zone}} 中创建这些资源，不会更改您 Cloudflare 账户中的其他内容。",
+      "resources": {
+        "tunnel": "隧道",
+        "tunnel-route": "公共主机名路由",
+        "dns-record": "DNS 记录",
+        "configuration-rule": "Configuration Rule"
+      },
+      "target": "指向 {{target}}",
+      "states": {
+        "planned": "未创建",
+        "unknown": "可能已创建",
+        "created": "已创建",
+        "removed": "已移除",
+        "gone": "已被移除",
+        "kept": "已在 Cloudflare 中更改，已保留"
+      },
+      "confirmation": "资源就绪后，请在 {{origin}} 打开 Studio，并在 10 分钟内确认。若未确认，Tilecast 会恢复当前设置并移除它创建的内容。",
+      "start": "开始设置",
+      "codes": {
+        "token_format": "这不是 Cloudflare API 令牌。请通过链接创建令牌并完整复制。",
+        "token_invalid": "Cloudflare 未接受此令牌。请检查是否完整复制，以及令牌是否已过期或被撤销。",
+        "token_inactive": "令牌已停用或过期。请创建新令牌。",
+        "no_zones": "令牌无法读取任何活动域名。请为 Tilecast 使用的域名添加 Zone · Zone · Read。",
+        "permission_tunnel": "令牌无法管理此账户中的隧道。请添加 Account · Cloudflare Tunnel · Edit。",
+        "permission_zone": "令牌无法读取此域名。请添加 Zone · Zone · Read。",
+        "permission_dns": "令牌无法编辑此域名的 DNS 记录。请添加 Zone · DNS · Edit。",
+        "permission_missing": "令牌缺少此步骤所需的权限。请与第一步中的列表进行比较。",
+        "dns_record_exists": "此名称已有 DNS 记录。Tilecast 从不替换记录，请选择其他名称。",
+        "zone_unavailable": "该域名在 Cloudflare 中未激活，或令牌无法读取它。",
+        "hostname_invalid": "请在域名下使用一个名称，只含小写字母、数字和连字符。",
+        "rate_limited": "Cloudflare 要求 Tilecast 降低请求频率。请等待一分钟后重试。",
+        "quota": "Cloudflare 套餐或配额不允许创建此资源。",
+        "conflict": "已存在同名的 Cloudflare 资源。Tilecast 不会重复使用它。",
+        "cloudflare_unavailable": "无法连接 Cloudflare。请检查主机的互联网连接后重试。",
+        "cancelled": "设置已取消。",
+        "interrupted": "设置运行期间 Supervisor 已停止。",
+        "confirmation_expired": "新地址未在规定时间内确认。"
+      },
+      "status": {
+        "runningTitle": "正在设置 {{hostname}}",
+        "running": "Tilecast 正在创建 Cloudflare 资源。请保持此页面打开。",
+        "cleaningTitle": "正在移除 Cloudflare 资源",
+        "cleaning": "Tilecast 正在移除此次设置创建的资源。",
+        "cancel": "取消设置",
+        "cleanupTitle": "需要清理 Cloudflare 资源",
+        "stopped": "自动设置未完成。",
+        "cleanupAuthorization": "设置令牌已不可用。请重新授权 Cloudflare，以便 Tilecast 移除它创建的内容。",
+        "cleanupFailed": "Tilecast 未能移除所有资源。请重新授权 Cloudflare 后重试，或在 Cloudflare 中手动移除。",
+        "remove": "移除资源",
+        "dismiss": "我已在 Cloudflare 中移除",
+        "dismissHint": "Tilecast 只移除它创建且之后无人更改过的资源。标记为“已保留”的资源会留在 Cloudflare 中。"
+      },
+      "result": {
+        "committed": "远程访问已在 {{hostname}} 就绪",
+        "revoke": "Tilecast 已丢弃 API 令牌，只保留连接器令牌。请在 Cloudflare 中撤销该 API 令牌。",
+        "rolledBack": "自动设置已撤销",
+        "dismissed": "自动设置已关闭",
+        "compatibility": "未添加包框架规则。如果包小组件无法加载，请在 Cloudflare 中为此名称关闭 Rocket Loader 和 Web Analytics。",
+        "kept": "以下资源仍保留在 Cloudflare 中："
+      }
     }
   },
   "updates": {
@@ -1157,11 +1294,22 @@
     "saveFailed": "无法保存设置进度。",
     "timezoneSaveFailed": "无法保存所选时区。请重试，或稍后在常规设置中更改。",
     "network": {
+      "hostOnly": "此地址只能在服务器本机使用。要连接其他显示屏，请配置局域网私有地址或 HTTPS 代理。",
       "title": "选择访问 Tilecast 的方式",
       "description": "仅限局域网的访问现已可用。如果员工需要在本地点以外使用 Studio，请添加远程访问。",
       "loading": "正在读取网络设置…",
       "choices": "您可以稍后在“设置 > 系统 > 网络”中更改。",
-      "remote": "设置远程访问",
+      "question": "员工将在哪里使用 Studio？",
+      "reach": {
+        "local": {
+          "title": "仅限此网络",
+          "description": "Studio 和屏幕使用上面的本地地址。无法从互联网访问任何内容。"
+        },
+        "remote": {
+          "title": "也在本地点以外使用",
+          "description": "此处的屏幕继续使用局域网。员工通过公共地址打开 Studio。"
+        }
+      },
       "keep": "继续"
     }
   },
@@ -1318,7 +1466,6 @@
         "label": "部署预取上限（天）",
         "hint": "组织可以选择更短的时间范围。降低上限可能减少离线准备的内容。"
       },
-
       "mediaWorkers": {
         "label": "媒体处理进程",
         "hint": "并行媒体处理任务的数量。更多进程会消耗更多 CPU 和内存。"

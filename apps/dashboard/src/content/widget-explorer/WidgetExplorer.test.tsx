@@ -74,6 +74,8 @@ const names = () =>
     element.getAttribute("data-widget"),
   );
 const widget = (name: string) => screen.findByRole("link", { name });
+/** The card a Widget's link covers. */
+const cardOf = (link: HTMLElement) => link.closest("li")!;
 
 describe("browsing", () => {
   it("lists each Widget once and no superseded type", async () => {
@@ -116,7 +118,7 @@ describe("browsing", () => {
 
   it("shows the pictures without running a Widget or reading a source", async () => {
     open();
-    const clock = await widget("Clock");
+    const clock = cardOf(await widget("Clock"));
     const image = clock.querySelector("img");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(image).toHaveAttribute("width");
@@ -134,7 +136,7 @@ describe("browsing", () => {
 
   it("falls back to the icon when a picture cannot load", async () => {
     open();
-    const clock = await widget("Clock");
+    const clock = cardOf(await widget("Clock"));
     fireEvent.error(clock.querySelector("img")!);
     expect(clock.querySelector("img")).toBeNull();
     expect(clock.querySelector("svg")).not.toBeNull();
@@ -242,7 +244,7 @@ describe("plugins and packages", () => {
       catalog: catalogWith(plugin),
       plugins: [{ ...alerts, installed: true }],
     });
-    const siren = await widget("Siren");
+    const siren = cardOf(await widget("Siren"));
     expect(within(siren).getByText("Plugin · Emergency Alerts")).toBeVisible();
   });
 
@@ -278,6 +280,83 @@ describe("plugins and packages", () => {
     ).toHaveAccessibleDescription("Needs a newer Player.");
   });
 
+  it("names the installed package and starts with the data it publishes", async () => {
+    const source = {
+      kind: "package",
+      packageId: "acme.sirens",
+      packageVersion: "1.0.0",
+      digest: "sha256:1",
+    } as const;
+    const siren = [
+      { key: "title", label: "Title", type: "text", role: "title" },
+      { key: "start", label: "Start", type: "datetime", role: "start" },
+    ] as DataSourceField[];
+    const catalog = catalogWith(undefined);
+    catalog.widgets.push({
+      ...definitionFrom(repositoryCatalog(), "agenda"),
+      id: "acme.sirens.board",
+      name: "Siren board",
+      source,
+    });
+    catalog.dataSources.push({
+      ...catalog.dataSources[0]!,
+      id: "acme.sirens.status",
+      source,
+      outputSchema: {
+        kind: "records",
+        fields: siren,
+      } as never,
+    });
+    const feed = {
+      id: "feed-1",
+      name: "Siren status",
+      provider: "acme.sirens.status",
+      fields: siren,
+    } as unknown as DataSourceDetail;
+    open("/widgets/new", {
+      catalog,
+      before: () => {
+        vi.spyOn(api, "providerCatalog").mockResolvedValue({
+          revision: 1,
+          providers: [
+            {
+              id: "acme.sirens.status",
+              role: "data_source",
+              uiHints: { library: "managed" },
+            },
+          ],
+        } as never);
+        vi.spyOn(api, "listPackages").mockResolvedValue([
+          { packageId: "acme.sirens", manifest: { name: "Siren Status" } },
+        ] as never);
+        vi.spyOn(api, "listDataSources").mockResolvedValue({
+          items: [feed],
+          total: 1,
+          page: 1,
+          pageSize: 100,
+        });
+        vi.spyOn(api, "getDataSource").mockResolvedValue(feed);
+      },
+    });
+    const board = await widget("Siren board");
+    expect(
+      await within(cardOf(board)).findByText("Plugin · Siren Status"),
+    ).toBeVisible();
+    const create = vi
+      .spyOn(api, "createWidget")
+      .mockRejectedValue(new Error("stop here"));
+    await userEvent.click(board);
+    expect(
+      await screen.findByText(/The plugin publishes this data/),
+    ).toBeVisible();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Save Widget/ }),
+    );
+    await waitFor(() =>
+      expect(JSON.stringify(create.mock.calls)).toContain("feed-1"),
+    );
+  });
+
   it("shows a package's image from this Server, and its icon without one", async () => {
     const source = {
       kind: "package",
@@ -298,11 +377,11 @@ describe("plugins and packages", () => {
       galleryPreview: undefined,
     });
     open(undefined, { catalog });
-    const siren = await widget("Siren");
+    const siren = cardOf(await widget("Siren"));
     expect(siren.querySelector("img")).toHaveAttribute("src", url);
     expect(siren).toHaveTextContent("Plugin · acme.sirens");
     expect(document.querySelector("iframe")).toBeNull();
-    const plain = screen.getByRole("link", { name: "Plain" });
+    const plain = cardOf(screen.getByRole("link", { name: "Plain" }));
     expect(plain.querySelector("img")).toBeNull();
   });
 });

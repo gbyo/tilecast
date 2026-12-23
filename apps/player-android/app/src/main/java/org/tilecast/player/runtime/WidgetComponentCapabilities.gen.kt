@@ -9,7 +9,11 @@ package org.tilecast.player.runtime
  * capability lists; a new Widget needs no handwritten Android change.
  */
 object WidgetComponentCapabilities {
-    const val COMPONENT_PRESENTATION_SCHEMA_VERSION = 2
+    const val COMPONENT_PRESENTATION_SCHEMA_VERSION = 3
+
+    /** Every component presentation schema this runtime applies, oldest first. */
+    val COMPONENT_PRESENTATION_SCHEMAS: List<Int> = listOf(2, 3)
+
     val WIDGET_COMPONENT_CAPABILITIES: Map<String, Int> = mapOf(
         "widget.menuboard.menu" to 1,
         "widget.roomsign.room-sign" to 1,

@@ -304,9 +304,10 @@ return that issue. `healthReason` is the safe summary.
 ### Authorization
 
 A `studio` call needs `activity.read`. Historical proof and compliance cover
-the whole installation, as the Studio routes do. `screens.current` is
-narrowed to the operator's screen access, as the fleet health card and the
-per-screen routes are. See [Screen access](screen-scopes.md).
+the whole installation. The Studio routes narrow them to the operator's
+screen access. `screens.current` is narrowed to the operator's screen
+access, as the fleet health card and the per-screen routes are. See
+[Screen access](screen-scopes.md).
 
 An unattended call reads the whole installation under the grant.
 

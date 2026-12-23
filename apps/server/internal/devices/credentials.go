@@ -65,18 +65,36 @@ func (s *Service) enroll(ctx context.Context, sessionID uuid.UUID, enrollmentTok
 	var approvedBy *uuid.UUID
 	var pairingMode string
 	var encodedMetadata []byte
-	err = tx.QueryRow(ctx, `SELECT p.status,p.enrollment_token_hash,p.enrolled_at,p.resulting_screen_id,s.name,p.replace_existing_credential,p.approved_by_user_id,p.pairing_mode,p.requested_metadata FROM device_pairing_sessions p JOIN screens s ON s.id=p.resulting_screen_id WHERE p.id=$1 FOR UPDATE`, sessionID).Scan(&status, &expected, &enrolledAt, &screenID, &screenName, &replaceExisting, &approvedBy, &pairingMode, &encodedMetadata)
+	var claimExpired bool
+	var wasClaimed bool
+	err = tx.QueryRow(ctx, `SELECT p.status,p.enrollment_token_hash,p.enrolled_at,p.resulting_screen_id,s.name,p.replace_existing_credential,p.approved_by_user_id,p.pairing_mode,p.requested_metadata,
+		(p.claimed_at IS NULL OR p.claimed_at + make_interval(secs => $2) <= now()),p.claimed_at IS NOT NULL
+		FROM device_pairing_sessions p JOIN screens s ON s.id=p.resulting_screen_id WHERE p.id=$1 FOR UPDATE`, sessionID, PairingLifetime.Seconds()).Scan(&status, &expected, &enrolledAt, &screenID, &screenName, &replaceExisting, &approvedBy, &pairingMode, &encodedMetadata, &claimExpired, &wasClaimed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return EnrollmentResult{}, ErrNotFound
 	}
 	if err != nil {
 		return EnrollmentResult{}, fmt.Errorf("read enrollment: %w", err)
 	}
+	if status == "expired" && wasClaimed && enrolledAt == nil && claimExpired && len(expected) == 0 {
+		return EnrollmentResult{}, ErrExpired
+	}
 	if status != "claimed" || enrolledAt != nil || len(expected) == 0 {
 		return EnrollmentResult{}, ErrAlreadyClaimed
 	}
 	if !secretMatches(expected, enrollmentToken) {
 		return EnrollmentResult{}, ErrWrongSecret
+	}
+	if claimExpired {
+		// The token outlives its pairing window only until the first attempt
+		// to use it; clear it so it can never mint a credential.
+		if _, err := tx.Exec(ctx, `UPDATE device_pairing_sessions SET status='expired',enrollment_token_hash=NULL WHERE id=$1`, sessionID); err != nil {
+			return EnrollmentResult{}, fmt.Errorf("expire claimed pairing session: %w", err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return EnrollmentResult{}, fmt.Errorf("commit claimed pairing expiry: %w", err)
+		}
+		return EnrollmentResult{}, ErrExpired
 	}
 	var metadata DeviceMetadata
 	if err := json.Unmarshal(encodedMetadata, &metadata); err != nil {
@@ -215,6 +233,30 @@ func (s *Service) AuthenticateDevice(ctx context.Context, credential string) (De
 	return principal, nil
 }
 
+// RecheckDevice confirms a principal that authenticated earlier is still
+// active. A socket calls it after it registers its presence: revocation and
+// disabling close only sockets that are already registered, so a credential
+// revoked while the upgrade was in flight is caught here, and one revoked after
+// this point finds the registered socket and closes it.
+func (s *Service) RecheckDevice(ctx context.Context, principal DevicePrincipal) error {
+	var revokedAt *time.Time
+	var enabled bool
+	err := s.db.QueryRow(ctx, `SELECT c.revoked_at,s.enabled FROM device_credentials c JOIN screens s ON s.id=c.screen_id WHERE c.id=$1 AND c.screen_id=$2`, principal.CredentialID, principal.ScreenID).Scan(&revokedAt, &enabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrInvalidCredential
+	}
+	if err != nil {
+		return fmt.Errorf("recheck device credential: %w", err)
+	}
+	if revokedAt != nil {
+		return ErrRevokedCredential
+	}
+	if !enabled {
+		return ErrDisabledScreen
+	}
+	return nil
+}
+
 // Least time a player must have been up before its heartbeat settles an update.
 // Long enough that a build which comes up and immediately dies does not report
 // itself finished.
@@ -281,7 +323,7 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 	if len(heartbeat.CommissioningState) > 40 || len(heartbeat.CommissioningStep) > 80 || len(heartbeat.UpdateReadiness) > 40 || len(heartbeat.SelfTestResult) > 120 || heartbeat.BootAttemptCount != nil && (*heartbeat.BootAttemptCount < 0 || *heartbeat.BootAttemptCount > 1000) {
 		return errors.New("heartbeat reliability metadata is invalid")
 	}
-	if len(heartbeat.PresentationSchemaVersions) > 8 || len(heartbeat.NativePresentationCapabilities) > maxPresentationCapabilities || heartbeat.WebRuntimeVersion < 0 || heartbeat.WebBundleLimitBytes < 0 {
+	if len(heartbeat.PresentationSchemaVersions) > 8 || len(heartbeat.NativePresentationCapabilities) > maxPresentationCapabilities || (heartbeat.WebRuntimeVersion != nil && *heartbeat.WebRuntimeVersion < 0) || heartbeat.WebBundleLimitBytes < 0 {
 		return errors.New("heartbeat presentation capabilities are invalid")
 	}
 	for capability, version := range heartbeat.NativePresentationCapabilities {
@@ -330,12 +372,9 @@ func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, hear
 	}
 	// A reduced socket status or a legacy Player may omit this entire block.
 	// Do not erase its last full report or send SQL NULL to non-null columns.
-	if heartbeat.PresentationSchemaVersions != nil || heartbeat.NativePresentationCapabilities != nil || heartbeat.WebRuntimeVersion != 0 || heartbeat.WebBundleLimitBytes != 0 {
-		var capabilities any
-		if heartbeat.NativePresentationCapabilities != nil {
-			capabilities = heartbeat.NativePresentationCapabilities
-		}
-		_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET presentation_schema_versions=COALESCE($2,presentation_schema_versions),native_presentation_capabilities=COALESCE($3::jsonb,native_presentation_capabilities),web_runtime_version=$4,web_bundle_limit_bytes=$5 WHERE screen_id=$1`, principal.ScreenID, heartbeat.PresentationSchemaVersions, capabilities, heartbeat.WebRuntimeVersion, heartbeat.WebBundleLimitBytes)
+	if heartbeat.PresentationSchemaVersions != nil || heartbeat.WebRuntimeVersion != nil || heartbeat.WebBundleLimitBytes != 0 {
+		schemas, capabilities, webRuntime := presentationReport(heartbeat)
+		_, _ = s.db.Exec(ctx, `UPDATE screen_player_status SET presentation_schema_versions=COALESCE($2,presentation_schema_versions),native_presentation_capabilities=COALESCE($3::jsonb,native_presentation_capabilities),web_runtime_version=COALESCE($4,web_runtime_version),web_bundle_limit_bytes=$5,presentation_reported_at=CASE WHEN $2::integer[] IS NULL THEN presentation_reported_at ELSE now() END WHERE screen_id=$1`, principal.ScreenID, schemas, capabilities, webRuntime, heartbeat.WebBundleLimitBytes)
 	}
 	// AirPlay capability and external-presentation status are optional Linux
 	// fields. The helper is best effort so older/non-Linux players continue to
@@ -493,4 +532,31 @@ func checkReplacementDisplayControl(ctx context.Context, tx pgx.Tx, screenID uui
 		return fmt.Errorf("display-control schedules target this screen and are supported only on Linux Players; remove them before replacing the hardware: %w", ErrConflict)
 	}
 	return nil
+}
+
+// webRemoteCapability is the remote web capability. Native Players report its
+// version as webRuntimeVersion; the Browser Player reports it in its table.
+const webRemoteCapability = "web.remote"
+
+// presentationReport returns the parts of a heartbeat's presentation report
+// to store; nil keeps the stored value. Schema versions mark a full report:
+// it replaces the schemas, the capability table and the web runtime version
+// together, so no part of an older report outlives it, and an empty list is
+// stored as an explicit report of no support. A heartbeat without schema
+// versions keeps the stored schemas and table. The Browser Player sends an
+// empty table before its Runtime is ready; that must not erase the report.
+func presentationReport(heartbeat Heartbeat) ([]int, any, *int) {
+	if heartbeat.PresentationSchemaVersions == nil {
+		return nil, nil, heartbeat.WebRuntimeVersion
+	}
+	capabilities := heartbeat.NativePresentationCapabilities
+	if capabilities == nil {
+		capabilities = map[string]int{}
+	}
+	webRuntime := heartbeat.WebRuntimeVersion
+	if webRuntime == nil {
+		version := capabilities[webRemoteCapability]
+		webRuntime = &version
+	}
+	return heartbeat.PresentationSchemaVersions, capabilities, webRuntime
 }

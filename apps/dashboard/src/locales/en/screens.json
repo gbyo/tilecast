@@ -4,6 +4,7 @@
     "body": "Send this Studio address to the screen. You will still need to approve the screen after it connects.",
     "send": "Send address",
     "sent": "Address sent. Wait for a six-character pairing code to appear on the display, then enter it below or scan the new QR code.",
+    "notArrived": "If the display shows a new eight-character setup code instead, the address did not reach it. Scan the new QR code again, or enter the display's six-character pairing code below.",
     "expired": "This setup code was already used or expired. If the display now shows a pairing code, continue below. Otherwise, scan the current setup QR code.",
     "failed": "Could not confirm delivery. Check the display before trying again, or enter the server address on the display.",
     "httpsRequired": "Phone setup requires HTTPS. Enter the address on the screen instead.",
@@ -33,6 +34,7 @@
     "error": "Could not check Edge releases.",
     "available": "Cached Stable releases: {{releases}}",
     "noRelease": "There is no cached Stable Edge release for this selection.",
+    "noReleaseGuide": "This server could not download Edge. The Edge guide shows how to install it.",
     "releaseLibrary": "Open the Edge release library",
     "askAdministrator": "Ask an administrator with Player release access to cache a Stable Edge release.",
     "runInstall": "Run this on the display computer. The installer detects its architecture.",
@@ -48,7 +50,6 @@
   "browser": {
     "add": "Add Browser Player",
     "createBody": "Connect a browser display to this Tilecast server.",
-    "experimentalNote": "Browser Player is experimental. It has been tested with Chromium, not yet with Chrome and Edge. Keep production displays on a native Player.",
     "readyTitle": "Browser Player ready to connect",
     "readyBody": "Open this link on the display:",
     "open": "Open player",
@@ -75,8 +76,6 @@
     "recoveryDisabled": "Managed recovery is disabled.",
     "lastRecovered": "Last recovery: {{time}}",
     "recoveryFailed": "Could not load or update managed recovery. Check your connection and try again.",
-    "monitorTitle": "Browser Player monitoring",
-    "captureUnsupported": "Watch Live and screenshots are unavailable in Browser Player. Playback status and Activity remain available.",
     "serverUpdates": "Managed by server",
     "diagnostics": {
       "title": "Browser Player",
@@ -211,27 +210,39 @@
           "body": "This is the recommended setup for an unattended display."
         },
         "watchLive": {
-          "title": "Watch Live is not available",
-          "body": "A browser cannot capture its own display. Playback status and Activity remain available."
+          "title": "Watch Live and previews need capture",
+          "body": "Connect the Tilecast Browser Companion on the player's computer. If capture stops, open the Companion on the player tab to retry. While capture is on, the Screen shows as online and Watch Live is available."
         }
       }
     },
     "commands": {
       "title": "Player commands",
-      "body": "A Browser Player runs these commands. Commands for other kinds of Player, such as restart, display control, or clearing the cache, do not apply.",
+      "body": "A Browser Player runs these commands. Commands that need the device or the display, such as restarting the device, display control, or clearing website data, do not apply.",
       "labels": {
         "sync_now": "Sync now",
+        "resynchronize_player": "Resynchronize",
         "reload_playback": "Reload playback",
+        "disable_playback": "Disable playback",
+        "enable_playback": "Enable playback",
         "identify_screen": "Identify screen",
         "retry_current_item": "Retry current item",
-        "skip_current_item": "Skip current item"
+        "skip_current_item": "Skip current item",
+        "clear_media_cache": "Clear media cache",
+        "run_player_self_test": "Run self-test",
+        "restart_player_process": "Restart Player"
       },
       "details": {
         "sync_now": "Refreshes the manifest, configuration, and content the server selected.",
+        "resynchronize_player": "Refreshes the manifest, configuration, and content the server selected, as Sync now does.",
         "reload_playback": "Starts the current content again.",
+        "disable_playback": "Shows the disabled screen instead of scheduled content until playback is enabled, even after a reload.",
+        "enable_playback": "Plays the selected content again.",
         "identify_screen": "Shows the Screen name on the display for 30 seconds.",
         "retry_current_item": "Restarts the item on screen.",
-        "skip_current_item": "Moves to the next item."
+        "skip_current_item": "Moves to the next item.",
+        "clear_media_cache": "Removes cached media that the current content and its prepared schedule do not need.",
+        "run_player_self_test": "Checks storage, the media cache, the display, the Server connection, and the configuration.",
+        "restart_player_process": "Loads the Player page again."
       }
     }
   },
@@ -336,14 +347,17 @@
       "player_capabilities_not_reported": "The Player has not reported a presentation capability profile.",
       "no_widget_presentation_requirements": "This selection has no Widget presentation requirements.",
       "manifest_v13_capabilities_not_reported": "This content requires manifest v13 support, but the Player has not reported capabilities.",
-      "widget_requirements_unsupported": "At least one Widget requirement cannot use this Player's reported profile."
+      "data_expiry_unsupported": "This content uses data that expires. Update the Player to a version that can remove expired data while it is offline.",
+      "widget_requirements_unsupported": "At least one Widget requirement cannot use this Player's reported profile.",
+      "layout_playlist_widgets_unsupported": "This content shows Widgets in a Layout playlist zone. Update the Player to a version that supports Widgets in playlist zones."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "The Player has not reported its presentation capabilities.",
       "component_capabilities_not_reported": "This component-only Widget needs a reported Player profile.",
       "no_presentation_requirements": "This Widget has no presentation requirements.",
       "presentation_requirements_unsupported": "The selected renderer's requirements are not supported by the reported profile.",
-      "reported_requirements_supported": "The reported profile supports this Widget's selected renderer."
+      "reported_requirements_supported": "The reported profile supports this Widget's selected renderer.",
+      "layout_playlist_widgets_unsupported": "This Widget is in a Layout playlist zone, and this Player cannot show Widgets there."
     }
   },
   "playback": {
@@ -881,7 +895,7 @@
     "wrongServer": "This QR code belongs to another Tilecast server."
   },
   "success": {
-    "title": "“{{name}}” paired",
+    "title": "“{{name}}” approved",
     "body": "The player can now connect to Tilecast.",
     "openScreen": "Open screen",
     "done": "Done"
@@ -1602,14 +1616,16 @@
     },
     "unavailable": {
       "protected": "Preview is paused while a protected player screen is open.",
-      "notYet": "A preview is not available from this player yet."
+      "notYet": "A preview is not available from this player yet.",
+      "captureOff": "Capture is off on this Browser Player."
     },
     "age": {
       "seconds": "{{value}}s ago",
       "minutes": "{{value}}m ago",
       "hours": "{{value}}h ago",
       "days": "{{value}}d ago"
-    }
+    },
+    "captureOff": "Open the Tilecast Browser Companion on the player's computer while the player tab is in front to retry capture."
   },
   "snapshots": {
     "label": "Snapshot history",
@@ -1709,7 +1725,6 @@
         "description": "Create a private launch link. No player installation."
       }
     },
-    "experimental": "Experimental",
     "install": {
       "edge": {
         "title": "Set up Tilecast Edge",
@@ -1727,24 +1742,26 @@
         "instructions": "Make sure WebView2 is installed and the publisher is trusted. Open the MSIX with App Installer, then install and launch Tilecast Player from Start."
       }
     },
-    "edgeNoticeTitle": "Dedicated display only",
-    "edgeNotice": "Use a compatible Debian 13 computer with DRM/KMS output. Edge takes over the display; use the migration guide for an existing Legacy installation.",
     "download": "Download the player",
     "architecture": "Device architecture",
     "loadingDownloads": "Checking available downloads…",
     "loadError": "Setup downloads and server address could not be loaded.",
+    "noCachedRelease": "No verified stable package is cached for this device.",
+    "noCachedReleaseGuide": "This server could not download the player. The installation guide links the published download.",
+    "preparing": "Getting the player ready…",
+    "preparingProgress": "{{done}} of {{total}}",
+    "prepareFailed": "The download did not finish. Check that this server can reach the Internet, then try again.",
     "stableRelease": "Stable · {{version}}",
     "verifiedCached": "Verified and available from this server",
     "downloadRelease": "Download",
     "downloadInBrowser": "To download this package, open Studio in a web browser and sign in to this server.",
-    "noCachedRelease": "No verified stable package is cached for this device.",
     "installationGuide": "Installation guide",
     "installPlayer": "Install on the device",
     "connect": "Connect to this server",
     "connectDescription": "If Tilecast Player does not find this server, enter the address below.",
     "copyServer": "Copy server address",
-    "codeHint": "Continue when the display shows a pairing code.",
     "migrateGuide": "Migrate an existing player",
+    "edgeRequirement": "For a computer that only shows signage: Debian 13 with a video output. Edge takes over the whole display.",
     "haveCode": "I have a pairing code",
     "continue": "Continue",
     "back": "Back",

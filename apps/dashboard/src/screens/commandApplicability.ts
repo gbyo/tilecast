@@ -11,9 +11,11 @@ import { screenPlatformFamily } from "../playerPlatform";
  * They never test a platform name themselves.
  */
 export function screenSupportsCommand(
-  screen: { platform: string; playerFamily?: string },
+  screen: { platform: string; playerFamily?: string; syncGroupId?: string },
   commandType: string,
 ): boolean {
+  // The shared timeline controls advancement on every group member.
+  if (screen.syncGroupId && commandType === "skip_current_item") return false;
   return screenRunsBrowserPlayer(screen)
     ? browserSupportsCommand(commandType)
     : true;

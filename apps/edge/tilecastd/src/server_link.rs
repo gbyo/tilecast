@@ -234,15 +234,22 @@ fn iso(ms: i64) -> Option<String> {
 /// committed and pending manifest versions, and what the renderer is actually
 /// showing and why.
 pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
-    let (renderer, current, current_item, can_report_playback, remote_web_available, recovery, native_services) = {
+    let (
+        renderer,
+        current,
+        current_item,
+        can_report_playback,
+        (advertised, remote_web_available),
+        recovery,
+        native_services,
+    ) = {
         let presentation = context.presentation.lock().await;
-        let (remote_web, connected, restarting) = presentation.remote_web();
         (
             presentation.status(),
             presentation.current().cloned(),
             presentation.current_item(),
             presentation.can_report_playback(),
-            connected && !restarting && remote_web.is_some_and(|status| status.available),
+            presentation.advertised_support(),
             presentation.recovery_report(),
             presentation.native_plugin_capabilities(),
         )
@@ -266,29 +273,17 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
         })
     };
     let uptime = ((context.now().unix_millis() - context.started_at.unix_millis()).max(0) / 1000) as u64;
-    let native: serde_json::Map<String, serde_json::Value> = crate::manifest::profile::NATIVE_CAPABILITIES
-        .iter()
-        .chain(crate::widget_capabilities::WIDGET_COMPONENTS)
-        .chain(std::iter::once(&(
-            edge_protocol::frames::EXTERNAL_RUNTIME_CAPABILITY,
-            edge_protocol::frames::EXTERNAL_RUNTIME_FRAME_VERSION,
-        )))
-        // The external Plugin surface ABI is independent of the Widget frame
-        // ABI above; neither implies the other.
-        .chain(std::iter::once(&(
-            edge_protocol::frames::EXTERNAL_PLUGIN_RUNTIME_CAPABILITY,
-            edge_protocol::frames::EXTERNAL_PLUGIN_RUNTIME_VERSION,
-        )))
-        .chain(std::iter::once(&("media-streaming", 1)))
-        .map(|(name, version)| ((*name).to_owned(), serde_json::json!(version)))
-        // Plugin API v2: the same host and services the packaged Runtime
-        // reports through the WPE bridge's pluginState flag.
-        .chain(
-            player_core::shared_runtime_plugin_capabilities()
-                .map(|(name, version)| (name.to_owned(), serde_json::json!(version))),
-        )
+    // Capabilities follow the last ready renderer's report inside the
+    // installed release, so they do not change while a renderer restarts.
+    // Stream-backed video is a daemon facility, not a Runtime one, so the
+    // daemon reports it itself.
+    let native: serde_json::Map<String, serde_json::Value> = advertised
+        .capability_table()
+        .into_iter()
+        .chain(std::iter::once(("media-streaming".to_owned(), 1)))
         // Native services this build provides, reported as they are.
-        .chain(native_services.into_iter().map(|(name, version)| (name, serde_json::json!(version))))
+        .chain(native_services)
+        .map(|(name, version)| (name, serde_json::json!(version)))
         .collect();
     let mut heartbeat = serde_json::json!({
         "screenWidth": 0,
@@ -307,9 +302,12 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
         "recoveryLevel": recovery.snapshot.escalation_step,
         "recoveryCount": recovery.snapshot.ladder_runs,
         "rendererRestartCount": recovery.restart_count,
-        "presentationSchemaVersions": crate::manifest::profile::PRESENTATION_SCHEMAS,
+        "presentationSchemaVersions": advertised.presentation_schemas(),
         "nativePresentationCapabilities": native,
-        "webRuntimeVersion": if remote_web_available { crate::manifest::profile::WEB_RUNTIME_VERSION } else { 0 },
+        "webRuntimeVersion": match advertised.web_remote_version() {
+            Some(version) if remote_web_available => version,
+            _ => 0,
+        },
     });
     // `lastMeaningfulProgressAt` is a telemetry field, not a heartbeat one:
     // the server's strict HTTP heartbeat decoding refuses the whole message

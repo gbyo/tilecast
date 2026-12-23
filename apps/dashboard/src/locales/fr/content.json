@@ -322,7 +322,10 @@
       "addError": "Le contenu n'a pas pu être ajouté.",
       "addFailed": "Certains contenus n'ont pas pu être ajoutés.",
       "selectionName": "Sélection de contenu",
-      "tryAgain": "Réessayez"
+      "tryAgain": "Réessayez",
+      "selectionUnavailable": "Ce choix n'est plus disponible. Choisissez à nouveau.",
+      "pickerUnavailable": "Ce sélecteur n'a pas pu s'ouvrir. Fermez-le et réessayez.",
+      "selectionNotReturned": "Votre choix n'a pas pu être transmis. Réessayez ou annulez."
     },
     "footer": {
       "adding": "Ajout…",
@@ -387,7 +390,10 @@
       "managedTitle": "Présentations gérées",
       "managedDescription": "Créées et mises à jour par les extensions installées. Prévisualisez-les ou utilisez-les sans modifier leur contenu.",
       "managedPending": "En attente de la création de la présentation par l’extension. Elle apparaîtra ici automatiquement.",
-      "noManagedPresentations": "Aucune présentation gérée trouvée."
+      "noManagedPresentations": "Aucune présentation gérée trouvée.",
+      "editableCopy": "Créer une copie modifiable",
+      "editableCopyFailed": "La copie n’a pas pu être créée",
+      "adoptedDescription": "Le paquet publie désormais ces données sous forme de flux. Cette présentation reste en lecture seule ; créez une copie modifiable de son widget pour la changer."
     },
     "toolbar": {
       "allCollections": "Toutes les collections",
@@ -1016,7 +1022,8 @@
         "custom": "Personnalisé",
         "chooseSourceFirst": "Choisissez d'abord les données",
         "noFieldMatch": "Aucun champ correspondant.",
-        "compatible_many": "Sources compatibles {{count}}"
+        "compatible_many": "Sources compatibles {{count}}",
+        "shared": "Le plugin publie ces données. Tous les widgets qui les utilisent affichent les mêmes enregistrements ; les autres réglages ne concernent que ce widget."
       },
       "media": {
         "none": "Aucun sélectionné",
@@ -1127,6 +1134,37 @@
         "typeOutdated": "{{name}} doit être mis à jour pour prendre en charge le contrat de création Widget actuel.",
         "typeSaved": "Le Widget enregistré n’a pas été modifié."
       }
+    },
+    "use": {
+      "showNow": "Afficher maintenant",
+      "showNowBody": "Affiche {{name}} pendant une durée définie. Le contenu normal reprend ensuite.",
+      "assign": "Affecter à un écran",
+      "assignBody": "Les écrans lisent des playlists. {{name}} est lu dans une playlist que vous pouvez modifier à tout moment.",
+      "destination": "Écran ou groupe d’affichage",
+      "chooseDestination": "Choisissez où l’afficher",
+      "destinationHint": "Un écran d’un groupe d’affichage lit avec son groupe.",
+      "review": {
+        "title": "Ce widget nécessite une playlist ou une mise en page approuvée",
+        "choose": "La révision du contenu s’applique à votre compte : un widget ne peut pas être affiché seul. Affichez plutôt l’un de ces contenus.",
+        "none": "La révision du contenu s’applique à votre compte : un widget ne peut pas être affiché seul. Ajoutez-le à une playlist et soumettez-la pour révision.",
+        "show": "Afficher {{name}}",
+        "openPlaylists": "Ouvrir les playlists"
+      },
+      "playlist": "Playlist",
+      "newPlaylist": "Nouvelle playlist",
+      "playlistName": "Nom de la nouvelle playlist",
+      "playlistNameHint": "Tilecast crée cette playlist avec le widget comme seul élément.",
+      "noPlaylist": "Aucune playlist publiée n’affiche ce widget et votre rôle ne permet pas d’en créer une.",
+      "replaces": "{{current}} est affecté à {{destination}}. Cette action le remplace.",
+      "schedule": "Planifier plutôt",
+      "assignAction": "Affecter",
+      "assigning": "Affectation…",
+      "assigned": "{{playlist}} est affecté à {{destination}}.",
+      "assignFailed": "Le widget n’a pas été affecté",
+      "created": "La playlist {{name}} est enregistrée",
+      "openPlaylist": "Ouvrir la playlist",
+      "inReviewTitle": "En attente de révision",
+      "inReview": "La playlist {{name}} est soumise pour révision. Affectez-la après sa publication."
     }
   },
   "dataSources": {

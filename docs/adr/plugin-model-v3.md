@@ -1184,8 +1184,9 @@ Implemented and verified:
 
 Not qualified:
 
-- External Player plugin surfaces on Windows and Android. Both stay gated.
-  See [External Player plugins](../external-player-plugins.md#windows-and-android-qualification).
+- External Player plugin surfaces on Windows and Android. Both stayed gated
+  at this decision. Tilecast 1.7 enables them. See
+  [External Player plugins](../external-player-plugins.md#windows-and-android-enablement).
   The Browser Player has no external Plugin surface.
 - No package is in the Marketplace catalog. A listing waits for a published
   artifact that has been installed on a Tilecast release in its range.
@@ -1198,6 +1199,12 @@ Deferred until a consumer needs them:
   unsigned package from its public GitHub release.
 
 ### Installed parity and consolidation
+
+The [Plugin-provided content decision](plugin-provided-content.md) selects
+installed feed parity as the next content-authoring step. It defines the
+replacement for external managed presentations and preserves the internal
+Emergency Alerts lifecycle. The existing contracts remain active until the
+replacement is implemented.
 
 Audit the implementation before changing code. The package ABI still
 exposes `kv_get`, `kv_set` and `http_fetch`, while bundled API 3 uses

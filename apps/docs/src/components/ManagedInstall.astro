@@ -5,7 +5,7 @@ import { managedStatus } from "../managed/status.mjs";
 
 const status = managedStatus(readiness);
 const installer = status.enabled ? "/install-managed.sh" : "/install-managed-preview.sh";
-const available = status.enabled || Boolean(status.earlyAccess);
+const available = status.available;
 ---
 
 {

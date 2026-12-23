@@ -49,6 +49,8 @@ The sheet is a second, prewarmed copy of Studio that uses the same sign-in as th
 
 To put another screen in a sheet, add a route to `presentationRoutes` in `apps/dashboard/src/App.tsx`, and open it with `useOpenNativePresentation()`. Show your normal dialog when that returns `false`. Describe the title and buttons with `usePresentationChrome()`. Don't touch `apps/ios`. The [iOS app architecture](https://github.com/gbyo/tilecast/blob/main/docs/ios-app.md#native-presentations) lists which screens fit a sheet and which should stay in Studio.
 
+A sheet can also hand a choice back to the page that opened it, which is how the playlist, content, and data source pickers work. Open it with `useOpenNativePresentationForResult()`, pass identifiers and options as `input`, and call `complete()` from the sheet with a value that matches a schema in `native-presentation/presentationResults.ts`. The page that opened the sheet reloads whatever the value points to before using it. Never pass a password, a recovery code, or any other secret this way. The [presentation inventory](https://github.com/gbyo/tilecast/blob/main/docs/ios-presentation-inventory.md) lists every Studio dialog and how it behaves in the app.
+
 ## System features
 
 The app connects Studio to a few things only the phone can do. Studio decides when to use each one, and none of them moves a Tilecast screen into Swift. Each is its own bridge capability, so an older app or an older Studio keeps working, and a browser ignores them.
@@ -71,6 +73,8 @@ You need Xcode 26 or later. The app's only packages are Apple's Swift OpenAPI Ge
 Each server keeps its own sign-in and website data, so you can add several installations and switch between them. On iPhone, server controls are under **More**. On iPad, they're at the top of the sidebar. Before you sign in, use the title menu.
 
 To run on a device, copy `apps/ios/Config/Local.xcconfig.example` to `Local.xcconfig` and set your Apple team.
+
+The **Tilecast** scheme also builds the Apple Watch app and the widget extensions that the iPhone app embeds. To work on the Watch app alone, run the **TilecastWatch** scheme on a watchOS 26 simulator. In a Debug build, add the launch argument `-TilecastWatchFixture` to see the screens with sample data and no paired iPhone. See [Tilecast for Apple Watch](https://github.com/gbyo/tilecast/blob/main/docs/watchos-app.md) for how the watch reaches the server.
 
 The app's native text uses Geist, the same typeface as Studio. When you set a font in a native view, use `Font.geist(.body)` or another text style instead of a system font. See [Typography](https://github.com/gbyo/tilecast/blob/main/docs/ios-app.md#typography) for details.
 

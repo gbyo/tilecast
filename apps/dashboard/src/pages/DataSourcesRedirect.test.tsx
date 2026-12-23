@@ -8,11 +8,16 @@ import { api } from "../api/client";
 import type { DataSource, DataSourceDetail } from "../api/types";
 import { DataSourceEditorPage, DataSourcesPage } from "./DataSourcesPage";
 
+const capabilities = vi.hoisted(() => ({
+  list: ["datasource.read", "datasource.edit", "plugins.use"],
+}));
+
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({
     status: {
       csrfToken: "csrf-token",
       user: { id: "user-1", role: "administrator" },
+      capabilities: capabilities.list,
     },
   }),
 }));
@@ -20,6 +25,7 @@ vi.mock("../auth/AuthProvider", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  capabilities.list = ["datasource.read", "datasource.edit", "plugins.use"];
 });
 
 // A plugin contribution that authors its provider through a canonical Studio
@@ -90,6 +96,73 @@ describe("Data Source canonical plugin surfaces", () => {
     } as unknown as DataSourceDetail);
     renderEditor("/data-sources/form-1?tab=responses&record=r1");
     expect(await screen.findByText("Canonical editor")).toBeInTheDocument();
+  });
+
+  it("keeps a reader without plugin access on the Data Source details", async () => {
+    capabilities.list = ["datasource.read"];
+    vi.spyOn(api, "getDataSource").mockResolvedValue({
+      id: "form-1",
+      provider: "form",
+      name: "Staff announcements",
+      configuration: {},
+      widgetUsage: [],
+      bindingUsage: [],
+    } as unknown as DataSourceDetail);
+    vi.spyOn(api, "contentDefinitions").mockResolvedValue({
+      revision: "1",
+      compilerVersion: "1",
+      fingerprint: "test",
+      widgets: [],
+      dataSources: [
+        {
+          id: "form",
+          name: "Form",
+          description: "Collect submissions.",
+          configurationSchema: { fields: [] },
+          defaultConfiguration: {},
+          outputSchema: { kind: "records", fields: [] },
+        },
+      ],
+    } as never);
+    renderEditor("/data-sources/form-1");
+    expect(
+      await screen.findByDisplayValue("Staff announcements"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Canonical editor")).toBeNull();
+  });
+
+  it("shows a Form read-only to an editor without plugin access", async () => {
+    capabilities.list = ["datasource.read", "datasource.edit"];
+    vi.spyOn(api, "getDataSource").mockResolvedValue({
+      id: "form-1",
+      provider: "form",
+      name: "Staff announcements",
+      configuration: {},
+      widgetUsage: [],
+      bindingUsage: [],
+    } as unknown as DataSourceDetail);
+    vi.spyOn(api, "contentDefinitions").mockResolvedValue({
+      revision: "1",
+      compilerVersion: "1",
+      fingerprint: "test",
+      widgets: [],
+      dataSources: [
+        {
+          id: "form",
+          name: "Form",
+          description: "Collect submissions.",
+          legacyEditor: true,
+          configurationSchema: { fields: [] },
+          defaultConfiguration: {},
+          outputSchema: { kind: "records", fields: [] },
+        },
+      ],
+    } as never);
+    renderEditor("/data-sources/form-1");
+    expect(
+      await screen.findByDisplayValue("Staff announcements"),
+    ).toBeDisabled();
+    expect(screen.queryByText("Canonical editor")).toBeNull();
   });
 
   it("keeps gallery-hidden providers out of the creation gallery", async () => {

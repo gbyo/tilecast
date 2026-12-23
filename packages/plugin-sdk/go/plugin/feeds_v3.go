@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -62,23 +61,17 @@ var feedControls = map[string]string{
 
 var feedIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 
-// FeedProviderIDPattern is the Data Source provider identity of a feed:
-// "<plugin id>.<feed id>", at most 80 characters.
+// FeedProviderIDPattern is the Data Source provider identity of a bundled
+// plugin's feed: "<plugin id>.<feed id>", at most 80 characters. The shape
+// says nothing about ownership: an installed package's feed has another
+// shape, and the host resolves every owner from its registry.
 var FeedProviderIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,79}\.[a-z][a-z0-9_]{0,39}$`)
 
-// ValidFeedProviderID reports whether id is a feed provider identity of at
-// most 80 characters, the stored Data Source provider bound.
+// ValidFeedProviderID reports whether id is the feed provider identity of a
+// bundled plugin, of at most 80 characters, the stored Data Source provider
+// bound.
 func ValidFeedProviderID(id string) bool {
 	return len(id) <= 80 && FeedProviderIDPattern.MatchString(id)
-}
-
-// FeedProviderPlugin returns the plugin that owns a feed provider identity.
-func FeedProviderPlugin(id string) (string, bool) {
-	if !ValidFeedProviderID(id) {
-		return "", false
-	}
-	pluginID, _, _ := strings.Cut(id, ".")
-	return pluginID, true
 }
 
 // Feed is one feed declaration.

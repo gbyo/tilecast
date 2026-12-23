@@ -1,5 +1,7 @@
+import CoreGraphics
 import Foundation
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 /// A file from the repository, found by walking up from this source file.
@@ -33,11 +35,18 @@ func foundationJSON(_ data: Data) throws -> Any {
         let chrome: [String: Any]?
         let headerActionIDs: [String]?
         let headerMenuIDs: [String]?
+        let headerPrimaryActionIDs: [String]?
+        let headerNavigation: String?
+        let completeValue: [String: Any]?
         /// Present with a string, or with `NSNull` for a value the app does not know.
         let hapticFeedback: Any?
         let share: [String: Any]?
         let mediaIntake: [String: Any]?
+        let mediaDropTarget: [String: Any]?
         let qrScan: [String: Any]?
+        /// Present with an object, or with `NSNull` for a state without a resource.
+        let resource: Any?
+        let capture: [String: Any]?
         let message: Any
         var testDescription: String { name }
     }
@@ -62,10 +71,16 @@ func foundationJSON(_ data: Data) throws -> Any {
                 chrome: entry["chrome"] as? [String: Any],
                 headerActionIDs: entry["headerActionIds"] as? [String],
                 headerMenuIDs: entry["headerMenuIds"] as? [String],
+                headerPrimaryActionIDs: entry["headerPrimaryActionIds"] as? [String],
+                headerNavigation: entry["headerNavigation"] as? String,
+                completeValue: entry["completeValue"] as? [String: Any],
                 hapticFeedback: entry["hapticFeedback"],
                 share: entry["share"] as? [String: Any],
                 mediaIntake: entry["mediaIntake"] as? [String: Any],
+                mediaDropTarget: entry["mediaDropTarget"] as? [String: Any],
                 qrScan: entry["qrScan"] as? [String: Any],
+                resource: entry["resource"],
+                capture: entry["capture"] as? [String: Any],
                 message: entry["message"] ?? NSNull()
             )
         }
@@ -99,6 +114,43 @@ func foundationJSON(_ data: Data) throws -> Any {
             }
             #expect(catalog.destinations.map(\.id) == expected)
         }
+        if case .accept(.navigationState(let state), _) = decoded {
+            switch entry.resource {
+            case let object as [String: String]:
+                #expect(state.resource?.type == object["type"])
+                #expect(state.resource?.id == object["id"])
+                #expect(state.resource?.title == object["title"])
+                #expect(!state.reportsNoResource)
+            case is NSNull:
+                #expect(state.resource == nil)
+                #expect(state.reportsNoResource, "null says the page shows no resource")
+            default:
+                #expect(state.resource == nil)
+                #expect(!state.reportsNoResource, "an absent resource is not known yet")
+            }
+        }
+        if let expected = entry.capture {
+            guard case .accept(.capturePrepared(let preparation), _) = decoded else {
+                Issue.record("\(entry.name) should decode as capture/prepared")
+                return
+            }
+            switch preparation {
+            case .ready(let captureID, let layout):
+                let rect = expected["visibleRect"] as? [String: Double]
+                #expect(expected["outcome"] as? String == "ready")
+                #expect(captureID == expected["captureId"] as? String)
+                #expect(layout.width == expected["width"] as? Double)
+                #expect(layout.height == expected["height"] as? Double)
+                #expect(layout.visibleRect == CGRect(
+                    x: rect?["x"] ?? -1, y: rect?["y"] ?? -1,
+                    width: rect?["width"] ?? -1, height: rect?["height"] ?? -1
+                ))
+            case .refused(let captureID, let reason):
+                #expect(expected["outcome"] as? String == "refused")
+                #expect(captureID == expected["captureId"] as? String)
+                #expect(reason.rawValue == expected["reason"] as? String)
+            }
+        }
         if let expected = entry.frontendCapabilities {
             guard case .accept(.frontendReady(let capabilities), _) = decoded else {
                 Issue.record("\(entry.name) should decode as frontend/ready")
@@ -110,6 +162,8 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(capabilities.nativeMediaIntake == (expected["nativeMediaIntake"] ?? false))
             #expect(capabilities.systemMap == (expected["systemMap"] ?? false))
             #expect(capabilities.deepLinks == (expected["deepLinks"] ?? false))
+            #expect(capabilities.presentationWorkflows == (expected["presentationWorkflows"] ?? false))
+            #expect(capabilities.fullPageCapture == (expected["fullPageCapture"] ?? false))
         }
         if let expected = entry.hapticFeedback {
             guard case .accept(.systemHaptic(let feedback), _) = decoded else {
@@ -136,6 +190,18 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(request.kinds.map(\.rawValue) == expected["kinds"] as? [String])
             #expect(request.allowsMultiple == expected["multiple"] as? Bool)
         }
+        if let expected = entry.mediaDropTarget {
+            guard case .accept(.mediaDropTarget(let target), _) = decoded else {
+                Issue.record("\(entry.name) should decode as system/media-drop-target")
+                return
+            }
+            #expect(target.request.requestID == expected["requestId"] as? String)
+            #expect(target.request.kinds.map(\.rawValue) == expected["kinds"] as? [String])
+            #expect(target.request.folderID?.uuidString.lowercased() == expected["folderId"] as? String)
+            #expect(target.request.allowsMultiple)
+            let rect = expected["rect"] as? [String: Double] ?? [:]
+            #expect(target.rect == CGRect(x: rect["x"] ?? -1, y: rect["y"] ?? -1, width: rect["width"] ?? -1, height: rect["height"] ?? -1))
+        }
         if let expected = entry.presentation {
             guard case .accept(.presentationOpen(let presentation), _) = decoded else {
                 Issue.record("\(entry.name) should decode as presentation/open")
@@ -148,6 +214,15 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(presentation.size.rawValue == expected["size"] as? String)
             #expect(presentation.isDismissible == expected["dismissible"] as? Bool)
             #expect(presentation.header.actions.isEmpty && presentation.header.menu.isEmpty)
+            #expect(presentation.resultType == expected["resultType"] as? String)
+            #expect(presentation.input == expected["input"].flatMap { JSONValue(foundation: $0) })
+        }
+        if let expected = entry.completeValue {
+            guard case .accept(.presentationComplete(_, let value), _) = decoded else {
+                Issue.record("\(entry.name) should decode as presentation/complete")
+                return
+            }
+            #expect(value.json == JSONValue(foundation: expected))
         }
         if let expected = entry.chrome {
             guard case .accept(.navigationChrome(let chrome), _) = decoded else {
@@ -184,6 +259,17 @@ func foundationJSON(_ data: Data) throws -> Any {
             }
             #expect(header.actions.map(\.id) == actions)
             #expect(header.menu.map(\.id) == entry.headerMenuIDs)
+            if let primary = entry.headerPrimaryActionIDs {
+                #expect(header.actions.filter { $0.role == .primary }.map(\.id) == primary)
+            }
+            if let navigation = entry.headerNavigation {
+                let expected: PresentationHeader.Navigation = switch navigation {
+                case "back": .back
+                case "cancel": .cancel
+                default: .close
+                }
+                #expect(header.navigation == expected)
+            }
         }
     }
 
@@ -212,6 +298,26 @@ func foundationJSON(_ data: Data) throws -> Any {
         case "presentationEnded": NativeBridgeProtocol.presentationEnded(
             presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e"
         )
+        case "presentationEndedCompleted": NativeBridgeProtocol.presentationEnded(
+            presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            outcome: .completed(resultType: "playlist-selection", value: .object([
+                "kind": .string("playlist"), "id": .string("6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e"),
+            ]))
+        )
+        case "presentationEndedFailed": NativeBridgeProtocol.presentationEnded(
+            presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            outcome: .failed
+        )
+        case "presentationShowForResult": NativeBridgeProtocol.presentationShow(
+            presentationID: "p-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
+            path: "/__native/modal/playlist-picker",
+            input: .object([
+                "kinds": .array([.string("playlist"), .string("layout")]),
+                "selectedId": .string("6f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e"),
+            ]),
+            resultType: "playlist-selection"
+        )
+        case "unavailableBusyReply": NativeBridgeProtocol.reply(id: nil, error: .unavailable, reason: .busy)
         case "navigationBack": NativeBridgeProtocol.navigationBack()
         case "alertAction": NativeBridgeProtocol.alertAction(
             alertID: "a-4f1c2a9e-6b1d-4c1e-8f7a-2d3e4b5c6d7e",
@@ -229,6 +335,8 @@ func foundationJSON(_ data: Data) throws -> Any {
             outcome: .scanned("https://signage.example.org/screens/pair/K7Q2XD?installation=7c1e2a94-3b6d-4c1e-8f7a-2d3e4b5c6d7e")
         )
         case "okReplyWithId": NativeBridgeProtocol.reply(id: "c1", payload: [:])
+        case "capturePrepare": NativeBridgeProtocol.capturePrepare(captureID: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e")
+        case "captureEnd": NativeBridgeProtocol.captureEnd(captureID: "cap-4f1c2a9e6b1d4c1e8f7a2d3e4b5c6d7e")
         case "unknownTypeReply": NativeBridgeProtocol.reply(id: nil, error: .unknownType)
         case "unsupportedVersionReply": NativeBridgeProtocol.reply(id: nil, error: .unsupportedVersion)
         default: throw CocoaError(.featureUnsupported)
@@ -257,7 +365,7 @@ func foundationJSON(_ data: Data) throws -> Any {
             #expect(main?[capability] == .bool(true))
             #expect(presentation?[capability] == .bool(true))
         }
-        for capability in ["nativeMediaIntake", "deepLinks"] {
+        for capability in ["nativeMediaIntake", "deepLinks", "resourceContext"] {
             #expect(main?[capability] == .bool(true))
             #expect(presentation?[capability] == .bool(false), "\(capability) belongs to the main page")
         }

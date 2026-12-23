@@ -5,13 +5,9 @@ description: Show signage in Chrome or Edge from a launch link, install it as an
 
 import { Steps } from "@astrojs/starlight/components";
 
-:::caution[Experimental]
-Browser Player is experimental. It has been tested with Chromium, not yet with specific versions of Chrome and Edge. Keep production displays on a native Player until a Tilecast release lists Browser Player as supported.
-:::
-
 Browser Player runs Tilecast Player inside a browser tab. You open a private launch link on the display, and the browser shows the Screen's content. Nothing is installed beyond the browser, and the browser can install the page as its own app.
 
-A Browser Player plays images, videos, playlists, Layouts, Widgets, takeovers, and the schedules Tilecast Server chooses. It keeps playing the last verified content when the server is unreachable.
+A Browser Player plays images, videos, playlists, Layouts, built-in and Marketplace Widgets, external Plugin surfaces, takeovers, and the schedules Tilecast Server chooses. Marketplace frames require a controlling service worker, which Browser Player sets up automatically. If the connection drops, it can follow up to 24 hours of schedule changes that the server sent before the outage. A schedule with many changes gets a shorter window. The browser needs enough space to download and verify that content in advance. If it has no prepared change, it keeps playing the last verified content.
 
 ## Before you start
 
@@ -44,21 +40,35 @@ Use a normal browser profile for a permanent display. Browser Player keeps its d
 
 Only one tab can actively own a Browser Player slot. If the same Screen is opened twice in the same browser profile, the second tab does not become another Player for that Screen. Recovering the Screen from another browser installation replaces the active binding, so the older installation must recover again before it can report as that Screen.
 
+## Display Groups
+
+Keep the Player in the foreground on every Screen. A Browser Player joins the current position in a Display Group when it starts or resumes. For a Span video wall, wait for the Server to prepare the video for each panel. Check the timing on your displays before you use a wall in production.
+
+## Websites and YouTube
+
+A Browser Player plays Website Apps and YouTube in Chrome and Microsoft Edge, fullscreen or in a Layout zone, up to four at a time. Each page runs in a locked-down frame that can't open popups, download files, or leave the hosts you allowed.
+
+Some Website settings can't be enforced by a browser, so a Browser Player refuses them and shows the Website's failure behavior instead:
+
+- A custom user agent
+- A scroll position
+- **Disabled** or **First-party** cookies in a browser that can't keep the page's data out of the browser profile. Firefox and Safari can't. Use Chrome or Edge, or choose **First-party and third-party**.
+
+A Browser Player can't tell when a site refuses to be embedded. The page area shows the browser's error page while the item plays. Open each site on the Browser Player before you rely on it. **Clear website data** isn't available for a Browser Screen; clear site data in the browser's settings instead.
+
 ## What a Browser Player can't do
 
 A web page can't control the computer or the TV, so these are unavailable:
 
-- Watch Live and screenshots
+- Watch live, screenshots, and previews, unless the Browser Companion is connected with capture turned on
 - Display control (CEC and DDC)
 - Restart the device
-- Websites and YouTube
-- Synchronized playback across Screens
 - Player updates. Tilecast Server supplies the Player, so a Browser Screen isn't part of Player update targeting.
 
-The optional [Browser Companion](../browser-companion/) extension is the future path for capabilities a tab cannot reach alone. It currently contributes no capabilities, so a Browser Player stays limited to the list above.
+The optional [Browser Companion](../browser-companion/) extension adds what a tab can't reach alone. Today that is previews, snapshots, and Watch live of the player tab, after someone at the display turns on capture.
 
-A Browser Player runs these commands: **Sync now**, **Reload playback**, **Identify screen**, **Retry current item**, and **Skip current item**. Studio doesn't offer any other command for a Browser Screen.
+A Browser Player runs **Sync now**, **Resynchronize Player**, **Reload playback**, **Disable playback**, **Enable playback**, **Identify screen**, **Retry current item**, **Clear media cache**, **Run self-test**, and **Restart Player**. **Skip current item** works only when the Screen plays independently. A synchronized Screen follows the Display Group timeline. **Disable playback** keeps the Screen on the disabled surface, after a reload too, until **Enable playback**; a takeover or Quick Present still shows. **Restart Player** loads the player page again; it doesn't restart the computer. **Clear media cache** keeps the media that the current content and its prepared schedule need.
 
-The Screen's detail page shows a **Browser Player monitoring** card with what the browser reports about itself, such as wake lock, fullscreen, storage, and offline content, and suggests changes that make the display more reliable.
+The Screen's detail page shows a **Browser Player** card with what the browser reports about itself, such as wake lock, fullscreen, storage, and offline content, and suggests changes that make the display more reliable.
 
 The [Browser Player architecture](https://github.com/gbyo/tilecast/blob/main/docs/browser-player.md) lists the exact capability matrix and what is qualified.

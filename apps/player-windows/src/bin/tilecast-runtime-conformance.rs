@@ -109,6 +109,45 @@ fn fixture_digests(fixture: &serde_json::Value) -> Result<BTreeMap<String, Sha25
     Ok(digests)
 }
 
+/// One fixture frame document: its digest, kind, and, for a positive
+/// control of the extension security corpus, the weakened test policy.
+struct FixtureFrame {
+    name: String,
+    digest: Sha256Digest,
+    kind: player_types::frames::FrameKind,
+    control_policy: Option<String>,
+}
+
+/// Fixture frames from the optional `frames` map (`name` →
+/// `{ uri: "tcframe://sha256/<hex>", kind: "widget"|"plugin", controlPolicy? }`).
+fn fixture_frames(fixture: &serde_json::Value) -> Result<Vec<FixtureFrame>, String> {
+    let mut frames = Vec::new();
+    let map = fixture.get("frames").and_then(|frames| frames.as_object());
+    for (name, frame) in map.into_iter().flat_map(|frames| frames.iter()) {
+        let uri = frame.get("uri").and_then(|uri| uri.as_str()).ok_or_else(|| format!("frame {name} has no URI"))?;
+        let hex =
+            uri.strip_prefix("tcframe://sha256/").ok_or_else(|| format!("frame {name} is not content-addressed"))?;
+        let digest = Sha256Digest::parse(hex).map_err(|_| format!("frame {name} names a bad digest"))?;
+        let kind = match frame.get("kind").and_then(|kind| kind.as_str()) {
+            Some("widget") => player_types::frames::FrameKind::Widget,
+            Some("plugin") => player_types::frames::FrameKind::ExternalPlugin,
+            _ => return Err(format!("frame {name} has no kind")),
+        };
+        let control_policy = match frame.get("controlPolicy") {
+            None => None,
+            Some(policy) => {
+                let policy = policy.as_str().ok_or_else(|| format!("frame {name} control policy"))?;
+                // The control path refuses a policy that could break its header.
+                tilecast_windows::schemes::control_frame_response_headers(0, policy)
+                    .ok_or_else(|| format!("frame {name} control policy is not a header value"))?;
+                Some(policy.to_owned())
+            }
+        };
+        frames.push(FixtureFrame { name: name.clone(), digest, kind, control_policy });
+    }
+    Ok(frames)
+}
+
 fn fixture_object(cas_root: &Path, digest: &Sha256Digest) -> PathBuf {
     let hex = digest.to_string();
     cas_root.join("sha256").join(&hex[..2]).join(hex)
@@ -133,22 +172,33 @@ fn sniff_mime_type(head: &[u8]) -> Option<&'static str> {
 fn build_bootstrap(
     fixture: &serde_json::Value,
     grants: &HashMap<Sha256Digest, String>,
+    frame_grants: &HashMap<Sha256Digest, String>,
     host_source: &str,
 ) -> Result<String, String> {
     let mut serialized =
         serde_json::to_string(fixture).map_err(|error| format!("the fixture does not serialize: {error}"))?;
-    for (digest, uri) in grants {
-        let addressed = format!("tcmedia://sha256/{digest}");
-        if !serialized.contains(&addressed) {
-            return Err(format!("the fixture never uses its media {addressed}"));
+    for (scheme, table) in [("tcmedia", grants), ("tcframe", frame_grants)] {
+        for (digest, uri) in table {
+            let addressed = format!("{scheme}://sha256/{digest}");
+            if !serialized.contains(&addressed) {
+                return Err(format!("the fixture never uses {addressed}"));
+            }
+            serialized = serialized.replace(&addressed, uri);
         }
-        serialized = serialized.replace(&addressed, uri);
     }
     if serialized.contains("tcmedia://sha256/") {
         return Err("the fixture names media outside its media map".to_string());
     }
+    if serialized.contains("tcframe://sha256/") {
+        return Err("the fixture names a frame outside its frames map".to_string());
+    }
+    // WebView2 runs document-created scripts in every child frame too. Like
+    // the product bridge, the harness exists only in the top-level Runtime
+    // document, never inside a sandboxed frame it is testing.
     Ok(format!(
-        "globalThis.__tilecastConformanceRunner = Object.freeze({{\n\
+        "(function () {{\n\
+         if (window.parent !== window || window.location.href !== 'tilecast://runtime/index.html') return;\n\
+         globalThis.__tilecastConformanceRunner = Object.freeze({{\n\
          fixture: {serialized},\n\
          snapshot: (name) => new Promise((resolve, reject) => {{\n\
          const id = `snapshot-${{++globalThis.__tcSnapshotSeq}}`;\n\
@@ -167,7 +217,8 @@ fn build_bootstrap(
          delete globalThis.__tcSnapshotPending[reply.tcConformanceReply];\n\
          if (reply.ok) pending.resolve(); else pending.reject(new Error(reply.error || 'snapshot failed'));\n\
          }});\n\
-         {host_source}"
+         {host_source}\n\
+         }})();"
     ))
 }
 
@@ -224,13 +275,47 @@ fn now_ms() -> i64 {
 /// Imports the fixture's media through the verified commit path and mints
 /// the generation-1 grants the player would send, returning each digest's
 /// capability URI.
+/// The grants one fixture produced: media and frame URIs by digest, and the
+/// weakened policy of each control frame by capability.
+struct FixtureGrants {
+    media: HashMap<Sha256Digest, String>,
+    frames: HashMap<Sha256Digest, String>,
+    control_policies: HashMap<String, String>,
+}
+
 async fn prepare_fixture_media(
     cas: &ContentStore,
     media: &Arc<std::sync::Mutex<tilecast_windows::media::MediaRegistry>>,
     session: uuid::Uuid,
     cas_root: &Path,
     digests: &BTreeMap<String, Sha256Digest>,
-) -> Result<HashMap<Sha256Digest, String>, String> {
+    frames: &[FixtureFrame],
+) -> Result<FixtureGrants, String> {
+    let mut frame_refs = Vec::with_capacity(frames.len());
+    for frame in frames {
+        let file = fixture_object(cas_root, &frame.digest);
+        let size = std::fs::metadata(&file).map_err(|_| format!("frame {} is missing", frame.name))?.len();
+        cas.import_file(
+            &file,
+            frame.digest,
+            size,
+            IngestMeta {
+                domain: Domain::WidgetFrame,
+                content_type: Some(player_types::frames::FRAME_MIME_TYPE.to_string()),
+                source: SourceKind::Local,
+            },
+        )
+        .await
+        .map_err(|error| format!("frame {} failed verification: {error}", frame.name))?;
+        frame_refs.push(player_core::VerifiedFrameRef {
+            kind: frame.kind,
+            package_id: player_types::bounded::SafeText::new("acme.security")
+                .map_err(|_| "frame package".to_string())?,
+            package_digest: frame.digest,
+            sha256: frame.digest,
+            size_bytes: size,
+        });
+    }
     let mut refs = Vec::with_capacity(digests.len());
     for (name, digest) in digests {
         let file = fixture_object(cas_root, digest);
@@ -262,8 +347,23 @@ async fn prepare_fixture_media(
     let mut registry = media.lock().unwrap_or_else(|poison| poison.into_inner());
     registry.bind_renderer(tilecast_windows::media::RendererInstance { session });
     let minted = registry.prepare(session, 1, now_ms(), &refs).map_err(|error| format!("grants: {error}"))?;
+    let minted_frames = if frame_refs.is_empty() {
+        HashMap::new()
+    } else {
+        registry.prepare_frames(session, 1, now_ms(), &frame_refs).map_err(|error| format!("frame grants: {error}"))?
+    };
     registry.activate(session, 1, now_ms()).map_err(|error| format!("grants: {error}"))?;
-    Ok(minted.into_iter().map(|(digest, capability)| (digest, capability.uri())).collect())
+    let mut control_policies = HashMap::new();
+    for frame in frames {
+        if let (Some(policy), Some(capability)) = (&frame.control_policy, minted_frames.get(&frame.digest)) {
+            control_policies.insert(capability.as_str().to_owned(), policy.clone());
+        }
+    }
+    Ok(FixtureGrants {
+        media: minted.into_iter().map(|(digest, capability)| (digest, capability.uri())).collect(),
+        frames: minted_frames.into_iter().map(|(digest, capability)| (digest, capability.frame_uri())).collect(),
+        control_policies,
+    })
 }
 
 async fn run_fixture(options: &Options) -> Result<i32, (i32, String)> {
@@ -283,6 +383,7 @@ async fn run_fixture(options: &Options) -> Result<i32, (i32, String)> {
     }
     std::fs::create_dir_all(&options.out_dir).map_err(|error| (EXIT_SOFTWARE, format!("out: {error}")))?;
     let digests = fixture_digests(&fixture).map_err(|message| (EXIT_INPUT, message))?;
+    let frames = fixture_frames(&fixture).map_err(|message| (EXIT_INPUT, message))?;
 
     // The product's runtime loader verifies the artifact's manifest
     // before a byte is served: the harness cannot run a doctored one.
@@ -312,10 +413,11 @@ async fn run_fixture(options: &Options) -> Result<i32, (i32, String)> {
     .map_err(|error| (EXIT_SOFTWARE, format!("store: {error}")))?;
     let media = Arc::new(std::sync::Mutex::new(tilecast_windows::media::MediaRegistry::new()));
     let session = uuid::Uuid::new_v4();
-    let grants = prepare_fixture_media(&cas, &media, session, &options.cas_root, &digests)
+    let grants = prepare_fixture_media(&cas, &media, session, &options.cas_root, &digests, &frames)
         .await
         .map_err(|message| (EXIT_SOFTWARE, message))?;
-    let bootstrap = build_bootstrap(&fixture, &grants, &host_source).map_err(|message| (EXIT_SOFTWARE, message))?;
+    let bootstrap = build_bootstrap(&fixture, &grants.media, &grants.frames, &host_source)
+        .map_err(|message| (EXIT_SOFTWARE, message))?;
     let user_data_dir = scratch.join("webview");
     std::fs::create_dir_all(&user_data_dir).map_err(|error| (EXIT_SOFTWARE, format!("webview data: {error}")))?;
 
@@ -331,6 +433,11 @@ async fn run_fixture(options: &Options) -> Result<i32, (i32, String)> {
             bootstrap,
             width: options.width,
             height: options.height,
+            control_frame_policies: grants.control_policies,
+            canary_port: fixture
+                .pointer("/security/canaryPort")
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|port| u16::try_from(port).ok()),
         }),
         main_window: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
     };
@@ -425,7 +532,12 @@ async fn drive_fixture(
                                 handle_snapshot(ui, options, &id, &name).await;
                             }
                             Some("finish") => {
-                                let result = message.get("result").cloned().unwrap_or(serde_json::Value::Null);
+                                let mut result = message.get("result").cloned().unwrap_or(serde_json::Value::Null);
+                                if let Some(object) = result.as_object_mut() {
+                                    object.entry("engine").or_insert_with(|| {
+                                        serde_json::json!({ "userAgent": tilecast_windows::renderer::engine_version() })
+                                    });
+                                }
                                 write_result(&options.out_dir, &result)
                                     .map_err(|message| (EXIT_SOFTWARE, message))?;
                                 return Ok(0);
@@ -583,6 +695,43 @@ mod tests {
     }
 
     #[test]
+    fn fixture_frames_carry_kind_and_control_policy() {
+        let widget = Sha256Digest::of(b"widget frame");
+        let control = Sha256Digest::of(b"control frame");
+        let fixture = serde_json::json!({
+            "frames": {
+                "widget": { "uri": format!("tcframe://sha256/{widget}"), "kind": "widget" },
+                "control": {
+                    "uri": format!("tcframe://sha256/{control}"),
+                    "kind": "plugin",
+                    "controlPolicy": "sandbox allow-scripts; img-src http:",
+                },
+            },
+        });
+        let frames = fixture_frames(&fixture).expect("parses");
+        let by_name = |name: &str| frames.iter().find(|frame| frame.name == name).expect("frame");
+        assert_eq!(by_name("widget").kind, player_types::frames::FrameKind::Widget);
+        assert!(by_name("widget").control_policy.is_none());
+        assert_eq!(by_name("control").kind, player_types::frames::FrameKind::ExternalPlugin);
+        assert_eq!(by_name("control").control_policy.as_deref(), Some("sandbox allow-scripts; img-src http:"));
+
+        let broken = serde_json::json!({
+            "frames": { "x": { "uri": format!("tcframe://sha256/{widget}"), "kind": "widget", "controlPolicy": "a\r\nb" } },
+        });
+        assert!(fixture_frames(&broken).is_err());
+        let kindless = serde_json::json!({ "frames": { "x": { "uri": format!("tcframe://sha256/{widget}") } } });
+        assert!(fixture_frames(&kindless).is_err());
+
+        let mut frame_grants = HashMap::new();
+        frame_grants.insert(widget, "tcwidget://cap/abc".to_string());
+        let uses = serde_json::json!({ "media": {}, "security": { "frame": format!("tcframe://sha256/{widget}") } });
+        let bootstrap = build_bootstrap(&uses, &HashMap::new(), &frame_grants, "").expect("builds");
+        assert!(bootstrap.contains("tcwidget://cap/abc") && !bootstrap.contains("tcframe://"));
+        let stray = serde_json::json!({ "security": { "frame": format!("tcframe://sha256/{control}") } });
+        assert!(build_bootstrap(&stray, &HashMap::new(), &HashMap::new(), "").is_err());
+    }
+
+    #[test]
     fn bootstrap_rewrites_every_address_and_nothing_else() {
         let digest = Sha256Digest::of(b"pixels");
         let fixture = serde_json::json!({
@@ -592,15 +741,18 @@ mod tests {
         });
         let mut grants = HashMap::new();
         grants.insert(digest, "tcmedia://cap/abc123".to_string());
-        let bootstrap = build_bootstrap(&fixture, &grants, "/* host */").expect("builds");
+        let bootstrap = build_bootstrap(&fixture, &grants, &HashMap::new(), "/* host */").expect("builds");
         assert!(bootstrap.contains("tcmedia://cap/abc123"));
         assert!(bootstrap.contains("__tilecastConformanceRunner"));
         assert!(bootstrap.contains("/* host */"));
+        // Only the top-level Runtime document runs the harness.
+        assert!(bootstrap.starts_with("(function () {\nif (window.parent !== window"));
+        assert!(bootstrap.contains("'tilecast://runtime/index.html') return;"));
         assert!(!bootstrap.contains("tcmedia://sha256/"));
 
         let stray = serde_json::json!({ "media": {}, "steps": [{ "present": { "src": "tcmedia://sha256/dead" } }] });
-        assert!(build_bootstrap(&stray, &HashMap::new(), "").is_err());
+        assert!(build_bootstrap(&stray, &HashMap::new(), &HashMap::new(), "").is_err());
         let unused = serde_json::json!({ "media": {}, "steps": [] });
-        assert!(build_bootstrap(&unused, &grants, "").is_err());
+        assert!(build_bootstrap(&unused, &grants, &HashMap::new(), "").is_err());
     }
 }

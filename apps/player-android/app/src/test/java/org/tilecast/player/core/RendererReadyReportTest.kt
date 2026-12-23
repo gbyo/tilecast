@@ -11,10 +11,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.tilecast.player.network.PlayerPresentationSupport
 import org.tilecast.player.network.PresentationCapabilities
+import org.tilecast.player.runtime.RuntimeBridgeProtocol.ReportedSupport
 import org.tilecast.player.runtime.RuntimeSupport
 import org.tilecast.player.runtime.WidgetComponentCapabilities
 
@@ -65,8 +67,18 @@ class RendererReadyReportTest {
         return services + (host["capability"]!!.jsonPrimitive.content to host["version"]!!.jsonPrimitive.int)
     }
 
-    private fun report(support: RuntimeSupport): JsonObject =
-        Json.parseToJsonElement(RendererReadyReport.build(7, support)).jsonObject["report"]!!.jsonObject
+    private fun report(support: RuntimeSupport, runtime: ReportedSupport? = null): JsonObject =
+        Json.parseToJsonElement(RendererReadyReport.build(7, support, runtime)).jsonObject["report"]!!.jsonObject
+
+    /** What the shared Runtime would report on a host that proved everything. */
+    private fun runtimeReportOf(sent: JsonObject): ReportedSupport {
+        val support = sent["support"]!!.jsonObject
+        return ReportedSupport(
+            support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int.toLong() }.toSet(),
+            table(support["declarativeCapabilities"]!!.jsonObject).mapValues { it.value.toLong() },
+            table(support["widgetComponents"]!!.jsonObject).mapValues { it.value.toLong() },
+        )
+    }
 
     private fun names(array: JsonArray) = array.map { it.jsonPrimitive.content }
 
@@ -78,20 +90,29 @@ class RendererReadyReportTest {
 
         val support = sent["support"]!!.jsonObject
         val schemas = contract["presentationSchemas"]!!.jsonObject
+        // Component schemas are the Widget contract's, never the profile's.
+        assertNull(schemas["componentRuntime"])
         assertEquals(
-            (schemas["baseline"]!!.jsonArray + schemas["componentRuntime"]!!.jsonArray).map { it.jsonPrimitive.int },
+            schemas["baseline"]!!.jsonArray.map { it.jsonPrimitive.int } +
+                WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS,
             support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int },
         )
+        assertEquals(listOf(1, 2, 3), support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
 
-        val webRemote = contract["webRemote"]!!.jsonObject
+        fun capability(key: String): Pair<String, Int> {
+            val entry = contract[key]!!.jsonObject
+            // The profile names an ABI and its version; nothing gates it.
+            assertEquals(setOf("name", "version"), entry.keys)
+            return entry["name"]!!.jsonPrimitive.content to entry["version"]!!.jsonPrimitive.int
+        }
+
         val declarative = PresentationCapabilities.SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES +
-            (webRemote["name"]!!.jsonPrimitive.content to webRemote["version"]!!.jsonPrimitive.int) +
-            expectedPluginCapabilities()
+            capability("webRemote") +
+            expectedPluginCapabilities() +
+            capability("externalPluginRuntime")
         assertEquals(declarative, table(support["declarativeCapabilities"]!!.jsonObject))
 
-        val external = contract["externalWidgetRuntime"]!!.jsonObject
-        val widgets = WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES +
-            (external["name"]!!.jsonPrimitive.content to external["version"]!!.jsonPrimitive.int)
+        val widgets = WidgetComponentCapabilities.WIDGET_COMPONENT_CAPABILITIES + capability("externalWidgetRuntime")
         assertEquals(widgets, table(support["widgetComponents"]!!.jsonObject))
     }
 
@@ -130,9 +151,32 @@ class RendererReadyReportTest {
         val constants = Json.parseToJsonElement(frames.readText()).jsonObject["constants"]!!.jsonObject
         assertEquals(constants["capability"]!!.jsonPrimitive.content, RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY)
         assertEquals(constants["capabilityVersion"]!!.jsonPrimitive.int, RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION)
-        assertTrue(
-            WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMA_VERSION in RendererProfile.COMPONENT_PRESENTATION_SCHEMAS,
+        assertEquals(
+            WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMA_VERSION,
+            WidgetComponentCapabilities.COMPONENT_PRESENTATION_SCHEMAS.last(),
         )
+    }
+
+    @Test fun externalExecutionIsOfferedOnlyWhereTheComponentRuntimeIsTrusted() {
+        val full = report(full)["support"]!!.jsonObject
+        assertTrue(3 in full["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
+        assertEquals(
+            RendererProfile.EXTERNAL_WIDGET_RUNTIME_VERSION,
+            full["widgetComponents"]!!.jsonObject[RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY]!!.jsonPrimitive.int,
+        )
+        // Without a proven component runtime no Widget component is offered,
+        // so the frame ABI is not either.
+        val compat = report(compatOnly)["support"]!!.jsonObject
+        assertTrue(RendererProfile.EXTERNAL_WIDGET_RUNTIME_CAPABILITY !in compat["widgetComponents"]!!.jsonObject)
+        for (support in listOf(full, compat)) {
+            assertEquals(
+                RendererProfile.EXTERNAL_PLUGIN_RUNTIME_VERSION,
+                support["declarativeCapabilities"]!!.jsonObject[RendererProfile.EXTERNAL_PLUGIN_RUNTIME_CAPABILITY]!!
+                    .jsonPrimitive.int,
+            )
+        }
+        val untrusted = report(untrusted)["support"]!!.jsonObject
+        assertTrue(RendererProfile.EXTERNAL_PLUGIN_RUNTIME_CAPABILITY !in untrusted["declarativeCapabilities"]!!.jsonObject)
     }
 
     @Test fun pluginApiTwoIsAdvertisedOnlyWhereTheTrustedRuntimeRuns() {
@@ -148,6 +192,57 @@ class RendererReadyReportTest {
         assertFalse("plugin.host" in untrusted)
         assertEquals(expectedPluginCapabilities(), RendererProfile.SHARED_RUNTIME_PLAYER_SERVICES +
             (RendererProfile.PLUGIN_HOST_CAPABILITY to RendererProfile.PLUGIN_HOST_VERSION))
+    }
+
+    @Test fun aRuntimeReportThatMatchesTheHostCeilingChangesNothing() {
+        val ceiling = report(full)
+        assertEquals(ceiling, report(full, runtimeReportOf(ceiling)))
+    }
+
+    @Test fun theRuntimeReportDecidesInsideTheHostCeiling() {
+        val ceiling = runtimeReportOf(report(full))
+        val clock = "widget.tilecast.clock"
+        val weather = "widget.tilecast.weather"
+        val runtime = ReportedSupport(
+            presentationSchemas = setOf(1L, 2L, 99L),
+            declarativeCapabilities = ceiling.declarativeCapabilities - "web.remote" + ("content.text" to 4_294_967_295L) +
+                ("player.reference.unknown" to 1L),
+            widgetComponents = mapOf(clock to 1L, weather to 9L, "widget.example.unknown" to 1L),
+        )
+        val support = report(full, runtime)["support"]!!.jsonObject
+        // Schema 3 is not in the Runtime's report and 99 is not in the ceiling.
+        assertEquals(listOf(1, 2), support["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
+        val declarative = table(support["declarativeCapabilities"]!!.jsonObject)
+        assertFalse("web.remote" in declarative)
+        assertFalse("player.reference.unknown" in declarative)
+        // A version above the ceiling is lowered to it.
+        assertEquals(ceiling.declarativeCapabilities["content.text"]!!.toInt(), declarative["content.text"])
+        val widgets = table(support["widgetComponents"]!!.jsonObject)
+        // A lower Runtime version stays lower; a higher one is lowered; an unknown one is dropped.
+        assertEquals(
+            mapOf(clock to 1, weather to ceiling.widgetComponents[weather]!!.toInt()),
+            widgets,
+        )
+    }
+
+    @Test fun anExplicitlyEmptyRuntimeReportAdvertisesNothing() {
+        val support = report(full, ReportedSupport(emptySet(), emptyMap(), emptyMap()))["support"]!!.jsonObject
+        assertTrue(support["presentationSchemas"]!!.jsonArray.isEmpty())
+        assertTrue(support["declarativeCapabilities"]!!.jsonObject.isEmpty())
+        assertTrue(support["widgetComponents"]!!.jsonObject.isEmpty())
+        // The features stay the host's own facts.
+        assertEquals(names(contract["features"]!!.jsonArray), names(report(full, ReportedSupport(emptySet(), emptyMap(), emptyMap()))["features"]!!.jsonArray))
+    }
+
+    @Test fun hostFactsStillLimitAFullRuntimeReport() {
+        val everything = runtimeReportOf(report(full))
+        val compat = report(compatOnly, everything)["support"]!!.jsonObject
+        assertEquals(listOf(1), compat["presentationSchemas"]!!.jsonArray.map { it.jsonPrimitive.int })
+        assertTrue(compat["widgetComponents"]!!.jsonObject.isEmpty())
+        val none = report(untrusted, everything)["support"]!!.jsonObject
+        assertTrue(none["presentationSchemas"]!!.jsonArray.isEmpty())
+        assertTrue(none["declarativeCapabilities"]!!.jsonObject.isEmpty())
+        assertTrue(none["widgetComponents"]!!.jsonObject.isEmpty())
     }
 
     @Test fun theGeneratedProfileIsTheContractFile() {

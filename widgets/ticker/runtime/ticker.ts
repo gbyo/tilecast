@@ -31,6 +31,7 @@ import {
   emptyState,
   fieldRef,
   MAX_CONFIG_FIELD_LENGTH,
+  cssProps,
 } from "@tilecast/widget-kit";
 
 export const TICKER_DIRECTIONS = ["left", "right"] as const;
@@ -360,7 +361,10 @@ export class TilecastTickerWidget extends TilecastWidgetElement<
     return html`<div
       class="ticker"
       data-direction=${this.config.direction}
-      style="--tc-ticker-seconds:${SPEED_SECONDS[this.config.speed]}s;--tc-ticker-text-scale:${this.config.textScale / 100}"
+      style=${cssProps({
+        "--tc-ticker-seconds": `${SPEED_SECONDS[this.config.speed]}s`,
+        "--tc-ticker-text-scale": `${this.config.textScale / 100}`,
+      })}
     >
       ${
         this.config.leadingLabel

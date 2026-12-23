@@ -51,6 +51,18 @@
     "title": "Filters"
   },
   "demo": {
+    "stop": "Stop presentation",
+    "interactive": "Interactive demo",
+    "local": "Screens and activity are simulated. Changes stay in this browser.",
+    "temporary": "Simulated screens. Changes last until you reload.",
+    "install": "Install Tilecast",
+    "reset": "Reset demo",
+    "confirmReset": "Delete local uploads and restore the sample installation?",
+    "add": "Add simulated screen",
+    "simulated": "Simulated screen",
+    "retry": "Reload the demo and try again.",
+    "limits": "PNG, JPEG, WebP, MP4 or WebM · 32 MiB per file · 96 MiB total · No transcoding",
+    "unavailable": "Allow service workers and reload the demo over HTTPS or localhost.",
     "title": "Demo mode",
     "description": "This installation contains sample data and may be reset automatically.",
     "badge": "Demo"
@@ -147,7 +159,12 @@
     },
     "browserContent": {
       "title": "Browser Player content limitations",
-      "body": "Browser Player does not support Websites or YouTube. Review the published presentation before assigning it."
+      "body": "Browser Player plays Websites and YouTube in Chrome and Microsoft Edge, but refuses a custom user agent or scroll position. Test the published presentation in the browser before assigning it."
     }
+  },
+  "actionMenu": {
+    "title": "Actions",
+    "unavailable": "These actions are not available.",
+    "notReturned": "Studio did not receive your choice. Try again."
   }
 }

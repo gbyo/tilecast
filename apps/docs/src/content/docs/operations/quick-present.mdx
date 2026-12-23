@@ -9,18 +9,20 @@ import { Steps } from "@astrojs/starlight/components";
 
 ## Start a session
 
-For one screen, open **Screens** > **Fleet** and select **Show now**, or open the screen and select **Present**. For a group, open **Screens** > **Display Groups** and select **Show now**.
+For one screen, open **Screens** > **Fleet** and select **Show now**, or open the screen and select **Present**. For a group, open **Screens** > **Display Groups** and select **Show now**. For a Widget, open the Widget's menu in **Widgets** and select **Show now**.
 
 <Steps>
 
-1. Choose a published Playlist or Layout, or a ready image, video, YouTube widget, or Website widget.
+1. Choose a published Playlist or Layout, or a ready image, video, or Widget. When you start from a Widget, choose the screen or Display Group instead.
 2. Choose **Duration**: 5, 15, or 30 minutes, 1 hour, or **Until stopped**.
 3. Select **Wake display if needed** when the Player should wake its display.
 4. Select **Show now**.
 
 </Steps>
 
-The selected content must be ready for playback. A Playlist or Layout must already be published.
+The selected content must be ready for playback. A Playlist or Layout must already be published. Every screen you choose must also be able to play it, as for an assignment: if a screen's Player is too old for the content, Tilecast starts nothing. Update that Player or choose other screens.
+
+If [content review](../../studio/content-review/) applies to you, you can't show a Widget directly. Studio lists the Playlists and published Layouts that play the Widget so you can show one of those. A tag-based Playlist, or a Layout that has the Widget only in an unpublished draft, isn't listed.
 
 ## What happens when it ends
 
@@ -28,9 +30,9 @@ Tilecast recalculates the presentation that applies at that time. It does not re
 
 An active AirPlay session prevents a new **Show now** session on that screen. If AirPlay starts after **Show now**, AirPlay takes priority on Linux; the Quick Present can resume if it has not expired. A Takeover can interrupt both.
 
-:::note
-Studio offers **Until stopped**, but currently has no control to stop a Quick Present session early. Choose a duration when you need a definite end time.
-:::
+## End a session early
+
+Open the destination screen in **Screens** > **Fleet**. Its active Quick Present card shows the content and scheduled end time (or **Until stopped**). Select **End Quick Present** to resume normal content. For a Display Group session, open any member screen and confirm that you want to end the session for the entire group.
 
 ## Next steps
 

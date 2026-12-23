@@ -18,6 +18,10 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  formatStudioTitle,
+  useDocumentTitle,
+} from "../navigation/documentTitle";
 import { Navigate, useLocation, useParams } from "react-router";
 import { api } from "../api/client";
 import { apiErrorMessage } from "../i18n";
@@ -221,15 +225,22 @@ function PreviewMedia({
   );
 }
 
-export function PlaylistPreviewPage() {
+export function PlaylistPreviewPage({
+  publishedId,
+}: { publishedId?: string } = {}) {
   const { t } = useTranslation("playlists");
   const regional = useOrganizationRegionalProfile();
-  const { id = "" } = useParams();
+  const { id: routeId = "" } = useParams();
+  const id = publishedId ?? routeId;
   const location = useLocation();
   const auth = useAuth();
   const presentation = useNativePresentation();
   const query = useQuery({
-    ...playlistQueries.detail(id),
+    queryKey: publishedId
+      ? playlistQueries.published(id).queryKey
+      : playlistQueries.detail(id).queryKey,
+    queryFn: () =>
+      publishedId ? api.playlist(id, "published") : api.playlist(id),
     enabled: Boolean(id && auth.status?.authenticated),
   });
   const settingsQuery = useQuery({
@@ -273,7 +284,7 @@ export function PlaylistPreviewPage() {
   );
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(Boolean(publishedId));
   const [failed, setFailed] = useState(false);
   const [crossfade, setCrossfade] = useState<{
     outgoing: PlaylistItem;
@@ -345,14 +356,13 @@ export function PlaylistPreviewPage() {
     );
     return () => window.clearTimeout(timer);
   }, [crossfade?.incomingId, crossfade?.ready]);
-  useEffect(() => {
-    if (!query.data) return;
-    const previous = document.title;
-    document.title = t("preview.documentTitle", { name: query.data.name });
-    return () => {
-      document.title = previous;
-    };
-  }, [query.data, t]);
+  useDocumentTitle(
+    publishedId || presentation
+      ? undefined
+      : query.data
+        ? t("preview.documentTitle", { name: query.data.name })
+        : formatStudioTitle(t("library.title")),
+  );
   useEffect(() => {
     if (
       !current ||
@@ -368,6 +378,7 @@ export function PlaylistPreviewPage() {
     return () => window.clearTimeout(timer);
   }, [advance, current, currentItemKey, paused, readyItemKey, playback]);
   useEffect(() => {
+    if (publishedId) return;
     const keydown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isInteractiveShortcutTarget(event.target))
         return;
@@ -380,8 +391,16 @@ export function PlaylistPreviewPage() {
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [move]);
+  }, [move, publishedId]);
 
+  if (
+    publishedId &&
+    (query.isLoading ||
+      settingsQuery.isLoading ||
+      query.isError ||
+      settingsQuery.isError)
+  )
+    return null;
   if (auth.isLoading)
     return (
       <main className="fixed inset-0 isolate grid min-h-dvh min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
@@ -419,32 +438,41 @@ export function PlaylistPreviewPage() {
       </main>
     );
 
+  const Container = publishedId ? "div" : "main";
   return (
-    <main className="fixed inset-0 isolate grid min-h-dvh min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]">
-      <header className="relative z-[2] flex items-center justify-between gap-2.5 border-b border-[#283440] bg-[#0e141be8] px-4 py-3">
-        <div className="grid min-w-0 gap-0.5">
+    <Container
+      className={
+        publishedId
+          ? "grid h-full min-w-0 grid-rows-1 bg-black text-white"
+          : "fixed inset-0 isolate grid min-h-dvh min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-[#05070a] text-[#f5f7fa]"
+      }
+    >
+      {!publishedId && (
+        <header className="relative z-[2] flex items-center justify-between gap-2.5 border-b border-[#283440] bg-[#0e141be8] px-4 py-3">
+          <div className="grid min-w-0 gap-0.5">
+            {!presentation && (
+              <strong className="truncate">{query.data.name}</strong>
+            )}
+            <span aria-live="polite" className="truncate text-[#aab8c5]">
+              {current
+                ? t("preview.position", {
+                    index: index + 1,
+                    total: items.length,
+                    name: current.assetName,
+                  })
+                : t("preview.noItems")}
+            </span>
+          </div>
           {!presentation && (
-            <strong className="truncate">{query.data.name}</strong>
+            <PreviewControl
+              label={t("preview.close")}
+              onClick={() => window.close()}
+            >
+              <X size={20} aria-hidden="true" />
+            </PreviewControl>
           )}
-          <span aria-live="polite" className="truncate text-[#aab8c5]">
-            {current
-              ? t("preview.position", {
-                  index: index + 1,
-                  total: items.length,
-                  name: current.assetName,
-                })
-              : t("preview.noItems")}
-          </span>
-        </div>
-        {!presentation && (
-          <PreviewControl
-            label={t("preview.close")}
-            onClick={() => window.close()}
-          >
-            <X size={20} aria-hidden="true" />
-          </PreviewControl>
-        )}
-      </header>
+        </header>
+      )}
 
       <section
         className="relative grid min-h-0 place-items-center overflow-hidden bg-black"
@@ -507,46 +535,48 @@ export function PlaylistPreviewPage() {
         )}
       </section>
 
-      <footer className="relative z-[2] flex items-center justify-center gap-2.5 border-t border-[#283440] bg-[#0e141be8] px-4 py-3">
-        <PreviewControl
-          label={t("preview.previous")}
-          onClick={() => move(-1)}
-          disabled={!current}
-        >
-          <SkipBack size={20} aria-hidden="true" />
-        </PreviewControl>
-        <PreviewControl
-          label={paused ? t("preview.resume") : t("preview.pause")}
-          onClick={() => setPaused((value) => !value)}
-          disabled={!current}
-        >
-          {paused ? (
-            <Play size={22} aria-hidden="true" />
-          ) : (
-            <Pause size={22} aria-hidden="true" />
-          )}
-        </PreviewControl>
-        <PreviewControl
-          label={t("preview.next")}
-          onClick={() => move(1)}
-          disabled={!current}
-        >
-          <SkipForward size={20} aria-hidden="true" />
-        </PreviewControl>
-        <PreviewControl
-          label={muted ? t("preview.unmute") : t("preview.mute")}
-          onClick={() => setMuted((value) => !value)}
-          disabled={!current}
-          className="ml-4"
-        >
-          {muted ? (
-            <VolumeX size={20} aria-hidden="true" />
-          ) : (
-            <Volume2 size={20} aria-hidden="true" />
-          )}
-        </PreviewControl>
-      </footer>
-    </main>
+      {!publishedId && (
+        <footer className="relative z-[2] flex items-center justify-center gap-2.5 border-t border-[#283440] bg-[#0e141be8] px-4 py-3">
+          <PreviewControl
+            label={t("preview.previous")}
+            onClick={() => move(-1)}
+            disabled={!current}
+          >
+            <SkipBack size={20} aria-hidden="true" />
+          </PreviewControl>
+          <PreviewControl
+            label={paused ? t("preview.resume") : t("preview.pause")}
+            onClick={() => setPaused((value) => !value)}
+            disabled={!current}
+          >
+            {paused ? (
+              <Play size={22} aria-hidden="true" />
+            ) : (
+              <Pause size={22} aria-hidden="true" />
+            )}
+          </PreviewControl>
+          <PreviewControl
+            label={t("preview.next")}
+            onClick={() => move(1)}
+            disabled={!current}
+          >
+            <SkipForward size={20} aria-hidden="true" />
+          </PreviewControl>
+          <PreviewControl
+            label={muted ? t("preview.unmute") : t("preview.mute")}
+            onClick={() => setMuted((value) => !value)}
+            disabled={!current}
+            className="ml-4"
+          >
+            {muted ? (
+              <VolumeX size={20} aria-hidden="true" />
+            ) : (
+              <Volume2 size={20} aria-hidden="true" />
+            )}
+          </PreviewControl>
+        </footer>
+      )}
+    </Container>
   );
 }
 

@@ -28,7 +28,9 @@ type activityTestEnvironment struct {
 	server   *server
 	pool     *pgxpool.Pool
 	screenID uuid.UUID
-	owner    auth.Session
+	// credentialID is the screen's live credential, which a socket rechecks.
+	credentialID uuid.UUID
+	owner        auth.Session
 }
 
 func withActivityDatabase(t *testing.T, run func(activityTestEnvironment)) {
@@ -75,17 +77,18 @@ func withActivityDatabase(t *testing.T, run func(activityTestEnvironment)) {
 	}
 	// A live credential is what makes the screen part of the operational fleet;
 	// uptime and fleet health both measure only enrolled, unrevoked screens.
-	if _, err = pool.Exec(ctx, `INSERT INTO device_credentials(id,screen_id,public_id,secret_hash) VALUES($1,$2,$3,'\x00'::bytea)`, uuid.New(), screenID, uuid.NewString()); err != nil {
+	credentialID := uuid.New()
+	if _, err = pool.Exec(ctx, `INSERT INTO device_credentials(id,screen_id,public_id,secret_hash) VALUES($1,$2,$3,'\x00'::bytea)`, credentialID, screenID, uuid.NewString()); err != nil {
 		t.Fatal(err)
 	}
 	deviceService := devices.NewService(pool, devices.NewPresenceHub(), "")
 	s := &server{db: pool, devices: deviceService, logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
-	run(activityTestEnvironment{server: s, pool: pool, screenID: screenID, owner: auth.Session{User: auth.User{ID: ownerID, Name: "Activity Owner", Username: "activity-owner", Role: "owner", Active: true}}})
+	run(activityTestEnvironment{server: s, pool: pool, screenID: screenID, credentialID: credentialID, owner: auth.Session{User: auth.User{ID: ownerID, Name: "Activity Owner", Username: "activity-owner", Role: "owner", Active: true}}})
 }
 
 func TestSocketHeartbeatRecordsLivenessAndUptimeWhenMetadataCannotDecode(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		socketServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			env.server.playerSocket(w, r.WithContext(context.WithValue(r.Context(), deviceContextKey, principal)))
 		}))
@@ -148,7 +151,7 @@ func TestBackgroundLivenessDoesNotOverwriteForegroundPlaybackState(t *testing.T)
 		if _, err := env.pool.Exec(ctx, `UPDATE screens SET player_version='2.9.0' WHERE id=$1`, env.screenID); err != nil {
 			t.Fatal(err)
 		}
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		request := httptest.NewRequest(http.MethodPost, "/api/v1/player/liveness", strings.NewReader(`{}`)).WithContext(context.WithValue(context.Background(), deviceContextKey, principal))
 		response := httptest.NewRecorder()
 
@@ -175,7 +178,7 @@ func TestBackgroundLivenessDoesNotOverwriteForegroundPlaybackState(t *testing.T)
 
 func TestConcurrentHTTPAndWebSocketHeartbeatTransitionsStayAtomic(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		start := make(chan struct{})
 		var group sync.WaitGroup
 		group.Add(2)
@@ -248,7 +251,7 @@ func TestFirstConnectionActivitySurvivesReorderedHeartbeatDerivation(t *testing.
 
 func TestReplacedSocketCannotMarkActiveReplacementDisconnected(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		socketServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			env.server.playerSocket(w, r.WithContext(context.WithValue(r.Context(), deviceContextKey, principal)))
 		}))
@@ -407,7 +410,7 @@ func TestPlaybackGapAppearsInOverviewAndClosesProofUnknown(t *testing.T) {
 		if _, err := env.pool.Exec(context.Background(), `UPDATE screens SET last_heartbeat_at=$2 WHERE id=$1`, env.screenID, lastContact); err != nil {
 			t.Fatal(err)
 		}
-		principal := devices.DevicePrincipal{ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
+		principal := devices.DevicePrincipal{CredentialID: env.credentialID, ScreenID: env.screenID, ScreenName: "Cafeteria TV", Enabled: true}
 		heartbeatRequest := httptest.NewRequest(http.MethodPost, "/api/v1/player/heartbeat", strings.NewReader(`{"screenWidth":1920,"screenHeight":1080,"playerVersion":"1.0","playbackState":"playing"}`))
 		heartbeatRequest = heartbeatRequest.WithContext(context.WithValue(heartbeatRequest.Context(), deviceContextKey, principal))
 		heartbeatResponse := httptest.NewRecorder()

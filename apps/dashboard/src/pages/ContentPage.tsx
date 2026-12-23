@@ -27,10 +27,8 @@ import {
   FileImage,
   Folder,
   FolderPlus,
-  Library,
   Pencil,
   RotateCcw,
-  Tags,
   Trash2,
   Upload,
   X,
@@ -44,7 +42,7 @@ import {
   type DragEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useConfirm } from "../components/ConfirmDialog";
 import {
   presentationPath,
@@ -62,16 +60,6 @@ import type {
   MediaFacetValues,
 } from "../components/content/mediaToolbarModel";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
 import { AttachmentAction } from "../components/ui/attachment";
 import { UploadAttachment } from "../components/content-picker/UploadAttachment";
 import { Badge } from "../components/ui/badge";
@@ -93,13 +81,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../components/ui/dropdown-menu";
 import {
   Empty,
   EmptyContent,
@@ -315,7 +296,10 @@ export function ContentPage() {
     media.organize || media.tag || media.archive || media.remove;
   const csrf = auth.status?.csrfToken ?? "";
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const routeSearch = searchParams.get("search") ?? "";
+  const [search, setSearch] = useState(routeSearch);
+  useEffect(() => setSearch(routeSearch), [routeSearch]);
   const [contentFilter, setContentFilter] = useState("media");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("updated");
@@ -333,21 +317,32 @@ export function ContentPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const deleteCheckedAssets = async () => {
     const ids = [...checkedAssetIds];
-    try {
-      await Promise.all(ids.map((id) => api.deleteAsset(id, csrf)));
-    } catch (error) {
+    // Every delete runs to its own end. One failure must not hide the others
+    // that already succeeded on the Server.
+    const results = await Promise.allSettled(
+      ids.map((id) => api.deleteAsset(id, csrf)),
+    );
+    const failed = new Set<string>();
+    let firstError: unknown;
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") return;
+      failed.add(ids[index]!);
+      firstError ??= result.reason;
+    });
+    const deleted = ids.length - failed.size;
+    if (deleted > 0)
+      toast.add({
+        title: t("media.bulkDelete.success", { count: deleted }),
+        type: "success",
+      });
+    if (failed.size > 0)
       toast.add({
         title: t("media.errors.bulkDeleteFailed"),
-        description: apiErrorMessage(error),
+        description: apiErrorMessage(firstError),
         type: "error",
       });
-      return;
-    }
-    toast.add({
-      title: t("media.bulkDelete.success", { count: ids.length }),
-      type: "success",
-    });
-    setCheckedAssetIds(new Set());
+    // Deleted items leave the selection; failed ones stay so the user can retry.
+    setCheckedAssetIds(failed);
     refreshOrganization();
   };
   // Native hosts show these as alerts; a browser shows the web dialog.
@@ -612,6 +607,13 @@ export function ContentPage() {
         );
         sessionId = created.id;
         offset = created.offset;
+        // Keep creation alive so cancellation can recover the committed session ID.
+        // Cancelled while the Server was creating the session: the queue entry
+        // had no session id to cancel, so release it here.
+        if (controller.signal.aborted) {
+          await api.cancelUpload(sessionId, csrf).catch(() => undefined);
+          return;
+        }
       }
       updateQueue(localId, {
         sessionId,
@@ -631,7 +633,7 @@ export function ContentPage() {
         updateQueue(localId, { uploadedBytes: offset });
       }
       updateQueue(localId, { state: "finalizing" });
-      await api.completeUpload(sessionId, csrf);
+      await api.completeUpload(sessionId, csrf, controller.signal);
       toast.add({
         title: `${file.name} uploaded; processing started.`,
         type: "success",
@@ -700,7 +702,7 @@ export function ContentPage() {
       <div
         className={
           checkedAssetIds.size > 0
-            ? "sticky top-0 z-20 space-y-3 bg-background pt-2"
+            ? "sticky top-0 z-20 space-y-3 border-b border-border bg-background py-2"
             : "space-y-3"
         }
       >
@@ -1803,7 +1805,7 @@ function ManageOrganizerRow({
       setBusy(false);
     }
   };
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
       {editing ? (
@@ -1858,36 +1860,23 @@ function ManageOrganizerRow({
               variant="destructive"
               size="sm"
               disabled={busy}
-              onClick={() => setConfirmDelete(true)}
+              onClick={() => {
+                void confirm({
+                  title: t("media.manage.deleteTitle", { name }),
+                  body: confirmDescription,
+                  action: t("common:actions.delete"),
+                  cancel: t("media.manage.keep"),
+                  destructive: true,
+                }).then((confirmed) => {
+                  if (confirmed) void run(onDelete);
+                });
+              }}
             >
               <Trash2 size={13} aria-hidden="true" />{" "}
               {t("common:actions.delete")}
             </Button>
           </span>
-          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t("media.manage.deleteTitle", { name })}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {confirmDescription}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("media.manage.keep")}</AlertDialogCancel>
-                <AlertDialogAction
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirmDelete(false);
-                    void run(onDelete);
-                  }}
-                >
-                  {t("common:actions.delete")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {confirmDialog}
         </>
       )}
       {error && <FieldError>{error}</FieldError>}
@@ -2171,50 +2160,64 @@ export function ContentOrganizer({
         (permissions.createFolders ||
           permissions.createCollections ||
           permissions.createTags) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button type="button" variant="outline" />}
-            >
-              <FolderPlus size={16} aria-hidden="true" />
-              {t("media.organize.organize")}
-              <ChevronDown size={14} aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-auto min-w-48"
-              aria-label={t("media.organize.sectionLabel")}
-            >
-              {permissions.createFolders && (
-                <DropdownMenuItem onClick={() => createOrganizer("folder")}>
-                  <FolderPlus size={15} aria-hidden="true" />{" "}
-                  {t("media.organizer.folderTitle")}
-                </DropdownMenuItem>
-              )}
-              {permissions.createCollections && (
-                <DropdownMenuItem onClick={() => createOrganizer("collection")}>
-                  <Library size={15} aria-hidden="true" />{" "}
-                  {t("media.organizer.collectionTitle")}
-                </DropdownMenuItem>
-              )}
-              {permissions.createTags && (
-                <DropdownMenuItem onClick={() => createOrganizer("tag")}>
-                  <Tags size={15} aria-hidden="true" />{" "}
-                  {t("media.organizer.tagTitle")}
-                </DropdownMenuItem>
-              )}
-              {(folders.length > 0 ||
-                collections.length > 0 ||
-                tags.length > 0) && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={manageOrganization}>
-                    <Pencil size={15} aria-hidden="true" />{" "}
-                    {t("media.organize.manage")}
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ActionMenuButton
+            label={t("media.organize.sectionLabel")}
+            actions={[
+              {
+                actions: [
+                  ...(permissions.createFolders
+                    ? [
+                        {
+                          id: "folder",
+                          label: t("media.organizer.folderTitle"),
+                          icon: "folder",
+                          onSelect: () => createOrganizer("folder"),
+                        },
+                      ]
+                    : []),
+                  ...(permissions.createCollections
+                    ? [
+                        {
+                          id: "collection",
+                          label: t("media.organizer.collectionTitle"),
+                          icon: "collection",
+                          onSelect: () => createOrganizer("collection"),
+                        },
+                      ]
+                    : []),
+                  ...(permissions.createTags
+                    ? [
+                        {
+                          id: "tag",
+                          label: t("media.organizer.tagTitle"),
+                          icon: "tag",
+                          onSelect: () => createOrganizer("tag"),
+                        },
+                      ]
+                    : []),
+                ],
+              },
+              {
+                actions:
+                  folders.length > 0 ||
+                  collections.length > 0 ||
+                  tags.length > 0
+                    ? [
+                        {
+                          id: "manage",
+                          label: t("media.organize.manage"),
+                          icon: "rename",
+                          onSelect: manageOrganization,
+                        },
+                      ]
+                    : [],
+              },
+            ]}
+          >
+            <FolderPlus size={16} aria-hidden="true" />
+            {t("media.organize.organize")}
+            <ChevronDown size={14} aria-hidden="true" />
+          </ActionMenuButton>
         )}
       {assetIds.length > 0 && (
         <div
@@ -2272,24 +2275,26 @@ export function ContentOrganizer({
                 </Button>
               )}
               {archiveMode && permissions.remove && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button variant="outline" size="sm" disabled={busy} />
-                    }
-                  >
-                    {t("common:a11y.more")} <ChevronDown aria-hidden="true" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => void run(onDelete)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      {t("media.action.deletePermanently")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <ActionMenuButton
+                  label={t("common:a11y.more")}
+                  size="sm"
+                  disabled={busy}
+                  actions={[
+                    {
+                      actions: [
+                        {
+                          id: "delete",
+                          label: t("media.action.deletePermanently"),
+                          icon: "delete",
+                          role: "destructive",
+                          onSelect: () => void run(onDelete),
+                        },
+                      ],
+                    },
+                  ]}
+                >
+                  {t("common:a11y.more")} <ChevronDown aria-hidden="true" />
+                </ActionMenuButton>
               )}
             </span>
           </div>

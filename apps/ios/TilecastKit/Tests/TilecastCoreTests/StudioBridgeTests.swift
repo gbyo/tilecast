@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import WebKit
+@testable import TilecastClient
 @testable import TilecastCore
 
 let serverOrigin = WebOrigin(URL(string: "https://signage.example.org")!)!
@@ -39,7 +40,8 @@ func catalogPayload(_ ids: [String], primary: Set<String> = []) -> [String: Any]
                     "nativeNavigation": .bool(true), "authLifecycle": .bool(true), "nativePresentations": .bool(true),
                     "systemShare": .bool(true), "systemHaptics": .bool(true), "systemQrScanner": .bool(false),
                     "systemMap": .bool(true), "nativeMediaIntake": .bool(true), "deepLinks": .bool(true),
-                    "nativeAlerts": .bool(true),
+                    "resourceContext": .bool(true), "fullPageCapture": .bool(true), "nativeMediaDrop": .bool(true), "nativeAlerts": .bool(true),
+                    "presentationWorkflows": .bool(true),
                 ]),
             ]),
         ]))
@@ -119,6 +121,47 @@ func catalogPayload(_ ids: [String], primary: Set<String> = []) -> [String: Any]
         _ = reply(envelope("navigation/catalog", catalogPayload(["alpha"])))
         bridge.mainFrameCommitted()
         #expect(bridge.navigation.isAvailable)
+    }
+
+    @Test func earlyNegotiationCannotCarryAResourceAcrossCommit() {
+        _ = reply(envelope("navigation/state", [
+            "activeDestinationId": "alpha", "path": "/screens/s1",
+            "resource": ["type": "screen", "id": "s1", "title": "Lobby"],
+        ]))
+        #expect(bridge.navigation.resource != nil)
+        bridge.mainFrameNavigationStarted()
+        #expect(bridge.navigation.path == nil)
+        _ = reply(envelope("config/get"))
+        _ = reply(envelope("navigation/state", [
+            "activeDestinationId": "alpha", "path": "/screens/s1",
+            "resource": ["type": "screen", "id": "s1", "title": "Lobby"],
+        ]))
+        bridge.mainFrameCommitted()
+        #expect(bridge.navigation.path == nil)
+        #expect(bridge.navigation.resource == nil)
+    }
+
+    @Test func resourceRefreshDoesNotAcknowledgePendingNavigation() {
+        _ = reply(envelope("navigation/catalog", catalogPayload(["alpha", "bravo"], primary: ["alpha", "bravo"])))
+        _ = reply(envelope("navigation/state", ["activeDestinationId": "alpha", "path": "/screens/s1"]))
+        bridge.navigation.selectCompactTab(.destination("bravo"))
+        #expect(bridge.navigation.isCompactSelectionPending)
+        let refresh: [String: Any] = [
+            "activeDestinationId": "alpha", "path": "/screens/s1", "resourceOnly": true,
+            "resource": ["type": "screen", "id": "s1", "title": "Lobby"],
+        ]
+        _ = reply(envelope("navigation/state", refresh))
+        #expect(bridge.navigation.resource?.title == "Lobby")
+        #expect(bridge.navigation.compactSelectedTab == .destination("bravo"))
+        #expect(bridge.navigation.compactFrontendTab == .destination("alpha"))
+        #expect(bridge.navigation.isCompactSelectionPending)
+        // A real same-location acknowledgement (for example a blocked
+        // request) must still roll back the optimistic selection.
+        var acknowledgement = refresh
+        acknowledgement.removeValue(forKey: "resourceOnly")
+        _ = reply(envelope("navigation/state", acknowledgement))
+        #expect(!bridge.navigation.isCompactSelectionPending)
+        #expect(bridge.navigation.compactSelectedTab == .destination("alpha"))
     }
 
     @Test func sendsNothingBeforeStudioIsReady() async {

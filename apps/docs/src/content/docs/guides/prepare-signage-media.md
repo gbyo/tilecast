@@ -23,5 +23,6 @@ Choose a frame rate and resolution the hardware can sustain. Remove unused audio
 
 Wait until the asset is Ready. Preview the presentation and watch it on the least capable planned Player. Check fine text, crop, dropped or uneven frames and transitions. If asset processing fails, inspect the error before trying again.
 
+- [Calculate a screen's dimensions and design canvas](../../tools/screen-dimensions-calculator/).
 - [Troubleshoot media](../../troubleshooting/media/).
 - [Compare Player capabilities](../../players/capabilities/).

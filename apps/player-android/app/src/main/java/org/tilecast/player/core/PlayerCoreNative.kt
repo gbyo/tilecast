@@ -45,4 +45,26 @@ internal object PlayerCoreNative {
     external fun nativeConfigJson(handle: Long): String?
     external fun nativeFetchIdentity(handle: Long, url: String): String?
     external fun nativeBackgroundLiveness(handle: Long): String?
+    external fun nativeLiveEncoderPlan(handle: Long): String?
+    external fun nativeLiveEncoderProbed(handle: Long, json: String): Int
+    external fun nativeLiveAccessUnit(
+        handle: Long,
+        encoderId: Long,
+        data: ByteArray,
+        parameterSets: ByteArray?,
+        timestampMicros: Long,
+        keyframe: Boolean,
+        width: Int,
+        height: Int,
+    ): Int
+    external fun nativeLiveEncoderSample(
+        handle: Long,
+        encoderId: Long,
+        captureMicros: Long,
+        encodeMicros: Long,
+        missedDeadline: Boolean,
+        backlog: Int,
+    )
+    external fun nativeLiveEncoderFailed(handle: Long, encoderId: Long, reason: String)
+    external fun nativeFitEncoderDimensions(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Long
 }

@@ -1,0 +1,83 @@
+---
+title: Check screens from Apple Watch
+description: See fleet health, inspect screens and Display Groups, run quick actions, and continue on your iPhone or Mac from Tilecast on Apple Watch.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Tilecast on Apple Watch shows which screens need attention, what a screen is playing, and its latest screenshot. You can run a few quick actions and check that they worked without taking out your phone.
+
+<Aside>
+  Apple Watch support comes with an upcoming version of the [Tilecast app for
+  iPhone](../ios-app/). It needs watchOS 26 or later and a current Tilecast
+  Server.
+</Aside>
+
+## Set it up
+
+<Steps>
+
+1. Sign in to your server in the Tilecast app on your iPhone.
+2. Install Tilecast on your Apple Watch from the **Watch** app on your iPhone.
+3. Open Tilecast on the watch. It shows the servers your iPhone is signed in to.
+
+</Steps>
+
+The watch reaches your server through your iPhone while the phone is nearby. To use the watch when your phone is somewhere else, open **Servers** on the watch and tap **Connect Directly**. **Servers** shows how the watch is connected. If the direct connection doesn't answer, the watch reads through your iPhone instead, but it doesn't resend an action that way: try it again yourself. The watch gets its own sign-in, which appears as **Tilecast for Apple Watch** under **Authorized operators** in **My Account** > **Sign-in security**. Revoke it there, or tap **Disconnect This Watch**, to remove it. Signing out on the iPhone also signs the watch out.
+
+The watch uses the same address rules as the iPhone app. A server you reach over the internet needs HTTPS.
+
+## What you can see
+
+- **Fleet**: a gauge of screens online out of the total, the screens that need attention, open incidents, and work in progress: your own actions, Player updates, Show Now presentations, and Takeovers. Below them are All Screens, Display Groups, Favorites, Recent, and Activity.
+- **Screens**: filter by All, Favorites, Needs Attention, or Recent, group by location, or search. Screens that need attention come first, then your favorites. Swipe a screen to add it to your favorites. On watchOS 27 you can drag favorites into order; on watchOS 26, swipe and tap **Move to Top**.
+- **Display Groups**: each group's health, the members that need attention, what plays on the group, and group actions. When members have different statuses, the group says so and lists them.
+- **Screen detail**: the status and incidents first, then the latest screenshot and what is playing. If the Player reports something other than what the server expects, the watch shows both and why. Actions follow. **More** has what plays next, recent commands, and Player details.
+- **Player updates**: tap an update in progress to see each screen's state.
+- **Activity**: recent incidents, failed commands, and finished Player updates.
+
+Each value shows how old it is. When the watch can't reach the server, it shows what it had last and marks it as stale once it's more than 15 minutes old. Favorites and recent screens belong to one server and don't follow you to another.
+
+The screen detail shows the latest screenshot from the Player, with the time it was taken. Tap it to open it full screen, then turn the Digital Crown to zoom and drag to pan. The watch keeps asking for new screenshots only while you look at the screen, and stops when you lower your wrist or the display dims. Tap **New Screenshot** to ask for one now. Screenshots are still images, not live video. The watch hides them while the display is dimmed and doesn't show screens with protected content.
+
+## Quick actions
+
+The watch offers only the actions your role allows and the screen supports:
+
+- **Identify**, **Sync Content**, **Reload Playback**, and **Restart Player**
+- **Turn Display On** and **Turn Display Off**, where the display supports power control
+- **Show Now**: show a playlist or Layout on a screen or a Display Group for 5, 15, 30, or 60 minutes, or until you end it. Start it from the fleet, a screen, or a group. A timer shows how long is left
+- **End** a Show Now presentation or an operator Takeover
+- **Change Default Content**: change what the screen plays when nothing else is scheduled
+- **Acknowledge** an open incident
+
+Display Groups offer the same commands for every member that supports them. The server decides which members take the command, and the watch shows the result for each screen, including the ones it skipped.
+
+Actions that don't interrupt a screen, like **Identify** and **Sync Content**, send as soon as you tap them. The watch asks you to confirm anything that interrupts what a screen shows, and names the group and the number of screens for a group. After you send a command, the watch follows it until the Player reports the result, even after you leave the screen. **Your Actions** on the fleet lists what you sent. The watch says **Done** only after the Player confirms it.
+
+A Takeover still takes priority over Show Now. The watch can't end an emergency or life-safety Takeover, and it can't start a Takeover. Use Studio for those.
+
+The watch never saves an action to send later. If neither your iPhone nor the server can be reached, it tells you and sends nothing.
+
+## Complications and the Smart Stack
+
+Add Tilecast to a watch face or the Smart Stack:
+
+- **Fleet Health**: screens online and screens that need attention
+- **Needs Attention**: the screens and incidents that need attention
+- **Screen Health**: one screen
+- **Display Group Health**: one Display Group
+
+Touch and hold a complication or widget, then tap **Edit** to choose the server, and the screen or group. A widget set to a server keeps showing that server when you switch servers in the app. They update when the watch or the iPhone app refreshes, and show **Stale** with the time when they're out of date. They never show screenshots.
+
+## Continue on your iPhone or Mac
+
+The screen you look at on the watch appears in the app switcher of your iPhone, or in the Dock of your Mac, with Handoff. On the iPhone it opens the same page in Studio. On a Mac it opens the page in your browser. The page that Studio shows in the iPhone or iPad app also continues on your Mac. Handoff only opens the page: it never repeats an action.
+
+Handoff needs the same Apple Account on both devices, with Handoff turned on. Handoff doesn't continue from the iPhone to the watch.
+
+## Player update progress
+
+While a Player update is running, the iPhone app shows its progress as a Live Activity on the Lock Screen, in the Dynamic Island, and in the Smart Stack on your watch. It shows how many screens have updated, are updating, failed, or are blocked. It updates only while the Tilecast app is open on the iPhone, and shows when it last checked once it can't update.
+
+To change the app or build it from source, see [Tilecast for Apple Watch](https://github.com/gbyo/tilecast/blob/main/docs/watchos-app.md).

@@ -14,6 +14,14 @@ import (
 const (
 	maxAgendaDuration   = 8 * 24 * time.Hour
 	maxAgendaBoundaries = 512
+	// BrowserForecastHorizon is how far ahead a Browser Player can play
+	// without the Server. The Player still stops at content validity and at
+	// the last interval it could prepare.
+	BrowserForecastHorizon = 24 * time.Hour
+	// BrowserForecastEvaluations bounds the selection reads a heartbeat
+	// spends on the forecast. A denser schedule gets a shorter horizon, never
+	// a guessed one.
+	BrowserForecastEvaluations = 64
 )
 
 var (
@@ -88,14 +96,28 @@ func (s *SnapshotCurrent) Agenda(ctx context.Context, screen uuid.UUID, from, to
 }
 
 func agendaSegments(ctx context.Context, from, to time.Time, selectAt func(context.Context, time.Time) (CurrentPlan, error)) ([]AgendaSegment, error) {
+	segments, complete, err := walkAgenda(ctx, from, to, maxAgendaBoundaries, selectAt)
+	if err != nil {
+		return nil, err
+	}
+	if !complete {
+		return nil, ErrAgendaTooManyChanges
+	}
+	return segments, nil
+}
+
+// walkAgenda evaluates at most limit instants from from toward to. It
+// reports whether it reached to; when it did not, every returned segment is
+// still exact, and the last one ends where evaluation stopped.
+func walkAgenda(ctx context.Context, from, to time.Time, limit int, selectAt func(context.Context, time.Time) (CurrentPlan, error)) ([]AgendaSegment, bool, error) {
 	segments := []AgendaSegment{}
 	for at, count := from, 0; at.Before(to); count++ {
-		if count == maxAgendaBoundaries {
-			return nil, ErrAgendaTooManyChanges
+		if count == limit {
+			return segments, false, nil
 		}
 		plan, err := selectAt(ctx, at)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		// The scheduler looks ahead seven local dates. Recheck after a day
 		// to cover ranges that cross differing offsets or date boundaries.
@@ -120,6 +142,26 @@ func agendaSegments(ctx context.Context, from, to time.Time, selectAt func(conte
 			segments = append(segments, AgendaSegment{Start: at, End: end, Selected: plan.Selected, Superseded: superseded})
 		}
 		at = end
+	}
+	return segments, true, nil
+}
+
+// The Player receives only the winning intervals, up to
+// BrowserForecastHorizon. The evaluation budget also bounds the additional
+// override and takeover reads on a heartbeat cycle: when it runs out, the
+// forecast ends at the last boundary it evaluated.
+func upcomingSelections(ctx context.Context, at, next time.Time, selectAt func(context.Context, time.Time) (CurrentPlan, error)) ([]AgendaSegment, error) {
+	until := at.Add(BrowserForecastHorizon)
+	if !next.After(at) || !next.Before(until) {
+		return nil, nil
+	}
+	segments, _, err := walkAgenda(ctx, next, until, BrowserForecastEvaluations, func(ctx context.Context, instant time.Time) (CurrentPlan, error) {
+		plan, err := selectAt(ctx, instant)
+		plan.Candidates = nil
+		return plan, err
+	})
+	if err != nil || len(segments) == 0 {
+		return nil, err
 	}
 	return segments, nil
 }

@@ -94,6 +94,13 @@ func inScreenDomain(pattern string) bool {
 // screens. TestScreenRoutesDeclareObjectAuthorization holds it to the
 // registered routes in both directions.
 var objectRules = map[string]objectRule{
+	"GET /api/v1/operations/fleet":                                  handlerObject(auth.CapScreenRead, "counts and lists only screens, incidents, and deployments within the caller's screen access"),
+	"GET /api/v1/operations/screens":                                handlerObject(auth.CapScreenRead, "lists only screens and Display Groups within the caller's screen access"),
+	"GET /api/v1/operations/screens/{id}":                           screenObject(auth.CapScreenRead),
+	"GET /api/v1/operations/groups/{id}":                            {kind: objectGroup, capability: auth.CapScreenRead},
+	"POST /api/v1/operations/groups/{id}/commands":                  {kind: objectGroup, capability: auth.CapScreenManage},
+	"GET /api/v1/operations/activity":                               handlerObject(auth.CapScreenRead, "reads incidents, commands, and deployments within the caller's screen access"),
+	"GET /api/v1/operations/deployments/{id}":                       {kind: objectDeploymentRead, capability: auth.CapScreenRead, note: "the handler narrows the counts"},
 	"GET /api/v1/screens":                                           handlerObject(auth.CapScreenRead, "lists only screens within the caller's screen access"),
 	"GET /api/v1/screens/archive":                                   handlerObject(auth.CapScreenRead, "archived screens have no anchor; a restricted caller sees none"),
 	"GET /api/v1/screens/{id}":                                      screenObject(auth.CapScreenRead),
@@ -111,6 +118,9 @@ var objectRules = map[string]objectRule{
 	"GET /api/v1/screens/{id}/effective-policy":                     screenObject(auth.CapScreenRead),
 	"PUT /api/v1/screens/{id}/policy":                               screenObject(auth.CapScreenManage),
 	"DELETE /api/v1/screens/{id}/policy":                            screenObject(auth.CapScreenManage),
+	"POST /api/v1/screens/{id}/preview-session":                     screenObject(auth.CapScreenRead),
+	"GET /api/v1/screens/{id}/preview":                              screenObject(auth.CapScreenRead),
+	"GET /api/v1/screens/{id}/preview/image":                        screenObject(auth.CapScreenRead),
 	"GET /api/v1/screens/{id}/snapshots":                            screenObject(auth.CapScreenRead),
 	"GET /api/v1/screens/{id}/snapshots/{snapshotId}/image":         screenObject(auth.CapScreenRead),
 	"GET /api/v1/screens/{id}/playlist-assignment":                  screenObject(auth.CapScreenRead),

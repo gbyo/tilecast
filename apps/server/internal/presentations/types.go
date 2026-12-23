@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
@@ -41,6 +42,8 @@ type CreateInput struct {
 	AfterAction string
 	WakeDisplay bool
 	CreatedBy   uuid.UUID
+	// Authority decides whether content review applies to the actor.
+	Authority approvals.Authority
 }
 
 // ManifestProjection is deliberately shaped for the playlist package. The

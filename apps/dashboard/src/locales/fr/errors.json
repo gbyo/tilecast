@@ -77,6 +77,11 @@
     "local_player_url_unavailable": "Cette installation n’a pas d’adresse locale pour les lecteurs.",
     "preflight_failed": "Les vérifications ont trouvé un problème. Consultez-les et réessayez.",
     "content_not_approved": "Ce contenu n’a pas été approuvé dans sa révision actuelle. Approuvez-le d’abord dans la Révision du contenu.",
-    "playlist_managed": "Un paquet d’extension gère cette liste de lecture. Modifiez-la par le paquet. Vous pouvez toujours l’attribuer et l’approuver dans la Révision du contenu."
+    "playlist_managed": "Un paquet d’extension gère cette liste de lecture. Modifiez-la par le paquet. Vous pouvez toujours l’attribuer et l’approuver dans la Révision du contenu.",
+    "insecure_transport": "Ouvrez Studio en HTTPS, sur l’hôte ou par un tunnel SSH pour saisir un jeton d’API Cloudflare. Vous pouvez aussi exécuter tilecast-admin network cloudflare authorize sur l’hôte.",
+    "cloudflare_token_format": "Collez le jeton d’API que Cloudflare a affiché lors de sa création.",
+    "cloudflare_authorization_required": "Autorisez de nouveau Cloudflare. L’autorisation a expiré, a été utilisée ou a été remplacée.",
+    "cloudflare_operation_pending": "Une configuration automatique de Cloudflare est en cours ou doit être nettoyée.",
+    "cloudflare_operation_not_found": "Aucune configuration automatique de Cloudflare ne correspond."
   }
 }

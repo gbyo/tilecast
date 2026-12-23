@@ -43,6 +43,57 @@ class RuntimeBridgeProtocolTest {
         assertNull(RuntimeBridgeProtocol.parseRuntimeReport("""{"type":"ready","contractVersion":2,"runtimeVersion":"0.1.0"}"""))
     }
 
+    @Test fun readyCarriesTheRuntimeSupportReport() {
+        val ready = RuntimeBridgeProtocol.parseRuntimeReport(
+            """{"type":"ready","contractVersion":1,"runtimeVersion":"0.1.0","support":{"presentationSchemas":[1,2],"declarativeCapabilities":{"content.text":2},"widgetComponents":{"widget.tilecast.clock":1}}}""",
+        )
+        assertEquals(
+            RuntimeReport.Ready(
+                1,
+                "0.1.0",
+                RuntimeBridgeProtocol.ReportedSupport(setOf(1L, 2L), mapOf("content.text" to 2L), mapOf("widget.tilecast.clock" to 1L)),
+            ),
+            ready,
+        )
+        // No report and an explicit null are the same: the Runtime sent none.
+        assertEquals(
+            RuntimeReport.Ready(1, "0.1.0"),
+            RuntimeBridgeProtocol.parseRuntimeReport("""{"type":"ready","contractVersion":1,"runtimeVersion":"0.1.0","support":null}"""),
+        )
+        val empty = RuntimeBridgeProtocol.parseRuntimeReport(
+            """{"type":"ready","contractVersion":1,"runtimeVersion":"0.1.0","support":{"presentationSchemas":[],"declarativeCapabilities":{},"widgetComponents":{}}}""",
+        ) as RuntimeReport.Ready
+        assertEquals(RuntimeBridgeProtocol.ReportedSupport(emptySet(), emptyMap(), emptyMap()), empty.support)
+    }
+
+    @Test fun aMalformedSupportReportRefusesTheReady() {
+        val invalid = listOf(
+            """"support":"all"""",
+            """"support":{"presentationSchemas":[1,1],"declarativeCapabilities":{},"widgetComponents":{}}"""",
+            """"support":{"presentationSchemas":[0],"declarativeCapabilities":{},"widgetComponents":{}}"""",
+            """"support":{"presentationSchemas":["1"],"declarativeCapabilities":{},"widgetComponents":{}}"""",
+            """"support":{"presentationSchemas":[1],"declarativeCapabilities":{"content.text":0},"widgetComponents":{}}"""",
+            """"support":{"presentationSchemas":[1],"declarativeCapabilities":{"content.text":1.5},"widgetComponents":{}}"""",
+            """"support":{"presentationSchemas":[1],"declarativeCapabilities":{},"widgetComponents":{"bad/name":1}}"""",
+            """"support":{"presentationSchemas":[1],"declarativeCapabilities":{},"widgetComponents":{"widget.a":4294967296}}"""",
+            """"support":{"presentationSchemas":[1],"declarativeCapabilities":{}}"""",
+            """"support":{"presentationSchemas":[${(1..257).joinToString(",")}],"declarativeCapabilities":{},"widgetComponents":{}}"""",
+            """"support":{"presentationSchemas":[1],"declarativeCapabilities":{},"widgetComponents":{${(0..256).joinToString(",") { "\"widget.a$it\":1" }}}}"""",
+        )
+        for (support in invalid) {
+            assertNull(
+                support,
+                RuntimeBridgeProtocol.parseRuntimeReport("""{"type":"ready","contractVersion":1,"runtimeVersion":"0.1.0",$support}"""),
+            )
+        }
+    }
+
+    @Test fun bothHostAdaptersForwardTheRuntimeSupportReport() {
+        for (script in listOf(RuntimeBridgeProtocol.bootstrapScript(), HostChannel.installScript("1.0", "120"))) {
+            assertTrue(script.contains("support:(ready&&ready.support&&typeof ready.support===\"object\")?ready.support:null"))
+        }
+    }
+
     @Test fun validatesEvidenceVocabulary() {
         val ok = RuntimeBridgeProtocol.parseRuntimeReport(
             """{"type":"evidence","activationId":"a1","itemId":"i1","kind":"widget-shown","zoneId":"z"}""",

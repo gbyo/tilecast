@@ -43,6 +43,14 @@ Reliability reports include aggregate counts of known failure codes and recovery
 
 Tilecast Server sends bounded aggregate reports to `https://mosaic.tilecast.org` over HTTPS, normally once a day. Players do not contact Mosaic. Reports use a randomly generated reporting identifier and signing key; they do not contain account details, screen names, content, URLs, addresses, logs or hardware serial numbers. The collector runs on Cloudflare and uses client IP addresses for rate limiting but does not store them in its database. Latest installation snapshots are retained for 30 days after last contact and reliability windows for 7 days. A short-lived record of the retired random reporting identifier prevents in-flight reports from recreating deleted data and is removed after one full UTC day. Project-level aggregates may remain after deletion; public statistics suppress small groups. See the [Mosaic data inventory and reporting contract](https://github.com/gbyo/tilecast/blob/main/docs/mosaic.md).
 
+### Tilecast Browser Companion
+
+The Tilecast Browser Companion is an optional Chrome and Microsoft Edge extension for displays that run Browser Player. It collects no data and sends nothing to the Tilecast project or to any other service. It doesn't use analytics or load remote code.
+
+The extension stores, in the browser's own extension storage, the Tilecast addresses you connect it to and the state of each connection. It runs only on the `/player/` pages of the addresses you approve, one address at a time.
+
+When someone at the display connects the Companion, the player page captures its own tab, and only that tab. It sends still images and, while someone in Studio has Watch live open, a live stream to your own Tilecast Server over the player's existing connection. Your Server shows them to the Studio users who can see that Screen and keeps snapshots only when snapshot history is on. Image and stream frames don't pass through the extension. Capture starts automatically when Chrome allows it and the Companion attempts to resume it after a same-origin reload. Capture can stop after three automatic grant attempts; opening the Companion popup on the player tab retries it. It stops when you disconnect, the tab closes, the tab goes to another address, or the browser restarts. See [Connect the Browser Companion](../players/browser-companion/).
+
 If you put Tilecast behind a service such as Cloudflare Tunnel, that service handles your traffic under its own terms.
 
 ## Contact and changes

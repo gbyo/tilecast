@@ -315,6 +315,11 @@ func (s *Service) createWebsite(ctx context.Context, user uuid.UUID, in WebsiteI
 		return Asset{}, err
 	}
 	defer tx.Rollback(ctx)
+	configuration, _ := json.Marshal(in.WebsiteConfig)
+	// As for any Widget save, so a removal of the Data Source cannot pass it.
+	if err = s.lockWidgetDataSourcesInTx(ctx, tx, "website", configuration); err != nil {
+		return Asset{}, err
+	}
 	var org uuid.UUID
 	if err = tx.QueryRow(ctx, `SELECT id FROM organization_settings WHERE singleton`).Scan(&org); err != nil {
 		return Asset{}, err
@@ -327,7 +332,6 @@ func (s *Service) createWebsite(ctx context.Context, user uuid.UUID, in WebsiteI
 	if err = insertWebsite(ctx, tx, id, in); err != nil {
 		return Asset{}, err
 	}
-	configuration, _ := json.Marshal(in.WebsiteConfig)
 	if _, err = tx.Exec(ctx, `INSERT INTO widgets(asset_id,provider,config_version,configuration) VALUES($1,'website',$2,$3::jsonb)`, id, s.widgetConfigVersion("website"), string(configuration)); err != nil {
 		return Asset{}, err
 	}
@@ -354,6 +358,10 @@ func (s *Service) UpdateWebsite(ctx context.Context, id, user uuid.UUID, in Webs
 		return Asset{}, err
 	}
 	defer tx.Rollback(ctx)
+	configuration, _ := json.Marshal(in.WebsiteConfig)
+	if err = s.lockWidgetDataSourcesInTx(ctx, tx, "website", configuration); err != nil {
+		return Asset{}, err
+	}
 	tag, err := tx.Exec(ctx, `UPDATE assets SET name=$2,description=$3,updated_at=now() WHERE id=$1 AND type='widget' AND deleted_at IS NULL`, id, in.Name, in.Description)
 	if err != nil {
 		return Asset{}, err
@@ -365,7 +373,6 @@ func (s *Service) UpdateWebsite(ctx context.Context, id, user uuid.UUID, in Webs
 	if err != nil {
 		return Asset{}, err
 	}
-	configuration, _ := json.Marshal(in.WebsiteConfig)
 	if _, err = tx.Exec(ctx, `UPDATE widgets SET configuration=$2::jsonb,config_version=$3,preview_image=NULL,preview_content_type=NULL,preview_width=NULL,preview_height=NULL,preview_updated_at=NULL,updated_at=now() WHERE asset_id=$1 AND provider='website'`, id, string(configuration), s.widgetConfigVersion("website")); err != nil {
 		return Asset{}, err
 	}
