@@ -22,12 +22,14 @@ export function runtimeSupport(
   externalFrames = false,
   externalPluginFrames = false,
   playerServices: Readonly<Record<string, number>> | null = null,
+  interaction = false,
 ): RuntimeSupportV1 {
   return {
     presentationSchemas: [1, ...COMPONENT_PRESENTATION_SCHEMAS],
     declarativeCapabilities: {
       ...SHARED_RUNTIME_DECLARATIVE_PRESENTATION_CAPABILITIES,
       ...(remoteWeb ? { "web.remote": 3 } : {}),
+      ...(interaction ? { "interaction.session": 1 } : {}),
       ...(externalPluginFrames ? { "plugin.external-runtime": 1 } : {}),
       ...(playerServices
         ? {

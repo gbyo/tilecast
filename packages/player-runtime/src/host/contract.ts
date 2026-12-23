@@ -15,6 +15,7 @@
  * This file has no runtime dependencies so hosts that run in Node (the Electron
  * main process and preload) can share the exact types.
  */
+import type { InteractionAction } from "@tilecast/presentation-model";
 
 export const RUNTIME_HOST_CONTRACT_VERSION = 1 as const;
 
@@ -114,6 +115,14 @@ export interface RuntimeCapabilitiesV1 {
    * receiver then owns the screen while a sender is connected.
    */
   readonly externalPresentationVideo?: boolean;
+  /**
+   * The host delivers visitor input to this document, keeps an ordinary
+   * content change until a visitor session ends, and provides
+   * `interaction.reportSession`. Absent means unavailable: an interactive
+   * Layout is then display-only and the runtime never reports
+   * `interaction.session`.
+   */
+  readonly interaction?: boolean;
 }
 
 /** Diagnostics only. Behavior must never branch on these values. */
@@ -427,6 +436,20 @@ export type RuntimeLayoutZonePlaylistItem =
       volume?: number;
     });
 
+/** The action of a placement (docs/adr/interactive-presentations.md). */
+export interface RuntimeZoneInteractionV1 {
+  /** The accessible name of the control. */
+  label: string;
+  action: InteractionAction;
+}
+
+/** The session limits that a start page supplies. */
+export interface RuntimeInteractionLimitsV1 {
+  idleSeconds?: number | null;
+  warningSeconds?: number | null;
+  maxSessionSeconds?: number | null;
+}
+
 export interface RuntimeLayoutZone {
   id: string;
   x: number;
@@ -446,9 +469,13 @@ export interface RuntimeLayoutZone {
   component?: RuntimeWidgetComponentPayload;
   image?: { src: string; fit: string };
   playlistItems?: RuntimeLayoutZonePlaylistItem[];
+  /** A member of a group stands for the member that has the action. */
+  groupId?: string;
+  interaction?: RuntimeZoneInteractionV1;
 }
 
 export interface RuntimeLayoutPayload {
+  interaction?: RuntimeInteractionLimitsV1;
   canvasWidth: number;
   canvasHeight: number;
   background: string;
@@ -817,6 +844,23 @@ export interface PresentationResultV1 {
   message?: string;
 }
 
+/**
+ * Why a visitor session ended. `content_ended`: what it showed is no longer
+ * valid. `command`: a retry or skip command. `replaced`: the host presented
+ * something else.
+ */
+export type InteractionEndReason =
+  "idle_timeout" | "session_limit" | "content_ended" | "command" | "replaced";
+
+/** A visitor session started or ended. It carries no position and no key. */
+export type InteractionSessionReportV1 = {
+  activation: ActivationRefV1 | null;
+  sessionId: string;
+} & (
+  | { state: "active"; maxSessionSeconds: number }
+  | { state: "ended"; reason: InteractionEndReason }
+);
+
 export interface RuntimeReadyV1 {
   contractVersion: typeof RUNTIME_HOST_CONTRACT_VERSION;
   runtimeVersion: string;
@@ -906,6 +950,9 @@ export interface TilecastRuntimeHostV1 {
    * clock starting at `wallClockMs` (advanced through the diagnostics probe)
    * and runs transitions and motion at `animationScale` (0 = instant).
    */
+  readonly interaction?: {
+    reportSession(report: InteractionSessionReportV1): void;
+  };
   readonly conformance?: RuntimeConformanceV1;
 }
 
@@ -962,6 +1009,7 @@ export function hostContractProblem(value: unknown): string | null {
     ["phoneSetup", "setup", "resumePhoneSetup"],
     ["discovery", "discovery", "list"],
     ["remoteWeb", "remoteWeb", "reportRecovered"],
+    ["interaction", "interaction", "reportSession"],
   ];
   for (const [capability, member, method] of optional) {
     if (!capabilities[capability]) continue;

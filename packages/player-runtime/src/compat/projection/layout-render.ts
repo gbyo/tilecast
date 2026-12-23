@@ -221,6 +221,7 @@ export function renderLayout(
         }
       : undefined,
     zones,
+    ...(document.interaction ? { interaction: document.interaction } : {}),
   };
 }
 
@@ -277,6 +278,15 @@ function renderPlacement(
     height: placement.height,
     layer: placement.layer,
     opacity: clamp01(placement.opacity),
+    ...(placement.groupId ? { groupId: placement.groupId } : {}),
+    ...(placement.interaction?.on.activate
+      ? {
+          interaction: {
+            label: placement.interaction.label,
+            action: placement.interaction.on.activate,
+          },
+        }
+      : {}),
   };
 
   switch (placement.type) {
