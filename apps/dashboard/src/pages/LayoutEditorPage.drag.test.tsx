@@ -76,7 +76,13 @@ function buildLayout(placements?: LayoutPlacement[]): Layout {
     draftRevision: 1,
     hasUnpublishedChanges: false,
     dependencies: [],
-    usage: { screens: [], schedules: [], campaigns: [] },
+    usage: {
+      screens: [],
+      schedules: [],
+      campaigns: [],
+      linkedFrom: [],
+      startPageOf: [],
+    },
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
   };
@@ -597,8 +603,10 @@ describe("Layout editor chrome", () => {
     expect(within(layerList).getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(layers.getByRole("button", { name: "Text" }));
     expect(
-      await screen.findByRole("complementary", { name: "Layer inspector" }),
-    ).toHaveTextContent("1 selected");
+      within(
+        await screen.findByRole("complementary", { name: "Layer inspector" }),
+      ).getByRole("textbox", { name: "Layer name" }),
+    ).toHaveValue("Text");
     expect(
       screen.queryByRole("complementary", { name: "Layout settings" }),
     ).toBeNull();
@@ -955,12 +963,23 @@ describe("Layout editor layers and zoom controls", () => {
     const layers = await openLayers();
     fireEvent.click(layers.getByRole("button", { name: "Text" }));
 
-    expect(await screen.findByText("Position & size")).toBeInTheDocument();
-    expect(screen.getByText("Appearance")).toBeInTheDocument();
-    expect(screen.getByLabelText("Layer opacity")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    // What the item is comes first; less common settings start folded.
+    const text = await screen.findByRole("region", { name: "Text" });
+    expect(within(text).getByRole("textbox", { name: "Text" })).toHaveValue(
+      "New text",
+    );
+    expect(screen.getByRole("spinbutton", { name: "Width" })).toBeVisible();
     expect(screen.queryByLabelText("Layer opacity")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Layer name")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    expect(screen.getByLabelText("Layer opacity")).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Width" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "When tapped Do nothing" }),
+    ).toBeInTheDocument();
+
+    // A section stays open while the author moves between items.
+    fireEvent.click(layers.getByRole("button", { name: "Text" }));
+    expect(screen.getByLabelText("Layer opacity")).toBeInTheDocument();
   });
 
   it("opens choosers from the Add menu and keeps the picker until it closes", async () => {
@@ -1038,7 +1057,9 @@ describe("Layout editor layers and zoom controls", () => {
     renderLayoutEditor();
     const placement = await screen.findByText("New text");
     dragBy(placement.closest(".layout-placement")!, 0, 0);
-    expect(await screen.findByText("1 selected")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("textbox", { name: "Layer name" }),
+    ).toBeInTheDocument();
 
     const input = document.createElement("input");
     document.body.append(input);

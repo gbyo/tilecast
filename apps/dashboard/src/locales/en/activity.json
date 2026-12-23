@@ -21,6 +21,7 @@
     "tabs": {
       "overview": "Overview",
       "proof": "Proof of Play",
+      "visitors": "Visitors",
       "incidents": "Incidents",
       "contentHealth": "Content Health",
       "events": "Screen Events",
@@ -102,6 +103,8 @@
         "renderer_failure": "Renderer failure",
         "decoder_failure": "Decoder failure",
         "manual_skip": "Manual skip",
+        "empty_content": "Nothing to show",
+        "visitor_navigation": "A visitor opened a page",
         "recovery_action": "Recovery action",
         "bounded_timeout": "Bounded timeout",
         "unknown": "Unknown"
@@ -477,6 +480,24 @@
         "takeoverId": "Takeover ID"
       }
     }
+  },
+  "visitors": {
+    "emptyTitle": "No visitor sessions",
+    "empty": "A session starts when someone touches a screen whose content has tap actions.",
+    "title": "Visitor sessions",
+    "description": "A session starts with the first touch and ends when the screen starts over. It is not a person: one person can start several.",
+    "sessions": "Sessions",
+    "averageDuration": "Average duration",
+    "averagePages": "Pages per session",
+    "actions": "Tap actions",
+    "topActions": "Most used tap actions",
+    "action": "Action",
+    "layout": "Layout",
+    "uses": "Uses",
+    "removedAction": "No longer in the Layout",
+    "deletedLayout": "Deleted Layout",
+    "screens": "Screens",
+    "screen": "Screen"
   },
   "events": {
     "title": "Screen Events",

@@ -29,5 +29,15 @@
   "externalPluginRuntime": {
     "name": "plugin.external-runtime",
     "version": 1
-  }
+  },
+  "interaction": [
+    {
+      "name": "interaction.session",
+      "version": 1
+    },
+    {
+      "name": "interaction.widget",
+      "version": 1
+    }
+  ]
 }

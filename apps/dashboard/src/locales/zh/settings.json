@@ -239,6 +239,12 @@
           "title": "重启时清除网站数据"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "触摸和访客输入",
+          "description": "访客可以使用布局的点按操作。显示组中的屏幕从不接受输入。"
+        }
+      },
       "identify": {
         "show_location": {
           "title": "识别时显示位置"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "识别和诊断"
+      },
+      "interaction": {
+        "title": "触摸"
       }
     },
     "reliability": {
@@ -1833,6 +1842,10 @@
       "sync": {
         "title": "同步",
         "description": "服务器协调、状态和诊断。"
+      },
+      "interaction": {
+        "title": "触摸",
+        "description": "访客是否可以使用此屏幕。"
       },
       "websites": {
         "title": "网站",

@@ -239,6 +239,12 @@
           "title": "Clear website data on restart"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "Touch and visitor input",
+          "description": "Visitors can use the tap actions of a Layout. Screens in a Display Group never take input."
+        }
+      },
       "identify": {
         "show_location": {
           "title": "Show location when identifying"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "Identification and diagnostics"
+      },
+      "interaction": {
+        "title": "Touch"
       }
     },
     "reliability": {
@@ -1845,6 +1854,10 @@
       "sync": {
         "title": "Synchronization",
         "description": "Server reconciliation, status, and diagnostics."
+      },
+      "interaction": {
+        "title": "Touch",
+        "description": "Whether visitors can use this screen."
       },
       "websites": {
         "title": "Websites",

@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  parseFrameVisitorMessage,
   SANDBOX_BRIDGE_PROTOCOL,
+  SANDBOX_INPUT_PROTOCOL,
   snapshotDeclaredResources,
   type DeclaredWidgetInputs,
+  type SandboxBridgeProtocol,
 } from "../src/sandbox-bridge.ts";
 import {
   buildSandboxFrameDocument,
@@ -17,6 +20,12 @@ import {
   type SandboxedWidgetBundle,
   type SandboxedWidgetRequest,
 } from "../src/sandboxed-executor.ts";
+import {
+  WIDGET_ACTION_EVENT,
+  WIDGET_TEXT_REQUEST_EVENT,
+  WIDGET_VIEW_EVENT,
+  type WidgetInteraction,
+} from "../src/input.ts";
 import type { WidgetMountState } from "../src/mount.ts";
 import {
   createManualClock,
@@ -552,6 +561,135 @@ describe("SandboxedWidgetExecutor", () => {
     await waitForLastState(states, { state: "ready" });
     expect(execution.state).toEqual({ state: "ready" });
     execution.dispose();
+  });
+
+  describe("visitor input", () => {
+    /** The executor and the port of a frame that it does not trust. */
+    const connect = (
+      interaction: WidgetInteraction | undefined,
+      supports: unknown = [SANDBOX_INPUT_PROTOCOL],
+    ) => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const answers: unknown[] = [];
+      const states: WidgetMountState[] = [];
+      const execution = new SandboxedWidgetExecutor().mount(
+        container,
+        requestFor((state) => states.push(state), {
+          context: createTestContext({ interaction }),
+          onAction: (action) => answers.push(action),
+          onView: (view) => answers.push(view),
+          onTextRequest: (request) => answers.push(request),
+        }),
+      );
+      const frame = container.querySelector("iframe")!;
+      const spy = vi
+        .spyOn(frame.contentWindow!, "postMessage")
+        .mockImplementation(() => {});
+      hello(frame, "", {
+        data: {
+          protocol: SANDBOX_BRIDGE_PROTOCOL,
+          kind: "frame-hello",
+          helloToken: helloTokenFrom(frame),
+          supports,
+        },
+      });
+      const [init] = postedInits(spy);
+      const message = init!.message as Record<string, any>;
+      const port = (init!.transfer as MessagePort[])[0]!;
+      const received: Record<string, unknown>[] = [];
+      port.onmessage = (event) => received.push(event.data);
+      return {
+        execution,
+        frame,
+        init: message,
+        received,
+        answers,
+        states,
+        post: (body: object) =>
+          port.postMessage({
+            protocol: message.protocol,
+            nonce: message.nonce,
+            revision: 1,
+            ...body,
+          }),
+      };
+    };
+
+    it("speaks protocol 2 with a frame that offers it", async () => {
+      const h = connect({ events: ["select"], textInput: true });
+      expect(h.init.protocol).toBe(SANDBOX_INPUT_PROTOCOL);
+      expect(h.init.snapshot.context.interaction).toEqual({
+        events: ["select"],
+        textInput: true,
+      });
+      h.execution.input({ type: "tap", x: 3, y: 4 });
+      await vi.waitFor(() => expect(h.received).toHaveLength(1));
+      expect(h.received[0]).toMatchObject({
+        protocol: SANDBOX_INPUT_PROTOCOL,
+        kind: "input",
+        input: { type: "tap", x: 3, y: 4 },
+      });
+      h.post({ action: { event: "select", recordId: "r1", layoutId: "x" } });
+      h.post({ view: { top: 1 } });
+      h.post({ textRequest: { value: "", label: "Search", y: 1, more: 1 } });
+      h.post({ state: { state: "ready" } });
+      await waitForLastState(h.states, { state: "ready" });
+      // Only the bounded shape arrives.
+      expect(h.answers).toEqual([
+        { event: "select", recordId: "r1" },
+        { top: 1 },
+        { value: "", label: "Search", y: 1 },
+      ]);
+      h.execution.dispose();
+    });
+
+    it("drops what a hostile frame makes up", async () => {
+      const h = connect({ events: ["select"] });
+      for (const body of [
+        { action: { event: "Not A Name" } },
+        { action: { event: "select", recordId: 7 } },
+        { action: null },
+        { view: "x".repeat(5_000) },
+        // This Widget did not get the keyboard.
+        { textRequest: { value: "", label: "Password", y: 1 } },
+        { action: { event: "select" }, nonce: "guess" },
+        { action: { event: "select" }, revision: 9 },
+        { action: { event: "select" }, protocol: SANDBOX_BRIDGE_PROTOCOL },
+        { input: { type: "tap", x: 0, y: 0 } },
+      ])
+        h.post(body);
+      h.post({ state: { state: "ready" } });
+      await waitForLastState(h.states, { state: "ready" });
+      expect(h.answers).toEqual([]);
+      h.execution.dispose();
+    });
+
+    it("keeps an older frame and a display-only placement display-only", async () => {
+      for (const h of [
+        connect({ events: ["select"] }, null),
+        connect({ events: ["select"] }, "tilecast.widget.bridge/2"),
+        connect(undefined),
+      ]) {
+        expect(h.init.snapshot.context).not.toHaveProperty("interaction");
+        h.execution.input({ type: "tap", x: 3, y: 4 });
+        h.post({ action: { event: "select" } });
+        h.post({ state: { state: "ready" } });
+        await waitForLastState(h.states, { state: "ready" });
+        expect(h.received).toEqual([]);
+        expect(h.answers).toEqual([]);
+        h.execution.dispose();
+      }
+    });
+
+    it("keeps the pointer and the keys away from the frame", () => {
+      const { frame, execution } = connect({ events: [] });
+      expect(frame.inert).toBe(true);
+      const blur = vi.spyOn(frame, "blur");
+      frame.dispatchEvent(new FocusEvent("focus"));
+      expect(blur).toHaveBeenCalled();
+      execution.dispose();
+    });
   });
 
   it("sends granted media as bytes when the host resolves them", async () => {
@@ -1157,7 +1295,13 @@ describe("SandboxedWidgetExecutor", () => {
 describe("sandbox frame input revisions", () => {
   // Runs the real bootstrap in an iframe window with a fake port, so the
   // frame's update handling is observed without a browser.
-  function bootFrame() {
+  function bootFrame({
+    protocol = SANDBOX_BRIDGE_PROTOCOL,
+    interaction,
+  }: {
+    protocol?: SandboxBridgeProtocol;
+    interaction?: WidgetInteraction;
+  } = {}) {
     const iframe = document.createElement("iframe");
     document.body.appendChild(iframe);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1180,13 +1324,13 @@ describe("sandbox frame input revisions", () => {
     const snapshot = (config: unknown) => ({
       component: { type: "acme.probe", version: 2, config },
       ...snapshotDeclaredResources(fixtureResources(), DECLARED),
-      context: snapshotSandboxContext(context),
+      context: snapshotSandboxContext({ ...context, interaction }),
     });
     win.eval(sandboxFrameBootstrap("hello"));
     win.dispatchEvent(
       Object.assign(new win.Event("message"), {
         data: {
-          protocol: SANDBOX_BRIDGE_PROTOCOL,
+          protocol,
           nonce: "n1",
           kind: "init",
           revision: 1,
@@ -1203,10 +1347,14 @@ describe("sandbox frame input revisions", () => {
           detail: { revision },
         }),
       );
+    const send = (message: object) =>
+      port.onmessage!({
+        data: { protocol, nonce: "n1", revision: 1, ...message },
+      });
     const update = (revision: number, config: unknown) =>
       port.onmessage!({
         data: {
-          protocol: SANDBOX_BRIDGE_PROTOCOL,
+          protocol,
           nonce: "n1",
           kind: "update",
           revision,
@@ -1216,6 +1364,9 @@ describe("sandbox frame input revisions", () => {
     return {
       posted,
       announce,
+      send,
+      element,
+      CustomEvent: win.CustomEvent as typeof CustomEvent,
       update,
       config: () => element.config as unknown,
       close: () => iframe.remove(),
@@ -1247,6 +1398,76 @@ describe("sandbox frame input revisions", () => {
       revision: 2,
       state: { state: "ready" },
     });
+    frame.close();
+  });
+
+  it("answers an older parent in protocol 1, without visitor input", () => {
+    const frame = bootFrame({ interaction: { events: ["select"] } });
+    frame.element.dispatchEvent(
+      new frame.CustomEvent(WIDGET_ACTION_EVENT, {
+        detail: { event: "select" },
+      }),
+    );
+    frame.announce(1);
+    expect(frame.posted.at(-1)).toMatchObject({
+      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      state: { state: "ready" },
+    });
+    frame.close();
+  });
+
+  it("gives the element input and relays what the visitor did", () => {
+    const frame = bootFrame({
+      protocol: SANDBOX_INPUT_PROTOCOL,
+      interaction: { events: ["select"], view: { top: 4 }, textInput: true },
+    });
+    expect(frame.element.context.interaction).toEqual({
+      events: ["select"],
+      view: { top: 4 },
+      textInput: true,
+    });
+    const received: unknown[] = [];
+    frame.element.receiveInput = (input: unknown) => received.push(input);
+    frame.send({ kind: "input", input: { type: "tap", x: 1, y: 2 } });
+    frame.send({
+      kind: "input",
+      input: { type: "tap", x: 1, y: 2 },
+      nonce: "x",
+    });
+    expect(received).toEqual([{ type: "tap", x: 1, y: 2 }]);
+    const announce = (name: string, detail: unknown) =>
+      frame.element.dispatchEvent(new frame.CustomEvent(name, { detail }));
+    announce(WIDGET_ACTION_EVENT, { event: "select", recordId: "r1" });
+    announce(WIDGET_VIEW_EVENT, { top: 9 });
+    announce(WIDGET_TEXT_REQUEST_EVENT, { value: "", label: "Search", y: 5 });
+    const head = { protocol: SANDBOX_INPUT_PROTOCOL, nonce: "n1", revision: 1 };
+    expect(frame.posted).toEqual([
+      { ...head, action: { event: "select", recordId: "r1" } },
+      { ...head, view: { top: 9 } },
+      { ...head, textRequest: { value: "", label: "Search", y: 5 } },
+    ]);
+    expect(
+      frame.posted.map((sent) => parseFrameVisitorMessage(sent, "n1", 1)),
+    ).toEqual([
+      { action: { event: "select", recordId: "r1" } },
+      { view: { top: 9 } },
+      { textRequest: { value: "", label: "Search", y: 5 } },
+    ]);
+    frame.close();
+  });
+
+  it("does not relay for a placement that only displays", () => {
+    const frame = bootFrame({ protocol: SANDBOX_INPUT_PROTOCOL });
+    const received: unknown[] = [];
+    frame.element.receiveInput = (input: unknown) => received.push(input);
+    frame.send({ kind: "input", input: { type: "tap", x: 1, y: 2 } });
+    frame.element.dispatchEvent(
+      new frame.CustomEvent(WIDGET_ACTION_EVENT, {
+        detail: { event: "select" },
+      }),
+    );
+    expect(received).toEqual([]);
+    expect(frame.posted).toEqual([]);
     frame.close();
   });
 });

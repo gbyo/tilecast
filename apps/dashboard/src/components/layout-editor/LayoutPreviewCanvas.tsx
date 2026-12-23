@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { api } from "../../api/client";
 import type { LayoutDocument } from "../../api/types";
 import { useLibraryFonts } from "../../fonts/libraryFonts";
@@ -11,15 +11,21 @@ export function LayoutPreviewCanvas({
   data,
   style,
   previewDate,
+  recordId,
   paused,
   muted,
+  children,
 }: {
   document: LayoutDocument;
+  /** The item that a details page shows. Without it, the first one. */
+  recordId?: string;
   data?: LayoutPreviewData;
   style?: CSSProperties;
   previewDate?: string;
   paused?: boolean;
   muted?: boolean;
+  /** Drawn over the content. */
+  children?: ReactNode;
 }) {
   useLibraryFonts();
   const assetsById = useMemo(
@@ -31,6 +37,11 @@ export function LayoutPreviewCanvas({
     [data?.playlists],
   );
   const { canvas, placements } = document;
+  const dataSourceId = document.interaction?.record?.dataSourceId;
+  const record = useMemo(
+    () => (dataSourceId ? { dataSourceId, recordId } : undefined),
+    [dataSourceId, recordId],
+  );
   return (
     <div
       className="layout-preview-frame"
@@ -58,13 +69,15 @@ export function LayoutPreviewCanvas({
             content={assetsById.get(item.widgetId ?? item.assetId ?? "")}
             playlist={playlistsById.get(item.playlistId ?? "")}
             assetsById={assetsById}
-            previewValues={data?.previewValues}
+            sources={data?.sources}
+            record={record}
             playbackPreview
             previewDate={previewDate}
             paused={paused}
             muted={muted}
           />
         ))}
+      {children}
     </div>
   );
 }

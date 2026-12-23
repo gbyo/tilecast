@@ -239,6 +239,12 @@
           "title": "Borrar datos de sitios web al reiniciar"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "Táctil y entrada de visitantes",
+          "description": "Los visitantes pueden usar las acciones táctiles de un diseño. Las pantallas de un grupo de pantallas nunca aceptan entradas."
+        }
+      },
       "identify": {
         "show_location": {
           "title": "Mostrar ubicación al identificar"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "Identificación y diagnósticos"
+      },
+      "interaction": {
+        "title": "Táctil"
       }
     },
     "reliability": {
@@ -1857,6 +1866,10 @@
       "sync": {
         "title": "Sincronización",
         "description": "Conciliación con el servidor, estado y diagnósticos."
+      },
+      "interaction": {
+        "title": "Táctil",
+        "description": "Si los visitantes pueden usar esta pantalla."
       },
       "websites": {
         "title": "Sitios web",

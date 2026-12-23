@@ -112,6 +112,13 @@ pub mod profile {
                     .chain(
                         player_core::shared_runtime_plugin_capabilities().map(|(name, version)| (token(name), version)),
                     )
+                    // The install script sets interaction, so the Runtime
+                    // runs visitor sessions.
+                    .chain(
+                        crate::renderer_profile::INTERACTION_CAPABILITIES
+                            .iter()
+                            .map(|(name, version)| (token(name), *version)),
+                    )
                     .collect(),
                 WIDGET_COMPONENTS
                     .iter()
@@ -707,6 +714,10 @@ mod tests {
             contract["externalPluginRuntime"]["name"].as_str().expect("name").to_owned(),
             contract["externalPluginRuntime"]["version"].clone(),
         );
+        for capability in contract["interaction"].as_array().expect("interaction") {
+            declarative.insert(capability["name"].as_str().expect("name").to_owned(), capability["version"].clone());
+        }
+        assert_eq!(crate::renderer_profile::INTERACTION_CAPABILITIES, player_core::INTERACTION_CAPABILITIES);
         let live = serde_json::json!({
             "features": contract["features"],
             "support": {

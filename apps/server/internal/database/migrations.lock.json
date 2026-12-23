@@ -994,5 +994,23 @@
     "file": "00169_operations_group_actions.sql",
     "owner": "core",
     "sha256": "deb24c5cdb27533ec97f64c7c3968075d20638196425bea288979b60ca2ee41e"
+  },
+  {
+    "version": 170,
+    "file": "00170_layout_links.sql",
+    "owner": "core",
+    "sha256": "3776c06a9f5f60d17e3f63af8463dc8299d44128b0e8cab67b17208e7e7cce1b"
+  },
+  {
+    "version": 171,
+    "file": "00171_playlist_attract_loop.sql",
+    "owner": "core",
+    "sha256": "7aaa4286213ac296f12024b57ce32a00264fbeb7f625904fcc32b56b8839c52a"
+  },
+  {
+    "version": 172,
+    "file": "00172_visitor_sessions.sql",
+    "owner": "core",
+    "sha256": "0c460aed213d6ccdccb710d758cf28b20bc8632dfa9142da0f0d24f4b6d57ded"
   }
 ]

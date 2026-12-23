@@ -327,6 +327,14 @@ export class TilecastCardsWidget extends TilecastWidgetElement<
         padding: min(1.4cqh, 1.4cqw);
       }
 
+      /* Cards keep their own height, and a visitor scrolls to the rest. */
+      :host([data-interactive]) .heading {
+        flex: none;
+      }
+      :host([data-interactive]) .grid {
+        grid-auto-rows: max-content;
+      }
+
       /* Small Layout zone: titles carry the grid. */
       @container tc-widget (max-width: 200px) {
         .subtitle,
@@ -366,14 +374,14 @@ export class TilecastCardsWidget extends TilecastWidgetElement<
           ? html`<div class="heading">${this.config.heading}</div>`
           : nothing
       }
-      <div class="grid">
+      <div class="grid" data-tc-scroller>
         ${data.cards.map((card) => {
           const title = slot(card, "title");
           const subtitle = slot(card, "subtitle");
           const body = slot(card, "body");
           const badge = slot(card, "badge");
           const metadata = slot(card, "metadata");
-          return html`<article class="card">
+          return html`<article class="card" data-tc-item=${card.id}>
             ${
               card.imageUri
                 ? html`<img
