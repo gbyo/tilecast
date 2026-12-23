@@ -179,6 +179,33 @@ test_status_names_are_log_tokens (void)
   }
 }
 
+static void
+test_encode_steps_only_get_smaller (void)
+{
+  guint width = 0, height = 0;
+  int quality = 0;
+  guint64 last_pixels = G_MAXUINT64;
+  int last_quality = 101;
+  guint steps = 0;
+  for (; tc_preview_encode_step (steps, 960, 540, &width, &height, &quality); steps++) {
+    guint64 pixels = (guint64) width * height;
+    g_assert_cmpuint (width % 2, ==, 0);
+    g_assert_cmpuint (height % 2, ==, 0);
+    g_assert_true (pixels < last_pixels || (pixels == last_pixels && quality < last_quality));
+    last_pixels = pixels;
+    last_quality = quality;
+  }
+  g_assert_cmpuint (steps, ==, 6);
+  /* The first attempt is the full fitted frame, the last a quarter of its pixels. */
+  g_assert_true (tc_preview_encode_step (0, 960, 540, &width, &height, &quality));
+  g_assert_cmpuint (width, ==, 960);
+  g_assert_cmpuint (height, ==, 540);
+  g_assert_cmpuint (last_pixels, ==, 480 * 270);
+  g_assert_true (tc_preview_encode_step (5, 2, 2, &width, &height, &quality));
+  g_assert_cmpuint (width, ==, 2);
+  g_assert_cmpuint (height, ==, 2);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -193,5 +220,6 @@ main (int argc, char **argv)
   g_test_add_func ("/preview-pixels/copy-owns-its-bytes", test_copy_does_not_refer_to_the_source);
   g_test_add_func ("/preview-pixels/copy-refuses-impossible", test_copy_refuses_impossible_buffers);
   g_test_add_func ("/preview-pixels/status-names", test_status_names_are_log_tokens);
+  g_test_add_func ("/preview-pixels/encode-steps", test_encode_steps_only_get_smaller);
   return g_test_run ();
 }

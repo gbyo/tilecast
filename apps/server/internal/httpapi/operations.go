@@ -593,7 +593,7 @@ func (s *server) updatePlayerCommand(w http.ResponseWriter, r *http.Request, sta
 		return
 	}
 	if state != "acknowledged" {
-		_, _ = s.db.Exec(r.Context(), `UPDATE screen_player_status SET last_command_id=$2,last_command_state=$3,last_command_result=NULLIF($4,''),last_command_completed_at=now(),playback_disabled=CASE WHEN $4='playback_disabled' THEN true WHEN $4='playback_enabled' THEN false ELSE playback_disabled END WHERE screen_id=$1`, principal.ScreenID, id, state, code)
+		s.recordPlayerCommandStatus(r.Context(), principal.ScreenID, id, state, code)
 		s.recordDisplayControlCommandResult(r.Context(), id, state, code, message)
 		s.recordAirplayCommandResult(r.Context(), id, state, code, message)
 		action := "command.failed"
@@ -603,6 +603,29 @@ func (s *server) updatePlayerCommand(w http.ResponseWriter, r *http.Request, sta
 		_, _ = s.db.Exec(r.Context(), `INSERT INTO audit_logs(id,action,resource_type,resource_id)VALUES($1,$2,'player_command',$3)`, uuid.New(), action, id.String())
 	}
 	writeJSON(w, 200, map[string]any{"data": map[string]any{"id": id, "state": state}})
+}
+
+// recordPlayerCommandStatus stores the latest command outcome for a screen.
+// Only a successful playback command changes playback_disabled, and a late
+// result for an older command leaves a newer one in place.
+func (s *server) recordPlayerCommandStatus(ctx context.Context, screenID, commandID uuid.UUID, state, code string) {
+	_, err := s.db.Exec(ctx, `
+		UPDATE screen_player_status AS status SET
+			last_command_id=command.id,
+			last_command_state=$3,
+			last_command_result=NULLIF($4,''),
+			last_command_completed_at=now(),
+			playback_disabled=CASE
+				WHEN $3='succeeded' AND command.type='disable_playback' AND $4='playback_disabled' THEN true
+				WHEN $3='succeeded' AND command.type='enable_playback' AND $4='playback_enabled' THEN false
+				ELSE status.playback_disabled END
+		FROM player_commands AS command
+		WHERE status.screen_id=$1 AND command.id=$2 AND command.screen_id=$1
+			AND NOT EXISTS (SELECT 1 FROM player_commands AS newer WHERE newer.id=status.last_command_id AND newer.created_at>command.created_at)`,
+		screenID, commandID, state, code)
+	if err != nil {
+		s.logger.Warn("player command status not recorded", "screen_id", screenID, "command_id", commandID, "error", err)
+	}
 }
 
 func (s *server) validateCommand(typ string, raw json.RawMessage) ([]byte, error) {
