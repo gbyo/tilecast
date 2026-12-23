@@ -412,7 +412,13 @@
     "precedenceTitle": "Precedência de seleção",
     "contentPathTitle": "Caminho do conteúdo",
     "contentPathBody": "Apresentações e dados por trás de {{name}}.",
-    "inspectAnotherTime": "Inspecione outra vez"
+    "inspectAnotherTime": "Inspecione outra vez",
+    "touchOffTitle": "Os visitantes não podem usar este conteúdo aqui",
+    "touchDisplayGroup": "O conteúdo tem ações de toque, mas {{group}} o reproduz em todas as telas ao mesmo tempo. As telas de um grupo de exibição ignoram toques.",
+    "touchTurnedOff": "O conteúdo tem ações de toque, mas “Toque e entrada de visitantes” está desativado nesta tela. Ative nas configurações da tela.",
+    "touchPlayerUnsupported": "O conteúdo tem ações de toque, mas o Player desta tela não oferece suporte a elas. Atualize o Player.",
+    "touchLastUsed": "Os visitantes podem tocar neste conteúdo. Última visita: {{at}}",
+    "touchNotUsed": "Os visitantes podem tocar neste conteúdo. Nenhuma visita foi registrada ainda. Para testar a tela sensível ao toque, use a identificação da tela."
   },
   "screenSchedule": {
     "title": "Cronograma",
@@ -533,7 +539,8 @@
       "fallbackHint": "Escolha “Sem apresentação alternativa” para remover a tarefa.",
       "discardWallTitle": "Descartar alterações não salvas no mural?",
       "discardWallBody": "A configuração do seu mural do Grupo de Exibição tem alterações que não foram salvas.",
-      "membersSummary_many": "As telas {{count}} atualmente compartilham o estado de reprodução deste grupo."
+      "membersSummary_many": "As telas {{count}} atualmente compartilham o estado de reprodução deste grupo.",
+      "touchHint": "Este conteúdo tem ações de toque. As telas de um grupo de exibição ignoram toques, então os visitantes veem apenas a primeira página."
     },
     "createShort": "Criar grupo",
     "updated": "Grupo de exibição atualizado.",
@@ -1807,148 +1814,5 @@
     "manageDownloads": "Gerenciar downloads",
     "connectNoAddress": "Abra o Tilecast Player e localize seu servidor ou tente carregar o endereço novamente.",
     "recommended": "Recomendado"
-  },
-  "commandCatalog": {
-    "groups": {
-      "playback": "Reprodução",
-      "display": "Tela",
-      "recovery": "Recuperação",
-      "player": "Player",
-      "maintenance": "Manutenção",
-      "presentation": "Apresentação",
-      "updates": "Atualizações"
-    },
-    "commands": {
-      "identify_screen": {
-        "title": "Tela de identificação",
-        "description": "Mostra o nome e o local da tela por alguns instantes.",
-        "parameters": {
-          "durationSeconds": "Duração"
-        }
-      },
-      "sync_now": {
-        "title": "Sincronize agora",
-        "description": "Pede ao Player que leia de novo a configuração e o conteúdo."
-      },
-      "reload_playback": {
-        "title": "Recarregar a reprodução",
-        "description": "Inicia o conteúdo atual de novo desde o começo."
-      },
-      "retry_current_item": {
-        "title": "Repetir item",
-        "description": "Carrega de novo o item em reprodução."
-      },
-      "skip_current_item": {
-        "title": "Pular item",
-        "description": "Passa para o próximo item."
-      },
-      "disable_playback": {
-        "title": "Desativar reprodução",
-        "confirmTitle": "Desativar a reprodução normal?",
-        "confirmBody": "O reprodutor permanecerá emparelhado e conectado, mas a reprodução programada normal será interrompida."
-      },
-      "enable_playback": {
-        "title": "Habilitar reprodução"
-      },
-      "display_power_on": {
-        "title": "Exibição de energia"
-      },
-      "display_power_off": {
-        "title": "Tela de desligamento",
-        "confirmTitle": "Desligar a tela?",
-        "confirmBody": "A tela fica apagada até ser ligada de novo."
-      },
-      "display_set_input": {
-        "title": "Definir entrada de exibição",
-        "description": "Insira o endereço físico CEC informado pelo display, por exemplo 1.0.0.0.",
-        "parameters": {
-          "input": "Endereço físico CEC"
-        }
-      },
-      "display_set_volume": {
-        "title": "Definir volume de exibição",
-        "parameters": {
-          "volume": "Volume"
-        }
-      },
-      "display_mute": {
-        "title": "Exibição silenciosa"
-      },
-      "display_unmute": {
-        "title": "Ativar exibição do som"
-      },
-      "display_set_brightness": {
-        "title": "Definir brilho da tela",
-        "parameters": {
-          "brightness": "Brilho"
-        }
-      },
-      "display_probe": {
-        "title": "Capacidades de exibição da sonda",
-        "description": "Pede ao Player que verifique quais controles a tela aceita."
-      },
-      "power_assist_sleep": {
-        "title": "Teste o sono",
-        "confirmTitle": "Testar a suspensão agora?",
-        "confirmBody": "O Player pede à tela que entre em suspensão. Use Teste de despertar para reativá-la."
-      },
-      "power_assist_wake": {
-        "title": "Teste de despertar"
-      },
-      "recreate_renderer": {
-        "title": "Recriar renderizador",
-        "description": "Substitui o renderizador que desenha o conteúdo."
-      },
-      "recreate_playback_session": {
-        "title": "Recriar sessão",
-        "description": "Inicia uma nova sessão de reprodução com o conteúdo atual."
-      },
-      "restart_activity": {
-        "title": "Reiniciar atividade",
-        "description": "Reinicia a tela do Player sem reiniciar o processo."
-      },
-      "restart_player_process": {
-        "title": "Reiniciar jogador",
-        "confirmTitle": "Reiniciar o Player?",
-        "confirmBody": "A tela fica em branco por alguns instantes enquanto o Player inicia de novo."
-      },
-      "resynchronize_player": {
-        "title": "Ressincronizar",
-        "description": "Alinha o Player de novo com o grupo de sincronização."
-      },
-      "retry_player_recovery": {
-        "title": "Tentar novamente a recuperação"
-      },
-      "exit_safe_mode": {
-        "title": "Sair do modo de segurança",
-        "confirmTitle": "Sair do modo de segurança?",
-        "confirmBody": "O Player volta à reprodução normal. Se a falha continuar, ele pode voltar ao modo de segurança."
-      },
-      "run_player_self_test": {
-        "title": "Execute o autoteste",
-        "description": "Verifica o armazenamento, a renderização e a conexão e informa o resultado."
-      },
-      "install_autostart": {
-        "title": "Configurar inicialização automática"
-      },
-      "remove_autostart": {
-        "title": "Remover inicialização automática",
-        "confirmTitle": "Remover a inicialização automática do player?",
-        "confirmBody": "Esta tela continuará sendo reproduzida agora, mas não retornará sozinha após uma reinicialização ou atualização do player."
-      },
-      "test_airplay_support": {
-        "title": "Teste o suporte do AirPlay"
-      },
-      "clear_media_cache": {
-        "title": "Limpar cache de mídia",
-        "confirmTitle": "Limpar mídia desprotegida?",
-        "confirmBody": "Tilecast removerá a mídia em cache que a reprodução ativa ou pendente não protege."
-      },
-      "clear_website_data": {
-        "title": "Limpar dados do site",
-        "confirmTitle": "Limpar dados do site?",
-        "confirmBody": "Isso limpa cookies, cache, armazenamento DOM e estado WebView deste player."
-      }
-    }
   }
 }

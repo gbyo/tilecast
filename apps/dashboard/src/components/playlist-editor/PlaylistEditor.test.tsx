@@ -732,6 +732,46 @@ describe("PlaylistEditor panes", () => {
     );
   });
 
+  it("waits for the start page to save before it offers Publish", async () => {
+    mockDesktop();
+    mockServer({
+      interaction: {
+        startLayoutId: "start",
+        startLayoutName: "Welcome",
+        published: true,
+      },
+    });
+    let fail!: (error: Error) => void;
+    vi.spyOn(api, "setPlaylistInteraction").mockReturnValue(
+      new Promise<Playlist>((_, reject) => {
+        fail = reject;
+      }),
+    );
+    renderEditor();
+
+    await screen.findByRole("button", { name: "Publish" });
+    openMore();
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Playlist details" }),
+    );
+    const details = await screen.findByRole("dialog");
+    fireEvent.click(within(details).getByRole("tab", { name: "Touch" }));
+    fireEvent.click(
+      await within(details).findByRole("button", { name: "Open nothing" }),
+    );
+    fireEvent.click(within(details).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+
+    fail(new Error("The start page was not saved."));
+    expect(
+      await screen.findByText("The start page was not saved."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
+  });
+
   it("waits for playback defaults to save before publishing the new revision", async () => {
     mockDesktop();
     mockServer();

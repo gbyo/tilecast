@@ -41,6 +41,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { translateKnown } from "../i18n";
 import { OverviewTab } from "./ActivityOverviewPanel";
 import { AuditTab, EventsTab, ProofTab } from "./ActivityReportTabs";
+import { VisitorsTab } from "./ActivityVisitorsTab";
 import { ContentHealthTab } from "./ContentHealthTab";
 import { IncidentsTab } from "./ActivityIncidentsTab";
 import { activityParams } from "./ActivityShared";
@@ -185,6 +186,7 @@ export function ActivityPage() {
         options: optionsFrom(groups.data?.items),
       },
     ];
+    if (tab === "visitors") return byScreen;
     if (tab === "proof")
       return [
         search,
@@ -358,6 +360,7 @@ export function ActivityPage() {
   const activityTabs = [
     { value: "overview" as const, label: t("page.tabs.overview") },
     { value: "proof" as const, label: t("page.tabs.proof") },
+    { value: "visitors" as const, label: t("page.tabs.visitors") },
     // Incidents is the grouped operational view; Screen Events stays the raw
     // diagnostic stream behind it, with its existing privileged access.
     { value: "incidents" as const, label: t("page.tabs.incidents") },
@@ -568,6 +571,7 @@ export function ActivityPage() {
               }
             />
           )}
+          {tab === "visitors" && <VisitorsTab range={range} filters={values} />}
           {tab === "incidents" && (
             <IncidentsTab
               range={range}
@@ -590,7 +594,12 @@ function normalizeTab(
   privileged: boolean,
   canViewAudit: boolean,
 ): ActivityTab {
-  if (value === "proof" || value === "incidents" || value === "content-health")
+  if (
+    value === "proof" ||
+    value === "visitors" ||
+    value === "incidents" ||
+    value === "content-health"
+  )
     return value;
   if (value === "events" && privileged) return value;
   if (value === "audit" && canViewAudit) return value;

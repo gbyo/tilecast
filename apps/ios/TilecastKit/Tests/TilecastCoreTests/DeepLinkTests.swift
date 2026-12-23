@@ -86,7 +86,7 @@ import Testing
     let credentials = InMemoryCredentialStore()
 
     func makeHost() -> StudioHost {
-        StudioHost(directory: directory, dataStores: stores, identityClient: client, credentials: credentials, serverNavigation: { _ in .unsupported }, applicationName: "TilecastTests")
+        StudioHost(directory: directory, dataStores: stores, identityClient: client, credentials: credentials, applicationName: "TilecastTests")
     }
 
     func addServer(_ host: String, name: String) throws -> ServerProfile {
@@ -318,7 +318,7 @@ import Testing
         let clock = TestClock()
         let host = StudioHost(
             directory: directory, dataStores: stores, identityClient: client, credentials: credentials,
-            serverNavigation: { _ in .unsupported }, applicationName: "TilecastTests", now: { clock.now }
+            applicationName: "TilecastTests", now: { clock.now }
         )
         await host.start()
         let deliveries = record(host)

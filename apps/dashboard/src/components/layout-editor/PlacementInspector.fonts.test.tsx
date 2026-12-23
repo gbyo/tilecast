@@ -86,7 +86,9 @@ function renderInspector(item: LayoutPlacement) {
           item={item}
           dataSources={[]}
           update={update}
-          duplicate={() => undefined}
+          arrange={() => undefined}
+          openSections={[]}
+          onOpenSectionsChange={() => undefined}
           group={() => undefined}
           ungroup={() => undefined}
           canGroup={false}

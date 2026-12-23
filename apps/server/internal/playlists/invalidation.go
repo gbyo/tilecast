@@ -8,26 +8,30 @@ import (
 )
 
 // resourceGraphCTE walks the presentation graph from the resource ($1 kind,
-// $2 ID) in both directions, as refs(kind,id).
+// $2 ID) in both directions, as refs(kind,id,linked). linked is true for a
+// resource that was reached through a page link. Its screens need a new
+// manifest, but the resource itself still looks the same, so the walk goes
+// only up from it.
 const resourceGraphCTE = `
-WITH RECURSIVE refs(kind,id) AS (
-	SELECT $1::text,$2::uuid
+WITH RECURSIVE refs(kind,id,linked) AS (
+	SELECT $1::text,$2::uuid,FALSE
 	UNION
 	-- PostgreSQL permits one recursive reference in the recursive term. Keep
 	-- every graph edge in this lateral branch so the traversal remains one
 	-- authoritative, cycle-safe CTE rather than a set of partially recursive
 	-- CTEs that only works on some PostgreSQL versions.
-	SELECT next.kind,next.id
+	SELECT next.kind,next.id,r.linked OR next.linked
 	FROM refs r
 	CROSS JOIN LATERAL (
+		SELECT content.kind,content.id,FALSE FROM (
 		-- Playlist contents and tag-driven playlist membership.
 		SELECT 'layout'::text,i.layout_id AS id
 		FROM playlist_items i
-		WHERE r.kind='playlist' AND i.playlist_id=r.id AND i.layout_id IS NOT NULL
+		WHERE r.kind='playlist' AND i.playlist_id=r.id AND i.layout_id IS NOT NULL AND NOT r.linked
 		UNION
 		SELECT 'asset'::text,i.asset_id
 		FROM playlist_items i
-		WHERE r.kind='playlist' AND i.playlist_id=r.id AND i.asset_id IS NOT NULL
+		WHERE r.kind='playlist' AND i.playlist_id=r.id AND i.asset_id IS NOT NULL AND NOT r.linked
 		UNION
 		SELECT 'playlist'::text,pt.playlist_id
 		FROM playlist_tags pt
@@ -42,7 +46,7 @@ WITH RECURSIVE refs(kind,id) AS (
 		FROM layout_revision_dependencies d
 		JOIN layout_revisions rev ON rev.id=d.revision_id
 		JOIN layouts l ON l.published_revision_id=rev.id AND l.deleted_at IS NULL
-		WHERE r.kind='layout' AND l.id=r.id
+		WHERE r.kind='layout' AND l.id=r.id AND NOT r.linked
 		  AND d.dependency_type IN ('asset','widget','playlist','data_source')
 		UNION
 		SELECT 'playlist'::text,i.playlist_id
@@ -78,7 +82,7 @@ WITH RECURSIVE refs(kind,id) AS (
 		-- assets. UUID values are matched as JSON strings, never as names.
 		SELECT 'data_source'::text,d.id
 		FROM data_sources d JOIN widgets w ON w.asset_id=r.id
-		WHERE r.kind='widget'
+		WHERE r.kind='widget' AND NOT r.linked
 		  AND jsonb_path_exists(w.configuration,'$.** ? (@ == $id)',jsonb_build_object('id',d.id::text))
 		UNION
 		SELECT 'widget'::text,w.asset_id
@@ -93,7 +97,19 @@ WITH RECURSIVE refs(kind,id) AS (
 		SELECT 'widget'::text,wa.asset_id
 		FROM website_assets wa
 		WHERE r.kind='asset' AND wa.fallback_image_asset_id=r.id
-	) AS next(kind,id)
+		) AS content(kind,id)
+		UNION ALL
+		-- Layouts whose published revision opens this page.
+		SELECT 'layout'::text,l.id,TRUE
+		FROM layout_links link
+		JOIN layouts l ON l.published_revision_id=link.revision_id AND l.deleted_at IS NULL
+		WHERE link.target_type=r.kind AND link.target_id=r.id AND link.visible
+		UNION ALL
+		-- Playlists whose first touch opens this Layout.
+		SELECT 'playlist'::text,p.id,TRUE
+		FROM playlists p
+		WHERE r.kind='layout' AND p.start_layout_id=r.id AND p.deleted_at IS NULL
+	) AS next(kind,id,linked)
 )`
 
 // affectedScreensCTE resolves refs to the screens that show any of it, as
@@ -167,7 +183,7 @@ invalidate_layout_previews AS (
 	SET preview_image=NULL,preview_content_type=NULL,preview_width=NULL,preview_height=NULL,
 	    preview_updated_at=NULL,preview_capture_version=NULL
 	FROM refs r
-	WHERE (($1::text IN ('asset','widget','playlist','data_source') AND r.kind='layout' AND r.id=l.id)
+	WHERE (($1::text IN ('asset','widget','playlist','data_source') AND r.kind='layout' AND r.id=l.id AND NOT r.linked)
 	       OR $1::text='plugin')
 	  AND l.deleted_at IS NULL
 	  AND l.preview_image IS NOT NULL

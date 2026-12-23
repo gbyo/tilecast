@@ -218,6 +218,7 @@ class HostChannelTest {
         // runtime resumes plugin state beside its presentation.
         assertTrue(script.contains("pluginState:true"))
         assertTrue(script.contains("variantMedia:true"))
+        assertTrue(script.contains("interaction:true"))
         assertTrue(script.contains("if(message.type===\"plugins\")lastPlugins=message;"))
         assertTrue(script.contains("if(lastPlugins)listener(lastPlugins);"))
         // No event transport exists, so the runtime must not offer player.events.

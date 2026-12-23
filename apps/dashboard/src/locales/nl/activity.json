@@ -21,6 +21,7 @@
     "tabs": {
       "overview": "Overzicht",
       "proof": "Bewijs van spelen",
+      "visitors": "Bezoekers",
       "incidents": "Incidenten",
       "contentHealth": "Status van inhoud",
       "events": "Schermgebeurtenissen",
@@ -102,6 +103,8 @@
         "renderer_failure": "Fout in renderer",
         "decoder_failure": "Decoderstoring",
         "manual_skip": "Handmatig overslaan",
+        "empty_content": "Niets om te tonen",
+        "visitor_navigation": "Een bezoeker opende een pagina",
         "recovery_action": "Herstelactie",
         "bounded_timeout": "Gelimiteerde time-out",
         "unknown": "Onbekend"
@@ -477,6 +480,24 @@
         "takeoverId": "Overname-ID"
       }
     }
+  },
+  "visitors": {
+    "emptyTitle": "Geen bezoekerssessies",
+    "empty": "Een sessie begint als iemand een scherm aanraakt waarvan de inhoud tikacties heeft.",
+    "title": "Bezoekerssessies",
+    "description": "Een sessie begint bij de eerste aanraking en eindigt als het scherm opnieuw begint. Het is geen persoon: één persoon kan er meerdere starten.",
+    "sessions": "Sessies",
+    "averageDuration": "Gemiddelde duur",
+    "averagePages": "Pagina’s per sessie",
+    "actions": "Tikacties",
+    "topActions": "Meest gebruikte tikacties",
+    "action": "Actie",
+    "layout": "Lay-out",
+    "uses": "Gebruikt",
+    "removedAction": "Niet meer in de lay-out",
+    "deletedLayout": "Verwijderde lay-out",
+    "screens": "Schermen",
+    "screen": "Scherm"
   },
   "events": {
     "title": "Schermgebeurtenissen",

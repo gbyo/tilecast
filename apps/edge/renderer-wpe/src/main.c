@@ -400,6 +400,7 @@ main (int argc, char **argv)
     g_main_loop_run (host.loop);
   tc_desktop_session_close (&desktop);
   g_clear_handle_id (&host.runtime_ready_source, g_source_remove);
+  g_clear_handle_id (&host.reload_source, g_source_remove);
   tc_live_encoder_stop_all (&host);
   tc_remote_web_stop (&host);
   cleanup_present_relay (&host);

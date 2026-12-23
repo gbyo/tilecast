@@ -25,6 +25,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 	"github.com/tilecast/tilecast/apps/server/internal/scheduling"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	"github.com/tilecast/tilecast/apps/server/internal/span"
 )
 
@@ -285,7 +286,7 @@ func scanPlaylistSummaries(rows pgx.Rows) ([]Playlist, error) {
 	items := []Playlist{}
 	for rows.Next() {
 		var p Playlist
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount, &p.Interactive); err != nil {
 			return nil, err
 		}
 		p.PublishedRevision = p.Revision
@@ -299,7 +300,7 @@ func scanPlaylistSummaries(rows pgx.Rows) ([]Playlist, error) {
 
 // playlistSummarySelect is the one summary read of the playlist library:
 // the draft name and description, the revisions, and the item count.
-const playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
+var playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
 		CASE WHEN COALESCE(d.source_type,p.source_type)='static' THEN
 			CASE WHEN d.playlist_id IS NULL
 				THEN (SELECT count(*) FROM playlist_items pi WHERE pi.playlist_id=p.id)
@@ -329,7 +330,7 @@ const playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.de
 			       SELECT 1 FROM playlist_draft_tags selected WHERE selected.playlist_id=p.id
 			       AND NOT EXISTS(SELECT 1 FROM content_asset_tags at WHERE at.asset_id=a.id AND at.tag_id=selected.tag_id)
 			  )))
-		) END END
+		) END END,` + layoutgraph.InteractivePlaylist("p") + `
 		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
 `
 
@@ -337,11 +338,15 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	var p Playlist
 	var tagMatch string
 	var tagImageDuration int64
-	err := s.db.QueryRow(ctx, `SELECT id,name,description,revision,created_at,updated_at,source_type,tag_match,tag_image_duration_ms FROM playlists WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &tagMatch, &tagImageDuration)
+	var startLayoutID *uuid.UUID
+	err := s.db.QueryRow(ctx, `SELECT id,name,description,revision,created_at,updated_at,source_type,tag_match,tag_image_duration_ms,start_layout_id FROM playlists WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &tagMatch, &tagImageDuration, &startLayoutID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Playlist{}, ErrNotFound
 	}
 	if err != nil {
+		return Playlist{}, err
+	}
+	if err = s.readInteraction(ctx, &p, startLayoutID); err != nil {
 		return Playlist{}, err
 	}
 	if p.SourceType == "tag" {
@@ -433,11 +438,9 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Playlist, error) {
 	if err = usageRows.Err(); err != nil {
 		return Playlist{}, err
 	}
-	usage, err := s.usage(ctx, id)
-	if err != nil {
+	if p.Usage, err = s.usage(ctx, id); err != nil {
 		return Playlist{}, err
 	}
-	p.Usage = &usage
 	p.DataSourceIDs = []uuid.UUID{}
 	if p.SourceType != "tag" {
 		if p.DataSourceIDs, err = s.reachableDataSources(ctx, id, "playlist_items"); err != nil {
@@ -572,7 +575,7 @@ func (s *Service) reachableDataSources(ctx context.Context, id uuid.UUID, itemsT
 // direct assignment or through a synchronized group, matching how the Layout usage read resolves
 // the same question.
 func (s *Service) usage(ctx context.Context, id uuid.UUID) (Usage, error) {
-	result := Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}}
+	result := Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}, LinkedFrom: []UsageItem{}}
 	screens, err := s.db.Query(ctx, `SELECT DISTINCT sc.id,sc.name FROM screens sc LEFT JOIN screen_playlist_assignments a ON a.screen_id=sc.id LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id LEFT JOIN screen_group_playlist_assignments ga ON ga.screen_group_id=m.screen_group_id WHERE a.playlist_id=$1 OR ga.playlist_id=$1 ORDER BY sc.name`, id)
 	if err != nil {
 		return Usage{}, err
@@ -616,7 +619,17 @@ func (s *Service) usage(ctx context.Context, id uuid.UUID) (Usage, error) {
 		}
 		result.Campaigns = append(result.Campaigns, item)
 	}
-	return result, campaigns.Err()
+	if err = campaigns.Err(); err != nil {
+		return Usage{}, err
+	}
+	linkedFrom, err := layouts.LinkedFrom(ctx, s.db, layoutgraph.Page{Kind: layoutgraph.KindPlaylist, ID: id})
+	if err != nil {
+		return Usage{}, err
+	}
+	for _, item := range linkedFrom {
+		result.LinkedFrom = append(result.LinkedFrom, UsageItem(item))
+	}
+	return result, nil
 }
 
 func (s *Service) Update(ctx context.Context, id, userID uuid.UUID, name, description string) (Playlist, error) {
@@ -663,7 +676,7 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 		return Playlist{}, err
 	}
 	defer tx.Rollback(ctx)
-	_, err = tx.Exec(ctx, `UPDATE playlist_drafts SET source_type=$2,tag_match=$3,tag_image_duration_ms=$4,revision=revision+1,updated_by=$5,updated_at=now() WHERE playlist_id=$1`, created.ID, source.SourceType, func() string {
+	_, err = tx.Exec(ctx, `UPDATE playlist_drafts SET source_type=$2,tag_match=$3,tag_image_duration_ms=$4,start_layout_id=(SELECT start_layout_id FROM playlist_drafts WHERE playlist_id=$6),revision=revision+1,updated_by=$5,updated_at=now() WHERE playlist_id=$1`, created.ID, source.SourceType, func() string {
 		if source.TagRule != nil {
 			return source.TagRule.Match
 		}
@@ -673,7 +686,7 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Playlist
 			return source.TagRule.ImageDurationMS
 		}
 		return int64(10000)
-	}(), userID)
+	}(), userID, id)
 	if err != nil {
 		return Playlist{}, err
 	}
@@ -770,7 +783,22 @@ func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
 	if err = insertAudit(ctx, tx, userID, "playlist.deleted", id); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	// Only a link can still lead a screen to this playlist.
+	linkedFrom, err := layouts.LinkedFrom(ctx, tx, layoutgraph.Page{Kind: layoutgraph.KindPlaylist, ID: id})
+	if err != nil {
+		return err
+	}
+	var notices []notification
+	if len(linkedFrom) > 0 {
+		if notices, err = bumpResourcesInTx(ctx, tx, "playlist", id, "playlist.deleted"); err != nil {
+			return err
+		}
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	s.NotifyManifestChanges(manifestChanges(notices))
+	return nil
 }
 
 type assetInfo struct {
@@ -798,6 +826,13 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 		}
 		if err != nil {
 			return input, assetInfo{}, err
+		}
+		var details bool
+		if err = q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts layout WHERE layout.id=$1 AND `+layoutgraph.DetailsPage("layout")+`)`, *input.LayoutID).Scan(&details); err != nil {
+			return input, assetInfo{}, err
+		}
+		if details {
+			return input, assetInfo{}, ErrDetailsPageAlone
 		}
 		if input.DurationMS == nil || *input.DurationMS <= 0 {
 			return input, assetInfo{}, errors.New("Layout durationMs must be positive")
@@ -1346,13 +1381,6 @@ func (s *Service) Assign(ctx context.Context, screenID, playlistID, userID uuid.
 }
 
 func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, playlistID, layoutID *uuid.UUID, userID uuid.UUID) (Assignment, error) {
-	return s.AssignPresentationInScope(ctx, screenID, playlistID, layoutID, userID, "")
-}
-
-// AssignPresentationInScope assigns default content when the change still
-// reaches the scope whose fingerprint the caller confirmed. An empty
-// fingerprint skips the check.
-func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.UUID, playlistID, layoutID *uuid.UUID, userID uuid.UUID, expectedScope string) (Assignment, error) {
 	if (playlistID == nil) == (layoutID == nil) {
 		return Assignment{}, errors.New("assignment requires exactly one presentation")
 	}
@@ -1367,16 +1395,6 @@ func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.U
 	if _, err = tx.Exec(ctx, `SELECT 1 FROM screens WHERE id=$1 FOR UPDATE`, screenID); err != nil {
 		return Assignment{}, err
 	}
-	// The scope is read after the screen lock, so it is the set this
-	// transaction writes.
-	scope, targetScreens, err := assignmentScope(ctx, tx, screenID)
-	if err != nil {
-		return Assignment{}, err
-	}
-	if err = checkScope(expectedScope, scope); err != nil {
-		return Assignment{}, err
-	}
-	groupID := scope.GroupID
 	if playlistID != nil {
 		if err = lockAssignablePlaylist(ctx, tx, *playlistID); err != nil {
 			return Assignment{}, err
@@ -1407,6 +1425,31 @@ func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.U
 		if !exists {
 			return Assignment{}, ErrNotFound
 		}
+	}
+	var groupID *uuid.UUID
+	if err = tx.QueryRow(ctx, `SELECT m.screen_group_id FROM screens sc LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id WHERE sc.id=$1`, screenID).Scan(&groupID); err != nil {
+		return Assignment{}, err
+	}
+	targetScreens := []uuid.UUID{screenID}
+	if groupID != nil {
+		rows, queryErr := tx.Query(ctx, `SELECT screen_id FROM screen_group_memberships WHERE screen_group_id=$1 ORDER BY screen_id`, *groupID)
+		if queryErr != nil {
+			return Assignment{}, queryErr
+		}
+		targetScreens = targetScreens[:0]
+		for rows.Next() {
+			var target uuid.UUID
+			if queryErr = rows.Scan(&target); queryErr != nil {
+				rows.Close()
+				return Assignment{}, queryErr
+			}
+			targetScreens = append(targetScreens, target)
+		}
+		if queryErr = rows.Err(); queryErr != nil {
+			rows.Close()
+			return Assignment{}, queryErr
+		}
+		rows.Close()
 	}
 	if err = s.validatePresentationForScreens(ctx, tx, playlistID, layoutID, targetScreens); err != nil {
 		return Assignment{}, err
@@ -1465,29 +1508,15 @@ func (s *Service) AssignPresentationInScope(ctx context.Context, screenID uuid.U
 	return s.Assignment(ctx, screenID)
 }
 func (s *Service) Unassign(ctx context.Context, screenID, userID uuid.UUID) (Assignment, error) {
-	return s.UnassignInScope(ctx, screenID, userID, "")
-}
-
-// UnassignInScope removes default content when the change still reaches
-// the confirmed scope. An empty fingerprint skips the check.
-func (s *Service) UnassignInScope(ctx context.Context, screenID, userID uuid.UUID, expectedScope string) (Assignment, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return Assignment{}, err
 	}
 	defer tx.Rollback(ctx)
-	// The same lock as an assignment: a membership change waits for this.
-	if _, err = tx.Exec(ctx, `SELECT 1 FROM screens WHERE id=$1 FOR UPDATE`, screenID); err != nil {
+	var groupID *uuid.UUID
+	if err = tx.QueryRow(ctx, `SELECT m.screen_group_id FROM screens sc LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id WHERE sc.id=$1`, screenID).Scan(&groupID); err != nil {
 		return Assignment{}, err
 	}
-	scope, _, err := assignmentScope(ctx, tx, screenID)
-	if err != nil {
-		return Assignment{}, err
-	}
-	if err = checkScope(expectedScope, scope); err != nil {
-		return Assignment{}, err
-	}
-	groupID := scope.GroupID
 	if groupID != nil {
 		_, err = tx.Exec(ctx, `DELETE FROM screen_group_playlist_assignments WHERE screen_group_id=$1`, *groupID)
 		if err == nil {
@@ -1729,9 +1758,6 @@ func (s *Service) assignmentDetails(ctx context.Context, screenID uuid.UUID, a A
 		a.Groups = append(a.Groups, g)
 	}
 	groupRows.Close()
-	if a.Scope, _, err = assignmentScope(ctx, s.db, screenID); err != nil {
-		return Assignment{}, err
-	}
 	a.RelevantSchedules = []AssignmentSchedule{}
 	a.ClockSkewWarningSeconds = 300
 	if s.scheduling != nil {
@@ -1754,6 +1780,9 @@ func (s *Service) assignmentDetails(ctx context.Context, screenID uuid.UUID, a A
 	}
 	scheduleRows.Close()
 	a.SynchronizationStatus = AssignmentSynchronizationStatus(a)
+	if a.Interaction, err = s.assignmentInteraction(ctx, a); err != nil {
+		return Assignment{}, err
+	}
 	return a, nil
 }
 
@@ -1812,12 +1841,23 @@ type TakeoverExpirer interface {
 func (s *Service) SetTakeoverExpirer(expirer TakeoverExpirer) { s.takeoverExpirer = expirer }
 
 func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manifest, string, error) {
+	manifest, etag, linked, err := s.buildManifest(ctx, screenID, true)
+	if linked > 0 && errors.Is(err, ErrConflict) {
+		// The content that the operator selected must play even when a page
+		// behind it cannot.
+		manifest, etag, _, err = s.buildManifest(ctx, screenID, false)
+	}
+	return manifest, etag, err
+}
+
+// buildManifest also returns the number of linked pages that it added.
+func (s *Service) buildManifest(ctx context.Context, screenID uuid.UUID, withLinks bool) (_ Manifest, _ string, linked int, _ error) {
 	if err := s.reconcilePresentationCatalog(ctx); err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, "", linked, err
 	}
 	if s.presentationOverrides != nil {
 		if err := s.presentationOverrides.ReconcileExpired(ctx); err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 	}
 	now := time.Now().UTC()
@@ -1828,22 +1868,22 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	// build then reads the bumped version.
 	if s.takeoverExpirer != nil {
 		if err := s.takeoverExpirer.ExpireDueOnScreen(ctx, screenID, now); err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 	}
 	assignment, err := s.Assignment(ctx, screenID)
 	if err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, "", linked, err
 	}
 	var changed time.Time
 	if err = s.db.QueryRow(ctx, `UPDATE screen_manifest_state SET last_requested_at=now() WHERE screen_id=$1 RETURNING changed_at`, screenID).Scan(&changed); err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, "", linked, err
 	}
 	prefetch, grace := 14, 30
 	if s.scheduling != nil {
 		prefetch, grace, _, err = s.scheduling.ConfigFor(ctx)
 		if err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 	}
 	manifest := Manifest{SchemaVersion: 11, ManifestVersion: assignment.ManifestVersion, ScreenID: screenID, GeneratedAt: changed, ServerTime: now, Mode: "presentation", Assets: []ManifestAsset{}, Playlists: []ManifestPlaylist{}, Layouts: []ManifestLayout{}, Schedules: []ManifestSchedule{}, Websites: []ManifestWebsite{}, Widgets: []ManifestWidget{}, DataSources: []ManifestDataSource{}, Plugins: []ManifestPluginEntry{}, PrefetchHorizonDays: prefetch, ActivationGraceSeconds: grace}
@@ -1854,7 +1894,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	// valid and the fallback stays usable.
 	var brandingAssetID *uuid.UUID
 	if queryErr := s.db.QueryRow(ctx, `SELECT NULLIF(o.settings->>'branding.logo_asset_id','')::uuid FROM organization_runtime_settings o JOIN screens sc ON sc.organization_id=o.organization_id WHERE sc.id=$1`, screenID).Scan(&brandingAssetID); queryErr != nil && !errors.Is(queryErr, pgx.ErrNoRows) {
-		return Manifest{}, "", queryErr
+		return Manifest{}, "", linked, queryErr
 	}
 	if brandingAssetID != nil {
 		brandingAsset, resolveErr := s.resolveImageVariant(ctx, *brandingAssetID)
@@ -1863,17 +1903,17 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			manifest.Branding = &ManifestBranding{LogoAssetID: brandingAssetID, LogoVariantID: &brandingVariantID}
 			manifest.Assets = append(manifest.Assets, brandingAsset)
 		} else if resolveErr != nil && !errors.Is(resolveErr, pgx.ErrNoRows) {
-			return Manifest{}, "", resolveErr
+			return Manifest{}, "", linked, resolveErr
 		}
 	}
 	spanEnabled := false
 	if s.span != nil {
 		panel, canvas, spanErr := s.span.ViewportForScreen(ctx, screenID)
 		if errors.Is(spanErr, span.ErrNotReady) {
-			return Manifest{}, "", fmt.Errorf("%w: Span geometry is incomplete", ErrConflict)
+			return Manifest{}, "", linked, fmt.Errorf("%w: Span geometry is incomplete", ErrConflict)
 		}
 		if spanErr != nil {
-			return Manifest{}, "", spanErr
+			return Manifest{}, "", linked, spanErr
 		}
 		if panel != nil && canvas != nil {
 			spanEnabled = true
@@ -1888,7 +1928,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		// plugin_state below, never also as their v1 compatibility entries.
 		reported, capabilityErr := readPlayerPresentationCapabilities(ctx, s.db, screenID)
 		if capabilityErr != nil {
-			return Manifest{}, "", capabilityErr
+			return Manifest{}, "", linked, capabilityErr
 		}
 		if reportsPlayerPluginHost(reported) {
 			builtin, err = s.plugins.ManifestForPluginHost(ctx, screenID)
@@ -1896,7 +1936,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			builtin, err = s.plugins.ManifestForScreen(ctx, screenID)
 		}
 		if err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 		for _, entry := range builtin {
 			copy := entry
@@ -1907,7 +1947,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	if groupErr := s.db.QueryRow(ctx, `SELECT g.id,g.playback_epoch FROM screen_group_memberships m JOIN screen_groups g ON g.id=m.screen_group_id WHERE m.screen_id=$1 AND g.deleted_at IS NULL`, screenID).Scan(&syncGroup.ID, &syncGroup.PlaybackEpoch); groupErr == nil {
 		manifest.SyncGroup = &syncGroup
 	} else if !errors.Is(groupErr, pgx.ErrNoRows) {
-		return Manifest{}, "", groupErr
+		return Manifest{}, "", linked, groupErr
 	}
 	playlistIDs := []uuid.UUID{}
 	layoutIDs := []uuid.UUID{}
@@ -1915,7 +1955,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	if s.presentationOverrides != nil {
 		presentationOverride, err = s.presentationOverrides.ActiveForScreen(ctx, screenID)
 		if err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 		if presentationOverride != nil {
 			manifest.PresentationOverride = &ManifestPresentationOverride{
@@ -1944,7 +1984,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	if s.scheduling != nil {
 		records, loadErr := s.scheduling.Relevant(ctx, screenID)
 		if loadErr != nil {
-			return Manifest{}, "", loadErr
+			return Manifest{}, "", linked, loadErr
 		}
 		horizon := now.AddDate(0, 0, prefetch)
 		for _, record := range records {
@@ -1979,12 +2019,12 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	{
 		readinessTx, readinessErr := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 		if readinessErr != nil {
-			return Manifest{}, "", readinessErr
+			return Manifest{}, "", linked, readinessErr
 		}
 		defer readinessTx.Rollback(ctx)
 		takeover, takeoverErr := s.ActiveTakeoverAtInTx(ctx, readinessTx, screenID, now)
 		if takeoverErr != nil {
-			return Manifest{}, "", takeoverErr
+			return Manifest{}, "", linked, takeoverErr
 		}
 		if takeover != nil {
 			manifest.Takeover, manifest.LegacyTakeover = takeover, takeover
@@ -1996,43 +2036,43 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		for _, id := range uniqueUUIDs(playlistIDs) {
 			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "playlist", id)
 			if err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 			if !eligible {
 				blockedPlaylists[id] = true
 				continue
 			}
 			if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "playlist", id, now); readinessErr != nil {
-				return Manifest{}, "", readinessErr
+				return Manifest{}, "", linked, readinessErr
 			}
 		}
 		for _, id := range uniqueUUIDs(layoutIDs) {
 			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "layout", id)
 			if err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 			if !eligible {
 				blockedLayouts[id] = true
 				continue
 			}
 			if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "layout", id, now); readinessErr != nil {
-				return Manifest{}, "", readinessErr
+				return Manifest{}, "", linked, readinessErr
 			}
 		}
 		if presentationOverride != nil && presentationOverride.ContentType == "asset" {
 			eligible, err := s.ManagedPlaybackEligibleInTx(ctx, readinessTx, "asset", presentationOverride.ContentID)
 			if err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 			if !eligible {
 				manifest.PresentationOverride = nil
 				presentationOverride = nil
 			} else if readinessErr = s.validatePresentationGraph(ctx, readinessTx, "asset", presentationOverride.ContentID, now); readinessErr != nil {
-				return Manifest{}, "", readinessErr
+				return Manifest{}, "", linked, readinessErr
 			}
 		}
 		if readinessErr = readinessTx.Commit(ctx); readinessErr != nil {
-			return Manifest{}, "", readinessErr
+			return Manifest{}, "", linked, readinessErr
 		}
 		playlistIDs = slices.DeleteFunc(playlistIDs, func(id uuid.UUID) bool { return blockedPlaylists[id] })
 		layoutIDs = slices.DeleteFunc(layoutIDs, func(id uuid.UUID) bool { return blockedLayouts[id] })
@@ -2046,50 +2086,45 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			presentationOverride = nil
 		}
 	}
-	// Expand the complete presentation graph before projecting it. Playlists may contain
-	// published Layouts, and Layouts may contain playlist zones; UNION makes cycles finite.
-	graphRows, graphErr := s.db.Query(ctx, `
-		WITH RECURSIVE refs(kind,id) AS (
-			SELECT 'playlist', unnest($1::uuid[])
-			UNION
-			SELECT 'layout', unnest($2::uuid[])
-			UNION
-			SELECT next.kind,next.id
-			FROM refs ref
-			CROSS JOIN LATERAL (
-				SELECT 'layout'::text AS kind,item.layout_id AS id
-				FROM playlist_items item JOIN playlists p ON p.id=item.playlist_id
-				WHERE ref.kind='playlist' AND item.playlist_id=ref.id AND item.layout_id IS NOT NULL
-				  AND p.deleted_at IS NULL AND p.source_type='static'
-				UNION
-				SELECT 'playlist'::text,dependency.dependency_id
-				FROM layouts layout
-				JOIN `+layoutgraph.VisibleDependencies+` dependency
-				  ON dependency.revision_id=layout.published_revision_id
-				 AND dependency.dependency_type='playlist'
-				WHERE ref.kind='layout' AND layout.id=ref.id AND layout.deleted_at IS NULL
-			) next
-		)
-		SELECT kind,id FROM refs`, uniqueUUIDs(playlistIDs), uniqueUUIDs(layoutIDs))
-	if graphErr != nil {
-		return Manifest{}, "", graphErr
+	// Only a playlist that fills the screen can be an attract loop.
+	fullScreenPlaylists := uniqueUUIDs(playlistIDs)
+	attractLoops := map[uuid.UUID]uuid.UUID{}
+	playlistIDs, layoutIDs, err = s.expandPresentationGraph(ctx, playlistIDs, layoutIDs)
+	if err != nil {
+		return Manifest{}, "", linked, err
 	}
-	for graphRows.Next() {
-		var kind string
-		var id uuid.UUID
-		if graphErr = graphRows.Scan(&kind, &id); graphErr != nil {
-			graphRows.Close()
-			return Manifest{}, "", graphErr
+	// One visitor must not move the content of other screens, so a
+	// synchronized Display Group and a Span wall stay display-only.
+	interactive, widgetInput := false, false
+	if manifest.SyncGroup == nil && !spanEnabled {
+		reported, capabilityErr := readPlayerPresentationCapabilities(ctx, s.db, screenID)
+		if capabilityErr != nil {
+			return Manifest{}, "", linked, capabilityErr
 		}
-		if kind == "layout" {
-			layoutIDs = append(layoutIDs, id)
-		} else {
-			playlistIDs = append(playlistIDs, id)
+		interactive = reported.Native[interactionSessionCapability] >= 1
+		if interactive {
+			if interactive, capabilityErr = settings.VisitorInputAllowed(ctx, s.db, screenID); capabilityErr != nil {
+				return Manifest{}, "", linked, capabilityErr
+			}
 		}
+		widgetInput = interactive && reported.Native[interactionWidgetCapability] >= 1
 	}
-	graphRows.Close()
-	if graphErr = graphRows.Err(); graphErr != nil {
-		return Manifest{}, "", graphErr
+	if interactive && withLinks {
+		pages, linkErr := s.linkedPages(ctx, screenID, layoutIDs, playlistIDs, fullScreenPlaylists, widgetInput, now)
+		if linkErr != nil {
+			return Manifest{}, "", linked, linkErr
+		}
+		attractLoops = pages.attractLoops
+		linkedPlaylists, linkedLayouts := pages.playlists, pages.layouts
+		linked = len(linkedPlaylists) + len(linkedLayouts)
+		if linked > 0 {
+			linkedPlaylists, linkedLayouts, err = s.expandPresentationGraph(ctx, linkedPlaylists, linkedLayouts)
+			if err != nil {
+				return Manifest{}, "", linked, err
+			}
+			playlistIDs = append(playlistIDs, linkedPlaylists...)
+			layoutIDs = append(layoutIDs, linkedLayouts...)
+		}
 	}
 	type layoutManifestDependency struct {
 		Type string
@@ -2102,16 +2137,21 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		item := ManifestLayout{ID: layoutID}
 		var raw []byte
 		if err = s.db.QueryRow(ctx, `SELECT r.id,r.revision,r.document_sha256,r.document FROM layouts l JOIN layout_revisions r ON r.id=l.published_revision_id WHERE l.id=$1 AND l.deleted_at IS NULL`, layoutID).Scan(&item.RevisionID, &item.Revision, &item.DocumentSHA256, &raw); err != nil {
-			return Manifest{}, "", fmt.Errorf("%w: published Layout unavailable", ErrConflict)
+			return Manifest{}, "", linked, fmt.Errorf("%w: published Layout unavailable", ErrConflict)
 		}
 		if err = json.Unmarshal(raw, &item.Document); err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 		item.Document = layouts.PlaybackDocument(item.Document)
+		if !interactive {
+			item.Document = layouts.DisplayOnlyDocument(item.Document)
+		} else if !widgetInput {
+			item.Document = layouts.TapOnlyDocument(item.Document)
+		}
 		if assetID := item.Document.Canvas.BackgroundAssetID; assetID != nil {
 			resolved, resolveErr := s.resolveAssetVariant(ctx, *assetID, item.Document.Canvas.BackgroundVariantID)
 			if resolveErr != nil {
-				return Manifest{}, "", fmt.Errorf("%w: Layout background variant unavailable", ErrConflict)
+				return Manifest{}, "", linked, fmt.Errorf("%w: Layout background variant unavailable", ErrConflict)
 			}
 			if item.Document.Canvas.BackgroundVariantID == nil {
 				variantID := resolved.VariantID
@@ -2124,7 +2164,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			if placement.Type == "asset" && placement.AssetID != nil {
 				resolved, resolveErr := s.resolveAssetVariant(ctx, *placement.AssetID, placement.VariantID)
 				if resolveErr != nil {
-					return Manifest{}, "", fmt.Errorf("%w: Layout asset variant unavailable", ErrConflict)
+					return Manifest{}, "", linked, fmt.Errorf("%w: Layout asset variant unavailable", ErrConflict)
 				}
 				if placement.VariantID == nil {
 					variantID := resolved.VariantID
@@ -2135,13 +2175,13 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		}
 		rows, queryErr := s.db.Query(ctx, `SELECT dependency_type,dependency_id FROM `+layoutgraph.VisibleDependencies+` visible WHERE revision_id=$1`, item.RevisionID)
 		if queryErr != nil {
-			return Manifest{}, "", queryErr
+			return Manifest{}, "", linked, queryErr
 		}
 		for rows.Next() {
 			var dependency layoutManifestDependency
 			if queryErr = rows.Scan(&dependency.Type, &dependency.ID); queryErr != nil {
 				rows.Close()
-				return Manifest{}, "", queryErr
+				return Manifest{}, "", linked, queryErr
 			}
 			layoutDependencies = append(layoutDependencies, dependency)
 			if dependency.Type == "playlist" {
@@ -2153,10 +2193,10 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		}
 		rows.Close()
 		if err = rows.Err(); err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 		if err = s.projectLayoutFonts(ctx, &manifest, &item, layoutFontIDs); err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 		layoutFontIDs = layoutFontIDs[:0]
 		manifest.Layouts = append(manifest.Layouts, item)
@@ -2171,7 +2211,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	if presentationOverride != nil && presentationOverride.ContentType == "asset" {
 		virtual, projectionErr := s.projectPresentationAsset(ctx, screenID, &manifest, *presentationOverride, seen, spanEnabled)
 		if projectionErr != nil {
-			return Manifest{}, "", projectionErr
+			return Manifest{}, "", linked, projectionErr
 		}
 		manifest.Playlists = append(manifest.Playlists, virtual)
 		manifest.PresentationOverride.PlaylistID = &virtual.ID
@@ -2184,42 +2224,45 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		seenPlaylists[playlistID] = true
 		playlist, loadErr := s.Get(ctx, playlistID)
 		if loadErr != nil {
-			return Manifest{}, "", loadErr
+			return Manifest{}, "", linked, loadErr
 		}
 		mp := ManifestPlaylist{ID: playlist.ID, Revision: playlist.Revision, Name: playlist.Name, Items: []ManifestItem{}}
+		if start, ok := attractLoops[playlistID]; ok {
+			mp.Interaction = &ManifestPlaylistInteraction{StartLayoutID: start}
+		}
 		for _, item := range playlist.Items {
 			if item.AssetStatus != "ready" || (item.AssetType != "widget" && item.AssetType != "layout" && item.VariantID == nil) {
-				return Manifest{}, "", fmt.Errorf("%w: playlist contains an unavailable asset", ErrConflict)
+				return Manifest{}, "", linked, fmt.Errorf("%w: playlist contains an unavailable asset", ErrConflict)
 			}
 			if item.AssetType == "layout" {
 				if item.LayoutID == nil {
-					return Manifest{}, "", fmt.Errorf("%w: playlist Layout is unavailable", ErrConflict)
+					return Manifest{}, "", linked, fmt.Errorf("%w: playlist Layout is unavailable", ErrConflict)
 				}
 				mp.Items = append(mp.Items, ManifestItem{ID: item.ID, AssetID: *item.LayoutID, LayoutID: item.LayoutID, AssetType: "layout", DurationMS: item.DurationMS, FitMode: item.FitMode, Transition: item.Transition, AudioEnabled: false, Volume: 0, DeliveryPolicy: "stream"})
 				continue
 			}
 			if item.AssetID == uuid.Nil {
-				return Manifest{}, "", fmt.Errorf("%w: playlist asset is unavailable", ErrConflict)
+				return Manifest{}, "", linked, fmt.Errorf("%w: playlist asset is unavailable", ErrConflict)
 			}
 			if item.AssetType == "widget" {
 				var widget ManifestWidget
 				widget.AssetID = item.AssetID
 				widget.Name = item.AssetName
 				if err = s.db.QueryRow(ctx, `SELECT provider,preset_id,config_version,configuration FROM widgets WHERE asset_id=$1`, item.AssetID).Scan(&widget.Provider, &widget.PresetID, &widget.ConfigVersion, &widget.Configuration); err != nil {
-					return Manifest{}, "", err
+					return Manifest{}, "", linked, err
 				}
 				var configuration map[string]any
 				if err = json.Unmarshal(widget.Configuration, &configuration); err != nil {
-					return Manifest{}, "", err
+					return Manifest{}, "", linked, err
 				}
 				if rawFallback, ok := configuration["fallbackImageAssetId"].(string); ok && rawFallback != "" {
 					fallbackID, parseErr := uuid.Parse(rawFallback)
 					if parseErr != nil {
-						return Manifest{}, "", fmt.Errorf("%w: widget fallback image is invalid", ErrConflict)
+						return Manifest{}, "", linked, fmt.Errorf("%w: widget fallback image is invalid", ErrConflict)
 					}
 					fallback, resolveErr := s.resolveImageVariant(ctx, fallbackID)
 					if resolveErr != nil {
-						return Manifest{}, "", fmt.Errorf("%w: widget fallback image unavailable", ErrConflict)
+						return Manifest{}, "", linked, fmt.Errorf("%w: widget fallback image unavailable", ErrConflict)
 					}
 					configuration["fallbackVariantId"] = fallback.VariantID.String()
 					if !seen[fallback.VariantID] {
@@ -2246,12 +2289,12 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				website.Name = item.AssetName
 				err = s.db.QueryRow(ctx, `SELECT url,allowed_hosts,javascript_enabled,dom_storage_enabled,cookie_policy,reload_policy,refresh_interval_seconds,load_timeout_seconds,zoom_percent,scroll_x,scroll_y,custom_user_agent,background_color,failure_behavior,fallback_image_asset_id FROM website_assets WHERE asset_id=$1`, item.AssetID).Scan(&website.URL, &website.AllowedHosts, &website.JavaScriptEnabled, &website.DOMStorageEnabled, &website.CookiePolicy, &website.ReloadPolicy, &website.RefreshIntervalSeconds, &website.LoadTimeoutSeconds, &website.ZoomPercent, &website.ScrollX, &website.ScrollY, &website.CustomUserAgent, &website.BackgroundColor, &website.FailureBehavior, &website.FallbackImageAssetID)
 				if err != nil {
-					return Manifest{}, "", err
+					return Manifest{}, "", linked, err
 				}
 				if website.FallbackImageAssetID != nil {
 					fallback, resolveErr := s.resolveImageVariant(ctx, *website.FallbackImageAssetID)
 					if resolveErr != nil {
-						return Manifest{}, "", fmt.Errorf("%w: website fallback image unavailable", ErrConflict)
+						return Manifest{}, "", linked, fmt.Errorf("%w: website fallback image unavailable", ErrConflict)
 					}
 					website.FallbackVariantID = &fallback.VariantID
 					if !seen[fallback.VariantID] {
@@ -2274,12 +2317,12 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			var asset ManifestAsset
 			err = s.db.QueryRow(ctx, `SELECT v.asset_id,v.id,v.mime_type,encode(v.sha256,'hex'),v.file_size,v.width,v.height,v.duration_seconds,a.available_from,a.expires_at FROM asset_variants v JOIN assets a ON a.id=v.asset_id AND a.deleted_at IS NULL WHERE v.id=$1 AND v.deleted_at IS NULL AND v.player_compatible=TRUE`, *item.VariantID).Scan(&asset.AssetID, &asset.VariantID, &asset.MIMEType, &asset.SHA256, &asset.FileSize, &asset.Width, &asset.Height, &asset.DurationSeconds, &asset.AvailableFrom, &asset.ExpiresAt)
 			if err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 			sourceVariantID := asset.VariantID
 			assetVariantID, projectionErr := s.projectSpanVideo(ctx, screenID, item.AssetID, sourceVariantID, &asset, spanEnabled && item.AssetType == "video")
 			if projectionErr != nil {
-				return Manifest{}, "", projectionErr
+				return Manifest{}, "", linked, projectionErr
 			}
 			if !spanEnabled || item.AssetType != "video" {
 				asset.DownloadPath = "/api/v1/player/assets/" + asset.AssetID.String() + "/variants/" + asset.VariantID.String()
@@ -2324,7 +2367,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	// database.
 	installed, err := plugins.InstalledSet(ctx, s.db)
 	if err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, "", linked, err
 	}
 	for _, dependency := range layoutDependencies {
 		switch dependency.Type {
@@ -2336,12 +2379,12 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			for _, requestedVariantID := range refs {
 				asset, resolveErr := s.resolveAssetVariant(ctx, dependency.ID, requestedVariantID)
 				if resolveErr != nil {
-					return Manifest{}, "", fmt.Errorf("%w: Layout Asset unavailable", ErrConflict)
+					return Manifest{}, "", linked, fmt.Errorf("%w: Layout Asset unavailable", ErrConflict)
 				}
 				sourceVariantID := asset.VariantID
 				_, projectionErr := s.projectSpanVideo(ctx, screenID, dependency.ID, sourceVariantID, &asset, spanEnabled && strings.HasPrefix(asset.MIMEType, "video/"))
 				if projectionErr != nil {
-					return Manifest{}, "", projectionErr
+					return Manifest{}, "", linked, projectionErr
 				}
 				if !spanEnabled || !strings.HasPrefix(asset.MIMEType, "video/") {
 					asset.DownloadPath = "/api/v1/player/assets/" + asset.AssetID.String() + "/variants/" + asset.VariantID.String()
@@ -2365,7 +2408,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			var widget ManifestWidget
 			widget.AssetID = dependency.ID
 			if err = s.db.QueryRow(ctx, `SELECT a.name,w.provider,w.preset_id,w.config_version,w.configuration FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL WHERE w.asset_id=$1`, dependency.ID).Scan(&widget.Name, &widget.Provider, &widget.PresetID, &widget.ConfigVersion, &widget.Configuration); err != nil {
-				return Manifest{}, "", fmt.Errorf("%w: Layout Widget unavailable", ErrConflict)
+				return Manifest{}, "", linked, fmt.Errorf("%w: Layout Widget unavailable", ErrConflict)
 			}
 			if widget.Provider == "website" {
 				// Website widgets use the authoritative website_assets row, just like
@@ -2373,19 +2416,19 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				// configuration here: that path omitted fallback variants and could
 				// render an archived or unavailable fallback through a layout.
 				if err = s.projectPresentationWebsite(ctx, &manifest, widget.AssetID, widget.Name); err != nil {
-					return Manifest{}, "", fmt.Errorf("%w: Layout website unavailable", ErrConflict)
+					return Manifest{}, "", linked, fmt.Errorf("%w: Layout website unavailable", ErrConflict)
 				}
 			}
 			manifest.Widgets = append(manifest.Widgets, widget)
 		case "data_source":
 			if err = s.projectDataSource(ctx, &manifest, installed, dependency.ID); err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 		}
 	}
 	for index := range manifest.Widgets {
 		if err = s.projectWidgetAssets(ctx, &manifest, &manifest.Widgets[index], seen); err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 	}
 	// Project the shared dataset for every Data Source every data-driven widget in
@@ -2393,7 +2436,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	for _, widget := range append([]ManifestWidget(nil), manifest.Widgets...) {
 		for _, id := range s.widgetDataSourceIDs(widget.Provider, widget.Configuration) {
 			if err = s.projectDataSource(ctx, &manifest, installed, id); err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 		}
 	}
@@ -2421,7 +2464,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		manifest.DataSources = []ManifestDataSource{}
 		for _, id := range ids {
 			if err = s.projectDataSource(ctx, &manifest, installed, id); err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 		}
 	}
@@ -2446,7 +2489,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	compiled := make([]*WidgetPresentation, len(manifest.Widgets))
 	zoneWidgets, err := layoutPlaylistWidgets(ctx, s.db, uniqueUUIDs(playlistIDs), uniqueUUIDs(layoutIDs))
 	if err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, "", linked, err
 	}
 	componentsV2 := make([]*WidgetPresentation, len(manifest.Widgets))
 	componentsV3 := make([]*WidgetPresentation, len(manifest.Widgets))
@@ -2457,7 +2500,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	for index := range manifest.Widgets {
 		widget := manifest.Widgets[index]
 		if err = s.requireWidgetSourceUsable(installed, widget.Name, widget.Provider); err != nil {
-			return Manifest{}, "", fmt.Errorf("%w: %v", ErrConflict, err)
+			return Manifest{}, "", linked, fmt.Errorf("%w: %v", ErrConflict, err)
 		}
 		compiled[index], _ = s.compileWidgetPresentationForPreset(widget.Provider, widget.PresetID, s.compatibilityConfiguration(widget.Provider, widget.Configuration, organizationTimezone), allowPrivateHTTP)
 		componentsV2[index], err = s.compileWidgetComponentForSchema(widget.Provider, widget.Configuration, componentPresentationSchemaLegacy)
@@ -2468,7 +2511,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 			componentsFrame[index], err = s.compileWidgetFrameComponent(widget.Provider, widget.Configuration)
 		}
 		if err != nil {
-			return Manifest{}, "", fmt.Errorf("%w: Widget “%s” cannot be compiled: %v", ErrConflict, widget.Name, err)
+			return Manifest{}, "", linked, fmt.Errorf("%w: Widget “%s” cannot be compiled: %v", ErrConflict, widget.Name, err)
 		}
 		if zoneWidgets[widget.AssetID] {
 			requireLayoutPlaylistWidgets(compiled[index])
@@ -2483,10 +2526,10 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	}
 	playerCapabilities, capabilityErr := readPlayerPresentationCapabilities(ctx, s.db, screenID)
 	if capabilityErr != nil {
-		return Manifest{}, "", capabilityErr
+		return Manifest{}, "", linked, capabilityErr
 	}
 	if len(zoneWidgets) > 0 && playerCapabilities.Native[layoutPlaylistWidgetsCapability] < 1 {
-		return Manifest{}, "", fmt.Errorf("%w: %s requires %s@1 for Layout playlist Widgets", ErrConflict, screenDisplayName(ctx, s.db, screenID), layoutPlaylistWidgetsCapability)
+		return Manifest{}, "", linked, fmt.Errorf("%w: %s requires %s@1 for Layout playlist Widgets", ErrConflict, screenDisplayName(ctx, s.db, screenID), layoutPlaylistWidgetsCapability)
 	}
 	useV13 := false
 	usesComponents := false
@@ -2535,12 +2578,12 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				}
 			}
 			if err = checkPresentationCompatibility(ctx, s.db, screenID, manifest.Widgets[index].Name, compiled[index], playerCapabilities); err != nil {
-				return Manifest{}, "", fmt.Errorf("%w: %v", ErrConflict, err)
+				return Manifest{}, "", linked, fmt.Errorf("%w: %v", ErrConflict, err)
 			}
 		}
 		useV13 = true
 	} else if requiresV13 {
-		return Manifest{}, "", fmt.Errorf("%w: %v", ErrConflict, sourceCapabilityError(screenDisplayName(ctx, s.db, screenID), v13Blocker))
+		return Manifest{}, "", linked, fmt.Errorf("%w: %v", ErrConflict, sourceCapabilityError(screenDisplayName(ctx, s.db, screenID), v13Blocker))
 	}
 	if !useV13 {
 		for index := range manifest.Widgets {
@@ -2549,7 +2592,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				component = componentsV3[index]
 			}
 			if component != nil && compiled[index] == nil {
-				return Manifest{}, "", fmt.Errorf("%w: %v", ErrConflict, checkPresentationCompatibility(ctx, s.db, screenID, manifest.Widgets[index].Name, component, playerCapabilities))
+				return Manifest{}, "", linked, fmt.Errorf("%w: %v", ErrConflict, checkPresentationCompatibility(ctx, s.db, screenID, manifest.Widgets[index].Name, component, playerCapabilities))
 			}
 		}
 	}
@@ -2562,13 +2605,13 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		manifest.DataSources = []ManifestDataSource{}
 		for _, id := range ids {
 			if err = s.projectDataSource(ctx, &manifest, installed, id); err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 		}
 		for index := range manifest.DataSources {
 			document, projectionErr := projectDataDocument(manifest.DataSources[index].Configuration)
 			if projectionErr != nil {
-				return Manifest{}, "", fmt.Errorf("%w: Data Source cannot be projected to v13: %v", ErrConflict, projectionErr)
+				return Manifest{}, "", linked, fmt.Errorf("%w: Data Source cannot be projected to v13: %v", ErrConflict, projectionErr)
 			}
 			// A Player that cannot enforce the expiry offline gets the dataset
 			// without values. Its other content keeps playing.
@@ -2583,10 +2626,13 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 				continue
 			}
 			if err = s.projectComponentDataSourceMedia(ctx, &manifest, manifest.Widgets[index], compiled[index], seen); err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
 			}
 			if err = s.projectComponentFonts(ctx, &manifest, manifest.Widgets[index], compiled[index]); err != nil {
-				return Manifest{}, "", err
+				return Manifest{}, "", linked, err
+			}
+			if widgetInput {
+				compiled[index].Component.Interaction = s.componentInteraction(manifest.Widgets[index].Provider)
 			}
 		}
 		for index := range manifest.Widgets {
@@ -2639,7 +2685,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		manifest.SchemaVersion = ManifestSchemaExternalPlugins
 		entries, err := s.externalPlugins.ManifestForScreen(ctx, screenID)
 		if err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 		if len(entries) > 0 {
 			for _, entry := range entries {
@@ -2654,7 +2700,7 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 		// plugin-only revision rather than a schema change.
 		manifest.SchemaVersion = ManifestSchemaPlayerPlugins
 		if err := s.projectPlayerState(ctx, &manifest, screenID, playerCapabilities.Native, now); err != nil {
-			return Manifest{}, "", err
+			return Manifest{}, "", linked, err
 		}
 	}
 	// Clock samples must describe response time, not the start of the
@@ -2663,10 +2709,10 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	manifest.ServerTime = time.Now().UTC()
 	encoded, encodeErr := json.Marshal(manifest)
 	if encodeErr != nil {
-		return Manifest{}, "", encodeErr
+		return Manifest{}, "", linked, encodeErr
 	}
 	if len(encoded) > 5*1024*1024 {
-		return Manifest{}, "", fmt.Errorf("%w: manifest exceeds the five MiB limit", ErrConflict)
+		return Manifest{}, "", linked, fmt.Errorf("%w: manifest exceeds the five MiB limit", ErrConflict)
 	}
 	baseETag := manifestETagForSchema(screenID, assignment.ManifestVersion, manifest.SchemaVersion)
 	baseETag = manifestETagForSchedules(baseETag, manifest.Schedules)
@@ -2680,10 +2726,56 @@ func (s *Service) BuildManifest(ctx context.Context, screenID uuid.UUID) (Manife
 	stable.ServerTime = time.Time{}
 	stableEncoded, err := json.Marshal(stable)
 	if err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, "", linked, err
 	}
 	value := sha256.Sum256(append([]byte(baseETag+":"), stableEncoded...))
-	return manifest, `"sha256-` + hex.EncodeToString(value[:]) + `"`, nil
+	return manifest, `"sha256-` + hex.EncodeToString(value[:]) + `"`, linked, nil
+}
+
+// expandPresentationGraph adds the content that is nested in the given pages.
+// Playlists may contain published Layouts, and Layouts may contain playlist
+// zones; UNION makes cycles finite.
+func (s *Service) expandPresentationGraph(ctx context.Context, playlistIDs, layoutIDs []uuid.UUID) ([]uuid.UUID, []uuid.UUID, error) {
+	rows, err := s.db.Query(ctx, `
+		WITH RECURSIVE refs(kind,id) AS (
+			SELECT 'playlist', unnest($1::uuid[])
+			UNION
+			SELECT 'layout', unnest($2::uuid[])
+			UNION
+			SELECT next.kind,next.id
+			FROM refs ref
+			CROSS JOIN LATERAL (
+				SELECT 'layout'::text AS kind,item.layout_id AS id
+				FROM playlist_items item JOIN playlists p ON p.id=item.playlist_id
+				WHERE ref.kind='playlist' AND item.playlist_id=ref.id AND item.layout_id IS NOT NULL
+				  AND p.deleted_at IS NULL AND p.source_type='static'
+				UNION
+				SELECT 'playlist'::text,dependency.dependency_id
+				FROM layouts layout
+				JOIN `+layoutgraph.VisibleDependencies+` dependency
+				  ON dependency.revision_id=layout.published_revision_id
+				 AND dependency.dependency_type='playlist'
+				WHERE ref.kind='layout' AND layout.id=ref.id AND layout.deleted_at IS NULL
+			) next
+		)
+		SELECT kind,id FROM refs`, uniqueUUIDs(playlistIDs), uniqueUUIDs(layoutIDs))
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind string
+		var id uuid.UUID
+		if err = rows.Scan(&kind, &id); err != nil {
+			return nil, nil, err
+		}
+		if kind == "layout" {
+			layoutIDs = append(layoutIDs, id)
+		} else {
+			playlistIDs = append(playlistIDs, id)
+		}
+	}
+	return playlistIDs, layoutIDs, rows.Err()
 }
 
 func manifestHasWebReload(manifest Manifest) bool {

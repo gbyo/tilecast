@@ -86,6 +86,7 @@ export function renderFixture(options: {
       timeZone: context.timeZone,
       hourCycle: context.hourCycle,
       reducedMotion: context.reducedMotion ?? true,
+      interaction: context.interaction,
       theme: context.theme
         ? resolveTheme(context.theme, TILECAST_DISPLAY_THEME)
         : TILECAST_DISPLAY_THEME,

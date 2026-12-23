@@ -756,13 +756,16 @@ impl RendererPort for AndroidRendererPort {
             // gate activations must not leave the previous surfaces mounted.
             "plugins": [],
         });
+        // Only Widget frames are joined through the projection. Plugin
+        // frames travel in their own table and need none.
+        let has_widget_frames = frames.iter().any(|frame| frame["kind"] == "widget");
         if let Some(context) = context.as_ref().and_then(|context| context.as_object()) {
-            if let Some(timing) = context.get("timing") {
+            if let Some(timing) = context.get("timing").filter(|value| !value.is_null()) {
                 envelope["timing"] = timing.clone();
             }
-            if let Some(projection) = context.get("projection") {
+            if let Some(projection) = context.get("projection").filter(|value| !value.is_null()) {
                 let mut projection = projection.clone();
-                if !frames.is_empty() {
+                if has_widget_frames {
                     let Some(object) = projection.as_object_mut() else {
                         return Err(RendererPortError::InvalidActivation);
                     };
@@ -790,7 +793,7 @@ impl RendererPort for AndroidRendererPort {
                     );
                 }
                 envelope["projection"] = projection;
-            } else if !frames.is_empty() {
+            } else if has_widget_frames {
                 return Err(RendererPortError::InvalidActivation);
             }
             // Plugin surfaces travel beside the presentation, as Edge's
@@ -1483,6 +1486,7 @@ impl PresentationEngine {
         }
         let connection = connection_for(generation);
         self.link = Some(RendererLink { connection, generation, ready: None });
+        self.visitor_lost();
         self.native.connected(connection, now);
         self.refresh_snapshot();
         true
@@ -1522,9 +1526,17 @@ impl PresentationEngine {
 
     /// A WebView instance disconnected. Reports from its generation
     /// stop here from now on.
+    /// A renderer that goes away takes its visitor session with it.
+    fn visitor_lost(&self) {
+        if self.interaction().is_some() {
+            self.signal(player_core::ActivitySignal::RendererLost);
+        }
+    }
+
     pub fn renderer_disconnected(&mut self, generation: i64) {
         let matches = self.link.as_ref().is_some_and(|link| link.generation == generation);
         if matches {
+            self.visitor_lost();
             self.native.disconnected(connection_for(generation));
             self.link = None;
             self.refresh_snapshot();
@@ -1584,6 +1596,36 @@ impl PresentationEngine {
         self.manifest_wake.notify_one();
         self.refresh_snapshot();
         first
+    }
+
+    /// The visitor session on the screen, if there is one.
+    pub fn interaction(&self) -> Option<player_core::ActiveInteraction> {
+        self.native.tracker().interaction()
+    }
+
+    /// A visitor session of the live connection, for Activity. Returns
+    /// whether the report names the live renderer and a valid activation.
+    pub fn interaction_reported(
+        &mut self,
+        generation: i64,
+        activation_id: &str,
+        activation_generation: u64,
+        report: player_core::InteractionReport,
+    ) -> bool {
+        let (Some(connection), Some(reference)) =
+            (self.live_connection(generation), activation_ref(activation_id, activation_generation))
+        else {
+            return false;
+        };
+        let decision = self.native.interaction_reported(connection, reference, &report);
+        if decision.current {
+            self.signal(player_core::ActivitySignal::Visitor(report));
+        }
+        if decision.ended {
+            // A change may have waited for this visitor.
+            self.manifest_wake.notify_one();
+        }
+        true
     }
 
     /// One evidence report for the live connection. Returns whether the
@@ -1774,7 +1816,8 @@ impl PresentationEngine {
     /// The capture state of the current activation, for the preview
     /// host's protection check.
     pub fn capture_state(&self) -> Option<CaptureState> {
-        self.current.as_ref().map(|current| current.activation.metadata().capture_state)
+        let state = self.current.as_ref()?.activation.metadata().capture_state;
+        Some(self.native.tracker().capture_state(state))
     }
 
     /// Digests the current activation needs pinned.
@@ -1992,6 +2035,34 @@ impl AndroidPreviewHost {
     }
 }
 
+/// One capture of what the WebView shows, for the preview and Watch Live.
+pub(crate) async fn capture_frame(
+    engine: &tokio::sync::Mutex<PresentationEngine>,
+    broker: &CaptureBroker,
+    (max_width, max_height, max_bytes): (u32, u32, u32),
+) -> Result<CapturedFrame, CaptureError> {
+    let port = {
+        let engine = engine.lock().await;
+        engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
+        if !engine.renderer_is_ready() {
+            return Err(CaptureError::RendererNotReady);
+        }
+        engine.port().clone()
+    };
+    let frame = broker
+        .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
+            port.request_capture(request).map_err(|error| match error {
+                RendererPortError::NotReady => CaptureError::RendererNotReady,
+                RendererPortError::QueueUnavailable => CaptureError::RendererUnavailable,
+                _ => CaptureError::Invalid,
+            })
+        })
+        .await?;
+    // The screen can become protected while the WebView draws the frame.
+    engine.lock().await.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
+    Ok(frame)
+}
+
 #[async_trait::async_trait]
 impl player_core::PreviewHost for AndroidPreviewHost {
     async fn capture_preview(
@@ -2000,23 +2071,7 @@ impl player_core::PreviewHost for AndroidPreviewHost {
         max_height: u32,
         max_bytes: u32,
     ) -> Result<CapturedFrame, CaptureError> {
-        let port = {
-            let engine = self.engine.lock().await;
-            engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
-            if !engine.renderer_is_ready() {
-                return Err(CaptureError::RendererNotReady);
-            }
-            engine.port().clone()
-        };
-        self.broker
-            .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
-                port.request_capture(request).map_err(|error| match error {
-                    RendererPortError::NotReady => CaptureError::RendererNotReady,
-                    RendererPortError::QueueUnavailable => CaptureError::RendererUnavailable,
-                    _ => CaptureError::Invalid,
-                })
-            })
-            .await
+        capture_frame(&self.engine, &self.broker, (max_width, max_height, max_bytes)).await
     }
 
     fn preview_health(&self) -> &Mutex<player_core::PreviewHealth> {
@@ -2227,6 +2282,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_visitor_session_belongs_to_the_live_renderer_and_the_shown_activation() {
+        use player_core::{InteractionEndReason, InteractionReport, InteractionState, Visit};
+        let mut test = scratch().await;
+        let bytes = b"pixels";
+        let digest = seed(&test.engine.port.cas, bytes).await;
+        test.engine.renderer_connected(1, now(BASE_MS));
+        assert!(test.engine.renderer_ready(1, &ready_report(FULL_FEATURES)).await);
+        let raw = playing_request(&digest, bytes.len() as u64, "image");
+        let shown = test.engine.activate(&raw, now(BASE_MS)).await.expect("activation");
+        assert!(test.engine.accepted(1, &shown.activation_id, shown.generation));
+        let session_id = ShortToken::new("visitor-1").expect("session");
+        let report = |state| InteractionReport { session_id: session_id.clone(), visit: Visit::default(), state };
+        let active = report(InteractionState::Active { max_session_seconds: 300, private_input: false });
+        while test.activity_rx.try_recv().is_ok() {}
+        let other = uuid::Uuid::from_u128(9).to_string();
+        assert!(!test.engine.interaction_reported(2, &shown.activation_id, shown.generation, active.clone()));
+        test.engine.interaction_reported(1, &other, shown.generation, active.clone());
+        assert!(test.engine.interaction().is_none());
+        assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active.clone()));
+        assert!(test.engine.interaction().is_some());
+        let ended = report(InteractionState::Ended { reason: InteractionEndReason::IdleTimeout });
+        assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, ended));
+        assert!(test.engine.interaction().is_none());
+        // A renderer that goes away takes its visitor session with it.
+        test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active);
+        test.engine.renderer_disconnected(1);
+        assert!(test.engine.interaction().is_none());
+        // Activity gets the reports of this activation, and the loss.
+        let signals: Vec<_> = std::iter::from_fn(|| test.activity_rx.try_recv().ok())
+            .map(|signal| match signal {
+                player_core::ActivitySignal::Visitor(report) => format!("{:?}", report.state),
+                player_core::ActivitySignal::RendererLost => "lost".to_owned(),
+                _ => "other".to_owned(),
+            })
+            .collect();
+        let active = "Active { max_session_seconds: 300, private_input: false }";
+        assert_eq!(signals, [active, "Ended { reason: IdleTimeout }", active, "lost"]);
+    }
+
+    #[tokio::test]
     async fn plugin_refresh_dispatches_narrow_operation_and_preserves_evidence_and_grants() {
         let mut test = scratch().await;
         let bytes = b"pixels";
@@ -2277,6 +2372,31 @@ mod tests {
         assert_eq!(grants.0[&digest].uri, original_grants.0[&digest].uri);
         request.envelope["projection"] = serde_json::json!({"futureLayoutOption": true});
         assert!(!test.engine.refresh_plugins(next, request).await.expect("compare changed projection"));
+    }
+
+    #[tokio::test]
+    async fn a_plugin_frame_activates_without_a_projection() {
+        let mut test = scratch().await;
+        let media = seed(&test.engine.port.cas, b"pixels").await;
+        let frame = seed(&test.engine.port.cas, b"plugin frame").await;
+        test.engine.renderer_connected(1, now(BASE_MS));
+        assert!(test.engine.renderer_ready(1, &ready_report(FULL_FEATURES)).await);
+        let mut request: serde_json::Value =
+            serde_json::from_str(&playing_request(&media, 6, "image")).expect("request");
+        request["envelope"]["plugins"] = serde_json::json!([{"type": "external_plugin"}]);
+        request["frames"] = serde_json::json!([{
+            "kind": "external_plugin",
+            "packageId": "example.frames",
+            "packageDigest": Sha256Digest::of(b"package").to_hex(),
+            "frameDigest": frame.to_hex(),
+            "sizeBytes": 12,
+        }]);
+        test.engine.activate(&request.to_string(), now(BASE_MS)).await.expect("activate");
+        let requests = test.platform.requests();
+        assert_eq!(requests.len(), 1, "the activation reaches the renderer");
+        let envelope: serde_json::Value = serde_json::from_str(&requests[0]).expect("parses");
+        assert_eq!(envelope["pluginFrames"][0]["frameDigest"], frame.to_hex());
+        assert!(envelope.get("projection").is_none() && envelope.get("timing").is_none());
     }
 
     #[tokio::test]

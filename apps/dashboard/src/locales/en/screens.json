@@ -412,7 +412,13 @@
     "precedenceTitle": "Selection precedence",
     "contentPathTitle": "Content path",
     "contentPathBody": "Presentations and data behind {{name}}.",
-    "inspectAnotherTime": "Inspect another time"
+    "inspectAnotherTime": "Inspect another time",
+    "touchOffTitle": "Visitors can’t use this content here",
+    "touchDisplayGroup": "The content has tap actions, but {{group}} plays it on every screen at the same time. Screens in a Display Group ignore touch.",
+    "touchTurnedOff": "The content has tap actions, but Touch and visitor input is turned off for this screen. Turn it on in the screen’s Settings.",
+    "touchPlayerUnsupported": "The content has tap actions, but the Player on this screen doesn’t support them. Update the Player.",
+    "touchLastUsed": "Visitors can touch this content. Last visit: {{at}}",
+    "touchNotUsed": "Visitors can touch this content. No visit is recorded yet. To test the touchscreen, use Identify screen."
   },
   "screenSchedule": {
     "title": "Schedule",
@@ -532,7 +538,8 @@
       "fallbackNoMatch": "No matching presentations",
       "fallbackHint": "Choose “No fallback presentation” to remove the assignment.",
       "discardWallTitle": "Discard unsaved wall changes?",
-      "discardWallBody": "Your Display Group wall configuration has changes that haven't been saved."
+      "discardWallBody": "Your Display Group wall configuration has changes that haven't been saved.",
+      "touchHint": "This content has tap actions. Screens in a Display Group ignore touch, so visitors only see the first page."
     },
     "createShort": "Create group",
     "updated": "Display Group updated.",
@@ -1770,148 +1777,5 @@
     "manageDownloads": "Manage player downloads",
     "connectNoAddress": "Open Tilecast Player and discover your server, or retry loading the server address above.",
     "recommended": "Recommended"
-  },
-  "commandCatalog": {
-    "groups": {
-      "playback": "Playback",
-      "display": "Display",
-      "recovery": "Recovery",
-      "player": "Player",
-      "maintenance": "Maintenance",
-      "presentation": "Presentation",
-      "updates": "Updates"
-    },
-    "commands": {
-      "identify_screen": {
-        "title": "Identify screen",
-        "description": "Shows the screen's name and location on the display for a short time.",
-        "parameters": {
-          "durationSeconds": "Duration"
-        }
-      },
-      "sync_now": {
-        "title": "Sync now",
-        "description": "Asks the Player to read its configuration and content again."
-      },
-      "reload_playback": {
-        "title": "Reload playback",
-        "description": "Starts the current content again from the beginning."
-      },
-      "retry_current_item": {
-        "title": "Retry item",
-        "description": "Loads the item that is playing again."
-      },
-      "skip_current_item": {
-        "title": "Skip item",
-        "description": "Moves on to the next item."
-      },
-      "disable_playback": {
-        "title": "Disable playback",
-        "confirmTitle": "Disable ordinary playback?",
-        "confirmBody": "The player will remain paired and connected, but ordinary scheduled playback will stop."
-      },
-      "enable_playback": {
-        "title": "Enable playback"
-      },
-      "display_power_on": {
-        "title": "Power on display"
-      },
-      "display_power_off": {
-        "title": "Power off display",
-        "confirmTitle": "Power off the display?",
-        "confirmBody": "The display goes dark until it is powered on again."
-      },
-      "display_set_input": {
-        "title": "Set display input",
-        "description": "Enter the CEC physical address reported by the display, for example 1.0.0.0.",
-        "parameters": {
-          "input": "CEC physical address"
-        }
-      },
-      "display_set_volume": {
-        "title": "Set display volume",
-        "parameters": {
-          "volume": "Volume"
-        }
-      },
-      "display_mute": {
-        "title": "Mute display"
-      },
-      "display_unmute": {
-        "title": "Unmute display"
-      },
-      "display_set_brightness": {
-        "title": "Set display brightness",
-        "parameters": {
-          "brightness": "Brightness"
-        }
-      },
-      "display_probe": {
-        "title": "Probe display capabilities",
-        "description": "Asks the Player to check which controls the display supports."
-      },
-      "power_assist_sleep": {
-        "title": "Test sleep",
-        "confirmTitle": "Test sleep now?",
-        "confirmBody": "The Player asks the display to sleep. Use Test Wake to bring it back."
-      },
-      "power_assist_wake": {
-        "title": "Test wake"
-      },
-      "recreate_renderer": {
-        "title": "Recreate renderer",
-        "description": "Replaces the renderer that draws the content."
-      },
-      "recreate_playback_session": {
-        "title": "Recreate session",
-        "description": "Starts a new playback session with the current content."
-      },
-      "restart_activity": {
-        "title": "Restart activity",
-        "description": "Restarts the Player's screen without restarting its process."
-      },
-      "restart_player_process": {
-        "title": "Restart player",
-        "confirmTitle": "Restart the Player?",
-        "confirmBody": "The screen goes blank for a short time while the Player starts again."
-      },
-      "resynchronize_player": {
-        "title": "Resynchronize",
-        "description": "Aligns the Player with its synchronization group again."
-      },
-      "retry_player_recovery": {
-        "title": "Retry recovery"
-      },
-      "exit_safe_mode": {
-        "title": "Exit safe mode",
-        "confirmTitle": "Exit safe mode?",
-        "confirmBody": "The Player starts normal playback again. If the fault remains, it can return to safe mode."
-      },
-      "run_player_self_test": {
-        "title": "Run self-test",
-        "description": "Checks storage, rendering and the connection, and reports the result."
-      },
-      "install_autostart": {
-        "title": "Set up autostart"
-      },
-      "remove_autostart": {
-        "title": "Remove autostart",
-        "confirmTitle": "Remove player autostart?",
-        "confirmBody": "This screen will keep playing now, but will not return on its own after a reboot or a player update."
-      },
-      "test_airplay_support": {
-        "title": "Test AirPlay support"
-      },
-      "clear_media_cache": {
-        "title": "Clear media cache",
-        "confirmTitle": "Clear unprotected media?",
-        "confirmBody": "Tilecast will remove cached media that active or pending playback does not protect."
-      },
-      "clear_website_data": {
-        "title": "Clear website data",
-        "confirmTitle": "Clear website data?",
-        "confirmBody": "This clears cookies, cache, DOM storage, and WebView state for this player."
-      }
-    }
   }
 }

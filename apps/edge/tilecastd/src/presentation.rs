@@ -34,9 +34,10 @@ use edge_protocol::Timestamp;
 use edge_protocol::bounded::{SafeText, ShortText, ShortToken};
 use edge_protocol::ids::{ActivationId, SessionId};
 use edge_protocol::ipc::event::{
-    ActivationRef, Event, EvidenceKind, KioskPolicy, MediaAlias, MediaChannelDescriptor, PresentationActivate,
-    ProjectionContext, RendererCommandKind, RendererConfigure, RendererMediaRef, RendererOutput, RendererOutputState,
-    RendererPlatform, RendererProgress, RendererReady, SyncTiming,
+    ActivationRef, Event, EvidenceKind, InteractionActionCount, InteractionEndReason, InteractionSession, KioskPolicy,
+    MediaAlias, MediaChannelDescriptor, PresentationActivate, ProjectionContext, RendererCommandKind,
+    RendererConfigure, RendererMediaRef, RendererOutput, RendererOutputState, RendererPlatform, RendererProgress,
+    RendererReady, SyncTiming,
 };
 use edge_protocol::ipc::presentation::{
     ContentRef, FrameRef, PresentationDocument, PresentationError, StatusSurface, validate_content_references,
@@ -213,6 +214,8 @@ pub struct PresentationEngine {
     /// The stall last written to the log, so a stall is reported when it
     /// starts and when it ends rather than on every supervision tick.
     reported_stall: Option<(player_core::StallReason, Option<String>, Option<String>)>,
+    /// When the stall in `reported_stall` was first reported.
+    reported_stall_at_ms: i64,
     /// What the last ready renderer proved: its support and whether its
     /// remote web helper was available. A restarted or reconnecting
     /// renderer keeps it until a new ready report replaces it, so routine
@@ -274,6 +277,7 @@ impl PresentationEngine {
                 plugin_native_registry::contributions(),
             ),
             reported_stall: None,
+            reported_stall_at_ms: 0,
         }
     }
 
@@ -534,10 +538,21 @@ impl PresentationEngine {
         }
         let _ = port.configure(&self.configure.kiosk);
         self.renderer = Some(RendererLink { session, ready: None, port, remote_web_restarting: false });
+        self.visitor_lost();
         self.native.connected(connection, policy_time(now_ms));
     }
 
+    /// A renderer that goes away takes its visitor session with it.
+    fn visitor_lost(&self) {
+        if self.interaction().is_some() {
+            self.signal(crate::activity::Signal::RendererLost);
+        }
+    }
+
     pub fn renderer_disconnected(&mut self, session: SessionId) {
+        if self.renderer.as_ref().is_some_and(|link| link.session.id() == session) {
+            self.visitor_lost();
+        }
         self.native.disconnected(*session.as_uuid());
         if self.renderer.as_ref().is_some_and(|link| link.session.id() == session) {
             self.renderer = None;
@@ -577,6 +592,48 @@ impl PresentationEngine {
             self.desktop_output_at = None;
             tracing::warn!(component = "presentation", event = "activation_rejected", code);
         }
+    }
+
+    /// The visitor session on the screen, if there is one.
+    pub fn interaction(&self) -> Option<player_core::ActiveInteraction> {
+        self.native.tracker().interaction()
+    }
+
+    /// Whether the screen can be captured now. `None` when nothing shows.
+    pub fn capture_state(&self) -> Option<player_core::CaptureState> {
+        let state = self.current()?.renderer_metadata.capture_state;
+        Some(self.native.tracker().capture_state(state))
+    }
+
+    /// Gives a visitor session of the current activation to Activity. Returns
+    /// true when it ended.
+    pub fn interaction_reported(&mut self, session: &SessionHandle, report: InteractionSession) -> bool {
+        let (activation, report) = match report {
+            InteractionSession::Active {
+                activation,
+                session_id,
+                max_session_seconds,
+                private_input,
+                away,
+                pages,
+                actions,
+            } => {
+                let state = player_core::InteractionState::Active {
+                    max_session_seconds: max_session_seconds.into(),
+                    private_input,
+                };
+                (activation, interaction_report(session_id, away, pages, actions, state))
+            }
+            InteractionSession::Ended { activation, session_id, reason, away, pages, actions } => {
+                let state = player_core::InteractionState::Ended { reason: interaction_end(reason) };
+                (activation, interaction_report(session_id, away, pages, actions, state))
+            }
+        };
+        let decision = self.native.interaction_reported(*session.id().as_uuid(), semantic_ref(activation), &report);
+        if decision.current {
+            self.signal(crate::activity::Signal::Visitor(report));
+        }
+        decision.ended
     }
 
     pub fn progress(&mut self, session: &SessionHandle, report: &RendererProgress, now: Timestamp) -> bool {
@@ -695,14 +752,20 @@ impl PresentationEngine {
         self.native.current_expectation().map(|expectation| expectation == player_core::Expectation::Video)
     }
 
-    /// Writes one line when playback becomes stalled and one when it recovers.
-    /// The detail names the content kind, reason, item and zone, never a
-    /// location, so it is safe for any log.
+    /// Writes one line when playback becomes stalled and one when the stall
+    /// ends. Only content evidence after the stall is `playback_recovered`; a
+    /// stall that ends in safe mode or because the evidence was cleared (a
+    /// renderer reconnect, a new activation) is `playback_stall_ended` with
+    /// that outcome. The detail names the content kind, reason, item and zone,
+    /// never a location, so it is safe for any log.
     fn report_stall_transition(&mut self, now_ms: i64) {
         let health = self.playback_health(now_ms);
         let key = health.stall().map(|stall| (stall.reason, stall.item_id.clone(), stall.zone_id.clone()));
         if key == self.reported_stall {
             return;
+        }
+        if key.is_some() {
+            self.reported_stall_at_ms = now_ms;
         }
         match health.stall() {
             Some(stall) => tracing::warn!(
@@ -715,7 +778,18 @@ impl PresentationEngine {
                 since_unix_ms = stall.since_ms,
                 stalled_for_ms = stall.duration_ms(now_ms)
             ),
-            None => tracing::info!(component = "presentation", event = "playback_recovered"),
+            None => match self.native.stall_end(policy_time(self.reported_stall_at_ms)) {
+                player_core::StallEnd::Recovered => {
+                    tracing::info!(component = "presentation", event = "playback_recovered")
+                }
+                outcome => tracing::warn!(
+                    component = "presentation",
+                    event = "playback_stall_ended",
+                    outcome = outcome.as_str(),
+                    reason = self.reported_stall.as_ref().map_or("", |(reason, _, _)| reason.as_str()),
+                    item = self.reported_stall.as_ref().and_then(|(_, item, _)| item.as_deref()).unwrap_or("")
+                ),
+            },
         }
         self.reported_stall = key;
     }
@@ -1229,6 +1303,34 @@ pub async fn persist_supervision(context: &crate::daemon::DaemonContext) {
     }
     if let Err(error) = db.run(move |conn| edge_state::repo::renderer::put(conn, &next, now)).await {
         tracing::warn!(component = "presentation", event = "supervision_store_failed", error = %error);
+    }
+}
+
+fn interaction_report(
+    session_id: ShortToken,
+    away: bool,
+    pages: u32,
+    actions: Vec<InteractionActionCount>,
+    state: player_core::InteractionState,
+) -> player_core::InteractionReport {
+    let actions = actions
+        .into_iter()
+        .map(|InteractionActionCount { layout_id, placement_id, count }| player_core::VisitAction {
+            layout_id,
+            placement_id,
+            count,
+        })
+        .collect();
+    player_core::InteractionReport { session_id, visit: player_core::Visit { away, pages, actions }, state }
+}
+
+fn interaction_end(reason: InteractionEndReason) -> player_core::InteractionEndReason {
+    match reason {
+        InteractionEndReason::IdleTimeout => player_core::InteractionEndReason::IdleTimeout,
+        InteractionEndReason::SessionLimit => player_core::InteractionEndReason::SessionLimit,
+        InteractionEndReason::ContentEnded => player_core::InteractionEndReason::ContentEnded,
+        InteractionEndReason::Command => player_core::InteractionEndReason::Command,
+        InteractionEndReason::Replaced => player_core::InteractionEndReason::Replaced,
     }
 }
 

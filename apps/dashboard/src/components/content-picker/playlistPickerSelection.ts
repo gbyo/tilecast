@@ -63,6 +63,9 @@ export async function resolvePlaylistSelection(
     if (!layout.publishedRevision) {
       throw new SelectionUnavailableError("The Layout is no longer published.");
     }
+    if (layout.draft.interaction?.record) {
+      throw new SelectionUnavailableError("The Layout is a details page.");
+    }
     return { kind: "layout", layout };
   }
   if (options.managedOnly && !selection.published) {

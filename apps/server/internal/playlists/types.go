@@ -36,9 +36,8 @@ type Playlist struct {
 	LayoutUsage           []LayoutUsage `json:"layoutUsage"`
 	// Usage names the screens and schedules that play this playlist, so Studio can walk from a
 	// Data Source through its Widgets and playlists to the screens actually displaying it. It
-	// mirrors the Layout usage shape and is populated on the detail read only; list rows omit
-	// it, as the contract says.
-	Usage *Usage `json:"usage,omitempty"`
+	// mirrors the Layout usage shape and is populated on the detail read only.
+	Usage Usage `json:"usage"`
 	// DataSourceIDs are the Data Sources this playlist reaches through its items: the ones its
 	// Widgets read, plus the ones any Layout it embeds depends on. A Layout already stores its own
 	// dependencies, but a playlist's are only discoverable by looking through each item, which
@@ -47,6 +46,11 @@ type Playlist struct {
 	DataSourceIDs []uuid.UUID `json:"dataSourceIds"`
 	SourceType    string      `json:"sourceType"`
 	TagRule       *TagRule    `json:"tagRule,omitempty"`
+	// Interactive reports that visitors can open a page while the published
+	// playlist fills the screen. List read only.
+	Interactive bool `json:"interactive,omitempty"`
+	// Interaction is absent when a touch does nothing special. Detail read only.
+	Interaction *Interaction `json:"interaction,omitempty"`
 }
 
 type PlaylistTag struct {
@@ -83,6 +87,23 @@ type Usage struct {
 	Screens   []UsageItem `json:"screens"`
 	Schedules []UsageItem `json:"schedules"`
 	Campaigns []UsageItem `json:"campaigns"`
+	// LinkedFrom names the Layouts with an action that opens this playlist.
+	LinkedFrom []UsageItem `json:"linkedFrom"`
+}
+
+// Interaction is what a visitor can do while the playlist plays.
+type Interaction struct {
+	// StartLayoutID is the Layout that the first touch opens, which makes the
+	// playlist an attract loop.
+	StartLayoutID   uuid.UUID `json:"startLayoutId"`
+	StartLayoutName string    `json:"startLayoutName"`
+	// Published is false when the Layout has no published revision or was
+	// deleted. Players do not open it then. A deleted Layout has no name.
+	Published bool `json:"published"`
+}
+
+type InteractionInput struct {
+	StartLayoutID *uuid.UUID `json:"startLayoutId"`
 }
 
 type Item struct {
@@ -143,39 +164,36 @@ type ListResult struct {
 }
 
 type Assignment struct {
-	ScreenID                     uuid.UUID         `json:"screenId"`
-	PlaylistID                   *uuid.UUID        `json:"playlistId,omitempty"`
-	PlaylistName                 *string           `json:"playlistName,omitempty"`
-	PlaylistRevision             *int64            `json:"playlistRevision,omitempty"`
-	LayoutID                     *uuid.UUID        `json:"layoutId,omitempty"`
-	LayoutName                   *string           `json:"layoutName,omitempty"`
-	LayoutRevision               *int64            `json:"layoutRevision,omitempty"`
-	PresentationType             *string           `json:"presentationType,omitempty"`
-	ManifestVersion              int64             `json:"manifestVersion"`
-	PlayerActiveManifestVersion  *int64            `json:"playerActiveManifestVersion,omitempty"`
-	PlayerPendingManifestVersion *int64            `json:"playerPendingManifestVersion,omitempty"`
-	SynchronizationStatus        string            `json:"synchronizationStatus"`
-	DownloadQueueCount           *int              `json:"downloadQueueCount,omitempty"`
-	DownloadedBytes              *int64            `json:"downloadedBytes,omitempty"`
-	RequiredBytes                *int64            `json:"requiredBytes,omitempty"`
-	CacheUsedBytes               *int64            `json:"cacheUsedBytes,omitempty"`
-	CacheLimitBytes              *int64            `json:"cacheLimitBytes,omitempty"`
-	CurrentItemID                *uuid.UUID        `json:"currentItemId,omitempty"`
-	CurrentAssetID               *uuid.UUID        `json:"currentAssetId,omitempty"`
-	PlaybackState                *string           `json:"playbackState,omitempty"`
-	LastSyncError                *string           `json:"lastSynchronizationError,omitempty"`
-	LastPlaybackError            *string           `json:"lastPlaybackError,omitempty"`
-	CurrentScheduleID            *uuid.UUID        `json:"currentScheduleId,omitempty"`
-	CurrentPlaylistID            *uuid.UUID        `json:"currentPlaylistId,omitempty"`
-	SelectionSource              *string           `json:"selectionSource,omitempty"`
-	NextTransitionAt             *time.Time        `json:"nextTransitionAt,omitempty"`
-	DeviceClockOffsetSeconds     *int64            `json:"deviceClockOffsetSeconds,omitempty"`
-	ScheduleEvaluationError      *string           `json:"scheduleEvaluationError,omitempty"`
-	ScheduleManifestVersion      *int64            `json:"scheduleManifestVersion,omitempty"`
-	Groups                       []AssignmentGroup `json:"groups"`
-	// Scope names the screens that a change to this screen's default
-	// content reaches.
-	Scope                         AssignmentScope      `json:"scope"`
+	ScreenID                      uuid.UUID            `json:"screenId"`
+	PlaylistID                    *uuid.UUID           `json:"playlistId,omitempty"`
+	PlaylistName                  *string              `json:"playlistName,omitempty"`
+	PlaylistRevision              *int64               `json:"playlistRevision,omitempty"`
+	LayoutID                      *uuid.UUID           `json:"layoutId,omitempty"`
+	LayoutName                    *string              `json:"layoutName,omitempty"`
+	LayoutRevision                *int64               `json:"layoutRevision,omitempty"`
+	PresentationType              *string              `json:"presentationType,omitempty"`
+	ManifestVersion               int64                `json:"manifestVersion"`
+	PlayerActiveManifestVersion   *int64               `json:"playerActiveManifestVersion,omitempty"`
+	PlayerPendingManifestVersion  *int64               `json:"playerPendingManifestVersion,omitempty"`
+	SynchronizationStatus         string               `json:"synchronizationStatus"`
+	DownloadQueueCount            *int                 `json:"downloadQueueCount,omitempty"`
+	DownloadedBytes               *int64               `json:"downloadedBytes,omitempty"`
+	RequiredBytes                 *int64               `json:"requiredBytes,omitempty"`
+	CacheUsedBytes                *int64               `json:"cacheUsedBytes,omitempty"`
+	CacheLimitBytes               *int64               `json:"cacheLimitBytes,omitempty"`
+	CurrentItemID                 *uuid.UUID           `json:"currentItemId,omitempty"`
+	CurrentAssetID                *uuid.UUID           `json:"currentAssetId,omitempty"`
+	PlaybackState                 *string              `json:"playbackState,omitempty"`
+	LastSyncError                 *string              `json:"lastSynchronizationError,omitempty"`
+	LastPlaybackError             *string              `json:"lastPlaybackError,omitempty"`
+	CurrentScheduleID             *uuid.UUID           `json:"currentScheduleId,omitempty"`
+	CurrentPlaylistID             *uuid.UUID           `json:"currentPlaylistId,omitempty"`
+	SelectionSource               *string              `json:"selectionSource,omitempty"`
+	NextTransitionAt              *time.Time           `json:"nextTransitionAt,omitempty"`
+	DeviceClockOffsetSeconds      *int64               `json:"deviceClockOffsetSeconds,omitempty"`
+	ScheduleEvaluationError       *string              `json:"scheduleEvaluationError,omitempty"`
+	ScheduleManifestVersion       *int64               `json:"scheduleManifestVersion,omitempty"`
+	Groups                        []AssignmentGroup    `json:"groups"`
 	RelevantSchedules             []AssignmentSchedule `json:"relevantSchedules"`
 	ClockSkewWarningSeconds       int                  `json:"clockSkewWarningSeconds"`
 	CurrentWebsiteAssetID         *uuid.UUID           `json:"currentWebsiteAssetId,omitempty"`
@@ -197,6 +215,17 @@ type Assignment struct {
 	LastCommandCompletedAt        *time.Time           `json:"lastCommandCompletedAt,omitempty"`
 	ActiveConfigRevision          *int64               `json:"activeConfigRevision,omitempty"`
 	ConfigurationError            *string              `json:"configurationError,omitempty"`
+	// Interaction is present when visitors can open a page from the assigned
+	// content.
+	Interaction *AssignmentInteraction `json:"interaction,omitempty"`
+}
+
+// AssignmentInteraction says whether touch works on one screen.
+type AssignmentInteraction struct {
+	// Limitation is why the screen shows the content as display-only, or empty.
+	Limitation string `json:"limitation,omitempty"`
+	// LastSessionAt is when a visitor last started to use the screen.
+	LastSessionAt *time.Time `json:"lastSessionAt,omitempty"`
 }
 type AssignmentGroup struct {
 	ID   uuid.UUID `json:"id"`
@@ -381,6 +410,11 @@ type ManifestPlaylist struct {
 	Revision int64          `json:"revision"`
 	Name     string         `json:"name"`
 	Items    []ManifestItem `json:"items"`
+	// Interaction is sent only to a Player that runs visitor sessions.
+	Interaction *ManifestPlaylistInteraction `json:"interaction,omitempty"`
+}
+type ManifestPlaylistInteraction struct {
+	StartLayoutID uuid.UUID `json:"startLayoutId"`
 }
 type ManifestItem struct {
 	ID                 uuid.UUID  `json:"id"`

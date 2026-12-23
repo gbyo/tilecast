@@ -21,6 +21,17 @@ consumer. It has no production dependencies.
 - `resolveNativeVideoLoop()` checks item loop policy and video trim offsets.
 - `resolveZoneFallback()` selects current media, previous media, background,
   or a hidden zone from failure state and the presence of previous media.
+- `resolveHitTarget()` selects the placement that receives input at a point.
+- `interactionControlBounds()` gives the area of a control, also for a group.
+- `isTap()` separates a tap from a scroll.
+- `resolveInteractionLimits()` applies the defaults and limits of a session.
+- `interactionPhase()`, `applyInteractionAction()`, and the related functions
+  own the page history, the idle time, and the maximum length of a session.
+- `interactionHoldsChange()` decides if an ordinary content change waits for a
+  visitor.
+
+The Player Runtime and the Studio preview use the interaction rules. The
+[interactive presentations record](adr/interactive-presentations.md) defines them.
 
 Availability starts are inclusive. Expiration is exclusive. Bounds contain
 instants with timezone offsets. Malformed or inverted windows are unavailable.
@@ -74,6 +85,10 @@ zone actor through `@tilecast/player-runtime/zone-playback`. Its adapter
 supplies timing metadata and reports readiness from the shared Widget
 preview or media elements. The actor owns timing, epochs, and retry policy.
 Each surface retains and releases its own resources.
+
+`packages/player-contracts/fixtures/interaction.json` covers the interaction
+rules. The model tests run each section. Player Core runs the `holds` section
+against `interaction_holds_change`.
 
 The source compiler has no DOM library. A purity test rejects host imports,
 browser globals, ambient clock reads, randomness, and runtime dependencies.

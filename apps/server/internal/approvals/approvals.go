@@ -646,8 +646,9 @@ func rollbackSnapshotTx(ctx context.Context, tx pgx.Tx, contentType string, nati
 	}
 	var name, description, sourceType, tagMatch string
 	var tagDuration int64
+	var startLayoutID *uuid.UUID
 	var items, tagIDs []byte
-	if err := tx.QueryRow(ctx, `SELECT name,description,source_type,tag_match,tag_image_duration_ms,items,tag_ids FROM playlist_revisions WHERE id=$1`, *nativeRevisionID).Scan(&name, &description, &sourceType, &tagMatch, &tagDuration, &items, &tagIDs); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT name,description,source_type,tag_match,tag_image_duration_ms,start_layout_id,items,tag_ids FROM playlist_revisions WHERE id=$1`, *nativeRevisionID).Scan(&name, &description, &sourceType, &tagMatch, &tagDuration, &startLayoutID, &items, &tagIDs); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -668,7 +669,13 @@ func rollbackSnapshotTx(ctx context.Context, tx pgx.Tx, contentType string, nati
 	if err := json.Unmarshal(tagIDs, &decodedTags); err != nil {
 		return nil, err
 	}
-	return json.Marshal(map[string]any{"name": name, "description": description, "sourceType": sourceType, "tagMatch": tagMatch, "tagImageDurationMs": tagDuration, "items": decodedItems, "tagIds": decodedTags})
+	document := map[string]any{"name": name, "description": description, "sourceType": sourceType, "tagMatch": tagMatch, "tagImageDurationMs": tagDuration, "items": decodedItems, "tagIds": decodedTags}
+	// The live snapshot leaves out an absent start page. A null here would
+	// show as a change.
+	if startLayoutID != nil {
+		document["startLayoutId"] = startLayoutID
+	}
+	return json.Marshal(document)
 }
 
 // Authority is the caller's management authority: the capabilities of the
@@ -1566,6 +1573,9 @@ func semanticChanges(contentType string, from, to json.RawMessage) []SemanticCha
 		}
 		if !jsonEqual(before["tagIds"], after["tagIds"]) {
 			add("tags_changed", "/tagIds", "Playlist tags changed.")
+		}
+		if !jsonEqual(before["startLayoutId"], after["startLayoutId"]) {
+			add("details_changed", "/startLayoutId", "The Layout that a touch opens changed.")
 		}
 		playlistItemChanges(before["items"], after["items"], add)
 		return changes

@@ -64,7 +64,8 @@ final class NativeQRScannerUITests: XCTestCase {
         XCTAssertTrue(simulate.waitForExistence(timeout: 5))
         simulate.tap()
         XCTAssertTrue(app.buttons["addServer.add"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts[server.address].exists)
+        // The row is one element, labelled with its title and value.
+        XCTAssertTrue(app.staticTexts["Address, \(server.address)"].exists)
     }
 
     @MainActor private func launchWithFixtureScanner() {
