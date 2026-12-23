@@ -109,8 +109,12 @@ class TrustedRuntimeWebView(
                     return mediaInterceptor(url, request.requestHeaders?.get("Range"))
                         ?: super.shouldInterceptRequest(view, request)
                 }
-                return assetLoader.shouldInterceptRequest(request.url)
-                    ?: super.shouldInterceptRequest(view, request)
+                val asset = assetLoader.shouldInterceptRequest(request.url)
+                    ?: return super.shouldInterceptRequest(view, request)
+                if (request.isForMainFrame) {
+                    asset.responseHeaders = mapOf("Content-Security-Policy" to TrustedRuntimeOrigin.documentPolicy)
+                }
+                return asset
             }
 
             private fun shouldBlockTopLevelNavigation(view: WebView, url: String?): Boolean {
