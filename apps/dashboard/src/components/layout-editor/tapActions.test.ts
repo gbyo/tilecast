@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { LayoutDocument, LayoutPlacement } from "../../api/types";
 import {
   defaultTapLabel,
-  hasWayBack,
+  hasTapActions,
+  tapKindOf,
   tapActionOwner,
   tapAreaIsSmall,
 } from "./tapActions";
@@ -91,9 +92,10 @@ it("measures the tap area at Full HD size, and across a group", () => {
   ).toBe(false);
 });
 
-it("finds a way back only on a visible item", () => {
-  const item = placement("a", { interaction: back });
-  expect(hasWayBack(page(item))).toBe(true);
+it("counts a Widget that visitors use as a control", () => {
+  const item = placement("a", { widgetInput: { label: "Staff" } });
+  expect(hasTapActions(page(item))).toBe(true);
+  expect(tapKindOf(item)).toBe("widget");
   item.visible = false;
-  expect(hasWayBack(page(item))).toBe(false);
+  expect(hasTapActions(page(item))).toBe(false);
 });

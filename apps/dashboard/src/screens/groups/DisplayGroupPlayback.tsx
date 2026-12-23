@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "../../components/ui/select";
 import { toast } from "../../components/ui/toast";
-import { layoutQueries } from "../../data/layouts";
+import { layoutQueries, playsAlone } from "../../data/layouts";
 import { playlistQueries } from "../../data/playlists";
 import { screenKeys } from "../../data/screens";
 import { groupFallback, savedPresentationValue } from "./displayGroupModel";
@@ -70,7 +70,7 @@ function usePresentationOptions(manageable: boolean) {
       interactive: playlist.interactive,
     }));
     const layoutOptions = (layouts.data?.items ?? [])
-      .filter((layout) => layout.publishedRevision)
+      .filter(playsAlone)
       .map((layout) => ({
         value: `layout:${layout.id}`,
         label: layout.name,

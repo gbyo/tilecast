@@ -71,6 +71,9 @@ type Summary struct {
 	Interactive bool `json:"interactive,omitempty"`
 	// RecordDataSourceID is set when the draft is a details page.
 	RecordDataSourceID *uuid.UUID `json:"recordDataSourceId,omitempty"`
+	// PublishedDetailsPage reports that the published revision is a details
+	// page, so it cannot play by itself. The draft can differ.
+	PublishedDetailsPage bool `json:"publishedDetailsPage,omitempty"`
 }
 
 type PreviewImage struct {

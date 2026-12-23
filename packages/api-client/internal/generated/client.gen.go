@@ -11683,8 +11683,11 @@ type LayoutSummary struct {
 	PreviewCaptureVersion *int                     `json:"previewCaptureVersion,omitempty"`
 	PreviewImageUrl       *string                  `json:"previewImageUrl,omitempty"`
 	PublishedAt           *time.Time               `json:"publishedAt,omitempty"`
-	PublishedRevision     *int64                   `json:"publishedRevision,omitempty"`
-	PublishedRevisionId   *openapi_types.UUID      `json:"publishedRevisionId,omitempty"`
+
+	// PublishedDetailsPage True when the published revision is a details page, which cannot play by itself. The draft can differ.
+	PublishedDetailsPage *bool               `json:"publishedDetailsPage,omitempty"`
+	PublishedRevision    *int64              `json:"publishedRevision,omitempty"`
+	PublishedRevisionId  *openapi_types.UUID `json:"publishedRevisionId,omitempty"`
 
 	// RecordDataSourceId Set when the draft is a details page.
 	RecordDataSourceId *openapi_types.UUID `json:"recordDataSourceId,omitempty"`

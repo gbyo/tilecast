@@ -1,7 +1,8 @@
+import type { WidgetDataDocument } from "@tilecast/widget-sdk";
 import { useQuery } from "@tanstack/react-query";
 import { Pointer, TriangleAlert } from "lucide-react";
 import { layoutQueries } from "../data/layouts";
-import { useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   formatStudioTitle,
   useDocumentTitle,
@@ -9,25 +10,31 @@ import {
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
-import { interactionText } from "@tilecast/player-runtime/interaction-text";
-import { resolveWayBackCorner } from "@tilecast/presentation-model";
 import { DateInput } from "../components/date-picker";
 import { LayoutPreviewCanvas } from "../components/layout-editor/LayoutPreviewCanvas";
-import { useLayoutPreviewData } from "../components/layout-editor/layoutPreviewData";
 import {
-  StillThere,
-  TapPreviewLayer,
-  VisitorMessage,
-  WayBack,
-} from "../components/layout-editor/TapPreviewLayer";
+  useHasRecord,
+  useLinkedRecords,
+} from "../components/layout-editor/recordLinks";
 import {
-  offeredOnPage,
-  tapActionOf,
-} from "../components/layout-editor/tapActions";
-import { useTapSession } from "../components/layout-editor/useTapSession";
+  usePreviewPage,
+  type ShownPage,
+} from "../components/layout-editor/usePreviewPage";
+import { useVisitorSession } from "../components/layout-editor/useVisitorSession";
+import { sampleItems } from "../components/layout-editor/sourceRecords";
+import { VisitorLayer } from "../components/layout-editor/VisitorLayer";
+import { VisitorWidgets } from "../components/layout-editor/visitorWidgets";
+import { isTapControl } from "../components/layout-editor/tapActions";
 import { Button } from "../components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 import { Toggle } from "../components/ui/toggle";
-import { playlistQueries } from "../data/playlists";
+import type { Layout, LayoutDocument, LayoutPlacement } from "../api/types";
 import { NativePresentationContext } from "../native-presentation/presentationContext";
 import { useOrganizationRegionalProfile } from "../settings/regionalProfile";
 import { PlaylistPreviewPage } from "./PlaylistPreviewPage";
@@ -50,26 +57,11 @@ export function LayoutPreviewPage() {
   const { id = "" } = useParams();
   const location = useLocation();
   const auth = useAuth();
+  const authenticated = Boolean(auth.status?.authenticated);
   const presentation = useNativePresentation();
   const query = useQuery({
     ...layoutQueries.detail(id),
-    enabled: Boolean(id && auth.status?.authenticated),
-  });
-  const { locale = "en" } = useOrganizationRegionalProfile();
-  const visitorText = interactionText(locale);
-  const [tapAreas, setTapAreas] = useState(false);
-  const session = useTapSession(id, query.data?.draft.interaction);
-  const page = session.page ?? { kind: "layout" as const, layoutId: id };
-  const pageLayoutId = page.kind === "layout" ? page.layoutId : "";
-  const pageLayout = useQuery({
-    ...layoutQueries.detail(pageLayoutId),
-    enabled: Boolean(pageLayoutId && auth.status?.authenticated),
-  });
-  const pagePlaylistId = page.kind === "playlist" ? page.playlistId : "";
-  const pagePlaylist = useQuery({
-    ...playlistQueries.published(pagePlaylistId),
-    enabled: Boolean(pagePlaylistId && auth.status?.authenticated),
-    retry: false,
+    enabled: Boolean(id) && authenticated,
   });
   // In a native presentation the sheet's header carries the name and Close.
   usePresentationChrome({
@@ -82,21 +74,6 @@ export function LayoutPreviewPage() {
       : undefined,
     size: "full",
   });
-  const requestedDate = new URLSearchParams(location.search).get("date");
-  const [previewDate, setPreviewDate] = useState(() =>
-    requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
-      ? requestedDate
-      : localDateInputValue(),
-  );
-  const previewQuery = useLayoutPreviewData(
-    pageLayout.data?.draft,
-    previewDate,
-  );
-  const previewLoading = previewQuery.isLoading;
-  const failures = previewQuery.isError
-    ? 1
-    : (previewQuery.data?.failures ?? 0);
-
   useDocumentTitle(
     presentation
       ? undefined
@@ -109,7 +86,7 @@ export function LayoutPreviewPage() {
 
   if (auth.isLoading)
     return <PreviewStatus>{t("editor.previewLoading")}</PreviewStatus>;
-  if (!auth.status?.authenticated) {
+  if (!authenticated) {
     const returnTo = location.pathname + location.search + location.hash;
     return (
       <Navigate
@@ -130,43 +107,80 @@ export function LayoutPreviewPage() {
         {t("editor.previewUnavailable", { count: 1 })}
       </PreviewStatus>
     );
+  return <LayoutPreview key={query.data.id} layout={query.data} />;
+}
 
-  const shownPage = pageLayoutId ? pageLayout : pagePlaylist;
-  const layoutDocument = pageLayout.data?.draft ?? query.data.draft;
-  const corner = resolveWayBackCorner(
-    pageLayout.data?.draft.interaction?.wayBack,
-    query.data.draft.interaction?.wayBack,
+/** The Layout with the visitor session of a Player. */
+function LayoutPreview({ layout }: { layout: Layout }) {
+  const { t } = useTranslation("layouts");
+  const location = useLocation();
+  const presentation = useNativePresentation();
+  const { locale = "en" } = useOrganizationRegionalProfile();
+  const [tapAreas, setTapAreas] = useState(false);
+  const [sampleId, setSampleId] = useState<string>();
+  const requestedDate = new URLSearchParams(location.search).get("date");
+  const [previewDate, setPreviewDate] = useState(() =>
+    requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+      ? requestedDate
+      : localDateInputValue(),
   );
-  // A page without a tap area leaves the content as it is.
+  const hasRecord = useHasRecord(previewDate);
+  const session = useVisitorSession(layout.id, locale, hasRecord);
+  const { wanted } = session;
+  const page = usePreviewPage({
+    startLayoutId: layout.id,
+    wanted,
+    date: previewDate,
+  });
+  const { shown, zones, unavailable } = page;
+  useLinkedRecords(zones, previewDate);
+  const { shown: presented, failed, widget } = session;
+  useEffect(() => {
+    if (!shown || shown.visit !== wanted.visit) return;
+    presented(shown.document, zones);
+    if (unavailable) failed();
+  }, [shown, zones, wanted.visit, unavailable, presented, failed]);
+  // Another visit to the same page gives its Widgets their view again.
+  const visitorWidget = useCallback(
+    (item: LayoutPlacement) => widget(item, zones),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [widget, zones, shown?.visit],
+  );
+
+  const layoutDocument = shown?.document ?? layout.draft;
+  const { view } = session;
+  const linked = shown?.page ?? null;
+  // Without anything to tap, the preview leaves the content as it is.
   const interactive =
-    session.page !== null ||
-    query.data.draft.placements.some((item) => {
-      const action = item.visible && tapActionOf(item);
-      return action && offeredOnPage(action, 1);
-    });
-  const skipped =
-    session.depth > 1 &&
-    (pageLayoutId
-      ? pageLayout.isError || pageLayout.data?.publishedRevision == null
-      : pagePlaylist.isError) &&
-    !shownPage.isLoading;
-  const frameStyle = {
-    width: `min(90cqw, calc(90cqh * ${layoutDocument.canvas.width / layoutDocument.canvas.height}), 1280px)`,
-  };
-  const overlay = session.warningSeconds !== null && (
-    <StillThere
-      seconds={session.warningSeconds}
-      text={visitorText}
-      onContinue={() => session.input()}
+    view !== null || layout.draft.placements.some(isTapControl);
+  const detailsSource = !linked && layoutDocument.interaction?.record;
+  const samples = detailsSource
+    ? sampleItems(
+        shown?.data?.sources[detailsSource.dataSourceId]?.dataDocument as
+          WidgetDataDocument | undefined,
+      )
+    : [];
+  const layer = view && (
+    <VisitorLayer
+      canvas={layoutDocument.canvas}
+      view={view}
+      send={session.send}
+      deliver={session.deliver}
+      locale={locale}
+      outlined={tapAreas}
     />
   );
   return (
     <main className="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-[#101418]">
-      <header className="flex min-w-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-2 text-foreground sm:px-4">
+      <header
+        // The visitor's keys are for the page, not for these controls.
+        onKeyDown={(event) => event.stopPropagation()}
+        className="flex min-w-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-2 text-foreground sm:px-4"
+      >
         <div className="flex min-w-0 flex-1 basis-full flex-wrap items-baseline gap-x-3 gap-y-1 sm:basis-auto">
           {!presentation && (
-            <strong className="min-w-0 truncate" title={query.data.name}>
-              {query.data.name}
+            <strong className="min-w-0 truncate" title={layout.name}>
+              {layout.name}
             </strong>
           )}
           <span className="shrink-0 text-sm text-muted-foreground">
@@ -183,6 +197,13 @@ export function LayoutPreviewPage() {
             {t("tap.showAreas")}
           </Toggle>
         )}
+        {samples.length > 1 && (
+          <SampleSelect
+            samples={samples}
+            value={sampleId ?? samples[0]?.value}
+            onChange={setSampleId}
+          />
+        )}
         <DateInput
           id="layout-preview-date"
           aria-label={t("editor.previewDateLabel")}
@@ -198,92 +219,158 @@ export function LayoutPreviewPage() {
             {t("editor.previewClose")}
           </Button>
         )}
-        {session.depth > 1 && (
-          <div
-            role="status"
-            className="flex basis-full items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            {skipped ? (
-              <>
-                <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-                {shownPage.data
-                  ? t("tap.previewUnpublished", { name: shownPage.data.name })
-                  : t("tap.previewMissing")}
-              </>
-            ) : (
-              shownPage.data &&
-              t("tap.previewPage", { name: shownPage.data.name })
-            )}
-          </div>
+        {linked && (
+          <LinkedPageStatus name={shown?.name} skipped={page.unpublished} />
         )}
-        {(previewLoading || failures > 0) && (
-          <div
-            role="status"
-            className="flex basis-full items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            {previewLoading ? (
-              t("editor.previewLoading")
-            ) : (
-              <>
-                <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-                {t("editor.previewUnavailable", { count: failures })}
-              </>
-            )}
-          </div>
-        )}
+        <DataStatus loading={page.loading} failures={page.failures} />
       </header>
       <div className="grid min-h-0 min-w-0 place-items-center overflow-hidden [container-type:size]">
-        {shownPage.isError || pagePlaylistId ? (
-          <div
-            key={`${session.depth}:${pageLayoutId || pagePlaylistId}`}
-            className="layout-preview-frame bg-black"
-            style={{
-              ...frameStyle,
-              aspectRatio: `${layoutDocument.canvas.width}/${layoutDocument.canvas.height}`,
-            }}
-          >
-            {shownPage.isError ? (
-              <VisitorMessage title={visitorText.problem} />
-            ) : (
-              pagePlaylist.data && (
-                <NativePresentationContext.Provider value={null}>
-                  <PlaylistPreviewPage
-                    publishedId={pagePlaylistId}
-                    onComplete={session.playlistEnded}
-                  />
-                </NativePresentationContext.Provider>
-              )
-            )}
-            <WayBack
-              depth={session.depth}
-              corner={corner}
-              text={visitorText}
-              onAction={session.input}
-            />
-            {overlay}
-          </div>
-        ) : (
-          <LayoutPreviewCanvas
-            key={`${session.depth}:${pageLayoutId}`}
-            document={layoutDocument}
-            data={previewQuery.data}
-            previewDate={previewDate}
-            style={frameStyle}
-          >
-            {interactive && (
-              <TapPreviewLayer
-                document={layoutDocument}
-                depth={session.depth}
-                corner={corner}
-                outlined={tapAreas}
-                text={visitorText}
-                onInput={session.input}
-              />
-            )}
-            {overlay}
-          </LayoutPreviewCanvas>
+        {shown && (
+          <VisitorWidgets value={visitorWidget}>
+            <PreviewStage
+              key={shown.visit}
+              shown={shown}
+              canvas={layoutDocument.canvas}
+              date={previewDate}
+              sampleId={sampleId}
+              onPlaylistEnd={session.playlistEnded}
+            >
+              {layer}
+            </PreviewStage>
+          </VisitorWidgets>
         )}
       </div>
     </main>
+  );
+}
+
+/** The page itself, in a frame that fits the window. */
+function PreviewStage({
+  shown,
+  canvas,
+  date,
+  sampleId,
+  onPlaylistEnd,
+  children,
+}: {
+  shown: ShownPage;
+  /** The canvas of the Layout on screen, or of the one before a playlist. */
+  canvas: LayoutDocument["canvas"];
+  date: string;
+  /** The item that a details page shows when no Widget opened it. */
+  sampleId?: string;
+  onPlaylistEnd: () => void;
+  children: ReactNode;
+}) {
+  const { page, document } = shown;
+  const style = {
+    width: `min(90cqw, calc(90cqh * ${canvas.width / canvas.height}), 1280px)`,
+  };
+  if (document)
+    return (
+      <LayoutPreviewCanvas
+        document={document}
+        data={shown.data}
+        previewDate={date}
+        recordId={page?.kind === "layout" ? page.recordId : sampleId}
+        style={style}
+      >
+        {children}
+      </LayoutPreviewCanvas>
+    );
+  return (
+    <div
+      className="layout-preview-frame bg-black"
+      style={{ ...style, aspectRatio: `${canvas.width}/${canvas.height}` }}
+    >
+      {page?.kind === "playlist" && shown.name !== undefined && (
+        <NativePresentationContext.Provider value={null}>
+          <PlaylistPreviewPage
+            publishedId={page.playlistId}
+            onComplete={onPlaylistEnd}
+          />
+        </NativePresentationContext.Provider>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function SampleSelect({
+  samples,
+  value,
+  onChange,
+}: {
+  samples: { value: string; label: string }[];
+  value?: string;
+  onChange: (id: string) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  return (
+    <Select
+      items={samples}
+      value={value}
+      onValueChange={(next) => next && onChange(next)}
+    >
+      <SelectTrigger className="max-w-56" aria-label={t("details.sample")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {samples.map((sample) => (
+          <SelectItem key={sample.value} value={sample.value}>
+            {sample.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+const statusClass =
+  "flex basis-full items-center gap-1.5 text-xs text-muted-foreground";
+
+function LinkedPageStatus({
+  name,
+  skipped,
+}: {
+  name?: string;
+  /** A Player does not have the page. */
+  skipped: boolean;
+}) {
+  const { t } = useTranslation("layouts");
+  if (!skipped)
+    return (
+      <div role="status" className={statusClass}>
+        {name && t("tap.previewPage", { name })}
+      </div>
+    );
+  return (
+    <div role="status" className={statusClass}>
+      <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+      {name ? t("tap.previewUnpublished", { name }) : t("tap.previewMissing")}
+    </div>
+  );
+}
+
+function DataStatus({
+  loading,
+  failures,
+}: {
+  loading: boolean;
+  failures: number;
+}) {
+  const { t } = useTranslation("layouts");
+  if (loading)
+    return (
+      <div role="status" className={statusClass}>
+        {t("editor.previewLoading")}
+      </div>
+    );
+  if (failures === 0) return null;
+  return (
+    <div role="status" className={statusClass}>
+      <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+      {t("editor.previewUnavailable", { count: failures })}
+    </div>
   );
 }

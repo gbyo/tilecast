@@ -215,6 +215,9 @@ function PageRow({
           )}
         </ItemTitle>
         {start && <ItemDescription>{t("pageMap.start")}</ItemDescription>}
+        {page.recordDataSourceId && (
+          <ItemDescription>{t("pageMap.details")}</ItemDescription>
+        )}
         {links.map((link) => (
           <ItemDescription key={link}>{link}</ItemDescription>
         ))}

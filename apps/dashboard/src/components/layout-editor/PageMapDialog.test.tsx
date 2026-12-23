@@ -20,7 +20,11 @@ vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ status: { csrfToken: "csrf" } }),
 }));
 
-const link = (layoutId: string, label: string) => ({ layoutId, label });
+const link = (layoutId: string, label: string) => ({
+  layoutId,
+  label,
+  action: "open_layout" as const,
+});
 const map: LayoutPageMap = {
   exceeded: false,
   pages: [

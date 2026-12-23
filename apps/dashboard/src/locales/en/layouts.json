@@ -516,7 +516,24 @@
     "previewUnpublished": "{{name}} is not published. On a screen, this tap does nothing.",
     "previewMissing": "This content is not available. On a screen, this tap does nothing.",
     "moreLayouts_one": "{{count}} other",
-    "moreLayouts_other": "{{count}} others"
+    "moreLayouts_other": "{{count}} others",
+    "useWidget": "Use the Widget",
+    "openRecord": "Open its details page",
+    "whenSelected": "When an item is selected",
+    "widgetScroll": "Visitors can scroll it.",
+    "widgetSearch": "Visitors can scroll and search it.",
+    "detailsPage": "Details page",
+    "createDetailsPage": "Create a details page",
+    "detailsPageName": "{{name}} – details"
+  },
+  "details": {
+    "title": "Details page",
+    "none": "Off",
+    "source": "Shows an item from",
+    "hint": "It opens when a visitor selects an item in a Widget. It cannot play on its own.",
+    "fromSelected": "Selected item",
+    "widgetSelected": "Show only the selected item",
+    "sample": "Sample item"
   },
   "pageMap": {
     "open": "Page map",
@@ -533,6 +550,7 @@
     "publishing": "Publishing…",
     "publishedToast": "Linked Layouts published",
     "publish_one": "Publish {{count}} linked Layout",
-    "publish_other": "Publish {{count}} linked Layouts"
+    "publish_other": "Publish {{count}} linked Layouts",
+    "details": "Shows the selected item"
   }
 }

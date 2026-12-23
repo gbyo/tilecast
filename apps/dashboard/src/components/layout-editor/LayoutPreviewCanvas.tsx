@@ -11,11 +11,14 @@ export function LayoutPreviewCanvas({
   data,
   style,
   previewDate,
+  recordId,
   paused,
   muted,
   children,
 }: {
   document: LayoutDocument;
+  /** The item that a details page shows. Without it, the first one. */
+  recordId?: string;
   data?: LayoutPreviewData;
   style?: CSSProperties;
   previewDate?: string;
@@ -34,6 +37,11 @@ export function LayoutPreviewCanvas({
     [data?.playlists],
   );
   const { canvas, placements } = document;
+  const dataSourceId = document.interaction?.record?.dataSourceId;
+  const record = useMemo(
+    () => (dataSourceId ? { dataSourceId, recordId } : undefined),
+    [dataSourceId, recordId],
+  );
   return (
     <div
       className="layout-preview-frame"
@@ -61,7 +69,8 @@ export function LayoutPreviewCanvas({
             content={assetsById.get(item.widgetId ?? item.assetId ?? "")}
             playlist={playlistsById.get(item.playlistId ?? "")}
             assetsById={assetsById}
-            previewValues={data?.previewValues}
+            sources={data?.sources}
+            record={record}
             playbackPreview
             previewDate={previewDate}
             paused={paused}

@@ -13865,6 +13865,8 @@ export interface components {
        * @description Set when the draft is a details page.
        */
       recordDataSourceId?: string;
+      /** @description True when the published revision is a details page, which cannot play by itself. The draft can differ. */
+      publishedDetailsPage?: boolean;
     };
     LayoutPageMap: {
       pages: components["schemas"]["LayoutMapPage"][];

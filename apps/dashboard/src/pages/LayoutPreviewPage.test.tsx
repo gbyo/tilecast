@@ -10,13 +10,19 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
+import { useEffect, useRef } from "react";
 import type { LayoutPlacement, LayoutTapAction } from "../api/types";
+import type { VisitorWidget } from "../components/layout-editor/visitorWidgets";
+import type { SelectedRecord } from "../content/selectedRecord";
 import { LayoutPreviewPage } from "./LayoutPreviewPage";
 
 const mocks = vi.hoisted(() => ({
   layout: vi.fn(),
   playlist: vi.fn(),
   settings: vi.fn(),
+  asset: vi.fn(),
+  contentDefinitions: vi.fn(),
+  previewSavedDataSource: vi.fn(),
 }));
 vi.mock("../api/client", async (original) => {
   const module = await original<{ api: object }>();
@@ -24,6 +30,34 @@ vi.mock("../api/client", async (original) => {
 });
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({ status: { authenticated: true } }),
+}));
+// The Widget itself has its own tests. This one selects an item when the
+// visitor activates it.
+vi.mock("../components/layout-editor/V2ZonePreview", async (original) => ({
+  ...(await original<object>()),
+  V2ZonePreview: ({
+    visitor,
+    record,
+  }: {
+    visitor?: VisitorWidget;
+    record?: SelectedRecord;
+  }) => {
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(
+      () =>
+        visitor?.connect(box.current!, (input) => {
+          if (input.type !== "activate") return;
+          visitor.onAction?.({ event: "select", recordId: "r2" });
+        }),
+      [visitor],
+    );
+    return (
+      <div ref={box}>
+        {visitor && `view ${JSON.stringify(visitor.interaction.view)}`}
+        {record && `only ${record.recordId}`}
+      </div>
+    );
+  },
 }));
 vi.mock("./PlaylistPreviewPage", () => ({
   PlaylistPreviewPage: ({ onComplete }: { onComplete: () => void }) => (
@@ -82,7 +116,8 @@ async function open(id: string) {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-  await pass(50);
+  // A page ignores taps for a moment, as on a Player.
+  await pass(400);
 }
 const pass = (ms: number) =>
   act(async () => {
@@ -90,7 +125,6 @@ const pass = (ms: number) =>
   });
 const tap = async (name: string) => {
   fireEvent.click(screen.getByRole("button", { name }));
-  // A new page ignores taps for a moment, as on a Player.
   await pass(400);
 };
 
@@ -160,6 +194,143 @@ it("asks for the visitor and then starts over", async () => {
   expect(screen.getByRole("button", { name: "Room 12" })).toBeVisible();
   await pass(21_000);
   expect(screen.getByRole("button", { name: "Rooms" })).toBeVisible();
+});
+
+/** A Widget that selects "r2" and opens the page of a person. */
+function openStaff(interaction: object) {
+  const widget = (rest: Partial<LayoutPlacement>): LayoutPlacement => ({
+    ...card("Staff", { action: "home" }),
+    type: "widget",
+    primitive: undefined,
+    interaction: undefined,
+    widgetId: "w",
+    ...rest,
+  });
+  const start = layout(
+    "staff",
+    1,
+    widget({
+      widgetInput: {
+        label: "Staff list",
+        on: { select: { action: "open_record", layoutId: "person" } },
+      },
+    }),
+  );
+  const person = layout("person", 1, widget({ record: "selected" }), {
+    ...card("Name", { action: "home" }),
+    interaction: undefined,
+    primitive: {
+      kind: "text",
+      binding: {
+        dataSourceId: "s",
+        field: "title",
+        prefix: "Name: ",
+        record: "selected",
+      },
+    },
+  });
+  Object.assign(person.draft.interaction, interaction);
+  mocks.layout.mockImplementation((id: string) =>
+    Promise.resolve(id === "staff" ? start : person),
+  );
+  mocks.asset.mockResolvedValue({
+    id: "w",
+    type: "widget",
+    widget: { provider: "list", configuration: { dataSourceId: "s" } },
+  });
+  mocks.contentDefinitions.mockResolvedValue({
+    dataSources: [],
+    widgets: [
+      {
+        id: "list",
+        configurationSchema: { fields: [] },
+        component: {
+          type: "tilecast.list",
+          version: 1,
+          tagName: "tc-widget-list",
+          entrypoint: "index.ts",
+          configTemplate: {},
+          empty: "render",
+          interaction: {
+            input: ["select", "scroll"],
+            events: [
+              { name: "select", label: "", recordSource: "dataSourceId" },
+            ],
+          },
+        },
+      },
+    ],
+  });
+  mocks.previewSavedDataSource.mockImplementation((id: string) =>
+    Promise.resolve({
+      fields: [{ key: "title", label: "Title", type: "text" }],
+      records: [
+        { id: "r1", values: { title: "Ada" } },
+        ...(id === "s" ? [{ id: "r2", values: { title: "Grace" } }] : []),
+      ],
+    }),
+  );
+}
+
+it("opens the selected item of a Widget", async () => {
+  openStaff({ record: { dataSourceId: "s" } });
+  await open("staff");
+  expect(screen.getByText("view undefined")).toBeInTheDocument();
+  await tap("Staff list");
+  fireEvent.keyDown(document.body, { key: "Enter" });
+  await pass(400);
+  expect(screen.getByText("Name: Grace")).toBeInTheDocument();
+  expect(screen.getByText("only r2")).toBeInTheDocument();
+  await tap("Home");
+  expect(screen.getByRole("button", { name: "Staff list" })).toBeVisible();
+  expect(screen.getByText("view undefined")).toBeInTheDocument();
+});
+
+it.each([
+  ["has no such item", { record: { dataSourceId: "other" } }],
+  ["is an ordinary Layout", {}],
+])("ignores a selected item when the page %s", async (_name, interaction) => {
+  openStaff(interaction);
+  await open("staff");
+  await tap("Staff list");
+  fireEvent.keyDown(document.body, { key: "Enter" });
+  await pass(400);
+  expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Staff list" })).toBeVisible();
+});
+
+it("shows a sample on a details page, and lets the author change it", async () => {
+  const page = layout("person", null, {
+    ...card("Name", { action: "home" }),
+    interaction: undefined,
+    primitive: {
+      kind: "text",
+      binding: { dataSourceId: "s", field: "title", record: "selected" },
+    },
+  });
+  Object.assign(page.draft.interaction, { record: { dataSourceId: "s" } });
+  mocks.layout.mockResolvedValue(page);
+  mocks.previewSavedDataSource.mockResolvedValue({
+    fields: [
+      { key: "email", label: "Email", type: "text" },
+      { key: "title", label: "Title", type: "text" },
+    ],
+    records: [
+      { id: "r1", values: { email: "a@example.org", title: "Ada" } },
+      { id: "r2", values: { email: "g@example.org", title: "Grace" } },
+    ],
+  });
+  await open("person");
+  const sample = screen.getByRole("combobox", { name: "Sample item" });
+  expect(sample).toHaveTextContent("Ada");
+  fireEvent.click(sample);
+  await pass(100);
+  const option = screen.getByRole("option", { name: "Grace" });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option, { detail: 1 });
+  await pass(100);
+  expect(sample).toHaveTextContent("Grace");
+  expect(screen.getAllByText("Grace").length).toBeGreaterThan(1);
 });
 
 it("adds nothing to a Layout without actions", async () => {

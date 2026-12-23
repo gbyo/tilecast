@@ -5,7 +5,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import type { LayoutDocument, LayoutPlacement } from "../../api/types";
+import type { Asset, LayoutDocument, LayoutPlacement } from "../../api/types";
 import { TapActionFields } from "./TapActionFields";
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   playlists: vi.fn(),
   createLayout: vi.fn(),
   saveLayoutDraft: vi.fn(),
+  contentDefinitions: vi.fn(),
+  previewSavedDataSource: vi.fn(),
 }));
 vi.mock("../../api/client", async (original) => {
   const module = await original<{ api: object }>();
@@ -28,7 +30,10 @@ const summary = (id: string, name: string, publishedRevision?: number) => ({
   publishedRevision,
 });
 
-function start(rest: Partial<LayoutPlacement> = {}): LayoutDocument {
+function start(
+  rest: Partial<LayoutPlacement> = {},
+  members: LayoutPlacement[] = [],
+): LayoutDocument {
   return {
     schemaVersion: 2,
     canvas: {
@@ -54,13 +59,16 @@ function start(rest: Partial<LayoutPlacement> = {}): LayoutDocument {
         primitive: { kind: "rectangle" },
         ...rest,
       },
+      ...members,
     ],
   };
 }
 
-function setup(document = start(), webContent = false) {
+function setup(document = start(), webContent = false, content?: Asset) {
   mocks.layouts.mockResolvedValue({
     items: [
+      { ...summary("person", "Person", 1), recordDataSourceId: "staff" },
+      { ...summary("product", "Product", 1), recordDataSourceId: "shop" },
       summary("home", "Lobby", 1),
       summary("rooms", "Rooms", 2),
       summary("events", "Events"),
@@ -82,6 +90,7 @@ function setup(document = start(), webContent = false) {
         {toggle}
         <TapActionFields
           item={draft.placements[0]!}
+          contentOf={(id) => (content?.id === id ? content : undefined)}
           document={draft}
           layoutId="home"
           layoutName="Lobby"
@@ -113,8 +122,9 @@ function setup(document = start(), webContent = false) {
     saved,
     open,
     action: () => saved.at(-1)?.placements[0]?.interaction,
-    choose: async (name: string) => {
-      await user.click(screen.getByRole("combobox", { name: "Action" }));
+    placement: () => saved.at(-1)?.placements[0],
+    choose: async (name: string, field = "Action") => {
+      await user.click(await screen.findByRole("combobox", { name: field }));
       await user.click(await screen.findByRole("option", { name }));
     },
   };
@@ -239,5 +249,126 @@ describe("tap action fields", () => {
     await user.click(await screen.findByRole("option", { name: "Tour" }));
     await user.click(screen.getByRole("button", { name: "Open in editor" }));
     expect(open).toHaveBeenCalledWith("/playlists/p1");
+  });
+
+  describe("for a Widget", () => {
+    const widget = start({ type: "widget", widgetId: "w" });
+    const list = {
+      id: "w",
+      widget: { provider: "list", configuration: { dataSourceId: "staff" } },
+    } as unknown as Asset;
+    const open = (document = widget) => {
+      mocks.contentDefinitions.mockResolvedValue({
+        dataSources: [],
+        widgets: [
+          {
+            id: "list",
+            component: {
+              interaction: {
+                input: ["select", "scroll"],
+                events: [
+                  { name: "select", label: "", recordSource: "dataSourceId" },
+                ],
+              },
+            },
+          },
+        ],
+      });
+      return setup(document, false, list);
+    };
+    const selected = "When an item is selected";
+
+    it("replaces the tap action and maps an event", async () => {
+      const { user, placement, choose } = open();
+      await choose("Go back");
+      await waitFor(() => expect(mocks.contentDefinitions).toHaveBeenCalled());
+      await choose("Use the Widget");
+      expect(placement()).toMatchObject({
+        widgetInput: { label: "Rooms card" },
+      });
+      expect(placement()).not.toHaveProperty("interaction");
+      expect(screen.getByText("Visitors can scroll it.")).toBeVisible();
+
+      await choose("Open its details page", selected);
+      await user.click(screen.getByRole("combobox", { name: "Details page" }));
+      // Only pages for the same source can show the item.
+      expect(
+        await screen.findByRole("option", { name: "Person" }),
+      ).toBeVisible();
+      expect(screen.queryByRole("option", { name: "Product" })).toBeNull();
+      expect(screen.queryByRole("option", { name: "Rooms" })).toBeNull();
+      await user.click(screen.getByRole("option", { name: "Person" }));
+      expect(placement()?.widgetInput?.on).toEqual({
+        select: { action: "open_record", layoutId: "person" },
+      });
+
+      await choose("Do nothing", selected);
+      expect(placement()?.widgetInput?.on).toEqual({});
+      await choose("Do nothing");
+      expect(placement()).not.toHaveProperty("widgetInput");
+    });
+
+    it("keeps the events of a Widget in a group", async () => {
+      const { choose, saved } = open(
+        start({ id: "g", primitive: { kind: "group" } }, [
+          {
+            ...widget.placements[0]!,
+            id: "list",
+            groupId: "g",
+            widgetInput: { label: "Staff" },
+          },
+        ]),
+      );
+      await choose("Go to the start", selected);
+      expect(saved.at(-1)?.placements[1]?.widgetInput?.on).toEqual({
+        select: { action: "home" },
+      });
+    });
+
+    it("creates a details page from the fields of the source", async () => {
+      mocks.previewSavedDataSource.mockResolvedValue({
+        fields: [
+          { key: "photo", label: "Photo", type: "asset" },
+          { key: "name", label: "Name", type: "text" },
+          { key: "room", label: "Room", type: "text" },
+          { key: "bio", label: "About", type: "text" },
+        ],
+        records: [],
+      });
+      mocks.createLayout.mockResolvedValue({
+        id: "new",
+        draftRevision: 1,
+        draft: start(),
+      });
+      mocks.saveLayoutDraft.mockImplementation(
+        (id: string, _revision: number, draft: LayoutDocument) =>
+          Promise.resolve({ id, name: "Rooms card – details", draft }),
+      );
+      const { user, placement, choose } = open();
+      await waitFor(() => expect(mocks.contentDefinitions).toHaveBeenCalled());
+      await choose("Use the Widget");
+      await choose("Open its details page", selected);
+      await user.click(
+        screen.getByRole("button", { name: "Create a details page" }),
+      );
+      await waitFor(() =>
+        expect(placement()?.widgetInput?.on).toEqual({
+          select: { action: "open_record", layoutId: "new" },
+        }),
+      );
+      const draft = mocks.saveLayoutDraft.mock.calls[0]?.[2] as LayoutDocument;
+      expect(draft.interaction).toEqual({ record: { dataSourceId: "staff" } });
+      expect(
+        draft.placements.map(({ primitive }) => [
+          primitive?.binding?.prefix,
+          primitive?.binding?.field,
+          primitive?.binding?.record,
+        ]),
+      ).toEqual([
+        [undefined, "name", "selected"],
+        ["Room: ", "room", "selected"],
+        [undefined, "bio", "selected"],
+      ]);
+    });
   });
 });

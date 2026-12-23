@@ -23,12 +23,18 @@ export function LayoutTarget({
   label,
   disabled,
   currentLayoutId,
+  recordDataSourceId,
   value,
   onChange,
   open,
 }: {
   label?: string;
   disabled?: boolean;
+  /**
+   * Lists the details pages for items of this source. Without it the list has
+   * the other Layouts, because only a selected item opens a details page.
+   */
+  recordDataSourceId?: string;
   /** An action that opens the page it is on does nothing. */
   currentLayoutId?: string;
   value?: string;
@@ -43,7 +49,11 @@ export function LayoutTarget({
       disabled={disabled}
       value={value}
       targets={query.data?.items
-        .filter((layout) => layout.id !== currentLayoutId)
+        .filter(
+          (layout) =>
+            layout.id !== currentLayoutId &&
+            layout.recordDataSourceId === recordDataSourceId,
+        )
         .map((layout) => ({
           id: layout.id,
           name: layout.name,

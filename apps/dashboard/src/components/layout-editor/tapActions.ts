@@ -3,7 +3,14 @@ import {
   type InteractionAction,
   type InteractionPlacement,
 } from "@tilecast/presentation-model";
-import type { LayoutDocument, LayoutPlacement } from "../../api/types";
+import type {
+  Asset,
+  ContentDefinitionCatalog,
+  LayoutDocument,
+  LayoutPlacement,
+  LayoutWidgetAction,
+  WidgetDefinition,
+} from "../../api/types";
 
 /** The actions that an author can choose. */
 export type TapAction = Extract<
@@ -11,11 +18,14 @@ export type TapAction = Extract<
   { action: "open_layout" | "open_playlist" | "back" | "home" }
 >;
 
-export type TapKind = "none" | TapAction["action"];
+/** `widget`: the visitor uses the Widget itself. */
+export type TapKind = "none" | "widget" | "open_record" | TapAction["action"];
 
-/** The choices for an item, in the order that Studio lists them. */
+/** The choices, in the order that Studio lists them. */
 export const tapActionLabelKeys = {
   none: "tap.none",
+  widget: "tap.useWidget",
+  open_record: "tap.openRecord",
   open_layout: "tap.openLayout",
   open_playlist: "tap.openPlaylist",
   back: "tap.back",
@@ -41,6 +51,52 @@ export function tapActionOf(item?: LayoutPlacement): TapAction | undefined {
   return undefined;
 }
 
+/** A visitor can tap the item, for its action or to use the Widget. */
+export const isTapControl = (item?: LayoutPlacement): boolean =>
+  Boolean(item?.widgetInput ?? tapActionOf(item));
+
+export const tapKindOf = (item?: LayoutPlacement): TapKind =>
+  item?.widgetInput ? "widget" : (tapActionOf(item)?.action ?? "none");
+
+/** What the author chose for a tap or for an event of a Widget. */
+export type TapChoice = { kind: TapKind; action?: LayoutWidgetAction };
+
+export const tapChoiceOf = (item: LayoutPlacement): TapChoice => ({
+  kind: tapKindOf(item),
+  action: item.interaction?.on.activate,
+});
+
+export const isSameChoice = (a: TapChoice, b: TapChoice): boolean =>
+  a.kind === b.kind &&
+  a.action?.layoutId === b.action?.layoutId &&
+  a.action?.playlistId === b.action?.playlistId;
+
+export type WidgetInteraction = NonNullable<
+  NonNullable<WidgetDefinition["component"]>["interaction"]
+>;
+
+/** What visitors can do in the Widget. Undefined when it only shows content. */
+export const widgetInteractionOf = (
+  definitions: ContentDefinitionCatalog | undefined,
+  asset: Asset | undefined,
+): WidgetInteraction | undefined =>
+  definitions?.widgets.find(
+    (definition) => definition.id === asset?.widget?.provider,
+  )?.component?.interaction;
+
+/** The source of the item that an event reports, from the Widget's settings. */
+export function eventSourceOf(
+  asset: Asset | undefined,
+  event: NonNullable<WidgetInteraction["events"]>[number],
+): string | undefined {
+  const widget = asset?.widget;
+  const settings = (widget?.authorConfiguration ??
+    widget?.configuration ??
+    {}) as Record<string, unknown>;
+  const id = event.recordSource && settings[event.recordSource];
+  return typeof id === "string" && id ? id : undefined;
+}
+
 /**
  * The placement that stores a tap action for the selected item. A group is
  * not on the screen itself: the Player applies the only action among its
@@ -55,7 +111,7 @@ export function tapActionOwner(
   const members = document.placements
     .filter((member) => member.groupId === item.id && !isGroup(member))
     .sort((a, b) => Number(b.visible) - Number(a.visible) || b.layer - a.layer);
-  const owners = members.filter(tapActionOf);
+  const owners = members.filter(isTapControl);
   return owners.length > 1 ? "separate" : (owners[0] ?? members[0]);
 }
 
@@ -67,31 +123,23 @@ export function defaultTapLabel(item: LayoutPlacement, name: string): string {
     .trim();
 }
 
-/** What the shared tap rules need to know about the placements of a page. */
-export function tapPlacements(
-  document: LayoutDocument,
-  offers: (action: TapAction) => boolean = () => true,
-): InteractionPlacement[] {
-  return document.placements
+const tapPlacements = (document: LayoutDocument): InteractionPlacement[] =>
+  document.placements
     .filter((item) => !isGroup(item))
-    .map((item) => {
-      const action = tapActionOf(item);
-      return {
-        id: item.id,
-        x: item.x,
-        y: item.y,
-        width: item.width,
-        height: item.height,
-        layer: item.layer,
-        visible: item.visible,
-        ...(item.groupId ? { groupId: item.groupId } : {}),
-        interactive: Boolean(action && offers(action)),
-      };
-    });
-}
+    .map((item) => ({
+      id: item.id,
+      x: item.x,
+      y: item.y,
+      width: item.width,
+      height: item.height,
+      layer: item.layer,
+      visible: item.visible,
+      ...(item.groupId ? { groupId: item.groupId } : {}),
+      interactive: isTapControl(item),
+    }));
 
 export const hasTapActions = (document: LayoutDocument): boolean =>
-  document.placements.some((item) => item.visible && tapActionOf(item));
+  document.placements.some((item) => item.visible && isTapControl(item));
 
 /** True when the area is hard to hit with a finger on a Full HD screen. */
 export function tapAreaIsSmall(document: LayoutDocument, id: string): boolean {
@@ -101,14 +149,3 @@ export function tapAreaIsSmall(document: LayoutDocument, id: string): boolean {
   const scale = 1080 / Math.min(width, height);
   return Math.min(bounds.width, bounds.height) * scale < COMFORTABLE_TAP_SIZE;
 }
-
-/** Back and Home do nothing on the start page, so it does not offer them. */
-export const offeredOnPage = (action: TapAction, depth: number): boolean =>
-  depth > 1 || (action.action !== "back" && action.action !== "home");
-
-/** The page has its own control to leave it. */
-export const hasWayBack = (document: LayoutDocument): boolean =>
-  document.placements.some((item) => {
-    const action = item.visible && tapActionOf(item);
-    return action && !offeredOnPage(action, 1);
-  });

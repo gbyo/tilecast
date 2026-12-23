@@ -527,7 +527,24 @@
     "previewMissing": "Este contenido no está disponible. En una pantalla, este toque no hace nada.",
     "moreLayouts_one": "{{count}} más",
     "moreLayouts_many": "{{count}} más",
-    "moreLayouts_other": "{{count}} más"
+    "moreLayouts_other": "{{count}} más",
+    "useWidget": "Usar el Widget",
+    "openRecord": "Abrir su página de detalles",
+    "whenSelected": "Cuando se selecciona un elemento",
+    "widgetScroll": "Los visitantes pueden desplazarlo.",
+    "widgetSearch": "Los visitantes pueden desplazarlo y buscar en él.",
+    "detailsPage": "Página de detalles",
+    "createDetailsPage": "Crear una página de detalles",
+    "detailsPageName": "{{name}} – detalles"
+  },
+  "details": {
+    "title": "Página de detalles",
+    "none": "Desactivada",
+    "source": "Muestra un elemento de",
+    "hint": "Se abre cuando un visitante selecciona un elemento en un Widget. No se puede reproducir por sí sola.",
+    "fromSelected": "Elemento seleccionado",
+    "widgetSelected": "Mostrar solo el elemento seleccionado",
+    "sample": "Elemento de ejemplo"
   },
   "pageMap": {
     "open": "Mapa de páginas",
@@ -545,6 +562,7 @@
     "publishedToast": "Diseños enlazados publicados",
     "publish_one": "Publicar {{count}} diseño enlazado",
     "publish_many": "Publicar {{count}} diseños enlazados",
-    "publish_other": "Publicar {{count}} diseños enlazados"
+    "publish_other": "Publicar {{count}} diseños enlazados",
+    "details": "Muestra el elemento seleccionado"
   }
 }

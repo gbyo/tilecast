@@ -23284,6 +23284,10 @@ components:
           type: string
           format: uuid
           description: Set when the draft is a details page.
+        publishedDetailsPage:
+          type: boolean
+          description: >-
+            True when the published revision is a details page, which cannot play by itself. The draft can differ.
     LayoutPageMap:
       type: object
       additionalProperties: false

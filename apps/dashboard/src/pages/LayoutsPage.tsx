@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
-import { layoutKeys, layoutQueries } from "../data/layouts";
+import { layoutKeys, layoutQueries, playsAlone } from "../data/layouts";
 import type {
   Layout,
   LayoutDocument,
@@ -631,6 +631,7 @@ export function LayoutsPage() {
     setPublication("all");
   };
   const actionsFor = (layout: LayoutSummary): StudioActionGroup[] => {
+    const playable = playsAlone(layout);
     const primary: StudioAction[] = [
       {
         id: "open",
@@ -639,10 +640,7 @@ export function LayoutsPage() {
         onSelect: () => void navigate(`/layouts/${layout.id}`),
       },
     ];
-    if (
-      layout.publishedRevision &&
-      hasCapability(auth.status, "screen.manage")
-    ) {
+    if (playable && hasCapability(auth.status, "screen.manage")) {
       primary.push({
         id: "assign-content",
         label: tScreens("grid.assignContent"),
@@ -681,7 +679,7 @@ export function LayoutsPage() {
       });
     }
     const scheduling: StudioAction[] =
-      canSchedule && layout.publishedRevision
+      canSchedule && playable
         ? [
             {
               id: "schedule",
@@ -905,6 +903,9 @@ export function LayoutsPage() {
                     </span>
                     <span className="flex items-center gap-3 text-xs text-muted-foreground">
                       <span>{orientationLabel(layout.orientation, t)}</span>
+                      {layout.recordDataSourceId && (
+                        <span>{t("details.title")}</span>
+                      )}
                       <span>
                         {t("library.cardDraftRevision", {
                           revision: layout.draftRevision,

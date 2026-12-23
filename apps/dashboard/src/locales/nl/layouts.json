@@ -516,7 +516,24 @@
     "previewUnpublished": "{{name}} is niet gepubliceerd. Op een scherm doet deze tik niets.",
     "previewMissing": "Deze inhoud is niet beschikbaar. Op een scherm doet deze tik niets.",
     "moreLayouts_one": "{{count}} andere",
-    "moreLayouts_other": "{{count}} andere"
+    "moreLayouts_other": "{{count}} andere",
+    "useWidget": "De Widget gebruiken",
+    "openRecord": "De detailpagina openen",
+    "whenSelected": "Wanneer een item wordt gekozen",
+    "widgetScroll": "Bezoekers kunnen erin scrollen.",
+    "widgetSearch": "Bezoekers kunnen erin scrollen en zoeken.",
+    "detailsPage": "Detailpagina",
+    "createDetailsPage": "Een detailpagina maken",
+    "detailsPageName": "{{name}} – details"
+  },
+  "details": {
+    "title": "Detailpagina",
+    "none": "Uit",
+    "source": "Toont een item uit",
+    "hint": "Deze opent wanneer een bezoeker een item in een Widget kiest. Hij kan niet zelfstandig worden afgespeeld.",
+    "fromSelected": "Gekozen item",
+    "widgetSelected": "Alleen het gekozen item tonen",
+    "sample": "Voorbeelditem"
   },
   "pageMap": {
     "open": "Paginaoverzicht",
@@ -533,6 +550,7 @@
     "publishing": "Publiceren…",
     "publishedToast": "Gekoppelde lay-outs gepubliceerd",
     "publish_one": "{{count}} gekoppelde lay-out publiceren",
-    "publish_other": "{{count}} gekoppelde lay-outs publiceren"
+    "publish_other": "{{count}} gekoppelde lay-outs publiceren",
+    "details": "Toont het gekozen item"
   }
 }

@@ -505,7 +505,24 @@
     "previewPage": "正在显示 {{name}}",
     "previewUnpublished": "{{name}} 未发布。在屏幕上，此点按不会有任何反应。",
     "previewMissing": "此内容不可用。在屏幕上，此点按不会有任何反应。",
-    "moreLayouts_other": "另外 {{count}} 个"
+    "moreLayouts_other": "另外 {{count}} 个",
+    "useWidget": "使用小组件",
+    "openRecord": "打开其详情页",
+    "whenSelected": "选中项目时",
+    "widgetScroll": "访客可以滚动浏览。",
+    "widgetSearch": "访客可以滚动浏览和搜索。",
+    "detailsPage": "详情页",
+    "createDetailsPage": "创建详情页",
+    "detailsPageName": "{{name}} – 详情"
+  },
+  "details": {
+    "title": "详情页",
+    "none": "关闭",
+    "source": "显示以下来源的项目",
+    "hint": "访客在小组件中选中项目时打开。它不能单独播放。",
+    "fromSelected": "选中的项目",
+    "widgetSelected": "仅显示选中的项目",
+    "sample": "示例项目"
   },
   "pageMap": {
     "open": "页面地图",
@@ -521,6 +538,7 @@
     "exceeded": "访客可到达的布局超过 64 个或播放列表超过 32 个。发布前请移除一些链接。",
     "publishing": "正在发布…",
     "publishedToast": "已发布链接的布局",
-    "publish_other": "发布 {{count}} 个链接的布局"
+    "publish_other": "发布 {{count}} 个链接的布局",
+    "details": "显示选中的项目"
   }
 }

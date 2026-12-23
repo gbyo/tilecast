@@ -156,6 +156,20 @@ func TestDetailsPageNeverPlaysByItself(t *testing.T) {
 	f := setupDirectoryFixture(t)
 	person := f.page(t, "Person")
 	f.publish(t, person, f.detailsPage())
+	// The draft of an ordinary page can become a details page, and back.
+	tour := f.page(t, "Tour")
+	f.publish(t, tour, pageDocument())
+	f.draft(t, tour, f.detailsPage())
+	f.draft(t, person, pageDocument())
+	rows, err := f.layouts.List(f.ctx, "", 1, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows.Items {
+		if row.PublishedDetailsPage != (row.ID == person) || (row.RecordDataSourceID != nil) != (row.ID == tour) {
+			t.Fatalf("a row describes the wrong revision: %+v", row)
+		}
+	}
 	if err := f.service.ValidatePresentation(f.ctx, "layout", person, time.Now()); !errors.Is(err, ErrDetailsPageAlone) || !errors.Is(err, ErrPresentationNotReady) {
 		t.Fatalf("a details page can be assigned: %v", err)
 	}

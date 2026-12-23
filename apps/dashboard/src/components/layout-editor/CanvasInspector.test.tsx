@@ -3,7 +3,8 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { LayoutDocument } from "../../api/types";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { DataSource, LayoutDocument } from "../../api/types";
 import { CanvasInspector } from "./CanvasInspector";
 
 const document = (interactive: boolean): LayoutDocument => ({
@@ -102,4 +103,30 @@ it("moves the way back, and keeps the limits of the visit", async () => {
   );
   await user.click(await screen.findByRole("option", { name: "Top right" }));
   expect(draft.interaction).toEqual({ idleSeconds: 45, wayBack: "top_right" });
+});
+
+it("makes the Layout a details page of a source", async () => {
+  const draft = document(false);
+  const staff = {
+    id: "staff",
+    name: "Staff",
+    provider: "directory-entries",
+    configuration: {},
+  } as unknown as DataSource;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CanvasInspector
+        document={draft}
+        detailsSources={[staff]}
+        update={(change) => change(draft)}
+      />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Details page/ }));
+  await user.click(
+    screen.getByRole("button", { name: "Shows an item from: Choose data" }),
+  );
+  await user.click(await screen.findByText("Staff"));
+  expect(draft.interaction).toEqual({ record: { dataSourceId: "staff" } });
 });
