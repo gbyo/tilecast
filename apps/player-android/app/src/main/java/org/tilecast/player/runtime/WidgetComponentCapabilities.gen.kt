@@ -33,7 +33,7 @@ object WidgetComponentCapabilities {
         "widget.tilecast.list" to 1,
         "widget.tilecast.menu-board" to 1,
         "widget.tilecast.metrics" to 1,
-        "widget.tilecast.news" to 1,
+        "widget.tilecast.news" to 2,
         "widget.tilecast.opening-hours" to 1,
         "widget.tilecast.progress" to 1,
         "widget.tilecast.qr-code" to 1,

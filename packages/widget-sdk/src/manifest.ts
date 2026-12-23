@@ -200,9 +200,49 @@ const componentSchema = z
       .describe(
         "What a visitor can do in the component. A component without it is display-only.",
       ),
+    configVersions: z
+      .object({
+        base: z.number().int().min(1).max(MAX_COMPONENT_VERSION),
+        rules: z
+          .array(
+            z
+              .object({
+                key: z.string().min(1).max(80),
+                equals: z.array(z.string().max(200)).min(1).max(20),
+                version: z.number().int().min(1).max(MAX_COMPONENT_VERSION),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(8),
+      })
+      .strict()
+      .optional()
+      .describe(
+        "The version each configuration needs: base, or the highest version of a rule whose key holds one of equals. Without it, every configuration needs version, so a Player that only renders an earlier version gets no component.",
+      ),
   })
   .strict()
   .superRefine((component, ctx) => {
+    const versions = component.configVersions;
+    if (versions !== undefined) {
+      if (versions.base >= component.version) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["configVersions", "base"],
+          message: "must be below version",
+        });
+      }
+      versions.rules.forEach((rule, index) => {
+        if (rule.version <= versions.base || rule.version > component.version) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["configVersions", "rules", index, "version"],
+            message: "must be above base and at most version",
+          });
+        }
+      });
+    }
     component.interaction?.events?.forEach((event, index) => {
       if (
         event.recordSource !== undefined &&
@@ -498,4 +538,38 @@ export function compileComponentConfig(
     return value;
   };
   return resolve(template) as Record<string, unknown>;
+}
+
+/**
+ * The component version a persisted configuration needs a Player to render.
+ * The Server implements the same rule (contentdefs.ComponentSpec.RequiredVersion).
+ */
+export function requiredComponentVersion(
+  component: {
+    readonly version: number;
+    readonly configVersions?: {
+      readonly base: number;
+      readonly rules: readonly {
+        readonly key: string;
+        readonly equals: readonly string[];
+        readonly version: number;
+      }[];
+    };
+  },
+  configuration: Readonly<Record<string, unknown>>,
+): number {
+  const versions = component.configVersions;
+  if (versions === undefined) return component.version;
+  let version = versions.base;
+  for (const rule of versions.rules) {
+    const value = configuration[rule.key];
+    if (
+      rule.version > version &&
+      typeof value === "string" &&
+      rule.equals.includes(value)
+    ) {
+      version = rule.version;
+    }
+  }
+  return version;
 }

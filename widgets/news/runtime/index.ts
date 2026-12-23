@@ -10,7 +10,7 @@ import {
 
 export default defineWidget<NewsConfig, NewsData>({
   type: "tilecast.news",
-  version: 1,
+  version: 2,
   tagName: "tc-widget-news",
   parseConfig: parseNewsConfig,
   // News reads the one compatible source the author connected and resolves

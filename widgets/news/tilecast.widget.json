@@ -162,7 +162,7 @@
   "deprecation": {},
   "component": {
     "type": "tilecast.news",
-    "version": 1,
+    "version": 2,
     "tagName": "tc-widget-news",
     "entrypoint": "./runtime/index.ts",
     "configTemplate": {
@@ -195,7 +195,11 @@
       }
     },
     "dataSourceFields": ["dataSourceId"],
-    "empty": "skip-eligible"
+    "empty": "skip-eligible",
+    "configVersions": {
+      "base": 1,
+      "rules": [{ "key": "displayStyle", "equals": ["pictures"], "version": 2 }]
+    }
   },
   "compatibility": {
     "fallback": "none"

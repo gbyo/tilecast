@@ -636,9 +636,23 @@ type componentOwner struct {
 // translates its own persisted keys into that shared component contract.
 func sameComponent(a, b ComponentSpec) bool {
 	return a.Type == b.Type &&
-		a.Version == b.Version &&
+		compatibleComponentVersions(a, b) &&
 		a.TagName == b.TagName &&
 		a.Entrypoint == b.Entrypoint
+}
+
+// compatibleComponentVersions lets an older provider generation keep naming a
+// version that the newest definition still compiles for through its
+// configVersions base, such as News version 1 after the Pictures style.
+func compatibleComponentVersions(a, b ComponentSpec) bool {
+	if a.Version == b.Version {
+		return true
+	}
+	newer, older := a, b
+	if b.Version > a.Version {
+		newer, older = b, a
+	}
+	return newer.ConfigVersions != nil && older.ConfigVersions == nil && older.Version >= newer.ConfigVersions.Base
 }
 
 func (c *Catalog) validate() error {
