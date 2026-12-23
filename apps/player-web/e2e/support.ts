@@ -89,6 +89,15 @@ export class Studio {
     ).items;
   }
 
+  /** How visitors used one Screen. */
+  async visitors(screenId: string) {
+    return this.call<{
+      sessions: number;
+      averagePages: number;
+      topActions: { label: string; uses: number; sessions: number }[];
+    }>("get", `/api/v1/activity/visitors?screen=${screenId}`);
+  }
+
   /** The raw Activity events the server stored for one Screen. */
   async screenEvents(screenId: string): Promise<ScreenEvent[]> {
     return (

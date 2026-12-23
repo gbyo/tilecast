@@ -6,6 +6,8 @@
 // docs/activity.md; this package implements them and does not redefine them.
 package activityreport
 
+import "slices"
+
 // Session types. Only presentation sessions are a screen's wall clock;
 // the others are content shown inside it. See docs/activity-event-contract.md.
 const (
@@ -14,6 +16,10 @@ const (
 	SessionTypeLayoutPlacement = "layout_placement"
 	SessionTypePlaylistItem    = "playlist_item"
 )
+
+// SessionTypeInteraction is a visitor session. It is not playback, so no proof
+// of play query reads it and IsSessionType does not accept it.
+const SessionTypeInteraction = "interaction"
 
 // Terminal reasons say why a session ended. The distinction that matters is
 // whether the ending was expected: a schedule transition and a decoder failure
@@ -34,6 +40,9 @@ const (
 	TerminalEmptyContent         = "empty_content"
 	TerminalRecoveryAction       = "recovery_action"
 	TerminalBoundedTimeout       = "bounded_timeout"
+	TerminalVisitorNavigation    = "visitor_navigation"
+	TerminalIdleTimeout          = "idle_timeout"
+	TerminalSessionLimit         = "session_limit"
 	TerminalUnknown              = "unknown"
 )
 
@@ -46,8 +55,12 @@ var terminalReasons = []string{
 	TerminalManifestReplacement, TerminalDirectAssignment, TerminalTakeover,
 	TerminalPlayerRestart, TerminalProcessExit, TerminalHeartbeatGap, TerminalRendererFailure,
 	TerminalDecoderFailure, TerminalManualSkip, TerminalEmptyContent, TerminalRecoveryAction, TerminalBoundedTimeout,
+	TerminalVisitorNavigation, TerminalIdleTimeout, TerminalSessionLimit,
 	TerminalUnknown,
 }
+
+// TerminalReasons returns every reason, for a check of the database vocabulary.
+func TerminalReasons() []string { return slices.Clone(terminalReasons) }
 
 // expectedTerminalReasons end a session for a reason an operator asked for or
 // that is simply how playback works. They are not interruptions even though the
@@ -61,6 +74,9 @@ var expectedTerminalReasons = map[string]bool{
 	TerminalTakeover:             true,
 	TerminalManualSkip:           true,
 	TerminalEmptyContent:         true,
+	TerminalVisitorNavigation:    true,
+	TerminalIdleTimeout:          true,
+	TerminalSessionLimit:         true,
 }
 
 // InterruptedTerminalReasons is the complement, minus `unknown`. An unknown
@@ -104,7 +120,7 @@ func IsTerminalReason(value string) bool {
 	return false
 }
 
-// IsSessionType reports whether value is a session type.
+// IsSessionType reports whether value is a playback session type.
 func IsSessionType(value string) bool {
 	switch value {
 	case SessionTypePresentation, SessionTypeContent, SessionTypeLayoutPlacement, SessionTypePlaylistItem:

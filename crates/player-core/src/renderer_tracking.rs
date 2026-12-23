@@ -2,6 +2,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::time::Instant;
 
+use serde::{Deserialize, Serialize};
+
 use player_types::{
     Timestamp,
     bounded::{SafeText, ShortToken},
@@ -58,11 +60,71 @@ struct TrackedInteraction {
     started: Instant,
 }
 
-/// What the Runtime reports about a visitor session.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum InteractionReport {
-    Active { session_id: ShortToken, max_session_seconds: u64 },
-    Ended { session_id: ShortToken },
+/// A visitor session, as the Runtime reports it (`InteractionSessionReportV1`).
+/// Each report of a session replaces the one before.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InteractionReport {
+    pub session_id: ShortToken,
+    #[serde(flatten)]
+    pub visit: Visit,
+    #[serde(flatten)]
+    pub state: InteractionState,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case", rename_all_fields = "camelCase")]
+pub enum InteractionState {
+    Active { max_session_seconds: u64 },
+    Ended { reason: InteractionEndReason },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InteractionEndReason {
+    IdleTimeout,
+    SessionLimit,
+    ContentEnded,
+    Command,
+    Replaced,
+}
+
+/// What a visitor session counted. It names published Layouts and their tap
+/// actions, never a position, a time, or a person.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Visit {
+    /// A linked page shows instead of the content of the activation.
+    pub away: bool,
+    pub pages: u32,
+    pub actions: Vec<VisitAction>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VisitAction {
+    pub layout_id: uuid::Uuid,
+    pub placement_id: uuid::Uuid,
+    pub count: u32,
+}
+
+/// The most tap actions that one visitor session counts separately.
+pub const MAX_VISIT_ACTIONS: usize = 64;
+
+impl InteractionReport {
+    /// Reads a bridge message. A host ignores a report that does not parse.
+    pub fn from_value(value: &serde_json::Value) -> Option<Self> {
+        Self::deserialize(value).ok().filter(|report| report.visit.actions.len() <= MAX_VISIT_ACTIONS)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct InteractionDecision {
+    /// The report is for the live renderer and the current activation. The
+    /// host gives it to Activity.
+    pub current: bool,
+    /// A session ended: the host applies a change that waited for it.
+    pub ended: bool,
 }
 
 const MAX_LAYOUT_ITEMS: usize = 64;
@@ -180,34 +242,37 @@ impl RendererTracker {
         true
     }
 
-    /// Records a visitor session of the current activation. Returns true when
-    /// a session ended, so the host can apply a change that waited for it.
-    /// A repeated report never restarts the clock of a session.
+    /// Records a visitor session of the current activation. A repeated report
+    /// never restarts the clock of a session.
     pub fn interaction_reported(
         &mut self,
         connection: uuid::Uuid,
         activation: RendererActivationRef,
-        report: InteractionReport,
-    ) -> bool {
+        report: &InteractionReport,
+    ) -> InteractionDecision {
         if !self.matches(connection, activation) {
-            return false;
+            return InteractionDecision::default();
         }
-        match report {
-            InteractionReport::Active { session_id, max_session_seconds } => {
-                if self.interaction.as_ref().is_some_and(|current| current.id == session_id) {
-                    return false;
+        let known = self.interaction.as_ref().is_some_and(|current| current.id == report.session_id);
+        match report.state {
+            InteractionState::Active { max_session_seconds } => {
+                if !known {
+                    self.interactions += 1;
+                    self.interaction = Some(TrackedInteraction {
+                        id: report.session_id.clone(),
+                        number: self.interactions,
+                        max_session_seconds,
+                        started: Instant::now(),
+                    });
                 }
-                self.interactions += 1;
-                self.interaction = Some(TrackedInteraction {
-                    id: session_id,
-                    number: self.interactions,
-                    max_session_seconds,
-                    started: Instant::now(),
-                });
-                false
+                InteractionDecision { current: true, ended: false }
             }
-            InteractionReport::Ended { session_id } => {
-                self.interaction.take_if(|current| current.id == session_id).is_some()
+            InteractionState::Ended { .. } => {
+                if known {
+                    self.interaction = None;
+                }
+                // A second end of a session is not a session of its own.
+                InteractionDecision { current: known, ended: known }
             }
         }
     }
@@ -379,27 +444,31 @@ mod tests {
     fn a_visitor_session_belongs_to_one_activation_and_connection() {
         let (one, two) = (uuid::Uuid::from_u128(1), uuid::Uuid::from_u128(2));
         let id = |text: &str| ShortToken::new(text).unwrap();
-        let active = |text| InteractionReport::Active { session_id: id(text), max_session_seconds: 300 };
-        let ended = |text| InteractionReport::Ended { session_id: id(text) };
+        let report = |text, state| InteractionReport { session_id: id(text), visit: Visit::default(), state };
+        let active = |text| report(text, InteractionState::Active { max_session_seconds: 300 });
+        let ended = |text| report(text, InteractionState::Ended { reason: InteractionEndReason::IdleTimeout });
         let mut tracker = RendererTracker::default();
         tracker.activate(reference(1));
         tracker.connected(one);
-        tracker.interaction_reported(two, reference(1), active("a"));
-        tracker.interaction_reported(one, reference(2), active("a"));
+        tracker.interaction_reported(two, reference(1), &active("a"));
+        tracker.interaction_reported(one, reference(2), &active("a"));
         assert_eq!(tracker.interaction(), None, "a stale report starts nothing");
-        assert!(!tracker.interaction_reported(one, reference(1), active("a")));
+        assert_eq!(
+            tracker.interaction_reported(one, reference(1), &active("a")),
+            InteractionDecision { current: true, ended: false }
+        );
         let started = tracker.interaction.as_ref().unwrap().started;
-        tracker.interaction_reported(one, reference(1), active("a"));
+        tracker.interaction_reported(one, reference(1), &active("a"));
         assert_eq!(tracker.interaction.as_ref().unwrap().started, started, "a repeat keeps the clock");
         assert_eq!(tracker.interaction().unwrap().number, 1);
-        assert!(!tracker.interaction_reported(one, reference(1), ended("b")));
-        assert!(tracker.interaction_reported(one, reference(1), ended("a")));
-        assert!(!tracker.interaction_reported(one, reference(1), ended("a")));
-        tracker.interaction_reported(one, reference(1), active("c"));
+        assert!(!tracker.interaction_reported(one, reference(1), &ended("b")).current);
+        assert!(tracker.interaction_reported(one, reference(1), &ended("a")).ended);
+        assert!(!tracker.interaction_reported(one, reference(1), &ended("a")).current);
+        tracker.interaction_reported(one, reference(1), &active("c"));
         assert_eq!(tracker.interaction().unwrap().number, 2);
         tracker.activate(reference(2));
         assert_eq!(tracker.interaction(), None);
-        tracker.interaction_reported(one, reference(2), active("d"));
+        tracker.interaction_reported(one, reference(2), &active("d"));
         tracker.disconnected(one);
         assert_eq!(tracker.interaction(), None);
     }

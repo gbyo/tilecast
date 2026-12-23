@@ -5673,6 +5673,7 @@ const (
 	ProofTerminalReasonEmptyContent           ProofTerminalReason = "empty_content"
 	ProofTerminalReasonExpectedItemBoundary   ProofTerminalReason = "expected_item_boundary"
 	ProofTerminalReasonHeartbeatGap           ProofTerminalReason = "heartbeat_gap"
+	ProofTerminalReasonIdleTimeout            ProofTerminalReason = "idle_timeout"
 	ProofTerminalReasonManifestReplacement    ProofTerminalReason = "manifest_replacement"
 	ProofTerminalReasonManualSkip             ProofTerminalReason = "manual_skip"
 	ProofTerminalReasonPlayerRestart          ProofTerminalReason = "player_restart"
@@ -5680,8 +5681,10 @@ const (
 	ProofTerminalReasonRecoveryAction         ProofTerminalReason = "recovery_action"
 	ProofTerminalReasonRendererFailure        ProofTerminalReason = "renderer_failure"
 	ProofTerminalReasonScheduleTransition     ProofTerminalReason = "schedule_transition"
+	ProofTerminalReasonSessionLimit           ProofTerminalReason = "session_limit"
 	ProofTerminalReasonTakeover               ProofTerminalReason = "takeover"
 	ProofTerminalReasonUnknown                ProofTerminalReason = "unknown"
+	ProofTerminalReasonVisitorNavigation      ProofTerminalReason = "visitor_navigation"
 )
 
 // Valid indicates whether the value is a known member of the ProofTerminalReason enum.
@@ -5701,6 +5704,8 @@ func (e ProofTerminalReason) Valid() bool {
 		return true
 	case ProofTerminalReasonHeartbeatGap:
 		return true
+	case ProofTerminalReasonIdleTimeout:
+		return true
 	case ProofTerminalReasonManifestReplacement:
 		return true
 	case ProofTerminalReasonManualSkip:
@@ -5715,9 +5720,13 @@ func (e ProofTerminalReason) Valid() bool {
 		return true
 	case ProofTerminalReasonScheduleTransition:
 		return true
+	case ProofTerminalReasonSessionLimit:
+		return true
 	case ProofTerminalReasonTakeover:
 		return true
 	case ProofTerminalReasonUnknown:
+		return true
+	case ProofTerminalReasonVisitorNavigation:
 		return true
 	default:
 		return false
@@ -5733,6 +5742,7 @@ const (
 	ProofTerminalReasonFilterEmptyContent           ProofTerminalReasonFilter = "empty_content"
 	ProofTerminalReasonFilterExpectedItemBoundary   ProofTerminalReasonFilter = "expected_item_boundary"
 	ProofTerminalReasonFilterHeartbeatGap           ProofTerminalReasonFilter = "heartbeat_gap"
+	ProofTerminalReasonFilterIdleTimeout            ProofTerminalReasonFilter = "idle_timeout"
 	ProofTerminalReasonFilterManifestReplacement    ProofTerminalReasonFilter = "manifest_replacement"
 	ProofTerminalReasonFilterManualSkip             ProofTerminalReasonFilter = "manual_skip"
 	ProofTerminalReasonFilterPlayerRestart          ProofTerminalReasonFilter = "player_restart"
@@ -5740,9 +5750,11 @@ const (
 	ProofTerminalReasonFilterRecoveryAction         ProofTerminalReasonFilter = "recovery_action"
 	ProofTerminalReasonFilterRendererFailure        ProofTerminalReasonFilter = "renderer_failure"
 	ProofTerminalReasonFilterScheduleTransition     ProofTerminalReasonFilter = "schedule_transition"
+	ProofTerminalReasonFilterSessionLimit           ProofTerminalReasonFilter = "session_limit"
 	ProofTerminalReasonFilterTakeover               ProofTerminalReasonFilter = "takeover"
 	ProofTerminalReasonFilterUnexpected             ProofTerminalReasonFilter = "unexpected"
 	ProofTerminalReasonFilterUnknown                ProofTerminalReasonFilter = "unknown"
+	ProofTerminalReasonFilterVisitorNavigation      ProofTerminalReasonFilter = "visitor_navigation"
 )
 
 // Valid indicates whether the value is a known member of the ProofTerminalReasonFilter enum.
@@ -5762,6 +5774,8 @@ func (e ProofTerminalReasonFilter) Valid() bool {
 		return true
 	case ProofTerminalReasonFilterHeartbeatGap:
 		return true
+	case ProofTerminalReasonFilterIdleTimeout:
+		return true
 	case ProofTerminalReasonFilterManifestReplacement:
 		return true
 	case ProofTerminalReasonFilterManualSkip:
@@ -5776,11 +5790,15 @@ func (e ProofTerminalReasonFilter) Valid() bool {
 		return true
 	case ProofTerminalReasonFilterScheduleTransition:
 		return true
+	case ProofTerminalReasonFilterSessionLimit:
+		return true
 	case ProofTerminalReasonFilterTakeover:
 		return true
 	case ProofTerminalReasonFilterUnexpected:
 		return true
 	case ProofTerminalReasonFilterUnknown:
+		return true
+	case ProofTerminalReasonFilterVisitorNavigation:
 		return true
 	default:
 		return false
@@ -17718,6 +17736,45 @@ type UserRole = string
 // VariantKind defines model for VariantKind.
 type VariantKind string
 
+// VisitorActionUse defines model for VisitorActionUse.
+type VisitorActionUse struct {
+	// Label What the published Layout calls the action now. Empty when the Layout does not have the action any more.
+	Label    string             `json:"label"`
+	LayoutId openapi_types.UUID `json:"layoutId"`
+
+	// LayoutName Empty when the Layout was deleted.
+	LayoutName  string             `json:"layoutName"`
+	PlacementId openapi_types.UUID `json:"placementId"`
+	Sessions    int64              `json:"sessions"`
+	Uses        int64              `json:"uses"`
+}
+
+// VisitorReport defines model for VisitorReport.
+type VisitorReport struct {
+	// Actions How often visitors used a tap action.
+	Actions           int64 `json:"actions"`
+	AverageDurationMs int64 `json:"averageDurationMs"`
+
+	// AveragePages Pages per session with one decimal, the start page included.
+	AveragePages float64 `json:"averagePages"`
+
+	// Screens At most 50 screens, most sessions first.
+	Screens  []VisitorScreenUse `json:"screens"`
+	Sessions int64              `json:"sessions"`
+
+	// TopActions At most 50 actions, most used first.
+	TopActions []VisitorActionUse `json:"topActions"`
+}
+
+// VisitorScreenUse defines model for VisitorScreenUse.
+type VisitorScreenUse struct {
+	Actions           int64              `json:"actions"`
+	AverageDurationMs int64              `json:"averageDurationMs"`
+	ScreenId          openapi_types.UUID `json:"screenId"`
+	ScreenName        string             `json:"screenName"`
+	Sessions          int64              `json:"sessions"`
+}
+
 // WatchDelegation defines model for WatchDelegation.
 type WatchDelegation struct {
 	// ClientId tilecast-watchos
@@ -18121,6 +18178,14 @@ type GetActivityUptimeParams struct {
 
 // GetActivityUptimeParamsWindow defines parameters for GetActivityUptime.
 type GetActivityUptimeParamsWindow string
+
+// GetVisitorReportParams defines parameters for GetVisitorReport.
+type GetVisitorReportParams struct {
+	From   *time.Time          `form:"from,omitempty" json:"from,omitempty"`
+	To     *time.Time          `form:"to,omitempty" json:"to,omitempty"`
+	Screen *openapi_types.UUID `form:"screen,omitempty" json:"screen,omitempty"`
+	Group  *openapi_types.UUID `form:"group,omitempty" json:"group,omitempty"`
+}
 
 // CreateAirplaySessionJSONBody defines parameters for CreateAirplaySession.
 type CreateAirplaySessionJSONBody struct {
@@ -22059,6 +22124,11 @@ type ClientInterface interface {
 	//
 	// Requires an authenticated user with the read scope. Fleet uptime report with fleet totals, a bucketed series, and per-screen strips. window is one of 24h, 7d, or 30d and defaults to 24h; any other value fails with 422 uptime_window_invalid.
 	GetActivityUptime(ctx context.Context, params *GetActivityUptimeParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetVisitorReport performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+	//
+	// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+	GetVisitorReport(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateAirplaySessionWithBody performs a POST /api/v1/airplay/sessions (the `CreateAirplaySession` operationId) request,
 	// with any type of body and a specified content type.
@@ -26673,6 +26743,21 @@ func (c *Client) GetScreenTimeline(ctx context.Context, id ResourceID, params *G
 // Requires an authenticated user with the read scope. Fleet uptime report with fleet totals, a bucketed series, and per-screen strips. window is one of 24h, 7d, or 30d and defaults to 24h; any other value fails with 422 uptime_window_invalid.
 func (c *Client) GetActivityUptime(ctx context.Context, params *GetActivityUptimeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetActivityUptimeRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetVisitorReport performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+//
+// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+func (c *Client) GetVisitorReport(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetVisitorReportRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -40207,6 +40292,96 @@ func NewGetActivityUptimeRequest(server string, params *GetActivityUptimeParams)
 		if params.Window != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "window", *params.Window, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetVisitorReportRequest constructs an http.Request for the GetVisitorReport method
+func NewGetVisitorReportRequest(server string, params *GetVisitorReportParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/activity/visitors")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Screen != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "screen", *params.Screen, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Group != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group", *params.Group, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -64925,6 +65100,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetActivityUptimeWithResponse(ctx context.Context, params *GetActivityUptimeParams, reqEditors ...RequestEditorFn) (*GetActivityUptimeResponse, error)
 
+	// GetVisitorReportWithResponse performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+	//
+	// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetVisitorReportWithResponse(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*GetVisitorReportResponse, error)
+
 	// CreateAirplaySessionWithBodyWithResponse performs a POST /api/v1/airplay/sessions (the `CreateAirplaySession` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -71066,6 +71248,51 @@ func (r GetActivityUptimeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetActivityUptimeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetVisitorReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data VisitorReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetVisitorReportResponse) GetJSON200() *struct {
+	Data VisitorReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetVisitorReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetVisitorReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetVisitorReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetVisitorReportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -94796,6 +95023,19 @@ func (c *ClientWithResponses) GetActivityUptimeWithResponse(ctx context.Context,
 	return ParseGetActivityUptimeResponse(rsp)
 }
 
+// GetVisitorReportWithResponse performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+//
+// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetVisitorReportWithResponse(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*GetVisitorReportResponse, error) {
+	rsp, err := c.GetVisitorReport(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetVisitorReportResponse(rsp)
+}
+
 // CreateAirplaySessionWithBodyWithResponse performs a POST /api/v1/airplay/sessions (the `CreateAirplaySession` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -105171,6 +105411,40 @@ func ParseGetActivityUptimeResponse(rsp *http.Response) (*GetActivityUptimeRespo
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Data UptimeReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetVisitorReportResponse parses an HTTP response from a GetVisitorReportWithResponse call
+func ParseGetVisitorReportResponse(rsp *http.Response) (*GetVisitorReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetVisitorReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data VisitorReport `json:"data"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

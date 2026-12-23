@@ -868,10 +868,29 @@ export interface PresentationResultV1 {
 export type InteractionEndReason =
   "idle_timeout" | "session_limit" | "content_ended" | "command" | "replaced";
 
-/** A visitor session started or ended. It carries no position and no key. */
+/** How often visitors used one tap action of a published Layout. */
+export interface InteractionActionCountV1 {
+  layoutId: string;
+  placementId: string;
+  count: number;
+}
+
+/** The most tap actions that one visitor session counts separately. */
+export const MAX_INTERACTION_ACTIONS = 64;
+
+/**
+ * A visitor session. The Runtime reports it when it starts, when what it
+ * counts changes, and when it ends, and each report replaces the one before.
+ * It carries no position, no key, and no time of a tap.
+ */
 export type InteractionSessionReportV1 = {
   activation: ActivationRefV1 | null;
   sessionId: string;
+  /** A linked page shows instead of the content of the activation. */
+  away: boolean;
+  /** Pages that the visitor opened, the start page included. */
+  pages: number;
+  actions: InteractionActionCountV1[];
 } & (
   | { state: "active"; maxSessionSeconds: number }
   | { state: "ended"; reason: InteractionEndReason }

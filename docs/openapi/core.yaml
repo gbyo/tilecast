@@ -3065,6 +3065,44 @@ paths:
                   data: { $ref: "#/components/schemas/ProofSummary" }
         "401": { description: Dashboard authentication required }
         "422": { description: Range or proof filter invalid }
+  /api/v1/activity/visitors:
+    get:
+      operationId: getVisitorReport
+      description: >-
+        Report how visitors used interactive screens. It counts sessions and
+        actions, not people: one person can start many sessions, and several
+        people can share one. Linked pages are not plays and are not in proof
+        of play. Requires an authenticated dashboard user with the read scope.
+      security: [{ sessionCookie: [] }, { userBearer: [] }]
+      parameters:
+        - in: query
+          name: from
+          required: false
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          required: false
+          schema: { type: string, format: date-time }
+        - in: query
+          name: screen
+          required: false
+          schema: { type: string, format: uuid }
+        - in: query
+          name: group
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Visitor sessions that started in the range
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/VisitorReport" }
+        "401": { description: Dashboard authentication required }
+        "422": { description: Range or filter invalid }
   /api/v1/activity/proof-of-play/export.csv:
     get:
       operationId: exportProofOfPlay
@@ -15409,6 +15447,9 @@ components:
           decoder_failure,
           recovery_action,
           bounded_timeout,
+          visitor_navigation,
+          idle_timeout,
+          session_limit,
           unknown,
         ]
     ProofTerminalReasonFilter:
@@ -15433,6 +15474,9 @@ components:
           decoder_failure,
           recovery_action,
           bounded_timeout,
+          visitor_navigation,
+          idle_timeout,
+          session_limit,
           unknown,
           unexpected,
         ]
@@ -15535,6 +15579,65 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/ProofSummaryItem" }
+    VisitorReport:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sessions,
+          averageDurationMs,
+          averagePages,
+          actions,
+          topActions,
+          screens,
+        ]
+      properties:
+        sessions: { type: integer, format: int64 }
+        averageDurationMs: { type: integer, format: int64 }
+        averagePages:
+          type: number
+          format: double
+          description: >-
+            Pages per session with one decimal, the start page included.
+        actions:
+          type: integer
+          format: int64
+          description: How often visitors used a tap action.
+        topActions:
+          type: array
+          description: At most 50 actions, most used first.
+          items: { $ref: "#/components/schemas/VisitorActionUse" }
+        screens:
+          type: array
+          description: At most 50 screens, most sessions first.
+          items: { $ref: "#/components/schemas/VisitorScreenUse" }
+    VisitorActionUse:
+      type: object
+      additionalProperties: false
+      required: [layoutId, layoutName, placementId, label, uses, sessions]
+      properties:
+        layoutId: { type: string, format: uuid }
+        layoutName:
+          type: string
+          description: Empty when the Layout was deleted.
+        placementId: { type: string, format: uuid }
+        label:
+          type: string
+          description: >-
+            What the published Layout calls the action now. Empty when the
+            Layout does not have the action any more.
+        uses: { type: integer, format: int64 }
+        sessions: { type: integer, format: int64 }
+    VisitorScreenUse:
+      type: object
+      additionalProperties: false
+      required: [screenId, screenName, sessions, averageDurationMs, actions]
+      properties:
+        screenId: { type: string, format: uuid }
+        screenName: { type: string }
+        sessions: { type: integer, format: int64 }
+        averageDurationMs: { type: integer, format: int64 }
+        actions: { type: integer, format: int64 }
     ActivitySeverity:
       type: string
       enum: [debug, info, warning, error, critical]

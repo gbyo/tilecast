@@ -206,7 +206,7 @@ object HostChannel {
           interaction:{
             reportSession:function(report){
               var active=report.state==="active";
-              postToNative({type:"interaction-session",activation:report.activation||null,sessionId:String(report.sessionId||"").slice(0,64),state:report.state,maxSessionSeconds:active?report.maxSessionSeconds:null,reason:active?null:report.reason});
+              postToNative({type:"interaction-session",activation:report.activation||null,sessionId:String(report.sessionId||"").slice(0,64),state:report.state,maxSessionSeconds:active?report.maxSessionSeconds:null,reason:active?null:report.reason,away:report.away===true,pages:report.pages,actions:report.actions});
             }
           },
           remoteWeb:{

@@ -1483,6 +1483,7 @@ impl PresentationEngine {
         }
         let connection = connection_for(generation);
         self.link = Some(RendererLink { connection, generation, ready: None });
+        self.visitor_lost();
         self.native.connected(connection, now);
         self.refresh_snapshot();
         true
@@ -1522,9 +1523,17 @@ impl PresentationEngine {
 
     /// A WebView instance disconnected. Reports from its generation
     /// stop here from now on.
+    /// A renderer that goes away takes its visitor session with it.
+    fn visitor_lost(&self) {
+        if self.interaction().is_some() {
+            self.signal(player_core::ActivitySignal::RendererLost);
+        }
+    }
+
     pub fn renderer_disconnected(&mut self, generation: i64) {
         let matches = self.link.as_ref().is_some_and(|link| link.generation == generation);
         if matches {
+            self.visitor_lost();
             self.native.disconnected(connection_for(generation));
             self.link = None;
             self.refresh_snapshot();
@@ -1591,7 +1600,7 @@ impl PresentationEngine {
         self.native.tracker().interaction()
     }
 
-    /// A visitor session started or ended for the live connection. Returns
+    /// A visitor session of the live connection, for Activity. Returns
     /// whether the report names the live renderer and a valid activation.
     pub fn interaction_reported(
         &mut self,
@@ -1605,7 +1614,11 @@ impl PresentationEngine {
         else {
             return false;
         };
-        if self.native.interaction_reported(connection, reference, report) {
+        let decision = self.native.interaction_reported(connection, reference, &report);
+        if decision.current {
+            self.signal(player_core::ActivitySignal::Visitor(report));
+        }
+        if decision.ended {
             // A change may have waited for this visitor.
             self.manifest_wake.notify_one();
         }
@@ -2254,7 +2267,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_visitor_session_belongs_to_the_live_renderer_and_the_shown_activation() {
-        use player_core::InteractionReport;
+        use player_core::{InteractionEndReason, InteractionReport, InteractionState, Visit};
         let mut test = scratch().await;
         let bytes = b"pixels";
         let digest = seed(&test.engine.port.cas, bytes).await;
@@ -2264,20 +2277,32 @@ mod tests {
         let shown = test.engine.activate(&raw, now(BASE_MS)).await.expect("activation");
         assert!(test.engine.accepted(1, &shown.activation_id, shown.generation));
         let session_id = ShortToken::new("visitor-1").expect("session");
-        let active = InteractionReport::Active { session_id: session_id.clone(), max_session_seconds: 300 };
+        let report = |state| InteractionReport { session_id: session_id.clone(), visit: Visit::default(), state };
+        let active = report(InteractionState::Active { max_session_seconds: 300 });
+        while test.activity_rx.try_recv().is_ok() {}
         let other = uuid::Uuid::from_u128(9).to_string();
         assert!(!test.engine.interaction_reported(2, &shown.activation_id, shown.generation, active.clone()));
         test.engine.interaction_reported(1, &other, shown.generation, active.clone());
         assert!(test.engine.interaction().is_none());
         assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active.clone()));
         assert!(test.engine.interaction().is_some());
-        let ended = InteractionReport::Ended { session_id };
+        let ended = report(InteractionState::Ended { reason: InteractionEndReason::IdleTimeout });
         assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, ended));
         assert!(test.engine.interaction().is_none());
         // A renderer that goes away takes its visitor session with it.
         test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active);
         test.engine.renderer_disconnected(1);
         assert!(test.engine.interaction().is_none());
+        // Activity gets the reports of this activation, and the loss.
+        let signals: Vec<_> = std::iter::from_fn(|| test.activity_rx.try_recv().ok())
+            .map(|signal| match signal {
+                player_core::ActivitySignal::Visitor(report) => format!("{:?}", report.state),
+                player_core::ActivitySignal::RendererLost => "lost".to_owned(),
+                _ => "other".to_owned(),
+            })
+            .collect();
+        let active = "Active { max_session_seconds: 300 }";
+        assert_eq!(signals, [active, "Ended { reason: IdleTimeout }", active, "lost"]);
     }
 
     #[tokio::test]

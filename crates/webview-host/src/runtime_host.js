@@ -151,6 +151,9 @@
           maxSessionSeconds:
             report.state === "active" ? report.maxSessionSeconds : null,
           reason: report.state === "ended" ? report.reason : null,
+          away: report.away === true,
+          pages: report.pages,
+          actions: report.actions,
         });
       },
     };

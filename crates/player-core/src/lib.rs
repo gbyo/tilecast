@@ -150,7 +150,10 @@ pub use renderer_profile::{
     RendererRequirement, RendererSupport, WEB_REMOTE_CAPABILITY,
 };
 pub use renderer_resources::{ObjectBinding, ResourceError, RuntimePayload};
-pub use renderer_tracking::{InteractionReport, RendererProgressDecision, RendererTracker, SemanticRendererProgress};
+pub use renderer_tracking::{
+    InteractionDecision, InteractionEndReason, InteractionReport, InteractionState, MAX_VISIT_ACTIONS,
+    RendererProgressDecision, RendererTracker, SemanticRendererProgress, Visit, VisitAction,
+};
 pub use schedule::{
     DisplayPolicy, ScheduleError, Selection, Source, resolve, resolve_display_policy, validate_schedules,
 };

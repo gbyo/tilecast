@@ -2,6 +2,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::{InteractionEndReason, InteractionReport, InteractionState, Visit};
+
 pub mod reason {
     pub const EXPECTED_ITEM_BOUNDARY: &str = "expected_item_boundary";
     pub const SCHEDULE_TRANSITION: &str = "schedule_transition";
@@ -13,6 +15,11 @@ pub mod reason {
     pub const RENDERER_FAILURE: &str = "renderer_failure";
     pub const EMPTY_CONTENT: &str = "empty_content";
     pub const RECOVERY_ACTION: &str = "recovery_action";
+    pub const MANUAL_SKIP: &str = "manual_skip";
+    pub const VISITOR_NAVIGATION: &str = "visitor_navigation";
+    pub const IDLE_TIMEOUT: &str = "idle_timeout";
+    pub const SESSION_LIMIT: &str = "session_limit";
+    pub const UNKNOWN: &str = "unknown";
 }
 
 /// One Activity event, without the envelope the outbox adds.
@@ -149,6 +156,14 @@ struct Open<C> {
     context: C,
 }
 
+/// The visitor session that is open, with what it counted until now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VisitContext {
+    session_id: String,
+    visit: Visit,
+}
+
 /// A clock and identifier source, so the tracker is deterministic in tests.
 pub trait Clocks: Send + Sync {
     fn mono_ms(&self) -> i64;
@@ -162,6 +177,9 @@ pub trait Clocks: Send + Sync {
 pub struct Tracker {
     root: Option<Open<PresentationContext>>,
     child: Option<Open<ContentContext>>,
+    /// Absent in a state that an earlier release stored.
+    #[serde(default)]
+    visit: Option<Open<VisitContext>>,
     items: Vec<ItemInfo>,
 }
 
@@ -178,6 +196,8 @@ impl Tracker {
         out: &mut Vec<Event>,
     ) {
         if self.root.as_ref().is_some_and(|root| root.context.key == context.key) {
+            // The Runtime starts the content over, so the visitor session is over.
+            self.finish_visit(replaced, clocks, out);
             return;
         }
         self.stop_presentation(replaced, "partial", clocks, out);
@@ -201,6 +221,7 @@ impl Tracker {
     fn stop_presentation(&mut self, reason: &str, result: &str, clocks: &dyn Clocks, out: &mut Vec<Event>) {
         let Some(root) = self.root.clone() else { return };
         // A child cannot outlive its parent; it ends for the same reason.
+        self.finish_visit(reason, clocks, out);
         self.finish_content(if result == "failed" { "failed" } else { "partial" }, reason, None, clocks, out);
         self.root = None;
         let failed = result == "failed";
@@ -303,11 +324,50 @@ impl Tracker {
         }));
     }
 
+    /// A visitor session started, counted something, or ended. A linked page is
+    /// not a play: while one shows, the content that the visitor left has no
+    /// open session, and the renderer starts it again when the visitor returns.
+    fn report_visit(&mut self, report: &InteractionReport, clocks: &dyn Clocks, out: &mut Vec<Event>) {
+        if self.root.is_none() {
+            return;
+        }
+        let session_id = report.session_id.as_str();
+        let context = VisitContext { session_id: session_id.to_owned(), visit: report.visit.clone() };
+        match &mut self.visit {
+            Some(open) if open.context.session_id == session_id => open.context = context,
+            _ => {
+                self.finish_visit(reason::UNKNOWN, clocks, out);
+                self.visit = Some(Open {
+                    id: clocks.uuid(),
+                    started_mono_ms: clocks.mono_ms(),
+                    started_wall_ms: clocks.wall_ms(),
+                    context,
+                });
+            }
+        }
+        if report.visit.away {
+            self.finish_content("partial", reason::VISITOR_NAVIGATION, None, clocks, out);
+        }
+        if let InteractionState::Ended { reason } = report.state {
+            self.finish_visit(visit_reason(reason), clocks, out);
+        }
+    }
+
+    fn finish_visit(&mut self, reason: &str, clocks: &dyn Clocks, out: &mut Vec<Event>) {
+        if let (Some(root), Some(visit)) = (&self.root, self.visit.take()) {
+            out.push(visit_event(root, &visit, reason, clocks.mono_ms() - visit.started_mono_ms));
+        }
+    }
+
     /// Sessions a daemon left open when it stopped uncleanly, closed at the
     /// last time it was known alive.
     pub fn close_after_restart(&mut self, alive_at_wall_ms: i64) -> Vec<(i64, Event)> {
         let mut out = vec![];
         let root = self.root.take();
+        if let (Some(root), Some(visit)) = (&root, self.visit.take()) {
+            let duration = alive_at_wall_ms - visit.started_wall_ms;
+            out.push((alive_at_wall_ms, visit_event(root, &visit, reason::PLAYER_RESTART, duration)));
+        }
         if let Some(child) = self.child.take() {
             let c = &child.context;
             out.push((
@@ -393,11 +453,44 @@ impl Tracker {
                     e.manifest_version = manifest_version;
                 }));
             }
+            Signal::Visitor(report) => self.report_visit(report, clocks, &mut out),
+            Signal::RendererLost => self.finish_visit(reason::RENDERER_FAILURE, clocks, &mut out),
             Signal::Event(event) => out.push((**event).clone()),
             Signal::Shutdown => self.stop_presentation(reason::PROCESS_EXIT, "partial", clocks, &mut out),
         }
         out
     }
+}
+
+fn visit_reason(ended: InteractionEndReason) -> &'static str {
+    match ended {
+        InteractionEndReason::IdleTimeout => reason::IDLE_TIMEOUT,
+        InteractionEndReason::SessionLimit => reason::SESSION_LIMIT,
+        InteractionEndReason::ContentEnded => reason::EXPECTED_ITEM_BOUNDARY,
+        InteractionEndReason::Command => reason::MANUAL_SKIP,
+        InteractionEndReason::Replaced => reason::MANIFEST_REPLACEMENT,
+    }
+}
+
+fn visit_event(root: &Open<PresentationContext>, visit: &Open<VisitContext>, reason: &str, duration_ms: i64) -> Event {
+    let c = &root.context;
+    Event::new("interaction.completed", "playback").with(|e| {
+        e.severity = Some("info".into());
+        e.result = Some("completed".into());
+        e.activity_session_id = Some(visit.id.clone());
+        e.parent_activity_session_id = Some(root.id.clone());
+        e.session_type = Some("interaction".into());
+        e.terminal_reason = Some(reason.into());
+        e.duration_ms = Some(duration_ms.max(0));
+        e.presentation_type = Some(c.presentation_type.clone());
+        e.presentation_id = Some(c.presentation_id.clone());
+        e.trigger = c.trigger.clone();
+        e.schedule_id = c.schedule_id.clone();
+        e.takeover_id = c.takeover_id.clone();
+        e.manifest_version = c.manifest_version;
+        let visit = &visit.context.visit;
+        e.metadata = Some(serde_json::json!({ "pages": visit.pages, "actions": visit.actions }));
+    })
 }
 
 fn session_type(context: &ContentContext) -> &'static str {
@@ -420,8 +513,18 @@ pub enum Presented {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Signal {
     Presented(Presented),
-    Renderer { kind: RendererSignal, item_id: Option<String> },
-    PlaybackError { item_id: Option<String>, message: String },
+    Renderer {
+        kind: RendererSignal,
+        item_id: Option<String>,
+    },
+    PlaybackError {
+        item_id: Option<String>,
+        message: String,
+    },
+    /// The Runtime's report of a visitor session of what is presented.
+    Visitor(InteractionReport),
+    /// The renderer that had a visitor session is gone.
+    RendererLost,
     Event(Box<Event>),
     Shutdown,
 }
@@ -484,13 +587,25 @@ pub(crate) mod tests {
             &clocks,
         );
         tracker.apply(&Signal::Renderer { kind: RendererSignal::ItemStarted, item_id: Some("a".into()) }, &clocks);
+        let visit = serde_json::json!({
+            "sessionId": "s1", "state": "active", "maxSessionSeconds": 600, "away": false, "pages": 3, "actions": [],
+        });
+        tracker.apply(&Signal::Visitor(InteractionReport::from_value(&visit).unwrap()), &clocks);
         let stored =
             serde_json::to_string(&Persisted { tracker: tracker.clone(), alive_at_wall_ms: 1_800_000_009_000 })
                 .unwrap();
         let Persisted { mut tracker, alive_at_wall_ms } = serde_json::from_str(&stored).unwrap();
         let closed = tracker.close_after_restart(alive_at_wall_ms);
         let reasons: Vec<_> = closed.iter().map(|(_, e)| (e.event_type.as_str(), e.duration_ms)).collect();
-        assert_eq!(reasons, vec![("content.completed", Some(9_000)), ("presentation.stopped", Some(9_000))]);
+        assert_eq!(
+            reasons,
+            vec![
+                ("interaction.completed", Some(9_000)),
+                ("content.completed", Some(9_000)),
+                ("presentation.stopped", Some(9_000)),
+            ]
+        );
+        assert_eq!(closed[0].1.metadata.as_ref().unwrap()["pages"], 3);
         assert!(closed.iter().all(|(_, e)| e.terminal_reason.as_deref() == Some("player_restart")));
         assert!(tracker.is_empty());
     }

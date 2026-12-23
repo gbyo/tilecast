@@ -506,13 +506,24 @@ impl PresentationEngine {
     pub fn renderer_connected(&mut self, session: uuid::Uuid, ui: UiHandle, now_ms: i64) {
         let port = crate::renderer_adapter::WebViewPort::new(ui, Arc::clone(&self.media), session);
         self.renderer = Some(RendererLink { session, ready: None, port });
+        self.visitor_lost();
         // A new controller takes the remote layers with it; the reloaded
         // Runtime re-creates what it still shows.
         self.remote.reset();
         self.native.connected(session, policy_time(now_ms));
     }
 
+    /// A renderer that goes away takes its visitor session with it.
+    fn visitor_lost(&self) {
+        if self.interaction().is_some() {
+            self.signal(player_core::ActivitySignal::RendererLost);
+        }
+    }
+
     pub fn renderer_disconnected(&mut self, session: uuid::Uuid) {
+        if self.renderer.as_ref().is_some_and(|link| link.session == session) {
+            self.visitor_lost();
+        }
         self.native.disconnected(session);
         if self.renderer.as_ref().is_some_and(|link| link.session == session) {
             self.renderer = None;
@@ -566,11 +577,15 @@ impl PresentationEngine {
         self.native.tracker().interaction()
     }
 
-    /// Returns true when a visitor session of the current activation ended.
+    /// Gives a visitor session of the current activation to Activity. Returns
+    /// true when it ended.
     pub fn interaction_reported(&mut self, session: uuid::Uuid, report: &bridge::InteractionSessionReport) -> bool {
-        report.activation.as_ref().is_some_and(|activation| {
-            self.native.interaction_reported(session, semantic_ref(activation), report.report.clone())
-        })
+        let Some(activation) = &report.activation else { return false };
+        let decision = self.native.interaction_reported(session, semantic_ref(activation), &report.report);
+        if decision.current {
+            self.signal(player_core::ActivitySignal::Visitor(report.report.clone()));
+        }
+        decision.ended
     }
 
     /// Feeds one evidence report into Core. Returns whether it was

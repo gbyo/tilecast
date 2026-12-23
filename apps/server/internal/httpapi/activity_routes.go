@@ -77,6 +77,7 @@ func (s *server) activityDispatchRoutes() []activityDispatchRoute {
 		{method: http.MethodGet, contractPath: "/api/v1/activity/proof-of-play", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.listProofOfPlay)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/proof-of-play/summary", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.proofOfPlaySummary)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/proof-of-play/export.csv", capability: auth.CapActivityManage, handler: http.HandlerFunc(s.exportProofOfPlay)},
+		{method: http.MethodGet, contractPath: "/api/v1/activity/visitors", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.activityVisitors)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/screen-events", capability: auth.CapActivityManage, handler: http.HandlerFunc(s.listScreenEvents)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/audit", capability: auth.CapActivityAudit, handler: http.HandlerFunc(s.listAuditActivity)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/audit/export.csv", capability: auth.CapActivityManage, handler: http.HandlerFunc(s.exportAuditActivity)},

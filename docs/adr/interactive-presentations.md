@@ -6,6 +6,7 @@ pages to a Player that reports `interaction.session@1`. The Android, Edge, Windo
 and Browser Player hosts run visitor sessions and hold an ordinary change for the
 visitor. macOS shares the Windows implementation and waits for its renderer.
 Studio authors level 1 actions and session limits, and its preview follows them.
+Players report visitor sessions, and Studio Activity shows them.
 No real touchscreen passed the touch test.
 [ADR: Plugin Model V3](plugin-model-v3.md) defers interactive and touch Players
 to a separate core record. This is that record.
@@ -482,9 +483,12 @@ maintenance screen. The PIN stays on the Player as a hash.
 
 The Activity contract gets these additions:
 
-- the presentation trigger `visitor`;
-- the session type `interaction`, a child of the root presentation session;
+- the event `interaction.completed` with the session type `interaction`, a child of
+  the root presentation session;
 - the terminal reasons `visitor_navigation`, `idle_timeout`, and `session_limit`.
+
+A page that a visitor opens starts no presentation session. The root session
+continues, because the screen still shows the assigned presentation.
 
 A session reports its duration, its page count, and a count of each action by
 placement ID. It reports no coordinates, no time for each tap, and no record ID.

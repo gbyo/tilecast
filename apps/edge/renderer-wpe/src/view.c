@@ -153,6 +153,50 @@ copy_activation (JsonBuilder *builder, JsonObject *message)
   return TRUE;
 }
 
+static gboolean
+copy_count (JsonBuilder *builder, JsonObject *source, const char *member)
+{
+  gint64 value = json_object_get_int_member_with_default (source, member, -1);
+  if (value < 0 || value > G_MAXINT32)
+    return FALSE;
+  json_builder_set_member_name (builder, member);
+  json_builder_add_int_value (builder, value);
+  return TRUE;
+}
+
+#define MAX_INTERACTION_ACTIONS 64
+
+/* What a visitor session counted: pages, and each tap action by its Layout and
+ * placement. tilecastd validates the identifiers. */
+static gboolean
+copy_visit (JsonBuilder *builder, JsonObject *message)
+{
+  JsonNode *node = json_object_get_member (message, "actions");
+  if (node == NULL || !JSON_NODE_HOLDS_ARRAY (node) || !copy_count (builder, message, "pages"))
+    return FALSE;
+  JsonArray *actions = json_node_get_array (node);
+  guint length = json_array_get_length (actions);
+  if (length > MAX_INTERACTION_ACTIONS)
+    return FALSE;
+  json_builder_set_member_name (builder, "away");
+  json_builder_add_boolean_value (builder, json_object_get_boolean_member_with_default (message, "away", FALSE));
+  json_builder_set_member_name (builder, "actions");
+  json_builder_begin_array (builder);
+  gboolean ok = TRUE;
+  for (guint i = 0; i < length && ok; i++) {
+    JsonNode *entry = json_array_get_element (actions, i);
+    if (!JSON_NODE_HOLDS_OBJECT (entry))
+      return FALSE;
+    JsonObject *action = json_node_get_object (entry);
+    json_builder_begin_object (builder);
+    ok = copy_string (builder, action, "layoutId", TRUE, 36) && copy_string (builder, action, "placementId", TRUE, 36)
+         && copy_count (builder, action, "count");
+    json_builder_end_object (builder);
+  }
+  json_builder_end_array (builder);
+  return ok;
+}
+
 static const char *const EVIDENCE_KINDS[] = {
   "item_started", "item_transition", "video_progress", "image_shown", "widget_shown", "widget_empty",
   "widget_alive", "layout_shown", "layout_alive", "layout_zone_rendered", "layout_zone_declared",
@@ -294,7 +338,8 @@ forward_page_message (TcHost *host, JsonObject *message)
          && copy_string (builder, message, "message", TRUE, MAX_TEXT);
   } else if (g_strcmp0 (type, "renderer.interaction_session") == 0) {
     event = "renderer.interaction_session";
-    ok = ok && copy_string (builder, message, "sessionId", TRUE, 64) && copy_string (builder, message, "state", TRUE, 16);
+    ok = ok && copy_string (builder, message, "sessionId", TRUE, 64) && copy_string (builder, message, "state", TRUE, 16)
+         && copy_visit (builder, message);
     if (g_strcmp0 (json_object_get_string_member_with_default (message, "state", NULL), "active") == 0) {
       gint64 limit = json_object_get_int_member_with_default (message, "maxSessionSeconds", -1);
       ok = ok && limit > 0 && limit <= G_MAXINT32;

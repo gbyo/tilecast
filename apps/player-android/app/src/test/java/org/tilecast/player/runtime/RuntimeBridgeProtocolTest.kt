@@ -117,25 +117,14 @@ class RuntimeBridgeProtocolTest {
         assertNull(RuntimeBridgeProtocol.parseRuntimeReport("""{"type":"evidence","kind":{}}"""))
     }
 
-    @Test fun visitorSessionsParseWithinTheirVocabulary() {
-        fun parse(fields: String) = RuntimeBridgeProtocol.parseRuntimeReport(
-            """{"type":"interaction-session","activation":{"activationId":"a1","generation":2},$fields}""",
-        )
-        assertEquals(
-            RuntimeReport.InteractionSession("a1", "s1", 300),
-            parse(""""sessionId":"s1","state":"active","maxSessionSeconds":300,"reason":null"""),
-        )
-        assertEquals(
-            RuntimeReport.InteractionSession("a1", "s1", null),
-            parse(""""sessionId":"s1","state":"ended","maxSessionSeconds":null,"reason":"idle_timeout""""),
-        )
-        assertNull(parse(""""sessionId":"s1","state":"active","maxSessionSeconds":null"""))
-        assertNull(parse(""""sessionId":"s1","state":"active","maxSessionSeconds":-1"""))
-        assertNull(parse(""""sessionId":"s1","state":"ended","reason":"bored""""))
-        assertNull(parse(""""sessionId":"s1","state":"ended""""))
-        assertNull(parse(""""sessionId":"s1","state":"paused","maxSessionSeconds":300"""))
-        assertNull(parse(""""sessionId":"","state":"active","maxSessionSeconds":300"""))
-        assertNull(parse(""""sessionId":"${"s".repeat(65)}","state":"active","maxSessionSeconds":300"""))
+    @Test fun aVisitorSessionCrossesWithItsOwnFieldsOnly() {
+        val fields = """"sessionId":"s1","state":"ended","maxSessionSeconds":null,"reason":"idle_timeout",""" +
+            """"away":false,"pages":3,"actions":[{"layoutId":"l1","placementId":"p1","count":2}]"""
+        val report = RuntimeBridgeProtocol.parseRuntimeReport(
+            """{"type":"interaction-session","activation":{"activationId":"a1","generation":2},"x":12,$fields}""",
+        ) as RuntimeReport.InteractionSession
+        assertEquals("a1", report.activationId)
+        assertEquals(Json.parseToJsonElement("{$fields}"), report.session)
     }
 
     @Test fun pr1AdvertisesNoPresentationCapabilities() {

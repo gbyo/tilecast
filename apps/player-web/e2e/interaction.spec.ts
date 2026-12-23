@@ -116,6 +116,20 @@ test("a new assignment waits for the visitor and shows when the visit ends", asy
   ]);
   // Nobody touches the screen again: the idle time ends the visit.
   await expectPixel(page, CENTER, BLUE, { timeout: 30_000 });
+
+  // Activity counts the visit, and the page it opened is not a play.
+  await expect
+    .poll(async () => (await studio.visitors(slot.screenId)).sessions, {
+      timeout: 30_000,
+    })
+    .toBe(1);
+  expect(await studio.visitors(slot.screenId)).toMatchObject({
+    averagePages: 2,
+    topActions: [{ label: "Open the details", uses: 1, sessions: 1 }],
+  });
+  expect(
+    (await studio.proof(slot.screenId)).map((play) => play.contentId),
+  ).not.toContain(green);
 });
 
 test("a takeover does not wait for the visitor", async ({ page }) => {

@@ -217,13 +217,16 @@ describe("visitor sessions", () => {
 
   it("opens a page, goes back, and goes home", () => {
     h.tap("to-floor");
+    const active = {
+      activation: null,
+      sessionId: "s1",
+      state: "active",
+      maxSessionSeconds: 600,
+    };
+    const toFloor = { layoutId: "start", placementId: "to-floor", count: 1 };
     expect(h.sessions).toEqual([
-      {
-        activation: null,
-        sessionId: "s1",
-        state: "active",
-        maxSessionSeconds: 600,
-      },
+      { ...active, away: false, pages: 1, actions: [] },
+      { ...active, away: true, pages: 2, actions: [toFloor] },
     ]);
     expect(h.shown()).toBe("page:floor");
     h.show();
@@ -236,10 +239,44 @@ describe("visitor sessions", () => {
     h.tap("own-back");
     h.show();
     expect(h.shown()).toBe("page:floor");
+    const evidence = h.evidence.length;
     h.controller.interact({ type: "home" });
+    expect(h.sessions.at(-1)).toEqual({
+      ...active,
+      away: false,
+      pages: 5,
+      // The way back that the Player draws belongs to no Layout.
+      actions: [
+        toFloor,
+        { layoutId: "floor", placementId: "deeper", count: 1 },
+        { layoutId: "room", placementId: "own-back", count: 1 },
+      ],
+    });
     h.show();
     expect(h.shown()).toBe("root");
-    expect(h.sessions).toHaveLength(1);
+    // The host knows only now that the content of the activation shows again.
+    expect(h.evidence.slice(evidence)).toContain("item-started:root");
+  });
+
+  it("counts an action that opened a page, not a touch or a second tap", () => {
+    for (let visit = 0; visit < 2; visit++) {
+      h.tap("to-floor");
+      h.tap("to-floor");
+      h.controller.interact({ type: "touch" });
+      h.show();
+      h.controller.interact({ type: "home" });
+      h.show();
+    }
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toEqual({
+      activation: null,
+      sessionId: "s1",
+      state: "ended",
+      reason: "idle_timeout",
+      away: false,
+      pages: 5,
+      actions: [{ layoutId: "start", placementId: "to-floor", count: 2 }],
+    });
   });
 
   it("treats a link to the start page as Home", () => {
@@ -327,12 +364,16 @@ describe("visitor sessions", () => {
     h.clock.advance(5_000);
     expect(h.shown()).toBe("item-clip-b");
     h.show(0);
-    expect(h.sessions).toHaveLength(1);
+    expect(h.sessions.at(-1)).toMatchObject({ away: true, pages: 2 });
     h.clock.advance(5_000);
     h.clock.advance(1);
     expect(h.shown()).toBe("root");
     h.show();
-    expect(h.sessions).toHaveLength(1);
+    expect(h.sessions.at(-1)).toMatchObject({
+      state: "active",
+      away: false,
+      pages: 2,
+    });
     expect(h.controller.describe()).toMatchObject({
       interaction: { active: true, depth: 1 },
     });
@@ -404,7 +445,7 @@ describe("visitor sessions", () => {
     for (let elapsed = 0; elapsed < 150_000; elapsed += 10_000) {
       h.clock.advance(10_000);
       h.controller.interact({ type: "touch" });
-      if (h.sessions.length > 1) break;
+      if (h.sessions.at(-1)!.state === "ended") break;
     }
     expect(h.sessions.at(-1)).toMatchObject({ reason: "content_ended" });
     expect(h.shown()).toBe("root");
@@ -417,8 +458,9 @@ describe("visitor sessions", () => {
     expect(h.sessions.at(-1)).toMatchObject({ reason: "replaced" });
     expect(h.shown()).toBe("alert");
     expect(h.view()).toBeNull();
+    const reports = h.sessions.length;
     h.controller.interact({ type: "home" });
-    expect(h.sessions).toHaveLength(2);
+    expect(h.sessions).toHaveLength(reports);
   });
 
   it("ends for a retry or a skip command", () => {
@@ -448,10 +490,14 @@ it("starts and ends each session of an eight-hour day", () => {
     h.show();
   }
   expect(visitors).toBeGreaterThan(300);
-  expect(h.sessions).toHaveLength(visitors * 2);
-  expect(h.sessions.map((report) => report.state)).toEqual(
-    Array.from({ length: visitors }, () => ["active", "ended"]).flat(),
+  const ended = h.sessions.filter((report) => report.state === "ended");
+  expect(ended).toHaveLength(visitors);
+  expect(new Set(h.sessions.map((report) => report.sessionId)).size).toBe(
+    visitors,
   );
+  // Nothing of one visitor is in the report of the next.
+  for (const report of ended)
+    expect(report).toEqual({ ...ended[0], sessionId: report.sessionId });
   expect(h.errors).toEqual([]);
 });
 
@@ -520,7 +566,10 @@ describe("an attract loop", () => {
       wayBack: null,
     });
     h.controller.interact({ type: "touch" });
-    expect(h.sessions).toHaveLength(1);
+    // The item that the visitor left is not on screen from the first report.
+    expect(h.sessions).toMatchObject([
+      { state: "active", away: true, pages: 1, actions: [] },
+    ]);
     expect(h.shown()).toBe("page:floor");
     h.tap("deeper");
     expect(h.shown()).toBe("page:floor");

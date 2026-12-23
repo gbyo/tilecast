@@ -60,7 +60,7 @@ pub struct PlaybackErrorReport {
     pub message: String,
 }
 
-/// A visitor session started or ended. It names no person and no position.
+/// A visitor session. It names no person and no position.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InteractionSessionReport {
     pub activation: Option<ActivationRef>,
@@ -142,9 +142,6 @@ pub const EVIDENCE_KINDS: &[&str] = &[
     "website-alive",
     "surface-shown",
 ];
-
-/// Why a visitor session ended (`InteractionEndReason`).
-const INTERACTION_END_REASONS: &[&str] = &["idle_timeout", "session_limit", "content_ended", "command", "replaced"];
 
 fn text(value: &Value, max: usize) -> Option<String> {
     value.as_str().map(|text| text.chars().filter(|c| !c.is_control()).take(max).collect())
@@ -252,17 +249,7 @@ pub fn parse_runtime_message(encoded: &str) -> Option<RuntimeMessage> {
         }
         "interaction-session" => {
             let activation = activation_ref(object.get("activation")?)?;
-            let session_id = player_types::bounded::ShortToken::new(object.get("sessionId")?.as_str()?).ok()?;
-            let report = match object.get("state")?.as_str()? {
-                "active" => player_core::InteractionReport::Active {
-                    session_id,
-                    max_session_seconds: object.get("maxSessionSeconds")?.as_u64()?,
-                },
-                "ended" if INTERACTION_END_REASONS.contains(&object.get("reason")?.as_str()?) => {
-                    player_core::InteractionReport::Ended { session_id }
-                }
-                _ => return None,
-            };
+            let report = player_core::InteractionReport::from_value(&value)?;
             Some(RuntimeMessage::InteractionSession(InteractionSessionReport { activation, report }))
         }
         "request" => {
@@ -414,6 +401,9 @@ mod tests {
                 &serde_json::json!({
                     "kind": "interaction-session", "activation": activation(), "sessionId": session,
                     "state": state, "maxSessionSeconds": limit, "reason": reason,
+                    "away": true, "pages": 2, "actions": [
+                        {"layoutId": uuid::Uuid::nil(), "placementId": uuid::Uuid::nil(), "count": 1},
+                    ],
                 })
                 .to_string(),
             )
@@ -422,9 +412,10 @@ mod tests {
             panic!("active session")
         };
         assert_eq!(active.activation, Some(ActivationRef { activation_id: uuid::Uuid::nil(), generation: 3 }));
-        assert!(matches!(active.report, player_core::InteractionReport::Active { max_session_seconds: 300, .. }));
-        for reason in INTERACTION_END_REASONS {
-            assert!(parse("ended", Value::Null, (*reason).into(), "s-1").is_some());
+        assert_eq!(active.report.state, player_core::InteractionState::Active { max_session_seconds: 300 });
+        assert_eq!((active.report.visit.pages, active.report.visit.actions.len()), (2, 1));
+        for reason in ["idle_timeout", "session_limit", "content_ended", "command", "replaced"] {
+            assert!(parse("ended", Value::Null, reason.into(), "s-1").is_some());
         }
         for refused in [
             parse("active", Value::Null, Value::Null, "s-1"),

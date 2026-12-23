@@ -34,9 +34,10 @@ use edge_protocol::Timestamp;
 use edge_protocol::bounded::{SafeText, ShortText, ShortToken};
 use edge_protocol::ids::{ActivationId, SessionId};
 use edge_protocol::ipc::event::{
-    ActivationRef, Event, EvidenceKind, InteractionSession, KioskPolicy, MediaAlias, MediaChannelDescriptor,
-    PresentationActivate, ProjectionContext, RendererCommandKind, RendererConfigure, RendererMediaRef, RendererOutput,
-    RendererOutputState, RendererPlatform, RendererProgress, RendererReady, SyncTiming,
+    ActivationRef, Event, EvidenceKind, InteractionActionCount, InteractionEndReason, InteractionSession, KioskPolicy,
+    MediaAlias, MediaChannelDescriptor, PresentationActivate, ProjectionContext, RendererCommandKind,
+    RendererConfigure, RendererMediaRef, RendererOutput, RendererOutputState, RendererPlatform, RendererProgress,
+    RendererReady, SyncTiming,
 };
 use edge_protocol::ipc::presentation::{
     ContentRef, FrameRef, PresentationDocument, PresentationError, StatusSurface, validate_content_references,
@@ -534,10 +535,21 @@ impl PresentationEngine {
         }
         let _ = port.configure(&self.configure.kiosk);
         self.renderer = Some(RendererLink { session, ready: None, port, remote_web_restarting: false });
+        self.visitor_lost();
         self.native.connected(connection, policy_time(now_ms));
     }
 
+    /// A renderer that goes away takes its visitor session with it.
+    fn visitor_lost(&self) {
+        if self.interaction().is_some() {
+            self.signal(crate::activity::Signal::RendererLost);
+        }
+    }
+
     pub fn renderer_disconnected(&mut self, session: SessionId) {
+        if self.renderer.as_ref().is_some_and(|link| link.session.id() == session) {
+            self.visitor_lost();
+        }
         self.native.disconnected(*session.as_uuid());
         if self.renderer.as_ref().is_some_and(|link| link.session.id() == session) {
             self.renderer = None;
@@ -584,18 +596,24 @@ impl PresentationEngine {
         self.native.tracker().interaction()
     }
 
-    /// Returns true when a visitor session of the current activation ended.
+    /// Gives a visitor session of the current activation to Activity. Returns
+    /// true when it ended.
     pub fn interaction_reported(&mut self, session: &SessionHandle, report: InteractionSession) -> bool {
         let (activation, report) = match report {
-            InteractionSession::Active { activation, session_id, max_session_seconds } => (
-                activation,
-                player_core::InteractionReport::Active { session_id, max_session_seconds: max_session_seconds.into() },
-            ),
-            InteractionSession::Ended { activation, session_id, .. } => {
-                (activation, player_core::InteractionReport::Ended { session_id })
+            InteractionSession::Active { activation, session_id, max_session_seconds, away, pages, actions } => {
+                let state = player_core::InteractionState::Active { max_session_seconds: max_session_seconds.into() };
+                (activation, interaction_report(session_id, away, pages, actions, state))
+            }
+            InteractionSession::Ended { activation, session_id, reason, away, pages, actions } => {
+                let state = player_core::InteractionState::Ended { reason: interaction_end(reason) };
+                (activation, interaction_report(session_id, away, pages, actions, state))
             }
         };
-        self.native.interaction_reported(*session.id().as_uuid(), semantic_ref(activation), report)
+        let decision = self.native.interaction_reported(*session.id().as_uuid(), semantic_ref(activation), &report);
+        if decision.current {
+            self.signal(crate::activity::Signal::Visitor(report));
+        }
+        decision.ended
     }
 
     pub fn progress(&mut self, session: &SessionHandle, report: &RendererProgress, now: Timestamp) -> bool {
@@ -1248,6 +1266,34 @@ pub async fn persist_supervision(context: &crate::daemon::DaemonContext) {
     }
     if let Err(error) = db.run(move |conn| edge_state::repo::renderer::put(conn, &next, now)).await {
         tracing::warn!(component = "presentation", event = "supervision_store_failed", error = %error);
+    }
+}
+
+fn interaction_report(
+    session_id: ShortToken,
+    away: bool,
+    pages: u32,
+    actions: Vec<InteractionActionCount>,
+    state: player_core::InteractionState,
+) -> player_core::InteractionReport {
+    let actions = actions
+        .into_iter()
+        .map(|InteractionActionCount { layout_id, placement_id, count }| player_core::VisitAction {
+            layout_id,
+            placement_id,
+            count,
+        })
+        .collect();
+    player_core::InteractionReport { session_id, visit: player_core::Visit { away, pages, actions }, state }
+}
+
+fn interaction_end(reason: InteractionEndReason) -> player_core::InteractionEndReason {
+    match reason {
+        InteractionEndReason::IdleTimeout => player_core::InteractionEndReason::IdleTimeout,
+        InteractionEndReason::SessionLimit => player_core::InteractionEndReason::SessionLimit,
+        InteractionEndReason::ContentEnded => player_core::InteractionEndReason::ContentEnded,
+        InteractionEndReason::Command => player_core::InteractionEndReason::Command,
+        InteractionEndReason::Replaced => player_core::InteractionEndReason::Replaced,
     }
 }
 
