@@ -95,10 +95,6 @@ public final class FallbackOperationsService: OperationsService, @unchecked Send
 
     /// Renewing a lease only extends it, so a renewal may use the relay.
     /// A capture request asks the Player to work, and uses one transport.
-    public func previewState(screenID: String) async throws(OperationsError) -> ScreenPreview {
-        try await read { s throws(OperationsError) in try await s.previewState(screenID: screenID) }
-    }
-
     public func renewPreview(screenID: String, forceCapture: Bool) async throws(OperationsError) {
         if forceCapture {
             try await mutate { s throws(OperationsError) in try await s.renewPreview(screenID: screenID, forceCapture: true) }
@@ -110,12 +106,6 @@ public final class FallbackOperationsService: OperationsService, @unchecked Send
     public func sendCommand(screenID: String, commandType: String, idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
         try await mutate { s throws(OperationsError) in
             try await s.sendCommand(screenID: screenID, commandType: commandType, idempotencyKey: idempotencyKey)
-        }
-    }
-    public func sendCommand(screenID: String, commandType: String, payload: [String: CommandValue]?,
-                            idempotencyKey: String) async throws(OperationsError) -> QueuedCommand {
-        try await mutate { s throws(OperationsError) in
-            try await s.sendCommand(screenID: screenID, commandType: commandType, payload: payload, idempotencyKey: idempotencyKey)
         }
     }
     public func sendGroupCommand(_ request: GroupCommandRequest) async throws(OperationsError) -> GroupCommandOutcome {
