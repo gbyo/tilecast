@@ -16,6 +16,15 @@ object TrustedRuntimeOrigin {
     val origin: String = "$SCHEME://$HOST"
     val entryUrl: String = "$SCHEME://$HOST$ENTRY_PAGE"
 
+    /**
+     * Sent with the runtime document, on top of the policy in its markup.
+     * Android shows Websites in a separate native view, so the only frames
+     * here are host-authorized sandbox frames. The embedding document's
+     * frame-src also governs a child frame that navigates itself, which
+     * WebView never reports to [android.webkit.WebViewClient] for http(s).
+     */
+    val documentPolicy: String = "frame-src ${FrameAuthorization.SCHEME}:"
+
     /** True only for documents inside the packaged runtime directory. */
     fun isTrustedDocument(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
