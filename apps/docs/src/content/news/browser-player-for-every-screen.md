@@ -2,6 +2,7 @@
 title: "Browser Player is ready for your screens"
 description: "Browser Player now plays Websites, Display Groups and Marketplace content, and keeps to the schedule through an outage."
 publishedAt: 2026-12-16T00:00:00Z
+draft: true
 category: announcement
 edition: "Tilecast 1.7"
 topics: ["players", "browser"]
