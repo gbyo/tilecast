@@ -39,7 +39,12 @@ export {
   type VisitorControllerOptions,
   type VisitorView,
 } from "./controllers/visitor.ts";
-export { foldText, searchFilter } from "./search.ts";
+export {
+  foldText,
+  searchFilter,
+  searchText,
+  type SearchText,
+} from "./search.ts";
 export { nearestInDirection, type FocusDirection } from "./focus.ts";
 export {
   boundText,

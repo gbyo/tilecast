@@ -935,6 +935,8 @@ describe("Widgets that a visitor can use", () => {
     keep({ top: 0 });
     h.show();
     expect(h.controller.widgetView("people")).toBeUndefined();
+    // Home would lose the place, so there is a way back that keeps it.
+    expect(h.view()!.wayBack).toMatchObject({ back: true });
     h.controller.interact({ type: "back" });
     expect(h.controller.widgetView("people")).toEqual({ top: 400 });
     h.show();

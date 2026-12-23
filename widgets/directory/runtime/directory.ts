@@ -3,6 +3,8 @@
  *
  * The type is as large as the list allows. A list too long for one page
  * turns pages from the Widget clock, so screens side by side stay together.
+ *
+ * A visitor scrolls one list instead, and narrows it by text or by group.
  */
 import { css, html, nothing, type TemplateResult } from "lit";
 import {
@@ -10,16 +12,20 @@ import {
   cssProps,
   emptyState,
   GeometryController,
+  searchText,
   TilecastWidgetElement,
 } from "@tilecast/widget-kit";
 import {
   directoryLines,
+  findEntries,
+  groupChoices,
   pageAt,
   paginate,
   type DirectoryConfig,
   type DirectoryData,
   type DirectoryLine,
   type DirectoryPage,
+  type DirectoryQuery,
 } from "./model.ts";
 
 interface DirectoryLayout {
@@ -30,6 +36,8 @@ interface DirectoryLayout {
   readonly columns: number;
   readonly pages: readonly DirectoryPage[];
 }
+
+const EVERYTHING: DirectoryQuery = { text: "", group: null };
 
 const clamp = (low: number, value: number, high: number) =>
   Math.min(high, Math.max(low, value));
@@ -133,6 +141,99 @@ export class TilecastDirectoryWidget extends TilecastWidgetElement<
         font-size: 0.72em;
         color: var(--tc-color-fg-muted);
       }
+
+      .find {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: calc(var(--size) * 0.4);
+        padding-bottom: calc(var(--size) * 0.7);
+        font-size: calc(var(--size) * 0.72);
+      }
+      .find button {
+        min-width: var(--tc-touch-target);
+        min-height: max(var(--tc-touch-target), 2.3em);
+        margin: 0;
+        padding: 0 1em;
+        border: var(--tc-stroke) solid var(--tc-color-separator);
+        border-radius: 99em;
+        background-color: var(--tc-color-surface);
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+      }
+      .find button[aria-pressed="true"] {
+        border-color: var(--tc-color-fg);
+        background-color: var(--tc-color-fg);
+        color: var(--tc-color-bg);
+      }
+      .search {
+        position: relative;
+        flex: 1 1 100%;
+        display: flex;
+      }
+      .find .field {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.6em;
+        padding-right: calc(max(var(--tc-touch-target), 2.3em) + 0.4em);
+        text-align: left;
+      }
+      .field.blank {
+        color: var(--tc-color-fg-muted);
+      }
+      .find .clear {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: max(var(--tc-touch-target), 2.3em);
+        padding: 0;
+        border-color: transparent;
+        background-color: transparent;
+      }
+      svg {
+        flex: none;
+        width: 1em;
+        height: 1em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        vertical-align: -0.12em;
+      }
+      .found {
+        flex: 1;
+        min-height: 0;
+        font-size: var(--size);
+        line-height: 1.2;
+      }
+      .entries {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        column-gap: calc(var(--size) * 2.4);
+      }
+      .found .line {
+        height: auto;
+        box-sizing: border-box;
+      }
+      .entries .line {
+        padding-block: 0.45em;
+        border-top-color: var(--tc-color-separator);
+      }
+      .found .group {
+        border-bottom: 0;
+        min-height: calc(var(--line) * 0.9);
+      }
+      .nothing {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        font-size: var(--size);
+        color: var(--tc-color-fg-muted);
+      }
     `,
   ];
 
@@ -144,6 +245,29 @@ export class TilecastDirectoryWidget extends TilecastWidgetElement<
       return (Math.floor(now / turn) + 1) * turn;
     },
   });
+
+  private query = EVERYTHING;
+
+  protected override visitorView() {
+    return { ...this.query };
+  }
+
+  protected override resumeView({ text, group }: Record<string, unknown>) {
+    this.query = {
+      text: typeof text === "string" ? text : "",
+      group: typeof group === "string" ? group : null,
+    };
+  }
+
+  protected override receiveText(text: string): void {
+    this.find({ ...this.query, text });
+  }
+
+  private find(query: DirectoryQuery): void {
+    this.query = query;
+    this.resetPosition();
+    this.requestUpdate();
+  }
 
   protected override themeOverrides(config: DirectoryConfig) {
     return {
@@ -215,8 +339,12 @@ export class TilecastDirectoryWidget extends TilecastWidgetElement<
       heading && !strip
         ? clamp(24, Math.min(height * 0.1, width * 0.09), 170)
         : 0;
+    const lines = directoryLines(data.entries, sort, this.context.locale);
+    if (this.interactive) {
+      return this.renderSearch(lines, { width, height, gutter, head });
+    }
     const layout = this.plan(
-      directoryLines(data.entries, sort, this.context.locale),
+      lines,
       { width: width - 2 * gutter, height: height - 2 * gutter - head },
       data.entries.some(({ detail }) => detail !== ""),
     );
@@ -264,14 +392,119 @@ export class TilecastDirectoryWidget extends TilecastWidgetElement<
     </div>`;
   }
 
+  /** One list to scroll, below a search field and a button for each group. */
+  private renderSearch(
+    groups: readonly (readonly DirectoryLine[])[],
+    box: { width: number; height: number; gutter: number; head: number },
+  ): TemplateResult {
+    const words = searchText(this.context.locale);
+    const { text, group } = this.query;
+    const found = findEntries(groups, this.query);
+    const choices = groupChoices(groups);
+    // The type stays the same while the list gets shorter.
+    const size = clamp(16, Math.min(box.width, box.height) * 0.036, 72);
+    const choose = (name: string | null) => () =>
+      this.find({ ...this.query, group: name });
+    return html`<div
+      class="page"
+      style=${cssProps({
+        "--gutter": `${box.gutter}px`,
+        "--head": `${box.head}px`,
+        "--size": `${size}px`,
+        "--line": `${size * 2.45}px`,
+        "--cols": String(clamp(1, Math.floor(box.width / (size * 24)), 3)),
+      })}
+    >
+      ${
+        box.head > 0
+          ? html`<div class="head">
+              <div class="tc-truncate">${this.config.heading}</div>
+            </div>`
+          : nothing
+      }
+      ${
+        this.textInput || choices.length > 0
+          ? html`<div class="find">
+              ${
+                this.textInput
+                  ? html`<div class="search">
+                      <button
+                        type="button"
+                        class="field ${text ? "" : "blank"}"
+                        data-tc-control
+                        @click=${(event: Event) =>
+                          this.requestText(
+                            event.currentTarget as Element,
+                            text,
+                            words.search,
+                          )}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="10.5" cy="10.5" r="7"></circle>
+                          <path d="m16 16 5 5"></path>
+                        </svg>
+                        <span class="tc-truncate">${text || words.search}</span>
+                      </button>
+                      ${
+                        text
+                          ? html`<button
+                              type="button"
+                              class="clear"
+                              data-tc-control
+                              aria-label=${words.clear}
+                              @click=${() => this.receiveText("")}
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m6 6 12 12M18 6 6 18"></path>
+                              </svg>
+                            </button>`
+                          : nothing
+                      }
+                    </div>`
+                  : nothing
+              }
+              ${(choices.length > 0 ? [null, ...choices] : []).map(
+                (name) =>
+                  html`<button
+                    type="button"
+                    class="tc-truncate"
+                    data-tc-control
+                    aria-pressed=${group === name ? "true" : "false"}
+                    @click=${choose(name)}
+                  >
+                    ${name ?? words.all}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
+      ${
+        found.length > 0
+          ? html`<div class="found" data-tc-scroller data-tc-rows>
+              ${found.map((lines) => {
+                const [first] = lines;
+                const heading = first?.kind === "group" ? first : null;
+                return html`${heading ? this.renderLine(heading) : nothing}
+                  <div class="entries">
+                    ${lines
+                      .slice(heading ? 1 : 0)
+                      .map((line) => this.renderLine(line))}
+                  </div>`;
+              })}
+            </div>`
+          : html`<div class="nothing">${words.none}</div>`
+      }
+    </div>`;
+  }
+
   private renderLine(line: DirectoryLine): TemplateResult {
     if (line.kind === "group") {
       return html`<div class="line group">
         <div class="tc-truncate">${line.name}</div>
       </div>`;
     }
-    const { name, detail, location } = line.entry;
-    return html`<div class="line">
+    const { id, name, detail, location } = line.entry;
+    return html`<div class="line" data-tc-item=${id}>
       <div class="name tc-truncate">${name}</div>
       ${
         location
