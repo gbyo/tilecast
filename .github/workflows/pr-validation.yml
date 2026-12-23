@@ -41,6 +41,14 @@ jobs:
       browser_player: ${{ steps.paths.outputs.browser_player }}
       setup_relay: ${{ steps.paths.outputs.setup_relay }}
       mosaic: ${{ steps.paths.outputs.mosaic }}
+      edge_rust: ${{ steps.paths.outputs.edge_rust }}
+      edge_wpe: ${{ steps.paths.outputs.edge_wpe }}
+      edge_runtime: ${{ steps.paths.outputs.edge_runtime }}
+      edge_conformance: ${{ steps.paths.outputs.edge_conformance }}
+      edge_server: ${{ steps.paths.outputs.edge_server }}
+      edge_migration: ${{ steps.paths.outputs.edge_migration }}
+      edge_activity: ${{ steps.paths.outputs.edge_activity }}
+      windows: ${{ steps.paths.outputs.windows }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,6 +60,8 @@ jobs:
         run: node --test scripts/ci/affected.test.mjs
       - name: Validate repository Agent Skills
         run: node --test scripts/ci/agent-skills.test.mjs
+      - name: Validate conformance engine process handling
+        run: node --test packages/player-runtime/conformance/engine-process.test.mjs
       - name: Validate Xcode Cloud release dispatcher
         run: node --test scripts/release/xcode-cloud.test.mjs
       - name: Classify changed paths
@@ -62,6 +72,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             node scripts/ci/affected.mjs --full --github-output
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            node scripts/ci/affected.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --edge-full --github-output
           else
             node scripts/ci/affected.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --github-output
           fi
@@ -219,8 +231,37 @@ jobs:
     if: needs.changes.outputs.sources == 'true'
     uses: ./.github/workflows/validate-data-sources.yml
 
+  edge_ci:
+    needs: changes
+    if: >-
+      needs.changes.outputs.edge_rust == 'true' ||
+      needs.changes.outputs.edge_wpe == 'true' ||
+      needs.changes.outputs.edge_runtime == 'true' ||
+      needs.changes.outputs.edge_conformance == 'true' ||
+      needs.changes.outputs.edge_server == 'true' ||
+      needs.changes.outputs.edge_migration == 'true' ||
+      needs.changes.outputs.edge_activity == 'true'
+    uses: ./.github/workflows/ci-edge.yml
+    with:
+      mode: ${{ needs.changes.outputs.mode }}
+      edge_rust: ${{ needs.changes.outputs.edge_rust == 'true' }}
+      edge_wpe: ${{ needs.changes.outputs.edge_wpe == 'true' }}
+      edge_runtime: ${{ needs.changes.outputs.edge_runtime == 'true' }}
+      edge_conformance: ${{ needs.changes.outputs.edge_conformance == 'true' }}
+      edge_server: ${{ needs.changes.outputs.edge_server == 'true' }}
+      edge_migration: ${{ needs.changes.outputs.edge_migration == 'true' }}
+      edge_activity: ${{ needs.changes.outputs.edge_activity == 'true' }}
+
+  windows_ci:
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
+    uses: ./.github/workflows/ci-windows.yml
+    with:
+      mode: ${{ needs.changes.outputs.mode }}
+      windows: true
+
   required:
-    name: Required PR validation
+    name: Required validation
     if: always()
     needs:
       - changes
@@ -240,6 +281,8 @@ jobs:
       - cli_ci
       - supervisor_ci
       - sources_ci
+      - edge_ci
+      - windows_ci
     runs-on: ubuntu-latest
     steps:
       - name: Require every selected job to pass
@@ -277,6 +320,19 @@ jobs:
           SUPERVISOR_CI_RESULT: ${{ needs.supervisor_ci.result }}
           SOURCES_CI_SELECTED: ${{ needs.changes.outputs.sources == 'true' }}
           SOURCES_CI_RESULT: ${{ needs.sources_ci.result }}
+          EDGE_CI_SELECTED: >-
+            ${{
+              needs.changes.outputs.edge_rust == 'true' ||
+              needs.changes.outputs.edge_wpe == 'true' ||
+              needs.changes.outputs.edge_runtime == 'true' ||
+              needs.changes.outputs.edge_conformance == 'true' ||
+              needs.changes.outputs.edge_server == 'true' ||
+              needs.changes.outputs.edge_migration == 'true' ||
+              needs.changes.outputs.edge_activity == 'true'
+            }}
+          EDGE_CI_RESULT: ${{ needs.edge_ci.result }}
+          WINDOWS_CI_SELECTED: ${{ needs.changes.outputs.windows == 'true' }}
+          WINDOWS_CI_RESULT: ${{ needs.windows_ci.result }}
         run: |
           set -euo pipefail
           if [ "$CHANGES_RESULT" != "success" ]; then
@@ -312,3 +368,5 @@ jobs:
           check cli_ci "$CLI_CI_SELECTED" "$CLI_CI_RESULT"
           check supervisor_ci "$SUPERVISOR_CI_SELECTED" "$SUPERVISOR_CI_RESULT"
           check sources_ci "$SOURCES_CI_SELECTED" "$SOURCES_CI_RESULT"
+          check edge_ci "$EDGE_CI_SELECTED" "$EDGE_CI_RESULT"
+          check windows_ci "$WINDOWS_CI_SELECTED" "$WINDOWS_CI_RESULT"
