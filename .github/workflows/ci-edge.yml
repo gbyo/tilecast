@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -23,6 +24,7 @@ jobs:
     name: Detect changed areas
     runs-on: ubuntu-latest
     outputs:
+      mode: ${{ steps.pressure.outputs.mode }}
       edge_rust: ${{ steps.paths.outputs.edge_rust }}
       edge_wpe: ${{ steps.paths.outputs.edge_wpe }}
       edge_runtime: ${{ steps.paths.outputs.edge_runtime }}
@@ -53,9 +55,19 @@ jobs:
           else
             node scripts/ci/affected.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --github-output
           fi
+      - name: Select CI scheduling mode
+        id: pressure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TILECAST_CI_RUNNER_LIMIT: ${{ vars.TILECAST_CI_RUNNER_LIMIT }}
+          TILECAST_CI_MODE: ${{ vars.TILECAST_CI_MODE }}
+        run: node scripts/ci/runner-pressure.mjs
 
   rust:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-0' || 'rust') }}
+      queue: max
     if: needs.changes.outputs.edge_rust == 'true'
     name: Rust workspace
     runs-on: ubuntu-latest
@@ -88,6 +100,9 @@ jobs:
 
   wpe:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-1' || 'wpe') }}
+      queue: max
     if: needs.changes.outputs.edge_wpe == 'true'
     name: WPE headless end to end
     runs-on: ubuntu-latest
@@ -145,6 +160,9 @@ jobs:
 
   runtime:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-2' || 'runtime') }}
+      queue: max
     if: needs.changes.outputs.edge_runtime == 'true'
     name: Player Runtime
     runs-on: ubuntu-latest
@@ -163,6 +181,9 @@ jobs:
 
   conformance:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-1' || 'conformance') }}
+      queue: max
     if: needs.changes.outputs.edge_conformance == 'true'
     name: WPE Runtime conformance
     runs-on: ubuntu-latest
@@ -201,6 +222,9 @@ jobs:
 
   server_e2e:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-2' || 'server_e2e') }}
+      queue: max
     if: needs.changes.outputs.edge_server == 'true'
     name: Real server end to end
     runs-on: ubuntu-latest
@@ -226,6 +250,9 @@ jobs:
 
   migration:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-1' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'migration') }}
+      queue: max
     if: needs.changes.outputs.edge_migration == 'true'
     name: Migration under systemd
     runs-on: ubuntu-latest
@@ -257,6 +284,9 @@ jobs:
   # Keep the existing job identity and required gate, but use Edge alone.
   activity_parity:
     needs: changes
+    concurrency:
+      group: ${{ format('tilecast-ci-edge-{0}-{1}', github.run_id, needs.changes.outputs.mode == 'compact' && 'compact-0' || needs.changes.outputs.mode == 'reduced' && 'reduced-3' || 'activity_parity') }}
+      queue: max
     if: needs.changes.outputs.edge_activity == 'true'
     name: Edge proof of play and offline Activity
     runs-on: ubuntu-latest
