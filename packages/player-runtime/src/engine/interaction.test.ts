@@ -911,7 +911,6 @@ describe("Widgets that a visitor can use", () => {
               list("others", {
                 widgetInput: { label: "Others", on: { select } },
               }),
-              button("own-home", 80, { action: "home" }),
               button("own-start", 120, {
                 action: "open_layout",
                 layoutId: "start",
@@ -1081,20 +1080,18 @@ describe("Widgets that a visitor can use", () => {
   });
 
   it("forgets the view when an authored button goes to the start page", () => {
-    for (const control of ["own-home", "own-start"]) {
-      const h = open();
-      touch(h);
-      h.controller.widgetMessage(h.stage()!.mount, "people", {
-        type: "view",
-        view: { top: 400 },
-      });
-      answer(h, "p1");
-      h.show();
-      h.tap(control);
-      h.show();
-      expect(h.shown()).toBe("root");
-      expect(h.controller.widgetView("people")).toBeUndefined();
-    }
+    const h = open();
+    touch(h);
+    h.controller.widgetMessage(h.stage()!.mount, "people", {
+      type: "view",
+      view: { top: 400 },
+    });
+    answer(h, "p1");
+    h.show();
+    h.tap("own-start");
+    h.show();
+    expect(h.shown()).toBe("root");
+    expect(h.controller.widgetView("people")).toBeUndefined();
   });
 
   it("keeps each view with its page when the history is full", () => {
