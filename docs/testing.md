@@ -40,7 +40,7 @@ The graph selects these contracts:
 
 Unknown shared packages select all areas. Workflow, dependency, and classifier changes also select all areas. Add a consumer rule and tests when you add a shared package.
 
-Detection runs the dependency-free affected-area graph tests before classification. The PR change-detection job also validates Agent Skills metadata, repository contract links, and exact parity of the canonical and Claude copies, including on changes that affect no product code. See [the contribution guide](../CONTRIBUTING.md#optional-agent-workflows) for the synchronization command. The doctor and aggregate helper tests run in `CI workflow contracts` when CI infrastructure changes. Workflow YAML tests run there after installation of the root tool dependencies. `Required PR validation` includes its result.
+Detection runs the dependency-free affected-area graph tests before classification. The PR change-detection job also validates Agent Skills metadata, repository contract links, and exact parity of the canonical and Claude copies, including on changes that affect no product code. See [the contribution guide](../CONTRIBUTING.md#optional-agent-workflows) for the synchronization command. The doctor and aggregate helper tests run in `CI workflow contracts` when CI infrastructure changes. Workflow YAML tests run there after installation of the root tool dependencies. `Required validation` includes its result.
 
 Dashboard formatting and lint, the production build, and two coverage-enabled Vitest shards run as independent jobs. Each shard publishes its JUnit report. The coverage job merges the Vitest blob reports before it writes the coverage summary and artifact. The required Dashboard workflow does not pass if a selected job fails.
 
@@ -92,13 +92,11 @@ Use `make test` for the full unit suites. Use `make check` for merge-grade valid
 
 The `Main branch ruleset` requires these stable check names from GitHub Actions before a PR can merge into `main`:
 
-- `Required PR validation`
-- `Required Edge validation`
-- `Required Windows validation`
+- `Required validation`
 
 All three workflows run for every PR. An aggregate fails when detection fails, a selected job fails or is cancelled, or a selected job is skipped. The aggregate uses only the runner shell after its dependencies finish; it does not check out the repository or install Node. The contract tests require every validation job to appear in the aggregate dependencies and exercise the fail-closed shell logic.
 
-The ruleset requires a PR branch to be up to date with `main`, so the three checks must pass on the code that will merge. After another PR merges, update the branch from `main` and let the checks run again before you merge. CodeQL is not a required check: its workflows run only for some paths, so a PR that does not touch those paths would never receive a result.
+The ruleset requires a PR branch to be up to date with `main`, so the check must pass on the code that will merge. After another PR merges, update the branch from `main` and let the check run again before you merge. CodeQL is not a required check: its workflows run only for some paths, so a PR that does not touch those paths would never receive a result.
 
 The ruleset also requires a PR, resolved review threads, and a merge commit or squash merge. It refuses rebase merges, deletion of `main`, and force pushes. Only the Admin repository role can bypass the ruleset, and only when it merges a PR. No role, app, or deploy key can push to `main` directly. When you rename an aggregate job, change the ruleset when the rename merges. Otherwise every PR waits for a check that does not report.
 
@@ -357,7 +355,7 @@ Android runtime conformance caches its API 34 Google APIs x86_64 Nexus 6 AVD sna
 | `android_emulator` | Android Runtime conformance and the Core host device suite on an emulator                    |
 | `browser_player`   | Production Browser Player, Companion, real-Server integration and browser extension security |
 
-To run these checks on your branch, open Actions, choose `Extended validation`, and run it on that branch. Run `make demo` and `npm run test:visual` locally to reproduce the screenshot comparison. For iOS, use the commands in [the iOS README](../apps/ios/README.md). Edge CI and Windows Player CI run separately every night at 04:17 and 05:42 UTC respectively, and on demand, using their existing full-validation paths. WebView2 visual conformance does not run on PRs. These scheduled jobs test the current source and CI engines, not packaged physical devices or a 72-hour soak.
+To run these checks on your branch, open Actions, choose `Extended validation`, and run it on that branch. Run `make demo` and `npm run test:visual` locally to reproduce the screenshot comparison. For iOS, use the commands in [the iOS README](../apps/ios/README.md). Edge CI and Windows Player CI run on their own every night at 04:17 and 05:42 UTC respectively, and on demand, using their existing full-validation paths. WebView2 visual conformance does not run on PRs. These scheduled jobs test the current source and CI engines, not packaged physical devices or a 72-hour soak.
 
 ## Deep platform validation
 
