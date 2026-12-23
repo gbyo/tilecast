@@ -1,534 +1,512 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
+import { ArrowUpDown, List, Search, Table2 } from "lucide-react";
 import {
   Pagination,
   apiErrorMessage,
   useConfirm,
   useDesktopLayout,
   useFormatLocale,
-  useNavigationWarning,
   usePluginTranslation,
 } from "@tilecast/studio";
 import { Alert, AlertDescription, AlertTitle } from "@tilecast/studio/ui/alert";
 import { Badge } from "@tilecast/studio/ui/badge";
 import { Button } from "@tilecast/studio/ui/button";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@tilecast/studio/ui/drawer";
+import { Checkbox } from "@tilecast/studio/ui/checkbox";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from "@tilecast/studio/ui/empty";
-import { Field, FieldLabel } from "@tilecast/studio/ui/field";
-import { Input } from "@tilecast/studio/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@tilecast/studio/ui/input-group";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@tilecast/studio/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@tilecast/studio/ui/sheet";
 import { Spinner } from "@tilecast/studio/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@tilecast/studio/ui/table";
+import { toast } from "@tilecast/studio/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@tilecast/studio/ui/toggle-group";
 import { formsApi } from "../api";
 import en from "../locales/en.json";
 import type {
   FormDataSource,
+  FormRecord,
   FormRecordListParams,
-  FormRecordPage,
 } from "../types";
+import { answerPreview } from "./answers";
+import { canReviewForm } from "./capabilities";
 import { formToneBadgeProps } from "./formBadge";
-import type { FormsT } from "./formSchema";
-import { stateLabel, stateTone } from "./formStatus";
-import { RecordReview } from "./RecordReview";
+import { approval, reviewStates, stateLabel, stateTone } from "./formStatus";
+import { RecordReview, useRefreshResponses } from "./RecordReview";
+import { ResponsesTable } from "./ResponsesTable";
+import {
+  ReviewLayout,
+  pageOf,
+  useReviewQueue,
+  type ReviewRow,
+} from "./ReviewLayout";
+import { TimeAgo } from "./TimeAgo";
 
 const PAGE_SIZE = 25;
+const TO_REVIEW = "review";
+const ALL = "all";
+
+type Sort = NonNullable<FormRecordListParams["sort"]>;
 
 export function ResponsesTab({
   form,
   csrf,
-  selectedRecordId,
-  onSelectRecord,
 }: {
   form: FormDataSource;
   csrf: string;
-  selectedRecordId: string | null;
-  onSelectRecord: (recordId: string | null) => void;
 }) {
   const { t } = usePluginTranslation("forms", en);
-  const { t: commonT } = useTranslation("common");
   const locale = useFormatLocale();
   const desktop = useDesktopLayout();
-  const [detailsOpen, setDetailsOpen] = useState(Boolean(selectedRecordId));
-  const [reviewDirty, setReviewDirty] = useState(false);
-  const { confirm, dialog: confirmDialog } = useConfirm();
-  // Closing the sheet replaces the record deep link away, so the confirmed
-  // close consumes a pass instead of tripping the navigation guard.
-  const departing = useRef(false);
-  const navigationDialog = useNavigationWarning({
-    dirty: reviewDirty,
-    title: t("review.leaveTitle"),
-    body: t("review.leaveBody"),
-    shouldBlock: () => {
-      if (departing.current) {
-        departing.current = false;
-        return false;
-      }
-      return true;
-    },
-  });
-  useEffect(() => {
-    setReviewDirty(false);
-  }, [selectedRecordId]);
-  const requestCloseDetails = () => {
-    if (!reviewDirty) {
-      setDetailsOpen(false);
-      return;
-    }
-    void confirm({
-      title: t("review.leaveTitle"),
-      body: t("review.leaveBody"),
-      action: commonT("actions.discardChanges"),
-    }).then((ok) => {
-      if (!ok) return;
-      departing.current = true;
-      setDetailsOpen(false);
-    });
-  };
-  const [stateFilter, setStateFilter] = useState<string>("needs_review");
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [search, setSearch] = useState("");
-  const [sort, setSort] =
-    useState<NonNullable<FormRecordListParams["sort"]>>("updated");
-  const [page, setPage] = useState(1);
-  const [searchParams] = useSearchParams();
+  const [sort, setSort] = useState<Sort>("updated");
+  const page = pageOf(params);
+  const { workflow, grantedCapabilities: granted } = form;
 
-  // States that carry an outstanding review/approve decision, derived from the workflow.
-  const needsReviewStates = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          form.workflow.transitions
-            .filter(
-              (t) =>
-                t.requiredCapability === "review" ||
-                t.requiredCapability === "approve",
-            )
-            .map((t) => t.from),
-        ),
-      ),
-    [form.workflow],
+  const awaiting = reviewStates(workflow);
+  const requested = params.get("status");
+  const status =
+    requested === ALL ||
+    (requested === TO_REVIEW && awaiting.length > 0) ||
+    workflow.states.some((state) => state.key === requested)
+      ? requested!
+      : awaiting.length > 0 && canReviewForm(granted)
+        ? TO_REVIEW
+        : ALL;
+  const states =
+    status === ALL ? undefined : status === TO_REVIEW ? awaiting : [status];
+  const asTable = desktop && params.get("view") === "table";
+
+  const address = useCallback(
+    (change: Record<string, string | null>) => {
+      const next = new URLSearchParams(params);
+      next.set("tab", "responses");
+      for (const [key, value] of Object.entries(change)) {
+        if (value === null) next.delete(key);
+        else next.set(key, value);
+      }
+      return `?${next}`;
+    },
+    [params],
+  );
+  const hrefOf = useCallback(
+    (record: string | null) => address({ record }),
+    [address],
   );
 
-  const states =
-    stateFilter === "all"
-      ? undefined
-      : stateFilter === "needs_review"
-        ? needsReviewStates
-        : [stateFilter];
-
-  // An omitted states filter lists every record, so a Needs review view with
-  // no review states must not send one. It is answered as an empty page.
-  const noReviewStates =
-    stateFilter === "needs_review" && needsReviewStates.length === 0;
-  const records = useQuery({
-    queryKey: ["form-records", form.id, { stateFilter, search, sort, page }],
-    queryFn: (): Promise<FormRecordPage> =>
-      noReviewStates
-        ? Promise.resolve({ items: [], total: 0, page, pageSize: PAGE_SIZE })
-        : formsApi.listFormRecords(form.id, {
-            states,
-            search: search.trim() || undefined,
-            sort,
-            page,
-            pageSize: PAGE_SIZE,
-          }),
-  });
-
-  const total = records.data?.total ?? 0;
-  const items = records.data?.items ?? [];
-  // A failed load with no usable data owns the content area: the alert is
-  // the state, not a companion to an empty list. Stale data still renders
-  // alongside the alert.
-  const loadFailed = records.isError && !records.data;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-  // Record rows are real links to the same responses URL the row click used,
-  // so a submission can be opened in a new tab like any other destination.
-  const recordHref = (recordId: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set("tab", "responses");
-    next.set("record", recordId);
-    return `?${next.toString()}`;
+  // Applied at once: the next change starts from this address.
+  const go = (change: Record<string, string | null>) =>
+    void navigate(address(change), { replace: true, flushSync: true });
+  const firstPage = () => {
+    if (page > 1) go({ page: null });
   };
 
-  const stateOptions: { value: string; label: string }[] = [
-    { value: "needs_review", label: t("detail.filters.needsReview") },
-    { value: "all", label: t("detail.filters.allStates") },
-    ...form.workflow.states.map((state) => ({
-      value: state.key,
-      label: state.label,
-    })),
-  ];
-  const sortOptions = [
-    { value: "updated", label: t("detail.sort.updated") },
-    { value: "newest", label: t("detail.sort.newest") },
-    { value: "oldest", label: t("detail.sort.oldest") },
-    { value: "priority", label: t("detail.sort.priority") },
-  ];
+  const records = useQuery({
+    queryKey: ["form-records", form.id, { status, search, sort, page }],
+    queryFn: () =>
+      formsApi.listFormRecords(form.id, {
+        states,
+        search: search.trim() || undefined,
+        sort,
+        page,
+        pageSize: PAGE_SIZE,
+      }),
+    // A search or a new page replaces the list when it arrives. Another
+    // status is another list, so it starts empty.
+    placeholderData: (previous, query) =>
+      (query?.queryKey[2] as { status?: string } | undefined)?.status === status
+        ? previous
+        : undefined,
+  });
+  const queue = useReviewQueue(
+    records.data?.items ?? [],
+    hrefOf,
+    params.get("record"),
+  );
+  const total = (records.data?.total ?? 0) - queue.hidden;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const counts = records.data?.stateCounts;
 
-  useEffect(() => {
-    if (selectedRecordId) setDetailsOpen(true);
-  }, [selectedRecordId]);
+  const mixed = !states || states.length > 1;
+  const canApprove = (record: FormRecord) =>
+    approval(workflow, granted, record.state);
+  const rows = queue.rows.map((record): ReviewRow => {
+    const title = record.displayTitle || t("detail.untitled");
+    return {
+      id: record.id,
+      title,
+      description: answerPreview(
+        form.publishedRevision?.schema ?? form.draftSchema,
+        record.values,
+        title,
+      ),
+      badge: mixed && (
+        <Badge {...formToneBadgeProps(stateTone(workflow, record.state))}>
+          {stateLabel(workflow, record.state)}
+        </Badge>
+      ),
+      details: (
+        <>
+          <span className="truncate">
+            {record.submitterName || t("detail.unknown")}
+          </span>
+          <span aria-hidden="true">·</span>
+          <TimeAgo
+            iso={sort === "updated" ? record.updatedAt : record.createdAt}
+            className="shrink-0"
+          />
+          {record.priority !== 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0">
+                {t("responses.priority", { priority: record.priority })}
+              </span>
+            </>
+          )}
+        </>
+      ),
+      selectable: Boolean(canApprove(record)),
+    };
+  });
+
+  const bulk = useBulkApproval({ form, csrf, records: queue.rows, canApprove });
+  const selecting = !asTable && bulk.available.length > 0;
+
+  const statuses = [
+    ...(awaiting.length > 0
+      ? [
+          {
+            value: TO_REVIEW,
+            label: t("responses.toReview"),
+            count: sum(counts, awaiting),
+          },
+        ]
+      : []),
+    ...workflow.states
+      // One state to review is already the first choice.
+      .filter(({ key }) => awaiting.length !== 1 || key !== awaiting[0])
+      .map(({ key, label }) => ({
+        value: key,
+        label,
+        count: sum(counts, [key]),
+      }))
+      // A state nothing is in only adds noise.
+      .filter(({ value, count }) => count > 0 || value === status),
+    {
+      value: ALL,
+      label: t("responses.all"),
+      count: counts ? sum(counts, Object.keys(counts)) : 0,
+    },
+  ];
+  const sorts: Record<Sort, string> = {
+    updated: t("detail.sort.updated"),
+    newest: t("detail.sort.newest"),
+    oldest: t("detail.sort.oldest"),
+    priority: t("detail.sort.priority"),
+  };
 
   return (
-    <div className="grid content-start gap-4">
-      <div className="flex flex-wrap items-end gap-4">
-        <Field className="min-w-44">
-          <FieldLabel htmlFor="responses-state">
-            {t("detail.filters.state")}
-          </FieldLabel>
-          <Select
-            value={stateFilter}
-            onValueChange={(value) => {
-              setStateFilter(value ?? "needs_review");
-              setPage(1);
+    <div className="flex min-w-0 grow flex-col gap-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="min-w-0 flex-1 overflow-x-auto p-1 -m-1">
+          <ToggleGroup
+            aria-label={t("responses.statusLabel")}
+            spacing={1}
+            value={[status]}
+            onValueChange={([next]) => {
+              if (!next) return;
+              bulk.clear();
+              go({ status: next, page: null, record: null });
             }}
           >
-            <SelectTrigger id="responses-state">
-              <SelectValue>
-                {stateOptions.find((o) => o.value === stateFilter)?.label}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {stateOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field className="min-w-44">
-          <FieldLabel htmlFor="responses-search">
-            {t("detail.filters.search")}
-          </FieldLabel>
-          <Input
-            id="responses-search"
-            value={search}
-            placeholder={t("detail.filters.searchPlaceholder")}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
+            {statuses.map(({ value, label, count }) => (
+              <ToggleGroupItem key={value} value={value}>
+                {label}
+                {counts && (
+                  <span className="font-normal text-muted-foreground tabular-nums">
+                    {count.toLocaleString(locale)}
+                  </span>
+                )}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+        {desktop && (
+          <ToggleGroup
+            aria-label={t("responses.viewLabel")}
+            variant="outline"
+            spacing={0}
+            value={[asTable ? "table" : "list"]}
+            onValueChange={([next]) => {
+              if (next)
+                go({ view: next === "table" ? next : null, record: null });
             }}
-          />
-        </Field>
-        <Field className="min-w-44">
-          <FieldLabel htmlFor="responses-sort">
-            {t("detail.filters.sort")}
-          </FieldLabel>
-          <Select
-            value={sort}
-            onValueChange={(value) => setSort(value ?? "updated")}
           >
-            <SelectTrigger id="responses-sort">
-              <SelectValue>
-                {sortOptions.find((o) => o.value === sort)?.label}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {sortOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+            <ToggleGroupItem
+              value="list"
+              aria-label={t("responses.viewList")}
+              title={t("responses.viewList")}
+            >
+              <List aria-hidden="true" />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="table"
+              aria-label={t("responses.viewTable")}
+              title={t("responses.viewTable")}
+            >
+              <Table2 aria-hidden="true" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        )}
       </div>
 
-      {records.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>{t("detail.loadResponsesError")}</AlertTitle>
-          <AlertDescription>
-            {records.error instanceof Error
-              ? apiErrorMessage(records.error)
-              : t("detail.retry")}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {records.isLoading ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner aria-hidden="true" /> {t("detail.loadingResponses")}
-        </p>
-      ) : loadFailed ? null : items.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{t("detail.noResponses")}</EmptyTitle>
-            <EmptyDescription>
-              {stateFilter === "needs_review"
-                ? t("detail.emptyNeedsReview")
-                : t("detail.emptyFiltered")}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <>
-          <div className="grid gap-2 lg:hidden">
-            {items.map((record) => (
-              <article
-                key={record.id}
-                className="grid gap-3 rounded-xl border border-border p-3"
+      <ReviewLayout
+        label={t("detail.tabs.responses")}
+        rows={rows}
+        loading={records.isPending}
+        listKey={`${status} ${page}`}
+        openId={params.get("record")}
+        hrefOf={hrefOf}
+        firstPosition={(page - 1) * PAGE_SIZE + 1}
+        total={total}
+        beside={!asTable}
+        selection={
+          selecting ? { ids: bulk.selected, toggle: bulk.toggle } : undefined
+        }
+        toolbar={
+          <div className="flex items-center gap-2">
+            {selecting && (
+              <Checkbox
+                className="mx-1.5"
+                aria-label={t("responses.selectAll")}
+                checked={bulk.selected.size === bulk.available.length}
+                indeterminate={
+                  bulk.selected.size > 0 &&
+                  bulk.selected.size < bulk.available.length
+                }
+                onCheckedChange={bulk.toggleAll}
+              />
+            )}
+            <InputGroup className="min-w-0 flex-1">
+              <InputGroupAddon>
+                <Search aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="search"
+                value={search}
+                aria-label={t("detail.filters.search")}
+                placeholder={t("detail.filters.searchPlaceholder")}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  firstPage();
+                }}
+              />
+            </InputGroup>
+            <Select
+              value={sort}
+              onValueChange={(next) => {
+                setSort(next ?? "updated");
+                firstPage();
+              }}
+            >
+              <SelectTrigger
+                aria-label={`${t("detail.filters.sort")}: ${sorts[sort]}`}
+                title={sorts[sort]}
+                className="shrink-0"
               >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      to={recordHref(record.id)}
-                      className="block truncate font-medium text-primary hover:underline"
-                    >
-                      {record.displayTitle || t("detail.untitled")}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {record.submitterName || t("detail.unknown")}
-                    </p>
-                  </div>
-                  <Badge
-                    {...formToneBadgeProps(
-                      stateTone(form.workflow, record.state),
-                    )}
-                  >
-                    {stateLabel(form.workflow, record.state)}
-                  </Badge>
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>
-                    {t("detail.table.priority")}: {record.priority}
-                  </span>
-                  <span>
-                    {new Date(record.updatedAt).toLocaleString(locale)}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {displayWindow(record.displayAt, record.expiresAt, t, locale)}
-                </p>
-                <Link
-                  to={recordHref(record.id)}
-                  aria-label={t("detail.reviewLink", {
-                    title: record.displayTitle || t("detail.untitledLink"),
-                  })}
-                  className="w-fit font-medium text-primary hover:underline"
-                >
-                  {t("detail.table.reviewAction")}
-                </Link>
-              </article>
-            ))}
-          </div>
-          <div className="hidden overflow-x-auto rounded-xl border border-border lg:block">
-            <Table className="min-w-[48rem]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">
-                    {t("detail.table.submission")}
-                  </TableHead>
-                  <TableHead scope="col">
-                    {t("detail.table.submitter")}
-                  </TableHead>
-                  <TableHead scope="col">{t("detail.table.state")}</TableHead>
-                  <TableHead scope="col">
-                    {t("detail.table.priority")}
-                  </TableHead>
-                  <TableHead scope="col">{t("detail.table.updated")}</TableHead>
-                  <TableHead scope="col">{t("detail.table.window")}</TableHead>
-                  <TableHead scope="col">
-                    <span className="sr-only">
-                      {t("detail.table.reviewAction")}
-                    </span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((record) => (
-                  <TableRow key={record.id} className="hover:bg-muted">
-                    <TableCell>
-                      <Link
-                        to={recordHref(record.id)}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {record.displayTitle || t("detail.untitled")}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      {record.submitterName || t("detail.unknown")}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        {...formToneBadgeProps(
-                          stateTone(form.workflow, record.state),
-                        )}
-                      >
-                        {stateLabel(form.workflow, record.state)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{record.priority}</TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">
-                      {new Date(record.updatedAt).toLocaleString(locale)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {displayWindow(
-                        record.displayAt,
-                        record.expiresAt,
-                        t,
-                        locale,
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        to={recordHref(record.id)}
-                        aria-label={t("detail.reviewLink", {
-                          title:
-                            record.displayTitle || t("detail.untitledLink"),
-                        })}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {t("detail.table.reviewAction")}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
+                <ArrowUpDown aria-hidden="true" />
+              </SelectTrigger>
+              <SelectContent align="end" alignItemWithTrigger={false}>
+                {Object.entries(sorts).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
                 ))}
-              </TableBody>
-            </Table>
+              </SelectContent>
+            </Select>
           </div>
-          <Pagination
-            label={t("detail.pagesLabel")}
-            status={t("detail.pagination", { page, totalPages, total })}
-            previous={() => setPage((current) => Math.max(1, current - 1))}
-            next={() => setPage((current) => Math.min(totalPages, current + 1))}
-            previousDisabled={page <= 1}
-            nextDisabled={page >= totalPages}
+        }
+        footer={
+          bulk.selected.size > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="ps-1 text-sm" role="status">
+                {t("responses.selected", { count: bulk.selected.size })}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ms-auto"
+                disabled={bulk.busy}
+                onClick={bulk.clear}
+              >
+                {t("responses.clearSelection")}
+              </Button>
+              <Button size="sm" disabled={bulk.busy} onClick={bulk.approve}>
+                {bulk.busy && (
+                  <Spinner data-icon="inline-start" aria-hidden="true" />
+                )}
+                {t("responses.approve")}
+              </Button>
+            </div>
+          ) : (
+            pages > 1 && (
+              <Pagination
+                label={t("detail.pagesLabel")}
+                className="justify-between"
+                status={t("responses.page", { page, pages })}
+                previous={() => go({ page: `${page - 1}`, record: null })}
+                next={() => go({ page: `${page + 1}`, record: null })}
+                previousDisabled={page <= 1}
+                nextDisabled={page >= pages}
+              />
+            )
+          )
+        }
+        empty={
+          records.isError ? (
+            <Alert variant="destructive" className="m-2 w-auto">
+              <AlertTitle>{t("detail.loadResponsesError")}</AlertTitle>
+              <AlertDescription>
+                {records.error instanceof Error
+                  ? apiErrorMessage(records.error)
+                  : t("detail.retry")}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>
+                  {status === TO_REVIEW && !search
+                    ? t("approvals.emptyTitle")
+                    : t("detail.noResponses")}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {search
+                    ? t("detail.emptyFiltered")
+                    : status === TO_REVIEW
+                      ? t("detail.emptyNeedsReview")
+                      : t("responses.emptyAll")}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )
+        }
+        renderReview={(id) => (
+          <RecordReview
+            key={id}
+            form={form}
+            recordId={id}
+            csrf={csrf}
+            previousDecision={queue.previousDecision(id)}
+            onDecided={status === TO_REVIEW ? queue.advance : undefined}
           />
-        </>
-      )}
-      {confirmDialog}
-      {navigationDialog}
-      {selectedRecordId &&
-        (desktop ? (
-          <Sheet
-            open={detailsOpen}
-            onOpenChange={(open) => {
-              if (!open) requestCloseDetails();
-            }}
-            onOpenChangeComplete={(open) => {
-              if (!open) onSelectRecord(null);
-            }}
-          >
-            <SheetContent
-              side="right"
-              className="overflow-y-auto sm:max-w-xl"
-              aria-label={t("detail.sheetLabel")}
-            >
-              <SheetHeader>
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {t("detail.sheetEyebrow")}
-                </p>
-                <SheetTitle>{t("detail.sheetTitle")}</SheetTitle>
-                <SheetDescription>{t("detail.sheetBody")}</SheetDescription>
-              </SheetHeader>
-              <div className="grid content-start gap-4 px-4 pb-4">
-                <Button variant="ghost" size="sm" onClick={requestCloseDetails}>
-                  {t("detail.backToResponses")}
-                </Button>
-                <RecordReview
-                  form={form}
-                  recordId={selectedRecordId}
-                  csrf={csrf}
-                  onAfterTransition={() => void records.refetch()}
-                  onDirtyChange={setReviewDirty}
-                />
-              </div>
-            </SheetContent>
-          </Sheet>
-        ) : (
-          <Drawer
-            open={detailsOpen}
-            onOpenChange={(open) => {
-              if (!open) requestCloseDetails();
-            }}
-            onOpenChangeComplete={(open) => {
-              if (!open) onSelectRecord(null);
-            }}
-            showSwipeHandle
-          >
-            <DrawerContent
-              aria-label={t("detail.sheetLabel")}
-              className="max-h-[calc(100dvh-2rem)]"
-            >
-              <DrawerHeader>
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {t("detail.sheetEyebrow")}
-                </p>
-                <DrawerTitle>{t("detail.sheetTitle")}</DrawerTitle>
-                <DrawerDescription>{t("detail.sheetBody")}</DrawerDescription>
-              </DrawerHeader>
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                <div className="grid content-start gap-4">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={requestCloseDetails}
-                  >
-                    {t("detail.backToResponses")}
-                  </Button>
-                  <RecordReview
-                    form={form}
-                    recordId={selectedRecordId}
-                    csrf={csrf}
-                    onAfterTransition={() => void records.refetch()}
-                    onDirtyChange={setReviewDirty}
-                  />
-                </div>
-              </div>
-            </DrawerContent>
-          </Drawer>
-        ))}
+        )}
+      >
+        {asTable ? (
+          <ResponsesTable form={form} records={queue.rows} hrefOf={hrefOf} />
+        ) : undefined}
+      </ReviewLayout>
+      {bulk.dialog}
     </div>
   );
 }
 
-function displayWindow(
-  displayAt: string | null | undefined,
-  expiresAt: string | null | undefined,
-  t: FormsT,
-  locale: string,
-): string {
-  const start = displayAt
-    ? new Date(displayAt).toLocaleDateString(locale)
-    : null;
-  const end = expiresAt ? new Date(expiresAt).toLocaleDateString(locale) : null;
-  if (!start && !end) return t("detail.displayWindowEmpty");
-  return t("detail.displayWindowRange", {
-    start: start ?? t("detail.displayWindowNow"),
-    end: end ?? "∞",
-  });
+function sum(counts: Record<string, number> | undefined, keys: string[]) {
+  return keys.reduce((total, key) => total + (counts?.[key] ?? 0), 0);
+}
+
+/** Approves the selected responses one after another. */
+function useBulkApproval({
+  form,
+  csrf,
+  records,
+  canApprove,
+}: {
+  form: FormDataSource;
+  csrf: string;
+  records: FormRecord[];
+  canApprove: (record: FormRecord) => { to: string } | undefined;
+}) {
+  const { t } = usePluginTranslation("forms", en);
+  const refresh = useRefreshResponses();
+  const { confirm, dialog } = useConfirm();
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const available = records.filter(canApprove);
+  // A response that left the list is no longer part of the selection.
+  const selected = new Set(
+    available.map(({ id }) => id).filter((id) => chosen.has(id)),
+  );
+
+  const approve = async () => {
+    const targets = available.filter(({ id }) => selected.has(id));
+    const ok = await confirm({
+      title: t("responses.approveTitle", { count: targets.length }),
+      body: t("responses.approveBody"),
+      action: t("responses.approve"),
+    });
+    if (!ok) return;
+    setBusy(true);
+    const failed = new Set<string>();
+    for (const record of targets) {
+      try {
+        await formsApi.transitionFormRecord(
+          form.id,
+          record.id,
+          { toState: canApprove(record)!.to, version: record.version },
+          csrf,
+        );
+      } catch {
+        failed.add(record.id);
+      }
+    }
+    await refresh(form.id);
+    // What failed stays selected, so the reviewer can see which ones.
+    setChosen(failed);
+    setBusy(false);
+    const approved = targets.length - failed.size;
+    if (approved > 0)
+      toast.add({
+        title: t("responses.approved", { count: approved }),
+        type: "success",
+      });
+    if (failed.size > 0)
+      toast.add({
+        title: t("responses.approveFailed", { count: failed.size }),
+        type: "error",
+      });
+  };
+
+  return {
+    available,
+    selected,
+    busy,
+    dialog,
+    approve: () => void approve(),
+    clear: () => setChosen(new Set()),
+    toggle: (id: string, on: boolean) =>
+      setChosen(() => {
+        const next = new Set(selected);
+        if (on) next.add(id);
+        else next.delete(id);
+        return next;
+      }),
+    toggleAll: (on: boolean) =>
+      setChosen(new Set(on ? available.map(({ id }) => id) : [])),
+  };
 }

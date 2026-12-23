@@ -39984,7 +39984,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Paginated record page (items, total, page, pageSize) */
+      /** @description Paginated record page (items, total, page, pageSize, stateCounts). stateCounts maps each state key to its number of records for the caller and the search, whatever the states filter. */
       200: {
         headers: {
           [name: string]: unknown;

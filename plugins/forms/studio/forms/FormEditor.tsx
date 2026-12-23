@@ -55,7 +55,7 @@ export function FormEditor({
   );
 
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6 sm:px-6">
+    <section className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6">
       <EditorHeader
         form={form}
         csrf={csrf}

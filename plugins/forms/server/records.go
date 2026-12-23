@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,6 +44,9 @@ type RecordPage struct {
 	Total    int      `json:"total"`
 	Page     int      `json:"page"`
 	PageSize int      `json:"pageSize"`
+	// StateCounts holds how many records are in each state, by state key. It follows the caller's
+	// visibility and the search, but not the state filter. A state without records is absent.
+	StateCounts map[string]int `json:"stateCounts"`
 }
 
 // recordMeta is the minimal record identity used for authorization decisions.
@@ -920,9 +924,6 @@ func (s *Service) ListRecords(ctx context.Context, formID, viewer uuid.UUID, fil
 		args = append(args, value)
 		where = append(where, fmt.Sprintf(clause, len(args)))
 	}
-	if len(filter.States) > 0 {
-		add("state_key = ANY($%d)", filter.States)
-	}
 	if filter.SubmittedBy != nil {
 		add("submitted_by=$%d", *filter.SubmittedBy)
 	}
@@ -930,11 +931,21 @@ func (s *Service) ListRecords(ctx context.Context, formID, viewer uuid.UUID, fil
 		args = append(args, q)
 		where = append(where, fmt.Sprintf("(display_title ILIKE '%%'||$%d||'%%' OR submitter_name ILIKE '%%'||$%d||'%%')", len(args), len(args)))
 	}
-	clause := strings.Join(where, " AND ")
-	var total int
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM form_records WHERE `+clause, args...).Scan(&total); err != nil {
+	// The state filter comes last, so these counts cover every state the same search matches.
+	counts, err := s.countRecordStates(ctx, strings.Join(where, " AND "), args)
+	if err != nil {
 		return RecordPage{}, err
 	}
+	total := 0
+	for state, count := range counts {
+		if len(filter.States) == 0 || slices.Contains(filter.States, state) {
+			total += count
+		}
+	}
+	if len(filter.States) > 0 {
+		add("state_key = ANY($%d)", filter.States)
+	}
+	clause := strings.Join(where, " AND ")
 	order := "created_at DESC,id DESC"
 	switch filter.Sort {
 	case "oldest":
@@ -963,7 +974,25 @@ func (s *Service) ListRecords(ctx context.Context, formID, viewer uuid.UUID, fil
 	if err := rows.Err(); err != nil {
 		return RecordPage{}, err
 	}
-	return RecordPage{Items: items, Total: total, Page: filter.Page, PageSize: filter.PageSize}, nil
+	return RecordPage{Items: items, Total: total, Page: filter.Page, PageSize: filter.PageSize, StateCounts: counts}, nil
+}
+
+func (s *Service) countRecordStates(ctx context.Context, clause string, args []any) (map[string]int, error) {
+	rows, err := s.db.Query(ctx, `SELECT state_key,count(*) FROM form_records WHERE `+clause+` GROUP BY state_key`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	counts := map[string]int{}
+	for rows.Next() {
+		var state string
+		var count int
+		if err := rows.Scan(&state, &count); err != nil {
+			return nil, err
+		}
+		counts[state] = count
+	}
+	return counts, rows.Err()
 }
 
 // GetRecord returns a record with its history, comments, and attachments, scoped to a form and
