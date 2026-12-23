@@ -486,7 +486,7 @@ func TestRetriedCanaryCanDownloadWhileOtherCanaryRemainsFailed(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		screen uuid.UUID
+		screen             uuid.UUID
 		metadata, artifact int
 	}{
 		{canary, http.StatusOK, http.StatusOK},
