@@ -460,7 +460,8 @@ function build(
       };
     }
     items = playlist.items;
-    interaction = playlist.interaction;
+    // One visitor would move the content of the whole group.
+    interaction = group ? null : playlist.interaction;
     if (items.length === 0) {
       return {
         kind: "unavailable",

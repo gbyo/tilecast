@@ -514,6 +514,7 @@
     "maximumHint": "La pantalla vuelve al inicio después de este tiempo, aunque esté en uso.",
     "wayBack": "Botones Atrás e Inicio",
     "wayBackHint": "Dónde aparecen en una página que no tiene los suyos.",
+    "wayBackInherit": "Igual que la primera página",
     "wayBackCorners": {
       "bottomLeft": "Abajo a la izquierda",
       "bottomRight": "Abajo a la derecha",

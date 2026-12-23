@@ -646,18 +646,28 @@ impl<'a> Projector<'a> {
         }
         let mut content: Vec<VerifiedContentRef> = content_by_digest.into_values().collect();
         // The runtime projects the start Layout itself, also for plain media.
-        let start_layout = player_core::attract_start_layout(self.document(), playlist);
-        let projection = if needs_projection || start_layout.is_some() {
-            let (projection, projection_content) = self.projection(config)?;
+        let mut start_layout = player_core::attract_start_layout(self.document(), playlist);
+        let projected = if needs_projection {
+            Some(self.projection(config)?)
+        } else if start_layout.is_some() {
+            // The items do not need the projection, so they play without input
+            // when it cannot be made.
+            let projected = self.projection(config).ok();
+            if projected.is_none() {
+                start_layout = None;
+            }
+            projected
+        } else {
+            None
+        };
+        let projection = projected.map(|(projection, projection_content)| {
             for reference in projection_content {
                 if !content.iter().any(|existing| existing.sha256 == reference.sha256) {
                     content.push(reference);
                 }
             }
-            Some(projection)
-        } else {
-            None
-        };
+            projection
+        });
         let timing = self.group_timing(&selection, &items, source_items);
         let mut document = serde_json::json!({
             "state": "playing",
@@ -816,6 +826,12 @@ mod tests {
         let attract = project(&native);
         assert_eq!(attract.document["interaction"]["startLayoutId"], START);
         assert!(attract.projection.is_some());
+        // The items do not need the projection, so its bound stops only touch.
+        native.document["dataSources"] = serde_json::json!([{"name": "x".repeat(MAX_PROJECTION_BYTES)}]);
+        let bounded = project(&native);
+        assert_eq!(bounded.document["state"], "playing");
+        assert!(bounded.document.get("interaction").is_none());
+        assert!(bounded.projection.is_none());
     }
 
     #[test]

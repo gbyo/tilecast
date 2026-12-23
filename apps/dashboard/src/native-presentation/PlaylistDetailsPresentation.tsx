@@ -94,7 +94,10 @@ function PlaylistDetailsBody({
     playlist,
   });
   const dirty = draft.metadataDirty || draft.tagRuleDirty;
-  const busy = draft.save.isPending || draft.saveTagRule.isPending;
+  const busy =
+    draft.save.isPending ||
+    draft.saveTagRule.isPending ||
+    draft.saveInteraction.isPending;
 
   const leave = async (path?: string) => {
     if (busy || confirming.current) return;
@@ -154,7 +157,7 @@ function PlaylistDetailsBody({
           <PlaylistTouchPanel
             playlist={playlist}
             canManage={canManage && !busy}
-            csrf={csrf}
+            save={draft.saveInteraction}
             onNavigate={(path) => void leave(path)}
           />
         }

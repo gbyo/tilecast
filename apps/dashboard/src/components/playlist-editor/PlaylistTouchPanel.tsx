@@ -1,36 +1,28 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { api } from "../../api/client";
 import type { Playlist } from "../../api/types";
-import { playlistKeys } from "../../data/playlists";
 import { apiErrorMessage } from "../../i18n";
 import { LayoutTarget } from "../layout-editor/TargetPicker";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { FieldGroup } from "../ui/field";
+import type { usePlaylistDetailsDraft } from "./usePlaylistDetailsDraft";
 
 /** The Layout that the first touch on this playlist opens. */
 export function PlaylistTouchPanel({
   playlist,
   canManage,
-  csrf,
+  save,
   onNavigate,
 }: {
   playlist: Playlist;
   canManage: boolean;
-  csrf: string;
+  /** Owned by the editor, which must not publish while it runs. */
+  save: ReturnType<typeof usePlaylistDetailsDraft>["saveInteraction"];
   onNavigate?: (path: string) => void;
 }) {
   const { t } = useTranslation("playlists");
-  const client = useQueryClient();
   const navigate = useNavigate();
-  const save = useMutation({
-    mutationFn: (startLayoutId: string | null) =>
-      api.setPlaylistInteraction(playlist.id, startLayoutId, csrf),
-    onSuccess: (next) =>
-      client.setQueryData(playlistKeys.detail(playlist.id), next),
-  });
   return (
     <FieldGroup>
       <p className="text-sm text-muted-foreground">{t("details.touch.hint")}</p>

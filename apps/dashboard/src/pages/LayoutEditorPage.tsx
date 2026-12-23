@@ -2746,6 +2746,10 @@ function LayoutEditor({ id }: { id: string }) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-3">
       <CanvasInspector
         document={document}
+        opened={Boolean(
+          layoutQuery.data?.usage.linkedFrom.length ||
+          layoutQuery.data?.usage.startPageOf.length,
+        )}
         update={update}
         openPageMap={() => void openPageMap()}
       />

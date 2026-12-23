@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Playlist } from "../../api/types";
 import { playlistKeys } from "../../data/playlists";
 import { PlaylistTouchPanel } from "./PlaylistTouchPanel";
+import { usePlaylistDetailsDraft } from "./usePlaylistDetailsDraft";
 
 const { api } = vi.hoisted(() => ({
   api: { layouts: vi.fn(), setPlaylistInteraction: vi.fn() },
@@ -31,6 +32,15 @@ const started = {
   },
 };
 
+function Panel(props: { playlist: Playlist; canManage: boolean }) {
+  const { saveInteraction } = usePlaylistDetailsDraft({
+    id: props.playlist.id,
+    csrf: "csrf",
+    playlist: props.playlist,
+  });
+  return <PlaylistTouchPanel {...props} save={saveInteraction} />;
+}
+
 function show(value: Playlist, canManage = true) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -38,11 +48,7 @@ function show(value: Playlist, canManage = true) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <PlaylistTouchPanel
-          playlist={value}
-          canManage={canManage}
-          csrf="csrf"
-        />
+        <Panel playlist={value} canManage={canManage} />
       </MemoryRouter>
     </QueryClientProvider>,
   );

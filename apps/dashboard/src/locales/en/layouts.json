@@ -504,6 +504,7 @@
     "maximumHint": "The screen starts over after this time, even during use.",
     "wayBack": "Back and Home buttons",
     "wayBackHint": "Where they appear on a page that has none of its own.",
+    "wayBackInherit": "Same as the first page",
     "wayBackCorners": {
       "bottomLeft": "Bottom left",
       "bottomRight": "Bottom right",

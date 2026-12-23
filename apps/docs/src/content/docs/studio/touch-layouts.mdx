@@ -40,7 +40,7 @@ A tap icon marks each item with an action in **Layers**.
 
 Studio warns you when an item is small for a finger. If an item shows a website or a YouTube video, the page can take the tap itself, so put the action on another item.
 
-A visitor can always leave a page. If a page has no visible item with **Go back** or **Go to the start**, the Player shows its own **Back** and **Home** buttons at the bottom left. To move them, open **Layout settings**, then **Visitor session**, and choose a corner under **Back and Home buttons**. Set it on the first page to use it on every page that has no corner of its own. A linked playlist plays one time and then returns to the page that opened it.
+A visitor can always leave a page. If a page has no visible item with **Go back** or **Go to the start**, the Player shows its own **Back** and **Home** buttons at the bottom left. To move them, open **Layout settings**, then **Visitor session**, and choose a corner under **Back and Home buttons**. Set it on the first page to use it on every page set to **Same as the first page**. A linked playlist plays one time and then returns to the page that opened it.
 
 ## Check where every link goes
 
@@ -62,11 +62,11 @@ A playlist can play until someone touches the screen, then open a Layout.
 
 When the visit ends, the playlist continues from the item that was on screen. Add a line such as "Touch to start" to the playlist's own content, because the Player doesn't draw one.
 
-This works when the playlist fills the screen. While it plays, taps don't reach its items, including websites. If the playlist is in a zone of a Layout, give that zone a tap action instead.
+This works when the playlist fills the screen. While it plays, a tap anywhere opens the Layout, and the items don't respond to it. Websites and YouTube videos are the exception: on some Players, such as Android, the page takes the tap itself, so the Layout doesn't open until another item is on screen. If the playlist is in a zone of a Layout, give that zone a tap action instead.
 
 ## Set when the screen starts over
 
-When a visitor walks away, the screen returns to its first page. To change the timing, open **Layout settings**, then **Visitor session**. These settings appear once the Layout has a tap action, and they apply when this Layout is the first page, also after a playlist.
+When a visitor walks away, the screen returns to its first page. To change the timing, open **Layout settings**, then **Visitor session**. These settings appear once the Layout has a tap action, or when another Layout or a playlist opens it. The times apply when this Layout is the first page, also after a playlist.
 
 | Setting          | What it does                                               | Default    |
 | ---------------- | ---------------------------------------------------------- | ---------- |
