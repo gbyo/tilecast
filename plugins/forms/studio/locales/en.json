@@ -7,22 +7,23 @@
       "contributor": "Contributor",
       "viewer": "Viewer"
     },
+    "loading": "Loading access…",
+    "loadError": "Could not load access",
+    "changeFailed": "Access change failed",
+    "managerCreator": "Manager (creator)",
+    "managerOwner": "Manager (Owner)",
     "capabilities": {
       "manage": {
-        "label": "Manage",
-        "implies": "Full control — includes every ability below."
+        "label": "Manage"
       },
       "approve": {
-        "label": "Approve",
-        "implies": "Approve or reject — includes Review and View all."
+        "label": "Approve"
       },
       "review": {
-        "label": "Review",
-        "implies": "Request changes — includes View all."
+        "label": "Review"
       },
       "viewAll": {
-        "label": "View all responses",
-        "implies": "Includes View own."
+        "label": "View all responses"
       },
       "viewOwn": {
         "label": "View own responses"
@@ -31,34 +32,11 @@
         "label": "Submit responses"
       }
     },
-    "loading": "Loading access…",
-    "loadError": "Could not load access",
-    "loadRetry": "Please try again.",
-    "updateError": "Could not update access.",
-    "changeFailed": "Access change failed",
-    "table": {
-      "user": "User",
-      "globalRole": "Global role",
-      "access": "Access",
-      "actions": "Actions"
-    },
-    "managerCreator": "Manager (creator)",
-    "managerOwner": "Manager (Owner)",
-    "alwaysManager": "Always a manager",
-    "editAccess": "Edit access",
     "grant": {
-      "title": "Grant access",
-      "findUser": "Find a user",
-      "searchPlaceholder": "Search users",
-      "searchHint": "Search by name or username.",
-      "grantingTo": "Granting access to",
       "searching": "Searching…",
       "noMatch": "No matching users",
-      "noMatchHint": "Try a different search.",
       "searchError": "User search failed"
-    },
-    "includedByBroader": "Included by a broader capability.",
-    "saveAccess": "Save access"
+    }
   },
   "builder": {
     "actions": {
@@ -134,10 +112,13 @@
     "retrySave": "Try again",
     "publish": "Publish",
     "publishTitle": "Publish this form?",
-    "publishBody": "People who have access can then submit it. You choose them in the Access tab.",
     "publishAgainTitle": "Publish your changes?",
     "publishAgainBody": "Submitters see the new version. Responses you already have do not change.",
-    "publishFallback": "Could not publish the form"
+    "publishFallback": "Could not publish the form",
+    "publishedTitle": "Form published",
+    "publishedEveryone": "Share this link. Anyone with a Tilecast account can sign in and submit.",
+    "publishedChosen": "Share this link with the people you add in Settings.",
+    "addPeople": "Add people"
   },
   "fieldEditor": {
     "options": "Options",
@@ -660,6 +641,25 @@
     }
   },
   "settings": {
+    "submit": {
+      "title": "Who can submit",
+      "description": "People sign in to Tilecast to submit this form.",
+      "everyone": "Everyone with an account",
+      "everyoneHint": "Anyone who can sign in can submit.",
+      "chosen": "Only people you add",
+      "chosenHint": "Add them under People in Settings.",
+      "saved": "Submission settings saved.",
+      "error": "Submission settings not saved",
+      "confirmTitle": "Let everyone submit?",
+      "confirmAction": "Let everyone submit",
+      "noReview": "This form has no review, so new responses are ready to use at once.",
+      "link": "Link to the form",
+      "copy": "Copy link",
+      "qr": "QR code",
+      "qrTitle": "Scan to open the form",
+      "qrFailed": "The QR code could not be made. Use the link instead.",
+      "unpublished": "Publish the form to get its link."
+    },
     "review": {
       "title": "Review",
       "description": "What happens after someone submits this form.",
@@ -691,7 +691,32 @@
     },
     "people": {
       "title": "People",
-      "description": "Who can submit, review, and manage this form."
+      "description": "Who can submit, review, and manage this form.",
+      "add": "Add person",
+      "addTitle": "Add a person",
+      "addBody": "They need a Tilecast account.",
+      "addAction": "Add",
+      "addError": "Person not added",
+      "person": "Person",
+      "search": "Search by name or username",
+      "role": "Role",
+      "roleFor": "Role for {{name}}",
+      "custom": "Custom access",
+      "remove": "Remove access",
+      "added": "{{name}} added.",
+      "removed": "{{name}} removed.",
+      "roles": {
+        "manager": "Manager",
+        "managerHint": "Can do everything, including change the form.",
+        "approver": "Approver",
+        "approverHint": "Can submit, review, and approve responses.",
+        "reviewer": "Reviewer",
+        "reviewerHint": "Can submit and review responses, but not approve them.",
+        "reader": "Reader",
+        "readerHint": "Can read every response.",
+        "submitter": "Submitter",
+        "submitterHint": "Can submit responses and follow their own."
+      }
     },
     "steps": {
       "title": "Customize steps",

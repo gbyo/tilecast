@@ -146,6 +146,93 @@ const stubSave = () =>
 const moves = (saved: FormWorkflow) =>
   saved.transitions.map(({ from, to }) => `${from} ${to}`);
 
+describe("who can submit", () => {
+  const everyone = { name: "Everyone with an account" };
+
+  it("opens the form at once when responses are reviewed", async () => {
+    const save = vi
+      .spyOn(formsApi, "updateFormAudience")
+      .mockResolvedValue({ ...form, everyoneCanSubmit: true });
+    const user = userEvent.setup();
+    renderSettings();
+    expect(
+      screen.getByRole("radio", { name: "Only people you add" }),
+    ).toBeChecked();
+    // There is nothing to share before the form is published.
+    expect(screen.queryByLabelText("Link to the form")).toBeNull();
+    await user.click(screen.getByRole("radio", everyone));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("f1", true, "token"));
+  });
+
+  it("asks first when nothing is reviewed", async () => {
+    const save = vi.spyOn(formsApi, "updateFormAudience");
+    const user = userEvent.setup();
+    renderSettings({
+      workflow: {
+        ...workflow,
+        transitions: workflow.transitions.map((entry) =>
+          entry.requiredCapability === "submit"
+            ? { ...entry, to: "approved" }
+            : entry,
+        ),
+      },
+    });
+    await user.click(screen.getByRole("radio", everyone));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "This form has no review",
+    );
+    expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe("people", () => {
+  it("adds a person with the role that was picked", async () => {
+    vi.spyOn(formsApi, "searchFormUsers").mockResolvedValue([
+      { id: "u2", name: "Sam", username: "sam", role: "viewer" },
+      { id: "u3", name: "Zoe", username: "zoe", role: "editor" },
+    ]);
+    const replace = vi
+      .spyOn(formsApi, "replaceFormGrants")
+      .mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(await screen.findByRole("button", { name: "Add person" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("button", { name: "Add" })).toBeDisabled();
+
+    await user.type(dialog.getByLabelText("Person"), "z");
+    await user.click(await screen.findByRole("option", { name: /Zoe/ }));
+    await user.click(dialog.getByLabelText("Role"));
+    await user.click(await screen.findByRole("option", { name: "Approver" }));
+    await user.click(dialog.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        "f1",
+        "u3",
+        ["approve", "submit"],
+        "token",
+      ),
+    );
+  });
+
+  it("removes a person's access", async () => {
+    const replace = vi
+      .spyOn(formsApi, "replaceFormGrants")
+      .mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Sam" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Remove access" }),
+    );
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("f1", "u2", [], "token"),
+    );
+  });
+});
+
 describe("review settings", () => {
   it("shows the review choice and who can approve", async () => {
     renderSettings();
@@ -202,7 +289,9 @@ describe("review settings", () => {
       workflow: { ...workflow, transitions: workflow.transitions.slice(0, 2) },
     });
     expect(screen.getByText("This form has its own steps")).toBeInTheDocument();
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: "No review needed" }),
+    ).not.toBeInTheDocument();
     expect(
       within(
         screen.getByRole("list", {
