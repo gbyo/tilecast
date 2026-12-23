@@ -239,11 +239,16 @@ test("tap action and interactive preview", async ({ page, context }) => {
   const opened = context.waitForEvent("page");
   await button(page, "Preview").click();
   const preview = await opened;
-  await button(preview, "Visitor information").click();
+  // The Player's touch layer is above the controls and resolves a tap by its
+  // position. A page that just opened ignores taps for 300 ms.
+  const tap = async (name) => {
+    await expect(button(preview, name)).toBeVisible();
+    await preview.waitForTimeout(400);
+    await button(preview, name).click({ force: true });
+  };
+  await tap("Visitor information");
   await expect(preview.getByText("Showing Front Office Welcome")).toBeVisible();
-  // A page that just opened ignores taps for 300 ms, as on a Player.
-  await preview.waitForTimeout(400);
-  await button(preview, "Home").click();
+  await tap("Home");
   await expect(button(preview, "Visitor information")).toBeVisible();
   expect(
     (await api(page, "layouts/" + id("Front Office Welcome"))).data.usage
