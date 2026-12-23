@@ -1006,5 +1006,11 @@
     "file": "00171_playlist_attract_loop.sql",
     "owner": "core",
     "sha256": "7aaa4286213ac296f12024b57ce32a00264fbeb7f625904fcc32b56b8839c52a"
+  },
+  {
+    "version": 172,
+    "file": "00172_visitor_sessions.sql",
+    "owner": "core",
+    "sha256": "0c460aed213d6ccdccb710d758cf28b20bc8632dfa9142da0f0d24f4b6d57ded"
   }
 ]

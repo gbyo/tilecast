@@ -345,6 +345,13 @@
           activation: current,
           sessionId: text(report.sessionId, 64),
           state: report.state,
+          away: report.away === true,
+          pages: report.pages,
+          actions: report.actions.map((action) => ({
+            layoutId: text(action.layoutId, 36),
+            placementId: text(action.placementId, 36),
+            count: action.count,
+          })),
         };
         if (report.state === "active")
           message.maxSessionSeconds = report.maxSessionSeconds;

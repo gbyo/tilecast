@@ -604,13 +604,46 @@ pub struct ItemError {
     pub message: SafeText<240>,
 }
 
-/// A visitor session of the current activation started or ended. It names no
-/// person, no position and no key.
+/// The most tap actions that one visitor session counts separately.
+pub const MAX_INTERACTION_ACTIONS: usize = 64;
+
+/// How often visitors used one tap action of a published Layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InteractionActionCount {
+    pub layout_id: uuid::Uuid,
+    pub placement_id: uuid::Uuid,
+    pub count: u32,
+}
+
+fn interaction_actions<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<InteractionActionCount>, D::Error> {
+    bounded_vec(d, MAX_INTERACTION_ACTIONS)
+}
+
+/// A visitor session of the current activation, with what it counted until
+/// now. It names no person, no position, no key and no time of a tap.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", rename_all_fields = "camelCase", deny_unknown_fields)]
 pub enum InteractionSession {
-    Active { activation: ActivationRef, session_id: ShortToken, max_session_seconds: u32 },
-    Ended { activation: ActivationRef, session_id: ShortToken, reason: InteractionEndReason },
+    Active {
+        activation: ActivationRef,
+        session_id: ShortToken,
+        max_session_seconds: u32,
+        /// A linked page shows instead of the content of the activation.
+        away: bool,
+        pages: u32,
+        #[serde(deserialize_with = "interaction_actions")]
+        actions: Vec<InteractionActionCount>,
+    },
+    Ended {
+        activation: ActivationRef,
+        session_id: ShortToken,
+        reason: InteractionEndReason,
+        away: bool,
+        pages: u32,
+        #[serde(deserialize_with = "interaction_actions")]
+        actions: Vec<InteractionActionCount>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

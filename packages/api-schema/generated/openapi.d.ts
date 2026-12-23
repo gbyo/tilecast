@@ -1703,6 +1703,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/activity/visitors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope. */
+    get: operations["getVisitorReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/activity/proof-of-play/export.csv": {
     parameters: {
       query?: never;
@@ -8969,6 +8986,9 @@ export interface components {
       | "decoder_failure"
       | "recovery_action"
       | "bounded_timeout"
+      | "visitor_navigation"
+      | "idle_timeout"
+      | "session_limit"
       | "unknown";
     /**
      * @description A terminal reason, or `unexpected`, which matches every interrupted reason the Interrupted plays metric counts.
@@ -8990,6 +9010,9 @@ export interface components {
       | "decoder_failure"
       | "recovery_action"
       | "bounded_timeout"
+      | "visitor_navigation"
+      | "idle_timeout"
+      | "session_limit"
       | "unknown"
       | "unexpected";
     ProofOfPlayRecord: {
@@ -9073,6 +9096,51 @@ export interface components {
     ProofSummary: {
       dimension: string;
       items: components["schemas"]["ProofSummaryItem"][];
+    };
+    VisitorReport: {
+      /** Format: int64 */
+      sessions: number;
+      /** Format: int64 */
+      averageDurationMs: number;
+      /**
+       * Format: double
+       * @description Pages per session with one decimal, the start page included.
+       */
+      averagePages: number;
+      /**
+       * Format: int64
+       * @description How often visitors used a tap action.
+       */
+      actions: number;
+      /** @description At most 50 actions, most used first. */
+      topActions: components["schemas"]["VisitorActionUse"][];
+      /** @description At most 50 screens, most sessions first. */
+      screens: components["schemas"]["VisitorScreenUse"][];
+    };
+    VisitorActionUse: {
+      /** Format: uuid */
+      layoutId: string;
+      /** @description Empty when the Layout was deleted. */
+      layoutName: string;
+      /** Format: uuid */
+      placementId: string;
+      /** @description What the published Layout calls the action now. Empty when the Layout does not have the action any more. */
+      label: string;
+      /** Format: int64 */
+      uses: number;
+      /** Format: int64 */
+      sessions: number;
+    };
+    VisitorScreenUse: {
+      /** Format: uuid */
+      screenId: string;
+      screenName: string;
+      /** Format: int64 */
+      sessions: number;
+      /** Format: int64 */
+      averageDurationMs: number;
+      /** Format: int64 */
+      actions: number;
     };
     /** @enum {string} */
     ActivitySeverity: "debug" | "info" | "warning" | "error" | "critical";
@@ -22129,6 +22197,47 @@ export interface operations {
         content?: never;
       };
       /** @description Range or proof filter invalid */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getVisitorReport: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        screen?: string;
+        group?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Visitor sessions that started in the range */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VisitorReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Range or filter invalid */
       422: {
         headers: {
           [name: string]: unknown;

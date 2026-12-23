@@ -290,7 +290,7 @@ A linked page that is not ready after 5 seconds, or that cannot show, gets a mes
 
 A host layer can draw above the document. If a page shows remote web content, the way back gets its own space below the page. The Runtime hides host layers while a message covers the page.
 
-`interaction.reportSession` receives `active` with the session limit, or `ended` with one of these reasons: `idle_timeout`, `session_limit`, `content_ended`, `command`, or `replaced`. A new host presentation, a retry command, and a skip command end a session immediately.
+`interaction.reportSession` receives `active` with the session limit, or `ended` with one of these reasons: `idle_timeout`, `session_limit`, `content_ended`, `command`, or `replaced`. Each report also has `pages`, the number of pages that the session showed with the start page included (a page that cannot show does not count), `actions`, the number of times that each tap action was used, and `away`, which is `true` while a linked page shows. The Runtime sends a report when one of these values changes, and each report replaces the one before it. The host makes one [Activity event](activity-event-contract.md#visitor-sessions) from the last report. A new host presentation, a retry command, and a skip command end a session immediately.
 
 The words that the Runtime draws use the language of the regional format. The languages are the languages of Studio.
 

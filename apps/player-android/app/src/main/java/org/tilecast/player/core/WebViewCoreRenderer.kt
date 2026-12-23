@@ -793,9 +793,7 @@ class WebViewCoreRenderer(
                         put("generation", generation)
                         put("activationId", ref.first)
                         put("activationGeneration", ref.second)
-                        put("sessionId", parsed.sessionId)
-                        // Without a limit the session ended.
-                        parsed.maxSessionSeconds?.let { put("maxSessionSeconds", it) }
+                        put("session", parsed.session)
                     }.toString(),
                 )
             }

@@ -781,21 +781,9 @@ impl AndroidHost {
                     report.get("code").and_then(serde_json::Value::as_str),
                 ),
                 "interaction" => {
-                    let Some(session_id) = report
-                        .get("sessionId")
-                        .and_then(serde_json::Value::as_str)
-                        .and_then(|id| player_types::bounded::ShortToken::new(id).ok())
+                    let Some(session) = report.get("session").and_then(player_core::InteractionReport::from_value)
                     else {
                         return MALFORMED;
-                    };
-                    let session = match report.get("maxSessionSeconds") {
-                        None => player_core::InteractionReport::Ended { session_id },
-                        Some(limit) => match limit.as_u64() {
-                            Some(max_session_seconds) => {
-                                player_core::InteractionReport::Active { session_id, max_session_seconds }
-                            }
-                            None => return MALFORMED,
-                        },
                     };
                     engine.interaction_reported(generation, activation, activation_generation, session)
                 }

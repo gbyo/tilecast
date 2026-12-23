@@ -101,6 +101,7 @@ func (s *server) cleanupActivityBounded(ctx context.Context, batch int) {
 	}
 	cutoff := `now()-($1::int * interval '1 day')`
 	exec("playback_sessions", `WITH expired AS (SELECT id FROM playback_sessions WHERE ended_at IS NOT NULL AND ended_at<`+cutoff+` ORDER BY ended_at LIMIT $2::int) DELETE FROM playback_sessions p USING expired e WHERE p.id=e.id`, sessionDays, batch)
+	exec("visitor_sessions", `WITH expired AS (SELECT id FROM visitor_sessions WHERE ended_at<`+cutoff+` ORDER BY ended_at LIMIT $2::int) DELETE FROM visitor_sessions v USING expired e WHERE v.id=e.id`, sessionDays, batch)
 	exec("screen_state_intervals", `WITH expired AS (SELECT id FROM screen_state_intervals WHERE ended_at IS NOT NULL AND ended_at<`+cutoff+` ORDER BY ended_at LIMIT $2::int) DELETE FROM screen_state_intervals s USING expired e WHERE s.id=e.id`, stateDays, batch)
 	exec("player_activity_events", `WITH expired AS (SELECT id FROM player_activity_events WHERE occurred_at<`+cutoff+` ORDER BY occurred_at LIMIT $2::int) DELETE FROM player_activity_events p USING expired e WHERE p.id=e.id`, rawDays, batch)
 	exec("audit_logs", `WITH expired AS (SELECT id FROM audit_logs WHERE created_at<`+cutoff+` ORDER BY created_at LIMIT $2::int) DELETE FROM audit_logs a USING expired e WHERE a.id=e.id`, auditDays, batch)
@@ -115,6 +116,6 @@ func (s *server) cleanupActivityBounded(ctx context.Context, batch int) {
 		total += count
 	}
 	if total > 0 {
-		s.logger.Info("activity retention batch completed", "rows_changed", total, "playback_sessions", counts["playback_sessions"], "screen_state_intervals", counts["screen_state_intervals"], "player_activity_events", counts["player_activity_events"], "audit_logs", counts["audit_logs"], "telemetry_rollups", counts["telemetry_rollups"], "diagnostic_rows", counts["player_diagnostics"]+counts["audit_diagnostics"])
+		s.logger.Info("activity retention batch completed", "rows_changed", total, "playback_sessions", counts["playback_sessions"], "visitor_sessions", counts["visitor_sessions"], "screen_state_intervals", counts["screen_state_intervals"], "player_activity_events", counts["player_activity_events"], "audit_logs", counts["audit_logs"], "telemetry_rollups", counts["telemetry_rollups"], "diagnostic_rows", counts["player_diagnostics"]+counts["audit_diagnostics"])
 	}
 }

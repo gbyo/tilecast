@@ -1,0 +1,26 @@
+{
+  "frame": {
+    "type": "event",
+    "seq": 4,
+    "event": "renderer.interaction_session",
+    "data": {
+      "activation": {
+        "activationId": "3f2b8c1d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+        "generation": 2
+      },
+      "sessionId": "visitor-1",
+      "state": "active",
+      "maxSessionSeconds": 300,
+      "away": true,
+      "pages": 2,
+      "actions": [
+        {
+          "layoutId": "3f2b8c1d-4e5f-4a6b-8c7d-9e0f1a2b3c51",
+          "placementId": "3f2b8c1d-4e5f-4a6b-8c7d-9e0f1a2b3c52",
+          "count": 1,
+          "recordId": "42"
+        }
+      ]
+    }
+  }
+}

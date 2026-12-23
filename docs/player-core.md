@@ -243,7 +243,12 @@ cleared presentation, and a renderer that disconnects remove the session.
 - A change waits for one session. A visitor who starts a session after that cannot
   hold the same change.
 
-When a session ends, `interaction_reported` returns `true`. The host then wakes
+A host sends each report for the current session to Activity as
+`ActivitySignal::Visitor`, and sends `ActivitySignal::RendererLost` when a renderer
+disconnects during a session. The Activity tracker then reports one
+`interaction.completed` event.
+
+When a session ends, `interaction_reported` returns `ended`. The host then wakes
 the activation driver, and Core applies the change that waited without a wait
 for an item boundary.
 

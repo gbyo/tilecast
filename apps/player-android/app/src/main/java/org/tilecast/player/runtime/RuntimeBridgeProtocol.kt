@@ -68,9 +68,9 @@ object RuntimeBridgeProtocol {
         "website-loaded", "website-unverifiable", "website-alive", "surface-shown",
     )
 
-    /** Why a visitor session ended (contract `InteractionEndReason`). */
-    private val interactionEndReasons: Set<String> = setOf(
-        "idle_timeout", "session_limit", "content_ended", "command", "replaced",
+    /** What crosses of a visitor session (contract `InteractionSessionReportV1`). */
+    private val interactionSessionFields: Set<String> = setOf(
+        "sessionId", "state", "maxSessionSeconds", "reason", "away", "pages", "actions",
     )
 
     sealed interface RuntimeReport {
@@ -86,12 +86,8 @@ object RuntimeBridgeProtocol {
         data class Evidence(val activationId: String?, val itemId: String?, val kind: String, val zoneId: String?) : RuntimeReport
         data class PlaybackError(val activationId: String?, val itemId: String?, val message: String) : RuntimeReport
 
-        /** A visitor session started, with its limit, or ended when [maxSessionSeconds] is null. */
-        data class InteractionSession(
-            val activationId: String?,
-            val sessionId: String,
-            val maxSessionSeconds: Long?,
-        ) : RuntimeReport
+        /** A visitor session. Player Core validates [session]. */
+        data class InteractionSession(val activationId: String?, val session: JsonObject) : RuntimeReport
     }
 
     /** Validates one runtime-originated report. Returns null when refused. */
@@ -142,17 +138,8 @@ object RuntimeBridgeProtocol {
                 )
             }
             "interaction-session" -> {
-                val sessionId = obj["sessionId"]?.jsonPrimitive?.contentOrNull
-                    ?.takeIf { it.isNotBlank() && it.length <= 64 } ?: return null
-                val limit = when (obj["state"]?.jsonPrimitive?.contentOrNull) {
-                    "active" -> obj["maxSessionSeconds"]?.let(::uint32) ?: return null
-                    "ended" -> {
-                        if (obj["reason"]?.jsonPrimitive?.contentOrNull !in interactionEndReasons) return null
-                        null
-                    }
-                    else -> return null
-                }
-                RuntimeReport.InteractionSession(activationOf(obj), sessionId, limit)
+                val session = JsonObject(obj.filterKeys { it in interactionSessionFields })
+                RuntimeReport.InteractionSession(activationOf(obj), session)
             }
             else -> null
         }

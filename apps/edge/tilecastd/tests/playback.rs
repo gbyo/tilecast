@@ -879,9 +879,23 @@ impl FakeRenderer {
         let activation = ActivationRef { activation_id: activation.activation_id, generation: activation.generation };
         let session_id = ShortToken::new(session.to_owned()).unwrap();
         let report = if active {
-            InteractionSession::Active { activation, session_id, max_session_seconds: 300 }
+            InteractionSession::Active {
+                activation,
+                session_id,
+                max_session_seconds: 300,
+                away: false,
+                pages: 1,
+                actions: vec![],
+            }
         } else {
-            InteractionSession::Ended { activation, session_id, reason: InteractionEndReason::IdleTimeout }
+            InteractionSession::Ended {
+                activation,
+                session_id,
+                reason: InteractionEndReason::IdleTimeout,
+                away: false,
+                pages: 1,
+                actions: vec![],
+            }
         };
         self.client.send_event(Event::InteractionSession(report)).await.unwrap();
     }

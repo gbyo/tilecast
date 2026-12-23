@@ -549,17 +549,16 @@ export class PlaybackController {
       },
       attract: () => this.attractPage(),
       show: (page) => this.showPage(page),
-      started: (id, limits) => {
+      started: () => {
         this.held = this.view.mode === "playing" ? this.view.stage!.item : null;
         this.player.send({ type: "HOLD" });
+      },
+      report: (report) =>
         this.reports.interactionSession?.({
           activation: this.activation,
-          sessionId: id,
-          state: "active",
-          maxSessionSeconds: limits.maxSessionSeconds,
-        });
-      },
-      ended: (id, reason) => this.endInteraction(id, reason),
+          ...report,
+        }),
+      ended: (reason) => this.endInteraction(reason),
       changed: (view) => {
         this.interactionView = view;
         for (const listener of this.interactionListeners) listener(view);
@@ -641,16 +640,7 @@ export class PlaybackController {
     this.run({ ...next, items, generation: ++this.generation }, mode);
   }
 
-  private endInteraction(
-    sessionId: string,
-    reason: InteractionEndReason,
-  ): void {
-    this.reports.interactionSession?.({
-      activation: this.activation,
-      sessionId,
-      state: "ended",
-      reason,
-    });
+  private endInteraction(reason: InteractionEndReason): void {
     // A new host presentation follows on its own.
     if (reason === "replaced") this.linked = null;
     else this.presentStartPage({});

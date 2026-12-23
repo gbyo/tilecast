@@ -4,8 +4,12 @@ import {
   stopForState,
   type SessionItem,
   type SessionSelection,
+  type VisitReport,
 } from "@tilecast/player-activity";
-import type { EvidenceKind } from "@tilecast/player-runtime/host-contract";
+import type {
+  EvidenceKind,
+  InteractionEndReason,
+} from "@tilecast/player-runtime/host-contract";
 import { describe, expect, it } from "vitest";
 import { ProofOfPlay } from "./proof";
 import { recorderHarness } from "../test-support/recorder-harness";
@@ -38,6 +42,7 @@ const FIELDS = [
   "manifestVersion",
   "failureCode",
   "failureMessage",
+  "metadata",
 ] as const;
 
 function normalize(
@@ -77,6 +82,8 @@ interface Step {
   };
   renderer?: { kind: string; itemId: string | null };
   error?: { itemId: string | null; message: string };
+  visit?: VisitReport;
+  rendererLost?: boolean;
   advanceMs?: number;
   shutdown?: boolean;
 }
@@ -111,6 +118,19 @@ describe("Browser Player Activity matches the cross-player contract", () => {
             step.renderer.itemId,
           );
         if (step.error) h.proof.failure(step.error.itemId, step.error.message);
+        if (step.visit) {
+          const { ended, actions, ...visit } = step.visit;
+          h.proof.visit({
+            activation: null,
+            ...visit,
+            actions: [...actions],
+            ...(ended
+              ? { state: "ended", reason: ended as InteractionEndReason }
+              : { state: "active", maxSessionSeconds: 600 }),
+          });
+        }
+        if (step.rendererLost)
+          h.recorder.sessions.finishVisit("renderer_failure");
         if (step.advanceMs) h.advance(step.advanceMs);
         if (step.shutdown) h.proof.shutdown("process_exit");
       }

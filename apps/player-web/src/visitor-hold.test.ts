@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { VisitorHold, changesOverride } from "./visitor-hold";
 
+const visit = { activation: null, away: false, pages: 1, actions: [] };
+
 const setup = () => {
   const clock = { ms: 0 };
   const hold = new VisitorHold(() => clock.ms);
   const start = (sessionId: string) =>
     hold.report({
-      activation: null,
+      ...visit,
       sessionId,
       state: "active",
       maxSessionSeconds: 300,
     });
   const end = (sessionId: string) =>
     hold.report({
-      activation: null,
+      ...visit,
       sessionId,
       state: "ended",
       reason: "idle_timeout",

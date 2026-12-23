@@ -53,6 +53,23 @@ A content session the Player attempted but could not verify carries `presentatio
 
 Every ended session records a `terminal_reason` (see [the event contract](activity-event-contract.md)). **Interrupted plays** counts sessions with unexpected terminal reasons, excluding schedule transitions, Takeovers, normal item boundaries, and `unknown` reasons (including older records).
 
+### Visitor sessions
+
+An `interaction.completed` event makes one row in `visitor_sessions`, with one row
+in `visitor_session_actions` for each tap action. These rows are not in
+`playback_sessions`, so no proof-of-play total includes a page that a visitor
+opened. A repeated event for the same session changes nothing.
+
+`GET /api/v1/activity/visitors` reports the sessions that started in the range. It
+gives the number of sessions, the average duration, the average number of pages,
+the number of tap actions, and the 50 most used actions and screens. The name of an
+action is the label in the published Layout at the time of the report. It is empty
+when the published Layout no longer has the action.
+
+Reports use the terms "sessions" and "actions". A session is not a person. One
+person can start more than one session, and more than one person can use one
+session.
+
 ### Minimum play
 
 A child session (`content`, `layout_placement`, or `playlist_item`) counts as a play only when it was on screen for at least **1000 ms** (`minimumPlaybackSessionMS`). Studio does not accept an item duration under one second, so a shorter session that ended as expected was not a play. It is a Player that remounted the item, or a synchronized slot that a host computed as zero or one millisecond.
@@ -284,6 +301,8 @@ Uptime is derived from `screen_state_intervals`, not from these metrics, and use
 
 **Unmeasured** — a screen is paired and enabled but there is not enough trustworthy evidence to classify it: it has never reported, has posted no player status, or is correctly showing nothing because playback is not expected right now.
 
+**Visitor session** — the use of an interactive screen from the first input until the screen starts over. A count of sessions is not a count of people.
+
 **Proof of Play** — a record that a Player confirmed content was displayed, derived from matched start and end events. An assignment or a schedule is not proof of play; only the Player's own report is.
 
 **Screen playback time** — wall-clock time content was on a display, computed as the union of root presentation intervals per screen. Two layout zones playing at once are still one second of screen time.
@@ -331,6 +350,7 @@ does not prove that the screen is operating correctly.
 | --------------------------------------------------------------------- | :---: | :-----------: | :----------------------------------------------: | :----: |
 | Overview, fleet health, compliance                                    |   ✓   |       ✓       |                        ✓                         |   ✓    |
 | Proof of Play                                                         |   ✓   |       ✓       |                        ✓                         |   ✓    |
+| Visitors                                                              |   ✓   |       ✓       |                        ✓                         |   ✓    |
 | Incidents (read)                                                      |   ✓   |       ✓       |                        ✓                         |   ✓    |
 | Incident actions — acknowledge, assign, note, resolve, ignore, reopen |   ✓   |       ✓       |                        —                         |   —    |
 | Screen Events (the raw diagnostic stream)                             |   ✓   |       ✓       |                        —                         |   —    |
@@ -356,10 +376,13 @@ Defaults and deployment hard limits:
 | ---------------------------- | -------: | ------------: |
 | Raw Player events            |  60 days |    7–365 days |
 | Proof-of-play sessions       | 365 days | 30–2,555 days |
+| Visitor sessions             | 365 days | 30–2,555 days |
 | Screen-state intervals       | 365 days | 30–2,555 days |
 | Audit logs                   | 730 days | 90–3,650 days |
 | Detailed diagnostic metadata |  30 days |    7–180 days |
 | Telemetry rollups            |  30 days |    7–400 days |
+
+Visitor sessions use the proof-of-play retention setting.
 
 Two telemetry datasets deliberately do **not** appear in that table, because neither grows: the snapshot is one row per screen updated in place, and raw high-frequency samples are never stored at all. Rollups are the only telemetry that accumulates, which is why they are the only telemetry with a retention bound.
 
@@ -391,6 +414,7 @@ Reporting:
 - `GET /api/v1/activity/proof-of-play`
 - `GET /api/v1/activity/proof-of-play/summary`
 - `GET /api/v1/activity/proof-of-play/export.csv`
+- `GET /api/v1/activity/visitors`
 - `GET /api/v1/activity/screen-events`
 - `GET /api/v1/activity/audit`
 - `GET /api/v1/activity/audit/export.csv`

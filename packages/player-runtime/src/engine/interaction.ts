@@ -28,11 +28,14 @@ import {
   type InteractionTargets,
   type WayBackCorner,
 } from "@tilecast/presentation-model";
-import type {
-  InteractionEndReason,
-  RuntimeInteractionLimitsV1,
-  RuntimeItem,
-  RuntimeLayoutPayload,
+import {
+  MAX_INTERACTION_ACTIONS,
+  type InteractionActionCountV1,
+  type InteractionEndReason,
+  type InteractionSessionReportV1,
+  type RuntimeInteractionLimitsV1,
+  type RuntimeItem,
+  type RuntimeLayoutPayload,
 } from "../host/contract";
 import { TimerGroup, type RuntimeClock } from "../clock/scheduler";
 import { layoutPayload, type StageEntry } from "./model";
@@ -84,6 +87,13 @@ export type InteractionInput =
   | { type: "back" }
   | { type: "home" };
 
+/** A session report without the activation, which the controller adds. */
+export type VisitReport = InteractionSessionReportV1 extends infer Report
+  ? Report extends unknown
+    ? Omit<Report, "activation">
+    : never
+  : never;
+
 export interface InteractionPorts {
   clock: RuntimeClock;
   sessionId: () => string;
@@ -101,9 +111,12 @@ export interface InteractionPorts {
   } | null;
   /** Present a page; null is the start page. False when it cannot show. */
   show(page: InteractionPage | null): boolean;
-  started(sessionId: string, limits: InteractionLimits): void;
+  /** Hold what is on screen: a session starts. */
+  started(): void;
+  /** Sent before the page that it describes is presented. */
+  report(report: VisitReport): void;
   /** The session is over. The controller presents the start page again. */
-  ended(sessionId: string, reason: InteractionEndReason): void;
+  ended(reason: InteractionEndReason): void;
   changed(view: InteractionView | null): void;
 }
 
@@ -129,6 +142,11 @@ export class VisitorInteraction {
   private problem = false;
   private wayBack: InteractionView["wayBack"] = null;
   private published = "null";
+  private pages = 0;
+  /** The page that the visitor opened did not show yet. */
+  private arriving = false;
+  private readonly actions = new Map<string, InteractionActionCountV1>();
+  private reported = "";
 
   constructor(private readonly ports: InteractionPorts) {
     this.timers = new TimerGroup(ports.clock);
@@ -201,6 +219,7 @@ export class VisitorInteraction {
     const session = this.session!;
     const phase = this.phase(session, now);
     if (phase.phase === "ended") return this.end(phase.reason);
+    const from = currentInteractionPage(session);
     const action =
       // Input during the warning means "I am still here", and nothing more: the
       // message covers the control below it.
@@ -216,7 +235,11 @@ export class VisitorInteraction {
         now,
       );
       this.session = result.session;
-      if (result.result === "navigated") this.navigate();
+      if (result.result === "navigated") {
+        if (input.type === "activate") this.count(from, input.controlId);
+        this.arriving = true;
+        this.navigate();
+      }
     }
     this.schedule();
     this.publish();
@@ -260,7 +283,13 @@ export class VisitorInteraction {
     this.wayBack = null;
     this.shown = null;
     this.readyAtMs = null;
-    this.ports.ended(session.id, reason);
+    this.ports.report({
+      sessionId: session.id,
+      state: "ended",
+      reason,
+      ...this.visit(false),
+    });
+    this.ports.ended(reason);
     this.publish();
   }
 
@@ -301,14 +330,53 @@ export class VisitorInteraction {
       now,
       this.fromLoop,
     );
-    this.ports.started(this.session.id, this.limits);
+    // A linked page counts when it first shows.
+    this.arriving = this.fromLoop;
+    this.pages = this.fromLoop ? 0 : 1;
+    this.actions.clear();
+    this.reported = "";
+    this.ports.started();
+    // The start page of a loop is a linked page, and `navigate` reports it.
+    if (!this.fromLoop) this.announce();
     return true;
+  }
+
+  /** Count an action by where it is. The visitor's position is not known here. */
+  private count(page: InteractionPage, placementId: string): void {
+    if (page.kind !== "layout" || !page.layoutId) return;
+    const key = `${page.layoutId}/${placementId}`;
+    const known = this.actions.get(key);
+    if (known) known.count += 1;
+    else if (this.actions.size < MAX_INTERACTION_ACTIONS)
+      this.actions.set(key, { layoutId: page.layoutId, placementId, count: 1 });
+  }
+
+  private visit(away: boolean) {
+    return {
+      away,
+      pages: this.pages,
+      actions: [...this.actions.values()].map((action) => ({ ...action })),
+    };
+  }
+
+  private announce(): void {
+    const visit = this.visit(this.page !== null);
+    const key = JSON.stringify(visit);
+    if (key === this.reported) return;
+    this.reported = key;
+    this.ports.report({
+      sessionId: this.session!.id,
+      state: "active",
+      maxSessionSeconds: this.limits.maxSessionSeconds,
+      ...visit,
+    });
   }
 
   private navigate(): void {
     this.problem = false;
     this.incoming = null;
     this.pageTimer.cancelAll();
+    this.announce();
     if (!this.ports.show(this.page)) return this.fail();
     // The start page is the root presentation, which recovers on its own.
     if (!this.page) return;
@@ -345,6 +413,11 @@ export class VisitorInteraction {
     this.pageTimer.cancelAll();
     this.problem = false;
     this.session = settleInteractionPage(this.session!, now);
+    if (this.arriving) {
+      this.arriving = false;
+      this.pages += 1;
+      this.announce();
+    }
     this.schedule();
     this.publish();
   }
