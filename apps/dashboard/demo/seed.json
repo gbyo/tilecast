@@ -1756,7 +1756,8 @@
         "screens": [],
         "schedules": [],
         "campaigns": [],
-        "linkedFrom": []
+        "linkedFrom": [],
+        "startPageOf": []
       }
     },
     {
@@ -1921,7 +1922,8 @@
         ],
         "schedules": [],
         "campaigns": [],
-        "linkedFrom": []
+        "linkedFrom": [],
+        "startPageOf": []
       }
     },
     {
@@ -2127,7 +2129,8 @@
         ],
         "schedules": [],
         "campaigns": [],
-        "linkedFrom": []
+        "linkedFrom": [],
+        "startPageOf": []
       }
     }
   ],

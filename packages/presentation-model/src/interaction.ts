@@ -134,6 +134,24 @@ export function resolveInteractionLimits(
   };
 }
 
+/** Where the Runtime draws Back and Home on a page without a way back. */
+export const WAY_BACK_CORNERS = [
+  "bottom_left",
+  "bottom_right",
+  "top_left",
+  "top_right",
+] as const;
+export type WayBackCorner = (typeof WAY_BACK_CORNERS)[number];
+
+/** The first corner that is set and known: the page's, then the start page's. */
+export function resolveWayBackCorner(
+  ...authored: readonly unknown[]
+): WayBackCorner {
+  const known = (value: unknown): value is WayBackCorner =>
+    (WAY_BACK_CORNERS as readonly unknown[]).includes(value);
+  return authored.find(known) ?? "bottom_left";
+}
+
 // ---------------------------------------------------------------- session
 
 export const INTERACTION_HISTORY_LIMIT = 32;
@@ -176,17 +194,22 @@ export type InteractionResult =
       session: InteractionSession;
     };
 
+/**
+ * `opening` starts a session whose start page is not on screen yet, because the
+ * input came while an attract loop played.
+ */
 export function startInteraction(
   id: string,
   startPage: InteractionPage,
   nowMs: number,
+  opening = false,
 ): InteractionSession {
   return {
     id,
     startedAtMs: nowMs,
     lastInputAtMs: nowMs,
     history: [startPage],
-    acceptsInputAtMs: nowMs,
+    acceptsInputAtMs: opening ? null : nowMs,
   };
 }
 

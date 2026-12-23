@@ -113,6 +113,16 @@ const PAGE_PROGRESS: ReadonlySet<EvidenceKind> = new Set([
   "website-alive",
 ]);
 
+/** What each kind of item reports while it plays normally. */
+const ALIVE_KIND: Readonly<Record<RuntimeItem["kind"], EvidenceKind>> = {
+  image: "image-shown",
+  video: "video-progress",
+  widget: "widget-alive",
+  layout: "layout-alive",
+  website: "website-alive",
+  youtube: "website-alive",
+};
+
 /** The media an item shows, so that media which is no longer valid is noticed. */
 function mediaOf(value: unknown, found = new Set<string>()): Set<string> {
   if (Array.isArray(value)) {
@@ -146,6 +156,8 @@ interface Projected {
   projector: Projector;
   message: PresentationMessage;
   key: string;
+  /** The start page of an attract loop, once it was asked for. */
+  attract?: { layout: ReturnType<typeof layoutPayload> };
 }
 
 export class PlaybackController {
@@ -292,6 +304,7 @@ export class PlaybackController {
     const current = this.projected;
     let next: RuntimePresentation | null = null;
     if (current) {
+      delete current.attract;
       next = current.projector.project(
         current.message.presentation,
         this.clock.wallNow(),
@@ -534,6 +547,7 @@ export class PlaybackController {
           layoutId: layout && "layoutId" in layout ? layout.layoutId : "",
         };
       },
+      attract: () => this.attractPage(),
       show: (page) => this.showPage(page),
       started: (id, limits) => {
         this.held = this.view.mode === "playing" ? this.view.stage!.item : null;
@@ -553,21 +567,46 @@ export class PlaybackController {
     });
   }
 
-  private showPage(page: InteractionPage | null): boolean {
-    if (!page) {
-      this.presentStartPage({ held: true });
-      return true;
-    }
-    let items: RuntimeItem[] | null = null;
+  private pageItems(page: InteractionPage): RuntimeItem[] | null {
     try {
-      items =
-        this.projected?.projector.page(page, this.clock.wallNow()) ?? null;
+      return this.projected?.projector.page(page, this.clock.wallNow()) ?? null;
     } catch (error) {
       this.diagnostics.note("page-errors", {
         item: page.kind,
         reason: String((error as Error)?.message ?? error).slice(0, 120),
       });
+      return null;
     }
+  }
+
+  /**
+   * The start page of the attract loop on screen. The projection is kept with
+   * the root presentation, because the view asks for it at every change.
+   */
+  private attractPage() {
+    const current = this.projected;
+    const root = current?.message.presentation;
+    const layoutId =
+      root?.state === "playing" ? root.interaction?.startLayoutId : undefined;
+    if (!current || !layoutId) return null;
+    if (!current.attract) {
+      const page = this.pageItems({ kind: "layout", layoutId })?.[0];
+      current.attract = { layout: page ? layoutPayload(page) : null };
+    }
+    const { layout } = current.attract;
+    return {
+      layoutId,
+      available: layout !== null,
+      interaction: layout?.interaction,
+    };
+  }
+
+  private showPage(page: InteractionPage | null): boolean {
+    if (!page) {
+      this.presentStartPage({ held: true });
+      return true;
+    }
+    const items = this.pageItems(page);
     if (!items) return false;
     this.linked = { page, items };
     this.lastPageEvidenceMs = -Infinity;
@@ -629,7 +668,7 @@ export class PlaybackController {
     const now = this.clock.monotonicNow();
     if (now - this.lastPageEvidenceMs < PAGE_EVIDENCE_INTERVAL_MS) return;
     this.lastPageEvidenceMs = now;
-    this.reports.evidence(this.activation, "layout-alive", held.id);
+    this.reports.evidence(this.activation, ALIVE_KIND[held.kind], held.id);
     for (const zone of layoutPayload(held)?.zones ?? []) {
       this.reports.evidence(
         this.activation,

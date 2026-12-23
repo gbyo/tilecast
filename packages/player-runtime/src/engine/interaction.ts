@@ -16,6 +16,7 @@ import {
   PAGE_SETTLE_MS,
   recordInteractionInput,
   resolveInteractionLimits,
+  resolveWayBackCorner,
   settleInteractionPage,
   startInteraction,
   type InteractionAction,
@@ -25,9 +26,11 @@ import {
   type InteractionPlacement,
   type InteractionSession,
   type InteractionTargets,
+  type WayBackCorner,
 } from "@tilecast/presentation-model";
 import type {
   InteractionEndReason,
+  RuntimeInteractionLimitsV1,
   RuntimeItem,
   RuntimeLayoutPayload,
 } from "../host/contract";
@@ -56,8 +59,10 @@ export interface InteractionView {
   canvas: { width: number; height: number };
   placements: InteractionPlacement[];
   controls: InteractionControl[];
+  /** An attract loop plays: any input opens the start page. */
+  attract: boolean;
   /** The control that the Runtime draws because the page has none. */
-  wayBack: { back: boolean } | null;
+  wayBack: { back: boolean; corner: WayBackCorner } | null;
   /**
    * The page shows remote web content. The way back takes space beside it,
    * because a host can draw that content above this document.
@@ -85,6 +90,15 @@ export interface InteractionPorts {
   targets: () => InteractionTargets;
   /** What the start page is, so that a link to it is the same as Home. */
   startPage: (item: RuntimeItem) => InteractionPage;
+  /**
+   * The start page of the attract loop that plays, or null when the content is
+   * not one. A loop takes no input while its start page cannot show.
+   */
+  attract: () => {
+    layoutId: string;
+    available: boolean;
+    interaction: RuntimeInteractionLimitsV1 | undefined;
+  } | null;
   /** Present a page; null is the start page. False when it cannot show. */
   show(page: InteractionPage | null): boolean;
   started(sessionId: string, limits: InteractionLimits): void;
@@ -102,6 +116,10 @@ export class VisitorInteraction {
   private readonly timers: TimerGroup;
   private readonly pageTimer: TimerGroup;
   private session: InteractionSession | null = null;
+  /** The session started from an attract loop, so its start page is linked. */
+  private fromLoop = false;
+  private loopMount: number | null = null;
+  private startCorner: WayBackCorner | null | undefined;
   private limits: InteractionLimits = resolveInteractionLimits();
   private shown: Shown | null = null;
   /** The Playlist item that prepares behind the one on screen. */
@@ -121,9 +139,9 @@ export class VisitorInteraction {
     return this.session !== null;
   }
 
-  /** The linked page the session is on, or null for the start page. */
+  /** The linked page the session is on, or null for the root presentation. */
   get page(): InteractionPage | null {
-    return this.session && this.session.history.length > 1
+    return this.session && (this.fromLoop || this.session.history.length > 1)
       ? currentInteractionPage(this.session)
       : null;
   }
@@ -170,7 +188,16 @@ export class VisitorInteraction {
 
   input(input: InteractionInput): void {
     const now = this.ports.clock.monotonicNow();
-    if (!this.session && !this.begin(now)) return;
+    if (!this.session) {
+      if (!this.begin(now)) return;
+      // The input that opens the start page is not for a control on it.
+      if (this.fromLoop) {
+        this.navigate();
+        this.schedule();
+        this.publish();
+        return;
+      }
+    }
     const session = this.session!;
     const phase = this.phase(session, now);
     if (phase.phase === "ended") return this.end(phase.reason);
@@ -226,6 +253,8 @@ export class VisitorInteraction {
     this.timers.cancelAll();
     this.pageTimer.cancelAll();
     this.session = null;
+    this.fromLoop = false;
+    this.loopMount = null;
     this.incoming = null;
     this.problem = false;
     this.wayBack = null;
@@ -252,14 +281,25 @@ export class VisitorInteraction {
   }
 
   private begin(now: number): boolean {
-    const layout = this.shown ? layoutPayload(this.shown.item) : null;
-    if (!layout || this.controls(layout).length === 0) return false;
-    if (this.readyAtMs === null || now < this.readyAtMs) return false;
+    if (!this.shown || this.readyAtMs === null || now < this.readyAtMs)
+      return false;
+    const loop = this.ports.attract();
+    if (loop && !loop.available) return false;
+    const layout = loop ?? layoutPayload(this.shown.item);
+    if (!layout) return false;
+    if (!loop && this.controls(layout as RuntimeLayoutPayload).length === 0)
+      return false;
+    this.fromLoop = loop !== null;
+    this.loopMount = loop ? this.shown.mount : null;
     this.limits = resolveInteractionLimits(layout.interaction);
+    this.startCorner = layout.interaction?.wayBack;
     this.session = startInteraction(
       this.ports.sessionId(),
-      this.ports.startPage(this.shown!.item),
+      loop
+        ? { kind: "layout", layoutId: loop.layoutId }
+        : this.ports.startPage(this.shown.item),
       now,
+      this.fromLoop,
     );
     this.ports.started(this.session.id, this.limits);
     return true;
@@ -312,6 +352,8 @@ export class VisitorInteraction {
   /** Show the message, and accept input so that its way back works. */
   private fail(): void {
     this.pageTimer.cancelAll();
+    // Nothing is behind the start page but the loop.
+    if (this.session!.history.length === 1) return this.end("content_ended");
     this.problem = true;
     const now = this.ports.clock.monotonicNow();
     this.session = settleInteractionPage(this.session!, now);
@@ -357,6 +399,14 @@ export class VisitorInteraction {
   /** The interactive Layout on screen. An opened Playlist is display-only. */
   private layout(): RuntimeLayoutPayload | null {
     if (!this.shown || this.problem || this.page?.kind === "playlist")
+      return null;
+    // While a loop plays, or its start page prepares, the items on screen are
+    // the loop's.
+    if (
+      this.session
+        ? this.shown.mount === this.loopMount
+        : this.ports.attract() !== null
+    )
       return null;
     return layoutPayload(this.shown.item);
   }
@@ -410,7 +460,8 @@ export class VisitorInteraction {
     if (!shown) return null;
     const layout = this.layout();
     const controls = layout ? this.controls(layout) : [];
-    if (!session && controls.length === 0) return null;
+    const attract = !session && (this.ports.attract()?.available ?? false);
+    if (!session && !attract && controls.length === 0) return null;
     const offered = new Set(controls.map((control) => control.id));
     const now = this.ports.clock.monotonicNow();
     const phase = session
@@ -426,7 +477,16 @@ export class VisitorInteraction {
           (zone.interaction?.action.action === "back" ||
             zone.interaction?.action.action === "home"),
       );
-      this.wayBack = depth > 1 && !authored ? { back: depth > 2 } : null;
+      this.wayBack =
+        depth > 1 && !authored
+          ? {
+              back: depth > 2,
+              corner: resolveWayBackCorner(
+                layout?.interaction?.wayBack,
+                this.startCorner,
+              ),
+            }
+          : null;
     }
     const web = shown.item.kind === "website" || shown.item.kind === "youtube";
     return {
@@ -437,6 +497,7 @@ export class VisitorInteraction {
       },
       placements: layout ? this.placements(layout) : [],
       controls,
+      attract,
       wayBack: this.wayBack,
       // Read from what is on screen: a Layout in an opened Playlist offers no
       // controls, but its web content can still cover the way back.
@@ -444,7 +505,7 @@ export class VisitorInteraction {
         web ||
         (layoutPayload(shown.item)?.zones.some((zone) => zone.remoteWeb) ??
           false),
-      passThrough: web && !this.problem,
+      passThrough: web && !this.problem && !attract,
       problem: this.problem,
       warningSeconds:
         phase.phase === "warning"

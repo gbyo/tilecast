@@ -1000,5 +1000,11 @@
     "file": "00170_layout_links.sql",
     "owner": "core",
     "sha256": "3776c06a9f5f60d17e3f63af8463dc8299d44128b0e8cab67b17208e7e7cce1b"
+  },
+  {
+    "version": 171,
+    "file": "00171_playlist_attract_loop.sql",
+    "owner": "core",
+    "sha256": "7aaa4286213ac296f12024b57ce32a00264fbeb7f625904fcc32b56b8839c52a"
   }
 ]

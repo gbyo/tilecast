@@ -16,12 +16,16 @@ import (
 // (docs/adr/interactive-presentations.md). The pure navigation rules live in
 // packages/presentation-model/src/interaction.ts.
 
-// DocumentInteraction holds the session limits that a start page supplies. An
-// absent limit uses the default of the Presentation Model.
+// DocumentInteraction holds the session limits that a start page supplies, and
+// the corner of the drawn way back. An absent member uses the default of the
+// Presentation Model.
 type DocumentInteraction struct {
 	IdleSeconds       *int `json:"idleSeconds,omitempty"`
 	WarningSeconds    *int `json:"warningSeconds,omitempty"`
 	MaxSessionSeconds *int `json:"maxSessionSeconds,omitempty"`
+	// WayBack is the corner where the Player draws Back and Home on a page
+	// that has no way back. A page without it uses the start page's.
+	WayBack *string `json:"wayBack,omitempty"`
 }
 
 // PlacementInteraction gives a placement an action. Label is the accessible
@@ -56,6 +60,13 @@ func validateDocumentInteraction(interaction *DocumentInteraction) error {
 	} {
 		if limit.value != nil && (*limit.value < limit.minimum || *limit.value > limit.maximum) {
 			return fmt.Errorf("layout interaction %s must be between %d and %d", limit.name, limit.minimum, limit.maximum)
+		}
+	}
+	if interaction.WayBack != nil {
+		switch *interaction.WayBack {
+		case "bottom_left", "bottom_right", "top_left", "top_right":
+		default:
+			return errors.New("layout interaction wayBack is invalid")
 		}
 	}
 	return nil

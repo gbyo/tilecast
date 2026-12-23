@@ -2,6 +2,7 @@ import {
   interactionControlBounds,
   resolveHitTarget,
   type InteractionAction,
+  type WayBackCorner,
 } from "@tilecast/presentation-model";
 import type { ReactNode } from "react";
 import { cn } from "cn";
@@ -21,12 +22,14 @@ const visitorButton =
 export function TapPreviewLayer({
   document,
   depth,
+  corner,
   outlined,
   text,
   onInput,
 }: {
   document: LayoutDocument;
   depth: number;
+  corner: WayBackCorner;
   /** Draws the tap areas, which a visitor does not see. */
   outlined: boolean;
   text: InteractionText;
@@ -97,24 +100,38 @@ export function TapPreviewLayer({
           );
         })}
       {depth > 1 && !hasWayBack(document) && (
-        <WayBack depth={depth} text={text} onAction={onInput} />
+        <WayBack depth={depth} corner={corner} text={text} onAction={onInput} />
       )}
     </div>
   );
 }
 
+const wayBackPosition: Record<WayBackCorner, string> = {
+  bottom_left: "bottom-[2cqw] left-[2cqw]",
+  bottom_right: "right-[2cqw] bottom-[2cqw]",
+  top_left: "top-[2cqw] left-[2cqw]",
+  top_right: "top-[2cqw] right-[2cqw]",
+};
+
 /** The control that the Player draws on a page without one of its own. */
 export function WayBack({
   depth,
+  corner,
   text,
   onAction,
 }: {
   depth: number;
+  corner: WayBackCorner;
   text: InteractionText;
   onAction: (action: InteractionAction) => void;
 }) {
   return (
-    <nav className="absolute bottom-[2cqw] left-[2cqw] z-[1001] flex gap-[1.25cqw]">
+    <nav
+      className={cn(
+        "absolute z-[1001] flex gap-[1.25cqw]",
+        wayBackPosition[corner],
+      )}
+    >
       {depth > 2 && (
         <button
           type="button"

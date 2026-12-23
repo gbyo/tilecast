@@ -176,6 +176,8 @@ export class PlayerRoot extends LitElement {
           "with-way-back":
             this.interaction?.remoteWeb === true &&
             this.interaction.wayBack !== null,
+          "way-back-top":
+            this.interaction?.wayBack?.corner.startsWith("top") === true,
         })}
       >
         <div id="layer-a" class="layer"></div>

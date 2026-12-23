@@ -52,6 +52,7 @@ import {
   PlaylistPicker,
   type ContentPickerResult,
 } from "../content-picker";
+import { PlaylistTouchPanel } from "./PlaylistTouchPanel";
 import { PlaylistUsagePanel } from "./PlaylistUsagePanel";
 import { usePlaylistDetailsDraft } from "./usePlaylistDetailsDraft";
 import {
@@ -162,6 +163,7 @@ export function PlaylistEditorPage() {
     setTagImageSeconds,
     save,
     saveTagRule,
+    saveInteraction,
   } = usePlaylistDetailsDraft({
     id,
     csrf,
@@ -564,6 +566,7 @@ export function PlaylistEditorPage() {
   const savingDraft =
     save.isPending ||
     saveTagRule.isPending ||
+    saveInteraction.isPending ||
     itemWrites > 0 ||
     addWrites > 0 ||
     updateItem.isPending ||
@@ -606,6 +609,7 @@ export function PlaylistEditorPage() {
     !dirty &&
     !save.isPending &&
     !saveTagRule.isPending &&
+    !saveInteraction.isPending &&
     itemDrafts.current.size === 0 &&
     reorderPending.current === 0 &&
     !publish.isPending &&
@@ -975,6 +979,13 @@ export function PlaylistEditorPage() {
         tagIds={tagIds}
         tagImageSeconds={tagImageSeconds}
         tags={tags.data ?? []}
+        touch={
+          <PlaylistTouchPanel
+            playlist={playlist}
+            canManage={canManage}
+            save={saveInteraction}
+          />
+        }
         usage={usage}
         metadataDirty={metadataDirty}
         tagRuleDirty={tagRuleDirty}

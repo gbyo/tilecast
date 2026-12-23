@@ -129,6 +129,16 @@ export class InteractionLayer extends LitElement {
                 @pointerup=${this.onPointerUp}
                 @pointercancel=${this.cancelPress}
               >
+                ${
+                  view.attract
+                    ? html`<button
+                        type="button"
+                        class="interaction-control interaction-start"
+                        aria-label=${text.start}
+                        @click=${() => this.emit({ type: "touch" })}
+                      ></button>`
+                    : nothing
+                }
                 ${view.controls.map(
                   (control) =>
                     html`<button
@@ -158,7 +168,11 @@ export class InteractionLayer extends LitElement {
                 ${this.renderWayBack(view, text)}
               </div>`
             : view.wayBack
-              ? html`<nav class="interaction-way-back" ?inert=${covered}>
+              ? html`<nav
+                  class="interaction-way-back"
+                  data-corner=${view.wayBack.corner}
+                  ?inert=${covered}
+                >
                   ${this.renderWayBack(view, text)}
                 </nav>`
               : nothing

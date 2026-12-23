@@ -327,6 +327,69 @@ describe("exact resource closure", () => {
     expect(switching.linkedWindows).toHaveLength(2);
   });
 
+  it("starts an attract loop from the selected Playlist", () => {
+    const start = {
+      id: id(801),
+      document: {
+        schemaVersion: 2,
+        canvas: { width: 1920, height: 1080, backgroundColor: "#000000" },
+        placements: [
+          {
+            id: "poster",
+            type: "asset",
+            assetId: id(8),
+            variantId: id(108),
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+            layer: 0,
+            opacity: 1,
+            visible: true,
+          },
+        ],
+      },
+    };
+    const loop = {
+      id: PLAYLIST,
+      revision: 1,
+      name: "Loop",
+      items: [item(5)],
+      interaction: { startLayoutId: id(801) },
+    };
+    const plan = (extra: object) =>
+      planPresentation(
+        base({
+          manifest: manifest({ playlists: [loop], layouts: [start], ...extra }),
+          selection: {
+            source: "schedule",
+            contentType: "playlist",
+            contentId: PLAYLIST,
+            playbackAnchor: "2026-10-01T00:00:00Z",
+          },
+        }),
+      );
+    const attract = plan({});
+    const shown = (plan: ReturnType<typeof planPresentation>) =>
+      realizePresentation(plan, grant(plan), [], {
+        activationId: "a",
+        generation: 1,
+      }).presentation.presentation;
+    expect(shown(attract)).toMatchObject({
+      interaction: { startLayoutId: id(801) },
+    });
+    expect(required(attract)).toContain(id(8));
+    const synchronized = plan({
+      syncGroup: { id: "lobby", playbackEpoch: "2026-01-01T00:00:00Z" },
+    });
+    expect(shown(synchronized)).toMatchObject({
+      state: "playing",
+      synchronized: true,
+    });
+    expect(shown(synchronized)).not.toHaveProperty("interaction");
+    expect(required(synchronized)).not.toContain(id(8));
+  });
+
   it("includes Website fallback images and brand bug media but not other assets", () => {
     const website = {
       assetId: id(60),

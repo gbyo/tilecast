@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+	"github.com/tilecast/tilecast/apps/server/internal/settings"
 )
 
 type linkFixture struct {
@@ -352,6 +354,210 @@ func TestPublishRefusesTooManyLinkedPages(t *testing.T) {
 	}
 	if got := len(f.manifest(t).Layouts); got != 65 {
 		t.Fatalf("a refused publication changed the manifest: %d Layouts", got)
+	}
+}
+
+func (f linkFixture) loop(t *testing.T, name string, start *uuid.UUID) uuid.UUID {
+	t.Helper()
+	image, _ := insertReadinessImage(t, f.capabilityFixture)
+	playlist, err := f.service.Create(f.ctx, f.user, name, "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	duration := int64(5000)
+	if _, err = f.service.AddItem(f.ctx, playlist.ID, f.user, ItemInput{AssetID: image, DurationMS: &duration}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.service.SetInteraction(f.ctx, playlist.ID, f.user, InteractionInput{StartLayoutID: start}); err != nil {
+		t.Fatal(err)
+	}
+	publishDraftForTest(t, f.ctx, f.service, playlist.ID, f.user)
+	return playlist.ID
+}
+
+func startOf(manifest Manifest, playlist uuid.UUID) *uuid.UUID {
+	for _, item := range manifest.Playlists {
+		if item.ID == playlist && item.Interaction != nil {
+			return &item.Interaction.StartLayoutID
+		}
+	}
+	if manifest.Playlist != nil && manifest.Playlist.ID == playlist && manifest.Playlist.Interaction != nil {
+		return &manifest.Playlist.Interaction.StartLayoutID
+	}
+	return nil
+}
+
+func TestAttractLoopSendsItsStartPage(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, floor := f.page(t, "Home"), f.page(t, "Floor")
+	f.publish(t, floor, pageDocument())
+	loop := f.loop(t, "Lobby", &home)
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, &loop, nil, f.user); err != nil {
+		t.Fatal(err)
+	}
+
+	// The start page is not published yet, so a touch opens nothing.
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	// The Player still learns that the items of the playlist are display-only.
+	manifest := f.manifest(t)
+	expectLayouts(t, manifest)
+	if start := startOf(manifest, loop); start == nil || *start != home {
+		t.Fatalf("start page = %v, want the Layout that is not available", start)
+	}
+	version := manifest.ManifestVersion
+	f.publish(t, home, pageDocument(opens("layout", floor)))
+	manifest = f.manifest(t)
+	expectLayouts(t, manifest, home, floor)
+	if start := startOf(manifest, loop); start == nil || *start != home || manifest.ManifestVersion <= version {
+		t.Fatalf("start page = %v, version %d after %d", start, manifest.ManifestVersion, version)
+	}
+	if layout, err := f.layouts.Get(f.ctx, home); err != nil || len(layout.Usage.StartPageOf) != 1 || layout.Usage.StartPageOf[0].Name != "Lobby" {
+		t.Fatalf("startPageOf = %+v, %v", layout.Usage.StartPageOf, err)
+	}
+
+	// An older Player keeps the plain playlist.
+	f.reportCapabilities(t, "{1,2,3}", nil)
+	manifest = f.manifest(t)
+	expectLayouts(t, manifest)
+	if startOf(manifest, loop) != nil {
+		t.Fatal("an older Player received a start page")
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+
+	// A playlist in a Layout zone is not an attract loop.
+	zone := pageDocument()
+	zone.Placements = append(zone.Placements, layouts.Placement{ID: uuid.New(), Type: "playlistZone", Name: "Loop", Width: 100, Height: 100, Opacity: 1, Visible: true, PlaylistID: &loop})
+	outer := f.page(t, "Outer")
+	f.publish(t, outer, zone)
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &outer, f.user); err != nil {
+		t.Fatal(err)
+	}
+	manifest = f.manifest(t)
+	expectLayouts(t, manifest, outer)
+	if startOf(manifest, loop) != nil {
+		t.Fatal("a playlist zone became an attract loop")
+	}
+}
+
+func TestAttractLoopFollowsTheDraft(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, other := f.page(t, "Home"), f.page(t, "Other")
+	f.publish(t, home, pageDocument())
+	f.publish(t, other, pageDocument())
+	loop := f.loop(t, "Lobby", &home)
+	first, err := f.service.Get(f.ctx, loop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect := func(playlist Playlist, want uuid.UUID, where string) {
+		t.Helper()
+		if playlist.Interaction == nil || playlist.Interaction.StartLayoutID != want {
+			t.Fatalf("%s: %+v, want %s", where, playlist.Interaction, want)
+		}
+	}
+
+	draft, err := f.service.SetInteraction(f.ctx, loop, f.user, InteractionInput{StartLayoutID: &other})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(draft, other, "draft")
+	if !draft.HasUnpublishedChanges {
+		t.Fatal("the new start page is not an unpublished change")
+	}
+	if first, err = f.service.Get(f.ctx, loop); err != nil {
+		t.Fatal(err)
+	}
+	expect(first, home, "published")
+	copied, err := f.service.Duplicate(f.ctx, loop, f.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(copied, other, "copy")
+	publishDraftForTest(t, f.ctx, f.service, loop, f.user)
+	restored, err := f.service.RestoreRevision(f.ctx, loop, first.Revision, f.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(restored.Playlist, home, "restored draft")
+
+	// A deleted start page does not block a publication. Studio still shows
+	// that one is set.
+	if err = f.layouts.Delete(f.ctx, home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	publishDraftForTest(t, f.ctx, f.service, loop, f.user)
+	published, err := f.service.Get(f.ctx, loop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(published, home, "deleted start page")
+	if published.Interaction.Published || published.Interaction.StartLayoutName != "" {
+		t.Fatalf("a deleted start page looks available: %+v", published.Interaction)
+	}
+	if _, err = f.service.SetInteraction(f.ctx, loop, f.user, InteractionInput{StartLayoutID: &home}); !errors.Is(err, ErrStartLayoutNotFound) {
+		t.Fatalf("a deleted Layout was accepted: %v", err)
+	}
+	cleared, err := f.service.SetInteraction(f.ctx, loop, f.user, InteractionInput{})
+	if err != nil || cleared.Interaction != nil {
+		t.Fatalf("cleared: %+v, %v", cleared.Interaction, err)
+	}
+}
+
+func TestVisitorInputPolicyMakesAScreenDisplayOnly(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, floor := f.page(t, "Home"), f.page(t, "Floor")
+	f.publish(t, floor, pageDocument())
+	f.publish(t, home, pageDocument(opens("layout", floor)))
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	policies := settings.NewService(f.pool, nil, settings.HardLimits{MaxUploadBytes: 5 << 30})
+	version := f.manifest(t).ManifestVersion
+	expect := func(change string, allowed, refreshed bool) {
+		t.Helper()
+		manifest := f.manifest(t)
+		if hasActions(manifest) != allowed || (len(manifest.Layouts) == 2) != allowed {
+			t.Fatalf("%s: actions %v, %d Layouts", change, hasActions(manifest), len(manifest.Layouts))
+		}
+		if (manifest.ManifestVersion > version) != refreshed {
+			t.Fatalf("%s: manifest version %d after %d", change, manifest.ManifestVersion, version)
+		}
+		version = manifest.ManifestVersion
+	}
+	screen := func(values map[string]any) {
+		t.Helper()
+		current, err := policies.ScreenPolicy(f.ctx, f.screen)
+		if err == nil {
+			_, err = policies.PutScreenPolicy(f.ctx, f.user, f.screen, current.Revision, values)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	screen(map[string]any{settings.VisitorInputKey: false})
+	expect("the screen turns input off", false, true)
+	screen(map[string]any{settings.VisitorInputKey: false, "player.playback.default_volume": 0.5})
+	expect("an unrelated setting", false, false)
+	if err := policies.DeleteScreenPolicy(f.ctx, f.user, f.screen); err != nil {
+		t.Fatal(err)
+	}
+	expect("the screen inherits again", true, true)
+	organization, err := policies.Organization(f.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = policies.UpdateOrganization(f.ctx, f.user, organization.Revision, map[string]any{settings.VisitorInputKey: false}); err != nil {
+		t.Fatal(err)
+	}
+	expect("the organization turns input off", false, true)
+	screen(map[string]any{settings.VisitorInputKey: true})
+	expect("one screen turns it on", true, true)
+
+	// The screens of a Display Group never take input, so a group has no switch.
+	if _, err = policies.PutGroupPolicy(f.ctx, f.user, uuid.New(), 0, 0, map[string]any{settings.VisitorInputKey: true}); err == nil || !strings.Contains(err.Error(), "setting_not_allowed_at_scope") {
+		t.Fatalf("a Display Group accepted the switch: %v", err)
 	}
 }
 

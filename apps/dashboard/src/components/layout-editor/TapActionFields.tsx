@@ -1,24 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FilePlus2, SquarePen } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { FilePlus2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 import type { LayoutDocument, LayoutPlacement } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
-import { layoutKeys, layoutQueries } from "../../data/layouts";
-import { playlistQueries } from "../../data/playlists";
+import { layoutKeys } from "../../data/layouts";
 import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxTrigger,
-} from "../ui/combobox";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 import {
@@ -29,6 +19,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { toast } from "../ui/toast";
+import { LayoutTarget, PlaylistTarget } from "./TargetPicker";
 import {
   defaultTapLabel,
   TAP_LABEL_LIMIT,
@@ -39,8 +30,6 @@ import {
   type TapAction,
   type TapKind,
 } from "./tapActions";
-
-type Target = { id: string; name: string; published: boolean };
 
 const kinds = Object.keys(tapActionLabelKeys) as TapKind[];
 
@@ -304,184 +293,6 @@ function TapLabelField({
         onBlur={() => setEmpty(false)}
       />
       <FieldDescription>{t("tap.labelHint")}</FieldDescription>
-    </Field>
-  );
-}
-
-function LayoutTarget({
-  currentLayoutId,
-  disabled,
-  value,
-  onChange,
-  open,
-}: {
-  currentLayoutId: string;
-  disabled: boolean;
-  value?: string;
-  onChange: (id: string) => void;
-  open: (path: string) => void;
-}) {
-  const { t } = useTranslation("layouts");
-  const query = useQuery(layoutQueries.list());
-  return (
-    <TargetPicker
-      label={t("tap.layout")}
-      disabled={disabled}
-      value={value}
-      targets={query.data?.items
-        // An action that opens the page it is on does nothing.
-        .filter((layout) => layout.id !== currentLayoutId)
-        .map((layout) => ({
-          id: layout.id,
-          name: layout.name,
-          published: Boolean(layout.publishedRevision),
-        }))}
-      failed={query.isError}
-      retry={() => void query.refetch()}
-      onChange={onChange}
-      onEdit={(id) => open(`/layouts/${id}`)}
-    />
-  );
-}
-
-function PlaylistTarget({
-  value,
-  onChange,
-  open,
-}: {
-  value?: string;
-  onChange: (id: string) => void;
-  open: (path: string) => void;
-}) {
-  const { t } = useTranslation("layouts");
-  const query = useQuery(playlistQueries.list());
-  return (
-    <TargetPicker
-      label={t("tap.playlist")}
-      value={value}
-      targets={query.data?.items.map((playlist) => ({
-        id: playlist.id,
-        name: playlist.name,
-        published: Boolean(playlist.publishedRevision),
-      }))}
-      failed={query.isError}
-      retry={() => void query.refetch()}
-      onChange={onChange}
-      onEdit={(id) => open(`/playlists/${id}`)}
-    />
-  );
-}
-
-function TargetPicker({
-  label,
-  disabled = false,
-  value,
-  targets,
-  failed,
-  retry,
-  onChange,
-  onEdit,
-}: {
-  label: string;
-  disabled?: boolean;
-  value?: string;
-  targets?: Target[];
-  failed: boolean;
-  retry: () => void;
-  onChange: (id: string) => void;
-  onEdit: (id: string) => void;
-}) {
-  const { t } = useTranslation(["layouts", "common"]);
-  const id = useId();
-  const selected = targets?.find((target) => target.id === value) ?? null;
-  const missing = Boolean(value && targets && !selected);
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Combobox
-        items={targets ?? []}
-        disabled={disabled}
-        value={selected}
-        isItemEqualToValue={(a: Target, b: Target) => a.id === b.id}
-        itemToStringLabel={(target: Target) => target.name}
-        onValueChange={(next: Target | null) => {
-          if (next) onChange(next.id);
-        }}
-      >
-        <ComboboxTrigger
-          render={
-            <Button
-              id={id}
-              type="button"
-              variant="outline"
-              className="w-full justify-between gap-2 font-normal"
-              aria-label={selected ? `${label}: ${selected.name}` : label}
-            />
-          }
-        >
-          <span className="truncate">{selected?.name ?? t("tap.choose")}</span>
-        </ComboboxTrigger>
-        <ComboboxContent>
-          <ComboboxInput
-            showTrigger={false}
-            placeholder={t("tap.search")}
-            aria-label={t("tap.search")}
-          />
-          {failed ? (
-            <div className="grid gap-2 p-3">
-              <p role="alert" className="text-sm text-destructive">
-                {t("tap.loadFailed")}
-              </p>
-              <Button type="button" variant="outline" size="sm" onClick={retry}>
-                {t("common:actions.retry")}
-              </Button>
-            </div>
-          ) : !targets ? (
-            <p
-              role="status"
-              className="py-4 text-center text-sm text-muted-foreground"
-            >
-              {t("tap.loading")}
-            </p>
-          ) : (
-            <>
-              <ComboboxEmpty>{t("tap.empty")}</ComboboxEmpty>
-              <ComboboxList>
-                {(target: Target) => (
-                  <ComboboxItem key={target.id} value={target}>
-                    <span className="grid min-w-0 flex-1 gap-0.5 text-start">
-                      <span className="truncate">{target.name}</span>
-                      {!target.published && (
-                        <span className="truncate text-xs text-muted-foreground">
-                          {t("tap.notPublished")}
-                        </span>
-                      )}
-                    </span>
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </>
-          )}
-        </ComboboxContent>
-      </Combobox>
-      {missing && (
-        <p role="status" className="text-sm text-destructive">
-          {t("tap.targetMissing")}
-        </p>
-      )}
-      {selected && !selected.published && (
-        <FieldDescription>{t("tap.targetUnpublished")}</FieldDescription>
-      )}
-      {selected && (
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => onEdit(selected.id)}
-        >
-          <SquarePen size={16} aria-hidden="true" />
-          {t("tap.editTarget")}
-        </Button>
-      )}
     </Field>
   );
 }

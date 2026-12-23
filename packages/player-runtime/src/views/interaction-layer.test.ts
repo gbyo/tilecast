@@ -42,6 +42,7 @@ const VIEW: InteractionView = {
   // Text on top of the first button does not take its input.
   placements: [zone("a", 100), zone("b", 600), zone("text", 100, false, 2)],
   controls: [control("a", 100), control("b", 600)],
+  attract: false,
   wayBack: null,
   remoteWeb: false,
   passThrough: false,
@@ -168,7 +169,11 @@ describe("the visitor input layer", () => {
   });
 
   it("draws the way back, and the message of a page that cannot show", async () => {
-    await show({ page: 2, controls: [], wayBack: { back: true } });
+    await show({
+      page: 2,
+      controls: [],
+      wayBack: { back: true, corner: "bottom_left" },
+    });
     const labels = () =>
       [...layer.querySelectorAll(".interaction-button")].map((button) =>
         button.textContent!.trim(),
@@ -177,7 +182,11 @@ describe("the visitor input layer", () => {
     layer.querySelector<HTMLElement>(".interaction-button")!.click();
     expect(sent).toEqual([{ type: "back" }]);
     layer.locale = "es-MX";
-    await show({ controls: [], wayBack: { back: false }, problem: true });
+    await show({
+      controls: [],
+      wayBack: { back: false, corner: "bottom_left" },
+      problem: true,
+    });
     expect(labels()).toEqual(["Inicio"]);
     expect(layer.querySelector("[role=alert]")!.textContent).toContain(
       "Esta página",
@@ -193,8 +202,32 @@ describe("the visitor input layer", () => {
     expect(sent).toEqual([{ type: "touch" }, { type: "touch" }]);
   });
 
+  it("opens an attract loop from a touch or a key anywhere", async () => {
+    await show({ attract: true, controls: [], placements: [] });
+    const start = layer.querySelector<HTMLElement>(".interaction-start")!;
+    expect(start.getAttribute("aria-label")).toBe("Start");
+    pointer("pointerdown", 700, 20);
+    pointer("pointerup", 700, 20);
+    key("Enter");
+    key("Enter");
+    expect(sent.length).toBeGreaterThan(1);
+    expect(new Set(sent.map((input) => input.type))).toEqual(
+      new Set(["touch"]),
+    );
+  });
+
+  it("draws the way back in the corner that the page chose", async () => {
+    await show({ wayBack: { back: true, corner: "top_right" } });
+    expect(
+      layer.querySelector<HTMLElement>(".interaction-way-back")!.dataset.corner,
+    ).toBe("top_right");
+  });
+
   it("leaves web content uncovered, and is absent without a view", async () => {
-    await show({ passThrough: true, wayBack: { back: false } });
+    await show({
+      passThrough: true,
+      wayBack: { back: false, corner: "bottom_left" },
+    });
     expect(hits()).toBeNull();
     expect(layer.querySelector(".interaction-way-back")).not.toBeNull();
     await show(null);

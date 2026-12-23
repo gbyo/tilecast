@@ -265,7 +265,7 @@ describe("visitor sessions", () => {
     expect(h.shown()).toBe("page:floor");
     h.show();
     // The page has no control of its own that leaves it.
-    expect(h.view()!.wayBack).toEqual({ back: false });
+    expect(h.view()!.wayBack).toMatchObject({ back: false });
     h.tap("deeper");
     h.show();
     expect(h.shown()).toBe("page:room");
@@ -360,7 +360,7 @@ describe("visitor sessions", () => {
     h.tap("to-tour");
     expect(h.shown()).toBe("item-clip-a");
     h.show(0);
-    expect(h.view()!.wayBack).toEqual({ back: false });
+    expect(h.view()!.wayBack).toMatchObject({ back: false });
     h.clock.advance(5_000);
     expect(h.shown()).toBe("item-clip-b");
     h.show(0);
@@ -597,6 +597,121 @@ describe("an interactive Layout in a Playlist", () => {
     expect(h.shown()).toBe("after");
     expect(h.view()).toBeNull();
   });
+});
+
+describe("an attract loop", () => {
+  const poster = { ...START, id: "poster-page" };
+  const loop = (startLayoutId: string, items = [item("one"), poster]) => {
+    const h = harness();
+    h.present(items, {
+      presentation: {
+        state: "playing",
+        items,
+        generation: 1,
+        interaction: { startLayoutId },
+      },
+    });
+    return h;
+  };
+
+  it("opens the start page from any input, and starts nothing on it", () => {
+    const h = loop("floor");
+    h.controller.interact({ type: "touch" });
+    expect(h.sessions).toEqual([]);
+    h.show();
+    expect(h.view()).toMatchObject({
+      attract: true,
+      controls: [],
+      wayBack: null,
+    });
+    h.controller.interact({ type: "touch" });
+    expect(h.sessions).toHaveLength(1);
+    expect(h.shown()).toBe("page:floor");
+    h.tap("deeper");
+    expect(h.shown()).toBe("page:floor");
+    h.show();
+    expect(h.view()).toMatchObject({ attract: false, wayBack: null });
+    expect(h.view()!.controls.map((control) => control.id)).toEqual([
+      "deeper",
+      "start-link",
+    ]);
+  });
+
+  it("goes Home to the start page, and ends on the loop", () => {
+    const h = loop("floor");
+    h.show(0);
+    h.clock.advance(5_000);
+    h.show();
+    // The item is a Layout with controls of its own. The loop overrides them.
+    expect(h.view()).toMatchObject({ attract: true, controls: [] });
+    h.tap("to-tour");
+    h.show();
+    expect(h.shown()).toBe("page:floor");
+    h.tap("deeper");
+    h.show();
+    h.controller.interact({ type: "home" });
+    h.show(0);
+    expect(h.shown()).toBe("page:floor");
+    h.evidence.length = 0;
+    h.clock.advance(60_000);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "idle_timeout" });
+    // Playback continues from the item that the visitor interrupted.
+    expect(h.shown()).toBe("poster-page");
+    h.show(0);
+    h.clock.advance(20_001);
+    expect(h.shown()).toBe("one");
+  });
+
+  it("reports the interrupted item as playing", () => {
+    const h = loop("floor");
+    h.show();
+    h.evidence.length = 0;
+    h.controller.interact({ type: "touch" });
+    h.show();
+    expect(h.evidence).toEqual(["image-shown:one"]);
+  });
+
+  it("stays a plain Playlist when the start page cannot show", () => {
+    for (const start of ["gone", "broken"]) {
+      // The second item is a Layout with actions of its own.
+      for (const first of [item("one"), poster]) {
+        const h = loop(start, [first]);
+        h.show();
+        expect(h.view()).toBeNull();
+        h.controller.interact({ type: "touch" });
+        h.tap("to-floor");
+        expect(h.sessions).toEqual([]);
+        expect(h.shown()).toBe(first.id);
+      }
+    }
+  });
+
+  it("returns to the loop when the start page does not appear", () => {
+    const h = loop("floor");
+    h.show();
+    h.controller.interact({ type: "touch" });
+    h.clock.advance(PAGE_PREPARE_LIMIT_MS);
+    expect(h.sessions.at(-1)).toMatchObject({ reason: "content_ended" });
+    expect(h.shown()).toBe("one");
+  });
+});
+
+it("draws the way back in the corner of the page, or of the start page", () => {
+  const h = harness();
+  const context = projection();
+  const layouts = context.manifest["layouts"] as ReturnType<typeof layout>[];
+  layouts[0]!.document.interaction = { wayBack: "top_right" };
+  h.present([START], { projection: context });
+  h.show();
+  h.tap("to-floor");
+  h.show();
+  expect(h.view()!.wayBack).toEqual({ back: false, corner: "top_right" });
+  layouts[1]!.document.interaction = { wayBack: "bottom_right" };
+  h.present([START], { projection: context });
+  h.show();
+  h.tap("to-floor");
+  h.show();
+  expect(h.view()!.wayBack).toEqual({ back: false, corner: "bottom_right" });
 });
 
 describe("display-only screens", () => {

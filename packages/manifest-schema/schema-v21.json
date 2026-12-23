@@ -232,6 +232,14 @@
           "items": {
             "$ref": "#/$defs/item"
           }
+        },
+        "interaction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["startLayoutId"],
+          "properties": {
+            "startLayoutId": { "type": "string", "format": "uuid" }
+          }
         }
       }
     },

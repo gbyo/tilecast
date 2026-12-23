@@ -1,3 +1,4 @@
+import type { WayBackCorner } from "@tilecast/presentation-model";
 import type { components } from "@tilecast/api-schema/generated/openapi";
 
 export type BrowserSlot = components["schemas"]["BrowserSlot"];
@@ -463,6 +464,12 @@ export type Playlist = {
     imageDurationMs: number;
     tags: ContentTag[];
   };
+  /** The Layout that the first touch opens. An empty name is a deleted one. */
+  interaction?: {
+    startLayoutId: string;
+    startLayoutName: string;
+    published: boolean;
+  };
 };
 
 export type PlaylistList = {
@@ -527,11 +534,15 @@ export type LayoutTapAction = {
   /** The target of `open_playlist`. */
   playlistId?: string;
 };
-/** Limits of a visitor session. An absent limit uses the shared default. */
+/**
+ * Limits of a visitor session, and the corner of the drawn way back. An absent
+ * member uses the shared default.
+ */
 export type LayoutInteractionLimits = {
   idleSeconds?: number;
   warningSeconds?: number;
   maxSessionSeconds?: number;
+  wayBack?: WayBackCorner;
 };
 export type LayoutPlacement = {
   id: string;
@@ -599,6 +610,8 @@ export type Layout = {
     campaigns: { id: string; name: string }[];
     /** Other Layouts with a tap action that opens this Layout. */
     linkedFrom: { id: string; name: string }[];
+    /** Playlists whose first touch opens this Layout. */
+    startPageOf: { id: string; name: string }[];
   };
 };
 export type LayoutSummary = Omit<

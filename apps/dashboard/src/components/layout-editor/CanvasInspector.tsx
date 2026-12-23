@@ -1,7 +1,11 @@
 import { useMemo } from "react";
 import { AlignCenter } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { resolveInteractionLimits } from "@tilecast/presentation-model";
+import {
+  resolveInteractionLimits,
+  WAY_BACK_CORNERS,
+  type WayBackCorner,
+} from "@tilecast/presentation-model";
 import type { LayoutDocument, LayoutInteractionLimits } from "../../api/types";
 import { useFormatLocale } from "../../i18n";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
@@ -45,11 +49,68 @@ const sessionLimits = [
     choices: [60, 300, 600, 1_200, 1_800],
   },
 ] as const satisfies readonly {
-  key: keyof LayoutInteractionLimits;
+  key: Exclude<keyof LayoutInteractionLimits, "wayBack">;
   labelKey: string;
   hintKey: string;
   choices: readonly number[];
 }[];
+
+const wayBackCornerKeys = {
+  bottom_left: "tap.wayBackCorners.bottomLeft",
+  bottom_right: "tap.wayBackCorners.bottomRight",
+  top_left: "tap.wayBackCorners.topLeft",
+  top_right: "tap.wayBackCorners.topRight",
+} as const;
+
+function WayBackField({
+  document,
+  update,
+}: {
+  document: LayoutDocument;
+  update: (change: (draft: LayoutDocument) => void) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  // No stored corner means the one of the first page, which can differ from
+  // every fixed choice here.
+  const options: { value: WayBackCorner | "inherit"; label: string }[] = [
+    { value: "inherit", label: t("tap.wayBackInherit") },
+    ...WAY_BACK_CORNERS.map((corner) => ({
+      value: corner,
+      label: t(wayBackCornerKeys[corner]),
+    })),
+  ];
+  return (
+    <Field>
+      <FieldLabel htmlFor="session-wayBack">{t("tap.wayBack")}</FieldLabel>
+      <Select<WayBackCorner | "inherit">
+        value={document.interaction?.wayBack ?? "inherit"}
+        items={options}
+        onValueChange={(next) =>
+          update((draft) => {
+            const interaction = { ...draft.interaction };
+            if (!next || next === "inherit") delete interaction.wayBack;
+            else interaction.wayBack = next;
+            if (Object.keys(interaction).length)
+              draft.interaction = interaction;
+            else delete draft.interaction;
+          })
+        }
+      >
+        <SelectTrigger id="session-wayBack" aria-label={t("tap.wayBack")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>{t("tap.wayBackHint")}</FieldDescription>
+    </Field>
+  );
+}
 
 function SessionLimitFields({
   document,
@@ -122,9 +183,12 @@ function SessionLimitFields({
 
 export function CanvasInspector({
   document,
+  opened = false,
   update,
 }: {
   document: LayoutDocument;
+  /** Another Layout or a playlist opens this one, so a visit can show it. */
+  opened?: boolean;
   update: (change: (draft: LayoutDocument) => void) => void;
 }) {
   const { t } = useTranslation("layouts");
@@ -246,9 +310,10 @@ export function CanvasInspector({
           </span>
         </div>
       </InspectorSection>
-      {hasTapActions(document) && (
+      {(opened || hasTapActions(document)) && (
         <InspectorSection value="session" title={t("tap.sessionTitle")}>
           <SessionLimitFields document={document} update={update} />
+          <WayBackField document={document} update={update} />
         </InspectorSection>
       )}
     </Accordion>

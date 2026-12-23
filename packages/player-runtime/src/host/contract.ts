@@ -15,7 +15,10 @@
  * This file has no runtime dependencies so hosts that run in Node (the Electron
  * main process and preload) can share the exact types.
  */
-import type { InteractionAction } from "@tilecast/presentation-model";
+import type {
+  InteractionAction,
+  WayBackCorner,
+} from "@tilecast/presentation-model";
 
 export const RUNTIME_HOST_CONTRACT_VERSION = 1 as const;
 
@@ -443,11 +446,13 @@ export interface RuntimeZoneInteractionV1 {
   action: InteractionAction;
 }
 
-/** The session limits that a start page supplies. */
+/** The session limits that a start page supplies, and what a page draws. */
 export interface RuntimeInteractionLimitsV1 {
   idleSeconds?: number | null;
   warningSeconds?: number | null;
   maxSessionSeconds?: number | null;
+  /** The corner of the way back that the Runtime draws. */
+  wayBack?: WayBackCorner | null;
 }
 
 export interface RuntimeLayoutZone {
@@ -582,6 +587,12 @@ export type RuntimePresentation =
        * timeline itself arrives as `timing` on the presentation message.
        */
       synchronized?: boolean;
+      /**
+       * An attract loop: the first input opens this Layout, which is then the
+       * start page. The items' own actions do nothing, also when that Layout
+       * cannot show.
+       */
+      interaction?: { startLayoutId: string };
     }
   | {
       state: "external-presentation";

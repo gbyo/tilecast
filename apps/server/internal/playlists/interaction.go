@@ -2,6 +2,7 @@ package playlists
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,16 +15,30 @@ import (
 // not download the linked pages.
 const interactionSessionCapability = "interaction.session"
 
+// ErrStartLayoutNotFound reports a start page that does not exist.
+var ErrStartLayoutNotFound = errors.New("playlist start layout not found")
+
+// linkedPageSet is what a visitor can open from the content of a screen.
+type linkedPageSet struct {
+	playlists, layouts []uuid.UUID
+	// attractLoops maps each full-screen playlist to the Layout that its first
+	// touch opens. It also names a Layout that the screen does not have, because
+	// the items of such a playlist are display-only.
+	attractLoops map[uuid.UUID]uuid.UUID
+}
+
 // linkedPages lists the pages that a visitor can open from the given content
 // and that this screen can show. A page that is not published, not approved,
 // not ready, or not supported is left out: the Player offers only actions
 // whose target is in the manifest.
-func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs, playlistIDs []uuid.UUID, at time.Time) (playlists, layouts []uuid.UUID, err error) {
+func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs, playlistIDs, fullScreenPlaylists []uuid.UUID, at time.Time) (linkedPageSet, error) {
+	result := linkedPageSet{attractLoops: map[uuid.UUID]uuid.UUID{}}
 	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return nil, nil, err
+		return result, err
 	}
 	defer tx.Rollback(ctx)
+	// known holds each page that was examined, and whether the screen has it.
 	known := map[layoutgraph.Page]bool{}
 	for _, id := range layoutIDs {
 		known[layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: id}] = true
@@ -31,32 +46,116 @@ func (s *Service) linkedPages(ctx context.Context, screenID uuid.UUID, layoutIDs
 	for _, id := range playlistIDs {
 		known[layoutgraph.Page{Kind: layoutgraph.KindPlaylist, ID: id}] = true
 	}
-	links := layoutgraph.NewLinks(tx)
-	for _, start := range uniqueUUIDs(layoutIDs) {
-		closure, err := links.Closure(ctx, start)
+	include := func(page layoutgraph.Page) (bool, error) {
+		if available, examined := known[page]; examined {
+			return available, nil
+		}
+		available, err := s.pageAvailable(ctx, tx, screenID, page, at)
 		if err != nil {
-			return nil, nil, err
+			return false, err
+		}
+		known[page] = available
+		if available && page.Kind == layoutgraph.KindLayout {
+			result.layouts = append(result.layouts, page.ID)
+		} else if available {
+			result.playlists = append(result.playlists, page.ID)
+		}
+		return available, nil
+	}
+	starts, err := startLayouts(ctx, tx, fullScreenPlaylists)
+	if err != nil {
+		return result, err
+	}
+	firstPages := uniqueUUIDs(layoutIDs)
+	for _, start := range starts {
+		available, err := include(layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: start.layout})
+		if err != nil {
+			return result, err
+		}
+		result.attractLoops[start.playlist] = start.layout
+		if available {
+			firstPages = append(firstPages, start.layout)
+		}
+	}
+	links := layoutgraph.NewLinks(tx)
+	for _, first := range uniqueUUIDs(firstPages) {
+		closure, err := links.Closure(ctx, first)
+		if err != nil {
+			return result, err
 		}
 		for _, page := range closure.Pages {
-			if known[page] {
-				continue
-			}
-			known[page] = true
-			available, err := s.pageAvailable(ctx, tx, screenID, page, at)
-			if err != nil {
-				return nil, nil, err
-			}
-			if !available {
-				continue
-			}
-			if page.Kind == layoutgraph.KindLayout {
-				layouts = append(layouts, page.ID)
-			} else {
-				playlists = append(playlists, page.ID)
+			if _, err := include(page); err != nil {
+				return result, err
 			}
 		}
 	}
-	return playlists, layouts, nil
+	return result, nil
+}
+
+type startLayout struct{ playlist, layout uuid.UUID }
+
+func startLayouts(ctx context.Context, tx pgx.Tx, playlistIDs []uuid.UUID) ([]startLayout, error) {
+	rows, err := tx.Query(ctx, `SELECT id,start_layout_id FROM playlists WHERE id=ANY($1::uuid[]) AND start_layout_id IS NOT NULL AND deleted_at IS NULL ORDER BY id`, playlistIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	starts := []startLayout{}
+	for rows.Next() {
+		var start startLayout
+		if err := rows.Scan(&start.playlist, &start.layout); err != nil {
+			return nil, err
+		}
+		starts = append(starts, start)
+	}
+	return starts, rows.Err()
+}
+
+// readInteraction describes the start page. The Layout can be deleted after
+// the playlist names it, so the author still sees that a page is set.
+func (s *Service) readInteraction(ctx context.Context, p *Playlist, startLayoutID *uuid.UUID) error {
+	p.Interaction = nil
+	if startLayoutID == nil {
+		return nil
+	}
+	interaction := Interaction{StartLayoutID: *startLayoutID}
+	err := s.db.QueryRow(ctx, `SELECT name,published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL`, *startLayoutID).Scan(&interaction.StartLayoutName, &interaction.Published)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	p.Interaction = &interaction
+	return nil
+}
+
+// SetInteraction changes what the first touch does in the playlist draft.
+func (s *Service) SetInteraction(ctx context.Context, id, userID uuid.UUID, input InteractionInput) (Playlist, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return Playlist{}, err
+	}
+	defer tx.Rollback(ctx)
+	if input.StartLayoutID != nil {
+		var exists bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND deleted_at IS NULL)`, *input.StartLayoutID).Scan(&exists); err != nil {
+			return Playlist{}, err
+		}
+		if !exists {
+			return Playlist{}, ErrStartLayoutNotFound
+		}
+	}
+	if _, err = bumpDraftTx(ctx, tx, id, userID); err != nil {
+		return Playlist{}, err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE playlist_drafts SET start_layout_id=$2 WHERE playlist_id=$1`, id, input.StartLayoutID); err != nil {
+		return Playlist{}, err
+	}
+	if err = insertAudit(ctx, tx, userID, "playlist.draft.interaction_updated", id); err != nil {
+		return Playlist{}, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return Playlist{}, err
+	}
+	return s.GetDraft(ctx, id)
 }
 
 func (s *Service) pageAvailable(ctx context.Context, tx pgx.Tx, screenID uuid.UUID, page layoutgraph.Page, at time.Time) (bool, error) {

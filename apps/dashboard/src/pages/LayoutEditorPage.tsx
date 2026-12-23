@@ -2663,6 +2663,11 @@ function LayoutEditor({ id }: { id: string }) {
           items: layoutQuery.data.usage.linkedFrom,
           to: (layoutId) => `/layouts/${layoutId}`,
         },
+        {
+          label: t("tap.startPageOf"),
+          items: layoutQuery.data.usage.startPageOf,
+          to: (playlistId) => `/playlists/${playlistId}`,
+        },
       ]}
     />
   );
@@ -2727,7 +2732,14 @@ function LayoutEditor({ id }: { id: string }) {
   );
   const layoutSettings = (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-3">
-      <CanvasInspector document={document} update={update} />
+      <CanvasInspector
+        document={document}
+        opened={Boolean(
+          layoutQuery.data?.usage.linkedFrom.length ||
+          layoutQuery.data?.usage.startPageOf.length,
+        )}
+        update={update}
+      />
       {layoutUsage && (
         <>
           <Separator />

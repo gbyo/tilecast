@@ -482,6 +482,7 @@
     "groupSeparate": "Items in this group have their own actions. Select one of them to change it.",
     "layerBadge": "Has a tap action",
     "linkedFrom": "Opened by a tap in",
+    "startPageOf": "Opened by the first touch on",
     "deleteLinked": "A tap in {{names}} opens it. After you delete it, that tap does nothing.",
     "sessionTitle": "Visitor session",
     "sessionHint": "These limits apply when this Layout is the first one that visitors see.",
@@ -491,6 +492,15 @@
     "warningHint": "Asks whether the visitor is still there.",
     "maximum": "Longest visit",
     "maximumHint": "The screen starts over after this time, even during use.",
+    "wayBack": "Back and Home buttons",
+    "wayBackHint": "Where they appear on a page that has none of its own.",
+    "wayBackInherit": "Same as the first page",
+    "wayBackCorners": {
+      "bottomLeft": "Bottom left",
+      "bottomRight": "Bottom right",
+      "topLeft": "Top left",
+      "topRight": "Top right"
+    },
     "showAreas": "Show tap areas",
     "previewPage": "Showing {{name}}",
     "previewUnpublished": "{{name}} is not published. On a screen, this tap does nothing.",

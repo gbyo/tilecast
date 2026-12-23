@@ -4,6 +4,8 @@
  * The languages are the ones that Studio supports.
  */
 export interface InteractionText {
+  /** The accessible name of the area that opens the start page. */
+  start: string;
   back: string;
   home: string;
   problem: string;
@@ -14,6 +16,7 @@ export interface InteractionText {
 }
 
 const ENGLISH: InteractionText = {
+  start: "Start",
   back: "Back",
   home: "Home",
   problem: "This page can’t be shown right now",
@@ -25,6 +28,7 @@ const ENGLISH: InteractionText = {
 const TEXT: Readonly<Record<string, InteractionText>> = {
   en: ENGLISH,
   es: {
+    start: "Empezar",
     back: "Atrás",
     home: "Inicio",
     problem: "Esta página no se puede mostrar en este momento",
@@ -33,6 +37,7 @@ const TEXT: Readonly<Record<string, InteractionText>> = {
     stay: "Continuar",
   },
   fr: {
+    start: "Commencer",
     back: "Retour",
     home: "Accueil",
     problem: "Cette page ne peut pas être affichée pour le moment",
@@ -41,6 +46,7 @@ const TEXT: Readonly<Record<string, InteractionText>> = {
     stay: "Continuer",
   },
   pt: {
+    start: "Começar",
     back: "Voltar",
     home: "Início",
     problem: "Não é possível mostrar esta página agora",
@@ -49,6 +55,7 @@ const TEXT: Readonly<Record<string, InteractionText>> = {
     stay: "Continuar",
   },
   nl: {
+    start: "Beginnen",
     back: "Terug",
     home: "Start",
     problem: "Deze pagina kan nu niet worden weergegeven",
@@ -57,6 +64,7 @@ const TEXT: Readonly<Record<string, InteractionText>> = {
     stay: "Doorgaan",
   },
   ru: {
+    start: "Начать",
     back: "Назад",
     home: "На главную",
     problem: "Сейчас эту страницу нельзя показать",
@@ -65,6 +73,7 @@ const TEXT: Readonly<Record<string, InteractionText>> = {
     stay: "Продолжить",
   },
   hi: {
+    start: "शुरू करें",
     back: "वापस",
     home: "होम",
     problem: "यह पेज अभी नहीं दिखाया जा सकता",
@@ -73,6 +82,7 @@ const TEXT: Readonly<Record<string, InteractionText>> = {
     stay: "जारी रखें",
   },
   bn: {
+    start: "শুরু করুন",
     back: "পিছনে",
     home: "হোম",
     problem: "এই পৃষ্ঠাটি এখন দেখানো যাচ্ছে না",
@@ -81,6 +91,7 @@ const TEXT: Readonly<Record<string, InteractionText>> = {
     stay: "চালিয়ে যান",
   },
   zh: {
+    start: "开始",
     back: "返回",
     home: "首页",
     problem: "目前无法显示此页面",

@@ -8257,6 +8257,39 @@ paths:
           {
             description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
           }
+  /api/v1/playlists/{id}/interaction:
+    put:
+      operationId: setPlaylistInteraction
+      description: >-
+        Set or remove the start page of a playlist draft. The first touch on
+        the playlist opens this Layout when the playlist fills the screen.
+        Requires playlist.edit, and also layout.read to set a Layout.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistInteractionInput" }
+      responses:
+        "200":
+          description: Playlist draft updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Playlist" }
+        "404":
+          {
+            description: "not_found, or start_layout_not_found when the Layout does not exist.",
+          }
+        "409":
+          {
+            description: "playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package.",
+          }
   /api/v1/playlists/{id}/items/{itemId}:
     parameters:
       - $ref: "#/components/parameters/ResourceID"
@@ -22057,6 +22090,28 @@ components:
           items: { type: string, format: uuid }
         sourceType: { type: string, enum: [static, tag] }
         tagRule: { $ref: "#/components/schemas/PlaylistTagRule" }
+        interaction: { $ref: "#/components/schemas/PlaylistInteraction" }
+    PlaylistInteraction:
+      type: object
+      additionalProperties: false
+      description: >-
+        The Layout that the first touch opens. Present on the detail read when
+        the playlist has one. An empty name means that the Layout no longer
+        exists, or that the caller cannot read Layouts.
+      required: [startLayoutId, startLayoutName, published]
+      properties:
+        startLayoutId: { type: string, format: uuid }
+        startLayoutName: { type: string }
+        published: { type: boolean }
+    PlaylistInteractionInput:
+      type: object
+      additionalProperties: false
+      required: [startLayoutId]
+      properties:
+        startLayoutId:
+          type: [string, "null"]
+          format: uuid
+          description: Null removes the start page.
     PlaylistList:
       type: object
       additionalProperties: false
@@ -22695,6 +22750,12 @@ components:
         idleSeconds: { type: integer, minimum: 15, maximum: 600 }
         warningSeconds: { type: integer, minimum: 5, maximum: 30 }
         maxSessionSeconds: { type: integer, minimum: 60, maximum: 1800 }
+        wayBack:
+          type: string
+          enum: [bottom_left, bottom_right, top_left, top_right]
+          description: >-
+            The corner of the Back and Home buttons that the Player draws on a
+            page that has none. A page without a value uses the start page's.
     LayoutCanvas:
       type: object
       additionalProperties: false
@@ -22741,7 +22802,7 @@ components:
     LayoutUsage:
       type: object
       additionalProperties: false
-      required: [screens, schedules, campaigns, linkedFrom]
+      required: [screens, schedules, campaigns, linkedFrom, startPageOf]
       properties:
         screens:
           type: array
@@ -22757,6 +22818,12 @@ components:
           description: >-
             Layouts with an action that opens this content. A link does not
             block deletion.
+          items: { $ref: "#/components/schemas/LayoutUsageItem" }
+        startPageOf:
+          type: array
+          description: >-
+            Playlists whose first touch opens this Layout. This does not block
+            deletion.
           items: { $ref: "#/components/schemas/LayoutUsageItem" }
     Layout:
       type: object

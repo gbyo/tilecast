@@ -127,3 +127,35 @@ test("a takeover does not wait for the visitor", async ({ page }) => {
   // Well inside the 15 seconds that the visit could still last.
   await expectPixel(page, CENTER, BLUE, { timeout: 8_000 });
 });
+
+test("a touch on an attract loop opens its start page, and the loop returns", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const slot = await studio.createSlot();
+  const [red, green] = await Promise.all([
+    image("loop-poster", "FF0000"),
+    image("loop-start", "00FF00"),
+  ]);
+  const start = await studio.layout(
+    "loop start",
+    page720,
+    [fullScreen(green)],
+    { idleSeconds: 15, warningSeconds: 5, maxSessionSeconds: 60 },
+  );
+  const loop = await studio.playlist(
+    "loop",
+    [{ assetId: red, durationMs: 5_000 }],
+    start,
+  );
+  await launch(page, slot);
+  await studio.assign(slot.screenId, { playlistId: loop });
+  await expectPixel(page, CENTER, RED);
+  await expect(
+    page.getByRole("button", { name: "Start", exact: true }),
+  ).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.mouse.click(40, 40);
+  await expectPixel(page, CENTER, GREEN, { timeout: 5_000 });
+  await expectPixel(page, CENTER, RED, { timeout: 30_000 });
+});
