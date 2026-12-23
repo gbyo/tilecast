@@ -408,7 +408,7 @@ Schedule Editor are composed from the generated components by these rules:
 | Need                                        | Component                                                           |
 | ------------------------------------------- | ------------------------------------------------------------------- |
 | Ordered resource rows (timeline, list view) | `ItemGroup` and `Item`                                              |
-| Visual media in a picker grid               | `Card` with `AspectRatio` and one `Checkbox`                        |
+| Visual media in a grid                      | `Card` with `AspectRatio` and one `Checkbox`                        |
 | Related actions (Add, Undo/Redo)            | `ButtonGroup`                                                       |
 | Related state (Grid/List)                   | `ToggleGroup`                                                       |
 | Panels of one resource shown one at a time  | `Tabs` (picker Library/Upload, playlist details, Layout library)    |
@@ -437,6 +437,12 @@ Schedule Editor are composed from the generated components by these rules:
   nesting controls. The footer always shows the selection and the confirm
   action. Loading uses `Skeleton`, an empty result uses `Empty`, and a load
   failure uses `Alert` with a retry.
+- **Media library.** The grid uses `Card`. The list uses `Table` at desktop width
+  and `Item` in a narrow workspace. The title button covers the card. The
+  checkbox and the menu are above it, thus no controls nest. Ready media has no
+  badge. Only a state that is not normal has one. Portrait media is shown whole.
+  During a selection, a toolbar replaces the page actions in the same row, and
+  the library below does not move.
 - **Uploads.** `MediaUploadPanel` is the one upload surface, hosted by the
   picker's Upload tab and by the standalone Upload media dialog. Each row maps
   Tilecast state onto `Attachment`: waiting to idle, transferring to

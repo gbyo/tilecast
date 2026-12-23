@@ -89,7 +89,7 @@ function MediaAssetPresentationBody(
   const { details, actions, archiveConfirmation } = useMediaAssetDetails(props);
   return (
     <div className="flex min-h-full flex-col">
-      <div className="grid flex-1 gap-4 p-4">{details}</div>
+      <div className="min-w-0 flex-1 p-4">{details}</div>
       {actions && (
         <div className="sticky bottom-0 grid gap-2 border-t border-border bg-background p-4">
           {actions}

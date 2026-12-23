@@ -31,21 +31,13 @@
     "card": {
       "actionsFor": "Ações para {{name}}",
       "archive": "Arquivo",
-      "archiveAsset": "Arquivo {{name}}",
       "duplicate": "Duplicar",
-      "duplicateAsset": "Duplicar {{name}}",
       "editAsset": "Editar {{name}}",
-      "layoutUsage_one": " · Layout {{count}}",
-      "layoutUsage_other": " · Layouts {{count}}",
       "openMenu": "Abrir",
-      "playlistUsage_one": "Lista de reprodução {{count}}",
-      "playlistUsage_other": "Playlists de {{count}}",
       "restoreToLibrary": "Restaurar para biblioteca",
       "selectAsset": "Selecione {{name}}",
       "selectItem": "Selecione",
-      "viewAsset": "Ver {{name}}",
-      "layoutUsage_many": " · Layouts {{count}}",
-      "playlistUsage_many": "Playlists de {{count}}"
+      "viewAsset": "Ver {{name}}"
     },
     "deleteDialog": {
       "keepItem": "Manter item",
@@ -86,7 +78,10 @@
       "organizationFailed": "Não foi possível atualizar a organização do ativo.",
       "statusField": "Estado",
       "tags": "Etiquetas",
-      "unfiled": "Não arquivado"
+      "unfiled": "Não arquivado",
+      "availability": "Disponibilidade",
+      "fileInfo": "Detalhes do arquivo",
+      "uploaded": "Enviado"
     },
     "dialog": {
       "cannotUndo": "Isto não pode ser desfeito."
@@ -97,7 +92,10 @@
       "chooseFiles": "Escolha os arquivos",
       "dropHint": "Arraste imagens ou vídeos aqui ou escolha arquivos para iniciar sua biblioteca.",
       "libraryTitle": "Nenhuma mídia ainda",
-      "uploadRoles": "Um proprietário, administrador ou editor pode fazer upload de mídia."
+      "uploadRoles": "Um proprietário, administrador ou editor pode fazer upload de mídia.",
+      "filteredTitle": "Nenhuma mídia correspondente",
+      "filteredDescription": "Tente outra pesquisa ou limpe os filtros.",
+      "clearSearchAndFilters": "Limpar pesquisa e filtros"
     },
     "errors": {
       "archiveFailed": "Não foi possível arquivar o recurso.",
@@ -120,6 +118,16 @@
       "viewLabel": "Visualização da biblioteca",
       "viewLibrary": "Biblioteca",
       "totalAssets_many": "Ativos {{count}}"
+    },
+    "list": {
+      "columns": {
+        "name": "Nome",
+        "type": "Tipo",
+        "size": "Tamanho",
+        "labels": "Organização",
+        "updated": "Atualizado",
+        "actions": "Ações"
+      }
     },
     "manage": {
       "collectionsTitle": "Coleções",

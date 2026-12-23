@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
+import { MemoryRouter } from "react-router";
 import { api, ApiError } from "../api/client";
 import { capabilitiesFrom } from "../auth/capabilities";
 import { mediaPermissionsFrom } from "../content/mediaPermissions";
@@ -21,16 +22,19 @@ import enContent from "../locales/en/content.json";
 import esContent from "../locales/es/content.json";
 import ruContent from "../locales/ru/content.json";
 import {
-  AssetCollection,
   AssetOrganization,
   canManageContent,
   ContentEmpty,
   ContentOrganizer,
   CreateOrganizerDialog,
+  useMediaAssetDetails,
+} from "./ContentPage";
+import { AssetCollection } from "../components/content/media-library/AssetCollection";
+import {
   isExpiredAsset,
   nextExpirationDelay,
   statusLabel,
-} from "./ContentPage";
+} from "../components/content/media-library/mediaLibraryModel";
 
 const authStatus = {
   authenticated: true,
@@ -159,19 +163,99 @@ describe("content library", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders grid and list collections with textual status", () => {
+  it("opens an asset from the grid and from the list", () => {
     const select = vi.fn();
     const { rerender } = render(
       <AssetCollection items={[asset]} view="grid" onSelect={select} />,
     );
-    expect(screen.getByText("Ready")).toBeInTheDocument();
-    expect(screen.getByText("1920 × 1080")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Edit Welcome" }));
+    const card = screen.getByRole("article", { name: "Welcome" });
+    expect(within(card).getByText("1920 × 1080 · 2 KiB")).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole("button", { name: "Edit Welcome" }));
     expect(select).toHaveBeenCalledWith(asset);
-    expect(screen.queryByRole("list")).toBeNull();
     rerender(<AssetCollection items={[asset]} view="list" onSelect={select} />);
-    expect(screen.getByRole("group")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Welcome" })).toBeVisible();
+    const row = screen.getByRole("row", { name: /Welcome/ });
+    expect(within(row).getByText("1920 × 1080")).toBeInTheDocument();
+    expect(within(row).getByText("2 KiB")).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Edit Welcome" }));
+    expect(select).toHaveBeenCalledTimes(2);
+  });
+
+  it("badges only the states that need attention", () => {
+    const states: Asset[] = [
+      asset,
+      { ...asset, id: "asset-2", name: "Busy", processingStatus: "processing" },
+      { ...asset, id: "asset-3", name: "Broken", processingStatus: "failed" },
+    ];
+    for (const view of ["grid", "list"] as const) {
+      const { unmount } = render(
+        <AssetCollection items={states} view={view} onSelect={vi.fn()} />,
+      );
+      expect(screen.queryByText("Ready")).toBeNull();
+      expect(screen.getByText("Processing")).toBeInTheDocument();
+      expect(screen.getByText("Failed")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("shows a thumbnail in the list and the duration on a video", () => {
+    const video: Asset = {
+      ...asset,
+      type: "video",
+      thumbnailUrl: "/thumb.png",
+      durationSeconds: 75,
+    };
+    const { container, rerender } = render(
+      <AssetCollection items={[video]} view="list" onSelect={vi.fn()} />,
+    );
+    expect(container.querySelector("td img")).toHaveAttribute(
+      "src",
+      "/thumb.png",
+    );
+    expect(screen.getByText("1:15 · 1920 × 1080")).toBeInTheDocument();
+    rerender(
+      <AssetCollection items={[video]} view="grid" onSelect={vi.fn()} />,
+    );
+    expect(screen.getByText("1:15")).toHaveAttribute("data-slot", "badge");
+  });
+
+  it("shows portrait media whole instead of a landscape crop", () => {
+    const portrait: Asset = {
+      ...asset,
+      width: 1080,
+      height: 1920,
+      thumbnailUrl: "/thumb.png",
+    };
+    const { container } = render(
+      <AssetCollection items={[portrait]} view="grid" onSelect={vi.fn()} />,
+    );
+    expect(container.querySelector('[data-slot="aspect-ratio"]')).toHaveClass(
+      "[&>img]:object-contain",
+    );
+  });
+
+  it("selects every loaded row from the table header", () => {
+    const toggleAll = vi.fn();
+    const items = [asset, { ...asset, id: "asset-2", name: "Lobby" }];
+    const table = (selectedIds: Set<string>) => (
+      <AssetCollection
+        items={items}
+        view="list"
+        onSelect={vi.fn()}
+        canManage
+        onToggle={vi.fn()}
+        onToggleAll={toggleAll}
+        selectedIds={selectedIds}
+      />
+    );
+    const { rerender } = render(table(new Set()));
+    const all = screen.getByRole("checkbox", { name: "Select loaded" });
+    expect(all).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(all);
+    expect(toggleAll).toHaveBeenCalledOnce();
+    rerender(table(new Set(["asset-1"])));
+    expect(all).toHaveAttribute("aria-checked", "mixed");
+    rerender(table(new Set(["asset-1", "asset-2"])));
+    expect(all).toHaveAttribute("aria-checked", "true");
   });
 
   it("renders a saved Widget snapshot instead of a live approximation", () => {
@@ -196,7 +280,7 @@ describe("content library", () => {
     };
     render(<AssetCollection items={[widget]} view="grid" onSelect={vi.fn()} />);
     const preview = screen
-      .getByRole("button", { name: "Edit Lobby clock" })
+      .getByRole("article", { name: "Lobby clock" })
       .querySelector("img");
     expect(preview).toHaveAttribute("src", "/api/v1/assets/widget-1/thumbnail");
   });
@@ -205,7 +289,7 @@ describe("content library", () => {
     const image: Asset = { ...asset, thumbnailUrl: "/thumb.png" };
     render(<AssetCollection items={[image]} view="grid" onSelect={vi.fn()} />);
     const preview = screen
-      .getByRole("button", { name: "Edit Welcome" })
+      .getByRole("article", { name: "Welcome" })
       .querySelector("img");
     expect(preview).toHaveAttribute("draggable", "false");
   });
@@ -224,7 +308,7 @@ describe("content library", () => {
     };
     render(<AssetCollection items={[widget]} view="grid" onSelect={vi.fn()} />);
     const preview = screen
-      .getByRole("button", { name: "Edit Welcome" })
+      .getByRole("article", { name: "Welcome" })
       .querySelector("img");
     fireEvent.error(preview!);
     expect(screen.getByText("Preview unavailable")).toBeInTheDocument();
@@ -285,6 +369,23 @@ describe("content library", () => {
     expect(screen.getByText("Lobby")).toBeInTheDocument();
   });
 
+  it("counts the labels that do not fit and still names them", () => {
+    const tag = (name: string) => ({ id: name, name, color: "#dc2626" });
+    render(
+      <AssetCollection
+        items={[
+          { ...asset, tags: ["Lobby", "Gym", "Office", "Library"].map(tag) },
+        ]}
+        view="grid"
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Gym")).toBeInTheDocument();
+    expect(screen.queryByText("Office")).toBeNull();
+    expect(screen.getByText("+2")).toBeInTheDocument();
+    expect(screen.getByText("Office, Library")).toHaveClass("sr-only");
+  });
+
   it("opens card actions from a right-click and runs the chosen action", () => {
     const archive = vi.fn();
     const toggle = vi.fn();
@@ -299,7 +400,7 @@ describe("content library", () => {
       />,
     );
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-    fireEvent.contextMenu(document.querySelector(".asset-card")!);
+    fireEvent.contextMenu(screen.getByRole("article"));
     const menu = screen.getByRole("menu", { name: "Actions for Welcome" });
     expect(menu).toBeInTheDocument();
     fireEvent.click(screen.getByRole("menuitem", { name: "Select" }));
@@ -358,7 +459,7 @@ describe("content library", () => {
         onDuplicate={vi.fn()}
       />,
     );
-    fireEvent.contextMenu(document.querySelector(".asset-card")!);
+    fireEvent.contextMenu(screen.getByRole("article"));
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
     ).toEqual(["Open"]);
@@ -376,11 +477,7 @@ describe("content library", () => {
         onDuplicate={duplicate}
       />,
     );
-    // The Widget footer already spells these actions out, so it carries no extra trigger.
-    expect(
-      screen.queryByRole("button", { name: /^Actions for/ }),
-    ).not.toBeInTheDocument();
-    fireEvent.contextMenu(document.querySelector(".asset-card")!);
+    fireEvent.contextMenu(screen.getByRole("article"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
     expect(duplicate).toHaveBeenCalledWith(widget);
     rerender(
@@ -392,7 +489,7 @@ describe("content library", () => {
         onDuplicate={duplicate}
       />,
     );
-    fireEvent.contextMenu(document.querySelector(".asset-card")!);
+    fireEvent.contextMenu(screen.getByRole("article"));
     expect(
       screen.queryByRole("menuitem", { name: "Duplicate" }),
     ).not.toBeInTheDocument();
@@ -408,54 +505,96 @@ describe("content library", () => {
         onDelete={vi.fn()}
       />,
     );
-    fireEvent.contextMenu(document.querySelector(".asset-card")!);
+    fireEvent.contextMenu(screen.getByRole("article"));
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("suppresses Widget footer commands during batch selection and preserves checkbox focus", () => {
-    const widget: Asset = { ...asset, type: "widget" };
+  it("suppresses single-item menus during batch selection and preserves checkbox focus", () => {
     const collection = (selectedIds: Set<string>) => (
       <AssetCollection
-        items={[widget]}
+        items={[asset]}
         view="grid"
         onSelect={vi.fn()}
         canManage
         onToggle={vi.fn()}
-        onDuplicate={vi.fn()}
         onArchive={vi.fn()}
         selectedIds={selectedIds}
       />
     );
     const { rerender } = render(collection(new Set()));
-    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Duplicate Welcome" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Archive Welcome" }),
-    ).toBeVisible();
+    const menu = { name: "Actions for Welcome" };
+    expect(screen.getByRole("button", menu)).toBeVisible();
     const checkbox = screen.getByRole("checkbox", { name: "Select Welcome" });
     checkbox.focus();
     rerender(collection(new Set([asset.id])));
     expect(checkbox).toHaveFocus();
-    expect(
-      screen.queryByRole("button", { name: "Edit" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Duplicate Welcome" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Archive Welcome" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("article")).toHaveAttribute("data-selected");
+    expect(screen.queryByRole("button", menu)).toBeNull();
     // Primary resource navigation and the selection control remain available.
     expect(screen.getByRole("button", { name: "Edit Welcome" })).toBeVisible();
-    fireEvent.contextMenu(document.querySelector(".asset-card")!);
+    fireEvent.contextMenu(screen.getByRole("article"));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     rerender(collection(new Set()));
-    expect(
-      screen.getByRole("button", { name: "Archive Welcome" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", menu)).toBeVisible();
+  });
+});
+
+function DetailsHarness({ canManage = true }: { canManage?: boolean }) {
+  const parts = useMediaAssetDetails({
+    asset: { ...asset, sha256: "ab".repeat(32) },
+    canManage,
+    csrf: "csrf",
+    onChanged: vi.fn(),
+    onRequestClose: vi.fn(),
+  });
+  return (
+    <>
+      {parts.details}
+      {parts.actions}
+    </>
+  );
+}
+
+describe("asset details", () => {
+  const renderDetails = (canManage?: boolean) => {
+    vi.spyOn(api, "contentFolders").mockResolvedValue([]);
+    vi.spyOn(api, "contentCollections").mockResolvedValue([]);
+    vi.spyOn(api, "contentTags").mockResolvedValue([]);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <DetailsHarness canManage={canManage} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+
+  it("enables Save changes only while a field differs from the asset", () => {
+    renderDetails();
+    const save = screen.getByRole("button", { name: "Save changes" });
+    const name = screen.getByRole("textbox", { name: "Name" });
+    expect(save).toBeDisabled();
+    fireEvent.change(name, { target: { value: "Welcome back" } });
+    expect(save).toBeEnabled();
+    fireEvent.change(name, { target: { value: asset.name } });
+    expect(save).toBeDisabled();
+  });
+
+  it("groups the fields and lists the file details", () => {
+    renderDetails();
+    expect(screen.getByRole("group", { name: "Availability" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Organization" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "File details" })).toBeVisible();
+    expect(screen.getByText(asset.originalFilename)).toBeVisible();
+    expect(screen.getByText("ab".repeat(32))).toBeVisible();
+  });
+
+  it("offers a viewer no actions or empty organization section", () => {
+    renderDetails(false);
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Organization" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeDisabled();
   });
 });
 
@@ -710,15 +849,12 @@ describe("content organizer entry point", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders a selection inside the workspace with a count badge", () => {
+  it("renders a selection inside the workspace with a count", () => {
     renderOrganizer({ assetIds: ["asset-1", "asset-2"] });
 
     const bar = screen.getByRole("toolbar", { name: "2 selected" });
     expect(bar.className).not.toContain("fixed");
-    expect(within(bar).getByText("2 selected")).toHaveAttribute(
-      "data-slot",
-      "badge",
-    );
+    expect(within(bar).getByText("2 selected")).toBeVisible();
     expect(
       within(bar).getByRole("button", { name: "Select loaded" }),
     ).toBeInTheDocument();

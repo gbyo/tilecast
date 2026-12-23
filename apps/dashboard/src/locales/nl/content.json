@@ -28,15 +28,9 @@
     "card": {
       "actionsFor": "Acties voor {{name}}",
       "archive": "Archiveren",
-      "archiveAsset": "{{name}} archiveren",
       "duplicate": "Dupliceren",
-      "duplicateAsset": "Dupliceer {{name}}",
       "editAsset": "Bewerk {{name}}",
-      "layoutUsage_one": " · {{count}}-indeling",
-      "layoutUsage_other": " · {{count}}-indelingen",
       "openMenu": "Openen",
-      "playlistUsage_one": "{{count}}-afspeellijst",
-      "playlistUsage_other": "{{count}}-afspeellijsten",
       "restoreToLibrary": "Herstellen naar bibliotheek",
       "selectAsset": "Selecteer {{name}}",
       "selectItem": "Selecteer",
@@ -81,7 +75,10 @@
       "organizationFailed": "Kan de itemorganisatie niet bijwerken.",
       "statusField": "Status",
       "tags": "Labels",
-      "unfiled": "Niet-gearchiveerd"
+      "unfiled": "Niet-gearchiveerd",
+      "availability": "Beschikbaarheid",
+      "fileInfo": "Bestandsgegevens",
+      "uploaded": "Geüpload"
     },
     "dialog": {
       "cannotUndo": "Dit kan niet ongedaan worden gemaakt."
@@ -92,7 +89,10 @@
       "chooseFiles": "Kies bestanden",
       "dropHint": "Sleep afbeeldingen of video's hierheen, of kies bestanden om uw bibliotheek te beginnen.",
       "libraryTitle": "Nog geen media",
-      "uploadRoles": "Een eigenaar, beheerder of redacteur kan media uploaden."
+      "uploadRoles": "Een eigenaar, beheerder of redacteur kan media uploaden.",
+      "filteredTitle": "Geen overeenkomende media",
+      "filteredDescription": "Probeer een andere zoekopdracht of wis de filters.",
+      "clearSearchAndFilters": "Zoekopdracht en filters wissen"
     },
     "errors": {
       "archiveFailed": "Kan het item niet archiveren.",
@@ -113,6 +113,16 @@
       "viewArchive": "Archief",
       "viewLabel": "Bibliotheekweergave",
       "viewLibrary": "Bibliotheek"
+    },
+    "list": {
+      "columns": {
+        "name": "Naam",
+        "type": "Type",
+        "size": "Grootte",
+        "labels": "Organisatie",
+        "updated": "Bijgewerkt",
+        "actions": "Acties"
+      }
     },
     "manage": {
       "collectionsTitle": "Collecties",

@@ -28,15 +28,9 @@
     "card": {
       "actionsFor": "{{name}} के लिए क्रियाएँ",
       "archive": "पुरालेख",
-      "archiveAsset": "पुरालेख {{name}}",
       "duplicate": "डुप्लिकेट",
-      "duplicateAsset": "डुप्लिकेट {{name}}",
       "editAsset": "{{name}} संपादित करें",
-      "layoutUsage_one": " · {{count}} लेआउट",
-      "layoutUsage_other": " · {{count}} लेआउट",
       "openMenu": "खुला",
-      "playlistUsage_one": "{{count}} प्लेलिस्ट",
-      "playlistUsage_other": "{{count}} प्लेलिस्ट",
       "restoreToLibrary": "लाइब्रेरी में पुनर्स्थापित करें",
       "selectAsset": "{{name}} चुनें",
       "selectItem": "चयन करें",
@@ -81,7 +75,10 @@
       "organizationFailed": "परिसंपत्ति संगठन को अद्यतन नहीं किया जा सका.",
       "statusField": "स्थिति",
       "tags": "टैग",
-      "unfiled": "अनफ़िल्ड"
+      "unfiled": "अनफ़िल्ड",
+      "availability": "उपलब्धता",
+      "fileInfo": "फ़ाइल विवरण",
+      "uploaded": "अपलोड किया गया"
     },
     "dialog": {
       "cannotUndo": "इसे पूर्ववत नहीं किया जा सकता."
@@ -92,7 +89,10 @@
       "chooseFiles": "फ़ाइलें चुनें",
       "dropHint": "अपनी लाइब्रेरी शुरू करने के लिए चित्र या वीडियो यहां खींचें, या फ़ाइलें चुनें।",
       "libraryTitle": "अभी तक कोई मीडिया नहीं",
-      "uploadRoles": "कोई स्वामी, प्रशासक या संपादक मीडिया अपलोड कर सकता है."
+      "uploadRoles": "कोई स्वामी, प्रशासक या संपादक मीडिया अपलोड कर सकता है.",
+      "filteredTitle": "कोई मेल खाता मीडिया नहीं",
+      "filteredDescription": "कोई दूसरी खोज आज़माएँ या फ़िल्टर साफ़ करें।",
+      "clearSearchAndFilters": "खोज और फ़िल्टर साफ़ करें"
     },
     "errors": {
       "archiveFailed": "संपत्ति संग्रहीत नहीं की जा सकी.",
@@ -113,6 +113,16 @@
       "viewArchive": "पुरालेख",
       "viewLabel": "पुस्तकालय दृश्य",
       "viewLibrary": "पुस्तकालय"
+    },
+    "list": {
+      "columns": {
+        "name": "नाम",
+        "type": "प्रकार",
+        "size": "आकार",
+        "labels": "संगठन",
+        "updated": "अद्यतन किया गया",
+        "actions": "क्रियाएँ"
+      }
     },
     "manage": {
       "collectionsTitle": "संग्रह",

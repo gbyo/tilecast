@@ -28,15 +28,9 @@
     "card": {
       "actionsFor": "Actions for {{name}}",
       "archive": "Archive",
-      "archiveAsset": "Archive {{name}}",
       "duplicate": "Duplicate",
-      "duplicateAsset": "Duplicate {{name}}",
       "editAsset": "Edit {{name}}",
-      "layoutUsage_one": " · {{count}} Layout",
-      "layoutUsage_other": " · {{count}} Layouts",
       "openMenu": "Open",
-      "playlistUsage_one": "{{count}} playlist",
-      "playlistUsage_other": "{{count}} playlists",
       "restoreToLibrary": "Restore to library",
       "selectAsset": "Select {{name}}",
       "selectItem": "Select",
@@ -81,7 +75,10 @@
       "organizationFailed": "Could not update the asset organization.",
       "statusField": "Status",
       "tags": "Tags",
-      "unfiled": "Unfiled"
+      "unfiled": "Unfiled",
+      "availability": "Availability",
+      "fileInfo": "File details",
+      "uploaded": "Uploaded"
     },
     "dialog": {
       "cannotUndo": "This cannot be undone."
@@ -92,7 +89,10 @@
       "chooseFiles": "Choose files",
       "dropHint": "Drag images or videos here, or choose files to begin your library.",
       "libraryTitle": "No media yet",
-      "uploadRoles": "An Owner, Administrator, or Editor can upload media."
+      "uploadRoles": "An Owner, Administrator, or Editor can upload media.",
+      "filteredTitle": "No matching media",
+      "filteredDescription": "Try another search, or clear the filters.",
+      "clearSearchAndFilters": "Clear search and filters"
     },
     "errors": {
       "archiveFailed": "Could not archive the asset.",
@@ -113,6 +113,16 @@
       "viewArchive": "Archive",
       "viewLabel": "Library view",
       "viewLibrary": "Library"
+    },
+    "list": {
+      "columns": {
+        "name": "Name",
+        "type": "Type",
+        "size": "Size",
+        "labels": "Organization",
+        "updated": "Updated",
+        "actions": "Actions"
+      }
     },
     "manage": {
       "collectionsTitle": "Collections",
