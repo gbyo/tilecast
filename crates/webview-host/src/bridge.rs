@@ -60,6 +60,13 @@ pub struct PlaybackErrorReport {
     pub message: String,
 }
 
+/// A visitor session started or ended. It names no person and no position.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InteractionSessionReport {
+    pub activation: Option<ActivationRef>,
+    pub report: player_core::InteractionReport,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostRequest {
     pub id: String,
@@ -112,6 +119,7 @@ pub enum RuntimeMessage {
     PresentationResult(PresentationResult),
     Evidence(EvidenceReport),
     PlaybackError(PlaybackErrorReport),
+    InteractionSession(InteractionSessionReport),
     Request(HostRequest),
 }
 
@@ -134,6 +142,9 @@ pub const EVIDENCE_KINDS: &[&str] = &[
     "website-alive",
     "surface-shown",
 ];
+
+/// Why a visitor session ended (`InteractionEndReason`).
+const INTERACTION_END_REASONS: &[&str] = &["idle_timeout", "session_limit", "content_ended", "command", "replaced"];
 
 fn text(value: &Value, max: usize) -> Option<String> {
     value.as_str().map(|text| text.chars().filter(|c| !c.is_control()).take(max).collect())
@@ -238,6 +249,21 @@ pub fn parse_runtime_message(encoded: &str) -> Option<RuntimeMessage> {
             let item_id = optional_text(object, "itemId", 160)?;
             let message = text(object.get("message")?, 240)?;
             Some(RuntimeMessage::PlaybackError(PlaybackErrorReport { activation, item_id, message }))
+        }
+        "interaction-session" => {
+            let activation = activation_ref(object.get("activation")?)?;
+            let session_id = player_types::bounded::ShortToken::new(object.get("sessionId")?.as_str()?).ok()?;
+            let report = match object.get("state")?.as_str()? {
+                "active" => player_core::InteractionReport::Active {
+                    session_id,
+                    max_session_seconds: object.get("maxSessionSeconds")?.as_u64()?,
+                },
+                "ended" if INTERACTION_END_REASONS.contains(&object.get("reason")?.as_str()?) => {
+                    player_core::InteractionReport::Ended { session_id }
+                }
+                _ => return None,
+            };
+            Some(RuntimeMessage::InteractionSession(InteractionSessionReport { activation, report }))
         }
         "request" => {
             let id = text(object.get("id")?, 64)?;
@@ -379,6 +405,38 @@ mod tests {
         )
         .expect("error");
         assert!(matches!(message, RuntimeMessage::PlaybackError(_)));
+    }
+
+    #[test]
+    fn visitor_sessions_parse_within_their_vocabulary() {
+        let parse = |state: &str, limit: Value, reason: Value, session: &str| {
+            parse_runtime_message(
+                &serde_json::json!({
+                    "kind": "interaction-session", "activation": activation(), "sessionId": session,
+                    "state": state, "maxSessionSeconds": limit, "reason": reason,
+                })
+                .to_string(),
+            )
+        };
+        let Some(RuntimeMessage::InteractionSession(active)) = parse("active", 300.into(), Value::Null, "s-1") else {
+            panic!("active session")
+        };
+        assert_eq!(active.activation, Some(ActivationRef { activation_id: uuid::Uuid::nil(), generation: 3 }));
+        assert!(matches!(active.report, player_core::InteractionReport::Active { max_session_seconds: 300, .. }));
+        for reason in INTERACTION_END_REASONS {
+            assert!(parse("ended", Value::Null, (*reason).into(), "s-1").is_some());
+        }
+        for refused in [
+            parse("active", Value::Null, Value::Null, "s-1"),
+            parse("active", (-1).into(), Value::Null, "s-1"),
+            parse("ended", Value::Null, Value::Null, "s-1"),
+            parse("ended", Value::Null, "bored".into(), "s-1"),
+            parse("paused", 300.into(), Value::Null, "s-1"),
+            parse("active", 300.into(), Value::Null, ""),
+            parse("active", 300.into(), Value::Null, &"s".repeat(200)),
+        ] {
+            assert_eq!(refused, None);
+        }
     }
 
     #[test]

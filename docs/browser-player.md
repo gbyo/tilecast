@@ -291,6 +291,24 @@ The recovery capability is never part of the start URL.
 It remains in the one-time launch fragment, and the Host removes it before it parses it.
 The unmanaged `/player/` route keeps its own manifest and identity.
 
+### Visitor sessions
+
+The Host sets the `interaction` capability of the Runtime. The media of each
+page that a visitor can open is part of the resource closure, so navigation
+needs no request.
+
+`visitor-hold.ts` applies the rule that Player Core uses
+([Visitor sessions](player-core.md#visitor-sessions)). A new Server decision
+and a prepared decision wait while a visitor uses the screen, for one session
+and for at most its limit. These changes do not wait: a takeover, a Quick
+Present, the end of either, a new Player configuration, a clock correction,
+media that is no longer available, the end of an item in a Playlist that the
+visitor can open, and a plugin-only change. The rest policy
+runs independently, so active hours end on time.
+
+A change that waits is not downloaded until the session ends. The Host then
+fetches the current Server decision and activates it.
+
 ## Capabilities
 
 `apps/player-web/capabilities.json` is the one source of this matrix.

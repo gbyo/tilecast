@@ -34,9 +34,9 @@ use edge_protocol::Timestamp;
 use edge_protocol::bounded::{SafeText, ShortText, ShortToken};
 use edge_protocol::ids::{ActivationId, SessionId};
 use edge_protocol::ipc::event::{
-    ActivationRef, Event, EvidenceKind, KioskPolicy, MediaAlias, MediaChannelDescriptor, PresentationActivate,
-    ProjectionContext, RendererCommandKind, RendererConfigure, RendererMediaRef, RendererOutput, RendererOutputState,
-    RendererPlatform, RendererProgress, RendererReady, SyncTiming,
+    ActivationRef, Event, EvidenceKind, InteractionSession, KioskPolicy, MediaAlias, MediaChannelDescriptor,
+    PresentationActivate, ProjectionContext, RendererCommandKind, RendererConfigure, RendererMediaRef, RendererOutput,
+    RendererOutputState, RendererPlatform, RendererProgress, RendererReady, SyncTiming,
 };
 use edge_protocol::ipc::presentation::{
     ContentRef, FrameRef, PresentationDocument, PresentationError, StatusSurface, validate_content_references,
@@ -577,6 +577,25 @@ impl PresentationEngine {
             self.desktop_output_at = None;
             tracing::warn!(component = "presentation", event = "activation_rejected", code);
         }
+    }
+
+    /// The visitor session on the screen, if there is one.
+    pub fn interaction(&self) -> Option<player_core::ActiveInteraction> {
+        self.native.tracker().interaction()
+    }
+
+    /// Returns true when a visitor session of the current activation ended.
+    pub fn interaction_reported(&mut self, session: &SessionHandle, report: InteractionSession) -> bool {
+        let (activation, report) = match report {
+            InteractionSession::Active { activation, session_id, max_session_seconds } => (
+                activation,
+                player_core::InteractionReport::Active { session_id, max_session_seconds: max_session_seconds.into() },
+            ),
+            InteractionSession::Ended { activation, session_id, .. } => {
+                (activation, player_core::InteractionReport::Ended { session_id })
+            }
+        };
+        self.native.interaction_reported(*session.id().as_uuid(), semantic_ref(activation), report)
     }
 
     pub fn progress(&mut self, session: &SessionHandle, report: &RendererProgress, now: Timestamp) -> bool {

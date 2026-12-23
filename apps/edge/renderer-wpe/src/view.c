@@ -292,6 +292,17 @@ forward_page_message (TcHost *host, JsonObject *message)
     event = "renderer.item_error";
     ok = ok && copy_string (builder, message, "itemId", FALSE, 160) && copy_string (builder, message, "code", TRUE, 64)
          && copy_string (builder, message, "message", TRUE, MAX_TEXT);
+  } else if (g_strcmp0 (type, "renderer.interaction_session") == 0) {
+    event = "renderer.interaction_session";
+    ok = ok && copy_string (builder, message, "sessionId", TRUE, 64) && copy_string (builder, message, "state", TRUE, 16);
+    if (g_strcmp0 (json_object_get_string_member_with_default (message, "state", NULL), "active") == 0) {
+      gint64 limit = json_object_get_int_member_with_default (message, "maxSessionSeconds", -1);
+      ok = ok && limit > 0 && limit <= G_MAXINT32;
+      json_builder_set_member_name (builder, "maxSessionSeconds");
+      json_builder_add_int_value (builder, limit);
+    } else {
+      ok = ok && copy_string (builder, message, "reason", TRUE, 32);
+    }
   } else {
     ok = FALSE;
   }

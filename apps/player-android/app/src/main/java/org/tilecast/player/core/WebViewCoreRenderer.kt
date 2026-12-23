@@ -785,6 +785,20 @@ class WebViewCoreRenderer(
                     }.toString(),
                 )
             }
+            is RuntimeBridgeProtocol.RuntimeReport.InteractionSession -> {
+                val ref = activationRefOf(payload) ?: return
+                report(
+                    buildJsonObject {
+                        put("type", "interaction")
+                        put("generation", generation)
+                        put("activationId", ref.first)
+                        put("activationGeneration", ref.second)
+                        put("sessionId", parsed.sessionId)
+                        // Without a limit the session ended.
+                        parsed.maxSessionSeconds?.let { put("maxSessionSeconds", it) }
+                    }.toString(),
+                )
+            }
             is RuntimeBridgeProtocol.RuntimeReport.PlaybackError -> {
                 val ref = activationRefOf(payload) ?: return
                 report(

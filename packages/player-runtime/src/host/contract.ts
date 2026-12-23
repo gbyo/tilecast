@@ -653,6 +653,12 @@ export interface ProjectionContextV1 {
    * absent means the projection defaults.
    */
   playback?: Record<string, unknown>;
+  /**
+   * The accepted player configuration's website section. A Website inside a
+   * linked Playlist uses these defaults, as a host applies them to a Website
+   * that it projects itself. Optional and additive.
+   */
+  website?: Record<string, unknown>;
 }
 
 export interface PresentationMessage {

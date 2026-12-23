@@ -5,6 +5,7 @@ import type {
   EvidenceReportV1,
   PlaybackErrorReportV1,
   PresentationResultV1,
+  InteractionSessionReportV1,
 } from "@tilecast/player-runtime/host-contract";
 import { statusSurface } from "@tilecast/player-runtime/projection";
 
@@ -14,6 +15,7 @@ export function runtimeHost(callbacks: {
   evidence(value: EvidenceReportV1): void;
   error(value: PlaybackErrorReportV1): void;
   result(value: PresentationResultV1): void;
+  interaction(value: InteractionSessionReportV1): void;
   info: TilecastRuntimeHostV1["info"];
   remoteWeb?: TilecastRuntimeHostV1["remoteWeb"];
 }) {
@@ -68,7 +70,11 @@ export function runtimeHost(callbacks: {
       // The resolver forwards every manifest plugin entry, including Plugin
       // API v2 plugin_state, and grants the media those entries declare.
       pluginState: true,
+      // The page receives browser input, and the reconciler holds an
+      // ordinary change while a visitor uses the screen.
+      interaction: true,
     },
+    interaction: { reportSession: callbacks.interaction },
     ...(callbacks.remoteWeb ? { remoteWeb: callbacks.remoteWeb } : {}),
     subscribe(listener) {
       listeners.add(listener);

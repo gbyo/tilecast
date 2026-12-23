@@ -336,8 +336,8 @@ the support matrix, and the hardware runs that remain.
 
 `apps/player-android/renderer-profile.json` is the one definition of what the
 Android renderer host provides: renderer features, the baseline presentation
-schema, and the `web.remote`, `widget.external-runtime`, and
-`plugin.external-runtime` capabilities. The
+schema, and the `web.remote`, `widget.external-runtime`,
+`plugin.external-runtime`, and `interaction.session` capabilities. The
 player contracts generator turns it into `native/src/renderer_profile.rs` and
 `RendererProfile.gen.kt`. Declarative presentation capabilities, Widget
 components, and component presentation schemas keep their existing generated

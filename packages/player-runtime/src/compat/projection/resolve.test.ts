@@ -256,6 +256,77 @@ describe("exact resource closure", () => {
     expect(required(plan)).toEqual([id(5), id(6), LOGO].sort());
   });
 
+  it("requires the media of every page a visitor can open", () => {
+    const zone = (id: string, extra: Record<string, unknown>) => ({
+      id,
+      x: 0,
+      y: 0,
+      width: 960,
+      height: 1080,
+      layer: 0,
+      opacity: 1,
+      visible: true,
+      ...extra,
+    });
+    const layout = (n: number, media: number, action: object) => ({
+      id: id(n),
+      document: {
+        schemaVersion: 2,
+        canvas: { width: 1920, height: 1080, backgroundColor: "#000000" },
+        placements: [
+          zone(`zone-${n}`, {
+            type: "asset",
+            assetId: id(media),
+            variantId: id(media + 100),
+            interaction: { label: "Open", on: { activate: action } },
+          }),
+        ],
+      },
+    });
+    // 801 opens 802, which opens a Playlist and 801 again. 803 has no link.
+    const input = (items?: object[]) =>
+      base({
+        manifest: manifest({
+          ...(items
+            ? {
+                playlists: manifest().playlists.map((playlist) =>
+                  playlist.id === OTHER ? { ...playlist, items } : playlist,
+                ) as Manifest["playlists"],
+              }
+            : {}),
+          layouts: [
+            layout(801, 6, { action: "open_layout", layoutId: id(802) }),
+            layout(802, 8, { action: "open_playlist", playlistId: OTHER }),
+            layout(803, 5, { action: "open_layout", layoutId: id(801) }),
+          ],
+        }),
+        selection: {
+          source: "schedule",
+          contentType: "layout",
+          contentId: id(801),
+        },
+      });
+    const plan = planPresentation(input());
+    expect(plan.kind).toBe("playing");
+    expect(required(plan)).toEqual([id(3), id(4), id(6), id(8), LOGO].sort());
+    expect(plan.validUntil).toBeNull();
+
+    // The opened Playlist changes from item 3 to item 4 one minute later.
+    const change = new Date(input().at.getTime() + 60_000);
+    const [first, second] = manifest().playlists.find(
+      ({ id }) => id === OTHER,
+    )!.items;
+    const switching = planPresentation(
+      input([
+        { ...first, expiresAt: change.toISOString() },
+        { ...second, availableFrom: change.toISOString() },
+      ]),
+    );
+    expect(required(switching)).toEqual([id(3), id(6), id(8), LOGO].sort());
+    expect(switching.validUntil).toEqual(change);
+    expect(switching.linkedWindows).toHaveLength(2);
+  });
+
   it("includes Website fallback images and brand bug media but not other assets", () => {
     const website = {
       assetId: id(60),

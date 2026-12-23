@@ -1,5 +1,6 @@
 //! Activation-bound renderer observations, independent of host transport.
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::time::Instant;
 
 use player_types::{
     Timestamp,
@@ -7,7 +8,8 @@ use player_types::{
 };
 
 use crate::{
-    ActivityRendererSignal, Expectation, ProgressEvidence, RendererActivationRef, is_content_evidence, is_meaningful,
+    ActiveInteraction, ActivityRendererSignal, Expectation, InteractionSession, ProgressEvidence,
+    RendererActivationRef, is_content_evidence, is_meaningful,
 };
 
 #[derive(Debug, Clone)]
@@ -42,6 +44,25 @@ pub struct RendererTracker {
     content_items: BTreeSet<String>,
     layouts: BTreeMap<String, LayoutEvidence>,
     logged: HashSet<(String, String, ProgressEvidence)>,
+    interaction: Option<TrackedInteraction>,
+    interactions: u64,
+}
+
+/// A visitor session, timed on this process's monotonic clock. The renderer
+/// supplies the limit, never the elapsed time.
+#[derive(Debug)]
+struct TrackedInteraction {
+    id: ShortToken,
+    number: u64,
+    max_session_seconds: u64,
+    started: Instant,
+}
+
+/// What the Runtime reports about a visitor session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InteractionReport {
+    Active { session_id: ShortToken, max_session_seconds: u64 },
+    Ended { session_id: ShortToken },
 }
 
 const MAX_LAYOUT_ITEMS: usize = 64;
@@ -77,15 +98,18 @@ impl RendererTracker {
         self.current_item = None;
         self.last_error = None;
         self.refused = false;
+        self.interaction = None;
     }
 
     pub fn clear(&mut self) {
         self.current = None;
         self.meaningful = false;
+        self.interaction = None;
     }
 
     pub fn connected(&mut self, connection: uuid::Uuid) {
         self.connection = Some(connection);
+        self.interaction = None;
         self.accepted = None;
         self.last_progress = None;
         self.last_error = None;
@@ -105,6 +129,7 @@ impl RendererTracker {
     pub fn disconnected(&mut self, connection: uuid::Uuid) {
         if self.connection == Some(connection) {
             self.connection = None;
+            self.interaction = None;
             self.accepted = None;
             self.last_progress = None;
             self.last_error = None;
@@ -153,6 +178,48 @@ impl RendererTracker {
         }
         self.last_error = code;
         true
+    }
+
+    /// Records a visitor session of the current activation. Returns true when
+    /// a session ended, so the host can apply a change that waited for it.
+    /// A repeated report never restarts the clock of a session.
+    pub fn interaction_reported(
+        &mut self,
+        connection: uuid::Uuid,
+        activation: RendererActivationRef,
+        report: InteractionReport,
+    ) -> bool {
+        if !self.matches(connection, activation) {
+            return false;
+        }
+        match report {
+            InteractionReport::Active { session_id, max_session_seconds } => {
+                if self.interaction.as_ref().is_some_and(|current| current.id == session_id) {
+                    return false;
+                }
+                self.interactions += 1;
+                self.interaction = Some(TrackedInteraction {
+                    id: session_id,
+                    number: self.interactions,
+                    max_session_seconds,
+                    started: Instant::now(),
+                });
+                false
+            }
+            InteractionReport::Ended { session_id } => {
+                self.interaction.take_if(|current| current.id == session_id).is_some()
+            }
+        }
+    }
+
+    pub fn interaction(&self) -> Option<ActiveInteraction> {
+        self.interaction.as_ref().map(|current| ActiveInteraction {
+            number: current.number,
+            session: InteractionSession {
+                elapsed_ms: u64::try_from(current.started.elapsed().as_millis()).unwrap_or(u64::MAX),
+                max_session_seconds: current.max_session_seconds,
+            },
+        })
     }
 
     pub fn progress(
@@ -306,6 +373,35 @@ mod tests {
             item_id: Some(SafeText::new("layout").unwrap()),
             zone_id: zone.map(|zone| SafeText::new(zone).unwrap()),
         }
+    }
+
+    #[test]
+    fn a_visitor_session_belongs_to_one_activation_and_connection() {
+        let (one, two) = (uuid::Uuid::from_u128(1), uuid::Uuid::from_u128(2));
+        let id = |text: &str| ShortToken::new(text).unwrap();
+        let active = |text| InteractionReport::Active { session_id: id(text), max_session_seconds: 300 };
+        let ended = |text| InteractionReport::Ended { session_id: id(text) };
+        let mut tracker = RendererTracker::default();
+        tracker.activate(reference(1));
+        tracker.connected(one);
+        tracker.interaction_reported(two, reference(1), active("a"));
+        tracker.interaction_reported(one, reference(2), active("a"));
+        assert_eq!(tracker.interaction(), None, "a stale report starts nothing");
+        assert!(!tracker.interaction_reported(one, reference(1), active("a")));
+        let started = tracker.interaction.as_ref().unwrap().started;
+        tracker.interaction_reported(one, reference(1), active("a"));
+        assert_eq!(tracker.interaction.as_ref().unwrap().started, started, "a repeat keeps the clock");
+        assert_eq!(tracker.interaction().unwrap().number, 1);
+        assert!(!tracker.interaction_reported(one, reference(1), ended("b")));
+        assert!(tracker.interaction_reported(one, reference(1), ended("a")));
+        assert!(!tracker.interaction_reported(one, reference(1), ended("a")));
+        tracker.interaction_reported(one, reference(1), active("c"));
+        assert_eq!(tracker.interaction().unwrap().number, 2);
+        tracker.activate(reference(2));
+        assert_eq!(tracker.interaction(), None);
+        tracker.interaction_reported(one, reference(2), active("d"));
+        tracker.disconnected(one);
+        assert_eq!(tracker.interaction(), None);
     }
 
     #[test]

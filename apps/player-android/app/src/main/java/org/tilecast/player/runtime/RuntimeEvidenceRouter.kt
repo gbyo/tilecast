@@ -60,6 +60,8 @@ class RuntimeEvidenceRouter(
                 if (report.outcome == "rejected") onError("shared presentation rejected")
             }
             is RuntimeReport.Evidence -> handleEvidence(report)
+            // Player Core owns visitor sessions; the renderer forwards them.
+            is RuntimeReport.InteractionSession -> Unit
             is RuntimeReport.PlaybackError -> {
                 onPlaybackError(report.itemId, report.message)
                 publishItemError(report.itemId, report.message)

@@ -29,7 +29,8 @@ import type {
   SynchronizedTimingV1,
 } from "../../host/contract";
 import { positiveDurationMs } from "../../clock/duration";
-import { createProjector } from "../projector";
+import type { InteractionPage } from "@tilecast/presentation-model";
+import { createProjector, type Projector } from "../projector";
 import {
   EXTERNAL_RUNTIME_CAPABILITY,
   EXTERNAL_RUNTIME_FRAME_VERSION,
@@ -151,6 +152,11 @@ export interface PresentationPlan {
    * closing, or the Server's own re-evaluation boundary.
    */
   readonly validUntil: Date | null;
+  /**
+   * The item windows, still to change, of the Playlists that a visitor can
+   * open. The plan has media only for the items that are available now.
+   */
+  readonly linkedWindows: readonly AvailabilityWindow[];
 }
 
 export interface ResolvedPresentation {
@@ -509,6 +515,7 @@ function projectionContext(
     media: [...media],
     ...(frames.length ? { widgetFrames: [...frames] } : {}),
     ...(input.config.playback ? { playback: input.config.playback } : {}),
+    ...(input.config.website ? { website: input.config.website } : {}),
   };
 }
 
@@ -520,6 +527,51 @@ const FRAME_PLACEHOLDER = "tcreqframe:";
 function withoutWindow<T extends AvailabilityWindow>(value: T): T {
   const { availableFrom: _from, expiresAt: _until, ...rest } = value;
   return rest as T;
+}
+
+/**
+ * Every page a visitor can open from the projected items. The host prepares
+ * their media with the start page, so navigation needs no request. A page
+ * that cannot be projected shows a message at the Player and needs nothing.
+ */
+function linkedPages(
+  projector: Projector,
+  projected: RuntimePresentation,
+  wallNowMs: number,
+): { items: RuntimeItem[]; playlistIds: string[] } {
+  const seen = new Set<string>();
+  const found: RuntimeItem[] = [];
+  const playlistIds: string[] = [];
+  const visit = (items: readonly RuntimeItem[]) => {
+    for (const { layout } of items) {
+      if (!layout || !("zones" in layout)) continue;
+      for (const { interaction } of layout.zones) {
+        const action = interaction?.action;
+        const page: InteractionPage | null =
+          action?.action === "open_layout"
+            ? { kind: "layout", layoutId: action.layoutId }
+            : action?.action === "open_playlist"
+              ? { kind: "playlist", playlistId: action.playlistId }
+              : null;
+        if (!page || seen.has(JSON.stringify(page))) continue;
+        seen.add(JSON.stringify(page));
+        if (page.kind === "playlist") playlistIds.push(page.playlistId);
+        let opened: RuntimeItem[] | null = null;
+        try {
+          opened = projector.page(page, wallNowMs);
+        } catch {
+          continue;
+        }
+        if (!opened) continue;
+        found.push(...opened);
+        // A Layout inside an opened Playlist is display-only.
+        if (page.kind === "layout") visit(opened);
+      }
+    }
+  };
+  if (projected.state === "playing" && !projected.synchronized)
+    visit(projected.items);
+  return { items: found, playlistIds };
 }
 
 /** The manifest assets a scan of an emitted presentation names. */
@@ -563,12 +615,12 @@ function reachableAssets(
   const emitted: unknown[] = [built.presentation];
   if (built.kind === "playing" && built.presentation.state === "playing") {
     try {
-      emitted.push(
-        createProjector(projectionContext(probe, placeholders))?.project(
-          built.presentation,
-          input.at.getTime() - input.clockOffsetMs,
-        ),
-      );
+      const projector = createProjector(projectionContext(probe, placeholders));
+      const wallNowMs = input.at.getTime() - input.clockOffsetMs;
+      const projected = projector?.project(built.presentation, wallNowMs);
+      emitted.push(projected);
+      if (projector && projected)
+        emitted.push(linkedPages(projector, projected, wallNowMs).items);
     } catch {
       /* A reference the Runtime cannot project shows no media. */
     }
@@ -672,6 +724,7 @@ export function planPresentation(input: ResolveInput): PresentationPlan {
   }));
   let built = build(input, placeholders, 0);
   const emitted: unknown[] = [built.presentation];
+  let linkedWindows: AvailabilityWindow[] = [];
   const components = new Map<string, number>();
   const external = new Set<string>();
   const frameCatalog: FrameClaim[] = [];
@@ -708,11 +761,20 @@ export function planPresentation(input: ResolveInput): PresentationPlan {
       const projector = createProjector(
         projectionContext(input, placeholders, framePlaceholders),
       );
-      const projected = projector?.project(
-        built.presentation,
-        at.getTime() - input.clockOffsetMs,
-      );
+      const wallNowMs = at.getTime() - input.clockOffsetMs;
+      const projected = projector?.project(built.presentation, wallNowMs);
       emitted.push(projected);
+      if (projector && projected) {
+        const linked = linkedPages(projector, projected, wallNowMs);
+        emitted.push(linked.items);
+        linkedWindows = linked.playlistIds
+          .flatMap((id) => findPlaylist(manifest, id)?.items ?? [])
+          .filter((item) => nextAvailabilityTransition([item], at) !== null)
+          .map(({ availableFrom, expiresAt }) => ({
+            availableFrom,
+            expiresAt,
+          }));
+      }
       componentsIn(projected, components, external);
     } catch {
       // A reference the Runtime could not project would not render either.
@@ -809,8 +871,11 @@ export function planPresentation(input: ResolveInput): PresentationPlan {
 
   const catalogIndex = (assetId: string, variantId: string) =>
     catalog.get(assetKey(assetId, variantId));
-  const windowed: (AvailabilityWindow | undefined)[] = [...built.windowed];
-  if (nextAvailabilityTransition([...manifest.assets, ...built.windowed], at)) {
+  const windowed: (AvailabilityWindow | undefined)[] = [
+    ...built.windowed,
+    ...linkedWindows,
+  ];
+  if (nextAvailabilityTransition([...manifest.assets, ...windowed], at)) {
     // Some window is still to come. Only the ones that can change what this
     // presentation shows bound the plan.
     const reachable = reachableAssets(input, placeholders);
@@ -846,6 +911,7 @@ export function planPresentation(input: ResolveInput): PresentationPlan {
     frameRequirements,
     pluginFrameRequirements,
     compatibility: { required, failures },
+    linkedWindows,
     validUntil,
   };
 }

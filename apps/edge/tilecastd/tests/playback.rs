@@ -23,8 +23,9 @@ use edge_platform::systemd::Notifier;
 use edge_protocol::bounded::{SafeText, ShortText, ShortToken};
 use edge_protocol::ipc::Role;
 use edge_protocol::ipc::event::{
-    ActivationRef, Event, EvidenceKind, ItemError, PluginState, PresentationAccepted, PresentationActivate,
-    PresentationRejected, RendererInfo, RendererKind, RendererPlatform, RendererProgress, RendererReady,
+    ActivationRef, Event, EvidenceKind, InteractionEndReason, InteractionSession, ItemError, PluginState,
+    PresentationAccepted, PresentationActivate, PresentationRejected, RendererInfo, RendererKind, RendererPlatform,
+    RendererProgress, RendererReady,
 };
 use edge_protocol::ipc::presentation::PresentationDocument;
 use edge_protocol::{InstallationId, ScreenId, Sha256Digest, Timestamp};
@@ -874,6 +875,17 @@ impl FakeRenderer {
             .unwrap();
     }
 
+    async fn visitor(&self, activation: &PresentationActivate, session: &str, active: bool) {
+        let activation = ActivationRef { activation_id: activation.activation_id, generation: activation.generation };
+        let session_id = ShortToken::new(session.to_owned()).unwrap();
+        let report = if active {
+            InteractionSession::Active { activation, session_id, max_session_seconds: 300 }
+        } else {
+            InteractionSession::Ended { activation, session_id, reason: InteractionEndReason::IdleTimeout }
+        };
+        self.client.send_event(Event::InteractionSession(report)).await.unwrap();
+    }
+
     async fn item_error(&self, activation: &PresentationActivate, item: &str) {
         let reference = ActivationRef { activation_id: activation.activation_id, generation: activation.generation };
         self.client
@@ -1572,8 +1584,14 @@ async fn assignment_prepares_activates_and_promotes_only_after_evidence() {
     assert_eq!(native["widget.tilecast.clock"], 2);
     // Stream-backed video is the daemon's own facility.
     assert_eq!(native["media-streaming"], 1);
-    for unproven in ["web.remote", "plugin.external-runtime", "plugin.host", "widget.external-runtime", "player.events"]
-    {
+    for unproven in [
+        "web.remote",
+        "plugin.external-runtime",
+        "plugin.host",
+        "widget.external-runtime",
+        "player.events",
+        "interaction.session",
+    ] {
         assert!(native.get(unproven).is_none(), "{unproven}");
     }
     // A renderer restart is routine recovery: the advertisement stays.
@@ -1609,6 +1627,33 @@ async fn replacement_waits_for_an_item_boundary_then_commits() {
     wait_until("promotion", || async { player.stage(&binding, Stage::Active).await.is_some_and(|m| m.version == 4) })
         .await;
     assert_eq!(player.stage(&binding, Stage::Previous).await.unwrap().version, 3);
+    renderer.stop();
+    player.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_visitor_holds_a_replacement_past_the_item_boundary_until_the_session_ends() {
+    let harness = Harness::new().await;
+    let first = Asset::new("first", "image/png");
+    let (player, renderer) = harness.committed(&first, 3).await;
+    let binding = harness.binding();
+    let playing = renderer.last().unwrap();
+    renderer.visitor(&playing, "visitor-1", true).await;
+    let second = Asset::new("second", "image/png");
+    harness.fake.add_asset(&second, AssetMode::Serve);
+    harness.fake.set_manifest(manifest(harness.screen, 4, &[&second]));
+    player.push();
+    wait_until("the replacement to be prepared", || async {
+        player.stage(&binding, Stage::Pending).await.is_some_and(|m| m.version == 4)
+    })
+    .await;
+    let shown = renderer.activation_count();
+    item_boundary(&renderer).await;
+    settle().await;
+    assert_eq!(renderer.activation_count(), shown, "a visitor keeps what they are using");
+
+    renderer.visitor(&playing, "visitor-1", false).await;
+    wait_for("the replacement on screen", || renderer.last().filter(|a| shows(a, &second))).await;
     renderer.stop();
     player.stop().await;
 }

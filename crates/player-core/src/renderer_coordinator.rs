@@ -199,6 +199,16 @@ impl RendererCoordinator {
         self.tracker.item_failed(connection, reference, code)
     }
 
+    /// Returns true when a visitor session ended: wake the activation driver.
+    pub fn interaction_reported(
+        &mut self,
+        connection: uuid::Uuid,
+        reference: RendererActivationRef,
+        report: crate::InteractionReport,
+    ) -> bool {
+        self.tracker.interaction_reported(connection, reference, report)
+    }
+
     pub fn progress(
         &mut self,
         connection: uuid::Uuid,

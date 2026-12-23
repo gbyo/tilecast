@@ -183,7 +183,10 @@ object HostChannel {
             externalFrames:true,externalPluginFrames:true,
             // Plugin API v2: plugin_state arrives in the plugins message, and tcmedia://variant/
             // loads are authorized against the activation's media grants.
-            pluginState:true,variantMedia:true},
+            pluginState:true,variantMedia:true,
+            // The WebView receives touch and pointer input, and Player Core holds an ordinary
+            // change while a visitor uses the screen.
+            interaction:true},
           subscribe:function(listener){
             listeners.add(listener);
             if(lastPresentation)listener(lastPresentation);
@@ -200,6 +203,12 @@ object HostChannel {
           presentationResult:function(result){postToNative({type:"presentation-result",outcome:result.outcome,activation:result.activation||null,message:String(result.message||"").slice(0,240)});},
           reportEvidence:function(report){postToNative({type:"evidence",activation:report.activation||null,itemId:report.itemId||null,kind:report.kind,zoneId:report.zoneId||null});},
           reportPlaybackError:function(report){postToNative({type:"playback-error",activation:report.activation||null,itemId:report.itemId||null,message:String(report.message||"").slice(0,240)});},
+          interaction:{
+            reportSession:function(report){
+              var active=report.state==="active";
+              postToNative({type:"interaction-session",activation:report.activation||null,sessionId:String(report.sessionId||"").slice(0,64),state:report.state,maxSessionSeconds:active?report.maxSessionSeconds:null,reason:active?null:report.reason});
+            }
+          },
           remoteWeb:{
             reportRecovered:function(){fire("remoteWeb.reportRecovered",{});},
             create:function(spec){return requestCall("remoteWeb.create",spec);},

@@ -240,6 +240,7 @@ export class Studio {
     name: string,
     canvas: { width: number; height: number; backgroundColor: string },
     placements: object[],
+    interaction?: object,
   ): Promise<string> {
     const created = await this.call<{ id: string; draftRevision: number }>(
       "post",
@@ -265,6 +266,7 @@ export class Studio {
             safeAreaPercent: 0,
           },
           placements,
+          ...(interaction ? { interaction } : {}),
         },
       },
     );
