@@ -651,9 +651,11 @@ describe("pages for a visitor", () => {
     on: object = { select: open },
     component: object = {},
     playlist?: object,
+    grants: object = {},
   ) =>
     createProjector({
       ...projection,
+      ...grants,
       manifest: {
         ...manifest,
         widgets: [list(component)],
@@ -731,6 +733,46 @@ describe("pages for a visitor", () => {
 
   it("gives a Widget the input that the author turned on", () => {
     expect(shown(build()).widgetInput).toEqual({
+      label: "Staff",
+      input: ["select", "scroll"],
+      on: { select: open },
+    });
+  });
+
+  it("gives a downloaded Widget the same input as a bundled one", () => {
+    const digest = `sha256:${"a".repeat(64)}`;
+    const sha256 = "c".repeat(64);
+    const zone = shown(
+      build(
+        undefined,
+        {
+          type: "acme.staff",
+          package: {
+            packageId: "acme.staff",
+            digest,
+            frame: {
+              sha256,
+              fileSize: 1,
+              downloadPath:
+                "/api/v1/player/packages/acme.staff/widgets/staff/frame",
+            },
+          },
+        },
+        undefined,
+        {
+          widgetFrames: [
+            {
+              packageId: "acme.staff",
+              packageDigest: digest,
+              frameDigest: sha256,
+              uri: "frame",
+            },
+          ],
+        },
+      ),
+    );
+    expect(zone.component).toMatchObject({ execution: { kind: "sandboxed" } });
+    expect(zone.widgetInput).toEqual({
       label: "Staff",
       input: ["select", "scroll"],
       on: { select: open },

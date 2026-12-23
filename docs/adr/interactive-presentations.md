@@ -404,7 +404,10 @@ view again. Home and the end of the session remove it.
 
 An external Widget stays in its `allow-scripts` frame, and the frame stays inert.
 Bridge protocol 2 adds the parent message `input` and the frame messages `action`,
-`view`, and `text-request`.
+`view`, and `textRequest`. The frame offers protocol 2 in its hello, which stays on
+protocol 1. An older frame or an older Player therefore continues to work, without
+input. The host refuses the focus of the frame, so a frame cannot take the keys of a
+remote control.
 
 - The parent accepts only event names in the verified package manifest.
 - The parent accepts one `action` for each `tap` or `activate` message that it sent,
@@ -413,7 +416,7 @@ Bridge protocol 2 adds the parent message `input` and the frame messages `action
 - The message can cause only the action that the operator set.
 - A frame message cannot start a session or extend it. Only input that the Runtime
   receives does that.
-- `text-request` opens the Runtime keyboard for local search. The frame receives
+- `textRequest` opens the Runtime keyboard for local search. The frame receives
   only the text that the visitor enters for that Widget.
 - The frame receives no form value and no submission result.
 - Plugin surfaces stay inert.

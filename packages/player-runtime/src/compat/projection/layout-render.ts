@@ -593,10 +593,7 @@ function projectWidgetInput(
 ): RuntimeZoneWidgetInputV1 | null {
   const authored = placement.widgetInput;
   const { visitor } = ctx;
-  // A downloaded Widget runs in a frame, which does not take input yet.
-  const declared = widget.presentation?.component?.package
-    ? null
-    : widgetInteraction(widget);
+  const declared = widgetInteraction(widget);
   if (!authored || !visitor || !declared) return null;
   const on = Object.fromEntries(
     Object.entries(authored.on ?? {}).filter(
