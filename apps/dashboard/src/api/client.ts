@@ -348,6 +348,10 @@ import {
   previewRecordSource,
   previewStructuredSource,
   previewSavedDataSource,
+  previewSavedCalendarSource,
+  previewSavedDatasetSource,
+  previewSavedRecordSource,
+  previewSavedStructuredSource,
   restoreAssets,
   retryAsset,
   updateAsset,
@@ -828,6 +832,10 @@ export const api = {
   // Preview a saved Data Source by id using its full stored configuration
   // (including uploaded CSV content the detail response strips).
   previewSavedDataSource,
+  previewSavedCalendarSource,
+  previewSavedDatasetSource,
+  previewSavedRecordSource,
+  previewSavedStructuredSource,
   retryAsset,
   deleteAsset,
   createUpload,

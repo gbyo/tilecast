@@ -1,13 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import type { DataSourceDetail } from "../../api/types";
@@ -59,7 +53,7 @@ describe("structured Data Source date preview", () => {
     } as never);
     vi.spyOn(api, "dataSourceDiagnostics").mockResolvedValue({} as never);
     const preview = vi
-      .spyOn(api, "previewStructuredSource")
+      .spyOn(api, "previewSavedStructuredSource")
       .mockResolvedValue({ configuration: { data: { records: [] } } } as never);
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -75,10 +69,7 @@ describe("structured Data Source date preview", () => {
         />
       </QueryClientProvider>,
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Preview mapped data" }),
-    );
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
-    expect(preview.mock.calls[0]?.[3]).toBe("2026-12-13");
+    expect(preview.mock.calls[0]?.[1]).toBe("2026-12-13");
   }, 15_000);
 });

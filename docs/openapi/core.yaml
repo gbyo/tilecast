@@ -9439,7 +9439,7 @@ paths:
   /api/v1/data-sources/{provider}/preview:
     post:
       operationId: previewDataSource
-      description: Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+      description: Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
       parameters:
         - in: path
           name: provider
@@ -9455,6 +9455,7 @@ paths:
               properties:
                 configuration: { type: object, additionalProperties: true }
                 previewDate: { type: string, format: date }
+                dataSourceId: { type: string, format: uuid }
       responses:
         "200":
           description: Sanitized real-data preview and typed diagnostics

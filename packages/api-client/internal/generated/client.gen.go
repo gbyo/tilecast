@@ -18481,6 +18481,7 @@ type InspectDataSourceParamsProvider string
 // PreviewDataSourceJSONBody defines parameters for PreviewDataSource.
 type PreviewDataSourceJSONBody struct {
 	Configuration map[string]interface{} `json:"configuration"`
+	DataSourceId  *openapi_types.UUID    `json:"dataSourceId,omitempty"`
 	PreviewDate   *openapi_types.Date    `json:"previewDate,omitempty"`
 }
 
@@ -22787,13 +22788,13 @@ type ClientInterface interface {
 	// PreviewDataSourceWithBody performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	PreviewDataSourceWithBody(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PreviewDataSource performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	PreviewDataSource(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DemoState performs a GET /api/v1/demo (the `DemoState` operationId) request.
@@ -28928,7 +28929,7 @@ func (c *Client) InspectDataSource(ctx context.Context, provider InspectDataSour
 // PreviewDataSourceWithBody performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 func (c *Client) PreviewDataSourceWithBody(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewDataSourceRequestWithBody(c.Server, provider, contentType, body)
 	if err != nil {
@@ -28944,7 +28945,7 @@ func (c *Client) PreviewDataSourceWithBody(ctx context.Context, provider string,
 // PreviewDataSource performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 func (c *Client) PreviewDataSource(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewDataSourceRequest(c.Server, provider, body)
 	if err != nil {
@@ -65772,7 +65773,7 @@ type ClientWithResponsesInterface interface {
 	// PreviewDataSourceWithBodyWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PreviewDataSourceWithBodyWithResponse(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error)
@@ -65780,7 +65781,7 @@ type ClientWithResponsesInterface interface {
 	// PreviewDataSourceWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	PreviewDataSourceWithResponse(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error)
 
 	// DemoStateWithResponse performs a GET /api/v1/demo (the `DemoState` operationId) request.
@@ -96502,7 +96503,7 @@ func (c *ClientWithResponses) InspectDataSourceWithResponse(ctx context.Context,
 // PreviewDataSourceWithBodyWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PreviewDataSourceWithBodyWithResponse(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error) {
@@ -96516,7 +96517,7 @@ func (c *ClientWithResponses) PreviewDataSourceWithBodyWithResponse(ctx context.
 // PreviewDataSourceWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 func (c *ClientWithResponses) PreviewDataSourceWithResponse(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error) {
 	rsp, err := c.PreviewDataSource(ctx, provider, body, reqEditors...)
 	if err != nil {

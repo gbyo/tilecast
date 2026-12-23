@@ -4947,7 +4947,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it. */
+    /** @description Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it. */
     post: operations["previewDataSource"];
     delete?: never;
     options?: never;
@@ -32027,6 +32027,8 @@ export interface operations {
           };
           /** Format: date */
           previewDate?: string;
+          /** Format: uuid */
+          dataSourceId?: string;
         };
       };
     };

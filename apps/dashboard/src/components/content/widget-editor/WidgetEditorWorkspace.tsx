@@ -7,7 +7,6 @@
  * the inspector, each scrolling on its own. Only one arrangement is
  * mounted, so no control exists twice.
  */
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -28,6 +27,7 @@ import {
 } from "@/components/ui/resizable";
 import { useDesktopLayout } from "@/hooks/use-desktop-layout";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { useSavedPanelSize } from "@/hooks/use-saved-panel-size";
 import { useAutomaticFieldMapping } from "./fields/useAutomaticFieldMapping";
 import type { WidgetEditorSession } from "./useWidgetEditorSession";
 import { WidgetDetailsDialog } from "./WidgetDetailsDialog";
@@ -36,25 +36,6 @@ import { WidgetInspector } from "./WidgetInspector";
 import { WidgetPreviewPane } from "./WidgetPreviewPane";
 
 const INSPECTOR_SIZE_KEY = "tilecast.widgetEditor.inspectorSize";
-const DEFAULT_INSPECTOR_SIZE = 32;
-
-// The split is a viewing preference of this browser, never Widget data.
-function readInspectorSize() {
-  try {
-    const saved = Number(window.localStorage.getItem(INSPECTOR_SIZE_KEY));
-    return saved >= 24 && saved <= 50 ? saved : DEFAULT_INSPECTOR_SIZE;
-  } catch {
-    return DEFAULT_INSPECTOR_SIZE;
-  }
-}
-
-function writeInspectorSize(size: number) {
-  try {
-    window.localStorage.setItem(INSPECTOR_SIZE_KEY, String(Math.round(size)));
-  } catch {
-    // The split still works for this visit without browser storage.
-  }
-}
 
 export function WidgetEditorWorkspace({
   session,
@@ -68,9 +49,10 @@ export function WidgetEditorWorkspace({
   const { t } = useTranslation(["content", "common"]);
   const desktop = useDesktopLayout();
   const phone = usePhoneLayout();
-  // Read once: React keeps only the first value, so only the first render
-  // should touch browser storage.
-  const [inspectorSize] = useState(readInspectorSize);
+  const [inspectorSize, saveInspectorSize] = useSavedPanelSize(
+    INSPECTOR_SIZE_KEY,
+    { fallback: 32, min: 24, max: 50 },
+  );
   useAutomaticFieldMapping({
     fields: session.definition.configurationSchema.fields,
     configuration: session.draft.configuration,
@@ -184,7 +166,7 @@ export function WidgetEditorWorkspace({
           className="min-h-0 flex-1"
           onLayoutChanged={(layout) => {
             const size = layout["widget-inspector"];
-            if (size) writeInspectorSize(size);
+            if (size) saveInspectorSize(size);
           }}
         >
           <ResizablePanel

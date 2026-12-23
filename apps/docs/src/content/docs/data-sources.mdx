@@ -27,12 +27,29 @@ import { Steps } from "@astrojs/starlight/components";
 
 1. Open **Content** > **Data Sources**, then select **Create Data Source**.
 2. Choose a provider from the catalog offered by your Tilecast Server. Providers include **RSS / Atom Feed**, **Calendar**, **Google Sheet**, **JSON**, **CSV**, **Weather**, **Transit**, **Status Message**, alerts, and tables you edit in Studio, such as **Manual Table**, **Announcements**, **Events**, and **Menu Items**.
-3. Follow the setup checklist for that provider. Enter its connection details, map the values to typed fields when prompted, and review the preview when one is available.
-4. Select **Save Data Source**.
+3. Give the source a name, enter its connection details, and map the values to typed fields when prompted. Open **How to set this up** for the steps for that provider.
+4. Check the records in the preview, when the provider has one. Studio loads it once the connection is complete and updates it as you change settings.
+5. Select **Save Data Source**.
 
 </Steps>
 
-The provider determines what you configure. For example, a public calendar needs an ICS feed URL; a JSON or CSV source needs field mappings; a **Manual Table** lets you define typed columns and enter up to 200 rows in Studio. When it has a single text column, you can switch between **Table** and **Simple list**. Simple list accepts pasted text with one entry per line, ignores blank lines, and keeps the original order. The result is still a Manual Table, and each entry may contain up to 500 characters. Installed plugins can add providers; Forms, for example, publishes approved submissions as a Data Source. A plugin can also keep a Data Source up to date for you. It appears in the list as soon as you install the plugin, and opening it shows the plugin's records. The [content definition reference](../reference/content-definitions/) lists the providers in your Tilecast version.
+On a wide window, the data or preview is on the left and the settings are on the right. Drag the divider to resize them. On a tablet or phone, switch between **Setup** and **Data**.
+
+When rows have a date, **Show** decides which ones a screen displays: every row, today's, tomorrow's, this week's, the next date that has rows, or the rows between two dates. A lunch menu for the whole year can stay in one source and show only today's meal, and the screen moves to the next day on its own. In a **Manual Table**, add a column with the date type first. **More options** holds filters, the refresh interval, the timezone, and other settings most sources never change.
+
+Changes apply when you save. Studio asks before you leave with unsaved changes. To go back to the last saved version, open **Data Source actions** and select **Discard unsaved changes**. The same menu can duplicate or delete the source, or start a new Widget that uses it. **Used by** lists the Widgets and Layouts that show the source.
+
+The provider determines what you configure. For example, a public calendar needs an ICS feed URL; a JSON or CSV source needs field mappings; a **Manual Table** lets you define typed columns and enter up to 200 rows in Studio. When a Manual Table has a single text column, you can switch between **Table** and **Simple list**. Simple list accepts pasted text with one entry per line, ignores blank lines, and keeps the original order. The result is still a Manual Table, and each entry may contain up to 500 characters. Installed plugins can add providers; Forms, for example, publishes approved submissions as a Data Source. A plugin can also keep a Data Source up to date for you. It appears in the list as soon as you install the plugin, and opening it shows the plugin's records. The [content definition reference](../reference/content-definitions/) lists the providers in your Tilecast version.
+
+### Edit a Manual Table
+
+Type in the cells of a **Manual Table** as you would in a spreadsheet. **Enter** moves down a column and adds a row at the end, and the up and down arrow keys move between rows. Select a column heading to rename the column, change its type, or remove it.
+
+To copy rows from a spreadsheet, select the first cell to fill in Studio and paste. Studio adds the rows and columns it needs, up to 200 rows and 12 columns. A cell that doesn't fit its column type, such as a word in a number column, is marked in red, and you need to fix it before you save.
+
+Widgets find a column by its **Key**. If you change the key of a column that a Widget already uses, choose the field again in that Widget.
+
+### Create a source from another editor
 
 You can also create a Data Source from a Widget or Layout editor. Select **Connect new data** in the **Choose data** list. The list shows only sources that the Widget or binding can use.
 
