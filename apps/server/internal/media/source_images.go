@@ -147,7 +147,7 @@ type sourceImageState struct {
 
 func (s *Service) sourceImageStates(ctx context.Context, sourceID uuid.UUID) (map[[32]byte]sourceImageState, error) {
 	rows, err := s.db.Query(ctx, `SELECT i.url_sha256,i.asset_id,COALESCE(a.processing_status='ready',FALSE),COALESCE(a.processing_status='failed' OR a.deleted_at IS NOT NULL,FALSE),
-		(i.asset_id IS NULL OR a.deleted_at IS NOT NULL) AND i.attempted_at<now()-make_interval(secs => $2)
+		(i.asset_id IS NULL OR a.deleted_at IS NOT NULL OR a.processing_status='failed') AND i.attempted_at<now()-make_interval(secs => $2)
 		FROM data_source_images i LEFT JOIN assets a ON a.id=i.asset_id WHERE i.data_source_id=$1 AND i.orphaned_at IS NULL`, sourceID, sourceImageRetryAfter.Seconds())
 	if err != nil {
 		return nil, err
@@ -230,9 +230,14 @@ func (s *Service) storeSourceImage(ctx context.Context, sourceID uuid.UUID, key 
 	if err != nil {
 		return err
 	}
+	// Media processing gave up on the picture that this download replaces.
+	var replaced *uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT asset_id FROM data_source_images WHERE data_source_id=$1 AND url_sha256=$2`, sourceID, key[:]).Scan(&replaced); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
 	if code == "" {
 		var used int64
-		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(byte_size),0) FROM data_source_images WHERE data_source_id=$1`, sourceID).Scan(&used); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(byte_size),0) FROM data_source_images WHERE data_source_id=$1 AND url_sha256<>$2`, sourceID, key[:]).Scan(&used); err != nil {
 			return err
 		}
 		if used+int64(len(data)) > sourceImageQuotaBytes {
@@ -255,6 +260,9 @@ func (s *Service) storeSourceImage(ctx context.Context, sourceID uuid.UUID, key 
 	_, err = tx.Exec(ctx, `INSERT INTO data_source_images(data_source_id,url_sha256,asset_id,byte_size,failure_code) VALUES($1,$2,$3,$4,$5)
 		ON CONFLICT (data_source_id,url_sha256) DO UPDATE SET asset_id=EXCLUDED.asset_id,byte_size=EXCLUDED.byte_size,failure_code=EXCLUDED.failure_code,attempted_at=now(),orphaned_at=NULL`,
 		sourceID, key[:], asset, size, failure)
+	if err == nil && replaced != nil {
+		err = s.softDeletePrivateAssetTx(ctx, tx, sourceImageOwner, *replaced)
+	}
 	if err == nil {
 		err = tx.Commit(ctx)
 	}

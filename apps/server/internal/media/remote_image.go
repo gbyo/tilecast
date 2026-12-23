@@ -20,8 +20,6 @@ var (
 
 // CheckRemoteImage sniffs the bytes, never the Content-Type, and reads only the
 // image header to bound the dimensions before anything decodes pixels.
-// InspectImage decodes every frame of a GIF, and a few compressed kilobytes can
-// stand for gigabytes of frames, so this boundary never calls it.
 func CheckRemoteImage(data []byte) error {
 	if len(data) == 0 {
 		return ErrRemoteImageInvalid

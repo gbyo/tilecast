@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FontFace } from "../api/types";
 import { i18n } from "../i18n";
-import { defaultWeights } from "../settings/fonts/GoogleFontDialog";
-import { fontStyles, subsetName, weightName } from "./fontText";
+import { defaultWeights, fontStyles, subsetName, weightName } from "./fontText";
 
 const t = i18n.getFixedT("en", ["settings", "common"] as const);
 const face = (weightMin: number, weightMax = weightMin, style = "normal") =>

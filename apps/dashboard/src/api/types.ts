@@ -2383,6 +2383,7 @@ export type ContentDefinitionField = {
      * On a `data_source` control: what a source must offer before Studio
      * suggests this Widget for it. Each entry is the key of a mapping control
      * that needs a field, or a field key or semantic role of the source.
+     * `|` separates names that serve equally well.
      */
     needs?: string[];
     /** An integer stored in seconds that a person enters in whole minutes. */

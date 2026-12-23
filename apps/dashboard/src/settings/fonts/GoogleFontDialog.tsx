@@ -50,7 +50,7 @@ import { Spinner } from "../../components/ui/spinner";
 import { fontKeys } from "../../data/fonts";
 import { registerPreviewFont } from "../../fonts/libraryFonts";
 import { useDebouncedValue } from "../../hooks/use-debounced-value";
-import { subsetName, weightName } from "../../fonts/fontText";
+import { defaultWeights, subsetName, weightName } from "../../fonts/fontText";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { FontSpecimen } from "./FontSpecimen";
 
@@ -234,18 +234,6 @@ function usePreviewFont(sourceId: string | undefined): string | undefined {
     };
   }, [sourceId]);
   return loaded;
-}
-
-/**
- * The weights chosen at first. Widgets and Layouts draw headings bold, and
- * Tilecast never fakes a bold style, so a bold one comes along when there is one.
- */
-export function defaultWeights(weights: readonly number[]): number[] {
-  const regular = weights.includes(400) ? 400 : (weights[0] ?? 400);
-  const bold = weights.includes(700)
-    ? 700
-    : weights.find((weight) => weight >= 600);
-  return bold && bold !== regular ? [regular, bold] : [regular];
 }
 
 function CatalogCard({

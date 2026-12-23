@@ -31,7 +31,10 @@
         "ui": {
           "section": "data",
           "order": 1,
-          "needs": ["headsign"]
+          "needs": [
+            "headsign|destination|to|title|route|line|service",
+            "predictedtime|expected|expectedtime|scheduledtime|scheduled|departure|departs|time"
+          ]
         }
       },
       {
