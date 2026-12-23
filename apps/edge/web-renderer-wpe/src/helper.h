@@ -47,6 +47,10 @@ struct _TcWeb {
   guchar *payload;
   gsize payload_length;
   gboolean hello_done;
+  /* The connected renderer asked for software frames (its frame-transport
+   * fallback): GPU-rendered pages are read back into shared memory instead
+   * of being exported as DMA-BUF. Reset with the connection. */
+  gboolean software_frames;
   guint clears_in_flight;
 
   /* Event budget (threat review §6.1). */

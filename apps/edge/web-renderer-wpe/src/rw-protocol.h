@@ -97,6 +97,10 @@ typedef struct {
   guint width;
   guint height;
   gboolean flag; /* visible or muted */
+  /* HELLO: the renderer asks for software (SHM) frames even when the helper
+   * renders on the GPU. The helper then reads each frame back instead of
+   * exporting it as DMA-BUF. */
+  gboolean software_frames;
   char request_id[49];
   TcRwCreate create;
 } TcRwRequest;
@@ -146,6 +150,7 @@ typedef struct {
 gboolean tc_rw_parse_message (JsonObject *object, TcRwMessage *out, const char **reason);
 
 /* Builders. Each returns a new JSON string. */
+char *tc_rw_build_hello (gboolean software_frames);
 char *tc_rw_build_welcome (gboolean accelerated);
 char *tc_rw_build_created (const char *surface_id, const char *capability);
 char *tc_rw_build_rejected (const char *surface_id, const char *code);
