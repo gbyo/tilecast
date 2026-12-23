@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "../ui/alert";
 import {
@@ -22,14 +22,45 @@ export function ActionMenuPresentation() {
   return <Menu input={parsed.data} />;
 }
 
+/**
+ * A menu sheet holds still: the page never pans sideways, bounces, or
+ * zooms. Only a menu taller than the sheet scrolls, and only vertically.
+ */
+function useFixedSheetPage() {
+  useLayoutEffect(() => {
+    const elements = [document.documentElement, document.body];
+    const saved = elements.map((element) => element.getAttribute("style"));
+    for (const element of elements) {
+      element.style.overflow = "hidden";
+      element.style.overscrollBehavior = "none";
+      element.style.touchAction = "pan-y";
+    }
+    return () => {
+      elements.forEach((element, index) => {
+        const style = saved[index];
+        if (style == null) element.removeAttribute("style");
+        else element.setAttribute("style", style);
+      });
+    };
+  }, []);
+}
+
+const fixedSheet =
+  "h-dvh overflow-x-hidden overflow-y-auto overscroll-none touch-pan-y";
+
 function Unavailable() {
   const { t } = useTranslation("common");
+  useFixedSheetPage();
   usePresentationChrome({
-    header: { title: t("actionMenu.title"), navigation: "cancel" },
+    header: {
+      title: t("actionMenu.title"),
+      navigation: "close",
+      navigationLabel: t("actions.close"),
+    },
     size: "compact",
   });
   return (
-    <div className="p-4">
+    <div className={`${fixedSheet} p-4`}>
       <Alert variant="destructive">
         <AlertDescription>{t("actionMenu.unavailable")}</AlertDescription>
       </Alert>
@@ -42,11 +73,12 @@ function Menu({ input }: { input: ActionMenuInput }) {
   const presentation = useNativePresentation();
   const [completing, setCompleting] = useState(false);
   const [failed, setFailed] = useState(false);
+  useFixedSheetPage();
   usePresentationChrome({
     header: {
       title: input.title,
-      navigation: "cancel",
-      navigationLabel: t("actions.cancel"),
+      navigation: "close",
+      navigationLabel: t("actions.close"),
     },
     size: "compact",
   });
@@ -68,7 +100,7 @@ function Menu({ input }: { input: ActionMenuInput }) {
       });
   };
   return (
-    <div className="flex min-h-0 flex-col gap-3 pt-2">
+    <div className={`${fixedSheet} flex flex-col gap-3 pt-2`}>
       <TouchActionList
         groups={input.groups}
         onChoose={choose}
