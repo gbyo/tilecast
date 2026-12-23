@@ -1,6 +1,6 @@
 // Visitor input for a downloaded Widget, in a real browser: the generated
-// Server frame document and the production sandbox executor. The Widget here
-// is hostile. It tries to take the focus, the pointer and the keys, and it
+// Server frame document and the production sandbox executor. One Widget here
+// uses the real Widget kit (input-widget.ts). The other is hostile. It tries to take the focus, the pointer and the keys, and it
 // sends messages that no visitor caused. The host must keep the pointer and
 // the keys, and must pass on only messages with the declared shape. The
 // session engine decides what such a message does (interaction.test.ts).
@@ -11,6 +11,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import type { WidgetInput } from "../../../../packages/widget-sdk/src/index.ts";
 
 const framesDir = fileURLToPath(new URL(".", import.meta.url));
 const root = join(framesDir, "..", "..", "..", "..");
@@ -78,9 +79,14 @@ test.beforeAll(async () => {
   const template = JSON.parse(
     /const Template = (".*")\n/.exec(go)![1]!,
   ) as string;
-  const document = template.replace("__TILECAST_SANDBOX_BUNDLE__", () =>
-    WIDGET.replace(/<\/script/gi, "<\\/script"),
-  );
+  const frame = (widget: string) =>
+    template.replace("__TILECAST_SANDBOX_BUNDLE__", () =>
+      widget.replace(/<\/script/gi, "<\\/script"),
+    );
+  const frames: Record<string, string> = {
+    "/hostile": frame(WIDGET),
+    "/list": frame(bundle(join(framesDir, "input-widget.ts"), "List")),
+  };
   server = createServer((request, response) => {
     const script = request.url === "/input.js";
     response.writeHead(200, {
@@ -89,9 +95,8 @@ test.beforeAll(async () => {
     response.end(
       script
         ? page
-        : request.url === "/frame"
-          ? document
-          : `<!DOCTYPE html><body style="margin:0"><button id="host">Host</button><div id="stage" style="position:fixed;inset:100px 0 0"></div><script src="/input.js"></script>`,
+        : (frames[request.url ?? ""] ??
+            `<!DOCTYPE html><body style="margin:0"><button id="host">Host</button><div id="stage" style="position:fixed;inset:100px 0 0"></div><script src="/input.js"></script>`),
     );
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -121,7 +126,7 @@ test("a hostile frame gets no pointer, key or focus, and only its declared words
         context: createTestContext({ interaction: { events: ["select"] } }),
         declared: { dataSources: [], media: [] },
         embedding: "hosted",
-        frameUrl: "/frame",
+        frameUrl: "/hostile",
         onAction: (value: unknown) => scope.sent.push({ action: value }),
         onView: (value: unknown) => scope.sent.push({ view: value }),
         onTextRequest: (value: unknown) => scope.sent.push({ text: value }),
@@ -169,4 +174,77 @@ test("a hostile frame gets no pointer, key or focus, and only its declared words
       },
       { action: { event: "select", recordId: "tapped" } },
     ]);
+});
+
+test("a Widget made with the kit finds rows, scrolls and opens its field", async ({
+  page,
+}) => {
+  await page.goto(origin);
+  await page.evaluate(() => {
+    const scope = window as unknown as Record<string, any>;
+    const { SandboxedWidgetExecutor, createTestContext, fixtureResources } =
+      scope.TilecastInput;
+    scope.sent = [];
+    scope.execution = new SandboxedWidgetExecutor().mount(
+      document.getElementById("stage"),
+      {
+        component: { type: "acme.list", version: 1, config: {} },
+        resources: fixtureResources(),
+        context: createTestContext({
+          interaction: { events: ["select"], textInput: true },
+        }),
+        declared: { dataSources: [], media: [] },
+        embedding: "hosted",
+        frameUrl: "/list",
+        onAction: (value: unknown) => scope.sent.push({ action: value }),
+        onView: (value: unknown) => scope.sent.push({ view: value }),
+        onTextRequest: (value: unknown) => scope.sent.push({ text: value }),
+      },
+    );
+  });
+  const input = (value: WidgetInput) =>
+    page.evaluate(
+      (message) =>
+        (window as unknown as Record<string, any>).execution.input(message),
+      value,
+    );
+  const last = (name: "action" | "view" | "text") =>
+    page.evaluate(
+      (key) =>
+        (window as unknown as Record<string, any>).sent
+          .filter((message: object) => key in message)
+          .at(-1)?.[key],
+      name,
+    );
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as Record<string, any>).execution.state.state,
+      ),
+    )
+    .toBe("ready");
+  await input({ type: "tap", x: 50, y: 250 });
+  await expect
+    .poll(() => last("action"))
+    .toEqual({ event: "select", recordId: "row-1" });
+
+  await input({ type: "scroll", x: 50, y: 250, dx: 0, dy: 500 });
+  await expect
+    .poll(() => last("view"))
+    .toMatchObject({ position: { scroll: [0, 500] } });
+  await input({ type: "tap", x: 50, y: 250 });
+  await expect
+    .poll(() => last("action"))
+    .toEqual({ event: "select", recordId: "row-6" });
+
+  await input({ type: "tap", x: 50, y: 50 });
+  await expect
+    .poll(() => last("text"))
+    .toEqual({ value: "", label: "Search", y: 50 });
+  await input({ type: "text", value: "ann", done: true });
+  await input({ type: "tap", x: 50, y: 50 });
+  await expect
+    .poll(() => last("text"))
+    .toEqual({ value: "ann", label: "Search", y: 50 });
 });
