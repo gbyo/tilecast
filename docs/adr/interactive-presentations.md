@@ -6,7 +6,9 @@ pages to a Player that reports `interaction.session@1`. The Android, Edge, Windo
 and Browser Player hosts run visitor sessions and hold an ordinary change for the
 visitor. macOS shares the Windows implementation and waits for its renderer.
 Studio authors level 1 actions and session limits, and its preview follows them.
-Players report visitor sessions, and Studio Activity shows them.
+Its page map lists what visitors can open, and a starter makes a touch menu. The
+Screen page says when a screen cannot use the tap actions of its content. Players
+report visitor sessions, and Studio Activity shows them.
 No real touchscreen passed the touch test.
 [ADR: Plugin Model V3](plugin-model-v3.md) defers interactive and touch Players
 to a separate core record. This is that record.
@@ -475,12 +477,22 @@ maintenance screen. The PIN stays on the Player as a hash.
 - The preview accepts taps. It uses the session rules from the Presentation Model
   and the visitor text of the Runtime, so navigation and idle behavior match a
   Player. It shows drafts, and it reports a page that a Player would not open.
-- A page map shows each linked page, unreachable pages, and links to unpublished
-  pages.
-- Screen Detail shows input devices, lockdown state, and the interaction policy.
-- An assignment warns about a missing input device, an old Player, and a
-  synchronized group.
-- Starter Layouts supply a directory, a menu, an event guide, and a check-in.
+- A page map shows each page that visitors can reach from a Layout, what opens it,
+  and the links that do nothing because their target is unpublished or deleted. It
+  follows the drafts, as the preview does. It can publish the linked Layouts that
+  were never published. It does not publish the changes of a published Layout,
+  because its author can have more to do.
+- The Server says why a screen shows the tap actions of its assigned content as
+  display-only: a Display Group, the policy, or a Player without
+  `interaction.session`. `BuildManifest` applies the same rules. The Screen page
+  shows the reason. A Display Group shows a notice when its author selects such
+  content.
+- No Player reports its input devices yet, and a browser engine cannot do so
+  reliably. The Screen page shows the last visit, and `identify` is the touch
+  test. A later contract can add the input devices and the lockdown state.
+- A **Touch menu** starter makes a first page with three cards and the three
+  Layouts that they open. A searchable directory needs level 2, and a check-in
+  needs level 3.
 - The API, CLI, and MCP use the same Layout document. The iOS app uses the embedded
   editor.
 

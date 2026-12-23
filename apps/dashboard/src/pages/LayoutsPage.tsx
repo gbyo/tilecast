@@ -11,6 +11,7 @@ import {
   LayoutTemplate,
   List,
   Plus,
+  Pointer,
   SquarePen,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +22,7 @@ import { api } from "../api/client";
 import { PageHeader } from "../components/PageHeader";
 import { layoutKeys, layoutQueries } from "../data/layouts";
 import type {
+  Layout,
   LayoutDocument,
   LayoutOrientation,
   LayoutSummary,
@@ -30,6 +32,11 @@ import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { FilterBar, type FilterDefinition } from "../components/FilterBar";
 import { LayoutPreview } from "../components/PresentationPreview";
 import { Alert, AlertDescription } from "../components/ui/alert";
+import {
+  buildTouchMenu,
+  createTouchMenuPages,
+  type TouchMenu,
+} from "../components/layout-editor/touchMenuTemplate";
 import { useConfirm } from "../components/ConfirmDialog";
 import { useLinkedFromNotice } from "../content/useLinkedFromNotice";
 import { Button } from "../components/ui/button";
@@ -100,11 +107,15 @@ const presets = [
   },
 ] as const;
 
+type LayoutTemplateKind = "blank" | "announcement" | "touchMenu";
+
 type PendingAnnouncementTemplate = {
   layoutId: string;
   draftRevision: number;
   document: LayoutDocument;
-  placementIds: readonly [string, string];
+  placementIds: readonly string[];
+  /** The pages that a touch menu opens. They exist before its cards do. */
+  menu?: TouchMenu;
 };
 
 class AnnouncementDraftChangedError extends Error {}
@@ -348,7 +359,7 @@ export function LayoutsPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [preset, setPreset] = useState(0);
-  const [template, setTemplate] = useState<"blank" | "announcement">("blank");
+  const [template, setTemplate] = useState<LayoutTemplateKind>("blank");
   const [actionError, setActionError] = useState("");
   const pendingAnnouncementRef = useRef<PendingAnnouncementTemplate | null>(
     null,
@@ -361,6 +372,22 @@ export function LayoutsPage() {
   const withLinkedFrom = useLinkedFromNotice();
 
   const layouts = useInfiniteQuery(layoutQueries.pages(search));
+  const touchMenuTemplate = (layout: Layout) => {
+    const menu = buildTouchMenu(layout.draft, {
+      heading: t("library.touchMenu.heading"),
+      cards: [
+        t("library.touchMenu.directory"),
+        t("library.touchMenu.events"),
+        t("library.touchMenu.information"),
+      ],
+      pageBody: t("library.touchMenu.pageBody"),
+      pageName: (card) =>
+        t("tap.newPageName", { layout: layout.name, name: card }),
+    });
+    return { document: menu.document, placementIds: menu.placementIds, menu };
+  };
+  const templateDocument = async (pending: PendingAnnouncementTemplate) =>
+    pending.menu ? createTouchMenuPages(pending.menu, csrf) : pending.document;
   const create = useMutation({
     mutationFn: async () => {
       const pendingAnnouncement = pendingAnnouncementRef.current;
@@ -378,7 +405,7 @@ export function LayoutsPage() {
         return api.saveLayoutDraft(
           current.id,
           current.draftRevision,
-          pendingAnnouncement.document,
+          await templateDocument(pendingAnnouncement),
           csrf,
         );
       }
@@ -395,20 +422,19 @@ export function LayoutsPage() {
         csrf,
       );
       if (template === "blank") return created;
-      const { document, placementIds } = buildAnnouncementTemplate(
-        created.draft,
-      );
-      pendingAnnouncementRef.current = {
+      const pending: PendingAnnouncementTemplate = {
         layoutId: created.id,
         draftRevision: created.draftRevision,
-        document,
-        placementIds,
+        ...(template === "announcement"
+          ? buildAnnouncementTemplate(created.draft)
+          : touchMenuTemplate(created)),
       };
+      pendingAnnouncementRef.current = pending;
       setPendingAnnouncementLayoutId(created.id);
       return api.saveLayoutDraft(
         created.id,
         created.draftRevision,
-        document,
+        await templateDocument(pending),
         csrf,
       );
     },
@@ -1013,7 +1039,11 @@ export function LayoutsPage() {
                 value={template}
                 disabled={createFieldsDisabled}
                 onValueChange={(value: unknown) => {
-                  if (value === "blank" || value === "announcement")
+                  if (
+                    value === "blank" ||
+                    value === "announcement" ||
+                    value === "touchMenu"
+                  )
                     setTemplate(value);
                 }}
               >
@@ -1045,6 +1075,20 @@ export function LayoutsPage() {
                     </span>
                   </Field>
                 </FieldLabel>
+                <FieldLabel className="w-full min-w-0">
+                  <Field orientation="horizontal" className="items-center">
+                    <RadioGroupItem value="touchMenu" />
+                    <Pointer size={20} aria-hidden="true" />
+                    <span className="grid min-w-0 gap-0.5 wrap-anywhere">
+                      <strong className="text-sm">
+                        {t("library.templateTouchMenu")}
+                      </strong>
+                      <small className="text-xs font-normal opacity-80">
+                        {t("library.templateTouchMenuHint")}
+                      </small>
+                    </span>
+                  </Field>
+                </FieldLabel>
               </RadioGroup>
             </fieldset>
             {create.error && (
@@ -1054,7 +1098,9 @@ export function LayoutsPage() {
                     <p>
                       {announcementDraftChanged
                         ? t("library.announcementDraftChanged")
-                        : t("library.announcementInitFailed")}
+                        : template === "touchMenu"
+                          ? t("library.touchMenuInitFailed")
+                          : t("library.announcementInitFailed")}
                     </p>
                   )}
                   {!announcementDraftChanged &&

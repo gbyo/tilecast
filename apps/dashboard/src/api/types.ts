@@ -465,6 +465,8 @@ export type Playlist = {
     tags: ContentTag[];
   };
   /** The Layout that the first touch opens. An empty name is a deleted one. */
+  /** Visitors can open a page while it fills the screen. List rows only. */
+  interactive?: boolean;
   interaction?: {
     startLayoutId: string;
     startLayoutName: string;
@@ -602,6 +604,8 @@ export type Layout = {
   createdAt: string;
   updatedAt: string;
   previewImageUrl?: string;
+  /** Visitors can open a page from it. List rows only. */
+  interactive?: boolean;
   previewCaptureVersion?: number;
   dependencies: LayoutDependency[];
   usage: {
@@ -618,6 +622,16 @@ export type LayoutSummary = Omit<
   Layout,
   "draft" | "dependencies" | "usage" | "publishedRevisionId"
 >;
+/** A page that visitors can reach from a Layout. */
+export type LayoutMapPage = {
+  type: "layout" | "playlist";
+  id: string;
+  /** Empty when the page was deleted. */
+  name: string;
+  state: "published" | "changed" | "unpublished" | "deleted";
+  openedFrom: { layoutId: string; label: string }[];
+};
+export type LayoutPageMap = { pages: LayoutMapPage[]; exceeded: boolean };
 export type LayoutList = {
   items: LayoutSummary[];
   total: number;
@@ -726,6 +740,11 @@ export type PlaylistAssignment = {
   lastCommandCompletedAt?: string;
   activeConfigRevision?: number;
   configurationError?: string;
+  /** Present when visitors can open a page from the assigned content. */
+  interaction?: {
+    limitation?: "display_group" | "turned_off" | "player_unsupported";
+    lastSessionAt?: string;
+  };
 };
 
 export type PlayerCommand = {

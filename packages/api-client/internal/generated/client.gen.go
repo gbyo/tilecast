@@ -2127,6 +2127,48 @@ func (e LayoutInteractionWayBack) Valid() bool {
 	}
 }
 
+// Defines values for LayoutMapPageState.
+const (
+	LayoutMapPageStateChanged     LayoutMapPageState = "changed"
+	LayoutMapPageStateDeleted     LayoutMapPageState = "deleted"
+	LayoutMapPageStatePublished   LayoutMapPageState = "published"
+	LayoutMapPageStateUnpublished LayoutMapPageState = "unpublished"
+)
+
+// Valid indicates whether the value is a known member of the LayoutMapPageState enum.
+func (e LayoutMapPageState) Valid() bool {
+	switch e {
+	case LayoutMapPageStateChanged:
+		return true
+	case LayoutMapPageStateDeleted:
+		return true
+	case LayoutMapPageStatePublished:
+		return true
+	case LayoutMapPageStateUnpublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutMapPageType.
+const (
+	LayoutMapPageTypeLayout   LayoutMapPageType = "layout"
+	LayoutMapPageTypePlaylist LayoutMapPageType = "playlist"
+)
+
+// Valid indicates whether the value is a known member of the LayoutMapPageType enum.
+func (e LayoutMapPageType) Valid() bool {
+	switch e {
+	case LayoutMapPageTypeLayout:
+		return true
+	case LayoutMapPageTypePlaylist:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LayoutPlacementType.
 const (
 	LayoutPlacementTypeAsset        LayoutPlacementType = "asset"
@@ -6117,6 +6159,27 @@ func (e ScreenAccessMode) Valid() bool {
 	case ScreenAccessModeAll:
 		return true
 	case ScreenAccessModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScreenAssignmentInteractionLimitation.
+const (
+	DisplayGroup      ScreenAssignmentInteractionLimitation = "display_group"
+	PlayerUnsupported ScreenAssignmentInteractionLimitation = "player_unsupported"
+	TurnedOff         ScreenAssignmentInteractionLimitation = "turned_off"
+)
+
+// Valid indicates whether the value is a known member of the ScreenAssignmentInteractionLimitation enum.
+func (e ScreenAssignmentInteractionLimitation) Valid() bool {
+	switch e {
+	case DisplayGroup:
+		return true
+	case PlayerUnsupported:
+		return true
+	case TurnedOff:
 		return true
 	default:
 		return false
@@ -11266,6 +11329,38 @@ type LayoutList struct {
 	Total    int             `json:"total"`
 }
 
+// LayoutMapPage defines model for LayoutMapPage.
+type LayoutMapPage struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Empty when the page was deleted.
+	Name       string           `json:"name"`
+	OpenedFrom []LayoutPageLink `json:"openedFrom"`
+
+	// State A Player opens only published content. A changed page has draft changes that are not published.
+	State LayoutMapPageState `json:"state"`
+	Type  LayoutMapPageType  `json:"type"`
+}
+
+// LayoutMapPageState A Player opens only published content. A changed page has draft changes that are not published.
+type LayoutMapPageState string
+
+// LayoutMapPageType defines model for LayoutMapPage.Type.
+type LayoutMapPageType string
+
+// LayoutPageLink defines model for LayoutPageLink.
+type LayoutPageLink struct {
+	Label    string             `json:"label"`
+	LayoutId openapi_types.UUID `json:"layoutId"`
+}
+
+// LayoutPageMap defines model for LayoutPageMap.
+type LayoutPageMap struct {
+	// Exceeded True when more pages are linked than one start page allows. Pages then holds the first ones.
+	Exceeded bool            `json:"exceeded"`
+	Pages    []LayoutMapPage `json:"pages"`
+}
+
 // LayoutPlacement defines model for LayoutPlacement.
 type LayoutPlacement struct {
 	AssetId *openapi_types.UUID `json:"assetId,omitempty"`
@@ -11429,13 +11524,16 @@ type LayoutRevisionList struct {
 
 // LayoutSummary Compact Layout row returned by the Layout list. The editable draft, dependency list, and usage breakdown require the detail read.
 type LayoutSummary struct {
-	CanvasHeight          int                      `json:"canvasHeight"`
-	CanvasWidth           int                      `json:"canvasWidth"`
-	CreatedAt             time.Time                `json:"createdAt"`
-	Description           string                   `json:"description"`
-	DraftRevision         int64                    `json:"draftRevision"`
-	HasUnpublishedChanges bool                     `json:"hasUnpublishedChanges"`
-	Id                    openapi_types.UUID       `json:"id"`
+	CanvasHeight          int                `json:"canvasHeight"`
+	CanvasWidth           int                `json:"canvasWidth"`
+	CreatedAt             time.Time          `json:"createdAt"`
+	Description           string             `json:"description"`
+	DraftRevision         int64              `json:"draftRevision"`
+	HasUnpublishedChanges bool               `json:"hasUnpublishedChanges"`
+	Id                    openapi_types.UUID `json:"id"`
+
+	// Interactive True when visitors can open a page from the published revision.
+	Interactive           *bool                    `json:"interactive,omitempty"`
 	Name                  string                   `json:"name"`
 	Orientation           LayoutSummaryOrientation `json:"orientation"`
 	PreviewCaptureVersion *int                     `json:"previewCaptureVersion,omitempty"`
@@ -14457,7 +14555,10 @@ type Playlist struct {
 	Id                    openapi_types.UUID    `json:"id"`
 
 	// Interaction The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts.
-	Interaction *PlaylistInteraction  `json:"interaction,omitempty"`
+	Interaction *PlaylistInteraction `json:"interaction,omitempty"`
+
+	// Interactive True when visitors can open a page while the published playlist fills the screen. List rows only.
+	Interactive *bool                 `json:"interactive,omitempty"`
 	ItemCount   int                   `json:"itemCount"`
 	Items       []PlaylistItem        `json:"items"`
 	LayoutUsage []PlaylistLayoutUsage `json:"layoutUsage"`
@@ -16395,6 +16496,18 @@ type ScreenAssignmentGroup struct {
 	Name string             `json:"name"`
 }
 
+// ScreenAssignmentInteraction Present when visitors can open a page from the assigned content.
+type ScreenAssignmentInteraction struct {
+	// LastSessionAt When a visitor last started to use the screen.
+	LastSessionAt *time.Time `json:"lastSessionAt,omitempty"`
+
+	// Limitation Why the screen shows the content as display-only. Absent when visitors can use it.
+	Limitation *ScreenAssignmentInteractionLimitation `json:"limitation,omitempty"`
+}
+
+// ScreenAssignmentInteractionLimitation Why the screen shows the content as display-only. Absent when visitors can use it.
+type ScreenAssignmentInteractionLimitation string
+
 // ScreenAssignmentSchedule defines model for ScreenAssignmentSchedule.
 type ScreenAssignmentSchedule struct {
 	Enabled          bool                                     `json:"enabled"`
@@ -16556,21 +16669,24 @@ type ScreenMapPositionSource string
 
 // ScreenPlaylistAssignment defines model for ScreenPlaylistAssignment.
 type ScreenPlaylistAssignment struct {
-	ActiveConfigRevision          *int64                                        `json:"activeConfigRevision,omitempty"`
-	ActiveTakeoverId              *openapi_types.UUID                           `json:"activeTakeoverId,omitempty"`
-	CacheLimitBytes               *int64                                        `json:"cacheLimitBytes,omitempty"`
-	CacheUsedBytes                *int64                                        `json:"cacheUsedBytes,omitempty"`
-	ClockSkewWarningSeconds       int                                           `json:"clockSkewWarningSeconds"`
-	ConfigurationError            *string                                       `json:"configurationError,omitempty"`
-	CurrentAssetId                *openapi_types.UUID                           `json:"currentAssetId,omitempty"`
-	CurrentItemId                 *openapi_types.UUID                           `json:"currentItemId,omitempty"`
-	CurrentPlaylistId             *openapi_types.UUID                           `json:"currentPlaylistId,omitempty"`
-	CurrentScheduleId             *openapi_types.UUID                           `json:"currentScheduleId,omitempty"`
-	CurrentWebsiteAssetId         *openapi_types.UUID                           `json:"currentWebsiteAssetId,omitempty"`
-	DeviceClockOffsetSeconds      *int64                                        `json:"deviceClockOffsetSeconds,omitempty"`
-	DownloadQueueCount            *int                                          `json:"downloadQueueCount,omitempty"`
-	DownloadedBytes               *int64                                        `json:"downloadedBytes,omitempty"`
-	Groups                        []ScreenAssignmentGroup                       `json:"groups"`
+	ActiveConfigRevision     *int64                  `json:"activeConfigRevision,omitempty"`
+	ActiveTakeoverId         *openapi_types.UUID     `json:"activeTakeoverId,omitempty"`
+	CacheLimitBytes          *int64                  `json:"cacheLimitBytes,omitempty"`
+	CacheUsedBytes           *int64                  `json:"cacheUsedBytes,omitempty"`
+	ClockSkewWarningSeconds  int                     `json:"clockSkewWarningSeconds"`
+	ConfigurationError       *string                 `json:"configurationError,omitempty"`
+	CurrentAssetId           *openapi_types.UUID     `json:"currentAssetId,omitempty"`
+	CurrentItemId            *openapi_types.UUID     `json:"currentItemId,omitempty"`
+	CurrentPlaylistId        *openapi_types.UUID     `json:"currentPlaylistId,omitempty"`
+	CurrentScheduleId        *openapi_types.UUID     `json:"currentScheduleId,omitempty"`
+	CurrentWebsiteAssetId    *openapi_types.UUID     `json:"currentWebsiteAssetId,omitempty"`
+	DeviceClockOffsetSeconds *int64                  `json:"deviceClockOffsetSeconds,omitempty"`
+	DownloadQueueCount       *int                    `json:"downloadQueueCount,omitempty"`
+	DownloadedBytes          *int64                  `json:"downloadedBytes,omitempty"`
+	Groups                   []ScreenAssignmentGroup `json:"groups"`
+
+	// Interaction Present when visitors can open a page from the assigned content.
+	Interaction                   *ScreenAssignmentInteraction                  `json:"interaction,omitempty"`
 	LastCommandCompletedAt        *time.Time                                    `json:"lastCommandCompletedAt,omitempty"`
 	LastCommandId                 *openapi_types.UUID                           `json:"lastCommandId,omitempty"`
 	LastCommandResult             *string                                       `json:"lastCommandResult,omitempty"`
@@ -18780,11 +18896,14 @@ type ListLayoutsParams struct {
 
 // CreateLayoutJSONBody defines parameters for CreateLayout.
 type CreateLayoutJSONBody struct {
-	CanvasHeight int                             `json:"canvasHeight"`
-	CanvasWidth  int                             `json:"canvasWidth"`
-	Description  *string                         `json:"description,omitempty"`
-	Name         string                          `json:"name"`
-	Orientation  CreateLayoutJSONBodyOrientation `json:"orientation"`
+	CanvasHeight int     `json:"canvasHeight"`
+	CanvasWidth  int     `json:"canvasWidth"`
+	Description  *string `json:"description,omitempty"`
+
+	// Id Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+	Id          *openapi_types.UUID             `json:"id,omitempty"`
+	Name        string                          `json:"name"`
+	Orientation CreateLayoutJSONBodyOrientation `json:"orientation"`
 }
 
 // CreateLayoutParams defines parameters for CreateLayout.
@@ -23266,6 +23385,11 @@ type ClientInterface interface {
 	//
 	// Duplicate layout. Requires an authenticated dashboard user.
 	DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLayoutPages performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+	//
+	// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+	GetLayoutPages(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetLayoutPreviewImage performs a GET /api/v1/layouts/{id}/preview-image (the `GetLayoutPreviewImage` operationId) request.
 	//
@@ -29965,6 +30089,21 @@ func (c *Client) SaveLayoutDraft(ctx context.Context, id ResourceID, params *Sav
 // Duplicate layout. Requires an authenticated dashboard user.
 func (c *Client) DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDuplicateLayoutRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetLayoutPages performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+//
+// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+func (c *Client) GetLayoutPages(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLayoutPagesRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -47537,6 +47676,40 @@ func NewDuplicateLayoutRequest(server string, id ResourceID, params *DuplicateLa
 			req.Header.Set("X-CSRF-Token", headerParam0)
 		}
 
+	}
+
+	return req, nil
+}
+
+// NewGetLayoutPagesRequest constructs an http.Request for the GetLayoutPages method
+func NewGetLayoutPagesRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/layouts/%s/pages", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -66558,6 +66731,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	DuplicateLayoutWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error)
 
+	// GetLayoutPagesWithResponse performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+	//
+	// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetLayoutPagesWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetLayoutPagesResponse, error)
+
 	// GetLayoutPreviewImageWithResponse performs a GET /api/v1/layouts/{id}/preview-image (the `GetLayoutPreviewImage` operationId) request.
 	//
 	// Serves the authenticated, frozen JPEG captured from the real Layout editor canvas.
@@ -77776,6 +77956,51 @@ func (r DuplicateLayoutResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DuplicateLayoutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetLayoutPagesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data LayoutPageMap `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLayoutPagesResponse) GetJSON200() *struct {
+	Data LayoutPageMap `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLayoutPagesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLayoutPagesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLayoutPagesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLayoutPagesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -97729,6 +97954,19 @@ func (c *ClientWithResponses) DuplicateLayoutWithResponse(ctx context.Context, i
 	return ParseDuplicateLayoutResponse(rsp)
 }
 
+// GetLayoutPagesWithResponse performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+//
+// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetLayoutPagesWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetLayoutPagesResponse, error) {
+	rsp, err := c.GetLayoutPages(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLayoutPagesResponse(rsp)
+}
+
 // GetLayoutPreviewImageWithResponse performs a GET /api/v1/layouts/{id}/preview-image (the `GetLayoutPreviewImage` operationId) request.
 //
 // Serves the authenticated, frozen JPEG captured from the real Layout editor canvas.
@@ -109472,6 +109710,9 @@ func ParseCreateLayoutResponse(rsp *http.Response) (*CreateLayoutResponse, error
 		}
 		response.JSON201 = &dest
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	case rsp.StatusCode == 422:
 		break // No content-type
 
@@ -109616,6 +109857,40 @@ func ParseDuplicateLayoutResponse(rsp *http.Response) (*DuplicateLayoutResponse,
 		response.JSON201 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLayoutPagesResponse parses an HTTP response from a GetLayoutPagesWithResponse call
+func ParseGetLayoutPagesResponse(rsp *http.Response) (*GetLayoutPagesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLayoutPagesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data LayoutPageMap `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	}

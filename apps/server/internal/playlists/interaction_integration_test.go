@@ -561,6 +561,123 @@ func TestVisitorInputPolicyMakesAScreenDisplayOnly(t *testing.T) {
 	}
 }
 
+func TestPageMapFollowsTheDrafts(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, floor, room, gone := f.page(t, "Home"), f.page(t, "Floor"), f.page(t, "Room"), f.page(t, "Gone")
+	video, err := f.service.Create(f.ctx, f.user, "Tour", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.publish(t, room, pageDocument())
+	f.publish(t, floor, pageDocument())
+	f.draft(t, floor, pageDocument(opens("layout", room), opens("layout", home)))
+	start := pageDocument(opens("layout", floor), opens("layout", floor), opens("playlist", video.ID), opens("layout", gone), opens("layout", room))
+	start.Placements[5].Visible = false
+	f.draft(t, home, start)
+	if err := f.layouts.Delete(f.ctx, gone, f.user); err != nil {
+		t.Fatal(err)
+	}
+
+	pages, err := f.layouts.PageMap(f.ctx, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, page := range pages.Pages {
+		from := []string{}
+		for _, link := range page.OpenedFrom {
+			from = append(from, map[uuid.UUID]string{home: "home", floor: "floor"}[link.LayoutID]+"/"+link.Label)
+		}
+		got = append(got, fmt.Sprintf("%s %q %s <- %s", page.Type, page.Name, page.State, strings.Join(from, ",")))
+	}
+	want := []string{
+		`layout "Home" unpublished <- floor/Open`,
+		`layout "Floor" changed <- home/Open,home/Open`,
+		`playlist "Tour" unpublished <- home/Open`,
+		`layout "" deleted <- home/Open`,
+		`layout "Room" published <- floor/Open`,
+	}
+	if !slices.Equal(got, want) || pages.Exceeded {
+		t.Fatalf("page map =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	if _, err := f.layouts.PageMap(f.ctx, gone); !errors.Is(err, layouts.ErrNotFound) {
+		t.Fatalf("page map of a deleted Layout: %v", err)
+	}
+}
+
+func TestAssignmentSaysWhyTouchDoesNotWork(t *testing.T) {
+	f := setupLinkFixture(t)
+	home, room := f.page(t, "Home"), f.page(t, "Room")
+	f.publish(t, room, pageDocument())
+	f.publish(t, home, pageDocument(opens("layout", room)))
+	limitation := func() string {
+		t.Helper()
+		assignment, err := f.service.ReadAssignment(f.ctx, f.screen)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if assignment.Interaction == nil {
+			return "not interactive"
+		}
+		return assignment.Interaction.Limitation
+	}
+	expect := func(want string) {
+		t.Helper()
+		if got := limitation(); got != want {
+			t.Fatalf("limitation = %q, want %q", got, want)
+		}
+	}
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &room, f.user); err != nil {
+		t.Fatal(err)
+	}
+	expect("not interactive")
+	if _, err := f.service.AssignPresentation(f.ctx, f.screen, nil, &home, f.user); err != nil {
+		t.Fatal(err)
+	}
+	// A screen that never reported receives no actions either.
+	expect(limitationPlayerUnsupported)
+	f.reportCapabilities(t, "{1,2,3}", nil)
+	expect(limitationPlayerUnsupported)
+	f.reportCapabilities(t, "{1,2,3}", interactive)
+	expect("")
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO screen_player_policies(screen_id,policy) VALUES($1,jsonb_build_object($2::text,false)) ON CONFLICT(screen_id) DO UPDATE SET policy=EXCLUDED.policy`, f.screen, settings.VisitorInputKey); err != nil {
+		t.Fatal(err)
+	}
+	expect(limitationTurnedOff)
+
+	// The lists mark the content that visitors can use.
+	list, err := f.layouts.List(f.ctx, "", 1, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range list.Items {
+		if item.Interactive != (item.ID == home) {
+			t.Fatalf("%s interactive = %v", item.Name, item.Interactive)
+		}
+	}
+	loop, err := f.service.Create(f.ctx, f.user, "Loop", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	marked := func() bool {
+		t.Helper()
+		found, err := f.service.ListAfter(f.ctx, "Loop", nil, 5)
+		if err != nil || len(found) != 1 {
+			t.Fatalf("playlists = %+v err=%v", found, err)
+		}
+		return found[0].Interactive
+	}
+	if marked() {
+		t.Fatal("an empty playlist is not interactive")
+	}
+	if _, err = f.pool.Exec(f.ctx, `UPDATE playlists SET start_layout_id=$2 WHERE id=$1`, loop.ID, home); err != nil {
+		t.Fatal(err)
+	}
+	if !marked() {
+		t.Fatal("an attract loop is interactive")
+	}
+}
+
 // publishItems replaces the published items of a playlist.
 func (f linkFixture) publishItems(t *testing.T, id uuid.UUID, layoutIDs ...uuid.UUID) error {
 	t.Helper()

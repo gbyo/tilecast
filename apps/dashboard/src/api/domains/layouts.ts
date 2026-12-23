@@ -13,6 +13,7 @@ import type {
   LayoutDocument,
   LayoutList,
   LayoutOrientation,
+  LayoutPageMap,
   LayoutRevisionList,
 } from "../types";
 
@@ -109,6 +110,8 @@ export async function getLayout(id: string): Promise<Layout> {
 
 export async function createLayout(
   input: {
+    /** Lets a retry receive the Layout that a lost answer created. */
+    id?: string;
     name: string;
     description: string;
     orientation: LayoutOrientation;
@@ -180,6 +183,10 @@ export function deleteLayout(id: string, csrfToken: string): Promise<void> {
     params: { path: { id } },
     csrfToken,
   });
+}
+
+export function getLayoutPageMap(id: string): Promise<LayoutPageMap> {
+  return apiGet("/api/v1/layouts/{id}/pages", { params: { path: { id } } });
 }
 
 export function listLayoutRevisions(id: string): Promise<LayoutRevisionList> {

@@ -286,7 +286,7 @@ func scanPlaylistSummaries(rows pgx.Rows) ([]Playlist, error) {
 	items := []Playlist{}
 	for rows.Next() {
 		var p Playlist
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Revision, &p.DraftRevision, &p.HasUnpublishedChanges, &p.CreatedAt, &p.UpdatedAt, &p.SourceType, &p.ItemCount, &p.Interactive); err != nil {
 			return nil, err
 		}
 		p.PublishedRevision = p.Revision
@@ -300,7 +300,7 @@ func scanPlaylistSummaries(rows pgx.Rows) ([]Playlist, error) {
 
 // playlistSummarySelect is the one summary read of the playlist library:
 // the draft name and description, the revisions, and the item count.
-const playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
+var playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.description,p.description),p.revision,COALESCE(d.revision,p.revision),COALESCE(d.revision,p.revision)<>COALESCE(d.published_draft_revision,p.revision),p.created_at,COALESCE(d.updated_at,p.updated_at),COALESCE(d.source_type,p.source_type),
 		CASE WHEN COALESCE(d.source_type,p.source_type)='static' THEN
 			CASE WHEN d.playlist_id IS NULL
 				THEN (SELECT count(*) FROM playlist_items pi WHERE pi.playlist_id=p.id)
@@ -330,7 +330,7 @@ const playlistSummarySelect = `SELECT p.id,COALESCE(d.name,p.name),COALESCE(d.de
 			       SELECT 1 FROM playlist_draft_tags selected WHERE selected.playlist_id=p.id
 			       AND NOT EXISTS(SELECT 1 FROM content_asset_tags at WHERE at.asset_id=a.id AND at.tag_id=selected.tag_id)
 			  )))
-		) END END
+		) END END,` + layoutgraph.InteractivePlaylist("p") + `
 		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
 `
 
@@ -1773,6 +1773,9 @@ func (s *Service) assignmentDetails(ctx context.Context, screenID uuid.UUID, a A
 	}
 	scheduleRows.Close()
 	a.SynchronizationStatus = AssignmentSynchronizationStatus(a)
+	if a.Interaction, err = s.assignmentInteraction(ctx, a); err != nil {
+		return Assignment{}, err
+	}
 	return a, nil
 }
 

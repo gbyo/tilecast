@@ -5129,6 +5129,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/layouts/{id}/pages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read. */
+    get: operations["getLayoutPages"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/layouts/{id}/revisions": {
     parameters: {
       query?: never;
@@ -13182,6 +13199,8 @@ export interface components {
       /** @enum {string} */
       sourceType: "static" | "tag";
       tagRule?: components["schemas"]["PlaylistTagRule"];
+      /** @description True when visitors can open a page while the published playlist fills the screen. List rows only. */
+      interactive?: boolean;
       interaction?: components["schemas"]["PlaylistInteraction"];
     };
     /** @description The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts. */
@@ -13517,6 +13536,20 @@ export interface components {
       /** Format: int64 */
       activeConfigRevision?: number;
       configurationError?: string;
+      interaction?: components["schemas"]["ScreenAssignmentInteraction"];
+    };
+    /** @description Present when visitors can open a page from the assigned content. */
+    ScreenAssignmentInteraction: {
+      /**
+       * @description Why the screen shows the content as display-only. Absent when visitors can use it.
+       * @enum {string}
+       */
+      limitation?: "display_group" | "turned_off" | "player_unsupported";
+      /**
+       * Format: date-time
+       * @description When a visitor last started to use the screen.
+       */
+      lastSessionAt?: string;
     };
     /** @enum {string} */
     PowerAssistResult:
@@ -13780,6 +13813,32 @@ export interface components {
       updatedAt: string;
       previewImageUrl?: string;
       previewCaptureVersion?: number;
+      /** @description True when visitors can open a page from the published revision. */
+      interactive?: boolean;
+    };
+    LayoutPageMap: {
+      pages: components["schemas"]["LayoutMapPage"][];
+      /** @description True when more pages are linked than one start page allows. Pages then holds the first ones. */
+      exceeded: boolean;
+    };
+    LayoutMapPage: {
+      /** @enum {string} */
+      type: "layout" | "playlist";
+      /** Format: uuid */
+      id: string;
+      /** @description Empty when the page was deleted. */
+      name: string;
+      /**
+       * @description A Player opens only published content. A changed page has draft changes that are not published.
+       * @enum {string}
+       */
+      state: "published" | "changed" | "unpublished" | "deleted";
+      openedFrom: components["schemas"]["LayoutPageLink"][];
+    };
+    LayoutPageLink: {
+      /** Format: uuid */
+      layoutId: string;
+      label: string;
     };
     LayoutList: {
       items: components["schemas"]["LayoutSummary"][];
@@ -32410,6 +32469,11 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
+          /**
+           * Format: uuid
+           * @description Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+           */
+          id?: string;
           name: string;
           description?: string;
           /** @enum {string} */
@@ -32430,6 +32494,13 @@ export interface operations {
             data: components["schemas"]["Layout"];
           };
         };
+      };
+      /** @description Another Layout already uses the ID */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Layout details rejected */
       422: {
@@ -32742,6 +32813,44 @@ export interface operations {
       };
       /** @description Dashboard authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getLayoutPages: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reachable pages in breadth-first order, the Layout first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["LayoutPageMap"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Layout not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

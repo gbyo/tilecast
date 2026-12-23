@@ -117,8 +117,10 @@ import {
 } from "../components/ui/dialog";
 import { CanvasInspector } from "../components/layout-editor/CanvasInspector";
 import { PlacementInspector } from "../components/layout-editor/PlacementInspector";
+import { PageMapDialog } from "../components/layout-editor/PageMapDialog";
 import { TapActionFields } from "../components/layout-editor/TapActionFields";
 import {
+  hasTapActions,
   tapActionLabelKeys,
   tapActionOf,
   tapActionOwner,
@@ -196,6 +198,7 @@ import {
   TriangleAlert,
   Type,
   Undo2,
+  Waypoints,
   Ungroup,
   ZoomIn,
   ZoomOut,
@@ -816,6 +819,7 @@ function LayoutEditor({ id }: { id: string }) {
     y1: number;
   } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [pageMapOpen, setPageMapOpen] = useState(false);
   const [picker, setPicker] = useState<"media" | "widgets" | "playlists">();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<
@@ -2631,13 +2635,21 @@ function LayoutEditor({ id }: { id: string }) {
     setHistoryOpen(true);
     void revisions.refetch();
   };
-  /** Leaves for another editor after the pending edits are saved. */
-  const openEditor = async (path: string) => {
+  /** Saves the pending edits, after the save that is running. */
+  const saveNow = async () => {
     while (savingRef.current)
       // Each check waits for the save that is running.
       // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await new Promise((resolve) => window.setTimeout(resolve, 50));
-    if (await save()) void navigate(path);
+    return save();
+  };
+  const openEditor = async (path: string) => {
+    if (await saveNow()) void navigate(path);
+  };
+  const hasLinks = Boolean(document && hasTapActions(document));
+  // The Server reads the links from the saved draft.
+  const openPageMap = async () => {
+    if (await saveNow()) setPageMapOpen(true);
   };
   const layoutUsage = layoutQuery.data && (
     <UsedByPanel
@@ -2739,6 +2751,7 @@ function LayoutEditor({ id }: { id: string }) {
           layoutQuery.data?.usage.startPageOf.length,
         )}
         update={update}
+        openPageMap={() => void openPageMap()}
       />
       {layoutUsage && (
         <>
@@ -4391,6 +4404,14 @@ function LayoutEditor({ id }: { id: string }) {
                       <MenubarItem onClick={() => fitZoom()}>
                         {t("editor.zoomFit")}
                       </MenubarItem>
+                      {hasLinks && (
+                        <>
+                          <MenubarSeparator />
+                          <MenubarItem onClick={() => void openPageMap()}>
+                            {t("pageMap.open")}
+                          </MenubarItem>
+                        </>
+                      )}
                     </MenubarContent>
                   </MenubarMenu>
                 </Menubar>
@@ -4458,6 +4479,12 @@ function LayoutEditor({ id }: { id: string }) {
                       <Play aria-hidden="true" />
                       {t("editor.toolbarPreview")}
                     </DropdownMenuItem>
+                    {hasLinks && (
+                      <DropdownMenuItem onClick={() => void openPageMap()}>
+                        <Waypoints aria-hidden="true" />
+                        {t("pageMap.open")}
+                      </DropdownMenuItem>
+                    )}
                     {canSubmit && (
                       <DropdownMenuItem
                         disabled={publishDisabled}
@@ -4675,6 +4702,13 @@ function LayoutEditor({ id }: { id: string }) {
           }}
         />
       )}
+      <PageMapDialog
+        layoutId={id}
+        open={pageMapOpen}
+        canPublish={canPublish}
+        onOpenChange={setPageMapOpen}
+        openEditor={(path) => void openEditor(path)}
+      />
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent
           finalFocus={fileMenuTrigger}

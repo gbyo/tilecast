@@ -11,7 +11,9 @@ import (
 var (
 	ErrNotFound = errors.New("layout not found")
 	ErrConflict = errors.New("layout revision conflict")
-	ErrInUse    = errors.New("layout is in use")
+	// ErrIDInUse reports a new Layout whose ID already names another one.
+	ErrIDInUse = errors.New("layout ID is in use")
+	ErrInUse   = errors.New("layout is in use")
 )
 
 type Layout struct {
@@ -64,6 +66,9 @@ type Summary struct {
 	UpdatedAt             time.Time  `json:"updatedAt"`
 	PreviewImageURL       string     `json:"previewImageUrl,omitempty"`
 	PreviewCaptureVersion *int       `json:"previewCaptureVersion,omitempty"`
+	// Interactive reports that visitors can open a page from the published
+	// revision.
+	Interactive bool `json:"interactive,omitempty"`
 }
 
 type PreviewImage struct {

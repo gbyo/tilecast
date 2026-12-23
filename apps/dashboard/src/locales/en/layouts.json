@@ -88,7 +88,17 @@
     "updatedHoursAgo_other": "Updated {{count}} hours ago",
     "updatedDaysAgo_one": "Updated {{count}} day ago",
     "updatedDaysAgo_other": "Updated {{count}} days ago",
-    "updatedOnDate": "Updated {{date}}"
+    "updatedOnDate": "Updated {{date}}",
+    "templateTouchMenu": "Touch menu",
+    "templateTouchMenuHint": "Cards that open three more Layouts.",
+    "touchMenuInitFailed": "The Layout was created, but its touch menu could not be finished. Retry to continue with the Layouts that already exist.",
+    "touchMenu": {
+      "heading": "Welcome",
+      "directory": "Directory",
+      "events": "Events",
+      "information": "Visitor information",
+      "pageBody": "Add your content here."
+    }
   },
   "editor": {
     "loading": "Loading Layout editor…",
@@ -507,5 +517,22 @@
     "previewMissing": "This content is not available. On a screen, this tap does nothing.",
     "moreLayouts_one": "{{count}} other",
     "moreLayouts_other": "{{count}} others"
+  },
+  "pageMap": {
+    "open": "Page map",
+    "title": "Page map",
+    "description": "Everything visitors can open from this Layout, with changes that are not published yet.",
+    "start": "Visitors start here",
+    "openedFrom": "“{{label}}” on {{page}}",
+    "published": "Published",
+    "changed": "Unpublished changes",
+    "deleted": "Deleted",
+    "missing": "Deleted content",
+    "noEffect": "On a screen, a tap that opens it does nothing.",
+    "exceeded": "Visitors can reach more than 64 Layouts or 32 playlists. Remove some links before you publish.",
+    "publishing": "Publishing…",
+    "publishedToast": "Linked Layouts published",
+    "publish_one": "Publish {{count}} linked Layout",
+    "publish_other": "Publish {{count}} linked Layouts"
   }
 }

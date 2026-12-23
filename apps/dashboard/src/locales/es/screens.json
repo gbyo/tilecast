@@ -412,7 +412,13 @@
     "precedenceTitle": "Prioridad de selección",
     "contentPathTitle": "Ruta del contenido",
     "contentPathBody": "Presentaciones y datos detrás de {{name}}.",
-    "inspectAnotherTime": "Inspeccionar otro momento"
+    "inspectAnotherTime": "Inspeccionar otro momento",
+    "touchOffTitle": "Los visitantes no pueden usar este contenido aquí",
+    "touchDisplayGroup": "El contenido tiene acciones táctiles, pero {{group}} lo reproduce en todas las pantallas a la vez. Las pantallas de un grupo de pantallas ignoran los toques.",
+    "touchTurnedOff": "El contenido tiene acciones táctiles, pero «Táctil y entrada de visitantes» está desactivado en esta pantalla. Actívalo en los ajustes de la pantalla.",
+    "touchPlayerUnsupported": "El contenido tiene acciones táctiles, pero el reproductor de esta pantalla no las admite. Actualiza el reproductor.",
+    "touchLastUsed": "Los visitantes pueden tocar este contenido. Última visita: {{at}}",
+    "touchNotUsed": "Los visitantes pueden tocar este contenido. Aún no hay visitas registradas. Para probar la pantalla táctil, usa Identificar pantalla."
   },
   "screenSchedule": {
     "title": "Horario",
@@ -534,7 +540,8 @@
       "fallbackNoMatch": "Ninguna presentación coincide",
       "fallbackHint": "Elige «Sin presentación alternativa» para quitar la asignación.",
       "discardWallTitle": "¿Descartar los cambios sin guardar del muro?",
-      "discardWallBody": "La configuración del muro de este grupo de pantallas tiene cambios que no se han guardado."
+      "discardWallBody": "La configuración del muro de este grupo de pantallas tiene cambios que no se han guardado.",
+      "touchHint": "Este contenido tiene acciones táctiles. Las pantallas de un grupo de pantallas ignoran los toques, así que los visitantes solo ven la primera página."
     },
     "createShort": "Crear grupo",
     "updated": "Grupo de pantallas actualizado.",

@@ -7,6 +7,7 @@ export const layoutKeys = {
   list: (search = "") => [...layoutKeys.all, "list", { search }] as const,
   pages: (search = "") => [...layoutKeys.all, "library", search] as const,
   detail: (id: string) => [...layoutKeys.all, "detail", id] as const,
+  pageMap: (id: string) => [...layoutKeys.detail(id), "page-map"] as const,
   revisions: (id: string) => [...layoutKeys.detail(id), "revisions"] as const,
 };
 
@@ -29,6 +30,13 @@ export const layoutQueries = {
       queryKey: layoutKeys.detail(id),
       queryFn: () => api.layout(id),
       enabled: Boolean(id),
+    }),
+  pageMap: (id: string) =>
+    queryOptions({
+      queryKey: layoutKeys.pageMap(id),
+      queryFn: () => api.layoutPageMap(id),
+      // Other people edit the linked pages, so each opening reads them again.
+      staleTime: 0,
     }),
   revisions: (id: string) =>
     queryOptions({
