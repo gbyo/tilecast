@@ -162,5 +162,10 @@
       "title": "Limitações de conteúdo do Player web",
       "body": "O Player web não oferece suporte a sites nem YouTube. Revise a apresentação publicada antes de atribuí-la."
     }
+  },
+  "actionMenu": {
+    "title": "Ações",
+    "unavailable": "Estas ações não estão disponíveis.",
+    "notReturned": "O Studio não recebeu sua escolha. Tente novamente."
   }
 }

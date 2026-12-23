@@ -10,6 +10,7 @@ import type { SettingDefinition } from "../api/types";
 import type { TFunction } from "i18next";
 import { useAuth } from "../auth/AuthProvider";
 import { SettingControl } from "./SettingControl";
+import { SettingsActionBar } from "./SettingsActionBar";
 import { descriptionFor, enumLabel, titleFor } from "./settingDisplay";
 import { normalizeSettingValues } from "./settingValues";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
@@ -335,16 +336,6 @@ export function PlayerPolicyEditor({
             >
               {t("policies.resetAll")}
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!dirty || save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {save.isPending
-                ? t("common:actions.saving")
-                : t("common:actions.saveChanges")}
-            </Button>
           </>
         )}
       </div>
@@ -487,31 +478,15 @@ export function PlayerPolicyEditor({
         </Collapsible>
       )}
 
-      {manageable && dirty && (
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background py-4">
-          <strong className="text-sm font-medium">
-            {t("policies.unsaved")}
-          </strong>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={save.isPending}
-              onClick={cancelChanges}
-            >
-              {t("common:actions.cancel")}
-            </Button>
-            <Button
-              type="button"
-              disabled={save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {save.isPending
-                ? t("common:actions.saving")
-                : t("common:actions.saveChanges")}
-            </Button>
-          </div>
-        </div>
+      {manageable && (
+        <SettingsActionBar
+          dirty={dirty || save.isPending}
+          saving={save.isPending}
+          unsavedTitle={t("policies.unsaved")}
+          description={null}
+          onCancel={cancelChanges}
+          onSave={() => save.mutate()}
+        />
       )}
     </section>
   );

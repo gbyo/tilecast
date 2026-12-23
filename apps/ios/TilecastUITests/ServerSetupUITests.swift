@@ -19,6 +19,7 @@ final class ServerSetupUITests: XCTestCase {
 
         let address = app.textFields["addServer.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
         address.typeText("http://signage.example.org\n")
 
         // Public cleartext is refused locally, before any request is made.

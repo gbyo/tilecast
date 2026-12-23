@@ -1,4 +1,5 @@
 import Testing
+@testable import TilecastClient
 @testable import TilecastCore
 
 @Suite @MainActor struct SystemMapBridgeTests {

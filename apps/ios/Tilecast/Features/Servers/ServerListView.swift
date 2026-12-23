@@ -21,6 +21,17 @@ struct ServerListView: View {
                     Text("Each server keeps its own sign-in and website data on this device. Removing a server deletes that data.")
                         .font(.geist(.footnote))
                 }
+                if let searchIndex = host.searchIndex {
+                    Section {
+                        Toggle("Show in Spotlight", isOn: Binding(
+                            get: { searchIndex.isEnabled },
+                            set: { searchIndex.setEnabled($0) }
+                        ))
+                    } footer: {
+                        Text("Screens, playlists, and other items you open appear in Spotlight on this device, with the name of their server. Turning this off removes them.")
+                            .font(.geist(.footnote))
+                    }
+                }
             }
             .navigationTitle("Servers")
             .navigationBarTitleDisplayMode(.inline)

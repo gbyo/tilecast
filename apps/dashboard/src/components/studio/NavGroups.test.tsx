@@ -52,7 +52,10 @@ function CurrentPath() {
   return <output data-testid="current-path">{useLocation().pathname}</output>;
 }
 
-function renderNav(pathname = "/") {
+function renderNav(
+  pathname = "/",
+  collapseMode: "offcanvas" | "icon" = "offcanvas",
+) {
   stubFormsFetch([]);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -60,7 +63,7 @@ function renderNav(pathname = "/") {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[pathname]}>
-        <SidebarNavigation>
+        <SidebarNavigation collapseMode={collapseMode}>
           <SidebarTrigger />
           <CurrentPath />
         </SidebarNavigation>
@@ -70,6 +73,31 @@ function renderNav(pathname = "/") {
 }
 
 describe("sidebar navigation and focus", () => {
+  it("switches the sidebar wordmark to the standalone mark and back", async () => {
+    const user = userEvent.setup();
+    const { container } = renderNav("/", "icon");
+    const home = container.querySelector('[data-slot="sidebar-header"] a');
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    expect(home).toHaveAccessibleName();
+    expect(home?.querySelector("svg")).toHaveAttribute(
+      "viewBox",
+      "0 0 1157.43 245.25",
+    );
+
+    await user.click(trigger);
+    const mark = home?.querySelector("svg");
+    expect(mark).toHaveAttribute("viewBox", "0 0 257.49 245.25");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(mark?.querySelectorAll("path")).toHaveLength(3);
+    expect(home).toHaveAccessibleName();
+
+    await user.click(trigger);
+    expect(home?.querySelector("svg")).toHaveAttribute(
+      "viewBox",
+      "0 0 1157.43 245.25",
+    );
+  });
+
   it("closes the mobile sheet after navigating to a destination", async () => {
     viewport.mobile = true;
     const user = userEvent.setup();

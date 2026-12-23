@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Semantic feedback that Studio requests with `system/haptic`. Studio names
@@ -135,6 +136,20 @@ public struct MediaIntakeRequest: Equatable, Sendable {
         self.kinds = kinds
         self.allowsMultiple = allowsMultiple
         self.folderID = folderID
+    }
+}
+
+/// Studio's drop zone, armed while a drag from another app is over it. The
+/// host places its drop target over `rect` and, on a drop, uploads the
+/// items as an intake for `request`.
+public struct MediaDropTarget: Equatable, Sendable {
+    public var request: MediaIntakeRequest
+    /// In points from the top left corner of the page's viewport.
+    public var rect: CGRect
+
+    public init(request: MediaIntakeRequest, rect: CGRect) {
+        self.request = request
+        self.rect = rect
     }
 }
 

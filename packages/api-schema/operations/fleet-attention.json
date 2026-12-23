@@ -1,0 +1,334 @@
+{
+  "description": "Which screens need attention and why. The Server's operational status projection (apps/server/internal/opstatus) and Studio's Overview (apps/dashboard/src/components/overview/attention.ts) both run these cases. Screens of equal rank sort by their lowercase name in Unicode code point order, then by the name itself. Neither implementation uses locale collation.",
+  "cases": [
+    {
+      "name": "healthy screens need no attention",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Lobby",
+          "status": "online"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Library",
+          "status": "recent"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "Office",
+          "status": "disabled"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "Hall",
+          "status": "awaiting_player"
+        }
+      ],
+      "incidents": [],
+      "expected": []
+    },
+    {
+      "name": "offline before stale before revoked",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Revoked",
+          "status": "revoked"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "name": "Stale",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "name": "Offline",
+          "status": "offline"
+        }
+      ],
+      "incidents": [],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000013",
+          "reasons": [{ "kind": "status", "status": "offline" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000012",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000011",
+          "reasons": [{ "kind": "status", "status": "revoked" }]
+        }
+      ]
+    },
+    {
+      "name": "a connectivity incident on an offline screen is not repeated",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "name": "Cafeteria",
+          "status": "offline"
+        }
+      ],
+      "incidents": [
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000021",
+          "incidentType": "connectivity",
+          "severity": "error",
+          "status": "open"
+        }
+      ],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000021",
+          "reasons": [{ "kind": "status", "status": "offline" }]
+        }
+      ]
+    },
+    {
+      "name": "an update incident is folded into the update error",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000031",
+          "name": "Gym",
+          "status": "online",
+          "updateError": "download_failed"
+        }
+      ],
+      "incidents": [
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000031",
+          "incidentType": "update",
+          "severity": "warning",
+          "status": "open"
+        }
+      ],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000031",
+          "reasons": [{ "kind": "updateFailed" }]
+        }
+      ]
+    },
+    {
+      "name": "playback incidents on an online screen, one reason per incident type",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000041",
+          "name": "Atrium",
+          "status": "online"
+        }
+      ],
+      "incidents": [
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000041",
+          "incidentType": "storage",
+          "severity": "warning",
+          "status": "acknowledged"
+        },
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000041",
+          "incidentType": "playback",
+          "severity": "critical",
+          "status": "open"
+        },
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000041",
+          "incidentType": "playback",
+          "severity": "warning",
+          "status": "open"
+        }
+      ],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000041",
+          "reasons": [
+            {
+              "kind": "incident",
+              "incidentType": "playback",
+              "severity": "critical"
+            },
+            {
+              "kind": "incident",
+              "incidentType": "storage",
+              "severity": "warning"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "closed incidents are history",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000051",
+          "name": "Chapel",
+          "status": "online"
+        }
+      ],
+      "incidents": [
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000051",
+          "incidentType": "playback",
+          "severity": "error",
+          "status": "recovered"
+        },
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000051",
+          "incidentType": "storage",
+          "severity": "error",
+          "status": "resolved"
+        },
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000051",
+          "incidentType": "safe-mode",
+          "severity": "error",
+          "status": "ignored"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "more reasons first within a rank, then name",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Beta",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000062",
+          "name": "Alpha",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Gamma",
+          "status": "stale",
+          "updateError": "install_failed"
+        }
+      ],
+      "incidents": [],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000063",
+          "reasons": [
+            { "kind": "status", "status": "stale" },
+            { "kind": "updateFailed" }
+          ]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000062",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000061",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        }
+      ]
+    },
+    {
+      "name": "an error incident outranks a stale status",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000071",
+          "name": "North",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000072",
+          "name": "South",
+          "status": "online"
+        }
+      ],
+      "incidents": [
+        {
+          "primaryScreenId": "00000000-0000-4000-8000-000000000072",
+          "incidentType": "safe-mode",
+          "severity": "error",
+          "status": "open"
+        }
+      ],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000072",
+          "reasons": [
+            {
+              "kind": "incident",
+              "incidentType": "safe-mode",
+              "severity": "error"
+            }
+          ]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000071",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        }
+      ]
+    },
+    {
+      "name": "equal ranks order by lowercase name in code point order, then by name",
+      "screens": [
+        {
+          "id": "00000000-0000-4000-8000-000000000081",
+          "name": "Zoo",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000082",
+          "name": "Écran",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000083",
+          "name": "apple",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000084",
+          "name": "Banana",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000085",
+          "name": "alpha",
+          "status": "stale"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000086",
+          "name": "Alpha",
+          "status": "stale"
+        }
+      ],
+      "incidents": [],
+      "expected": [
+        {
+          "screenId": "00000000-0000-4000-8000-000000000086",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000085",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000083",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000084",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000081",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        },
+        {
+          "screenId": "00000000-0000-4000-8000-000000000082",
+          "reasons": [{ "kind": "status", "status": "stale" }]
+        }
+      ]
+    }
+  ]
+}

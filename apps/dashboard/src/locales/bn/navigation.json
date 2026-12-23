@@ -44,7 +44,12 @@
       "critical": "জরুরি",
       "warning": "মনোযোগ প্রয়োজন",
       "info": "তথ্য"
-    }
+    },
+    "skipContent": "বিষয়বস্তুতে যান",
+    "sidebarMode": "সাইডবারের বিন্যাস",
+    "sidebarExpanded": "প্রসারিত",
+    "sidebarCompact": "সংক্ষিপ্ত",
+    "sidebarHidden": "লুকানো"
   },
   "palette": {
     "title": "Tilecast-এ খুঁজুন",
@@ -104,7 +109,8 @@
     "settingsSearch": {
       "dependencyGraph": "কনটেন্ট, প্রেজেন্টেশন, সময়সূচি, গ্রুপ ও স্ক্রিন অনুসরণ করুন",
       "sectionFallback": "{{label}} সেটিংস"
-    }
+    },
+    "recent": "সম্প্রতি খোলা"
   },
   "error": {
     "title": "এই পেজটি দেখানো যায়নি।",

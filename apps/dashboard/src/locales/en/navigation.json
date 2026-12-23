@@ -44,7 +44,12 @@
       "critical": "Critical",
       "warning": "Needs attention",
       "info": "Info"
-    }
+    },
+    "skipContent": "Skip to content",
+    "sidebarMode": "Sidebar layout",
+    "sidebarExpanded": "Expanded",
+    "sidebarCompact": "Compact",
+    "sidebarHidden": "Hidden"
   },
   "palette": {
     "title": "Search Tilecast",
@@ -104,7 +109,8 @@
     "settingsSearch": {
       "dependencyGraph": "Trace content, presentations, schedules, groups, and screens",
       "sectionFallback": "{{label}} settings"
-    }
+    },
+    "recent": "Recently opened"
   },
   "error": {
     "title": "This page could not be displayed.",

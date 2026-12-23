@@ -452,3 +452,10 @@ a {
 .auth-page--login [data-slot="button"] {
   min-height: 40px;
 }
+
+/* A modal owns its own interaction surface; feedback should not reserve
+   space for background page actions while that modal is open. */
+html:has([role="dialog"][data-open], [role="alertdialog"][data-open])
+  [data-slot="toast-viewport"] {
+  --studio-toast-bottom: 0px;
+}

@@ -87,6 +87,8 @@ export type SettingsNavigationItem = {
    * account cannot see.
    */
   capabilities: readonly Capability[];
+  /** A native host may take a full-page screenshot of the section. */
+  fullPageCapture?: boolean;
 };
 export type SettingsNavigationGroup = {
   label: string;
@@ -112,6 +114,9 @@ function item(
   capabilities: readonly Capability[] = installationReaders,
 ): SettingsNavigationItem {
   return { id, label, labelKey: `nav.items.${id}`, path, capabilities };
+}
+function capturable(entry: SettingsNavigationItem): SettingsNavigationItem {
+  return { ...entry, fullPageCapture: true };
 }
 function group(
   id: SettingsNavigationGroupId,
@@ -141,7 +146,9 @@ export const settingsNavigation: SettingsNavigationGroup[] = [
     item("reliability", "Reliability and kiosk", "player/reliability"),
     item("power", "Active hours and power", "player/power"),
     item("accessibility", "Accessibility control", "player/accessibility"),
-    item("player-updates", "Player updates", "player/updates"),
+    // Deployments and diagnostics are operational records a person may
+    // share as a full-page screenshot. They show no secret.
+    capturable(item("player-updates", "Player updates", "player/updates")),
     item(
       "presentation-networks",
       "Presentation Networks",
@@ -172,11 +179,13 @@ export const settingsNavigation: SettingsNavigationGroup[] = [
     ),
     item("backups", "Backup and restore", "operations/backups"),
     item("system-email", "Email", "system/email", systemManagers),
-    item(
-      "system-diagnostics",
-      "Diagnostics and repairs",
-      "system/diagnostics",
-      systemManagers,
+    capturable(
+      item(
+        "system-diagnostics",
+        "Diagnostics and repairs",
+        "system/diagnostics",
+        systemManagers,
+      ),
     ),
   ]),
   group("tools", "System tools", [
