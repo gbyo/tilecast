@@ -18403,9 +18403,19 @@ type UpdateFormMetadataJSONBody struct {
 	Name        string  `json:"name"`
 }
 
+// UpdateFormAudienceJSONBody defines parameters for UpdateFormAudience.
+type UpdateFormAudienceJSONBody struct {
+	EveryoneCanSubmit bool `json:"everyoneCanSubmit"`
+}
+
 // UpdateFormDraftJSONBody defines parameters for UpdateFormDraft.
 type UpdateFormDraftJSONBody struct {
 	Schema map[string]interface{} `json:"schema"`
+}
+
+// DuplicateFormJSONBody defines parameters for DuplicateForm.
+type DuplicateFormJSONBody struct {
+	Name string `json:"name"`
 }
 
 // SetFormGrantJSONBody defines parameters for SetFormGrant.
@@ -20368,8 +20378,14 @@ type ReplaceFormGrantsJSONRequestBody ReplaceFormGrantsJSONBody
 // UpdateFormMetadataJSONRequestBody defines body for UpdateFormMetadata for application/json ContentType.
 type UpdateFormMetadataJSONRequestBody UpdateFormMetadataJSONBody
 
+// UpdateFormAudienceJSONRequestBody defines body for UpdateFormAudience for application/json ContentType.
+type UpdateFormAudienceJSONRequestBody UpdateFormAudienceJSONBody
+
 // UpdateFormDraftJSONRequestBody defines body for UpdateFormDraft for application/json ContentType.
 type UpdateFormDraftJSONRequestBody UpdateFormDraftJSONBody
+
+// DuplicateFormJSONRequestBody defines body for DuplicateForm for application/json ContentType.
+type DuplicateFormJSONRequestBody DuplicateFormJSONBody
 
 // SetFormGrantJSONRequestBody defines body for SetFormGrant for application/json ContentType.
 type SetFormGrantJSONRequestBody SetFormGrantJSONBody
@@ -22602,6 +22618,11 @@ type ClientInterface interface {
 	// Duplicate data source. Requires an authenticated dashboard user.
 	DuplicateDataSource(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteForm performs a DELETE /api/v1/data-sources/{id}/form (the `DeleteForm` operationId) request.
+	//
+	// Soft-deletes a form. Its submissions leave every list, inbox, and output, and stay in the database. A form that a Widget or Layout uses is refused, and the error names them. Requires the manage capability.
+	DeleteForm(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetForm performs a GET /api/v1/data-sources/{id}/form (the `GetForm` operationId) request.
 	//
 	// Returns the Form detail with draft schema, published revision, workflow, saved views, and the caller's granted capabilities. Each workflow state carries recordCount and a removable flag (false once any record or saved view references it) so the Workflow editor can lock keys/deletion. Non-managers receive the published schema as the visible draft schema so unpublished edits are never exposed.
@@ -22619,6 +22640,18 @@ type ClientInterface interface {
 	// Updates only the parent Data Source name and description. An omitted description preserves the stored value; provider and configuration cannot be changed here. Requires the manage capability.
 	UpdateFormMetadata(ctx context.Context, id openapi_types.UUID, body UpdateFormMetadataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// UpdateFormAudienceWithBody performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	UpdateFormAudienceWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateFormAudience performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	UpdateFormAudience(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UpdateFormDraftWithBody performs a PATCH /api/v1/data-sources/{id}/form/draft (the `UpdateFormDraft` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -22631,9 +22664,21 @@ type ClientInterface interface {
 	// Replaces the editable draft schema without publishing. Existing submissions are untouched. Requires the manage capability.
 	UpdateFormDraft(ctx context.Context, id openapi_types.UUID, body UpdateFormDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DuplicateFormWithBody performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+	DuplicateFormWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DuplicateForm performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+	DuplicateForm(ctx context.Context, id openapi_types.UUID, body DuplicateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PublishForm performs a POST /api/v1/data-sources/{id}/form/publish (the `PublishForm` operationId) request.
 	//
-	// Snapshots the current draft into a new immutable revision after conservative compatibility checks (a previously published output field cannot be removed or change its output type). Existing submissions remain tied to their original revisions. Requires the manage capability.
+	// Snapshots the current draft into a new immutable revision after compatibility checks. A field that a Widget, a Layout, or a saved view uses cannot be removed, and a field key cannot take another output type than an earlier revision gave it. Saved views without selected output fields include new fields. Existing submissions remain tied to their original revisions. Requires the manage capability.
 	PublishForm(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ConfigureFormWorkflow performs a PUT /api/v1/data-sources/{id}/form/workflow (the `ConfigureFormWorkflow` operationId) request.
@@ -22690,7 +22735,7 @@ type ClientInterface interface {
 
 	// CreateFormRecord performs a POST /api/v1/data-sources/{id}/records (the `CreateFormRecord` operationId) request.
 	//
-	// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
+	// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Without displayTitle, the title comes from the first short text answer, else the first long text, else the first single choice. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
 	CreateFormRecord(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteFormRecord performs a DELETE /api/v1/data-sources/{id}/records/{recordId} (the `DeleteFormRecord` operationId) request.
@@ -22705,7 +22750,7 @@ type ClientInterface interface {
 
 	// UpdateFormRecord performs a PATCH /api/v1/data-sources/{id}/records/{recordId} (the `UpdateFormRecord` operationId) request.
 	//
-	// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
+	// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. An omitted or unchanged displayTitle follows the answers unless a person wrote the stored title; null or an empty value returns to the derived title. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
 	UpdateFormRecord(ctx context.Context, id openapi_types.UUID, recordId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UploadFormRecordAttachmentWithBody performs a POST /api/v1/data-sources/{id}/records/{recordId}/attachments (the `UploadFormRecordAttachment` operationId) request,
@@ -22753,13 +22798,13 @@ type ClientInterface interface {
 	// UpsertFormViewWithBody performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 	UpsertFormViewWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpsertFormView performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 	UpsertFormView(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PreviewFormView performs a POST /api/v1/data-sources/{id}/views/preview (the `PreviewFormView` operationId) request.
@@ -22863,19 +22908,19 @@ type ClientInterface interface {
 
 	// ListForms performs a GET /api/v1/forms (the `ListForms` operationId) request.
 	//
-	// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
+	// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created, hold a grant on, or that are published and open to every account. Backs the Forms portal and operator navigation.
 	ListForms(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateFormWithBody performs a POST /api/v1/forms (the `CreateForm` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+	// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 	CreateFormWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateForm performs a POST /api/v1/forms (the `CreateForm` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+	// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 	CreateForm(ctx context.Context, body CreateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReceivePluginWebhookWithBody performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
@@ -28403,6 +28448,21 @@ func (c *Client) DuplicateDataSource(ctx context.Context, id ResourceID, reqEdit
 	return c.Client.Do(req)
 }
 
+// DeleteForm performs a DELETE /api/v1/data-sources/{id}/form (the `DeleteForm` operationId) request.
+//
+// Soft-deletes a form. Its submissions leave every list, inbox, and output, and stay in the database. A form that a Widget or Layout uses is refused, and the error names them. Requires the manage capability.
+func (c *Client) DeleteForm(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteFormRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetForm performs a GET /api/v1/data-sources/{id}/form (the `GetForm` operationId) request.
 //
 // Returns the Form detail with draft schema, published revision, workflow, saved views, and the caller's granted capabilities. Each workflow state carries recordCount and a removable flag (false once any record or saved view references it) so the Workflow editor can lock keys/deletion. Non-managers receive the published schema as the visible draft schema so unpublished edits are never exposed.
@@ -28450,6 +28510,38 @@ func (c *Client) UpdateFormMetadata(ctx context.Context, id openapi_types.UUID, 
 	return c.Client.Do(req)
 }
 
+// UpdateFormAudienceWithBody performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
+// with any type of body and a specified content type.
+//
+// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+func (c *Client) UpdateFormAudienceWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateFormAudienceRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateFormAudience performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+func (c *Client) UpdateFormAudience(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateFormAudienceRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // UpdateFormDraftWithBody performs a PATCH /api/v1/data-sources/{id}/form/draft (the `UpdateFormDraft` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -28482,9 +28574,41 @@ func (c *Client) UpdateFormDraft(ctx context.Context, id openapi_types.UUID, bod
 	return c.Client.Do(req)
 }
 
+// DuplicateFormWithBody performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request,
+// with any type of body and a specified content type.
+//
+// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+func (c *Client) DuplicateFormWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDuplicateFormRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DuplicateForm performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+func (c *Client) DuplicateForm(ctx context.Context, id openapi_types.UUID, body DuplicateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDuplicateFormRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // PublishForm performs a POST /api/v1/data-sources/{id}/form/publish (the `PublishForm` operationId) request.
 //
-// Snapshots the current draft into a new immutable revision after conservative compatibility checks (a previously published output field cannot be removed or change its output type). Existing submissions remain tied to their original revisions. Requires the manage capability.
+// Snapshots the current draft into a new immutable revision after compatibility checks. A field that a Widget, a Layout, or a saved view uses cannot be removed, and a field key cannot take another output type than an earlier revision gave it. Saved views without selected output fields include new fields. Existing submissions remain tied to their original revisions. Requires the manage capability.
 func (c *Client) PublishForm(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPublishFormRequest(c.Server, id)
 	if err != nil {
@@ -28651,7 +28775,7 @@ func (c *Client) ListFormRecords(ctx context.Context, id openapi_types.UUID, par
 
 // CreateFormRecord performs a POST /api/v1/data-sources/{id}/records (the `CreateFormRecord` operationId) request.
 //
-// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
+// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Without displayTitle, the title comes from the first short text answer, else the first long text, else the first single choice. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
 func (c *Client) CreateFormRecord(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateFormRecordRequest(c.Server, id)
 	if err != nil {
@@ -28696,7 +28820,7 @@ func (c *Client) GetFormRecord(ctx context.Context, id openapi_types.UUID, recor
 
 // UpdateFormRecord performs a PATCH /api/v1/data-sources/{id}/records/{recordId} (the `UpdateFormRecord` operationId) request.
 //
-// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
+// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. An omitted or unchanged displayTitle follows the answers unless a person wrote the stored title; null or an empty value returns to the derived title. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
 func (c *Client) UpdateFormRecord(ctx context.Context, id openapi_types.UUID, recordId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateFormRecordRequest(c.Server, id, recordId)
 	if err != nil {
@@ -28834,7 +28958,7 @@ func (c *Client) ListFormViews(ctx context.Context, id openapi_types.UUID, reqEd
 // UpsertFormViewWithBody performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 // with any type of body and a specified content type.
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 func (c *Client) UpsertFormViewWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpsertFormViewRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -28850,7 +28974,7 @@ func (c *Client) UpsertFormViewWithBody(ctx context.Context, id openapi_types.UU
 // UpsertFormView performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 func (c *Client) UpsertFormView(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpsertFormViewRequest(c.Server, id, body)
 	if err != nil {
@@ -29144,7 +29268,7 @@ func (c *Client) GetFontFaceFile(ctx context.Context, id openapi_types.UUID, fac
 
 // ListForms performs a GET /api/v1/forms (the `ListForms` operationId) request.
 //
-// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
+// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created, hold a grant on, or that are published and open to every account. Backs the Forms portal and operator navigation.
 func (c *Client) ListForms(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListFormsRequest(c.Server)
 	if err != nil {
@@ -29160,7 +29284,7 @@ func (c *Client) ListForms(ctx context.Context, reqEditors ...RequestEditorFn) (
 // CreateFormWithBody performs a POST /api/v1/forms (the `CreateForm` operationId) request,
 // with any type of body and a specified content type.
 //
-// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 func (c *Client) CreateFormWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateFormRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -29176,7 +29300,7 @@ func (c *Client) CreateFormWithBody(ctx context.Context, contentType string, bod
 // CreateForm performs a POST /api/v1/forms (the `CreateForm` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 func (c *Client) CreateForm(ctx context.Context, body CreateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateFormRequest(c.Server, body)
 	if err != nil {
@@ -44135,6 +44259,40 @@ func NewDuplicateDataSourceRequest(server string, id ResourceID) (*http.Request,
 	return req, nil
 }
 
+// NewDeleteFormRequest constructs an http.Request for the DeleteForm method
+func NewDeleteFormRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/data-sources/%s/form", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetFormRequest constructs an http.Request for the GetForm method
 func NewGetFormRequest(server string, id openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -44216,6 +44374,53 @@ func NewUpdateFormMetadataRequestWithBody(server string, id openapi_types.UUID, 
 	return req, nil
 }
 
+// NewUpdateFormAudienceRequest calls the generic UpdateFormAudience builder with application/json body
+func NewUpdateFormAudienceRequest(server string, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateFormAudienceRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewUpdateFormAudienceRequestWithBody constructs an http.Request for the UpdateFormAudience method, with any body, and a specified content type
+func NewUpdateFormAudienceRequestWithBody(server string, id openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/data-sources/%s/form/audience", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewUpdateFormDraftRequest calls the generic UpdateFormDraft builder with application/json body
 func NewUpdateFormDraftRequest(server string, id openapi_types.UUID, body UpdateFormDraftJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -44254,6 +44459,53 @@ func NewUpdateFormDraftRequestWithBody(server string, id openapi_types.UUID, con
 	}
 
 	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDuplicateFormRequest calls the generic DuplicateForm builder with application/json body
+func NewDuplicateFormRequest(server string, id openapi_types.UUID, body DuplicateFormJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDuplicateFormRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewDuplicateFormRequestWithBody constructs an http.Request for the DuplicateForm method, with any body, and a specified content type
+func NewDuplicateFormRequestWithBody(server string, id openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/data-sources/%s/form/duplicate", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -65531,6 +65783,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	DuplicateDataSourceWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*DuplicateDataSourceResponse, error)
 
+	// DeleteFormWithResponse performs a DELETE /api/v1/data-sources/{id}/form (the `DeleteForm` operationId) request.
+	//
+	// Soft-deletes a form. Its submissions leave every list, inbox, and output, and stay in the database. A form that a Widget or Layout uses is refused, and the error names them. Requires the manage capability.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteFormWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteFormResponse, error)
+
 	// GetFormWithResponse performs a GET /api/v1/data-sources/{id}/form (the `GetForm` operationId) request.
 	//
 	// Returns the Form detail with draft schema, published revision, workflow, saved views, and the caller's granted capabilities. Each workflow state carries recordCount and a removable flag (false once any record or saved view references it) so the Workflow editor can lock keys/deletion. Non-managers receive the published schema as the visible draft schema so unpublished edits are never exposed.
@@ -65552,6 +65811,20 @@ type ClientWithResponsesInterface interface {
 	// Updates only the parent Data Source name and description. An omitted description preserves the stored value; provider and configuration cannot be changed here. Requires the manage capability.
 	UpdateFormMetadataWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateFormMetadataJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFormMetadataResponse, error)
 
+	// UpdateFormAudienceWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateFormAudienceWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error)
+
+	// UpdateFormAudienceWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	UpdateFormAudienceWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error)
+
 	// UpdateFormDraftWithBodyWithResponse performs a PATCH /api/v1/data-sources/{id}/form/draft (the `UpdateFormDraft` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -65566,9 +65839,23 @@ type ClientWithResponsesInterface interface {
 	// Replaces the editable draft schema without publishing. Existing submissions are untouched. Requires the manage capability.
 	UpdateFormDraftWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateFormDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFormDraftResponse, error)
 
+	// DuplicateFormWithBodyWithResponse performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DuplicateFormWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DuplicateFormResponse, error)
+
+	// DuplicateFormWithResponse performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+	DuplicateFormWithResponse(ctx context.Context, id openapi_types.UUID, body DuplicateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*DuplicateFormResponse, error)
+
 	// PublishFormWithResponse performs a POST /api/v1/data-sources/{id}/form/publish (the `PublishForm` operationId) request.
 	//
-	// Snapshots the current draft into a new immutable revision after conservative compatibility checks (a previously published output field cannot be removed or change its output type). Existing submissions remain tied to their original revisions. Requires the manage capability.
+	// Snapshots the current draft into a new immutable revision after compatibility checks. A field that a Widget, a Layout, or a saved view uses cannot be removed, and a field key cannot take another output type than an earlier revision gave it. Saved views without selected output fields include new fields. Existing submissions remain tied to their original revisions. Requires the manage capability.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PublishFormWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PublishFormResponse, error)
@@ -65645,7 +65932,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateFormRecordWithResponse performs a POST /api/v1/data-sources/{id}/records (the `CreateFormRecord` operationId) request.
 	//
-	// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
+	// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Without displayTitle, the title comes from the first short text answer, else the first long text, else the first single choice. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateFormRecordWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*CreateFormRecordResponse, error)
@@ -65666,7 +65953,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateFormRecordWithResponse performs a PATCH /api/v1/data-sources/{id}/records/{recordId} (the `UpdateFormRecord` operationId) request.
 	//
-	// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
+	// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. An omitted or unchanged displayTitle follows the answers unless a person wrote the stored title; null or an empty value returns to the derived title. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpdateFormRecordWithResponse(ctx context.Context, id openapi_types.UUID, recordId openapi_types.UUID, reqEditors ...RequestEditorFn) (*UpdateFormRecordResponse, error)
@@ -65730,7 +66017,7 @@ type ClientWithResponsesInterface interface {
 	// UpsertFormViewWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpsertFormViewWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error)
@@ -65738,7 +66025,7 @@ type ClientWithResponsesInterface interface {
 	// UpsertFormViewWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 	UpsertFormViewWithResponse(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error)
 
 	// PreviewFormViewWithResponse performs a POST /api/v1/data-sources/{id}/views/preview (the `PreviewFormView` operationId) request.
@@ -65870,7 +66157,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListFormsWithResponse performs a GET /api/v1/forms (the `ListForms` operationId) request.
 	//
-	// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
+	// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created, hold a grant on, or that are published and open to every account. Backs the Forms portal and operator navigation.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListFormsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFormsResponse, error)
@@ -65878,7 +66165,7 @@ type ClientWithResponsesInterface interface {
 	// CreateFormWithBodyWithResponse performs a POST /api/v1/forms (the `CreateForm` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+	// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	CreateFormWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateFormResponse, error)
@@ -65886,7 +66173,7 @@ type ClientWithResponsesInterface interface {
 	// CreateFormWithResponse performs a POST /api/v1/forms (the `CreateForm` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+	// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 	CreateFormWithResponse(ctx context.Context, body CreateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateFormResponse, error)
 
 	// ReceivePluginWebhookWithBodyWithResponse performs a POST /api/v1/hooks/{pluginId}/{webhookId} (the `ReceivePluginWebhook` operationId) request,
@@ -74515,6 +74802,40 @@ func (r DuplicateDataSourceResponse) ContentType() string {
 	return ""
 }
 
+type DeleteFormResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteFormResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteFormResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteFormResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteFormResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetFormResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -74583,6 +74904,40 @@ func (r UpdateFormMetadataResponse) ContentType() string {
 	return ""
 }
 
+type UpdateFormAudienceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateFormAudienceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateFormAudienceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateFormAudienceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateFormAudienceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type UpdateFormDraftResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -74611,6 +74966,40 @@ func (r UpdateFormDraftResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateFormDraftResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DuplicateFormResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DuplicateFormResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DuplicateFormResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DuplicateFormResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DuplicateFormResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -96057,6 +96446,19 @@ func (c *ClientWithResponses) DuplicateDataSourceWithResponse(ctx context.Contex
 	return ParseDuplicateDataSourceResponse(rsp)
 }
 
+// DeleteFormWithResponse performs a DELETE /api/v1/data-sources/{id}/form (the `DeleteForm` operationId) request.
+//
+// Soft-deletes a form. Its submissions leave every list, inbox, and output, and stay in the database. A form that a Widget or Layout uses is refused, and the error names them. Requires the manage capability.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteFormWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteFormResponse, error) {
+	rsp, err := c.DeleteForm(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteFormResponse(rsp)
+}
+
 // GetFormWithResponse performs a GET /api/v1/data-sources/{id}/form (the `GetForm` operationId) request.
 //
 // Returns the Form detail with draft schema, published revision, workflow, saved views, and the caller's granted capabilities. Each workflow state carries recordCount and a removable flag (false once any record or saved view references it) so the Workflow editor can lock keys/deletion. Non-managers receive the published schema as the visible draft schema so unpublished edits are never exposed.
@@ -96096,6 +96498,32 @@ func (c *ClientWithResponses) UpdateFormMetadataWithResponse(ctx context.Context
 	return ParseUpdateFormMetadataResponse(rsp)
 }
 
+// UpdateFormAudienceWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
+// with any type of body and a specified content type.
+//
+// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateFormAudienceWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error) {
+	rsp, err := c.UpdateFormAudienceWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateFormAudienceResponse(rsp)
+}
+
+// UpdateFormAudienceWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+func (c *ClientWithResponses) UpdateFormAudienceWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error) {
+	rsp, err := c.UpdateFormAudience(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateFormAudienceResponse(rsp)
+}
+
 // UpdateFormDraftWithBodyWithResponse performs a PATCH /api/v1/data-sources/{id}/form/draft (the `UpdateFormDraft` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -96122,9 +96550,35 @@ func (c *ClientWithResponses) UpdateFormDraftWithResponse(ctx context.Context, i
 	return ParseUpdateFormDraftResponse(rsp)
 }
 
+// DuplicateFormWithBodyWithResponse performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request,
+// with any type of body and a specified content type.
+//
+// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DuplicateFormWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DuplicateFormResponse, error) {
+	rsp, err := c.DuplicateFormWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDuplicateFormResponse(rsp)
+}
+
+// DuplicateFormWithResponse performs a POST /api/v1/data-sources/{id}/form/duplicate (the `DuplicateForm` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+func (c *ClientWithResponses) DuplicateFormWithResponse(ctx context.Context, id openapi_types.UUID, body DuplicateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*DuplicateFormResponse, error) {
+	rsp, err := c.DuplicateForm(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDuplicateFormResponse(rsp)
+}
+
 // PublishFormWithResponse performs a POST /api/v1/data-sources/{id}/form/publish (the `PublishForm` operationId) request.
 //
-// Snapshots the current draft into a new immutable revision after conservative compatibility checks (a previously published output field cannot be removed or change its output type). Existing submissions remain tied to their original revisions. Requires the manage capability.
+// Snapshots the current draft into a new immutable revision after compatibility checks. A field that a Widget, a Layout, or a saved view uses cannot be removed, and a field key cannot take another output type than an earlier revision gave it. Saved views without selected output fields include new fields. Existing submissions remain tied to their original revisions. Requires the manage capability.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PublishFormWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PublishFormResponse, error) {
@@ -96267,7 +96721,7 @@ func (c *ClientWithResponses) ListFormRecordsWithResponse(ctx context.Context, i
 
 // CreateFormRecordWithResponse performs a POST /api/v1/data-sources/{id}/records (the `CreateFormRecord` operationId) request.
 //
-// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
+// Creates a draft submission bound to the form's current published revision. Requires the submit capability. Without displayTitle, the title comes from the first short text answer, else the first long text, else the first single choice. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateFormRecordWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*CreateFormRecordResponse, error) {
@@ -96306,7 +96760,7 @@ func (c *ClientWithResponses) GetFormRecordWithResponse(ctx context.Context, id 
 
 // UpdateFormRecordWithResponse performs a PATCH /api/v1/data-sources/{id}/records/{recordId} (the `UpdateFormRecord` operationId) request.
 //
-// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
+// Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. An omitted or unchanged displayTitle follows the answers unless a person wrote the stored title; null or an empty value returns to the derived title. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpdateFormRecordWithResponse(ctx context.Context, id openapi_types.UUID, recordId openapi_types.UUID, reqEditors ...RequestEditorFn) (*UpdateFormRecordResponse, error) {
@@ -96424,7 +96878,7 @@ func (c *ClientWithResponses) ListFormViewsWithResponse(ctx context.Context, id 
 // UpsertFormViewWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 // with any type of body and a specified content type.
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpsertFormViewWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error) {
@@ -96438,7 +96892,7 @@ func (c *ClientWithResponses) UpsertFormViewWithBodyWithResponse(ctx context.Con
 // UpsertFormViewWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
 func (c *ClientWithResponses) UpsertFormViewWithResponse(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error) {
 	rsp, err := c.UpsertFormView(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -96684,7 +97138,7 @@ func (c *ClientWithResponses) GetFontFaceFileWithResponse(ctx context.Context, i
 
 // ListFormsWithResponse performs a GET /api/v1/forms (the `ListForms` operationId) request.
 //
-// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
+// Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created, hold a grant on, or that are published and open to every account. Backs the Forms portal and operator navigation.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListFormsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFormsResponse, error) {
@@ -96698,7 +97152,7 @@ func (c *ClientWithResponses) ListFormsWithResponse(ctx context.Context, reqEdit
 // CreateFormWithBodyWithResponse performs a POST /api/v1/forms (the `CreateForm` operationId) request,
 // with any type of body and a specified content type.
 //
-// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CreateFormWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateFormResponse, error) {
@@ -96712,7 +97166,7 @@ func (c *ClientWithResponses) CreateFormWithBodyWithResponse(ctx context.Context
 // CreateFormWithResponse performs a POST /api/v1/forms (the `CreateForm` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+// Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
 func (c *ClientWithResponses) CreateFormWithResponse(ctx context.Context, body CreateFormJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateFormResponse, error) {
 	rsp, err := c.CreateForm(ctx, body, reqEditors...)
 	if err != nil {
@@ -107299,6 +107753,22 @@ func ParseDuplicateDataSourceResponse(rsp *http.Response) (*DuplicateDataSourceR
 	return response, nil
 }
 
+// ParseDeleteFormResponse parses an HTTP response from a DeleteFormWithResponse call
+func ParseDeleteFormResponse(rsp *http.Response) (*DeleteFormResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteFormResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseGetFormResponse parses an HTTP response from a GetFormWithResponse call
 func ParseGetFormResponse(rsp *http.Response) (*GetFormResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -107331,6 +107801,22 @@ func ParseUpdateFormMetadataResponse(rsp *http.Response) (*UpdateFormMetadataRes
 	return response, nil
 }
 
+// ParseUpdateFormAudienceResponse parses an HTTP response from a UpdateFormAudienceWithResponse call
+func ParseUpdateFormAudienceResponse(rsp *http.Response) (*UpdateFormAudienceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateFormAudienceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseUpdateFormDraftResponse parses an HTTP response from a UpdateFormDraftWithResponse call
 func ParseUpdateFormDraftResponse(rsp *http.Response) (*UpdateFormDraftResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -107340,6 +107826,22 @@ func ParseUpdateFormDraftResponse(rsp *http.Response) (*UpdateFormDraftResponse,
 	}
 
 	response := &UpdateFormDraftResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseDuplicateFormResponse parses an HTTP response from a DuplicateFormWithResponse call
+func ParseDuplicateFormResponse(rsp *http.Response) (*DuplicateFormResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DuplicateFormResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

@@ -602,7 +602,7 @@
     "summarySubmitterTitle": "Titre de l'auteur",
     "summaryGuidance": "Conseils à l'expéditeur",
     "starterTitle": "Un terrain de démarrage est inclus",
-    "starterBody": "Votre formulaire commence par un champ obligatoire « {{starterLabel}} » et est publié immédiatement. Vous pouvez ajouter des champs et publier de nouvelles révisions à partir du générateur. Qui peut soumettre et les règles de révision sont configurées dans les onglets Accès et Workflow du générateur après la création.",
+    "starterBody": "Votre formulaire commence par un champ obligatoire « {{starterLabel}} » et reste un brouillon jusqu’à sa publication. Ajoutez vos champs dans le générateur, puis publiez le formulaire pour recevoir des réponses. Qui peut soumettre et les règles de révision sont configurées dans les onglets Accès et Workflow du générateur après la création.",
     "createButton": "Créer un formulaire",
     "backToQuestions": "Retour aux questions",
     "backHint": "Revient à la création guidée sans perdre vos réponses.",

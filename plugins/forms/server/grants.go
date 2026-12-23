@@ -340,3 +340,33 @@ func (s *Service) RevokeGrant(ctx context.Context, id, grantID, actor uuid.UUID)
 	s.auditBestEffort(ctx, actor, "form.grant_revoked", id.String(), nil)
 	return nil
 }
+
+// SetEveryoneCanSubmit opens or closes a form to every account. It changes no per-user grant, so
+// closing the form leaves the people who were added by name with their access.
+func (s *Service) SetEveryoneCanSubmit(ctx context.Context, id, actor uuid.UUID, open bool) (Form, error) {
+	if _, err := s.ensureForm(ctx, id); err != nil {
+		return Form{}, err
+	}
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return Form{}, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if open {
+		_, err = tx.Exec(ctx, `INSERT INTO form_open_grants(data_source_id,capability,granted_by) VALUES($1,'submit',$2)
+			ON CONFLICT(data_source_id,capability) DO NOTHING`, id, actor)
+	} else {
+		_, err = tx.Exec(ctx, `DELETE FROM form_open_grants WHERE data_source_id=$1 AND capability='submit'`, id)
+	}
+	if err != nil {
+		return Form{}, err
+	}
+	if err := s.recordAudit(ctx, tx, actor, "form.audience_updated", id.String(),
+		map[string]any{"everyoneCanSubmit": open}); err != nil {
+		return Form{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Form{}, err
+	}
+	return s.GetForm(ctx, id, actor)
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -28,21 +29,65 @@ type DraftInput struct {
 // emptyPayload is the initial cached typed-dataset payload for a form with no records yet.
 const emptyPayload = `{"datasets":[]}`
 
-// CreateForm provisions a Form Data Source: the parent data_sources row, the default workflow,
-// an initial published revision, a default "Approved" saved view, and the internally managed
-// refresh state. It runs in one transaction so a form is never half-created.
+// newForm is everything a new form starts with.
+type newForm struct {
+	name, description string
+	schema            FormSchema
+	workflow          Workflow
+	views             []View
+	auditAction       string
+	auditMetadata     map[string]any
+}
+
+// CreateForm provisions a Form Data Source: the parent data_sources row, the default workflow, a
+// default "Approved" saved view, and the internally managed refresh state. The schema stays a draft
+// that nobody can submit to until PublishRevision runs.
 func (s *Service) CreateForm(ctx context.Context, user uuid.UUID, in FormInput) (Form, error) {
 	name := strings.TrimSpace(in.Name)
-	if name == "" || len(name) > 180 {
+	return s.insertForm(ctx, user, newForm{
+		name: name, description: in.Description, schema: in.DraftSchema, workflow: defaultWorkflow(),
+		// The view selects no fields, so it follows whatever the form publishes.
+		views: []View{{Key: "approved", Name: "Approved", IncludedStates: []string{"approved"},
+			FieldFilters: []FieldFilter{}, Sort: []SortRule{}, OutputFields: []string{}, RecordLimit: 100}},
+		auditAction: "form.created", auditMetadata: map[string]any{"name": name},
+	})
+}
+
+// DuplicateForm copies a form's draft, workflow, and saved views into a new unpublished form owned
+// by the caller. Submissions, revisions, and access stay with the original.
+func (s *Service) DuplicateForm(ctx context.Context, id, user uuid.UUID, name string) (Form, error) {
+	source, err := s.GetForm(ctx, id, user)
+	if err != nil {
+		return Form{}, err
+	}
+	first, err := s.loadRevision(ctx, s.db, id, firstRevision)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return Form{}, err
+	}
+	for i, view := range source.Views {
+		if err == nil && isSeededSelection(view, first.Schema) {
+			source.Views[i].OutputFields = []string{}
+		}
+	}
+	return s.insertForm(ctx, user, newForm{
+		name: strings.TrimSpace(name), description: source.Description, schema: source.DraftSchema,
+		workflow: source.Workflow, views: source.Views,
+		auditAction: "form.duplicated", auditMetadata: map[string]any{"name": strings.TrimSpace(name), "source": id.String()},
+	})
+}
+
+// insertForm runs in one transaction so a form is never half-created.
+func (s *Service) insertForm(ctx context.Context, user uuid.UUID, in newForm) (Form, error) {
+	if in.name == "" || len(in.name) > 180 {
 		return Form{}, fmt.Errorf("%w: name must be between 1 and 180 characters", ErrValidation)
 	}
-	if len(in.Description) > 2000 {
+	if len(in.description) > 2000 {
 		return Form{}, fmt.Errorf("%w: description must be at most 2000 characters", ErrValidation)
 	}
-	if in.DraftSchema.Fields == nil {
-		in.DraftSchema.Fields = []FormField{}
+	if in.schema.Fields == nil {
+		in.schema.Fields = []FormField{}
 	}
-	if err := validateSchema(in.DraftSchema); err != nil {
+	if err := validateSchema(in.schema); err != nil {
 		return Form{}, err
 	}
 	tx, err := s.db.Begin(ctx)
@@ -53,9 +98,8 @@ func (s *Service) CreateForm(ctx context.Context, user uuid.UUID, in FormInput) 
 	if err := s.host.Installation.LockInTx(ctx, tx); err != nil {
 		return Form{}, err
 	}
-
 	created, err := s.host.DataSources.CreateInTx(ctx, tx, plugin.DataSourceCreate{
-		Name: name, Description: strings.TrimSpace(in.Description),
+		Name: in.name, Description: strings.TrimSpace(in.description),
 		CreatedBy: user, Configuration: json.RawMessage(`{}`),
 		SeedRefresh: &plugin.RefreshSeed{
 			Payload:   plugin.TypedDatasetPayload{Datasets: []plugin.TypedDataset{}},
@@ -66,25 +110,24 @@ func (s *Service) CreateForm(ctx context.Context, user uuid.UUID, in FormInput) 
 		return Form{}, err
 	}
 	id := created.ID
-	if err := seedWorkflow(ctx, tx, id); err != nil {
+	if err := writeWorkflow(ctx, tx, id, in.workflow); err != nil {
 		return Form{}, err
 	}
-	if _, err := s.publishRevisionTx(ctx, tx, id, user, in.DraftSchema); err != nil {
+	for _, view := range in.views {
+		filters, _ := json.Marshal(view.FieldFilters)
+		timeFilter, _ := json.Marshal(view.TimeFilter)
+		sort, _ := json.Marshal(view.Sort)
+		if _, err := tx.Exec(ctx, `INSERT INTO form_views(id,data_source_id,key,name,included_states,field_filters,time_filter,sort,output_fields,record_limit,position)
+			VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9,$10,$11)`,
+			uuid.New(), id, view.Key, view.Name, view.IncludedStates, string(filters), string(timeFilter), string(sort),
+			view.OutputFields, view.RecordLimit, view.Position); err != nil {
+			return Form{}, err
+		}
+	}
+	if err := s.syncConfiguration(ctx, tx, id, &in.schema); err != nil {
 		return Form{}, err
 	}
-	// Seed a default "Approved" view exposing the published output fields, up to the most one
-	// dataset can carry. Authors can pick a different selection on the view.
-	outputKeys := defaultViewFieldKeys(in.DraftSchema)
-	if _, err := tx.Exec(ctx, `INSERT INTO form_views(id,data_source_id,key,name,included_states,field_filters,time_filter,sort,output_fields,record_limit,position)
-		VALUES($1,$2,'approved','Approved',$3,'[]'::jsonb,'{}'::jsonb,'[]'::jsonb,$4,100,0)`,
-		uuid.New(), id, []string{"approved"}, outputKeys); err != nil {
-		return Form{}, err
-	}
-	if err := s.syncConfiguration(ctx, tx, id, &in.DraftSchema); err != nil {
-		return Form{}, err
-	}
-	if err := s.recordAudit(ctx, tx, user, "form.created", id.String(),
-		map[string]any{"name": name}); err != nil {
+	if err := s.recordAudit(ctx, tx, user, in.auditAction, id.String(), in.auditMetadata); err != nil {
 		return Form{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -94,6 +137,34 @@ func (s *Service) CreateForm(ctx context.Context, user uuid.UUID, in FormInput) 
 		return Form{}, err
 	}
 	return s.GetForm(ctx, id, user)
+}
+
+// DeleteForm soft-deletes a form, which takes its submissions out of every list, inbox, and output.
+// A form that a Widget or Layout uses is refused.
+func (s *Service) DeleteForm(ctx context.Context, id, actor uuid.UUID) error {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	afterCommit, err := s.host.DataSources.DeleteInTx(ctx, tx, id)
+	var inUse *plugin.DataSourceInUseError
+	switch {
+	case errors.Is(err, plugin.ErrNotFound):
+		return ErrNotFound
+	case errors.As(err, &inUse):
+		return fmt.Errorf("%w: this form is used by %s", ErrInUse, strings.Join(inUse.UsedBy, ", "))
+	case err != nil:
+		return err
+	}
+	if err := s.recordAudit(ctx, tx, actor, "form.deleted", id.String(), nil); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	afterCommit()
+	return nil
 }
 
 // MetadataInput updates the parent Data Source name and description of a form. Description is a
@@ -180,36 +251,32 @@ func (s *Service) PublishRevision(ctx context.Context, id, user uuid.UUID) (Revi
 	if _, err := s.ensureForm(ctx, id); err != nil {
 		return Revision{}, err
 	}
-	draft, err := s.loadDraftSchema(ctx, id)
-	if err != nil {
-		return Revision{}, err
-	}
-	if err := validateSchema(draft); err != nil {
-		return Revision{}, err
-	}
-	// Guard against destructive schema changes: an already-published output field cannot be
-	// removed, and its key cannot be reused for a different output type. Also reject a no-op
-	// publish when the draft is identical to the current published revision.
-	if published, pubErr := s.loadPublishedRevision(ctx, s.db, id); pubErr == nil {
-		if err := checkPublishCompatibility(published.Schema, draft); err != nil {
-			return Revision{}, err
-		}
-		if schemasEquivalent(published.Schema, draft) {
-			return Revision{}, fmt.Errorf("%w: the draft matches the published revision; there is nothing to publish", ErrValidation)
-		}
-	} else if !errors.Is(pubErr, ErrNotFound) {
-		return Revision{}, pubErr
-	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return Revision{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	// This read locks the form, so a draft save or another publish waits instead of being
+	// overwritten.
+	raw, err := s.host.DataSources.ConfigurationInTx(ctx, tx, id)
+	if errors.Is(err, plugin.ErrNotFound) {
+		return Revision{}, ErrNotFound
+	}
+	if err != nil {
+		return Revision{}, err
+	}
+	draft := draftSchemaFrom(raw)
+	if err := validateSchema(draft); err != nil {
+		return Revision{}, err
+	}
+	if err := s.preparePublish(ctx, tx, id, draft); err != nil {
+		return Revision{}, err
+	}
 	revision, err := s.publishRevisionTx(ctx, tx, id, user, draft)
 	if err != nil {
 		return Revision{}, err
 	}
-	if err := s.syncConfiguration(ctx, tx, id, &draft); err != nil {
+	if err := s.syncConfiguration(ctx, tx, id, nil); err != nil {
 		return Revision{}, err
 	}
 	if err := s.recordAudit(ctx, tx, user, "form.published", id.String(), map[string]any{"revision": revision.RevisionNumber}); err != nil {
@@ -224,30 +291,147 @@ func (s *Service) PublishRevision(ctx context.Context, id, user uuid.UUID) (Revi
 	return revision, nil
 }
 
-// checkPublishCompatibility rejects a draft that would break Widgets or saved views bound to an
-// already-published output field. Every output-producing field in the published schema must still
-// exist in the draft with the same output type; a key may not be reused for a different output
-// type. Label, description, required status, default, options, bounds, order, and presentation-only
-// fields (section, help_text) may change freely.
-func checkPublishCompatibility(published, draft FormSchema) error {
-	draftByKey := map[string]FormField{}
-	for _, field := range draft.Fields {
-		draftByKey[field.Key] = field
+// preparePublish refuses a draft that would break content using the form, and moves a view that
+// still has the field list it was created with to the automatic selection.
+func (s *Service) preparePublish(ctx context.Context, tx pgx.Tx, id uuid.UUID, draft FormSchema) error {
+	views, err := s.listViews(ctx, tx, id)
+	if err != nil {
+		return err
 	}
-	for _, field := range published.Fields {
-		publishedType := outputTypeFor(field.Control)
-		if publishedType == "" {
-			continue // presentation-only fields may be added, reordered, or removed
+	specs := outputFieldSpecs(draft)
+	published, err := s.loadPublishedRevision(ctx, tx, id)
+	if errors.Is(err, ErrNotFound) {
+		return checkViewFields(views, specs) // nothing published, so nothing to compare with
+	}
+	if err != nil {
+		return err
+	}
+	if schemasEquivalent(published.Schema, draft) {
+		return fmt.Errorf("%w: the draft matches the published revision; there is nothing to publish", ErrValidation)
+	}
+	if err := s.checkFieldTypes(ctx, tx, id, draft); err != nil {
+		return err
+	}
+	first, err := s.loadRevision(ctx, tx, id, firstRevision)
+	if err != nil {
+		return err
+	}
+	publishedSpecs := outputFieldSpecs(published.Schema)
+	// Fields that content can use now and could not use after this publish: removed questions, and
+	// questions that no longer fit an automatic view.
+	leaving := missingKeys(specKeys(publishedSpecs), specKeys(specs))
+	for i, view := range views {
+		before := viewOutputKeys(view, publishedSpecs)
+		if isSeededSelection(view, first.Schema) {
+			views[i].OutputFields = []string{}
+			if _, err := tx.Exec(ctx, `UPDATE form_views SET output_fields='{}',updated_at=now() WHERE id=$1`, view.ID); err != nil {
+				return err
+			}
 		}
-		draftField, ok := draftByKey[field.Key]
-		if !ok {
-			return fmt.Errorf("%w: published field %q cannot be removed; deprecate it instead", ErrValidation, field.Key)
+		if len(views[i].OutputFields) == 0 {
+			leaving = append(leaving, missingKeys(before, viewOutputKeys(views[i], specs))...)
 		}
-		if outputTypeFor(draftField.Control) != publishedType {
-			return fmt.Errorf("%w: published field %q cannot change its output type", ErrValidation, field.Key)
+	}
+	if err := checkViewFields(views, specs); err != nil {
+		return err
+	}
+	checked := map[string]bool{}
+	for _, key := range leaving {
+		if checked[key] {
+			continue
+		}
+		checked[key] = true
+		usedBy, err := s.host.DataSources.FieldUsageInTx(ctx, tx, id, key)
+		if err != nil {
+			return err
+		}
+		if len(usedBy) > 0 {
+			return fmt.Errorf("%w: field %q cannot leave the form's output because %s uses it", ErrValidation, key, strings.Join(usedBy, ", "))
 		}
 	}
 	return nil
+}
+
+// checkFieldTypes refuses a key that any earlier revision published with another output type. The
+// answers stored under that key keep their old type, also after the field was removed.
+func (s *Service) checkFieldTypes(ctx context.Context, tx pgx.Tx, id uuid.UUID, draft FormSchema) error {
+	rows, err := tx.Query(ctx, `SELECT schema FROM form_revisions WHERE data_source_id=$1`, id)
+	if err != nil {
+		return err
+	}
+	schemas, err := pgx.CollectRows(rows, pgx.RowTo[[]byte])
+	if err != nil {
+		return err
+	}
+	publishedTypes := map[string]string{}
+	for _, raw := range schemas {
+		var schema FormSchema
+		if err := json.Unmarshal(raw, &schema); err != nil {
+			return err
+		}
+		for _, field := range schema.Fields {
+			if typ := outputTypeFor(field.Control); typ != "" {
+				publishedTypes[field.Key] = typ
+			}
+		}
+	}
+	for _, field := range draft.Fields {
+		published, used := publishedTypes[field.Key]
+		if typ := outputTypeFor(field.Control); used && typ != "" && typ != published {
+			return fmt.Errorf("%w: field key %q already holds %s answers and cannot hold %s answers; use another key", ErrValidation, field.Key, published, typ)
+		}
+	}
+	return nil
+}
+
+// checkViewFields refuses fields that a saved view selects, filters, or sorts by and the form
+// does not have.
+func checkViewFields(views []View, specs []FormFieldSpec) error {
+	for _, view := range views {
+		used := append([]string{}, view.OutputFields...)
+		for _, filter := range view.FieldFilters {
+			used = append(used, filter.Field)
+		}
+		for _, rule := range view.Sort {
+			used = append(used, rule.Field)
+		}
+		if view.TimeFilter.Enabled {
+			for _, key := range []string{view.TimeFilter.StartField, view.TimeFilter.EndField} {
+				if key != "" {
+					used = append(used, key)
+				}
+			}
+		}
+		if missing := missingKeys(used, specKeys(specs)); len(missing) > 0 {
+			return fmt.Errorf("%w: field %q is used by the view %q; remove it from the view first", ErrValidation, missing[0], view.Name)
+		}
+	}
+	return nil
+}
+
+func specKeys(specs []FormFieldSpec) []string {
+	keys := make([]string, 0, len(specs))
+	for _, spec := range specs {
+		keys = append(keys, spec.Key)
+	}
+	return keys
+}
+
+// missingKeys returns the keys that are not in available, in order.
+func missingKeys(keys, available []string) []string {
+	missing := []string{}
+	for _, key := range keys {
+		if !slices.Contains(available, key) {
+			missing = append(missing, key)
+		}
+	}
+	return missing
+}
+
+// isSeededSelection reports whether a view still has the field list that older releases wrote when
+// they created the form. Nobody chose that list, so it can follow the form.
+func isSeededSelection(view View, first FormSchema) bool {
+	return view.Key == "approved" && slices.Equal(view.OutputFields, viewOutputKeys(View{}, outputFieldSpecs(first)))
 }
 
 // schemasEquivalent reports whether two form schemas are identical after normalizing nil slices,
@@ -271,19 +455,6 @@ func canonicalSchemaJSON(schema FormSchema) string {
 }
 
 // publishRevisionTx inserts the next revision inside an open transaction.
-// defaultViewFieldKeys lists the output fields the seeded default view exposes: the form's own
-// fields first, then the synthetic record fields, cut off at the per-view limit.
-func defaultViewFieldKeys(schema FormSchema) []string {
-	keys := make([]string, 0, maxViewOutputFields)
-	for _, spec := range outputFieldSpecs(schema) {
-		if len(keys) == maxViewOutputFields {
-			break
-		}
-		keys = append(keys, spec.Key)
-	}
-	return keys
-}
-
 func (s *Service) publishRevisionTx(ctx context.Context, tx pgx.Tx, id, user uuid.UUID, schema FormSchema) (Revision, error) {
 	var next int
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(revision_number),0)+1 FROM form_revisions WHERE data_source_id=$1`, id).Scan(&next); err != nil {
@@ -313,6 +484,10 @@ func (s *Service) loadDraftSchema(ctx context.Context, id uuid.UUID) (FormSchema
 	if err != nil {
 		return FormSchema{}, err
 	}
+	return draftSchemaFrom(raw), nil
+}
+
+func draftSchemaFrom(raw json.RawMessage) FormSchema {
 	var config FormSourceConfig
 	if len(raw) > 0 {
 		_ = json.Unmarshal(raw, &config)
@@ -324,15 +499,24 @@ func (s *Service) loadDraftSchema(ctx context.Context, id uuid.UUID) (FormSchema
 	if schema.Fields == nil {
 		schema.Fields = []FormField{}
 	}
-	return schema, nil
+	return schema
 }
+
+const (
+	firstRevision  = "ORDER BY revision_number ASC"
+	latestRevision = "ORDER BY revision_number DESC"
+)
 
 // loadPublishedRevision reads the latest published revision, or ErrNotFound if none.
 func (s *Service) loadPublishedRevision(ctx context.Context, q rowQuerier, id uuid.UUID) (Revision, error) {
+	return s.loadRevision(ctx, q, id, latestRevision)
+}
+
+func (s *Service) loadRevision(ctx context.Context, q rowQuerier, id uuid.UUID, order string) (Revision, error) {
 	var revision Revision
 	var schemaRaw []byte
 	err := q.QueryRow(ctx, `SELECT id,data_source_id,revision_number,title,description,schema,published_at
-		FROM form_revisions WHERE data_source_id=$1 ORDER BY revision_number DESC LIMIT 1`, id).
+		FROM form_revisions WHERE data_source_id=$1 `+order+` LIMIT 1`, id).
 		Scan(&revision.ID, &revision.DataSourceID, &revision.RevisionNumber, &revision.Title, &revision.Description, &schemaRaw, &revision.PublishedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Revision{}, ErrNotFound
@@ -418,6 +602,9 @@ func (s *Service) GetForm(ctx context.Context, id, viewer uuid.UUID) (Form, erro
 		return Form{}, err
 	}
 	if form.Views, err = s.listViews(ctx, s.db, id); err != nil {
+		return Form{}, err
+	}
+	if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_open_grants WHERE data_source_id=$1 AND capability='submit')`, id).Scan(&form.EveryoneCanSubmit); err != nil {
 		return Form{}, err
 	}
 	if form.Capabilities, err = s.grantedCapabilities(ctx, s.db, id, createdBy, viewer); err != nil {

@@ -62,47 +62,33 @@ func (s *Service) listViews(ctx context.Context, q rowQuerier, id uuid.UUID) ([]
 	return views, rows.Err()
 }
 
-// availableFieldKeys returns the set of output field keys the current published revision (or the
-// draft, when nothing is published yet) exposes, used to validate view field references.
-func (s *Service) availableFieldKeys(ctx context.Context, q rowQuerier, id uuid.UUID) (map[string]bool, error) {
-	schema, err := s.loadPublishedRevision(ctx, q, id)
-	var fieldSpecs []string
+// availableFieldKeys returns the output field keys of the current published revision, or of the
+// draft when nothing is published yet. View field references are validated against them.
+func (s *Service) availableFieldKeys(ctx context.Context, q rowQuerier, id uuid.UUID, draft FormSchema) (map[string]bool, error) {
+	schema := draft
+	published, err := s.loadPublishedRevision(ctx, q, id)
 	if err == nil {
-		for _, spec := range outputFieldSpecs(schema.Schema) {
-			fieldSpecs = append(fieldSpecs, spec.Key)
-		}
-	} else if errors.Is(err, ErrNotFound) {
-		draft, draftErr := s.loadDraftSchema(ctx, id)
-		if draftErr != nil {
-			return nil, draftErr
-		}
-		for _, spec := range outputFieldSpecs(draft) {
-			fieldSpecs = append(fieldSpecs, spec.Key)
-		}
-	} else {
+		schema = published.Schema
+	} else if !errors.Is(err, ErrNotFound) {
 		return nil, err
 	}
 	keys := map[string]bool{}
-	for _, key := range fieldSpecs {
-		keys[key] = true
+	for _, spec := range outputFieldSpecs(schema) {
+		keys[spec.Key] = true
 	}
 	return keys, nil
 }
 
-// checkViewFieldCount rejects a view whose dataset would carry more fields than a Player
-// accepts. An empty selection exposes every available field, so it counts as all of them.
-func checkViewFieldCount(selected, available int) error {
-	exposed := selected
-	if exposed == 0 {
-		exposed = available
-	}
-	if exposed > maxViewOutputFields {
-		return fmt.Errorf("%w: a view can expose at most %d output fields but this one exposes %d; select fewer fields", ErrValidation, maxViewOutputFields, exposed)
+// checkViewFieldCount rejects a selection with more fields than a Player accepts in one dataset.
+// An empty selection is automatic and always fits.
+func checkViewFieldCount(selected int) error {
+	if selected > maxViewOutputFields {
+		return fmt.Errorf("%w: a view can expose at most %d output fields but this one exposes %d; select fewer fields", ErrValidation, maxViewOutputFields, selected)
 	}
 	return nil
 }
 
-func (s *Service) validateView(ctx context.Context, q rowQuerier, id uuid.UUID, in ViewInput) error {
+func (s *Service) validateView(ctx context.Context, q rowQuerier, id uuid.UUID, draft FormSchema, in ViewInput) error {
 	if !viewKeyPattern.MatchString(in.Key) {
 		return fmt.Errorf("%w: view key %q is invalid", ErrValidation, in.Key)
 	}
@@ -125,7 +111,7 @@ func (s *Service) validateView(ctx context.Context, q rowQuerier, id uuid.UUID, 
 			return fmt.Errorf("%w: view references unknown state %q", ErrValidation, state)
 		}
 	}
-	fields, err := s.availableFieldKeys(ctx, q, id)
+	fields, err := s.availableFieldKeys(ctx, q, id, draft)
 	if err != nil {
 		return err
 	}
@@ -134,7 +120,7 @@ func (s *Service) validateView(ctx context.Context, q rowQuerier, id uuid.UUID, 
 			return fmt.Errorf("%w: view references unknown output field %q", ErrValidation, key)
 		}
 	}
-	if err := checkViewFieldCount(len(in.OutputFields), len(fields)); err != nil {
+	if err := checkViewFieldCount(len(in.OutputFields)); err != nil {
 		return err
 	}
 	for _, filter := range in.FieldFilters {
@@ -196,14 +182,18 @@ func (s *Service) PreviewView(ctx context.Context, id uuid.UUID, in ViewInput) (
 	if in.RecordLimit == 0 {
 		in.RecordLimit = 100
 	}
-	if err := s.validateView(ctx, s.db, id, in); err != nil {
-		return plugin.TypedDataset{}, err
-	}
-	fieldTypes, fieldLabels, err := s.outputFieldMaps(ctx, s.db, id)
+	draft, err := s.loadDraftSchema(ctx, id)
 	if err != nil {
 		return plugin.TypedDataset{}, err
 	}
-	return s.projectView(ctx, s.db, id, viewFromInput(in), fieldTypes, fieldLabels, time.Now().UTC(), func(*time.Time) {})
+	if err := s.validateView(ctx, s.db, id, draft, in); err != nil {
+		return plugin.TypedDataset{}, err
+	}
+	specs, err := s.publishedOutputFields(ctx, s.db, id)
+	if err != nil {
+		return plugin.TypedDataset{}, err
+	}
+	return s.projectView(ctx, s.db, id, viewFromInput(in), specs, time.Now().UTC(), func(*time.Time) {})
 }
 
 // UpsertView creates or replaces a saved view (identified by its key) and rebuilds the
@@ -227,9 +217,6 @@ func (s *Service) UpsertView(ctx context.Context, id, actor uuid.UUID, in ViewIn
 	if in.RecordLimit == 0 {
 		in.RecordLimit = 100
 	}
-	if err := s.validateView(ctx, s.db, id, in); err != nil {
-		return View{}, err
-	}
 	filters, _ := json.Marshal(in.FieldFilters)
 	timeFilter, _ := json.Marshal(in.TimeFilter)
 	sort, _ := json.Marshal(in.Sort)
@@ -238,6 +225,14 @@ func (s *Service) UpsertView(ctx context.Context, id, actor uuid.UUID, in ViewIn
 		return View{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	// This read locks the form, so a publish cannot remove a field between the check and the write.
+	raw, err := s.host.DataSources.ConfigurationInTx(ctx, tx, id)
+	if err != nil {
+		return View{}, err
+	}
+	if err := s.validateView(ctx, tx, id, draftSchemaFrom(raw), in); err != nil {
+		return View{}, err
+	}
 	var count int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM form_views WHERE data_source_id=$1 AND deleted_at IS NULL AND key<>$2`, id, in.Key).Scan(&count); err != nil {
 		return View{}, err
@@ -302,6 +297,10 @@ func (s *Service) DeleteView(ctx context.Context, id, viewID, actor uuid.UUID) e
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	// Locks the form in the same order as PublishRevision, which also changes views.
+	if _, err := s.host.DataSources.ConfigurationInTx(ctx, tx, id); err != nil {
+		return err
+	}
 	tag, err := tx.Exec(ctx, `UPDATE form_views SET deleted_at=now(),updated_at=now() WHERE id=$1 AND data_source_id=$2 AND deleted_at IS NULL`, viewID, id)
 	if err != nil {
 		return err

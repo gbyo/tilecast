@@ -173,10 +173,7 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 	}
 	encoded, _ := json.Marshal(values)
 	recordID := uuid.New()
-	displayTitle := ""
-	if in.DisplayTitle.Set && in.DisplayTitle.Value != nil {
-		displayTitle = strings.TrimSpace(*in.DisplayTitle.Value)
-	}
+	displayTitle := recordTitle(in.DisplayTitle, "", "", deriveTitle(revision.Schema, values))
 	priority := 0
 	if in.Priority.Set && in.Priority.Value != nil {
 		priority = *in.Priority.Value
@@ -223,7 +220,8 @@ func (s *Service) UpdateRecord(ctx context.Context, formID, recordID, actor uuid
 	var version int
 	var eligible bool
 	var existingRaw []byte
-	err = tx.QueryRow(ctx, `SELECT revision_id,version,eligible,values FROM form_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, recordID).Scan(&revisionID, &version, &eligible, &existingRaw)
+	var storedTitle string
+	err = tx.QueryRow(ctx, `SELECT revision_id,version,eligible,values,display_title FROM form_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, recordID).Scan(&revisionID, &version, &eligible, &existingRaw, &storedTitle)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Record{}, ErrNotFound
 	}
@@ -259,13 +257,7 @@ func (s *Service) UpdateRecord(ctx context.Context, formID, recordID, actor uuid
 		args = append(args, val)
 		sets = append(sets, fmt.Sprintf("%s=$%d", col, len(args)))
 	}
-	if in.DisplayTitle.Set {
-		if in.DisplayTitle.Value == nil {
-			sets = append(sets, "display_title=''")
-		} else {
-			addSet("display_title", strings.TrimSpace(*in.DisplayTitle.Value))
-		}
-	}
+	addSet("display_title", recordTitle(in.DisplayTitle, storedTitle, deriveTitle(schema, existing), deriveTitle(schema, values)))
 	if in.Priority.Set {
 		if in.Priority.Value == nil {
 			sets = append(sets, "priority=0")

@@ -130,6 +130,8 @@ export type FormDataSource = {
   workflow: FormWorkflow;
   views: FormView[];
   grantedCapabilities: FormCapability[];
+  // Every account may submit to the published form, without a grant for each user.
+  everyoneCanSubmit?: boolean;
 };
 
 // --- Studio 2C: views, outputs, access ---

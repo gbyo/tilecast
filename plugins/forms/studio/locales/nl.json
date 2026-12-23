@@ -597,7 +597,7 @@
     "summarySubmitterTitle": "Titel van indiener",
     "summaryGuidance": "Begeleiding van indieners",
     "starterTitle": "Er is een startersveld inbegrepen",
-    "starterBody": "Uw formulier begint met een verplicht veld “{{starterLabel}}” en wordt onmiddellijk gepubliceerd. U kunt velden toevoegen en nieuwe revisies publiceren vanuit de builder. Wie mag indienen en de beoordelingsregels worden na het maken geconfigureerd op de tabbladen Toegang en Workflow van de bouwer.",
+    "starterBody": "Uw formulier begint met een verplicht veld “{{starterLabel}}” en blijft een concept totdat u het publiceert. Voeg uw velden toe in de builder en publiceer het formulier om inzendingen te ontvangen. Wie mag indienen en de beoordelingsregels worden na het maken geconfigureerd op de tabbladen Toegang en Workflow van de bouwer.",
     "createButton": "Formulier maken",
     "backToQuestions": "Terug naar vragen",
     "backHint": "Keert terug naar begeleide creatie zonder uw antwoorden te verliezen.",

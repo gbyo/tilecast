@@ -188,6 +188,8 @@ type Form struct {
 	Workflow     Workflow     `json:"workflow"`
 	Views        []View       `json:"views"`
 	Capabilities []Capability `json:"grantedCapabilities"`
+	// EveryoneCanSubmit opens the published form to every account, without a grant for each user.
+	EveryoneCanSubmit bool `json:"everyoneCanSubmit"`
 }
 
 // Record is a single submission.
@@ -260,7 +262,8 @@ type Attachment struct {
 	FieldKey string    `json:"fieldKey"`
 }
 
-// View is one saved output view.
+// View is one saved output view. An empty OutputFields is an automatic selection: it follows the
+// published form, so a new question reaches the view without an edit.
 type View struct {
 	ID             uuid.UUID     `json:"id"`
 	Key            string        `json:"key"`

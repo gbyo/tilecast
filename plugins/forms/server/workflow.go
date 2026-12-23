@@ -21,7 +21,7 @@ const (
 
 var stateKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 
-// defaultWorkflow is seeded when a form is created.
+// defaultWorkflow is the workflow of a new form.
 func defaultWorkflow() Workflow {
 	return Workflow{
 		States: []WorkflowState{
@@ -41,11 +41,6 @@ func defaultWorkflow() Workflow {
 			{From: "approved", To: "expired", Label: "Expire", RequiredCapability: CapManage, Position: 5},
 		},
 	}
-}
-
-// seedWorkflow writes the default workflow for a newly created form inside tx.
-func seedWorkflow(ctx context.Context, tx pgx.Tx, formID uuid.UUID) error {
-	return writeWorkflow(ctx, tx, formID, defaultWorkflow())
 }
 
 // writeWorkflow replaces the stored states and transitions with the given workflow. Callers

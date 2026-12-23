@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -127,6 +128,16 @@ type DataSourceUsage struct {
 	Names   []string
 }
 
+// DataSourceInUseError refuses to delete a Data Source that content uses.
+type DataSourceInUseError struct {
+	// UsedBy names each consumer, such as "widget Lobby news".
+	UsedBy []string
+}
+
+func (e *DataSourceInUseError) Error() string {
+	return "data source is in use by " + strings.Join(e.UsedBy, ", ")
+}
+
 // DataSources is the narrow Host service for the calling plugin's own Data
 // Source provider. The host binds it to the provider ID the plugin
 // contributes, so the plugin never supplies a provider string: every method
@@ -148,7 +159,8 @@ type DataSources interface {
 	UpdateMetadataInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, name string, description *string) error
 	Configuration(ctx context.Context, id uuid.UUID) (json.RawMessage, error)
 	// ConfigurationInTx reads the stored configuration inside the caller's
-	// transaction, for flows that rewrite it atomically with domain rows.
+	// transaction, for flows that rewrite it atomically with domain rows. It
+	// locks the row, so two such flows run one after the other.
 	ConfigurationInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (json.RawMessage, error)
 	SetConfigurationInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, configuration json.RawMessage) error
 	RefreshState(ctx context.Context, id uuid.UUID) (DataSourceRefresh, error)
@@ -163,6 +175,16 @@ type DataSources interface {
 	// concurrent workers take disjoint sets.
 	ClaimDueInTx(ctx context.Context, tx pgx.Tx, limit int) ([]uuid.UUID, error)
 	Usage(ctx context.Context, id uuid.UUID, dataset string) (DataSourceUsage, error)
+	// FieldUsageInTx names the live Widgets and Layouts that use one output
+	// field of the row. It locks the row first, so a deletion or another
+	// field check of the same row waits for this transaction. Only the draft
+	// and the published revision of a Layout count: a field named by an older
+	// revision is not on any screen.
+	FieldUsageInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, field string) ([]string, error)
+	// DeleteInTx soft-deletes the row, or reports a *DataSourceInUseError
+	// when a Widget or Layout uses it. Run the returned func after commit.
+	// The plugin's own domain rows are its own to keep or remove.
+	DeleteInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (AfterCommit, error)
 	CountLive(ctx context.Context) (int, error)
 	CountLiveInTx(ctx context.Context, tx pgx.Tx) (int, error)
 }

@@ -994,5 +994,11 @@
     "file": "00169_operations_group_actions.sql",
     "owner": "core",
     "sha256": "deb24c5cdb27533ec97f64c7c3968075d20638196425bea288979b60ca2ee41e"
+  },
+  {
+    "version": 170,
+    "file": "00170_open_submission.sql",
+    "owner": "forms",
+    "sha256": "918f710770c33e13b0936c397dbb66ed594061898fba06ac9a35312b7acbf8d2"
   }
 ]
