@@ -66,4 +66,14 @@ TcPixelsStatus tc_pixels_layout (int width, int height, gsize size, guint declar
 GBytes *tc_pixels_copy (const guint8 *data, gsize size, int width, int height, guint declared_stride,
                         TcPixelsStatus *status);
 
+/*
+ * The size and JPEG quality of encode attempt `step` (from 0) for a frame
+ * that fits the request at `width` x `height`. Each attempt is smaller than
+ * the one before it, so detailed content still ends up under the byte bound:
+ * first lower quality, then fewer pixels. Returns FALSE when no attempt is
+ * left.
+ */
+gboolean tc_preview_encode_step (guint step, guint width, guint height, guint *out_width, guint *out_height,
+                                 int *quality);
+
 G_END_DECLS

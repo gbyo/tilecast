@@ -2,7 +2,7 @@
 
 **Reading guide:** Architecture and security rules below are normative. Milestone numbers explain when features were introduced; they are not a current implementation backlog. Confirm native API availability and current app behavior against `apps/ios/` and its architecture tests before changing platform boundaries.
 
-The Tilecast iOS app is a native-first management app. SwiftUI owns application navigation, the everyday operational surfaces, and the system integrations. Embedded Studio, the React frontend loaded from the configured server, stays the interface for editors, advanced administration, plugin interfaces, and everything the app does not show natively. The Server stays the authority for state, permissions, and validation. Shared contracts connect the three. See [ADR: native-first Tilecast for iOS and iPadOS](adr/ios-native-studio.md).
+The Tilecast iOS app is a native host for Tilecast Studio. SwiftUI owns the Apple-platform shell and system integrations. The Studio React frontend, loaded from the configured server, stays the authoritative interface for Tilecast product surfaces. Shared contracts connect the two.
 
 The app is in `apps/ios`. It targets iOS 26 and iPadOS 26 and later, uses Swift 6 with complete concurrency checking. Its only package dependencies are Apple's Swift OpenAPI Generator, OpenAPI Runtime, OpenAPI URLSession transport, and HTTP Types.
 
@@ -10,12 +10,12 @@ The app is in `apps/ios`. It targets iOS 26 and iPadOS 26 and later, uses Swift 
 
 These rules apply to every change to the app and to every Studio change that affects it. Review a native feature against them before you design it.
 
-1. The Server owns business logic, resource state, permissions, and validation. Native surfaces and Studio show what the Server reports and act through its endpoints.
-2. Adding a Studio route must not require a Swift change. Native navigation comes from the navigation catalog, which the Server and Studio build from Studio's route metadata. The app shows a destination natively only when `NativeDestinations` names it and the Server reports the feature that the native surface needs.
+1. A normal Tilecast feature belongs in Studio by default.
+2. Adding a Studio route must not require a Swift change. Native navigation comes from metadata that Studio provides.
 3. Plugin interfaces are always Studio interfaces. A plugin author never builds iOS UI.
 4. Editors stay in Studio: Layout, Playlist, Widget, Data Source, and Schedule editors.
-5. Native surfaces browse, inspect, and run simple supported actions through existing endpoints. Overview, Fleet, Screen detail, and Display Groups are native. Complex resource management, Campaigns, Activity, dependency tools, and administration stay in Studio. A native surface offers Open in Studio when the Server supplies a Studio path.
-6. Native UI is for app navigation, everyday surfaces built on Server contracts, system integrations, and UI generated from a shared contract. A native resource uses system menus built from the shared action model, never Studio's action-menu presentation.
+5. Complex resource-management pages stay in Studio: Fleet, Screen detail, Media library, Campaigns, Activity, dependency tools, and administration.
+6. Native UI is for app chrome, system integrations, small stable workflows that benefit from a platform API, and UI generated from a shared contract.
 7. Do not copy a domain state machine into Swift only to change its appearance.
 8. Never give a native OAuth token, refresh token, password, or other long-lived secret to page JavaScript.
 9. Use generic bridge messages. Add a page-specific message only when a generic navigation or presentation message cannot express the task.
@@ -25,8 +25,7 @@ These rules apply to every change to the app and to every Studio change that aff
 
 `apps/ios/scripts/check-architecture.sh` enforces the mechanical parts of these rules in CI. It fails when app sources:
 
-- name a Studio route, or name a Studio navigation destination outside `Tilecast/Features/Navigation/NativeDestinations.swift`;
-- use Studio's action-menu presentation, or a transport, credential, cookie, or page script of their own, in the native surfaces (`Features/Operations`, `Features/Actions`, `Features/Navigation`);
+- name a Studio route or a Studio navigation destination;
 - use a WebKit script message handler, a user content controller, or `callJavaScript` outside `TilecastCore/Bridge/`;
 - inject a user script, call `evaluateJavaScript`, or register a message handler that does not reply;
 - run any script other than the static bridge receiver script;
@@ -42,30 +41,28 @@ Tests can use Studio paths and destination identifiers as data.
 
 ## Components
 
-| Part                     | Location                                                                                                   | Responsibility                                                                                                                                                                 |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| App target               | `apps/ios/Tilecast/`                                                                                       | SwiftUI scenes, adaptive tab/sidebar navigation, server switching, add-server flow, connection states, localized text                                                          |
-| `TilecastClient`         | `apps/ios/TilecastKit/Sources/TilecastClient/`                                                             | Server profiles, address policy, installation identity, and native authentication. It builds for iOS and watchOS                                                               |
-| Native authentication    | `apps/ios/TilecastKit/Sources/TilecastClient/Auth/`                                                        | Sign-in callback checks, the iOS session client, the Watch token client, the credential store, `NativeAuthSession`, bearer transport                                           |
-| `TilecastCore`           | `apps/ios/TilecastKit/Sources/TilecastCore/`                                                               | WebKit storage, navigation policy, and Studio hosting. It re-exports `TilecastClient` and is iOS only                                                                          |
-| `TilecastOperations`     | `apps/ios/TilecastKit/Sources/TilecastOperations/`                                                         | The operations client, the Watch relay, command progress, fleet snapshots, and the Live Activity model. See [Tilecast for Apple Watch](watchos-app.md)                         |
-| `TilecastAPI`            | `apps/ios/TilecastKit/Sources/TilecastAPI/`                                                                | The API client, generated at build time from `docs/openapi.yaml`. It contains no hand-written code. `TilecastAPIWatch` is the same client for watchOS                          |
-| Native bridge            | `apps/ios/TilecastKit/Sources/TilecastCore/Bridge/`                                                        | The only code that handles page scripting: the message handler, protocol validation, and the receiver call                                                                     |
-| Native navigation model  | `apps/ios/TilecastKit/Sources/TilecastCore/Navigation/`                                                    | The navigation catalog, the Server catalog reader, native selection and handoff, and icon tokens                                                                               |
-| Native surfaces          | `apps/ios/Tilecast/Features/Overview/`, `Operations/`, `MediaLibrary/`, `Content/`, `Library/`, `Actions/` | Overview, Fleet, Screen detail, Display Groups, the Media library, the playlist, Layout, and schedule browsers, the operations and library stores, and the shared action model |
-| Server navigation        | `apps/server/internal/studionav/`                                                                          | The generated navigation manifest and the `GET /api/v1/navigation` resolver                                                                                                    |
-| Deep links               | `apps/ios/TilecastKit/Sources/TilecastCore/DeepLinks/`                                                     | The `tilecast-ios://open` URL, its path rules, and the resolver that `StudioHost` runs                                                                                         |
-| Media intake             | `apps/ios/TilecastKit/Sources/TilecastCore/Media/`                                                         | Temporary staging, the resumable uploader, and the intake coordinator. It has no user interface                                                                                |
-| System integrations      | `apps/ios/Tilecast/Features/System/`, `Features/Media/`                                                    | Semantic haptics, the share adapter, the deep-link notice, and the media pickers and progress sheet                                                                            |
-| Watch companion          | `apps/ios/Tilecast/Features/Watch/`                                                                        | WatchConnectivity, the Watch relay and delegation, and the Player update Live Activities                                                                                       |
-| Watch app and widgets    | `apps/ios/TilecastWatch/`, `TilecastWatchWidgets/`                                                         | Tilecast for Apple Watch, its complications, and its Smart Stack widgets                                                                                                       |
-| iOS widgets              | `apps/ios/TilecastWidgets/`                                                                                | The Player update Live Activity on the Lock Screen, in the Dynamic Island, and on the Watch                                                                                    |
-| Bridge contract          | `packages/native-bridge-schema/`                                                                           | The language-neutral protocol, icon tokens, and the shared fixtures that Studio and the app run                                                                                |
-| Studio native host       | `apps/dashboard/src/native-host/`                                                                          | Studio's side of the bridge: detection, capability negotiation, catalog, state, and requests                                                                                   |
-| Core tests               | `apps/ios/TilecastKit/Tests/`                                                                              | Swift Testing suites; run on macOS with `swift test` and on the iOS Simulator                                                                                                  |
-| UI tests                 | `apps/ios/TilecastUITests/`                                                                                | Smoke tests against a loopback fixture server; no network access                                                                                                               |
-| Build settings           | `apps/ios/Config/*.xcconfig`                                                                               | All build settings; the project file holds none                                                                                                                                |
-| CI and repository checks | `apps/ios/scripts/`                                                                                        | Simulator selection, localization parity, architecture boundaries                                                                                                              |
+| Part                     | Location                                                | Responsibility                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App target               | `apps/ios/Tilecast/`                                    | SwiftUI scenes, adaptive tab/sidebar navigation, server switching, add-server flow, connection states, localized text                                  |
+| `TilecastClient`         | `apps/ios/TilecastKit/Sources/TilecastClient/`          | Server profiles, address policy, installation identity, and native authentication. It builds for iOS and watchOS                                       |
+| Native authentication    | `apps/ios/TilecastKit/Sources/TilecastClient/Auth/`     | Sign-in callback checks, the iOS session client, the Watch token client, the credential store, `NativeAuthSession`, bearer transport                   |
+| `TilecastCore`           | `apps/ios/TilecastKit/Sources/TilecastCore/`            | WebKit storage, navigation policy, and Studio hosting. It re-exports `TilecastClient` and is iOS only                                                  |
+| `TilecastOperations`     | `apps/ios/TilecastKit/Sources/TilecastOperations/`      | The operations client, the Watch relay, command progress, fleet snapshots, and the Live Activity model. See [Tilecast for Apple Watch](watchos-app.md) |
+| `TilecastAPI`            | `apps/ios/TilecastKit/Sources/TilecastAPI/`             | The API client, generated at build time from `docs/openapi.yaml`. It contains no hand-written code. `TilecastAPIWatch` is the same client for watchOS  |
+| Native bridge            | `apps/ios/TilecastKit/Sources/TilecastCore/Bridge/`     | The only code that handles page scripting: the message handler, protocol validation, and the receiver call                                             |
+| Native navigation model  | `apps/ios/TilecastKit/Sources/TilecastCore/Navigation/` | The navigation catalog, selection that follows Studio, and icon tokens                                                                                 |
+| Deep links               | `apps/ios/TilecastKit/Sources/TilecastCore/DeepLinks/`  | The `tilecast-ios://open` URL, its path rules, and the resolver that `StudioHost` runs                                                                 |
+| Media intake             | `apps/ios/TilecastKit/Sources/TilecastCore/Media/`      | Temporary staging, the resumable uploader, and the intake coordinator. It has no user interface                                                        |
+| System integrations      | `apps/ios/Tilecast/Features/System/`, `Features/Media/` | Semantic haptics, the share adapter, the deep-link notice, and the media pickers and progress sheet                                                    |
+| Watch companion          | `apps/ios/Tilecast/Features/Watch/`                     | WatchConnectivity, the Watch relay and delegation, and the Player update Live Activities                                                               |
+| Watch app and widgets    | `apps/ios/TilecastWatch/`, `TilecastWatchWidgets/`      | Tilecast for Apple Watch, its complications, and its Smart Stack widgets                                                                               |
+| iOS widgets              | `apps/ios/TilecastWidgets/`                             | The Player update Live Activity on the Lock Screen, in the Dynamic Island, and on the Watch                                                            |
+| Bridge contract          | `packages/native-bridge-schema/`                        | The language-neutral protocol, icon tokens, and the shared fixtures that Studio and the app run                                                        |
+| Studio native host       | `apps/dashboard/src/native-host/`                       | Studio's side of the bridge: detection, capability negotiation, catalog, state, and requests                                                           |
+| Core tests               | `apps/ios/TilecastKit/Tests/`                           | Swift Testing suites; run on macOS with `swift test` and on the iOS Simulator                                                                          |
+| UI tests                 | `apps/ios/TilecastUITests/`                             | Smoke tests against a loopback fixture server; no network access                                                                                       |
+| Build settings           | `apps/ios/Config/*.xcconfig`                            | All build settings; the project file holds none                                                                                                        |
+| CI and repository checks | `apps/ios/scripts/`                                     | Simulator selection, localization parity, architecture boundaries                                                                                      |
 
 `TilecastClient`, `TilecastCore`, and `TilecastOperations` hold no user-visible strings, so each app target maps their error values to localized text.
 
@@ -276,112 +273,7 @@ Each document negotiates with `config/get`. When a main-frame navigation commits
 
 ## Native navigation
 
-Studio navigation metadata is the source of truth. Swift renders an opaque catalog and never owns Tilecast's route list. The catalog comes from the Server before Studio loads, and from Studio's live catalog after the page sends one.
-
-### Server catalog
-
-`GET /api/v1/navigation` returns the catalog for the caller. It requires a dashboard session or a user bearer credential with the read scope. The app reads it with the native credential after the installation identity check.
-
-- `apps/server/internal/studionav/manifest.json` is generated. `npm run studio-navigation:generate` runs `apps/dashboard/src/navigation/navigationManifest.test.ts`, which writes the manifest from the Studio route tree, plugin secondary navigation, and the locale files of every supported language. The test fails when the committed manifest is different. `make generated-check` runs it. Do not edit the manifest.
-- The Server keeps a destination when the caller's live capabilities meet every requirement group of the route. An empty group is met. This is Studio's own rule.
-- The Server includes a plugin item only when the plugin is installed and the caller holds `plugins.use`. An item with a Studio visibility query is left out. Studio's live catalog adds it when the page loads.
-- Labels use the account's stored language preference, then `Accept-Language`, then English.
-- Each destination has its Studio path. The app keeps a path only when it passes the deep-link path rules.
-- `features` lists the native contracts the Server supports. `operations` means the `/api/v1/operations/*` projections and their actions. `media` means the asset library routes, including the `media` type filter of `GET /api/v1/assets`. `content` means the playlist, Layout, and schedule list and detail routes, with publish, duplicate, and schedule enable and disable.
-- The response has `Cache-Control: private, no-store`.
-
-The app reads the document as untrusted input with the bridge's lexical rules. An unknown icon gets the generic icon. An unknown placement means More. An older Server answers `404` or `405`. The app then starts Studio at once, and Studio's live catalog drives navigation as before. The app reads the document again after sign-in and when it returns to the foreground. Sign-out, a lost credential, and a Server switch withdraw it.
-
-### Native destinations
-
-`Tilecast/Features/Navigation/NativeDestinations.swift` is the one Swift file that names destination identifiers. It maps `overview`, `screens`, and `groups` to native surfaces gated on the `operations` feature, `media` to the native Media library gated on the `media` feature, and `playlists`, `layouts`, and `schedules` to native browsers gated on the `content` feature. Every other destination is a Studio destination. The registry also makes Studio paths below a catalog destination, such as a playlist editor or a Media search, from the catalog's paths, and chooses between the native detail and the Studio page for a related item. No other Swift file names a Studio route.
-
-- Selecting a native destination never sends `navigation/request`. Studio keeps its own location, and any unsaved work, behind the native view.
-- Each native destination has its own `NavigationStack`. Routes are typed (`NativeRoute`): a screen, a Display Group, a media item, a playlist, a Layout, a schedule, or a Studio path. The shell is rebuilt for each page, so a stack never outlives its connection.
-- When Studio, in front, reports a native destination as active, for example after a link inside a Studio page or a deep link, the model makes a `NativeHandoff` and selects the native destination. When Studio's authorized resource read names a `screen`, `screen-group`, `playlist`, `layout`, or `schedule`, the native detail opens. Another resource type opens in a Studio workspace.
-- A Studio workspace is a Studio path inside a native stack. It sends the path with `navigation/open-path`, or starts the page at the path. Studio's router decides, so an unsaved-changes prompt still applies. While a workspace shows, Studio's navigation does not move the native selection.
-- The Studio page starts only when a Studio destination, a workspace, a deep link, a presentation, or sign-in needs it.
-
-### Native actions
-
-`Tilecast/Features/Actions/ResourceAction.swift` defines the shared action model. A feature defines each action once: identifier, localized title, SF Symbol, role, section, an optional shallow submenu, selection rule, placement, an optional keyboard shortcut, an optional confirmation, availability, and a typed handler. Context menus (with and without selection), the visible overflow menu, swipe actions, and the iPad Actions menu (`FocusedValue` commands) render the same values. `ActionRunner` checks availability again, asks for confirmation, and calls the handler.
-
-- A context menu shows only available actions. A visible overflow menu also shows disabled actions with the Server's reason.
-- Destructive actions are always in the last section.
-- `ActionRunner` ignores a request for an action whose handler has not returned, and any request while a confirmation shows. A double tap or a repeated shortcut submits once.
-- `ResourcePrimaryActions` shows a few actions of a detail view as large buttons. An unavailable one stays visible and disabled, with the Server's reason as its accessibility hint. `ResourceActionMenuRow` shows the other actions as one SwiftUI `Menu` for each submenu. Both use the same actions as the overflow menu and the iPad Actions menu.
-- A Server that reports the `screenManagement` feature describes screen commands in `commandActions`: title, group, icon token, role, confirmation, and parameters. The app builds one action for each command, groups the actions by the Server's group, and opens a parameter form for a command with parameters. An action with a kind or a parameter type that the app does not know opens the Studio path that the Server gives. Fleet uses `GET /api/v1/operations/commands` for one-tap commands and for commands on a selection. See [Native screen management](native-screen-management.md).
-- An older Server gets the earlier behavior: command availability comes from its `actions` list, and the app offers a fixed short list of commands.
-- Disruptive commands and every group command ask first. A group command sends the fingerprint the Server returned.
-- While the tracker follows a command, the same command on the same screen or group is disabled with the reason "Waiting for the Player." The Server accepting a command is not success: the command is done when the Player reports it.
-- A Screen detail shows its latest screenshot, then Show Now, Watch Live, and View Screenshot as buttons, then one menu for each command group of the Server, and Manage Screen (Player Settings, Change Default Content, Open in Studio). A Display Group detail shows Show Now and Identify, then the same command menus and Manage Group. Each detail lists the commands this app sent, with each member's outcome for a group, in an Activity section apart from the controls.
-- Show Now and Watch Live open Studio presentations at the paths the Server gives. See [Native callers](#native-callers).
-- Commands for a selection of screens use the fleet bulk API. The Server previews the change, the person confirms the counts, and apply sends `expectedChangeCount`. A `409` asks the person to check again. After any other failure, the app does not apply again by itself, because apply has no idempotency key.
-- A row's context menu preview shows the row's own data and a screenshot that is already in memory. It never asks a Player for a screenshot.
-- Media actions are open, rename, retry processing, archive, restore, and Open in Studio. The account's capabilities from `GET /api/v1/me/access` choose which ones show. Media and Widget items use their own capabilities, as the Server routes do. Archive asks first. The Server archives a selection atomically and refuses an item that a playlist or Layout still uses.
-
-- Player Settings renders the Server's settings projection of a screen or a Display Group. It saves the whole document with the revision it read. A `409` asks the person to reload.
-- Change Default Content picks from the paginated playlist and Layout lists. It reads the assignment scope first. For a screen whose Display Group owns its content, the confirmation names the group and its member count, and the change sends `expectedScope`.
-
-### Operations data
-
-`OperationsStore` holds the fleet summary and the screen list for one connection, in memory only. A surface reads again when it appears with an answer older than 15 seconds, every 30 seconds while it is visible, and on pull to refresh. Concurrent reads share one request. Detail views read their own screen or group and read again after a tracked command finishes. The store purges its data and its tracked commands on sign-out, on a lost credential, and when the Server document is withdrawn. A change made in a Studio workspace shows at the next read.
-
-### Overview
-
-The native Overview (`Tilecast/Features/Overview/`) shows the Server's Overview data. It computes no status, ranking, schedule, or recommendation. See [Operational status for native clients](operations-status.md#overview).
-
-- The fleet summary leads: the recap sentence of the Server, then the online, healthy playback, and attention counts. Each count opens Fleet with the same filter.
-- A life-safety or emergency Takeover in progress shows under the summary, before every section.
-- The sections are Needs Attention, Quick Actions, Favorites, On Air, Coming Up, Availability, Player Updates, Recent Activity, Content Health, and Recommendations. A first-run checklist replaces the fleet sections when the Server sends `setup`.
-- `OverviewStore` reads the fleet, `GET /api/v1/operations/overview`, and content health in parallel. Recent activity and the availability chart read after the fleet response, so history does not hold back the current state. Each section keeps its own answer and error. A failed section shows Try Again. A section that the account cannot read shows why and sends no request. A cancelled read keeps the last answer.
-- Quick actions are Show Now, Upload Media, Pair Screen, and Open Fleet. Each one shows only when the account can do it and the Server offers it. They open the existing Show Now presentation, native media intake, and the `add_screen` presentation.
-- Availability is a stacked bar chart of `GET /api/v1/activity/uptime` for 24 hours, 7 days, or 30 days. The scale is fixed at 0–100 percent. The chart has an accessibility chart descriptor and Audio Graphs. No screens, no measurement, no permission, a failed read, and loading are separate states. Loading shows no marks.
-- Player Updates show the Server's counts as a progress bar and as text. The app calculates no percentage.
-- Recommendations come from the Server. A person can dismiss one. The dismissal stores the recommendation and its `subject`, so the recommendation shows again when the affected set changes. Needs Attention and Content Health cannot be dismissed.
-- Customize Overview reorders and hides sections, manages favorite screens and Display Groups, and restores the default layout. Favorites and dismissals stay when the layout is restored. Each change supports undo.
-- Preferences stay on the device in `UserDefaults`, under a key made from the installation identifier and the `accountId` of the Server. They hold only identifiers. A different installation reads defaults.
-- On a width of 720 points or more, and not at an accessibility text size, the sections use two columns. Each section has a fixed column.
-- A favorite screen opens with a zoom transition. The VoiceOver rotor lists the screens that need attention and the open incidents.
-- On iOS 27 the Customize toolbar button has high visibility priority, and Open in Studio moves to the toolbar overflow menu. Earlier systems show a More menu.
-
-### Screen previews
-
-`ScreenPreviewCoordinator` (`TilecastOperations`) keeps the screenshots of the screen previews that are on screen: Overview favorite cards, Fleet grid cards, and the Screen detail header. `OperationsStore` owns one for the connection.
-
-- Each row of `GET /api/v1/operations/screens` has a `preview` object with the capture time and whether an image is available. The Screen detail has the same object. No card reads its screen's detail.
-- A card reports when it scrolls into view and when it leaves. Two surfaces that show one screen keep it visible until both leave. A `List` row, such as the Screen detail header, reports only when it appears and disappears, because a list reports scroll visibility unreliably.
-- An image stays for 10 seconds after its last surface leaves. A surface that comes back sooner keeps the image and reads nothing. The coordinator writes its image list only when the list changes, so a visibility report does not re-render the views that show images.
-- A visible screen holds a 60-second lease, renewed every 30 seconds. The first lease, or a lease older than 60 seconds, asks for a capture. An ordinary renewal does not. The Server deduplicates capture requests. No lease is requested while the Server's `captureAvailable` is false.
-- After a capture request, the screen list is read again in 6 seconds. Otherwise it is read every 10 seconds while a preview is visible.
-- An image is read only for a visible screen whose capture time changed, at most 480 pixels wide. A failed read waits 15 seconds. At most 3 renewals and 3 image reads run at once.
-- A screen that leaves the list, becomes protected, or whose image the Server withholds loses its image at once. `401`, `403`, and `404` also drop it. Images stay in memory.
-- The loop runs only while Overview favorites, the Fleet grid, or a Screen detail shows and the app is active. Several surfaces share one loop. Sign-out, a lost credential, and a changed installation purge everything, and a read that finishes later is dropped.
-- A card marks its image out of date when the Player cannot take a capture or the capture is older than 150 seconds.
-
-### Media library
-
-`MediaLibrary` (`TilecastCore`) reads the asset routes with the native credential through the generated client. `MediaLibraryStore` (app target) holds the items of the current query, the folders, the account's capabilities, and decoded thumbnails, in memory for one connection. `OperationsStore` owns it and purges it with the connection's other data.
-
-- The query uses Studio's filters: search, type (`media` for images and videos, the default, or one type), folder, sort, and the archive. The Server filters every list by the account's content access.
-- Pages hold 48 items. The next page loads when the last item appears. While an item processes, the loaded pages are read again every 3 seconds.
-- A thumbnail is read through `GET /api/v1/assets/{id}/thumbnail` only for an item with a `thumbnailUrl`. The Server sends `image/jpeg`; the contract also accepts `application/octet-stream`. At most 4 requests run at once. The response is at most 4 MiB, downsampled with ImageIO, and kept in a memory cache of 400 entries keyed by the item and its update time. A new query keeps the cache; only a purge clears it.
-- The thumbnail shows processing progress, a warning when processing failed, a lock for `401` or `403`, and the item's type symbol when it has no thumbnail. A failed read is tried again after 20 seconds, up to three times while the item is visible. An archived item has a badge.
-- Upload starts `MediaIntakeCoordinator.beginNative(folderID:)`: the same system pickers, upload, and progress sheet as an intake Studio asks for, into the folder the library shows. The intake reports to Studio as well, so a loaded Studio refreshes its media lists.
-- An item's detail shows its facts, its processing state and error, its availability window, and the playlists and Layouts that use it. A usage row opens that playlist or Layout in a Studio workspace. Studio has no page for one media item, so Open in Studio opens the Media page with a search for the item's name.
-- Organizing (folders, tags, collections), availability dates, website settings, and permanent delete stay in Studio.
-
-### Playlists, Layouts, and schedules
-
-`ContentLibrary` (`TilecastCore`) reads the playlist, Layout, and schedule routes with the native credential through the generated client. `LibraryStores` (app target) holds a searchable list of each type, the account's capabilities from `GET /api/v1/me/access` (shared with the Media library), and Layout preview images, in memory for one connection. `OperationsStore` owns it and purges it with the connection's other data.
-
-- Lists use the Server's search and pages of 50. The next page loads when the last row appears. A list reads again when it appears with an answer older than 15 seconds.
-- A playlist detail shows its publish state, items, warnings, the screens, schedules, and campaigns that play it, and the Layouts that embed it. A Layout detail shows the preview image Studio captured, its canvas, its publish state, and its usage. A schedule detail shows what it presents, when it runs in its own time zone, its priority, and its screens, Display Groups, and locations. A related item opens its native detail when its destination is native, and its Studio page otherwise.
-- A preview image is read through `GET /api/v1/layouts/{id}/preview-image`, at most 2 MiB, decoded at a small size, and kept in a memory cache of 100 entries keyed by the capture version.
-- Edit in Studio is the editor transition: it pushes the Studio editor of the item as a workspace on the native stack. The detail reads again each time it appears, so a change made in the editor shows when the person comes back. Authoring stays in Studio.
-- Publish shows only for an item with unpublished changes and only for an account with `playlist.publish` or `layout.publish`. It asks first and sends the draft revision the person saw as `expectedDraftRevision`. A `202` tells the person the draft was submitted for review. A `409` means the draft changed; the app reads again and does not publish again by itself.
-- Duplicate opens the copy. Turn Off asks first; Turn On and Turn Off set a state, so they are safe to send again.
-- Delete, revisions, review, and every editor stay in Studio.
+Studio navigation metadata is the source of truth. Swift renders an opaque catalog and never owns Tilecast's route list.
 
 ### Studio's navigation model
 
@@ -448,17 +340,21 @@ Studio also keeps presentation width separate from workspace density. Phone-size
 
 Input capability is a separate axis again. Shared media-query hooks distinguish any coarse pointer from any available fine pointer that can hover. On iPad, touch remains the primary pointer, so hover capability uses `any-hover: hover` together with `any-pointer: fine`; this preserves hover for Apple Pencil, mice, and trackpads. Coarse pointers keep interactive targets at least 44pt, keep form text at 16px where Safari could otherwise zoom, expose actions that desktop may reveal on hover, enlarge editor resize/drag hit regions, and present complex overflow actions as a touch drawer, or as a native sheet in the iOS app. Fine-hover inputs keep hover previews and pointer context-menu enhancements. An iPad can therefore retain touch-safe target sizes while Apple Pencil or an attached pointing device adds hover affordances.
 
-#### The bounded Studio slot
+#### Studio beneath the tab bar
 
-The one Studio web view is a sibling of the shell in `StudioShell`, and it is not a child of any layout. It is always above the shell, and `StudioOverlay` fits it to the active `StudioSlotView`.
+The iOS 26 tab bar floats over its content. Studio must be the content that shows through the glass, so the tab bar does not show an empty strip.
 
-- A slot keeps to the safe area of its container. On iPhone the web view ends above the floating tab bar and below the navigation bar, so Studio menus, dialogs, and focused fields are never under native chrome. The native bars keep their own touches with no hit-testing adapter.
-- On iPad, `TiledSidebarLayout` sets the system tab controller's public `sidebar.preferredLayout` to `.tile`. When the sidebar opens, the content slot becomes narrower instead of overlapping the sidebar. The system still controls when the sidebar opens and closes.
-- In compact navigation, the More tab shows the More list, a secondary native destination, or Studio. Regular-width iPad secondary destinations each have their own system tab content slot.
-- When no slot shows, the web view keeps its last size and is hidden, so Studio does not lay out again.
-- Studio's bottom and side drawers reserve the CSS bottom safe area inside the drawer content.
+The one Studio web view is a sibling of the shell in `StudioShell`, and it is not a child of any layout. Its layer order depends on the platform rendering behavior:
 
-Earlier versions drew Studio beneath the iPhone tab bar with a transparent tab container and a `hitTest` adapter. The bounded slot replaces both.
+- In the fallback layout, the web view is above the shell. `StudioOverlay` places it over the active slot.
+- On iPhone with native navigation, the web view is behind the adaptive tab container. The `TabView` and its navigation containers are transparent (`containerBackground(.clear, for: .navigation)`), so the page shows through them and the floating bottom tab bar is drawn above the page.
+- On iPad with native navigation, including a horizontally compact iPad window, the web view stays above the shell and is constrained to the selected tab's content slot. `TiledSidebarLayout` sets the system tab controller's public `sidebar.preferredLayout` to `.tile`. When the sidebar opens, the content slot becomes narrower instead of overlapping the sidebar, in portrait and landscape. The system still controls when the sidebar opens and closes.
+- In compact navigation, the More tab shows either the More list or Studio, because the list is opaque. Regular-width iPad secondary destinations each have their own system tab content slot.
+- `StudioShell` changes only `zIndex`, so the web view is not rebuilt and no second `WebView` exists.
+- `StudioSlotView(extendsBelowTabBar: true)` measures the tab content frame and bottom inset. On iPhone, the UIKit tab bar frame and the selected content view's safe area also supply bottom obstruction measurements. `StudioOverlay` extends the web view below the bar and applies the obstruction with `safeAreaPadding(.bottom, _)`, so content scrolls under the bar and stops above it.
+- Studio's bottom and side drawers reserve the CSS bottom safe area inside the drawer content to keep controls above the system navigation area.
+
+`TransparentTabContainer` is the one UIKit adapter for the iPhone floating-tab composition. `TabView` is a `UITabBarController`, and its container views paint an opaque background that SwiftUI cannot remove. The adapter finds the controller from inside a tab and clears the background color of its container views, never the tab bar. The container views also swallow touches where they are transparent. The adapter gives the controller's view, for that one instance, a runtime subclass with a `hitTest`, and it does the same for each wrapper view that SwiftUI puts around the controller. While Studio shows, the `hitTest` keeps only hits on the tab bar and the navigation bar, so every other touch reaches the web view behind. While the More list shows, it changes nothing. iPad does not install this hit-testing adapter; its system sidebar remains entirely system-owned.
 
 The app does not minimize the tab bar while the page scrolls. A `WebView` does not take part in the tab bar's scroll tracking.
 
@@ -488,7 +384,7 @@ Plugin pages are always Studio pages. A plugin page below `/plugins/` opens in t
 
 ### Adding a destination
 
-To add a destination, add a Studio route with `navigation` metadata and a localized label, then run `npm run studio-navigation:generate` to update the Server manifest. Do not change `apps/ios`. After the server updates, the installed app receives the new catalog. A `primary` destination can occupy one of the compact top-level tabs. Any other destination appears in More on iPhone or a horizontally compact iPad window, and directly in its Studio group in the regular-width iPad adaptable sidebar. A tap sends only its identifier, and Studio renders its React page in the same Studio page.
+To add a destination, add a Studio route with `navigation` metadata and a localized label. Do not change `apps/ios`. After the server updates, the installed app receives the new catalog. A `primary` destination can occupy one of the compact top-level tabs. Any other destination appears in More on iPhone or a horizontally compact iPad window, and directly in its Studio group in the regular-width iPad adaptable sidebar. A tap sends only its identifier, and Studio renders its React page in the same Studio page.
 
 ## Native presentations
 
@@ -527,14 +423,6 @@ Presentation routes are below `/__native/modal`, outside the Studio dashboard sh
 The app knows only the root. Studio owns every child route, for example `/__native/modal/live-stream/:screenId`, so a new presentation needs no Swift change. `scripts/check-architecture.sh` fails when app sources name a child route.
 
 Both sides validate paths. `presentation/open` and `presentation/show` accept only a relative same-origin path in the tree. `presentation/navigate` accepts only an ordinary same-origin Studio path outside `/__native`. Both refuse other origins, `//host`, schemes, backslashes, whitespace, control characters, and dot segments.
-
-### Native callers
-
-A native view can open a presentation at a path the Server names. The operations screen and group projections have a `presentations` list. Each entry has an `id` (`watch_live` or `show_now`), a `path` below `/__native/modal`, `available`, and a `reason`. The Server builds the paths from `packages/api-schema/operations/studio-paths.json`, and a Studio test checks that each one reaches a route. The app does not name a child route.
-
-`StudioHost.openPresentation(path:title:)` checks the path with the same rule as `presentation/open`, and refuses while another presentation shows. The sheet opens at once with the loader. The app sends `presentation/show` when the main page has negotiated presentations, and shows the error state after 20 seconds otherwise. When a native-opened presentation ends, the app does not send `presentation/ended`, because Studio did not open it. The native caller reads its own data again.
-
-Watch Live uses Studio's Live Stream presentation. A native decoder was evaluated and not adopted. It would need a second client for the Watch Live session lease, the TCLS version 2 record parser, conversion for `VTDecompressionSession` or `AVSampleBufferDisplayLayer`, the profile-change reconnect, the MJPEG fallback, and the protected states, all of which Studio's viewer already implements. Studio's viewer decodes H.264 with WebCodecs where WebKit offers it and uses MJPEG otherwise. No latency or energy comparison was measured.
 
 ### Lifecycle
 
@@ -823,8 +711,6 @@ On a Screen's page, when the app holds a native credential for the server, a **S
 
 - `ScreenPreviewSession` (`TilecastOperations`) reads through the shared operations service with the native credential, which never reaches Studio. It follows Studio's lease policy: the first renewal asks for a capture, later renewals every 30 seconds only keep the session alive, and the Server deduplicates captures. It reads the preview metadata every 5 seconds and downloads an image only when a newer capture exists, at most 960 pixels wide. An expired session is renewed once and the image read again.
 - The sheet shows the screen's name, the image with pinch and double-tap zoom, when it was captured, and **Out of date** after 45 seconds. **Refresh** asks the Player for a new capture. A screen whose content is protected shows no image.
-- It reads `GET /api/v1/screens/{id}/preview` between detail reads, and the screen's detail every sixth read for the capture availability and the presentations. A Server without the metadata route answers from the detail.
-- **Watch Live** closes the sheet and then opens Studio's Live Stream presentation at the path the screen's detail gives. It is disabled, with the Server's reason, when the Player cannot stream.
 - **Live Text** is a toggle. Turning it on recognizes text in the current image with VisionKit's `ImageAnalyzer`, on the device, through an `ImageAnalysisInteraction` on the image view. A new image or turning it off cancels recognition still running. The interaction offers text selection only: data detectors, links, and QR codes are not offered, so nothing recognized opens on its own. Recognized text is never stored or uploaded. The toggle is hidden where `ImageAnalyzer.isSupported` is false.
 - **Markup** and **Share…** stage the image the sheet shows, then open Quick Look or the share sheet. The person chooses explicitly; the app saves nothing on its own.
 - Images stay in memory. The Watch keeps its own smaller viewer.
@@ -848,7 +734,7 @@ On a page with the native navigation bar, the title is the page's `navigationDoc
 
 ### Native media intake
 
-Native media intake does one job, for Studio's upload panel and for the native [Media library](#media-library):
+The app has no native Media library. Native media intake does one job:
 
 ```text
 Choose media with Apple's system UI
@@ -856,9 +742,11 @@ Choose media with Apple's system UI
 upload it with the native Tilecast API credential
         ↓
 tell Studio how it ended
+        ↓
+Studio stays the product interface
 ```
 
-Studio keeps organizing, editing, assigning, and publishing media.
+Studio keeps browsing, organizing, editing, assigning, and publishing media.
 
 #### Entry point and fallback
 
@@ -1077,21 +965,20 @@ App text is in `apps/ios/Tilecast/Resources/Localizable.xcstrings`, and the loca
 
 ## Milestones
 
-| Milestone  | Scope                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1          | Host foundation: server profiles, per-server WebKit storage, one main Studio page, navigation policy, server switching                                                                                                                                                                                                                                                 |
-| 2          | Implemented: versioned native bridge (`packages/native-bridge-schema`), capability handshake, navigation catalog, adaptive iPhone/iPad navigation                                                                                                                                                                                                                      |
-| 3          | Implemented: native API authentication, generated API client, Keychain refresh token, sign-out and revocation. It adds no native product pages                                                                                                                                                                                                                         |
-| 4          | Implemented: native presentations, shell-less Studio route, SwiftUI sheets, one reusable presentation page, fallback to web dialogs                                                                                                                                                                                                                                    |
-| 5          | Implemented: Pair Screen as a React workflow in a native presentation, with a generic native QR scanner and manual code entry                                                                                                                                                                                                                                          |
-| 6          | Settings contract version 2 with semantic metadata, consumed by Studio first                                                                                                                                                                                                                                                                                           |
-| 7          | Native generic settings renderer, with fallback to Studio for anything it cannot render                                                                                                                                                                                                                                                                                |
-| 8A         | Implemented: system share, semantic haptics, deep links, native media intake, and Studio composition beneath the iPhone floating tab bar                                                                                                                                                                                                                               |
-| 8B         | Replaced by the Apple platform operational integrations. See [ADR: Apple platform notifications and operational integrations](adr/ios-m8b-push-and-quick-actions.md)                                                                                                                                                                                                   |
-| 9          | Apple Watch app, Watch complications and Smart Stack widgets, and Player update Live Activities. See [Tilecast for Apple Watch](watchos-app.md)                                                                                                                                                                                                                        |
-| Native 1–5 | Implemented: Server navigation catalog, native routing, the shared action model, native Overview, Fleet, Screen detail, and Display Groups, the native Media library with integrated media intake, and native playlist, Layout, and schedule browsers with editor transitions to Studio. See [ADR: native-first Tilecast for iOS and iPadOS](adr/ios-native-studio.md) |
+| Milestone | Scope                                                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1         | Host foundation: server profiles, per-server WebKit storage, one main Studio page, navigation policy, server switching                                               |
+| 2         | Implemented: versioned native bridge (`packages/native-bridge-schema`), capability handshake, navigation catalog, adaptive iPhone/iPad navigation                    |
+| 3         | Implemented: native API authentication, generated API client, Keychain refresh token, sign-out and revocation. It adds no native product pages                       |
+| 4         | Implemented: native presentations, shell-less Studio route, SwiftUI sheets, one reusable presentation page, fallback to web dialogs                                  |
+| 5         | Implemented: Pair Screen as a React workflow in a native presentation, with a generic native QR scanner and manual code entry                                        |
+| 6         | Settings contract version 2 with semantic metadata, consumed by Studio first                                                                                         |
+| 7         | Native generic settings renderer, with fallback to Studio for anything it cannot render                                                                              |
+| 8A        | Implemented: system share, semantic haptics, deep links, native media intake, and Studio composition beneath the iPhone floating tab bar                             |
+| 8B        | Replaced by the Apple platform operational integrations. See [ADR: Apple platform notifications and operational integrations](adr/ios-m8b-push-and-quick-actions.md) |
+| 9         | Apple Watch app, Watch complications and Smart Stack widgets, and Player update Live Activities. See [Tilecast for Apple Watch](watchos-app.md)                      |
 
-Everything not listed as native stays in Studio. The app has no native Media library, content browsers, Activity, Marketplace, or administration yet. Those are phases 4 to 7 of the ADR.
+Everything not listed as native stays in Studio. After Milestone 8 most of the product interface, by surface area, is still Studio. Milestone 8A adds no native product screen: the app has no native Media library.
 
 ## Known limitations after Milestone 8A
 
@@ -1099,8 +986,7 @@ Everything not listed as native stays in Studio. The app has no native Media lib
 - Arbitrary attachment navigations are refused with a notice. `WebPage` has no download delegate; the explicit settings, backup and Activity file exports use the system share sheet instead.
 - The app has one window. iPad multiple windows will return when each scene can own a server safely.
 - Passkey sign-in uses the system authentication browser. See [Authentication](#authentication).
-- Native media intake, the screen preview viewer, the Watch companion, and the native operations surfaces call the native API. Every other workflow is in Studio.
-- A change made in a Studio workspace appears in a native surface at its next read, not at once.
+- Native media intake is the only workflow that calls the native API. Milestone 3 is the foundation for later native workflows.
 - A native upload continues in the background only while iOS grants continued processing, and pauses when it ends. See [Continuing in the background](#continuing-in-the-background).
 - Live Text needs a device where VisionKit text recognition is supported. It has not been checked on a physical device.
 - Drops from other apps have not been checked on a physical iPad. The drop target's position comes from Studio's viewport coordinates and assumes the web view's content is not inset.
