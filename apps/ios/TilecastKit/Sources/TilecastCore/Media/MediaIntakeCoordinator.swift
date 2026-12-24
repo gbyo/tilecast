@@ -398,6 +398,7 @@ public final class MediaIntakeCoordinator {
                                    size: file.size, mimeType: file.mimeType, state: .pending)
                     }
                     files[index] = file
+                    source.staged()
                 } catch {
                     items[index].state = .failed(error)
                     try? FileManager.default.removeItem(at: file.url)
