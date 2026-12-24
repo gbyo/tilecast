@@ -98,12 +98,15 @@ func (s *server) ingestPlayerActivity(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, "player_activity_event_invalid", fmt.Sprintf("Event %d: %s", index+1, err))
 			return
 		}
-		inserted, err := s.insertPlayerActivityEvent(r, tx, principal.ScreenID, *event)
+		// The Player clears its queue by the ID it sent, which is not always
+		// the ID the event is stored under.
+		reportedID := event.ID
+		inserted, err := s.insertPlayerActivityEvent(r, tx, principal.ScreenID, event)
 		if err != nil {
 			s.internalError(w, r, err)
 			return
 		}
-		result.AcknowledgedEventIDs = append(result.AcknowledgedEventIDs, event.ID.String())
+		result.AcknowledgedEventIDs = append(result.AcknowledgedEventIDs, reportedID.String())
 		if event.Sequence > result.HighestSequence {
 			result.HighestSequence = event.Sequence
 		}
@@ -229,27 +232,45 @@ func normalizePlayerActivity(event *playerActivityEventInput, now time.Time) err
 	return nil
 }
 
-func (s *server) insertPlayerActivityEvent(r *http.Request, tx pgx.Tx, screenID uuid.UUID, event playerActivityEventInput) (bool, error) {
+// insertPlayerActivityEvent stores one event and reports whether it was new. It
+// replaces event.ID when another screen already stored that ID, so the caller
+// derives state from the row that exists.
+func (s *server) insertPlayerActivityEvent(r *http.Request, tx pgx.Tx, screenID uuid.UUID, event *playerActivityEventInput) (bool, error) {
 	selectionDate, err := playerActivitySelectionDate(event.SelectionDate)
 	if err != nil {
 		return false, err
 	}
 	metadata, _ := json.Marshal(event.Metadata)
-	inserted, err := insertPlayerActivityRow(r, tx, screenID, event, event.Sequence, selectionDate, metadata, "ON CONFLICT DO NOTHING")
+	inserted, err := insertPlayerActivityRow(r, tx, screenID, *event, event.Sequence, selectionDate, metadata, "ON CONFLICT DO NOTHING")
 	if err != nil || inserted {
 		return inserted, err
 	}
 
-	// A conflict can be either the UUID of an idempotent retry or the persisted
-	// per-screen sequence. Distinguish them before acknowledging the event:
-	// after local Player state corruption, a new UUID can legitimately reuse an
-	// old sequence. Dropping that event would create a silent hole in Activity.
-	var duplicateID bool
-	if err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM player_activity_events WHERE id=$1)`, event.ID).Scan(&duplicateID); err != nil {
+	// A conflict can be the UUID of an idempotent retry, the UUID of another
+	// screen's event, or the persisted per-screen sequence. Distinguish them
+	// before acknowledging the event: dropping it by mistake would create a
+	// silent hole in Activity.
+	var ownID, otherID bool
+	if err = tx.QueryRow(r.Context(), `
+		SELECT EXISTS(SELECT 1 FROM player_activity_events WHERE id=$1 AND screen_id=$2),
+		       EXISTS(SELECT 1 FROM player_activity_events WHERE id=$1 AND screen_id<>$2)`, event.ID, screenID).Scan(&ownID, &otherID); err != nil {
 		return false, err
 	}
-	if duplicateID {
+	if ownID {
 		return false, nil
+	}
+	if otherID {
+		// A Player cloned or restored with its queue reports events that the
+		// first screen may already have sent. Store this screen's copy under an
+		// ID derived from both, so a retry of it is still recognised.
+		reportedID := event.ID
+		event.ID = uuid.NewSHA1(screenID, reportedID[:])
+		event.Metadata = maps.Clone(event.Metadata)
+		if event.Metadata == nil {
+			event.Metadata = map[string]any{}
+		}
+		event.Metadata["reportedEventId"] = reportedID.String()
+		return s.insertPlayerActivityEvent(r, tx, screenID, event)
 	}
 
 	// Preserve a sequence-colliding event rather than pretending it was a retry.
@@ -263,7 +284,7 @@ func (s *server) insertPlayerActivityEvent(r *http.Request, tx pgx.Tx, screenID 
 	recoveryMetadata["reportedSequence"] = event.Sequence
 	recoveryMetadata["sequenceCollision"] = true
 	metadata, _ = json.Marshal(recoveryMetadata)
-	return insertPlayerActivityRow(r, tx, screenID, event, nil, selectionDate, metadata, "ON CONFLICT DO NOTHING")
+	return insertPlayerActivityRow(r, tx, screenID, *event, nil, selectionDate, metadata, "ON CONFLICT DO NOTHING")
 }
 
 func playerActivitySelectionDate(value string) (any, error) {

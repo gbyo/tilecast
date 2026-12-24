@@ -14724,6 +14724,7 @@ components:
           range,
           window,
           windowLabel,
+          timezone,
           bucketSeconds,
           screensTracked,
           screensWithDowntime,
@@ -14741,7 +14742,18 @@ components:
         range: { $ref: "#/components/schemas/ActivityTimeRange" }
         window: { type: string, enum: [24h, 7d, 30d] }
         windowLabel: { type: string }
-        bucketSeconds: { type: integer, format: int64, minimum: 1 }
+        timezone:
+          type: string
+          description: >-
+            IANA name of the organization's default time zone, which the bucket
+            boundaries follow.
+        bucketSeconds:
+          type: integer
+          format: int64
+          minimum: 1
+          description: >-
+            Usual length of a bucket. A bucket that contains a clock change is an
+            hour shorter or longer; the start of the next bucket is its end.
         screensTracked: { type: integer, minimum: 0 }
         screensWithDowntime: { type: integer, minimum: 0 }
         screensUnmeasured: { type: integer, minimum: 0 }

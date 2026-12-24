@@ -394,3 +394,106 @@ func TestUptimeRejectsUnsupportedWindow(t *testing.T) {
 		t.Fatalf("expected 422 for an unsupported window, got %d", response.Code)
 	}
 }
+
+func TestUptimeBucketStartsFollowTheOrganizationClock(t *testing.T) {
+	losAngeles, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kolkata, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 01:30 UTC on November 10 is still November 9 in Los Angeles. The clocks
+	// there went back on November 1.
+	now := time.Date(2026, 11, 10, 1, 30, 0, 0, time.UTC)
+
+	daily := uptimeBucketStarts(uptimeWindowSpecs["30d"], now, losAngeles)
+	if len(daily) != 30 {
+		t.Fatalf("got %d daily buckets", len(daily))
+	}
+	for index, start := range daily {
+		local := start.In(losAngeles)
+		if local.Hour() != 0 || local.Minute() != 0 {
+			t.Fatalf("bucket %d starts at %s, want local midnight", index, local)
+		}
+		if index > 0 && start.Sub(daily[index-1]) != 24*time.Hour && daily[index-1].In(losAngeles).Format(time.DateOnly) != "2026-11-01" {
+			t.Fatalf("bucket %d is %s long", index-1, start.Sub(daily[index-1]))
+		}
+	}
+	if last := daily[29].In(losAngeles).Format(time.DateOnly); last != "2026-11-09" {
+		t.Fatalf("newest day is %s, want the local day", last)
+	}
+
+	quarters := uptimeBucketStarts(uptimeWindowSpecs["7d"], now, losAngeles)
+	if first, last := quarters[0].In(losAngeles), quarters[27].In(losAngeles); first.Format("2006-01-02 15") != "2026-11-02 18" || last.Format("2006-01-02 15") != "2026-11-09 12" {
+		t.Fatalf("six-hour buckets run from %s to %s", first, last)
+	}
+
+	hourly := uptimeBucketStarts(uptimeWindowSpecs["24h"], now, kolkata)
+	if last := hourly[23]; !last.Equal(time.Date(2026, 11, 10, 0, 30, 0, 0, time.UTC).Add(time.Hour)) {
+		t.Fatalf("newest hour starts at %s, want 07:00 in Kolkata", last)
+	}
+	// An hour that repeats at a clock change is two buckets.
+	change := time.Date(2026, 11, 1, 10, 15, 0, 0, time.UTC)
+	hourly = uptimeBucketStarts(uptimeWindowSpecs["24h"], change, losAngeles)
+	for index := 1; index < len(hourly); index++ {
+		if hourly[index].Sub(hourly[index-1]) != time.Hour {
+			t.Fatalf("hour %d is %s long", index-1, hourly[index].Sub(hourly[index-1]))
+		}
+	}
+}
+
+// An outage belongs to the local day it happened on.
+func TestUptimeDailyBucketsUseTheOrganizationTimezone(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		ctx := context.Background()
+		location, err := time.LoadLocation("America/Los_Angeles")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = env.pool.Exec(ctx, `UPDATE organization_settings SET default_timezone='America/Los_Angeles'`); err != nil {
+			t.Fatal(err)
+		}
+		year, month, day := time.Now().In(location).Date()
+		// 08:00 to 09:00 local, five days ago, inside an otherwise healthy period.
+		down := time.Date(year, month, day-5, 8, 0, 0, 0, location)
+		for _, interval := range []struct {
+			state      string
+			start, end time.Time
+		}{
+			{"healthy", down.AddDate(0, 0, -1), down},
+			{"offline", down, down.Add(time.Hour)},
+			{"healthy", down.Add(time.Hour), down.AddDate(0, 0, 1)},
+		} {
+			if _, err = env.pool.Exec(ctx, `INSERT INTO screen_state_intervals(id,screen_id,state,started_at,ended_at) VALUES($1,$2,$3,$4,$5)`, uuid.New(), env.screenID, interval.state, interval.start, interval.end); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		request := requestWithTestPrincipal(httptest.NewRequest(http.MethodGet, "/api/v1/activity/uptime?window=30d", nil), env.owner)
+		response := httptest.NewRecorder()
+		env.server.activityUptime(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("status %d: %s", response.Code, response.Body.String())
+		}
+		var payload struct {
+			Data uptimeReport `json:"data"`
+		}
+		if err = json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
+			t.Fatal(err)
+		}
+		if payload.Data.Timezone != "America/Los_Angeles" || len(payload.Data.Buckets) != 30 {
+			t.Fatalf("timezone %q, %d buckets", payload.Data.Timezone, len(payload.Data.Buckets))
+		}
+		for _, bucket := range payload.Data.Buckets {
+			local := bucket.Start.In(location)
+			if local.Hour() != 0 {
+				t.Fatalf("bucket starts at %s, want local midnight", local)
+			}
+			if (bucket.DownPercent > 0) != (local.Format(time.DateOnly) == down.Format(time.DateOnly)) {
+				t.Fatalf("%s reports %.2f%% down", local.Format(time.DateOnly), bucket.DownPercent)
+			}
+		}
+	})
+}
