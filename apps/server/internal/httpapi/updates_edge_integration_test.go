@@ -507,4 +507,18 @@ func TestRetriedCanaryCanDownloadWhileOtherCanaryRemainsFailed(t *testing.T) {
 	if code := f.report(t, deployment, canary, `{"state":"downloading","downloadedBytes":1}`); code != http.StatusOK {
 		t.Fatalf("retry progress status=%d", code)
 	}
+
+	// Nobody opened Studio, so the abandoned rollout still reads as paused.
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET paused_at=now()-interval '8 days' WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	req := withURLParam(f.asPlayer(canary, httptest.NewRequest(http.MethodGet, "/update", nil)), "releaseId", release.String())
+	meta := httptest.NewRecorder()
+	f.server.playerUpdateMetadata(meta, req)
+	if meta.Code != http.StatusNotFound {
+		t.Fatalf("metadata of an abandoned rollout: %d", meta.Code)
+	}
+	if code := f.report(t, deployment, canary, `{"state":"installing"}`); code != http.StatusConflict {
+		t.Fatalf("install of an abandoned rollout: %d", code)
+	}
 }
