@@ -6,11 +6,14 @@ import type { APIRoute, GetStaticPaths } from "astro";
 export const prerender = true;
 
 const prefix = "https://tilecast.org/schemas/";
-const sources = import.meta.glob<string>("../../../../../packages/*-schema/*-v*.json", {
-  eager: true,
-  import: "default",
-  query: "?raw",
-});
+const sources = import.meta.glob<string>(
+  "../../../../../packages/*-schema/*-v*.json",
+  {
+    eager: true,
+    import: "default",
+    query: "?raw",
+  },
+);
 
 export const getStaticPaths: GetStaticPaths = () => {
   const served = new Map<string, string>();
