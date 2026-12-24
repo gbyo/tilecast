@@ -391,6 +391,32 @@ describe("saving", () => {
     );
   });
 
+  it("asks before leaving from another tab after a save failed", async () => {
+    const server = serve();
+    server.draft.mockRejectedValue(
+      new ApiError("The Server is busy.", 503, "unavailable"),
+    );
+    const { router, user } = open();
+    await user.type(await screen.findByLabelText("Form title"), "!");
+    await user.click(screen.getByRole("tab", { name: "Workflow" }));
+    await waitFor(
+      () => expect(screen.getByRole("status")).toHaveTextContent("Not saved"),
+      { timeout: 3000 },
+    );
+
+    await user.click(screen.getByRole("link", { name: "Elsewhere" }));
+    await screen.findByText("Leave without saving?");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // The tab has a guard of its own, which must not answer for this one.
+    act(() => void router.navigate("/elsewhere"));
+    await screen.findByText("Leave without saving?");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(address()).toContain("/plugins/forms/form-1");
+
+    await user.click(screen.getByRole("tab", { name: "Questions" }));
+    expect(await screen.findByLabelText("Form title")).toHaveValue("Signup!");
+  });
+
   it("warns before the browser closes with an edit that is not saved", async () => {
     const server = serve();
     const { user } = open();
@@ -417,7 +443,9 @@ describe("saving", () => {
     await screen.findByText("The Server is busy.", undefined, {
       timeout: 3000,
     });
-    await user.click(screen.getByRole("button", { name: /^Actions for Signup/ }));
+    await user.click(
+      screen.getByRole("button", { name: /^Actions for Signup/ }),
+    );
     await user.click(await screen.findByRole("menuitem", { name: /Delete/ }));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {

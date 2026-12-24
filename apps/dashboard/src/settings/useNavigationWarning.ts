@@ -9,6 +9,17 @@ export type NavigationLocation = {
   hash: string;
 };
 
+type Guard = {
+  warns: (current: NavigationLocation, next: NavigationLocation) => boolean;
+  title: string;
+  body?: string;
+  cancel?: string;
+};
+
+// React Router asks only the newest blocker, so that one answers for every
+// mounted guard.
+const guards = new Set<{ readonly current: Guard }>();
+
 /**
  * Shared unsaved-changes policy: in-app departures from dirty state confirm
  * through one modal dialog, and closing or reloading the browser keeps the
@@ -58,18 +69,27 @@ export function useNavigationWarning({
       return !next.pathname.startsWith(state.allowPrefix);
     return true;
   };
-  const warnsRef = useRef(warnsFor);
+  const guard = useRef<Guard>({ warns: warnsFor, title, body, cancel });
+  const asker = useRef<Guard | null>(null);
+  useLayoutEffect(() => {
+    guards.add(guard);
+    return () => void guards.delete(guard);
+  }, []);
 
   // Navigation that does not start from a link click, such as a native
   // host's navigation request or the command palette, reaches React Router
   // directly; the blocker gives it the same confirmation.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    warnsRef.current(currentLocation, nextLocation),
-  );
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const found = [guard, ...guards].find(({ current }) =>
+      current.warns(currentLocation, nextLocation),
+    );
+    if (found) asker.current = found.current;
+    return found !== undefined;
+  });
   const blockerRef = useRef(blocker);
   useLayoutEffect(() => {
     latest.current = { dirty, allowPrefix, shouldBlock };
-    warnsRef.current = warnsFor;
+    guard.current = { warns: warnsFor, title, body, cancel };
     blockerRef.current = blocker;
   });
   const asking = useRef(false);
@@ -77,6 +97,7 @@ export function useNavigationWarning({
   useEffect(() => {
     if (blocker.state !== "blocked" || asking.current) return;
     asking.current = true;
+    const { title, body, cancel } = asker.current ?? guard.current;
     void confirm({ title, body, cancel, action: discardAction }).then((ok) => {
       asking.current = false;
       const current = blockerRef.current;
@@ -84,7 +105,7 @@ export function useNavigationWarning({
       if (ok) current.proceed();
       else current.reset();
     });
-  }, [blocker.state, body, cancel, confirm, discardAction, title]);
+  }, [blocker.state, confirm, discardAction]);
 
   useEffect(() => {
     const unload = (event: BeforeUnloadEvent) => {
@@ -117,7 +138,7 @@ export function useNavigationWarning({
 
       const url = new URL(link.href, window.location.href);
       if (
-        !warnsRef.current(window.location, {
+        !guard.current.warns(window.location, {
           pathname: url.pathname,
           search: url.search,
           hash: url.hash,
