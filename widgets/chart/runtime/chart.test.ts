@@ -148,6 +148,19 @@ describe("Chart domain correctness", () => {
     expect(chartDomain([40, 65], 10, 97, true)).toEqual({ min: 10, max: 97 });
   });
 
+  it.each([
+    ["positive", [3, 9], null, null, [0, 10]],
+    ["negative", [-9, -3], null, null, [-10, 0]],
+    ["all zero", [0, 0], null, null, [0, 1]],
+    ["an explicit minimum", [40, 65], 30, null, [30, 80]],
+    ["an explicit maximum", [0.3, 0.7], null, 1, [0, 1]],
+  ] as const)(
+    "starts bars at zero unless the author sets a minimum: %s",
+    (_label, values, minimum, maximum, [min, max]) => {
+      expect(chartDomain(values, minimum, maximum, true)).toEqual({ min, max });
+    },
+  );
+
   it("baselines bars at zero inside the domain and at the edge outside", () => {
     expect(baselineY({ min: -4, max: 8 })).toBe(scaleY(0, { min: -4, max: 8 }));
     expect(baselineY({ min: 50, max: 90 })).toBe(
@@ -286,6 +299,15 @@ describe("Chart data resolution", () => {
         domain: { min: 0, max: 80 },
       },
     });
+  });
+
+  it("keeps the range of the data for lines", () => {
+    expect(
+      resolveChartData(
+        { ...base, style: "line" },
+        fixtureResources({ documents: recordsDocument(records) }),
+      ),
+    ).toMatchObject({ data: { domain: { min: 40, max: 70 } } });
   });
 
   it("reads a time-series single value into the first series", () => {

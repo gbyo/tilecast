@@ -42,8 +42,8 @@ func (e formTestEnv) insertLibraryAsset(t *testing.T) uuid.UUID {
 
 func TestSubmitterCannotModifyOthersRecord(t *testing.T) {
 	e := setupForms(t)
-	formA, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Form A", DraftSchema: announcementSchema()})
-	formB, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Form B", DraftSchema: announcementSchema()})
+	formA, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Form A", DraftSchema: announcementSchema()})
+	formB, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Form B", DraftSchema: announcementSchema()})
 	alice := e.insertUser(t, "Alice", "alice", "viewer")
 	bob := e.insertUser(t, "Bob", "bob", "viewer")
 	for _, form := range []uuid.UUID{formA.ID, formB.ID} {
@@ -99,7 +99,7 @@ func isValidation(err error) bool { return errors.Is(err, formserver.ErrValidati
 
 func TestFormAttachmentUploadAndGuards(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
 	rec, err := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "Has photo"}})
 	if err != nil {
 		t.Fatal(err)
@@ -199,7 +199,7 @@ func TestWorkflowReconciliation(t *testing.T) {
 	e := setupForms(t)
 
 	// A: relabel and toggle output eligibility; existing record eligibility re-derives.
-	formA, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "A", DraftSchema: announcementSchema()})
+	formA, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "A", DraftSchema: announcementSchema()})
 	e.submitAndApprove(t, formA.ID, map[string]any{"title": "Live"})
 	relabel := mutateWorkflow(func(wf *formserver.Workflow) {
 		for i := range wf.States {
@@ -228,7 +228,7 @@ func TestWorkflowReconciliation(t *testing.T) {
 	}
 
 	// B: deleting a state referenced by a record is rejected.
-	formB, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "B", DraftSchema: announcementSchema()})
+	formB, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "B", DraftSchema: announcementSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, formB.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "held"}})
 	if _, err := e.service.Transition(e.ctx, formB.ID, rec.ID, e.owner, "submitted", "", rec.Version); err != nil {
 		t.Fatal(err)
@@ -251,7 +251,7 @@ func TestWorkflowReconciliation(t *testing.T) {
 	}
 
 	// C: renaming a used state key (removing 'approved' in favor of 'published') is rejected.
-	formC, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "C", DraftSchema: announcementSchema()})
+	formC, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "C", DraftSchema: announcementSchema()})
 	e.submitAndApprove(t, formC.ID, map[string]any{"title": "approved-record"})
 	renamed := mutateWorkflow(func(wf *formserver.Workflow) {
 		for i := range wf.States {
@@ -273,7 +273,7 @@ func TestWorkflowReconciliation(t *testing.T) {
 	}
 
 	// D: changing the initial state while drafts exist is rejected.
-	formD, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "D", DraftSchema: announcementSchema()})
+	formD, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "D", DraftSchema: announcementSchema()})
 	if _, err := e.service.CreateRecord(e.ctx, formD.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "draft"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +332,7 @@ func (e formTestEnv) expiredEventCount(t *testing.T, recordID uuid.UUID) int {
 
 func TestAutoExpiryTransactional(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Expiring", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Expiring", DraftSchema: announcementSchema()})
 	rec := e.approveWithExpiry(t, form.ID, "Old", time.Now().UTC().Add(-time.Hour))
 	e.forceDue(t, form.ID)
 
@@ -374,7 +374,7 @@ func TestAutoExpiryTransactional(t *testing.T) {
 
 func TestConcurrentExpiryDoesNotDoubleProcess(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Concurrent expiry", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Concurrent expiry", DraftSchema: announcementSchema()})
 	past := time.Now().UTC().Add(-time.Hour)
 	rec1 := e.approveWithExpiry(t, form.ID, "One", past)
 	rec2 := e.approveWithExpiry(t, form.ID, "Two", past)
@@ -399,7 +399,7 @@ func TestConcurrentExpiryDoesNotDoubleProcess(t *testing.T) {
 
 func TestAddCommentIsTransactional(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Comments", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Comments", DraftSchema: announcementSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "t"}})
 	if _, err := e.service.AddComment(e.ctx, form.ID, rec.ID, e.owner, "Please revise"); err != nil {
 		t.Fatalf("add comment: %v", err)
@@ -447,7 +447,7 @@ func TestOptionalJSONThreeStates(t *testing.T) {
 
 func TestRecordPatchTimestampSemantics(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Timestamps", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Timestamps", DraftSchema: announcementSchema()})
 	start := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
 	end := time.Now().UTC().Add(2 * time.Hour).Truncate(time.Second)
 	rec, err := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{
@@ -508,7 +508,7 @@ func TestRecordPatchTimestampSemantics(t *testing.T) {
 // value instead of writing the eligibility it read before the edit.
 func TestTransitionRevalidatesTargetEligibilityAgainstWorkflowEdit(t *testing.T) {
 	e := setupForms(t)
-	form, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Race", DraftSchema: announcementSchema()})
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Race", DraftSchema: announcementSchema()})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,10 @@
-import type { FormWorkflow, FormWorkflowState } from "../types";
+import type {
+  FormCapability,
+  FormWorkflow,
+  FormWorkflowState,
+  FormWorkflowTransition,
+} from "../types";
+import { hasCapability } from "./capabilities";
 
 type StatusTone = "success" | "info" | "warning" | "danger" | "neutral";
 
@@ -46,4 +52,39 @@ export function initialState(
   workflow: FormWorkflow | undefined,
 ): FormWorkflowState | undefined {
   return workflow?.states.find((state) => state.initial);
+}
+
+/** The states that wait for a reviewer, in workflow order. */
+export function reviewStates(workflow: FormWorkflow): string[] {
+  const from = workflow.transitions
+    .filter(
+      (transition) =>
+        transition.requiredCapability === "review" ||
+        transition.requiredCapability === "approve",
+    )
+    .map((transition) => transition.from);
+  return Array.from(new Set(from));
+}
+
+/**
+ * The move that approves a record in this state, when the caller can make it
+ * without a note. The Server still decides.
+ */
+export function approval(
+  workflow: FormWorkflow,
+  granted: FormCapability[] | undefined,
+  state: string,
+): FormWorkflowTransition | undefined {
+  return workflow.transitions.find(
+    (transition) =>
+      transition.from === state &&
+      (transition.requiredCapability === "approve" ||
+        transition.requiredCapability === "review") &&
+      hasCapability(granted, transition.requiredCapability) &&
+      !isEditableState(workflow, transition.to) &&
+      workflow.states.some(
+        (candidate) =>
+          candidate.key === transition.to && candidate.eligibleForOutput,
+      ),
+  );
 }

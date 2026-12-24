@@ -755,7 +755,14 @@ function planChart(
   const slot = width / Math.max(1, labels.length * data.series.length);
   const single = data.series.length === 1;
   const values = bars ? valueWidth < slot * (single ? 0.95 : 0.6) : single;
-  const ticks = bars && values && single ? [] : niceTicks(data.domain, 5);
+  // Whole numbers, such as counts, get no ticks between them.
+  const whole = shown.every((value) => Number.isInteger(value));
+  const ticks =
+    bars && values && single
+      ? []
+      : niceTicks(data.domain, 5).filter(
+          (tick, _, all) => !whole || all.length < 3 || Number.isInteger(tick),
+        );
   const tickWidth = data.showAxes
     ? Math.max(
         0,

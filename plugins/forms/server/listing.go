@@ -8,7 +8,7 @@ import (
 
 // ListAccessibleForms returns every Form Data Source the user may see, decorated with the user's
 // effective capabilities and their own submission counts. A global Owner sees all forms; everyone
-// else sees forms they created or hold any grant on. This backs the lightweight Forms portal and
+// else sees forms they created, hold any grant on, or that are open to every account. This backs the lightweight Forms portal and
 // the operator navigation, so it deliberately avoids loading full form detail per row.
 func (s *Service) ListAccessibleForms(ctx context.Context, userID uuid.UUID) ([]FormSummary, error) {
 	role, err := s.userGlobalRole(ctx, userID)
@@ -31,11 +31,16 @@ func (s *Service) ListAccessibleForms(ctx context.Context, userID uuid.UUID) ([]
 		}
 		if !isOwner {
 			if createdBy == nil || *createdBy != userID {
-				var hasGrant bool
-				if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_grants WHERE data_source_id=$1 AND user_id=$2)`, form.ID, userID).Scan(&hasGrant); err != nil {
+				var visible bool
+				if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_grants WHERE data_source_id=$1 AND user_id=$2)`, form.ID, userID).Scan(&visible); err != nil {
 					return nil, err
 				}
-				if !hasGrant {
+				if !visible {
+					if visible, err = s.openToEveryone(ctx, s.db, form.ID); err != nil {
+						return nil, err
+					}
+				}
+				if !visible {
 					continue
 				}
 			}

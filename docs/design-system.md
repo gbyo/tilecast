@@ -455,6 +455,34 @@ Editor, and Data Source editor are composed from the generated components by the
   folded section shows its value when that value is not the default. Each
   section heading has an icon before its text. The inspector does not repeat
   the commands of the selection toolbar.
+- **Form builder.** The header follows the Playlist Editor: name, one
+  publication-state badge, passive save status, Preview, Publish, and a More
+  menu. Questions are `Card`s in one centered column, shown as submitters see
+  them. Selecting a question edits it in place, and one question is open at a
+  time. The type list is a `Popover` with a `Command`. Rarely used settings are
+  in a `Collapsible` on desktop and in a `Drawer` on narrow screens. Each
+  question has a drag handle. Its menu has the same moves, and Alt with an
+  arrow key also moves it. Drafts save automatically. Publish is the only action that
+  changes what submitters see.
+- **Form responses.** The Responses tab and the Approvals inbox use one review
+  layout. On a desktop, the list and the open response are side by side and fill
+  the window. The decisions stay at the bottom of the response. On a narrow
+  screen, the open response is a `Sheet`. The address contains the open
+  response. Answers are text until the reviewer selects Edit answers. After a
+  decision, the next response opens and gets the focus. The confirmation is a
+  status line above the decisions, because a toast covers them. A final decision
+  or a required note opens a `Dialog`. J and K move through the list.
+- **Form settings.** The Settings tab shows who can submit and the review
+  choice as `RadioGroup` choice cards. A change saves at once, and a
+  `useConfirm` dialog comes first when responses would skip review. Each person
+  has one role in a `Select`. The first Publish asks who can submit, then shows
+  the link and the QR code. Customize steps replaces the tab content with the
+  step editor. The editor lists the statuses of the form in four groups. One
+  status is open at a time, and its buttons are in it. Problems and warnings
+  are on the status that has them. Save steps is explicit, because a save can
+  change what is on screens. A dialog first states the number of responses that
+  start or stop being ready to use. A form with steps of its own never shows
+  the review choice, so a preset cannot replace those steps.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)
   that uses the Studio editor header. The header holds the save state, Save

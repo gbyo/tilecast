@@ -55,6 +55,18 @@ func setupForms(t *testing.T) formTestEnv {
 	return formTestEnv{ctx: harness.Ctx, pool: harness.Pool, harness: harness, service: service, owner: harness.OwnerID}
 }
 
+// createPublishedForm creates a form and publishes its draft, for tests that need a live form.
+func (e formTestEnv) createPublishedForm(user uuid.UUID, in formserver.FormInput) (formserver.Form, error) {
+	form, err := e.service.CreateForm(e.ctx, user, in)
+	if err != nil {
+		return formserver.Form{}, err
+	}
+	if _, err := e.service.PublishRevision(e.ctx, form.ID, user); err != nil {
+		return formserver.Form{}, err
+	}
+	return e.service.GetForm(e.ctx, form.ID, user)
+}
+
 // versionOf returns a record's current stored version (0 if it does not exist), for tests that
 // drive the version-checked attachment endpoints without threading the version by hand.
 func (e formTestEnv) versionOf(recordID uuid.UUID) int {
@@ -136,7 +148,7 @@ func (e formTestEnv) submitAndApprove(t *testing.T, formID uuid.UUID, values map
 
 func TestCreateFormAndProjectApprovedOnly(t *testing.T) {
 	e := setupForms(t)
-	form, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Staff Announcements", DraftSchema: announcementSchema()})
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Staff Announcements", DraftSchema: announcementSchema()})
 	if err != nil {
 		t.Fatalf("create form: %v", err)
 	}
@@ -196,7 +208,7 @@ func TestCreateFormAndProjectApprovedOnly(t *testing.T) {
 
 func TestPublishRevisionKeepsOldSubmissions(t *testing.T) {
 	e := setupForms(t)
-	form, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Events", DraftSchema: announcementSchema()})
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Events", DraftSchema: announcementSchema()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,7 +257,7 @@ func TestPublishRevisionKeepsOldSubmissions(t *testing.T) {
 
 func TestWorkflowTransitionsAndValidation(t *testing.T) {
 	e := setupForms(t)
-	form, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Requests", DraftSchema: announcementSchema()})
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Requests", DraftSchema: announcementSchema()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +306,7 @@ func TestWorkflowTransitionsAndValidation(t *testing.T) {
 
 func TestConcurrentEditConflict(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Concurrent", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Concurrent", DraftSchema: announcementSchema()})
 	record, err := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "First"}})
 	if err != nil {
 		t.Fatal(err)
@@ -314,8 +326,8 @@ func TestConcurrentEditConflict(t *testing.T) {
 
 func TestPerFormGrantsScopeAccess(t *testing.T) {
 	e := setupForms(t)
-	formA, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Form A", DraftSchema: announcementSchema()})
-	formB, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Form B", DraftSchema: announcementSchema()})
+	formA, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Form A", DraftSchema: announcementSchema()})
+	formB, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Form B", DraftSchema: announcementSchema()})
 	viewer := e.insertUser(t, "Vera", "vera", "viewer")
 
 	// Grant submit on Form A only.
@@ -343,7 +355,7 @@ func TestPerFormGrantsScopeAccess(t *testing.T) {
 
 func TestApprovalsInboxPermissions(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Inbox", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Inbox", DraftSchema: announcementSchema()})
 	reviewer := e.insertUser(t, "Rhea", "rhea", "viewer")
 	outsider := e.insertUser(t, "Odis", "odis", "viewer")
 	if _, err := e.service.SetGrant(e.ctx, form.ID, e.owner, formserver.GrantInput{UserID: reviewer, Capability: formserver.CapReview}); err != nil {
@@ -374,7 +386,7 @@ func TestApprovalsInboxPermissions(t *testing.T) {
 
 func TestSavedViewFilteringSortingAndNamedDatasets(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Views", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Views", DraftSchema: announcementSchema()})
 	// A second view that only includes high-rank records, sorted descending, limited to 2.
 	if _, err := e.service.UpsertView(e.ctx, form.ID, e.owner, formserver.ViewInput{
 		Key: "priority", Name: "High priority", IncludedStates: []string{"approved"},
@@ -407,7 +419,7 @@ func TestSavedViewFilteringSortingAndNamedDatasets(t *testing.T) {
 
 func TestTimeBasedViewActivationAndBoundary(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Active", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Active", DraftSchema: announcementSchema()})
 	if _, err := e.service.UpsertView(e.ctx, form.ID, e.owner, formserver.ViewInput{
 		Key: "active", Name: "Active now", IncludedStates: []string{"approved"},
 		TimeFilter:   formserver.TimeFilter{Enabled: true, StartField: "startAt", EndField: "endAt", StartBeforeNow: true, EndAfterNow: true},
@@ -441,7 +453,7 @@ func TestTimeBasedViewActivationAndBoundary(t *testing.T) {
 
 func TestManifestInvalidationOnApproval(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Invalidate", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Invalidate", DraftSchema: announcementSchema()})
 	record, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "Ship it"}})
 	record, _ = e.service.Transition(e.ctx, form.ID, record.ID, e.owner, "submitted", "", record.Version)
 	before := e.readPayload(t, form.ID)

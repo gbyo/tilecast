@@ -146,7 +146,8 @@ export function useNativeMediaIntake(
           drops.current = drops.current.filter((id) => id !== result.requestId);
           if (armed.current?.requestId === result.requestId)
             armed.current = null;
-          if (latestDrop.current === result.requestId) latestDrop.current = null;
+          if (latestDrop.current === result.requestId)
+            latestDrop.current = null;
           onCompletedRef.current?.(result);
           return true;
         }

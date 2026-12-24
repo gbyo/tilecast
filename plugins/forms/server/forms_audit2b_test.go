@@ -23,7 +23,7 @@ func requiredImageSchema() formserver.FormSchema {
 func TestPrivateAttachmentsStayPrivate(t *testing.T) {
 	e := setupForms(t)
 	assets := e.harness.Host.PluginAssets
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "Has photo"}})
 	detail, err := e.attach(form.ID, rec.ID, e.owner, formserver.AttachmentUpload{FieldKey: "photo", FileName: "p.png", ContentType: "image/png", Data: pngBytes()})
 	if err != nil {
@@ -69,7 +69,7 @@ func TestPrivateAttachmentsStayPrivate(t *testing.T) {
 // that a normal value edit preserves the server-managed image value.
 func TestImageValueForgeryRejected(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
 
 	// Forging an image value on create is rejected.
 	if _, err := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T", "photo": uuid.New().String()}}); !errors.Is(err, formserver.ErrValidation) {
@@ -102,7 +102,7 @@ func TestImageValueForgeryRejected(t *testing.T) {
 // live bound attachment, not by the client payload.
 func TestRequiredImageRequiresBoundAttachment(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: requiredImageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: requiredImageSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T"}})
 
 	// Submitting without an attachment fails the required-image check.
@@ -124,7 +124,7 @@ func TestRequiredImageRequiresBoundAttachment(t *testing.T) {
 // required image from an approved record is rejected.
 func TestApprovedAttachmentReplacementRebuildsProjection(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: requiredImageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: requiredImageSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T"}})
 	first, err := e.attach(form.ID, rec.ID, e.owner, formserver.AttachmentUpload{FieldKey: "photo", FileName: "a.png", ContentType: "image/png", Data: pngBytes()})
 	if err != nil {
@@ -174,7 +174,7 @@ func TestApprovedAttachmentReplacementRebuildsProjection(t *testing.T) {
 // TestReplacementLeavesOneAttachmentPerField verifies the single-attachment-per-field invariant.
 func TestReplacementLeavesOneAttachmentPerField(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T"}})
 	if _, err := e.attach(form.ID, rec.ID, e.owner, formserver.AttachmentUpload{FieldKey: "photo", FileName: "a.png", ContentType: "image/png", Data: pngBytes()}); err != nil {
 		t.Fatal(err)
@@ -200,7 +200,7 @@ func TestReplacementLeavesOneAttachmentPerField(t *testing.T) {
 // version with a conflict and succeed at the current version.
 func TestAttachmentOptimisticConcurrency(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T"}})
 	upload := formserver.AttachmentUpload{FieldKey: "photo", FileName: "p.png", ContentType: "image/png", Data: pngBytes()}
 
@@ -234,7 +234,7 @@ func TestAttachmentOptimisticConcurrency(t *testing.T) {
 // leak the freshly ingested asset.
 func TestFailedBindingCleansUpIngestedAsset(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: requiredImageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: requiredImageSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T"}})
 	// Force an output-eligible record that is missing its required title, so the post-attachment
 	// validation fails and the ingested asset must be cleaned up.
@@ -260,7 +260,7 @@ func TestFailedBindingCleansUpIngestedAsset(t *testing.T) {
 // TestEmptyRequiredNoteRejected verifies the server enforces required transition notes.
 func TestEmptyRequiredNoteRejected(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Notes", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Notes", DraftSchema: announcementSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T"}})
 	rec, err := e.service.Transition(e.ctx, form.ID, rec.ID, e.owner, "submitted", "", rec.Version)
 	if err != nil {
@@ -279,7 +279,7 @@ func TestEmptyRequiredNoteRejected(t *testing.T) {
 // into the pending state, not record creation order.
 func TestApprovalSubmittedAtReflectsTransition(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Inbox", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Inbox", DraftSchema: announcementSchema()})
 	// A is created first, B second.
 	recA, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "A"}})
 	recB, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "B"}})

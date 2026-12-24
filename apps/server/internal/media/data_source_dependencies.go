@@ -113,5 +113,27 @@ func (s *Service) lockWidgetDataSourcesInTx(ctx context.Context, tx pgx.Tx, prov
 			return &ConfigurationError{Err: errors.New("the chosen Data Source is no longer available")}
 		}
 	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return s.recheckWidgetFieldsInTx(ctx, tx, provider, configuration)
+}
+
+// recheckWidgetFieldsInTx repeats the field check of the normalizer under the
+// lock. A plugin that removes an output field locks the row before it reads
+// the Widgets that use the field, so the field can be gone since the first
+// check.
+func (s *Service) recheckWidgetFieldsInTx(ctx context.Context, tx pgx.Tx, provider string, configuration json.RawMessage) error {
+	definition, ok := s.definitions.Widget(provider)
+	if !ok || (definition.Component == nil && definition.LegacyEditor) {
+		return nil
+	}
+	var values map[string]any
+	if err := json.Unmarshal(configuration, &values); err != nil {
+		return err
+	}
+	if err := s.checkDataSourceFields(ctx, tx, definition.ConfigurationSchema.Fields, values); err != nil {
+		return &ConfigurationError{Err: err}
+	}
 	return nil
 }

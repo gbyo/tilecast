@@ -191,6 +191,9 @@ export { Pagination } from "../components/Pagination";
 export { Brand } from "../components/Brand";
 export { useDesktopLayout } from "../hooks/use-desktop-layout";
 export { DateInput, DateTimeInput } from "../components/date-picker";
+export { copyText } from "../lib/clipboard";
+// A QR code that is drawn in the browser. The address goes to no service.
+export { SecurityQr as QrCode } from "../components/SecurityQr";
 export { useConfirm } from "../components/ConfirmDialog";
 export {
   useNavigationWarning,

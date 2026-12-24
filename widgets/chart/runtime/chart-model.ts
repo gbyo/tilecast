@@ -71,8 +71,8 @@ export function computeDomain(
 
 /**
  * The domain that a chart draws. A bar or an area shows a quantity by its
- * size, so its scale starts at zero unless both bounds are set. Without a
- * bound, the scale ends at a round number.
+ * size, so its scale starts at zero unless the author sets a minimum. Without
+ * a bound, the scale ends at a round number.
  */
 export function chartDomain(
   values: readonly number[],
@@ -81,11 +81,12 @@ export function chartDomain(
   fromZero: boolean,
 ): ChartDomain {
   const finite = values.filter((value) => Number.isFinite(value));
-  if (fromZero && finite.length > 0 && finite.every((value) => value === 0)) {
+  const zero = fromZero && minimum === null && finite.length > 0;
+  if (zero && finite.every((value) => value === 0)) {
     return computeDomain([0, 1], minimum, maximum);
   }
   const domain = computeDomain(
-    fromZero && finite.length > 0 ? [...finite, 0] : finite,
+    zero ? [...finite, 0] : finite,
     minimum,
     maximum,
   );

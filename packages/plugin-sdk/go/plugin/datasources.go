@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,6 +24,8 @@ type DataSourceField struct {
 	Label    string `json:"label"`
 	Type     string `json:"type"`
 	Currency string `json:"currency,omitempty"`
+	// Role says what the field holds, so Studio can map it to a Widget.
+	Role string `json:"role,omitempty"`
 }
 
 // TypedRecord is one stringified row of a projected dataset.
@@ -39,7 +42,9 @@ type TypedPoint struct {
 
 // TypedDataset is one named dataset of a cached projection payload.
 type TypedDataset struct {
-	ID       string            `json:"id"`
+	ID string `json:"id"`
+	// Label is the dataset's name in Studio, for a source with several.
+	Label    string            `json:"label,omitempty"`
 	Kind     string            `json:"kind"`
 	Fields   []DataSourceField `json:"fields,omitempty"`
 	Records  []TypedRecord     `json:"records,omitempty"`
@@ -104,9 +109,10 @@ type RefreshSeed struct {
 // its next refresh boundary. A nil NextRefresh parks the source far in the
 // future; the provider's worker wakes it explicitly instead.
 type ProjectionWrite struct {
-	Payload      TypedDatasetPayload
-	DatasetCount int
-	NextRefresh  *time.Time
+	Payload TypedDatasetPayload
+	// ItemCount is how many records Studio reports for the source.
+	ItemCount   int
+	NextRefresh *time.Time
 }
 
 // DataSourceRefresh is the projection status callers show in Studio.
@@ -125,6 +131,16 @@ type DataSourceUsage struct {
 	Widgets int
 	Layouts int
 	Names   []string
+}
+
+// DataSourceInUseError refuses to delete a Data Source that content uses.
+type DataSourceInUseError struct {
+	// UsedBy names each consumer, such as "widget Lobby news".
+	UsedBy []string
+}
+
+func (e *DataSourceInUseError) Error() string {
+	return "data source is in use by " + strings.Join(e.UsedBy, ", ")
 }
 
 // DataSources is the narrow Host service for the calling plugin's own Data
@@ -148,10 +164,15 @@ type DataSources interface {
 	UpdateMetadataInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, name string, description *string) error
 	Configuration(ctx context.Context, id uuid.UUID) (json.RawMessage, error)
 	// ConfigurationInTx reads the stored configuration inside the caller's
-	// transaction, for flows that rewrite it atomically with domain rows.
+	// transaction, for flows that rewrite it atomically with domain rows. It
+	// locks the row, so two such flows run one after the other.
 	ConfigurationInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (json.RawMessage, error)
 	SetConfigurationInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, configuration json.RawMessage) error
 	RefreshState(ctx context.Context, id uuid.UUID) (DataSourceRefresh, error)
+	// WriteProjectionInTx replaces the cached payload. A private asset of the
+	// calling plugin that a record names in an "asset" field becomes
+	// available to Players, and one that no record names any more stops
+	// being available, in the same transaction.
 	WriteProjectionInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, write ProjectionWrite) error
 	// InvalidateDataSourceInTx runs the normal Data Source revision path
 	// for the row, returning the after-commit notification. Call it inside
@@ -163,6 +184,20 @@ type DataSources interface {
 	// concurrent workers take disjoint sets.
 	ClaimDueInTx(ctx context.Context, tx pgx.Tx, limit int) ([]uuid.UUID, error)
 	Usage(ctx context.Context, id uuid.UUID, dataset string) (DataSourceUsage, error)
+	// FieldUsageInTx names the live Widgets and Layouts that use one output
+	// field of the row, also inside a Website address. It locks the row first,
+	// so a deletion or another field check of the same row waits for this
+	// transaction. Only the draft and the published revision of a Layout
+	// count: a field named by an older revision is not on any screen.
+	//
+	// datasets limits the check to content that reads one of these datasets.
+	// Content that names no dataset reads the first one, and "" stands for
+	// it. Nil checks all content.
+	FieldUsageInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, datasets []string, field string) ([]string, error)
+	// DeleteInTx soft-deletes the row, or reports a *DataSourceInUseError
+	// when a Widget or Layout uses it. Run the returned func after commit.
+	// The plugin's own domain rows are its own to keep or remove.
+	DeleteInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (AfterCommit, error)
 	CountLive(ctx context.Context) (int, error)
 	CountLiveInTx(ctx context.Context, tx pgx.Tx) (int, error)
 }
@@ -195,7 +230,8 @@ type Users interface {
 
 // PrivateAsset is a plugin-managed upload: record-scoped content that is
 // never part of the Media library, never appears in Media pickers, and is
-// delivered only through the owning plugin's authorized endpoints.
+// delivered only through the owning plugin's authorized endpoints and, while
+// the plugin's projection names it, to Players.
 type PrivateAsset struct {
 	ID uuid.UUID
 }

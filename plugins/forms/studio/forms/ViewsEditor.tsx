@@ -426,17 +426,22 @@ function ViewForm({
             }
           />
         </Field>
-        <Field>
-          <FieldLabel htmlFor="form-view-position">
-            {t("views.orderLabel")}
-          </FieldLabel>
-          <Input
-            id="form-view-position"
-            type="number"
-            value={String(draft.position)}
-            onChange={(e) => update({ position: Number(e.target.value) || 0 })}
-          />
-        </Field>
+        {/* The Server puts a new view after the others. */}
+        {!isNew && (
+          <Field>
+            <FieldLabel htmlFor="form-view-position">
+              {t("views.orderLabel")}
+            </FieldLabel>
+            <Input
+              id="form-view-position"
+              type="number"
+              value={String(draft.position)}
+              onChange={(e) =>
+                update({ position: Number(e.target.value) || 0 })
+              }
+            />
+          </Field>
+        )}
       </div>
 
       <FieldSet className="grid gap-3 rounded-xl border border-border p-4">

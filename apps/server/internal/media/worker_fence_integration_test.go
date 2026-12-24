@@ -2,6 +2,7 @@ package media
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -182,5 +183,83 @@ func TestVideoPosterSourceFallsBackToPlaybackVariant(t *testing.T) {
 	}
 	if _, err = worker.previewSource(ctx, asset, false); err == nil {
 		t.Fatal("an image thumbnail must not fall back to a playback variant")
+	}
+}
+
+type recordingInvalidator struct {
+	sources []uuid.UUID
+	err     error
+}
+
+func (r *recordingInvalidator) AssetChanged(context.Context, uuid.UUID, string) error { return nil }
+func (r *recordingInvalidator) TagAssignmentsChanged(context.Context, []uuid.UUID, string) error {
+	return nil
+}
+func (r *recordingInvalidator) DataSourceChanged(_ context.Context, id uuid.UUID, _ string) error {
+	r.sources = append(r.sources, id)
+	return r.err
+}
+
+// A record can name a private image before its processing ends. The screens that
+// show the record learn when the image is ready.
+func TestReadyPrivateImageInvalidatesItsDataSources(t *testing.T) {
+	databaseURL := os.Getenv("TEST_DATABASE_URL")
+	if databaseURL == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	ctx := context.Background()
+	pool, err := database.Open(ctx, databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err = pool.Exec(ctx, `TRUNCATE media_jobs, assets, data_sources, organization_settings, users CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	owner, err := auth.NewService(pool, time.Hour).Setup(ctx, auth.SetupInput{OrganizationName: "Photos", OwnerName: "Owner", Username: "owner", Password: "correct horse battery staple"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, shown, waiting := uuid.New(), uuid.New(), uuid.New()
+	if _, err = pool.Exec(ctx, `INSERT INTO data_sources(id,organization_id,name,provider,configuration,created_by) SELECT $1,id,'Photos','sample','{}',$2 FROM organization_settings`, source, owner.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, asset := range []uuid.UUID{shown, waiting} {
+		if _, err = pool.Exec(ctx, `INSERT INTO assets(id,organization_id,name,type,original_filename,detected_mime_type,sha256,original_size,processing_status,origin,owning_plugin,created_by) SELECT $1,id,'Photo','image','p.png','image/png',$2,100,'processing','form_attachment','sample',$3 FROM organization_settings`, asset, make([]byte, 32), owner.User.ID); err != nil {
+			t.Fatal(err)
+		}
+		for _, kind := range []string{"thumbnail", "playback"} {
+			if _, err = pool.Exec(ctx, `INSERT INTO asset_variants(id,asset_id,kind,storage_provider,storage_key,mime_type,file_size,sha256,player_compatible) VALUES($1,$2,$3::text,'local',$4,'image/png',100,$5,$3::text='playback')`, uuid.New(), asset, kind, kind+"/"+asset.String(), make([]byte, 32)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if _, err = pool.Exec(ctx, `INSERT INTO data_source_private_assets(data_source_id,asset_id) VALUES($1,$2)`, source, shown); err != nil {
+		t.Fatal(err)
+	}
+	invalidator := &recordingInvalidator{}
+	service := NewService(pool, nil, Config{})
+	service.SetAssetInvalidator(invalidator)
+	worker := NewWorkerPool(service, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err = worker.markReadyIfComplete(ctx, waiting); err != nil || len(invalidator.sources) != 0 {
+		t.Fatalf("an image that no record names invalidated %v (%v)", invalidator.sources, err)
+	}
+	if err = worker.markReadyIfComplete(ctx, shown); err != nil || len(invalidator.sources) != 1 || invalidator.sources[0] != source {
+		t.Fatalf("a ready image invalidated %v (%v)", invalidator.sources, err)
+	}
+	// The image stays ready when the job's last attempt could not tell the screens.
+	invalidator.err = errors.New("no connection")
+	last := job{ID: uuid.New(), AssetID: &shown, Attempts: 3, MaxAttempts: 3}
+	if _, err = pool.Exec(ctx, `INSERT INTO media_jobs(id,asset_id,kind,status,attempts,max_attempts,locked_at,locked_by) VALUES($1,$2,'generate_image_thumbnail','running',3,3,now(),$3)`, last.ID, shown, worker.id); err != nil {
+		t.Fatal(err)
+	}
+	cause := worker.markReadyIfComplete(ctx, shown)
+	if cause == nil {
+		t.Fatal("a screen that was not told must fail the attempt")
+	}
+	worker.fail(ctx, last, cause)
+	var jobStatus, status string
+	if err = pool.QueryRow(ctx, `SELECT j.status,a.processing_status FROM media_jobs j JOIN assets a ON a.id=j.asset_id WHERE j.id=$1`, last.ID).Scan(&jobStatus, &status); err != nil || jobStatus != "failed" || status != "ready" {
+		t.Fatalf("job %s, image %s (%v)", jobStatus, status, err)
 	}
 }

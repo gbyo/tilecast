@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n, renderPluginRoute } from "@tilecast/studio/testing";
 import { formsApi } from "./api";
@@ -37,12 +38,55 @@ describe("Forms plugin", () => {
     });
 
     expect(
-      await screen.findByRole("link", { name: "Manage form" }),
+      await screen.findByRole("link", { name: "Staff announcements" }),
     ).toHaveAttribute("href", "/plugins/forms/form-1");
-    expect(screen.getByRole("link", { name: /Create form/ })).toHaveAttribute(
+    expect(screen.getByText("Published")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /New form/ })).toHaveAttribute(
       "href",
       "/plugins/forms/new",
     );
+  });
+
+  it("keeps the delete dialog open with the reason a form cannot be deleted", async () => {
+    vi.spyOn(formsApi, "listForms").mockResolvedValue([
+      {
+        id: "form-1",
+        name: "Staff announcements",
+        description: "",
+        grantedCapabilities: ["manage"],
+        submissionCounts: {
+          draft: 0,
+          submitted: 0,
+          changesRequested: 0,
+          total: 0,
+        },
+      },
+    ]);
+    const deleteForm = vi
+      .spyOn(formsApi, "deleteForm")
+      .mockRejectedValue(
+        new ApiError("Used by Lobby news.", 409, "resource_in_use"),
+      );
+    const user = userEvent.setup();
+    renderPluginRoute(<FormsPluginPage />, {
+      path: "/plugins/forms",
+      patterns: ["/plugins/forms"],
+      role: "owner",
+    });
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Actions for Staff announcements",
+      }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete form" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Delete form" }),
+    );
+    expect(await screen.findByText("Used by Lobby news.")).toBeInTheDocument();
+    expect(deleteForm).toHaveBeenCalledWith("form-1", expect.any(String));
   });
 
   it("offers creation only to roles the server accepts", async () => {
@@ -53,7 +97,7 @@ describe("Forms plugin", () => {
       role: "contributor",
     });
     expect(await screen.findByText("No forms yet")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Create form/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /New form/ })).toBeNull();
   });
 
   it("renders only the load error when the initial forms query fails", async () => {

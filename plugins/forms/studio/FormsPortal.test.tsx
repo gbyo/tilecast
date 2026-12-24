@@ -260,6 +260,56 @@ describe("Forms portal", () => {
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
+  describe("with one response per person", () => {
+    const respond = (count: number) => {
+      vi.spyOn(formsApi, "getForm").mockResolvedValue({
+        ...form(["submit"]),
+        oneResponsePerPerson: true,
+      });
+      vi.spyOn(formsApi, "getFormRecord").mockResolvedValue(detail());
+      vi.spyOn(formsApi, "listFormRecords").mockResolvedValue({
+        items: count ? [record()] : [],
+        total: count,
+        page: 1,
+        pageSize: 20,
+      });
+    };
+
+    it("offers to start until the person has a response", async () => {
+      respond(0);
+      renderPortal("/forms/f1");
+      expect(
+        await screen.findByRole("link", { name: "Start submission" }),
+      ).toBeInTheDocument();
+      cleanup();
+      respond(1);
+      renderPortal("/forms/f1");
+      expect(await screen.findByRole("list")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Start submission" }),
+      ).toBeNull();
+    });
+
+    it("opens the response a person has instead of a new one", async () => {
+      respond(1);
+      const router = renderPortal("/forms/f1/new");
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(
+          `/forms/f1/submissions/${record().id}`,
+        ),
+      );
+    });
+
+    it("shows an empty form to a person without a response", async () => {
+      respond(0);
+      const router = renderPortal("/forms/f1/new");
+      expect(
+        await screen.findByRole("heading", { name: "New submission" }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/forms/f1/new");
+    });
+  });
+
   it("blocks submit until required fields are complete", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["submit"]));
     const create = vi.spyOn(formsApi, "createFormRecord");

@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
 // The stored data_sources.configuration shape for a Form Data Source. It is
@@ -20,6 +21,11 @@ type FormFieldSpec struct {
 	Key   string `json:"key"`
 	Label string `json:"label"`
 	Type  string `json:"type"`
+	Role  string `json:"role,omitempty"`
+}
+
+func (spec FormFieldSpec) dataSourceField() plugin.DataSourceField {
+	return plugin.DataSourceField{Key: spec.Key, Label: spec.Label, Type: spec.Type, Role: spec.Role}
 }
 
 // FormViewSpec names one saved output view. Each maps to one typed dataset in the cached
@@ -39,13 +45,15 @@ type FormSourceConfig struct {
 	Views                []FormViewSpec    `json:"views"`
 	DisplayFieldMappings map[string]string `json:"displayFieldMappings,omitempty"`
 	DraftSchema          json.RawMessage   `json:"draftSchema,omitempty"`
+	// OneResponsePerPerson refuses a second response from the same account.
+	OneResponsePerPerson bool `json:"oneResponsePerPerson,omitempty"`
 }
 
 // formOutputFieldTypes bounds the typed values a form field may expose to Widgets. It mirrors
 // the catalog's supportedOutputFieldTypes for the kinds a form builder can produce.
 var formOutputFieldTypes = map[string]bool{
 	"text": true, "number": true, "integer": true, "boolean": true,
-	"date": true, "datetime": true, "url": true, "asset": true,
+	"date": true, "datetime": true, "url": true, "asset": true, "percent": true,
 }
 
 // normalizeFormConfig validates a stored configuration shape strictly, returning the

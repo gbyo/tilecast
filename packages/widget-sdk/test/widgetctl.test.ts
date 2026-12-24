@@ -40,6 +40,20 @@ import {
 
 const keys = new Set(["style", "title"]);
 
+describe("authoringUiProblem datasetOf", () => {
+  const keys = new Set(["dataSourceId", "dataset"]);
+  it("takes the key of a data_source control on a text control", () => {
+    const ui = { datasetOf: "dataSourceId" };
+    expect(authoringUiProblem("dataset", "text", ui, keys)).toBeNull();
+    expect(authoringUiProblem("dataset", "select", ui, keys)).toMatch(
+      /not a text control/,
+    );
+    expect(
+      authoringUiProblem("dataset", "text", { datasetOf: "gone" }, keys),
+    ).toMatch(/unknown data_source control/);
+  });
+});
+
 describe("authoringUiProblem visibleWhen", () => {
   it("accepts a rule naming a known configuration field", () => {
     expect(
