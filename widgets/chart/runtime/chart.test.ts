@@ -4,6 +4,7 @@ import type { WidgetDataDocument } from "@tilecast/widget-sdk";
 import widget from "./index.ts";
 import {
   baselineY,
+  chartDomain,
   computeDomain,
   formatTick,
   niceTicks,
@@ -127,6 +128,24 @@ describe("Chart domain correctness", () => {
   it("expands an all-equal domain symmetrically", () => {
     expect(computeDomain([7, 7], null, null)).toEqual({ min: 0, max: 14 });
     expect(computeDomain([-4, -4], null, null)).toEqual({ min: -8, max: 0 });
+  });
+
+  it("starts the scale of a quantity at zero and ends it at a round number", () => {
+    expect(chartDomain([40, 65, 52], null, null, true)).toEqual({
+      min: 0,
+      max: 80,
+    });
+    expect(chartDomain([-20, 45], null, null, true).min).toBeLessThanOrEqual(
+      -20,
+    );
+    expect(chartDomain([0, 0], null, null, true).min).toBe(0);
+    // A line shows change, so it can start near its lowest value.
+    expect(chartDomain([61, 64, 59], null, null, false)).toEqual({
+      min: 58,
+      max: 64,
+    });
+    // The bounds of the author stay as they are.
+    expect(chartDomain([40, 65], 10, 97, true)).toEqual({ min: 10, max: 97 });
   });
 
   it("baselines bars at zero inside the domain and at the edge outside", () => {
@@ -263,7 +282,8 @@ describe("Chart data resolution", () => {
       data: {
         style: "bar",
         series: [{ label: "Sales", points: [40, 65, 52] }],
-        domain: { min: 40, max: 65 },
+        // A bar shows its value by its size, so the scale starts at zero.
+        domain: { min: 0, max: 80 },
       },
     });
   });
@@ -432,6 +452,17 @@ describe("Chart rendering", () => {
     expect(
       root.querySelector("svg.chart-svg")?.getAttribute("aria-label"),
     ).toContain("bar chart");
+  });
+
+  it("writes the value of each bar and names the only series", async () => {
+    const { root } = await render({}, recordsDocument(records));
+    expect(
+      [...root.querySelectorAll(".chart-value")].map((value) =>
+        value.textContent?.trim(),
+      ),
+    ).toEqual(["40", "65", "52"]);
+    expect(root.querySelector(".chart-grid")).toBeNull();
+    expect(root.querySelector(".chart-title")?.textContent).toBe("Sales");
   });
 
   it("draws lines and areas as paths", async () => {

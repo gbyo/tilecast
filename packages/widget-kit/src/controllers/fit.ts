@@ -15,17 +15,33 @@
  * Setting a custom property does not rerender the Lit host, so a fit
  * never loops. Content that still overflows at the minimum scale stays
  * at the minimum: legibility wins over completeness, and the element
- * clips the rest.
+ * clips the rest. With `items`, an item that does not fit is left out whole,
+ * so no row is cut through.
  */
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
 const STEPS = 7;
+/** Marks an item that does not fit. The board styles hide it. */
+const LEFT_OUT = "data-tc-left-out";
 
 export interface FitControllerOptions {
   /** The element whose overflow decides the fit. */
   target(): HTMLElement | null | undefined;
   /** The smallest scale, from 0 to 1. */
   readonly minimum: number;
+  /** Boxes inside the target that must hold their content too. */
+  readonly within?: string;
+  /**
+   * Text that the design may shorten. It is made smaller first, down to
+   * `textMinimum`, so an ellipsis is the last resort.
+   */
+  readonly text?: string;
+  readonly textMinimum?: number;
+  /**
+   * Items to leave out whole when they do not fit at the minimum. An item
+   * inside a `within` box must fit that box.
+   */
+  readonly items?: string;
 }
 
 export class FitController implements ReactiveController {
@@ -70,9 +86,46 @@ export class FitController implements ReactiveController {
   }
 
   private overflows(target: HTMLElement): boolean {
+    return exceeds(target) || this.cuts(target, this.options.within);
+  }
+
+  private cuts(target: HTMLElement, selector: string | undefined): boolean {
     return (
-      target.scrollHeight > target.clientHeight + 1 ||
-      target.scrollWidth > target.clientWidth + 1
+      selector !== undefined &&
+      [...target.querySelectorAll<HTMLElement>(selector)].some(exceeds)
+    );
+  }
+
+  /** The largest scale in [low, high] that passes. `low` when none does. */
+  private search(
+    target: HTMLElement,
+    low: number,
+    high: number,
+    fails: () => boolean,
+  ): number {
+    for (let step = 0; step < STEPS; step += 1) {
+      const middle = (low + high) / 2;
+      this.apply(target, middle);
+      if (fails()) high = middle;
+      else low = middle;
+    }
+    this.apply(target, low);
+    return low;
+  }
+
+  /** Hide the items that leave the box. They keep their place. */
+  private leaveOut(target: HTMLElement, selector: string): void {
+    const { within } = this.options;
+    const items = [...target.querySelectorAll<HTMLElement>(selector)];
+    const outside = items.map((item) => {
+      const rect = item.getBoundingClientRect();
+      const holder = within ? item.closest(within) : null;
+      const box = (holder ?? target).getBoundingClientRect();
+      return rect.bottom > box.bottom + 1 || rect.right > box.right + 1;
+    });
+    // One item alone is worth more cut than missing.
+    items.forEach((item, index) =>
+      item.toggleAttribute(LEFT_OUT, index > 0 && outside[index]!),
     );
   }
 
@@ -90,20 +143,23 @@ export class FitController implements ReactiveController {
     }
     this.fits += 1;
     const minimum = Math.min(1, Math.max(0.05, this.options.minimum));
+    const { text, textMinimum = minimum, items } = this.options;
     this.apply(target, 1);
-    if (!this.overflows(target)) {
-      this.scale = 1;
-      return;
+    this.scale = this.overflows(target)
+      ? this.search(target, minimum, 1, () => this.overflows(target))
+      : 1;
+    if (this.scale > textMinimum && this.cuts(target, text)) {
+      this.scale = this.search(target, textMinimum, this.scale, () =>
+        this.cuts(target, text),
+      );
     }
-    let low = minimum;
-    let high = 1;
-    for (let step = 0; step < STEPS; step += 1) {
-      const middle = (low + high) / 2;
-      this.apply(target, middle);
-      if (this.overflows(target)) high = middle;
-      else low = middle;
-    }
-    this.scale = low;
-    this.apply(target, low);
+    if (items !== undefined) this.leaveOut(target, items);
   }
+}
+
+function exceeds(element: HTMLElement): boolean {
+  return (
+    element.scrollHeight > element.clientHeight + 1 ||
+    element.scrollWidth > element.clientWidth + 1
+  );
 }

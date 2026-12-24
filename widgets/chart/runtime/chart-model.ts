@@ -12,10 +12,21 @@ const PAD_RIGHT = 8;
 const PAD_TOP = 10;
 const PAD_BOTTOM = 22;
 
-export const PLOT_LEFT = PAD_LEFT;
-export const PLOT_RIGHT = CHART_WIDTH - PAD_RIGHT;
-export const PLOT_TOP = PAD_TOP;
-export const PLOT_BOTTOM = CHART_HEIGHT - PAD_BOTTOM;
+/** The edges of the plot inside the drawing. */
+export interface PlotFrame {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** The plot of a drawing of `CHART_WIDTH` by `CHART_HEIGHT`. */
+export const DEFAULT_FRAME: PlotFrame = {
+  left: PAD_LEFT,
+  right: CHART_WIDTH - PAD_RIGHT,
+  top: PAD_TOP,
+  bottom: CHART_HEIGHT - PAD_BOTTOM,
+};
 
 export interface ChartDomain {
   readonly min: number;
@@ -58,26 +69,71 @@ export function computeDomain(
   return { min, max };
 }
 
+/**
+ * The domain that a chart draws. A bar or an area shows a quantity by its
+ * size, so its scale starts at zero unless both bounds are set. Without a
+ * bound, the scale ends at a round number.
+ */
+export function chartDomain(
+  values: readonly number[],
+  minimum: number | null,
+  maximum: number | null,
+  fromZero: boolean,
+): ChartDomain {
+  const finite = values.filter((value) => Number.isFinite(value));
+  if (fromZero && finite.length > 0 && finite.every((value) => value === 0)) {
+    return computeDomain([0, 1], minimum, maximum);
+  }
+  const domain = computeDomain(
+    fromZero && finite.length > 0 ? [...finite, 0] : finite,
+    minimum,
+    maximum,
+  );
+  const ticks = niceTicks(domain);
+  const step = ticks.length > 1 ? ticks[1]! - ticks[0]! : 0;
+  if (!(step > 0)) return domain;
+  const round = (value: number) => Number(value.toPrecision(12));
+  return {
+    min:
+      minimum === null
+        ? round(Math.floor(domain.min / step + 1e-9) * step)
+        : domain.min,
+    max:
+      maximum === null
+        ? round(Math.ceil(domain.max / step - 1e-9) * step)
+        : domain.max,
+  };
+}
+
 /** Map a value into plot coordinates. The domain never collapses. */
-export function scaleY(value: number, domain: ChartDomain): number {
+export function scaleY(
+  value: number,
+  domain: ChartDomain,
+  { top, bottom }: PlotFrame = DEFAULT_FRAME,
+): number {
   const span = domain.max - domain.min;
   const clamped = Math.min(Math.max(value, domain.min), domain.max);
-  if (!(span > 0)) return (PLOT_TOP + PLOT_BOTTOM) / 2;
-  return (
-    PLOT_BOTTOM - ((clamped - domain.min) / span) * (PLOT_BOTTOM - PLOT_TOP)
-  );
+  if (!(span > 0)) return (top + bottom) / 2;
+  return bottom - ((clamped - domain.min) / span) * (bottom - top);
 }
 
 /** Even point positions across the plot; one point centers. */
-export function scaleX(index: number, count: number): number {
-  if (count <= 1) return (PLOT_LEFT + PLOT_RIGHT) / 2;
+export function scaleX(
+  index: number,
+  count: number,
+  { left, right }: PlotFrame = DEFAULT_FRAME,
+): number {
+  if (count <= 1) return (left + right) / 2;
   const bounded = Math.min(Math.max(index, 0), count - 1);
-  return PLOT_LEFT + (bounded / (count - 1)) * (PLOT_RIGHT - PLOT_LEFT);
+  return left + (bounded / (count - 1)) * (right - left);
 }
 
 /** The bar baseline: zero when it belongs in the domain, else the edge. */
-export function baselineY(domain: ChartDomain): number {
-  return scaleY(Math.min(Math.max(0, domain.min), domain.max), domain);
+export function baselineY(
+  domain: ChartDomain,
+  frame: PlotFrame = DEFAULT_FRAME,
+): number {
+  return scaleY(Math.min(Math.max(0, domain.min), domain.max), domain, frame);
 }
 
 export interface BarRect {
@@ -96,23 +152,22 @@ export function barRects(
   pointCount: number,
   series: readonly (number | null)[],
   domain: ChartDomain,
+  frame: PlotFrame = DEFAULT_FRAME,
 ): (BarRect | null)[] {
+  const { left, right } = frame;
   const slot =
-    pointCount <= 1
-      ? (PLOT_RIGHT - PLOT_LEFT) / 2
-      : (PLOT_RIGHT - PLOT_LEFT) / pointCount;
+    pointCount <= 1 ? (right - left) / 2 : (right - left) / pointCount;
   const width = Math.max(1, (slot / Math.max(1, series.length)) * 0.72);
-  const base = baselineY(domain);
+  const base = baselineY(domain, frame);
   return series.map((value, seriesIndex) => {
     if (value === null || !Number.isFinite(value)) return null;
     const center =
       pointCount <= 1
-        ? (PLOT_LEFT + PLOT_RIGHT) / 2 +
-          (seriesIndex - (series.length - 1) / 2) * width
-        : PLOT_LEFT +
-          ((pointIndex + 0.5) / pointCount) * (PLOT_RIGHT - PLOT_LEFT) +
+        ? (left + right) / 2 + (seriesIndex - (series.length - 1) / 2) * width
+        : left +
+          ((pointIndex + 0.5) / pointCount) * (right - left) +
           (seriesIndex - (series.length - 1) / 2) * width;
-    const top = scaleY(value, domain);
+    const top = scaleY(value, domain, frame);
     return {
       x: center - width / 2,
       y: Math.min(base, top),
@@ -150,8 +205,9 @@ export function seriesPaths(
   values: readonly (number | null)[],
   domain: ChartDomain,
   close: boolean,
+  frame: PlotFrame = DEFAULT_FRAME,
 ): string[] {
-  const base = baselineY(domain);
+  const base = baselineY(domain, frame);
   const paths: string[] = [];
   let run: { x: number; y: number }[] = [];
   const flush = () => {
@@ -177,7 +233,10 @@ export function seriesPaths(
       flush();
       return;
     }
-    run.push({ x: scaleX(index, values.length), y: scaleY(value, domain) });
+    run.push({
+      x: scaleX(index, values.length, frame),
+      y: scaleY(value, domain, frame),
+    });
   });
   flush();
   return paths.filter((path) => path !== "");

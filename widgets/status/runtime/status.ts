@@ -20,6 +20,7 @@ import {
 import {
   badge,
   boundText,
+  cssProps,
   emptyState,
   firstObjectValues,
   formatWidgetValue,
@@ -27,6 +28,7 @@ import {
   TilecastWidgetElement,
   ClockController,
   fieldRef,
+  FitController,
   optionalBoolean,
   type Tone,
 } from "@tilecast/widget-kit";
@@ -269,23 +271,47 @@ export class TilecastStatusWidget extends TilecastWidgetElement<
         overflow: hidden;
       }
       .status-panel {
+        inset: var(--tc-gutter);
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        gap: min(2.4cqh, 2.4cqw);
-        padding: var(--tc-gutter);
+        justify-content: space-between;
+        gap: 0.8em;
+        font-size: max(
+          11px,
+          calc(var(--tc-fit, 1) * clamp(13px, min(6.6cqh, 4.6cqw), 130px))
+        );
+      }
+      .panel-top {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 1em;
+        min-width: 0;
       }
       .heading {
-        max-width: 100%;
+        min-width: 0;
         overflow: hidden;
         color: var(--tc-color-fg-muted);
-        font-size: clamp(12px, min(5cqh, 3.5cqw), 64px);
         font-weight: 650;
-        line-height: 1.2;
+        letter-spacing: -0.012em;
+        line-height: 1.25;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .panel-meta,
+      .panel-top .tc-badge {
+        flex: none;
+        margin-left: auto;
+        padding: 0.4em 0.85em;
+        font-size: 0.8em;
+        letter-spacing: 0;
+      }
+      .panel-top .tc-badge:first-child {
+        margin-left: 0;
+      }
+      .panel-main {
+        margin-block: auto;
+        min-width: 0;
+      }
       .banner-meta {
         display: flex;
         align-items: center;
@@ -298,15 +324,18 @@ export class TilecastStatusWidget extends TilecastWidgetElement<
       .status-value {
         min-width: 0;
         color: var(--tc-color-fg);
-        font-size: clamp(22px, min(16cqh, 12cqw), 220px);
-        font-weight: 700;
-        line-height: 1.05;
+        /* A short status is as large as the width allows. */
+        font-size: clamp(3em, calc(84cqw / (var(--glyphs) * 0.6)), 6.6em);
+        font-weight: 750;
+        letter-spacing: -0.045em;
+        line-height: 1.02;
         overflow-wrap: anywhere;
       }
       .message {
-        max-width: 72ch;
+        max-width: 32em;
         color: var(--tc-color-fg-muted);
-        font-size: clamp(13px, min(7cqh, 4.8cqw), 84px);
+        font-size: 1.3em;
+        font-weight: 450;
         line-height: 1.35;
         overflow: hidden;
         display: -webkit-box;
@@ -314,9 +343,14 @@ export class TilecastStatusWidget extends TilecastWidgetElement<
         -webkit-line-clamp: 5;
         overflow-wrap: anywhere;
       }
+      .status-value + .message {
+        margin-top: 0.42em;
+      }
       .updated {
+        flex: none;
         color: var(--tc-color-fg-subtle);
-        font-size: clamp(10px, min(3.8cqh, 2.6cqw), 44px);
+        font-size: 0.72em;
+        font-weight: 500;
         font-variant-numeric: tabular-nums;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -387,10 +421,13 @@ export class TilecastStatusWidget extends TilecastWidgetElement<
       }
       @container tc-widget (aspect-ratio < 0.75) {
         .status-panel {
-          gap: min(1.8cqh, 2cqw);
+          font-size: max(
+            11px,
+            calc(var(--tc-fit, 1) * clamp(13px, min(5cqh, 6.4cqw), 130px))
+          );
         }
         .message {
-          -webkit-line-clamp: 4;
+          -webkit-line-clamp: 6;
         }
         .status-banner {
           flex-wrap: wrap;
@@ -407,18 +444,10 @@ export class TilecastStatusWidget extends TilecastWidgetElement<
       @container tc-widget (max-height: 150px) or (max-width: 200px) {
         .heading,
         .updated,
-        .panel-meta .tc-badge {
+        .panel-top {
           display: none;
         }
-        .status-panel {
-          justify-content: center;
-          gap: 0.35em;
-        }
-        .status-value {
-          font-size: clamp(17px, min(18cqh, 14cqw), 56px);
-        }
         .message {
-          font-size: clamp(11px, min(8cqh, 7cqw), 32px);
           -webkit-line-clamp: 2;
         }
         .status-banner {
@@ -438,6 +467,13 @@ export class TilecastStatusWidget extends TilecastWidgetElement<
   private readonly ticks = new ClockController(this, {
     granularity: () => "minute",
     nextBoundary: (now) => this.nextStatusBoundary(now),
+  });
+
+  private readonly fit = new FitController(this, {
+    target: () => this.renderRoot.querySelector<HTMLElement>(".status-panel"),
+    minimum: 0.35,
+    text: ".status-value, .message",
+    textMinimum: 0.6,
   });
 
   protected override themeOverrides(config: StatusConfig) {
@@ -523,16 +559,26 @@ export class TilecastStatusWidget extends TilecastWidgetElement<
       </div>`;
     }
     return html`<div class="status-panel" data-style="panel">
-      ${this.config.heading ? html`<div class="heading">${this.config.heading}</div>` : nothing}
-      <div class="panel-meta">
-        ${
-          this.config.showSeverity && severity
-            ? badge(severity, severityTone(severity))
-            : nothing
-        }
+      ${
+        this.config.heading || (this.config.showSeverity && severity)
+          ? html`<div class="panel-top">
+              ${
+                this.config.heading
+                  ? html`<div class="heading">${this.config.heading}</div>`
+                  : nothing
+              }
+              ${
+                this.config.showSeverity && severity
+                  ? badge(severity, severityTone(severity))
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+      <div class="panel-main">
+        ${status ? html`<div class="status-value" style=${cssProps({ "--glyphs": `${Math.max(3, [...status].length)}` })}>${status}</div>` : nothing}
+        ${message ? html`<div class="message">${message}</div>` : nothing}
       </div>
-      ${status ? html`<div class="status-value">${status}</div>` : nothing}
-      ${message ? html`<div class="message">${message}</div>` : nothing}
       ${updated ? html`<div class="updated">${updated}</div>` : nothing}
     </div>`;
   }

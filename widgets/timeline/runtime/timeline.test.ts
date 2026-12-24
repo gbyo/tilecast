@@ -238,6 +238,23 @@ describe("Timeline rendering", () => {
     ).toBe(true);
   });
 
+  it("marks what is over and what comes next", async () => {
+    const { root } = await render(
+      {},
+      recordsDocument(
+        ["2020-01-01", "2090-01-01", "2091-01-01"].map((date, index) => ({
+          id: `r${index}`,
+          values: { ...values, date: { kind: "date", date } },
+        })),
+      ),
+    );
+    expect(
+      [...root.querySelectorAll(".milestone")].map((milestone) =>
+        milestone.getAttribute("data-when"),
+      ),
+    ).toEqual(["past", "next", "later"]);
+  });
+
   it("omits missing optional slots", async () => {
     const { root, text } = await render(
       { bodyField: "", statusField: "" },
