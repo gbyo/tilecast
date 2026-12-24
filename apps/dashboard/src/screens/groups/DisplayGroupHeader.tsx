@@ -81,7 +81,6 @@ export function DisplayGroupHeader({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            variant="secondary"
             onClick={() =>
               openQuickPresent("group", group.id, () =>
                 setQuickPresentOpen(true),
@@ -92,6 +91,7 @@ export function DisplayGroupHeader({
           </Button>
           <Button
             type="button"
+            variant="outline"
             onClick={() =>
               openNativeWorkflow(
                 {

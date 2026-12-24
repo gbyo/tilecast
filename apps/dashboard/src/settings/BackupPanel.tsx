@@ -303,7 +303,7 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                     <ItemTitle className="break-all">
                       {archive.fileName}
                     </ItemTitle>
-                    <ItemDescription>
+                    <ItemDescription className="max-sm:line-clamp-none">
                       {formatDateTime(archive.createdAt, locale)} ·{" "}
                       {formatBytes(archive.sizeBytes, locale)} ·{" "}
                       {kindLabel(archive.kind)}
@@ -326,7 +326,7 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                       })}
                     </ItemDescription>
                   </ItemContent>
-                  <ItemActions className="flex-wrap">
+                  <ItemActions className="flex-wrap max-sm:basis-full max-sm:justify-end">
                     <Button
                       variant="ghost"
                       disabled={busy}

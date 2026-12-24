@@ -67,7 +67,7 @@ export function PluginFilters({
 }) {
   const { t } = useTranslation("plugins");
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <InputGroup>
         <InputGroupAddon>
           <SearchIcon aria-hidden="true" />
@@ -80,12 +80,12 @@ export function PluginFilters({
         />
       </InputGroup>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 max-sm:flex-col max-sm:items-stretch">
         <ToggleGroup
           aria-label={t("catalog.categoryLabel")}
           variant="outline"
           size="sm"
-          className="flex-wrap"
+          className="flex-wrap max-sm:w-full max-sm:min-w-0 max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:scrollbar-none"
           value={[category]}
           onValueChange={(value) => {
             const next = value[0] as PluginCategoryFilter | undefined;

@@ -145,7 +145,7 @@ export function PlaylistDetailsDrawer({
       onValueChange={(value) => onTabChange(value as PlaylistDetailsTab)}
       className="min-h-0 flex-1 gap-0"
     >
-      <TabsList variant="line" className="mx-4 shrink-0">
+      <TabsList variant="line" className="mx-4 shrink-0 gap-3 *:flex-auto">
         <TabsTrigger value="general">{t("details.tabs.general")}</TabsTrigger>
         <TabsTrigger value="source">{t("details.tabs.source")}</TabsTrigger>
         <TabsTrigger value="touch">{t("details.tabs.touch")}</TabsTrigger>

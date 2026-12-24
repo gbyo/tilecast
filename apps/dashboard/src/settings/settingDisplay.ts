@@ -515,19 +515,14 @@ export function titleFor(definition: SettingDefinition) {
   );
 }
 
+/** Help text for a setting, or an empty string when it has none. */
 export function descriptionFor(definition: SettingDefinition) {
   const key = `settings:definitions.${definition.key}.description`;
   if (definition.description)
     return translateKnown(key, definition.description);
   const override = descriptions[definition.key];
   if (override) return translateKnown(key, override);
-  return translateKnown(
-    key,
-    `Configure ${titleFor(definition).toLowerCase()} for Tilecast.`,
-    {
-      title: titleFor(definition).toLowerCase(),
-    },
-  );
+  return translateKnown(key, "");
 }
 
 /**

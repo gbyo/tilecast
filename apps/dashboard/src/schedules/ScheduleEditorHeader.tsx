@@ -97,7 +97,7 @@ export function ScheduleEditorHeader({
   return (
     <>
       <EditorHeaderPortal
-        left={
+        back={
           <Tooltip>
             <TooltipTrigger
               render={

@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "Geldt alleen voor toekomstige verwerking"
   },
-  "fallback": {
-    "configureSetting": "Configureer {{title}} voor Tilecast."
-  },
   "shell": {
     "sectionsLabel": "Instellingen secties",
     "sectionLabel": "Sectie Instellingen",
@@ -1047,7 +1044,7 @@
         "description": "Waar Tilecast u over vertelt als u niet naar Studio kijkt."
       },
       "appearance": {
-        "title": "Uiterlijk"
+        "title": "Dichtheid en beweging"
       },
       "dates": {
         "title": "Datums en tabellen"
@@ -1081,8 +1078,6 @@
     "loading": "Instellingen laden…",
     "loadError": "Instellingen konden niet worden geladen.",
     "leaveWarning": "Instellingen verlaten met niet-opgeslagen wijzigingen?",
-    "leaveSectionTitle": "Deze sectie bevat niet-opgeslagen wijzigingen. Bewaar ze en open een ander gedeelte Instellingen?",
-    "leaveSectionAction": "Wijzigingen negeren",
     "saved": "Instellingen opgeslagen.",
     "conflict": "Deze instellingen zijn elders gewijzigd. Laad de nieuwste instellingen opnieuw voordat u deze opslaat.",
     "reviewQueue": {

@@ -526,7 +526,7 @@ function WebhookSection({
               className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-4"
               key={webhook.id}
             >
-              <div className="grid min-w-0 flex-1 gap-1">
+              <div className="grid min-w-0 flex-1 gap-1 max-sm:basis-full">
                 <strong className="text-sm font-semibold">
                   {webhook.name}
                 </strong>
@@ -641,7 +641,7 @@ function WebhookSection({
           />
         </Field>
         <FieldSet className="grid gap-2">
-          <FieldLegend variant="label" className="mb-0">
+          <FieldLegend variant="label" className="mb-2">
             {t("notifications.form.categories")}
           </FieldLegend>
           <FieldDescription>

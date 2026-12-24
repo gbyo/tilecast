@@ -288,7 +288,16 @@ function StudioChrome({
                 : "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-5 outline-none [scrollbar-gutter:stable] md:px-7 md:py-6"
             }
           >
-            <RouteErrorBoundary key={location.pathname}>
+            <RouteErrorBoundary
+              // Settings sections are one page: it holds unsaved drafts that
+              // a move between sections must not discard.
+              key={
+                location.pathname.startsWith("/settings")
+                  ? "/settings"
+                  : location.pathname
+              }
+              resetKey={location.pathname}
+            >
               <RouteAccessGate>
                 {!editorRoute && <ContextualGuidance />}
                 <Suspense fallback={<StudioPageLoading />}>

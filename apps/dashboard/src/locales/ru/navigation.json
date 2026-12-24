@@ -32,6 +32,7 @@
   },
   "header": {
     "toggleNavigation": "Переключить навигацию",
+    "backTo": "Назад: {{name}}",
     "search": "Поиск по Tilecast",
     "notifications": "Уведомления",
     "notificationsWithCount_one": "Уведомления, {{count}} активное",

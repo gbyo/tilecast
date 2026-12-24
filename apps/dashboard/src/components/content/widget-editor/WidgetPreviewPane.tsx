@@ -16,7 +16,11 @@ import {
 } from "./preview/PreviewStages";
 import { PreviewToolbar } from "./PreviewToolbar";
 import { useFullscreen } from "./useFullscreen";
-import { usePreviewView } from "./usePreviewView";
+import {
+  PHONE_STAGE_PADDING,
+  STAGE_PADDING,
+  usePreviewView,
+} from "./usePreviewView";
 import type { WidgetEditorSession } from "./useWidgetEditorSession";
 import { previewsTime } from "./widgetAuthoring";
 
@@ -46,19 +50,40 @@ export function WidgetPreviewPane({
   compact: boolean;
 }) {
   const recommended = recommendedFrameOf(session.definition);
-  const view = usePreviewView(recommended);
+  const view = usePreviewView(
+    recommended,
+    compact ? PHONE_STAGE_PADDING : STAGE_PADDING,
+  );
   const paneRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen(paneRef);
   const dateSelected = useDateSelectedSources(session);
   const authoring = session.authoring;
   const configuration = session.draft.configuration;
+  // On a phone the preview takes the height of its frame, capped, so the
+  // settings start right below it.
+  const sizedToFrame = compact && !fullscreen.active;
+  const margin = view.stagePadding * 2;
+  const stageView = sizedToFrame
+    ? {
+        ...view,
+        stageStyle: {
+          flex: "none",
+          // Never so short that the status note covers a shallow frame.
+          height: `min(38dvh, max(7rem, calc((100cqw - ${margin}px) * ${view.frame.height / view.frame.width} + ${margin}px)))`,
+        },
+      }
+    : view;
 
   return (
     <div
       ref={paneRef}
       className={cn(
         "flex min-h-0 min-w-0 flex-col bg-background",
-        fullscreen.active ? "fixed inset-0 z-50 h-dvh" : "h-full",
+        fullscreen.active
+          ? "fixed inset-0 z-50 h-dvh"
+          : compact
+            ? "@container"
+            : "h-full",
       )}
     >
       <PreviewToolbar
@@ -70,7 +95,7 @@ export function WidgetPreviewPane({
       />
       {authoring.kind === "component" ? (
         <ComponentPreviewStage
-          view={view}
+          view={stageView}
           component={authoring.component}
           fields={session.definition.configurationSchema.fields}
           configuration={configuration}
@@ -79,7 +104,7 @@ export function WidgetPreviewPane({
         />
       ) : (
         <WebPreviewStage
-          view={view}
+          view={stageView}
           provider={session.definition.id}
           configuration={configuration}
           csrf={csrf}

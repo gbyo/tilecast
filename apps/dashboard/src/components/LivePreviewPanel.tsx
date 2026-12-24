@@ -158,11 +158,18 @@ export function LivePreviewPanel({
       <CardHeader>
         <CardTitle>{t("livePreview.title")}</CardTitle>
         <CardDescription>{t("livePreview.onDemand")}</CardDescription>
-        <CardAction className="col-span-full row-start-auto mt-2 flex flex-wrap justify-start gap-2 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
+        <CardAction className="flex flex-wrap gap-2 max-sm:col-[1/-1] max-sm:row-[3] max-sm:mt-2 max-sm:justify-self-start">
           {onOpenHistory && (
-            <Button size="sm" variant="ghost" onClick={onOpenHistory}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="max-sm:border-border"
+              onClick={onOpenHistory}
+            >
               <Clock3 aria-hidden="true" />
-              {t("preview.snapshotsTitle")}
+              <span className="max-sm:sr-only">
+                {t("preview.snapshotsTitle")}
+              </span>
             </Button>
           )}
           <Button
@@ -400,7 +407,7 @@ function PreviewCaptureDetails({
 }) {
   const { t } = useTranslation("screens");
   return (
-    <dl className="grid gap-3 border-y border-border py-3 text-xs sm:grid-cols-3">
+    <dl className="grid gap-3 border-y border-border py-3 text-xs max-sm:grid-cols-2 sm:grid-cols-3">
       <div className="grid gap-1">
         <dt>{t("livePreview.lastCapture")}</dt>
         <dd className="m-0 break-words text-muted-foreground">

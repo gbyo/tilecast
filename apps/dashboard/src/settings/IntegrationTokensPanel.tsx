@@ -283,7 +283,7 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
                         </Badge>
                       ))}
                     </div>
-                    <ItemDescription className="flex flex-wrap items-center gap-2">
+                    <ItemDescription className="flex flex-wrap items-center gap-2 max-sm:line-clamp-none">
                       <Badge
                         variant={
                           status(token) === "integrations.status.active"
@@ -309,7 +309,7 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
                         : ""}
                     </ItemDescription>
                   </ItemContent>
-                  <ItemActions>
+                  <ItemActions className="max-sm:basis-full max-sm:justify-end">
                     {!token.revokedAt && (
                       <Button
                         variant="destructive"
@@ -369,7 +369,7 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
             </Field>
 
             <FieldSet className="grid gap-2">
-              <FieldLegend variant="label" className="mb-0">
+              <FieldLegend variant="label" className="mb-2">
                 {t("integrations.capabilities")}
               </FieldLegend>
               <div className="grid content-start gap-2">
@@ -425,7 +425,7 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
 
             {scopes.includes("data_source:write") && (
               <FieldSet className="grid gap-2">
-                <FieldLegend variant="label" className="mb-0">
+                <FieldLegend variant="label" className="mb-2">
                   {t("integrations.limitLabel")}
                 </FieldLegend>
                 <FieldDescription>

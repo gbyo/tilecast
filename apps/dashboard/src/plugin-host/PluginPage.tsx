@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
@@ -38,7 +39,11 @@ export function PluginPage({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid min-w-0 gap-1">
           <Link
-            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className={cn(
+              "inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground",
+              // The narrow page header has its own Back to Plugins.
+              !chrome && "max-md:hidden",
+            )}
             to={chrome?.backTo ?? "/plugins"}
           >
             <ArrowLeft size={15} aria-hidden="true" />{" "}

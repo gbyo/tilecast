@@ -49,6 +49,7 @@ import {
 } from "../components/studio/ActionMenu";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -883,7 +884,7 @@ export function LayoutsPage() {
                     <span className="absolute top-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium">
                       {layoutPublicationLabel(layout, t)}
                     </span>
-                    <span className="absolute right-2 bottom-2 rounded-full bg-background/90 px-2 py-0.5 text-xs tabular-nums">
+                    <span className="absolute right-2 bottom-2 rounded-full bg-background/90 px-2 py-0.5 text-xs tabular-nums max-sm:top-2 max-sm:right-14 max-sm:bottom-auto">
                       {layout.canvasWidth} × {layout.canvasHeight}
                     </span>
                   </span>
@@ -961,14 +962,14 @@ export function LayoutsPage() {
           if (!open) closeCreate();
         }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg" scrollable>
           <DialogHeader>
             <DialogTitle>{t("library.createLayout")}</DialogTitle>
             <DialogDescription>
               {t("library.createDescription")}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <DialogBody className="-mx-1 grid content-start gap-4 px-1">
             <Field>
               <FieldLabel htmlFor="layout-create-name">
                 {t("library.formName")}
@@ -1111,7 +1112,7 @@ export function LayoutsPage() {
                 </AlertDescription>
               </Alert>
             )}
-          </div>
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={closeCreate}>
               {t("common:actions.cancel")}

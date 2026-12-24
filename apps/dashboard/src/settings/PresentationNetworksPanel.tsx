@@ -285,7 +285,7 @@ export function PresentationNetworksPanel({
             <Alert role="status">
               <AlertDescription className="grid gap-1">
                 <strong>{t("networks.credentialsUnavailable")}</strong>
-                <p>
+                <p className="wrap-anywhere">
                   {networks.data?.credentialsUnavailableReason ??
                     t("networks.credentialsHint")}
                 </p>

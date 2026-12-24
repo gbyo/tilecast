@@ -312,7 +312,10 @@ export function RoleEditorDialog({
               </AlertDescription>
             </Alert>
           )}
-          <WorkflowFooter>
+          {/* The capability list is long; keep Save in reach. */}
+          <WorkflowFooter
+            className={embedded ? undefined : "sticky -bottom-4 bg-popover"}
+          >
             <Button
               type="button"
               variant="ghost"

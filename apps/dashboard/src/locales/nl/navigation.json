@@ -32,6 +32,7 @@
   },
   "header": {
     "toggleNavigation": "Navigatie in- of uitklappen",
+    "backTo": "Terug naar {{name}}",
     "search": "Zoeken in Tilecast",
     "notifications": "Meldingen",
     "notificationsWithCount_one": "Meldingen, {{count}} actief",

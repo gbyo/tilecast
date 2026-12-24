@@ -118,6 +118,28 @@ export function WidgetsPage() {
   });
   const createLabel = t("widgets.list.create");
 
+  const count =
+    typeof total === "number" ? (
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {t("widgets.list.count", { count: total })}
+      </p>
+    ) : widgets.isLoading ? (
+      <Skeleton className="h-5 w-24" />
+    ) : null;
+  const createLink = canManage && (
+    <Link
+      className={buttonVariants({
+        variant: "default",
+        className: "ml-auto shrink-0",
+      })}
+      to="/widgets/new"
+      aria-label={phone ? createLabel : undefined}
+    >
+      <Plus aria-hidden="true" />
+      {phone ? t("widgets.list.createShort") : createLabel}
+    </Link>
+  );
+
   return (
     <section className="w-full min-w-0 space-y-5">
       {deleteTarget && (
@@ -133,31 +155,15 @@ export function WidgetsPage() {
         />
       )}
       <h1 className="sr-only">{t("widgets.list.title")}</h1>
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          {typeof total === "number" ? (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {t("widgets.list.count", { count: total })}
-            </p>
-          ) : widgets.isLoading ? (
-            <Skeleton className="h-5 w-24" />
-          ) : null}
-          {canManage && (
-            <Link
-              className={buttonVariants({
-                variant: "default",
-                className: "ml-auto",
-              })}
-              to="/widgets/new"
-              aria-label={phone ? createLabel : undefined}
-            >
-              <Plus aria-hidden="true" />
-              {phone ? t("widgets.list.createShort") : createLabel}
-            </Link>
-          )}
+      {!phone && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {count}
+            {createLink}
+          </div>
+          <Separator />
         </div>
-        <Separator />
-      </div>
+      )}
       <WidgetsToolbar
         search={search}
         onSearchChange={setSearch}
@@ -168,7 +174,9 @@ export function WidgetsPage() {
         onSortChange={setSort}
         view={view}
         onViewChange={setView}
+        action={phone ? createLink : undefined}
       />
+      {phone && count}
       {widgets.isError && (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">

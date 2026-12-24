@@ -60,12 +60,12 @@ export function FormsPluginPage() {
   const loadFailed = forms.isError && !forms.data;
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6 sm:px-6">
+    <main className="mx-auto grid w-full max-w-6xl gap-4 sm:px-6 sm:py-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">
           <Link
             to="/plugins"
-            className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            className="hidden md:inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft size={15} aria-hidden="true" /> {t("plugin.breadcrumb")}
           </Link>

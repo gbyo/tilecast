@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "Aplica solo al procesamiento futuro"
   },
-  "fallback": {
-    "configureSetting": "Configura {{title}} para Tilecast."
-  },
   "shell": {
     "sectionsLabel": "Secciones de configuración",
     "sectionLabel": "Sección de configuración",
@@ -1047,7 +1044,7 @@
         "description": "Lo que Tilecast te cuenta cuando no estás mirando Studio."
       },
       "appearance": {
-        "title": "Apariencia"
+        "title": "Densidad y movimiento"
       },
       "dates": {
         "title": "Fechas y tablas"
@@ -1081,8 +1078,6 @@
     "loading": "Cargando configuración…",
     "loadError": "No se pudo cargar la configuración.",
     "leaveWarning": "¿Salir de Configuración con cambios sin guardar?",
-    "leaveSectionTitle": "Esta sección tiene cambios sin guardar. ¿Conservarlos y abrir otra sección de Configuración?",
-    "leaveSectionAction": "Descartar cambios",
     "saved": "Configuración guardada.",
     "conflict": "Esta configuración cambió en otro lugar. Recarga la configuración más reciente antes de guardar.",
     "reviewQueue": {

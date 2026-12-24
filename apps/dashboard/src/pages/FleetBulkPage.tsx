@@ -407,7 +407,7 @@ function FleetBulkWorkspace({
               </Empty>
             )
           ) : (
-            <div className="grid max-h-[420px] grid-cols-1 content-start gap-1 overflow-y-auto p-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 content-start gap-1 p-2 sm:max-h-[420px] sm:grid-cols-2 sm:overflow-y-auto">
               {items.map((item) => {
                 const isSelected = selectedIds.has(item.id);
                 return (
@@ -854,7 +854,7 @@ function PreviewSection({
         </div>
       ))}
 
-      <div className="grid max-h-[380px] divide-y divide-border overflow-y-auto">
+      <div className="grid divide-y divide-border sm:max-h-[380px] sm:overflow-y-auto">
         {preview.screens.map((row) => (
           <div
             className="grid grid-cols-1 items-center gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-4"

@@ -79,7 +79,7 @@ export function DataSourceEditorHeader({
     <>
       {!session.readOnly && <HeaderRename onRename={onRename} />}
       <EditorHeaderPortal
-        left={
+        back={
           <Tooltip>
             <TooltipTrigger
               render={
