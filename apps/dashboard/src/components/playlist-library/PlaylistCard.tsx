@@ -55,7 +55,8 @@ export function PlaylistCard({ playlist, actions }: PlaylistEntryProps) {
       }
     >
       <PlaylistFilmstrip playlist={playlist} />
-      <CardHeader className="flex-1 content-start rounded-none border-t py-3">
+      {/* A container would hold the title link's overlay inside the header. */}
+      <CardHeader className="[container-type:normal]! flex-1 content-start rounded-none border-t py-3">
         <CardTitle id={titleId} className="min-w-0 truncate">
           <Link
             to={playlistPath(playlist)}
