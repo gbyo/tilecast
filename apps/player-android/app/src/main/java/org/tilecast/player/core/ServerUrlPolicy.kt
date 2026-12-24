@@ -13,12 +13,12 @@ object ServerUrlPolicy {
         require(scheme == "http" || scheme == "https") { "Only HTTP and HTTPS addresses are supported" }
         require(uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null) { "Enter a valid server address" }
         require(uri.path.isNullOrEmpty() || uri.path == "/") { "The server address cannot include a path" }
+        // URI keeps the brackets around an IPv6 host.
         val host = uri.host.lowercase()
         val localHttp = scheme == "http" && isLocalHost(host)
         require(scheme == "https" || localHttp) { "Public Tilecast servers require HTTPS" }
-        val displayHost = if (host.contains(":")) "[$host]" else host
         val port = if (uri.port > 0) ":${uri.port}" else ""
-        NormalizedServerUrl("$scheme://$displayHost$port", localHttp)
+        NormalizedServerUrl("$scheme://$host$port", localHttp)
     }
 
     /**
@@ -35,6 +35,10 @@ object ServerUrlPolicy {
         return if (isLocalHost(host)) "http://$trimmed" else trimmed
     }
 
+    /**
+     * Hosts that may use plain HTTP. An IPv6 literal never qualifies, which
+     * is the shared rule in `server-url-policy.json`.
+     */
     private fun isLocalHost(host: String): Boolean {
         if (host == "localhost" || host.endsWith(".local")) return true
         val labels = host.split('.')
@@ -49,7 +53,7 @@ object ServerUrlPolicy {
                 (parts[0] == 169 && parts[1] == 254) ||
                 parts[0] == 127
         }
-        return host == "::1" || host.startsWith("fe80:")
+        return false
     }
 }
 

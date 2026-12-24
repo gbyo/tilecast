@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
     private val escapeKeys = ArrayDeque<Int>()
     private val reliabilityHandler = Handler(Looper.getMainLooper())
     private var restoreKiosk: Runnable? = null
+    private val foregroundHealthy = Runnable { BootRecovery.markForegroundHealthy(this); model.refreshCommissioning() }
     private val escapeSequence = listOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
     private val clockReceiver = object : BroadcastReceiver() { override fun onReceive(context: Context?, intent: Intent?) { model.onClockChanged() } }
 
@@ -210,12 +211,14 @@ class MainActivity : ComponentActivity() {
         model.refreshUpdatePermission()
         model.resumeUpdateSchedule()
         model.playerConfig.value?.let { reliability.applyWindow(this, it, model.activeHours.value) }
-        reliabilityHandler.postDelayed({ BootRecovery.markForegroundHealthy(this); model.refreshCommissioning() }, 5000)
+        reliabilityHandler.postDelayed(foregroundHealthy, 5000)
     }
 
     override fun onResume() { super.onResume(); model.refreshCommissioning() }
 
     override fun onStop() {
+        // A start that ends within five seconds was not healthy.
+        reliabilityHandler.removeCallbacks(foregroundHealthy)
         captureEpoch++
         model.onForegroundChanged(false)
         unregisterReceiver(clockReceiver)
@@ -223,6 +226,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        // A pending kiosk restore must not touch a destroyed window. The next
+        // Activity reads the maintenance deadline and schedules its own.
+        reliabilityHandler.removeCallbacksAndMessages(null)
         // The renderer outlives this Activity. Detach only what this window
         // owns: the capture hooks, and the view while it is still parented here.
         ProcessRenderer.detachPresentation(presentation)
