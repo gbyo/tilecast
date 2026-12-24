@@ -62,106 +62,131 @@
   },
   "builder": {
     "actions": {
+      "move": "Mover",
       "moveUp": "Subir",
       "moveDown": "Bajar",
       "moveTop": "Subir al principio",
       "moveBottom": "Bajar al final",
-      "deleteField": "Eliminar campo",
-      "move": "Mover"
+      "duplicate": "Duplicar",
+      "deleteQuestion": "Eliminar pregunta"
     },
     "row": {
-      "editField": "Editar {{name}}",
-      "actionsFor": "Acciones para {{name}}"
+      "edit": "Editar {{name}}, {{type}}",
+      "editRequired": "Editar {{name}}, {{type}}, obligatoria",
+      "actionsFor": "Acciones para {{name}}",
+      "reorder": "Reordenar {{name}}",
+      "reorderHint": "Arrastra para reordenar",
+      "duplicate": "Duplicar {{name}}",
+      "delete": "Eliminar {{name}}"
     },
-    "fieldsPanel": "Campos del formulario",
-    "emptyFields": "Aún no hay campos. Añade el primero abajo.",
-    "previewPanel": "Vista previa del formulario",
-    "formTitle": "Título del formulario",
-    "formDescription": "Descripción del formulario",
-    "inspectorPanel": "Ajustes del campo",
-    "inspectorEyebrow": "Inspector",
-    "inspectorEmpty": "Selecciona un campo para editar sus ajustes.",
+    "question": {
+      "label": "Pregunta",
+      "heading": "Encabezado",
+      "text": "Texto",
+      "textPlaceholder": "Escribe tus instrucciones",
+      "untitled": "Pregunta sin título",
+      "type": "Tipo: {{type}}",
+      "moreSettings": "Más ajustes"
+    },
+    "types": {
+      "title": "Tipos de pregunta",
+      "search": "Buscar tipos de pregunta",
+      "none": "No hay tipos que coincidan.",
+      "questions": "Preguntas",
+      "layout": "Diseño"
+    },
+    "problems": {
+      "summary": "Corrige primero la pregunta resaltada.",
+      "sameOption": "Dos opciones son iguales.",
+      "range": "El mínimo es mayor que el máximo.",
+      "length": "La longitud mínima es mayor que la máxima."
+    },
+    "preview": {
+      "open": "Vista previa",
+      "title": "Vista previa",
+      "body": "Esto es lo que ven quienes responden. Lo que escribas aquí no se guarda."
+    },
+    "state": {
+      "published": "Publicado",
+      "changed": "Cambios sin publicar"
+    },
     "status": {
       "saving": "Guardando…",
-      "saveFailed": "No se pudo guardar",
-      "unsaved": "Cambios sin guardar",
+      "saveFailed": "Sin guardar",
       "saved": "Guardado"
     },
-    "saveDraft": "Guardar borrador",
-    "publish": "Publicar",
+    "questionList": "Preguntas",
+    "addQuestion": "Añadir pregunta",
+    "empty": "Aún no hay preguntas",
+    "emptyHint": "Añade una pregunta para empezar el formulario.",
+    "limit": "Un formulario puede tener hasta {{max}} preguntas.",
+    "deleted": "{{name}}: eliminada.",
+    "undo": "Deshacer",
+    "formTitle": "Título del formulario",
+    "formDescription": "Descripción del formulario",
+    "descriptionPlaceholder": "Descripción (opcional)",
     "leave": {
       "title": "¿Salir sin guardar?",
-      "body": "Tienes cambios sin guardar en este formulario. Si sales ahora, se perderán."
+      "body": "Algunos cambios de este formulario no se han podido guardar. Si sales ahora, se perderán."
     },
     "draftError": "Borrador no guardado",
     "draftFallback": "No se pudo guardar el borrador.",
-    "publishTitle": "¿Publicar una nueva revisión?",
-    "publishBody": "Al publicar se crea una nueva revisión inmutable. Los envíos existentes siguen vinculados a la revisión con la que se crearon.",
-    "publishConfirm": "Publicar revisión",
-    "publishConflict": "El formulario cambió en otro lugar. Recarga e inténtalo de nuevo.",
-    "publishFallback": "No se pudo publicar.",
-    "layout": {
-      "group": "Campos, vista previa e inspector del formulario",
-      "fields": "Campos del formulario",
-      "resizeFieldsPreview": "Redimensionar paneles de campos y vista previa",
-      "preview": "Vista previa del formulario",
-      "resizePreviewInspector": "Redimensionar paneles de vista previa e inspector",
-      "inspector": "Ajustes del campo"
-    }
+    "retrySave": "Reintentar",
+    "publish": "Publicar",
+    "publishTitle": "¿Publicar este formulario?",
+    "publishBody": "Las personas con acceso podrán enviarlo. Las eliges en la pestaña Acceso.",
+    "publishAgainTitle": "¿Publicar los cambios?",
+    "publishAgainBody": "Quienes responden verán la versión nueva. Las respuestas que ya tienes no cambian.",
+    "publishFallback": "No se pudo publicar el formulario"
   },
   "fieldEditor": {
-    "publishedTitle": "Campo publicado",
-    "publishedWithType": "Este campo forma parte del formulario publicado, por eso su clave y su tipo de salida están bloqueados para que los widgets y las vistas guardadas sigan funcionando. Aún puedes editar su etiqueta, texto de ayuda, validación y orden.",
-    "publishedBase": "Este campo forma parte del formulario publicado, por eso su clave está bloqueada para que los widgets y las vistas guardadas sigan funcionando. Aún puedes editar su etiqueta, texto de ayuda, validación y orden.",
-    "label": "Etiqueta",
+    "options": "Opciones",
+    "addOption": "Añadir opción",
+    "removeOption": "Quitar {{name}}",
+    "optionLabel": "Opción {{n}}",
+    "optionValue": "Valor guardado de la opción {{n}}",
+    "storedValues": "Valores guardados",
+    "storedValuesHint": "Las vistas y los Widgets usan estos valores. Normalmente coinciden con las opciones.",
     "key": "Clave del campo",
-    "keyHint": "Identificador estable usado por los widgets y las vistas.",
-    "type": "Tipo de campo",
+    "keyHint": "Las vistas y los Widgets usan este nombre para encontrar la respuesta.",
+    "keyLocked": "El formulario publicado o una vista usa esta clave, así que no se puede cambiar.",
     "help": "Texto de ayuda",
-    "helpHint": "Se muestra debajo del campo.",
     "required": "Obligatorio",
-    "defaultValue": "Valor predeterminado",
+    "defaultValue": "Respuesta predeterminada",
+    "noDefault": "Ninguna",
+    "startsChecked": "Marcada de forma predeterminada",
     "minimum": "Mínimo",
     "maximum": "Máximo",
     "minLength": "Longitud mínima",
-    "maxLength": "Longitud máxima",
-    "options": "Opciones",
-    "remove": "Quitar",
-    "addOption": "Añadir opción",
-    "optionLabel": "Etiqueta de la opción {{n}}",
-    "optionValue": "Valor de la opción {{n}}",
-    "newOptionLabel": "Opción {{index}}"
-  },
-  "palette": {
-    "title": "Añadir un campo"
+    "maxLength": "Longitud máxima"
   },
   "controls": {
     "shortText": {
-      "label": "Texto corto",
+      "label": "Respuesta corta",
       "description": "Una sola línea de texto."
     },
     "longText": {
-      "label": "Texto largo",
-      "description": "Un párrafo de varias líneas."
+      "label": "Párrafo",
+      "description": "Varias líneas de texto."
     },
     "number": {
       "label": "Número",
-      "description": "Un número decimal."
+      "description": "Un número, con o sin decimales."
     },
     "integer": {
       "label": "Número entero",
-      "description": "Un número entero."
+      "description": "Un número sin decimales."
     },
     "boolean": {
-      "label": "Sí / no",
-      "description": "Una casilla de verificación."
+      "label": "Casilla",
+      "description": "Sí o no."
     },
     "select": {
-      "label": "Selección",
+      "label": "Elegir una",
       "description": "Elige una opción."
     },
     "multiSelect": {
-      "label": "Selección múltiple",
+      "label": "Elegir varias",
       "description": "Elige una o más opciones."
     },
     "date": {
@@ -173,27 +198,24 @@
       "description": "Una fecha con hora."
     },
     "url": {
-      "label": "URL",
+      "label": "Enlace",
       "description": "Un enlace web."
     },
     "image": {
-      "label": "Subida de imagen",
+      "label": "Foto",
       "description": "Una imagen subida."
     },
     "section": {
-      "label": "Encabezado de sección",
-      "description": "Un encabezado para agrupar campos."
+      "label": "Encabezado",
+      "description": "Un título para un grupo de preguntas."
     },
     "helpText": {
-      "label": "Texto de ayuda",
-      "description": "Orientación para quienes responden."
+      "label": "Texto",
+      "description": "Instrucciones para quien rellena el formulario."
     }
   },
   "defaults": {
-    "sectionLabel": "Sección",
-    "helpTextLabel": "Texto de ayuda",
-    "optionLabel": "Opción {{n}}",
-    "titleLabel": "Título"
+    "optionLabel": "Opción {{n}}"
   },
   "renderer": {
     "empty": "Este formulario aún no tiene campos.",
@@ -231,13 +253,13 @@
     "noViewsHint": "Crea una vista en la pestaña Vistas para generar un conjunto de datos de salida.",
     "viewLabel": "Salida {{name}}",
     "recordCount_one": "{{count}} registro",
-    "recordCount_many": "{{count}} de registros",
     "recordCount_other": "{{count}} registros",
     "usedByWidgets_one": "Usado por {{count}} widget",
-    "usedByWidgets_many": "Usado por {{count}} de widgets",
     "usedByWidgets_other": "Usado por {{count}} widgets",
     "referencedBy": "Referenciado por: {{names}}",
-    "noRecords": "Aún ningún registro coincide con esta vista."
+    "noRecords": "Aún ningún registro coincide con esta vista.",
+    "recordCount_many": "{{count}} de registros",
+    "usedByWidgets_many": "Usado por {{count}} de widgets"
   },
   "review": {
     "loading": "Cargando envío…",
@@ -303,9 +325,9 @@
     "completedBody": "Ya no se puede editar. Una persona revisora hará seguimiento si se necesitan cambios.",
     "commentsSection": "Comentarios",
     "fixFields_one": "Corrige {{count}} campo antes de continuar",
-    "fixFields_many": "Corrige {{count}} de campos antes de continuar",
     "fixFields_other": "Corrige {{count}} campos antes de continuar",
-    "cannotSubmit": "Este formulario no se puede enviar desde su estado actual."
+    "cannotSubmit": "Este formulario no se puede enviar desde su estado actual.",
+    "fixFields_many": "Corrige {{count}} de campos antes de continuar"
   },
   "views": {
     "newView": "Nueva vista",
@@ -357,13 +379,13 @@
     "saveButton": "Guardar vista",
     "previewTitle": "Vista previa",
     "previewCount_one": "{{count}} registro",
-    "previewCount_many": "{{count}} de registros",
     "previewCount_other": "{{count}} registros",
     "previewEmpty": "Ningún registro coincide con esta vista.",
     "moveUp": "Subir {{label}}",
     "moveDown": "Bajar {{label}}",
     "removeLabel": "Quitar {{label}}",
-    "copyName": "{{name}} (copia)"
+    "copyName": "{{name}} (copia)",
+    "previewCount_many": "{{count}} de registros"
   },
   "workflow": {
     "capabilities": {
@@ -399,7 +421,6 @@
     "lockedHint": "En uso: bloqueado",
     "keyHint": "Minúsculas, estable",
     "stateRecords_one": "{{count}} registro",
-    "stateRecords_many": "{{count}} de registros",
     "stateRecords_other": "{{count}} registros",
     "initialOption": "Inicial",
     "eligibleOption": "Apto para salida",
@@ -443,7 +464,8 @@
       "lostEligible": "El estado «{{key}}» ya no es apto para salida; sus registros saldrán de la señalización.",
       "gainedEligible": "El estado «{{key}}» ahora es apto para salida; sus registros pueden aparecer en la señalización.",
       "submissionPaths": "Las rutas de envío cambiaron; esto afecta cómo las personas remitentes mueven los registros."
-    }
+    },
+    "stateRecords_many": "{{count}} de registros"
   },
   "validation": {
     "imageRequired": "{{label}} requiere una imagen.",
@@ -459,7 +481,7 @@
     "dateInvalid": "{{label}} debe ser una fecha.",
     "keyPattern": "Las claves deben empezar con una letra y usar solo letras, números y guiones bajos.",
     "keyReserved": "«{{key}}» es una clave reservada.",
-    "keyTaken": "Otro campo ya usa esta clave."
+    "keyTaken": "Otra pregunta ya usa esta clave."
   },
   "outputFields": {
     "synthetic": {
@@ -484,21 +506,20 @@
     "breadcrumb": "Plugins",
     "title": "Formularios",
     "subtitle": "Crea formularios, gestiona respuestas y publica registros aprobados en la señalización.",
-    "create": "Crear formulario",
+    "create": "Nuevo formulario",
     "loadError": "No se pudieron cargar los formularios",
     "loadFallback": "No se pudieron cargar los formularios.",
     "empty": "Aún no hay formularios",
     "emptyCreate": "Crea un formulario para empezar a recibir envíos.",
     "emptyDenied": "No tienes acceso a ningún formulario.",
-    "publishedRevision": "Revisión publicada {{number}}",
     "draft": "Borrador",
     "noDescription": "Sin descripción",
-    "manage": "Gestionar formulario"
+    "published": "Publicado"
   },
   "detail": {
     "tabs": {
       "responses": "Respuestas",
-      "form": "Formulario",
+      "form": "Preguntas",
       "workflow": "Flujo de trabajo",
       "views": "Vistas",
       "outputs": "Salidas",
@@ -507,7 +528,6 @@
     "loading": "Cargando formulario…",
     "unavailable": "Formulario no disponible",
     "unavailableBody": "No se pudo cargar este formulario.",
-    "pluginEyebrow": "Plugin de formularios",
     "sectionsLabel": "Secciones del formulario",
     "filters": {
       "needsReview": "Requiere revisión",
@@ -560,60 +580,15 @@
     "saveDetails": "Guardar detalles",
     "readOnlyTitle": "Solo lectura",
     "readOnlyBody": "Puedes ver este formulario, pero no tienes permiso para editarlo.",
-    "publishedMeta": "Revisión publicada {{revision}} · {{date}}"
+    "publishedMeta": "Revisión publicada {{revision}} · {{date}}",
+    "editDetailsHint": "El nombre y la descripción que se ven en Studio. Quienes responden ven el título del formulario."
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "¿Para qué es este formulario?",
-        "description": "El nombre que se muestra en el plugin de formularios y al seleccionar salidas de formularios en los widgets.",
-        "label": "Nombre del formulario"
-      },
-      "description": {
-        "title": "Describe el propósito",
-        "description": "Opcional. Una nota breve para otros autores de Studio sobre lo que recopila este formulario.",
-        "label": "Descripción del formulario"
-      },
-      "formTitle": {
-        "title": "¿Qué ven primero quienes responden?",
-        "description": "Opcional. El título que se muestra encima del formulario a la persona que lo completa.",
-        "label": "Título para remitentes"
-      },
-      "formDescription": {
-        "title": "Añade orientación para remitentes",
-        "description": "Opcional. Instrucciones breves bajo el título del formulario.",
-        "label": "Descripción para remitentes"
-      }
-    },
-    "phasePurpose": "Propósito",
-    "phaseDisplay": "Presentación",
-    "phaseReview": "Revisión",
-    "starterFieldLabel": "Título",
-    "createFallback": "No se pudo crear el formulario.",
-    "nameRequired": "Se requiere un nombre.",
+    "title": "Nuevo formulario",
+    "subtitle": "Elige un punto de partida. Puedes cambiar todas las preguntas.",
+    "untitled": "Formulario sin título",
     "deniedTitle": "Acceso insuficiente",
-    "deniedBody": "No tienes permiso para crear formularios.",
-    "reviewEyebrow": "Plugin de formularios · Paso 3 de 3 · Revisión",
-    "reviewTitle": "Revisar y crear",
-    "reviewBody": "Revisa los detalles antes de crear este formulario.",
-    "createErrorTitle": "No se pudo crear el formulario",
-    "summaryName": "Nombre del formulario",
-    "summaryPurpose": "Propósito",
-    "summarySubmitterTitle": "Título para remitentes",
-    "summaryGuidance": "Orientación para remitentes",
-    "starterTitle": "Se incluye un campo inicial",
-    "starterBody": "Tu formulario empieza con un campo obligatorio «{{starterLabel}}» y sigue siendo un borrador hasta que lo publiques. Añade los campos en el editor y publica el formulario para empezar a recibir envíos. Quién puede enviar y las reglas de revisión se configuran en las pestañas Acceso y Flujo de trabajo del editor tras la creación.",
-    "createButton": "Crear formulario",
-    "backToQuestions": "Volver a las preguntas",
-    "backHint": "Vuelve a la creación guiada sin perder tus respuestas.",
-    "stepHeader": "Plugin de formularios · Paso {{step}} de 3 · {{phase}}",
-    "createTitle": "Crear un formulario",
-    "createSubtitle": "Recopila envíos, apruébalos y publica registros en los widgets.",
-    "progress": "Pregunta {{index}} de {{total}}",
-    "navPrevious": "Anterior",
-    "navSkip": "Omitir",
-    "navNext": "Siguiente",
-    "navReview": "Revisar"
+    "deniedBody": "No tienes permiso para crear formularios."
   },
   "portal": {
     "loadingIcon": "Cargando",
@@ -708,9 +683,7 @@
     }
   },
   "toasts": {
-    "formCreated": "Formulario creado.",
     "accessUpdated": "Acceso al formulario actualizado.",
-    "draftSaved": "Borrador del formulario guardado.",
     "published": "Formulario publicado.",
     "outputsRebuilt": "Salidas del formulario reconstruidas.",
     "submissionUpdated": "Envío actualizado.",
@@ -719,5 +692,52 @@
     "attachmentRemoved": "Archivo adjunto eliminado.",
     "viewSaved": "Vista del formulario guardada.",
     "workflowSaved": "Flujo del formulario guardado."
+  },
+  "templates": {
+    "blank": {
+      "name": "Formulario en blanco",
+      "description": "Empieza sin preguntas."
+    },
+    "announcement": {
+      "name": "Anuncio",
+      "headline": "Titular",
+      "message": "Mensaje"
+    },
+    "event": {
+      "name": "Evento",
+      "eventName": "Nombre del evento",
+      "startsAt": "Fecha y hora",
+      "location": "Lugar",
+      "details": "Detalles"
+    },
+    "shoutout": {
+      "name": "Reconocimiento",
+      "recipient": "¿Para quién es?",
+      "message": "¿Qué hizo?",
+      "from": "De"
+    },
+    "photo": {
+      "name": "Foto",
+      "caption": "Pie de foto",
+      "takenBy": "Hecha por"
+    },
+    "fields": {
+      "photo": "Foto"
+    }
+  },
+  "actions": {
+    "menu": "Acciones de {{name}}",
+    "open": "Editar",
+    "duplicate": "Duplicar",
+    "delete": "Eliminar formulario",
+    "copyName": "{{name}} (copia)",
+    "duplicateTitle": "¿Duplicar {{name}}?",
+    "duplicateBody": "La copia tiene las mismas preguntas, pasos de revisión y vistas. No tiene respuestas y es un borrador hasta que la publiques.",
+    "duplicateError": "No se pudo duplicar el formulario",
+    "duplicated": "{{name}} creado.",
+    "deleteTitle": "¿Eliminar {{name}}?",
+    "deleteBody": "Se eliminan para siempre el formulario, sus respuestas y sus fotos. No se puede eliminar un formulario que usa un Widget.",
+    "deleteError": "No se pudo eliminar el formulario",
+    "deleted": "{{name}} eliminado."
   }
 }

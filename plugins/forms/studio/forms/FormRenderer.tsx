@@ -259,12 +259,13 @@ function FieldRow({
         </FieldLegend>
         {hint}
         <div className="form-renderer__multi">
-          {(field.options ?? []).map((option) => {
+          {(field.options ?? []).map((option, index) => {
             const selected =
               Array.isArray(value) && value.includes(option.value);
-            const optionId = `${controlId}-${option.value}`;
+            // A form being edited can hold two options with the same value.
+            const optionId = `${controlId}-${index}`;
             return (
-              <Field key={option.value} orientation="horizontal">
+              <Field key={optionId} orientation="horizontal">
                 <Checkbox
                   id={optionId}
                   disabled={disabled}
@@ -274,8 +275,8 @@ function FieldRow({
                     if (checked === true) {
                       current.push(option.value);
                     } else {
-                      const index = current.indexOf(option.value);
-                      if (index >= 0) current.splice(index, 1);
+                      const at = current.indexOf(option.value);
+                      if (at >= 0) current.splice(at, 1);
                     }
                     onChange?.(field.key, current);
                   }}
@@ -320,10 +321,10 @@ function FieldRow({
           }}
         >
           <div className="form-renderer__multi">
-            {options.map((option) => {
-              const radioId = `${controlId}-${option.value}`;
+            {options.map((option, index) => {
+              const radioId = `${controlId}-${index}`;
               return (
-                <Field key={option.value} orientation="horizontal">
+                <Field key={radioId} orientation="horizontal">
                   <RadioGroupItem
                     value={option.value}
                     id={radioId}
@@ -463,8 +464,8 @@ function FieldControl({
             <SelectValue placeholder={t("renderer.selectPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
-            {(field.options ?? []).map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+            {(field.options ?? []).map((option, index) => (
+              <SelectItem key={`${index}-${option.value}`} value={option.value}>
                 {option.label}
               </SelectItem>
             ))}

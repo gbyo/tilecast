@@ -1,14 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -25,7 +18,6 @@ import {
 import { formsApi } from "./api";
 
 import type { FormCapability, FormDataSource } from "./types";
-import { CreateFormDataSourcePage } from "./CreateFormDataSourcePage";
 import { FormDataSourcePage } from "./FormDataSourcePage";
 
 // The page renders a card list for narrow screens and a table for wide ones,
@@ -59,10 +51,9 @@ function renderAt(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  // A data router is required so FormBuilder's useBlocker (unsaved-change navigation guard) works.
+  // A data router is required so the editor's useBlocker (unsaved-change navigation guard) works.
   const router = createMemoryRouter(
     [
-      { path: "/plugins/forms/new", element: <CreateFormDataSourcePage /> },
       { path: "/plugins/forms/:id", element: <FormDataSourcePage /> },
       ...extraRoutes,
     ],
@@ -128,65 +119,12 @@ const formWithReview = (): FormDataSource => ({
 });
 
 describe("Form Data Source Studio", () => {
-  it("creates a Form with the seeded Title field and navigates to the builder", async () => {
-    const createForm = vi
-      .spyOn(formsApi, "createForm")
-      .mockResolvedValue(formDetail(["manage"]));
-    vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
-    const user = userEvent.setup();
-    renderAt("/plugins/forms/new", "owner");
-
-    // Guided creation: purpose first, then display, then review and create.
-    await user.type(
-      await screen.findByLabelText(/Form name/),
-      "Staff Announcements",
-    );
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(
-      await screen.findByText("What do submitters see first?"),
-    ).toBeInTheDocument();
-    // Optional questions are skipped; skipping the last one submits.
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
-    expect(
-      await screen.findByRole("heading", { name: "Review and create" }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Create form" }));
-
-    await waitFor(() => expect(createForm).toHaveBeenCalled());
-    const [input] = createForm.mock.calls[0]!;
-    expect(input.name).toBe("Staff Announcements");
-    expect(input.draftSchema.fields[0]).toMatchObject({
-      key: "title",
-      control: "short_text",
-      required: true,
-    });
-  });
-
-  it("blocks guided creation until the form has a name", async () => {
-    const createForm = vi
-      .spyOn(formsApi, "createForm")
-      .mockResolvedValue(formDetail(["manage"]));
-    const user = userEvent.setup();
-    renderAt("/plugins/forms/new", "owner");
-
-    await screen.findByLabelText(/Form name/);
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    // The required purpose question blocks progress until it is answered.
-    expect(await screen.findByText("Question 1 of 4")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Review and create" }),
-    ).not.toBeInTheDocument();
-    expect(createForm).not.toHaveBeenCalled();
-  });
-
   it("lets a global Viewer with a manage grant edit the form", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
     renderAt("/plugins/forms/f1?tab=form", "viewer");
 
     expect(
-      await screen.findByRole("button", { name: "Save draft" }),
+      await screen.findByRole("button", { name: "Add question" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
   });
@@ -197,62 +135,8 @@ describe("Form Data Source Studio", () => {
 
     expect(await screen.findByText("Read-only")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Save draft" }),
+      screen.queryByRole("button", { name: "Publish" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("blocks internal navigation with unsaved changes; cancel stays and confirm leaves", async () => {
-    vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
-    const user = userEvent.setup();
-    const { router } = renderAt("/plugins/forms/f1?tab=form", "owner", [
-      { path: "/screens", element: <div>Screens page</div> },
-    ]);
-
-    // Make an unsaved schema change.
-    await user.type(await screen.findByLabelText("Form title"), "X");
-
-    // Attempt to navigate away -> blocked with a confirmation prompt.
-    await act(async () => {
-      await router.navigate("/screens");
-    });
-    expect(
-      await screen.findByText("Leave without saving?"),
-    ).toBeInTheDocument();
-
-    // Cancel keeps us on the builder.
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByText("Screens page")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Save draft" }),
-    ).toBeInTheDocument();
-
-    // Retry and confirm -> navigation proceeds.
-    await act(async () => {
-      await router.navigate("/screens");
-    });
-    await user.click(
-      await screen.findByRole("button", { name: "Discard changes" }),
-    );
-    expect(await screen.findByText("Screens page")).toBeInTheDocument();
-  });
-
-  it("lets a manager remove a published field", async () => {
-    vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
-    const updateDraft = vi
-      .spyOn(formsApi, "updateFormDraft")
-      .mockResolvedValue(formDetail(["manage"]));
-    const user = userEvent.setup();
-    renderAt("/plugins/forms/f1?tab=form", "owner");
-
-    await user.click(await screen.findByRole("button", { name: /actions/i }));
-    await user.click(
-      await screen.findByRole("menuitem", { name: /Delete field/ }),
-    );
-    await user.click(screen.getByRole("button", { name: "Save draft" }));
-    await waitFor(() => expect(updateDraft).toHaveBeenCalled());
-    expect(JSON.stringify(updateDraft.mock.calls[0])).not.toContain(
-      '"key":"title"',
-    );
   });
 
   it("disables Publish when the draft matches the published revision", async () => {
@@ -314,41 +198,6 @@ describe("Form Data Source Studio", () => {
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
 
-  it("blocks navigation when only the query string changes with unsaved edits", async () => {
-    vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
-    const user = userEvent.setup();
-    const { router } = renderAt("/plugins/forms/f1?tab=form", "owner");
-
-    await user.type(await screen.findByLabelText("Form title"), "X");
-
-    // Same pathname, different query string -> still blocked.
-    await act(async () => {
-      await router.navigate("/plugins/forms/f1?tab=preview");
-    });
-    expect(
-      await screen.findByText("Leave without saving?"),
-    ).toBeInTheDocument();
-  });
-
-  it("blocks switching Form tabs while the builder is dirty", async () => {
-    vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
-    const user = userEvent.setup();
-    renderAt("/plugins/forms/f1?tab=form", "owner");
-
-    await user.type(await screen.findByLabelText("Form title"), "X");
-    await user.click(screen.getByRole("tab", { name: "Workflow" }));
-
-    expect(
-      await screen.findByText("Leave without saving?"),
-    ).toBeInTheDocument();
-
-    // Cancel keeps us on the builder tab.
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(
-      screen.getByRole("button", { name: "Save draft" }),
-    ).toBeInTheDocument();
-  });
-
   it("names a global role in the access table by its label, not its identifier", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
     vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([
@@ -379,27 +228,6 @@ describe("Form Data Source Studio", () => {
     await user.type(await screen.findByLabelText("Find a user"), "zoe");
     expect(await screen.findByText("User search failed")).toBeInTheDocument();
     expect(screen.queryByText("No matching users")).not.toBeInTheDocument();
-  });
-
-  it("confirms before Cancel discards metadata edits", async () => {
-    vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
-    const user = userEvent.setup();
-    renderAt("/plugins/forms/f1?tab=form", "owner");
-
-    await user.click(
-      await screen.findByRole("button", { name: "Edit details" }),
-    );
-    await user.type(await screen.findByLabelText("Form name"), "!");
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Leave without saving?",
-    });
-    await user.click(
-      within(dialog).getByRole("button", { name: "Discard changes" }),
-    );
-    expect(
-      await screen.findByRole("button", { name: "Edit details" }),
-    ).toBeInTheDocument();
   });
 });
 
@@ -491,7 +319,7 @@ describe("Form responses table", () => {
     );
     const { router } = renderAt("/plugins/forms/f1?tab=form", "owner");
     expect(
-      await screen.findByRole("button", { name: "Edit Alpha question" }),
+      await screen.findByRole("button", { name: /^Edit Alpha question/ }),
     ).toBeInTheDocument();
     // Both Forms are now cached. Moving to Form B and back, without a full
     // load in between, must show Form A's own fields.
@@ -499,16 +327,16 @@ describe("Form responses table", () => {
       await router.navigate("/plugins/forms/f2?tab=form");
     });
     expect(
-      await screen.findByRole("button", { name: "Edit Beta question" }),
+      await screen.findByRole("button", { name: /^Edit Beta question/ }),
     ).toBeInTheDocument();
     await act(async () => {
       await router.navigate("/plugins/forms/f1?tab=form");
     });
     expect(
-      await screen.findByRole("button", { name: "Edit Alpha question" }),
+      await screen.findByRole("button", { name: /^Edit Alpha question/ }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Edit Beta question" }),
+      screen.queryByRole("button", { name: /^Edit Beta question/ }),
     ).toBeNull();
   });
 

@@ -107,6 +107,17 @@ export const formsApi = {
       method: "POST",
       headers: { "X-CSRF-Token": csrfToken },
     }),
+  deleteForm: (id: string, csrfToken: string) =>
+    studioRequest<void>(`/data-sources/${id}/form`, {
+      method: "DELETE",
+      headers: { "X-CSRF-Token": csrfToken },
+    }),
+  duplicateForm: (id: string, name: string, csrfToken: string) =>
+    studioRequest<FormDataSource>(`/data-sources/${id}/form/duplicate`, {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrfToken },
+      body: JSON.stringify({ name }),
+    }),
   // Accessible forms for the Forms portal and navigation.
   listForms: () =>
     studioRequest<{ items: FormSummary[] }>("/forms").then(

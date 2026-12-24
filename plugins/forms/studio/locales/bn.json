@@ -24,8 +24,12 @@
         "label": "সব উত্তর দেখুন",
         "implies": "নিজের উত্তর দেখা অন্তর্ভুক্ত।"
       },
-      "viewOwn": { "label": "নিজের উত্তর দেখুন" },
-      "submit": { "label": "উত্তর জমা দিন" }
+      "viewOwn": {
+        "label": "নিজের উত্তর দেখুন"
+      },
+      "submit": {
+        "label": "উত্তর জমা দিন"
+      }
     },
     "loading": "অ্যাক্সেস লোড হচ্ছে…",
     "loadError": "অ্যাক্সেস লোড করা যায়নি",
@@ -58,115 +62,160 @@
   },
   "builder": {
     "actions": {
+      "move": "সরান",
       "moveUp": "উপরে সরান",
       "moveDown": "নিচে সরান",
       "moveTop": "সবার উপরে সরান",
       "moveBottom": "সবার নিচে সরান",
-      "deleteField": "ফিল্ড মুছুন",
-      "move": "সরান"
+      "duplicate": "প্রতিলিপি করুন",
+      "deleteQuestion": "প্রশ্ন মুছুন"
     },
     "row": {
-      "editField": "{{name}} সম্পাদনা করুন",
-      "actionsFor": "{{name}}-এর কাজ"
+      "edit": "{{name}} সম্পাদনা, {{type}}",
+      "editRequired": "{{name}} সম্পাদনা, {{type}}, আবশ্যক",
+      "actionsFor": "{{name}}-এর কাজ",
+      "reorder": "{{name}}-এর ক্রম বদলান",
+      "reorderHint": "ক্রম বদলাতে টেনে আনুন",
+      "duplicate": "{{name}}-এর প্রতিলিপি করুন",
+      "delete": "{{name}} মুছুন"
     },
-    "fieldsPanel": "ফর্মের ফিল্ড",
-    "emptyFields": "এখনও কোনো ফিল্ড নেই। নিচে প্রথমটি যোগ করুন।",
-    "previewPanel": "ফর্মের পূর্বরূপ",
-    "formTitle": "ফর্মের শিরোনাম",
-    "formDescription": "ফর্মের বিবরণ",
-    "inspectorPanel": "ফিল্ডের সেটিংস",
-    "inspectorEyebrow": "পরিদর্শক",
-    "inspectorEmpty": "সেটিংস সম্পাদনা করতে একটি ফিল্ড নির্বাচন করুন।",
+    "question": {
+      "label": "প্রশ্ন",
+      "heading": "শিরোনাম",
+      "text": "পাঠ্য",
+      "textPlaceholder": "আপনার নির্দেশনা লিখুন",
+      "untitled": "শিরোনামহীন প্রশ্ন",
+      "type": "ধরন: {{type}}",
+      "moreSettings": "আরও সেটিংস"
+    },
+    "types": {
+      "title": "প্রশ্নের ধরন",
+      "search": "প্রশ্নের ধরন খুঁজুন",
+      "none": "মিল আছে এমন কোনো ধরন নেই।",
+      "questions": "প্রশ্ন",
+      "layout": "বিন্যাস"
+    },
+    "problems": {
+      "summary": "আগে চিহ্নিত প্রশ্নটি ঠিক করুন।",
+      "sameOption": "দুটি বিকল্প একই।",
+      "range": "সর্বনিম্ন মান সর্বোচ্চ মানের চেয়ে বড়।",
+      "length": "সর্বনিম্ন দৈর্ঘ্য সর্বোচ্চ দৈর্ঘ্যের চেয়ে বড়।"
+    },
+    "preview": {
+      "open": "প্রিভিউ",
+      "title": "প্রিভিউ",
+      "body": "জমাদানকারীরা এটিই দেখেন। এখানে দেওয়া উত্তর সংরক্ষিত হয় না।"
+    },
+    "state": {
+      "published": "প্রকাশিত",
+      "changed": "অপ্রকাশিত পরিবর্তন"
+    },
     "status": {
       "saving": "সংরক্ষণ হচ্ছে…",
-      "saveFailed": "সংরক্ষণ ব্যর্থ হয়েছে",
-      "unsaved": "অসংরক্ষিত পরিবর্তন",
+      "saveFailed": "সংরক্ষিত হয়নি",
       "saved": "সংরক্ষিত"
     },
-    "saveDraft": "খসড়া সংরক্ষণ করুন",
-    "publish": "প্রকাশ করুন",
+    "questionList": "প্রশ্ন",
+    "addQuestion": "প্রশ্ন যোগ করুন",
+    "empty": "এখনও কোনো প্রশ্ন নেই",
+    "emptyHint": "ফর্ম শুরু করতে একটি প্রশ্ন যোগ করুন।",
+    "limit": "একটি ফর্মে সর্বোচ্চ {{max}}টি প্রশ্ন থাকতে পারে।",
+    "deleted": "{{name}} মোছা হয়েছে।",
+    "undo": "পূর্বাবস্থায় ফেরান",
+    "formTitle": "ফর্মের শিরোনাম",
+    "formDescription": "ফর্মের বিবরণ",
+    "descriptionPlaceholder": "বিবরণ (ঐচ্ছিক)",
     "leave": {
       "title": "সংরক্ষণ না করে চলে যাবেন?",
-      "body": "এই ফর্মে অসংরক্ষিত পরিবর্তন আছে। এখন চলে গেলে সেগুলো হারিয়ে যাবে।"
+      "body": "এই ফর্মের কিছু পরিবর্তন সংরক্ষণ করা যায়নি। এখন চলে গেলে সেগুলো হারিয়ে যাবে।"
     },
     "draftError": "খসড়া সংরক্ষিত হয়নি",
     "draftFallback": "খসড়া সংরক্ষণ করা যায়নি।",
-    "publishTitle": "নতুন সংস্করণ প্রকাশ করবেন?",
-    "publishBody": "প্রকাশ করলে একটি অপরিবর্তনীয় নতুন সংস্করণ তৈরি হয়। বিদ্যমান জমাগুলো যে সংস্করণের জন্য তৈরি হয়েছিল, তার সঙ্গেই যুক্ত থাকবে।",
-    "publishConfirm": "সংস্করণ প্রকাশ করুন",
-    "publishConflict": "ফর্মটি অন্য কোথাও পরিবর্তিত হয়েছে। পুনরায় লোড করে চেষ্টা করুন।",
-    "publishFallback": "প্রকাশ করা যায়নি।",
-    "layout": {
-      "group": "ফর্মের ফিল্ড, পূর্বরূপ ও পরিদর্শক",
-      "fields": "ফর্মের ফিল্ড",
-      "resizeFieldsPreview": "ফিল্ড ও পূর্বরূপ প্যানেলের আকার বদলান",
-      "preview": "ফর্মের পূর্বরূপ",
-      "resizePreviewInspector": "পূর্বরূপ ও পরিদর্শক প্যানেলের আকার বদলান",
-      "inspector": "ফিল্ডের সেটিংস"
-    }
+    "retrySave": "আবার চেষ্টা করুন",
+    "publish": "প্রকাশ করুন",
+    "publishTitle": "এই ফর্ম প্রকাশ করবেন?",
+    "publishBody": "এরপর যাঁদের অ্যাক্সেস আছে তাঁরা এটি জমা দিতে পারবেন। অ্যাক্সেস ট্যাবে তাঁদের বেছে নিন।",
+    "publishAgainTitle": "আপনার পরিবর্তন প্রকাশ করবেন?",
+    "publishAgainBody": "জমাদানকারীরা নতুন সংস্করণ দেখবেন। আগে পাওয়া উত্তর বদলায় না।",
+    "publishFallback": "ফর্ম প্রকাশ করা যায়নি"
   },
   "fieldEditor": {
-    "publishedTitle": "প্রকাশিত ফিল্ড",
-    "publishedWithType": "এই ফিল্ডটি প্রকাশিত ফর্মের অংশ। উইজেট ও সংরক্ষিত ভিউ সচল রাখতে এর কী ও আউটপুটের ধরন লক করা আছে। আপনি এখনও এর লেবেল, সহায়ক লেখা, যাচাই ও ক্রম সম্পাদনা করতে পারেন।",
-    "publishedBase": "এই ফিল্ডটি প্রকাশিত ফর্মের অংশ। উইজেট ও সংরক্ষিত ভিউ সচল রাখতে এর কী লক করা আছে। আপনি এখনও এর লেবেল, সহায়ক লেখা, যাচাই ও ক্রম সম্পাদনা করতে পারেন।",
-    "label": "লেবেল",
+    "options": "বিকল্প",
+    "addOption": "বিকল্প যোগ করুন",
+    "removeOption": "{{name}} সরান",
+    "optionLabel": "বিকল্প {{n}}",
+    "optionValue": "বিকল্প {{n}}-এর সংরক্ষিত মান",
+    "storedValues": "সংরক্ষিত মান",
+    "storedValuesHint": "ভিউ ও Widget এই মানগুলো ব্যবহার করে। সাধারণত এগুলো বিকল্পের মতোই থাকে।",
     "key": "ফিল্ডের কী",
-    "keyHint": "উইজেট ও ভিউতে ব্যবহৃত স্থায়ী শনাক্তকারী।",
-    "type": "ফিল্ডের ধরন",
+    "keyHint": "ভিউ ও Widget এই নাম দিয়ে উত্তর খুঁজে নেয়।",
+    "keyLocked": "প্রকাশিত ফর্ম বা কোনো ভিউ এই কী ব্যবহার করে, তাই এটি বদলানো যায় না।",
     "help": "সহায়ক লেখা",
-    "helpHint": "ফিল্ডের নিচে দেখানো হয়।",
     "required": "আবশ্যক",
-    "defaultValue": "ডিফল্ট মান",
+    "defaultValue": "ডিফল্ট উত্তর",
+    "noDefault": "কোনোটি নয়",
+    "startsChecked": "ডিফল্টভাবে টিক দেওয়া",
     "minimum": "সর্বনিম্ন",
     "maximum": "সর্বোচ্চ",
     "minLength": "সর্বনিম্ন দৈর্ঘ্য",
-    "maxLength": "সর্বোচ্চ দৈর্ঘ্য",
-    "options": "বিকল্প",
-    "remove": "সরান",
-    "addOption": "বিকল্প যোগ করুন",
-    "optionLabel": "বিকল্প {{n}}-এর লেবেল",
-    "optionValue": "বিকল্প {{n}}-এর মান",
-    "newOptionLabel": "বিকল্প {{index}}"
+    "maxLength": "সর্বোচ্চ দৈর্ঘ্য"
   },
-  "palette": { "title": "একটি ফিল্ড যোগ করুন" },
   "controls": {
     "shortText": {
-      "label": "সংক্ষিপ্ত লেখা",
-      "description": "এক লাইনের লেখা।"
+      "label": "সংক্ষিপ্ত উত্তর",
+      "description": "এক লাইনের পাঠ্য।"
     },
     "longText": {
-      "label": "দীর্ঘ লেখা",
-      "description": "একাধিক লাইনের অনুচ্ছেদ।"
+      "label": "অনুচ্ছেদ",
+      "description": "একাধিক লাইনের পাঠ্য।"
     },
-    "number": { "label": "সংখ্যা", "description": "একটি দশমিক সংখ্যা।" },
-    "integer": { "label": "পূর্ণসংখ্যা", "description": "একটি পূর্ণ সংখ্যা।" },
-    "boolean": { "label": "হ্যাঁ / না", "description": "একটি চেকবক্স।" },
-    "select": { "label": "নির্বাচন", "description": "একটি বিকল্প বেছে নিন।" },
+    "number": {
+      "label": "সংখ্যা",
+      "description": "সংখ্যা, দশমিকসহ বা ছাড়া।"
+    },
+    "integer": {
+      "label": "পূর্ণ সংখ্যা",
+      "description": "দশমিক ছাড়া সংখ্যা।"
+    },
+    "boolean": {
+      "label": "চেকবক্স",
+      "description": "হ্যাঁ বা না।"
+    },
+    "select": {
+      "label": "একটি বাছুন",
+      "description": "একটি বিকল্প বেছে নিন।"
+    },
     "multiSelect": {
-      "label": "একাধিক নির্বাচন",
+      "label": "একাধিক বাছুন",
       "description": "এক বা একাধিক বিকল্প বেছে নিন।"
     },
-    "date": { "label": "তারিখ", "description": "ক্যালেন্ডারের একটি তারিখ।" },
+    "date": {
+      "label": "তারিখ",
+      "description": "ক্যালেন্ডারের একটি তারিখ।"
+    },
     "datetime": {
       "label": "তারিখ ও সময়",
       "description": "সময়সহ একটি তারিখ।"
     },
-    "url": { "label": "URL", "description": "একটি ওয়েব লিংক।" },
-    "image": { "label": "ছবি আপলোড", "description": "আপলোড করা একটি ছবি।" },
+    "url": {
+      "label": "লিংক",
+      "description": "একটি ওয়েব লিংক।"
+    },
+    "image": {
+      "label": "ছবি",
+      "description": "আপলোড করা একটি ছবি।"
+    },
     "section": {
-      "label": "বিভাগের শিরোনাম",
-      "description": "ফিল্ডগুলোকে একত্র করার শিরোনাম।"
+      "label": "শিরোনাম",
+      "description": "প্রশ্নগুচ্ছের শিরোনাম।"
     },
     "helpText": {
-      "label": "সহায়ক লেখা",
-      "description": "জমাদানকারীদের দেখানো নির্দেশনা।"
+      "label": "পাঠ্য",
+      "description": "যিনি ফর্ম পূরণ করেন তাঁর জন্য নির্দেশনা।"
     }
   },
   "defaults": {
-    "sectionLabel": "বিভাগ",
-    "helpTextLabel": "সহায়ক লেখা",
-    "optionLabel": "বিকল্প {{n}}",
-    "titleLabel": "শিরোনাম"
+    "optionLabel": "বিকল্প {{n}}"
   },
   "renderer": {
     "empty": "এই ফর্মে এখনও কোনো ফিল্ড নেই।",
@@ -186,54 +235,6 @@
     "removeImage": "সরান",
     "noImage": "কোনো ছবি দেওয়া হয়নি।"
   },
-  "plugin": {
-    "breadcrumb": "প্লাগইন",
-    "title": "ফর্ম",
-    "subtitle": "ফর্ম তৈরি করুন, উত্তর পরিচালনা করুন এবং অনুমোদিত রেকর্ড সাইনেজে উপলব্ধ করুন।",
-    "create": "ফর্ম তৈরি করুন",
-    "loadError": "ফর্ম লোড করা যায়নি",
-    "loadFallback": "ফর্মগুলো লোড করা যায়নি।",
-    "empty": "এখনও কোনো ফর্ম নেই",
-    "emptyCreate": "জমা সংগ্রহ শুরু করতে একটি ফর্ম তৈরি করুন।",
-    "emptyDenied": "কোনো ফর্মে আপনার অ্যাক্সেস নেই।",
-    "publishedRevision": "প্রকাশিত সংস্করণ {{number}}",
-    "draft": "খসড়া",
-    "noDescription": "কোনো বিবরণ নেই",
-    "manage": "ফর্ম পরিচালনা করুন"
-  },
-  "outputFields": {
-    "synthetic": {
-      "state": "কর্মপ্রবাহের অবস্থা",
-      "displayTitle": "প্রদর্শনের শিরোনাম",
-      "priority": "অগ্রাধিকার",
-      "submittedAt": "জমার সময়",
-      "displayAt": "প্রদর্শন শুরু",
-      "expiresAt": "মেয়াদ শেষ"
-    },
-    "operators": {
-      "equals": "সমান",
-      "notEquals": "সমান নয়",
-      "empty": "খালি",
-      "notEmpty": "খালি নয়",
-      "greaterThan": "এর বেশি",
-      "lessThan": "এর কম",
-      "contains": "অন্তর্ভুক্ত"
-    }
-  },
-  "toasts": {
-    "formCreated": "ফর্ম তৈরি হয়েছে।",
-    "accessUpdated": "ফর্মের অ্যাক্সেস আপডেট হয়েছে।",
-    "draftSaved": "ফর্মের খসড়া সংরক্ষিত হয়েছে।",
-    "published": "ফর্ম প্রকাশিত হয়েছে।",
-    "outputsRebuilt": "ফর্মের আউটপুট পুনর্নির্মিত হয়েছে।",
-    "submissionUpdated": "জমা আপডেট হয়েছে।",
-    "commentAdded": "মন্তব্য যোগ হয়েছে।",
-    "attachmentUploaded": "সংযুক্তি আপলোড হয়েছে।",
-    "attachmentRemoved": "সংযুক্তি সরানো হয়েছে।",
-    "viewSaved": "ফর্মের ভিউ সংরক্ষিত হয়েছে।",
-    "workflowSaved": "ফর্মের কর্মপ্রবাহ সংরক্ষিত হয়েছে।"
-  },
-  "nav": { "approvals": "অনুমোদন" },
   "outputs": {
     "loading": "আউটপুট লোড হচ্ছে…",
     "loadError": "আউটপুট লোড করা যায়নি",
@@ -325,32 +326,6 @@
     "fixFields_other": "এগিয়ে যাওয়ার আগে {{count}}টি ফিল্ড ঠিক করুন",
     "cannotSubmit": "বর্তমান অবস্থা থেকে এই ফর্ম জমা দেওয়া যায় না।"
   },
-  "approvals": {
-    "eyebrow": "ফর্ম",
-    "title": "অনুমোদন",
-    "description": "আপনার ফর্মগুলোতে পর্যালোচনার সিদ্ধান্তের অপেক্ষায় থাকা জমা।",
-    "table": {
-      "form": "ফর্ম",
-      "submission": "জমা",
-      "submitter": "জমাদানকারী",
-      "state": "অবস্থা",
-      "submitted": "জমা দেওয়া হয়েছে",
-      "displayWindow": "প্রদর্শনের সময়সীমা",
-      "reviewAction": "পর্যালোচনা"
-    },
-    "untitledSubmission": "শিরোনামহীন জমা",
-    "untitledSubmissionInline": "শিরোনামহীন জমা",
-    "unknownSubmitter": "অজানা",
-    "reviewActionLabel": "{{formName}} থেকে {{title}} পর্যালোচনা করুন",
-    "loadErrorTitle": "অনুমোদন লোড করা যায়নি",
-    "loadErrorFallback": "আবার চেষ্টা করুন।",
-    "loading": "অনুমোদন লোড হচ্ছে",
-    "emptyTitle": "পর্যালোচনার জন্য কিছু নেই",
-    "emptyDescription": "এই মুহূর্তে আপনার সিদ্ধান্তের অপেক্ষায় কোনো জমা নেই।",
-    "paginationLabel": "অনুমোদনের পৃষ্ঠা",
-    "paginationStatus": "পৃষ্ঠা {{page}} / {{totalPages}} · {{total}}টি অপেক্ষমাণ",
-    "displayWindow": { "now": "এখন", "range": "{{start}} → {{end}}" }
-  },
   "views": {
     "newView": "নতুন ভিউ",
     "viewInUse": "ভিউ ব্যবহৃত হচ্ছে",
@@ -410,12 +385,24 @@
   },
   "workflow": {
     "capabilities": {
-      "submit": { "label": "জমা দিন" },
-      "review": { "label": "পর্যালোচনা" },
-      "approve": { "label": "অনুমোদন" },
-      "manage": { "label": "পরিচালনা" },
-      "viewAll": { "label": "সব দেখুন" },
-      "viewOwn": { "label": "নিজেরটি দেখুন" }
+      "submit": {
+        "label": "জমা দিন"
+      },
+      "review": {
+        "label": "পর্যালোচনা"
+      },
+      "approve": {
+        "label": "অনুমোদন"
+      },
+      "manage": {
+        "label": "পরিচালনা"
+      },
+      "viewAll": {
+        "label": "সব দেখুন"
+      },
+      "viewOwn": {
+        "label": "নিজেরটি দেখুন"
+      }
     },
     "leaveTitle": "সংরক্ষণ না করে চলে যাবেন?",
     "leaveBody": "কর্মপ্রবাহে অসংরক্ষিত পরিবর্তন আছে।",
@@ -475,10 +462,59 @@
       "submissionPaths": "জমার পথ পরিবর্তিত হয়েছে; এটি জমাদানকারীরা কীভাবে রেকর্ড সরান তা প্রভাবিত করে।"
     }
   },
+  "validation": {
+    "imageRequired": "{{label}}-এর জন্য একটি ছবি প্রয়োজন।",
+    "required": "{{label}} আবশ্যক।",
+    "maxLength": "{{label}} সর্বোচ্চ {{max}} অক্ষরের হতে হবে।",
+    "minLength": "{{label}} অন্তত {{min}} অক্ষরের হতে হবে।",
+    "notNumber": "{{label}} একটি সংখ্যা হতে হবে।",
+    "notInteger": "{{label}} একটি পূর্ণসংখ্যা হতে হবে।",
+    "minValue": "{{label}} অন্তত {{minimum}} হতে হবে।",
+    "maxValue": "{{label}} সর্বোচ্চ {{maximum}} হতে হবে।",
+    "urlProtocol": "{{label}} একটি http(s) URL হতে হবে।",
+    "urlInvalid": "{{label}} একটি বৈধ URL হতে হবে।",
+    "dateInvalid": "{{label}} একটি তারিখ হতে হবে।",
+    "keyPattern": "কী একটি অক্ষর দিয়ে শুরু হতে হবে এবং শুধু অক্ষর, সংখ্যা ও আন্ডারস্কোর ব্যবহার করতে হবে।",
+    "keyReserved": "\"{{key}}\" একটি সংরক্ষিত কী।",
+    "keyTaken": "আরেকটি প্রশ্ন ইতিমধ্যে এই কী ব্যবহার করছে।"
+  },
+  "outputFields": {
+    "synthetic": {
+      "state": "কর্মপ্রবাহের অবস্থা",
+      "displayTitle": "প্রদর্শনের শিরোনাম",
+      "priority": "অগ্রাধিকার",
+      "submittedAt": "জমার সময়",
+      "displayAt": "প্রদর্শন শুরু",
+      "expiresAt": "মেয়াদ শেষ"
+    },
+    "operators": {
+      "equals": "সমান",
+      "notEquals": "সমান নয়",
+      "empty": "খালি",
+      "notEmpty": "খালি নয়",
+      "greaterThan": "এর বেশি",
+      "lessThan": "এর কম",
+      "contains": "অন্তর্ভুক্ত"
+    }
+  },
+  "plugin": {
+    "breadcrumb": "প্লাগইন",
+    "title": "ফর্ম",
+    "subtitle": "ফর্ম তৈরি করুন, উত্তর পরিচালনা করুন এবং অনুমোদিত রেকর্ড সাইনেজে উপলব্ধ করুন।",
+    "create": "নতুন ফর্ম",
+    "loadError": "ফর্ম লোড করা যায়নি",
+    "loadFallback": "ফর্মগুলো লোড করা যায়নি।",
+    "empty": "এখনও কোনো ফর্ম নেই",
+    "emptyCreate": "জমা সংগ্রহ শুরু করতে একটি ফর্ম তৈরি করুন।",
+    "emptyDenied": "কোনো ফর্মে আপনার অ্যাক্সেস নেই।",
+    "draft": "খসড়া",
+    "noDescription": "কোনো বিবরণ নেই",
+    "published": "প্রকাশিত"
+  },
   "detail": {
     "tabs": {
       "responses": "উত্তর",
-      "form": "ফর্ম",
+      "form": "প্রশ্ন",
       "workflow": "কর্মপ্রবাহ",
       "views": "ভিউ",
       "outputs": "আউটপুট",
@@ -487,7 +523,6 @@
     "loading": "ফর্ম লোড হচ্ছে…",
     "unavailable": "ফর্ম উপলব্ধ নয়",
     "unavailableBody": "এই ফর্ম লোড করা যায়নি।",
-    "pluginEyebrow": "ফর্ম প্লাগইন",
     "sectionsLabel": "ফর্মের বিভাগ",
     "filters": {
       "needsReview": "পর্যালোচনা প্রয়োজন",
@@ -540,60 +575,15 @@
     "saveDetails": "বিবরণ সংরক্ষণ করুন",
     "readOnlyTitle": "শুধু পড়ার জন্য",
     "readOnlyBody": "আপনি এই ফর্ম দেখতে পারেন, কিন্তু সম্পাদনার অনুমতি নেই।",
-    "publishedMeta": "প্রকাশিত সংস্করণ {{revision}} · {{date}}"
+    "publishedMeta": "প্রকাশিত সংস্করণ {{revision}} · {{date}}",
+    "editDetailsHint": "Studio-তে দেখানো নাম ও বিবরণ। জমাদানকারীরা ফর্মের শিরোনাম দেখেন।"
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "এই ফর্মের উদ্দেশ্য কী?",
-        "description": "ফর্ম প্লাগইনে এবং উইজেটে ফর্মের আউটপুট নির্বাচনের সময় দেখানো নাম।",
-        "label": "ফর্মের নাম"
-      },
-      "description": {
-        "title": "উদ্দেশ্য বর্ণনা করুন",
-        "description": "ঐচ্ছিক। এই ফর্ম কী সংগ্রহ করে সে সম্পর্কে অন্য Studio লেখকদের জন্য ছোট নোট।",
-        "label": "ফর্মের বিবরণ"
-      },
-      "formTitle": {
-        "title": "জমাদানকারীরা প্রথমে কী দেখবেন?",
-        "description": "ঐচ্ছিক। ফর্ম পূরণকারীকে ফর্মের উপরে দেখানো শিরোনাম।",
-        "label": "জমাদানকারীর জন্য শিরোনাম"
-      },
-      "formDescription": {
-        "title": "জমাদানকারীদের জন্য নির্দেশনা যোগ করুন",
-        "description": "ঐচ্ছিক। ফর্মে শিরোনামের নিচে দেখানো সংক্ষিপ্ত নির্দেশনা।",
-        "label": "জমাদানকারীর জন্য বিবরণ"
-      }
-    },
-    "phasePurpose": "উদ্দেশ্য",
-    "phaseDisplay": "প্রদর্শন",
-    "phaseReview": "পর্যালোচনা",
-    "starterFieldLabel": "শিরোনাম",
-    "createFallback": "ফর্ম তৈরি করা যায়নি।",
-    "nameRequired": "একটি নাম প্রয়োজন।",
+    "title": "নতুন ফর্ম",
+    "subtitle": "কোথা থেকে শুরু করবেন বেছে নিন। প্রতিটি প্রশ্ন বদলানো যায়।",
+    "untitled": "শিরোনামহীন ফর্ম",
     "deniedTitle": "পর্যাপ্ত অ্যাক্সেস নেই",
-    "deniedBody": "ফর্ম তৈরির অনুমতি আপনার নেই।",
-    "reviewEyebrow": "ফর্ম প্লাগইন · ধাপ ৩ / ৩ · পর্যালোচনা",
-    "reviewTitle": "পর্যালোচনা করে তৈরি করুন",
-    "reviewBody": "ফর্ম তৈরি করার আগে বিবরণ যাচাই করুন।",
-    "createErrorTitle": "ফর্ম তৈরি করা যায়নি",
-    "summaryName": "ফর্মের নাম",
-    "summaryPurpose": "উদ্দেশ্য",
-    "summarySubmitterTitle": "জমাদানকারীর শিরোনাম",
-    "summaryGuidance": "জমাদানকারীর নির্দেশনা",
-    "starterTitle": "একটি প্রাথমিক ফিল্ড অন্তর্ভুক্ত আছে",
-    "starterBody": "আপনার ফর্মে একটি আবশ্যক “{{starterLabel}}” ফিল্ড থাকে এবং প্রকাশ না করা পর্যন্ত সেটি খসড়া থাকে। বিল্ডারে ফিল্ড যোগ করুন, তারপর জমা নেওয়া শুরু করতে ফর্মটি প্রকাশ করুন। তৈরির পর বিল্ডারের অ্যাক্সেস ও কর্মপ্রবাহ ট্যাবে কারা জমা দিতে পারবেন এবং পর্যালোচনার নিয়ম নির্ধারণ করা হয়।",
-    "createButton": "ফর্ম তৈরি করুন",
-    "backToQuestions": "প্রশ্নে ফিরে যান",
-    "backHint": "আপনার উত্তর না হারিয়ে নির্দেশিত তৈরি প্রক্রিয়ায় ফিরে যায়।",
-    "stepHeader": "ফর্ম প্লাগইন · ধাপ {{step}} / ৩ · {{phase}}",
-    "createTitle": "একটি ফর্ম তৈরি করুন",
-    "createSubtitle": "জমা সংগ্রহ করুন, অনুমোদন করুন এবং উইজেটে রেকর্ড প্রকাশ করুন।",
-    "progress": "প্রশ্ন {{index}} / {{total}}",
-    "navPrevious": "পূর্ববর্তী",
-    "navSkip": "এড়িয়ে যান",
-    "navNext": "পরবর্তী",
-    "navReview": "পর্যালোচনা"
+    "deniedBody": "ফর্ম তৈরির অনুমতি আপনার নেই।"
   },
   "portal": {
     "loadingIcon": "লোড হচ্ছে",
@@ -655,20 +645,94 @@
     "previous": "পূর্ববর্তী",
     "next": "পরবর্তী"
   },
-  "validation": {
-    "imageRequired": "{{label}}-এর জন্য একটি ছবি প্রয়োজন।",
-    "required": "{{label}} আবশ্যক।",
-    "maxLength": "{{label}} সর্বোচ্চ {{max}} অক্ষরের হতে হবে।",
-    "minLength": "{{label}} অন্তত {{min}} অক্ষরের হতে হবে।",
-    "notNumber": "{{label}} একটি সংখ্যা হতে হবে।",
-    "notInteger": "{{label}} একটি পূর্ণসংখ্যা হতে হবে।",
-    "minValue": "{{label}} অন্তত {{minimum}} হতে হবে।",
-    "maxValue": "{{label}} সর্বোচ্চ {{maximum}} হতে হবে।",
-    "urlProtocol": "{{label}} একটি http(s) URL হতে হবে।",
-    "urlInvalid": "{{label}} একটি বৈধ URL হতে হবে।",
-    "dateInvalid": "{{label}} একটি তারিখ হতে হবে।",
-    "keyPattern": "কী একটি অক্ষর দিয়ে শুরু হতে হবে এবং শুধু অক্ষর, সংখ্যা ও আন্ডারস্কোর ব্যবহার করতে হবে।",
-    "keyReserved": "\"{{key}}\" একটি সংরক্ষিত কী।",
-    "keyTaken": "অন্য একটি ফিল্ড ইতিমধ্যে এই কী ব্যবহার করছে।"
+  "nav": {
+    "approvals": "অনুমোদন"
+  },
+  "approvals": {
+    "eyebrow": "ফর্ম",
+    "title": "অনুমোদন",
+    "description": "আপনার ফর্মগুলোতে পর্যালোচনার সিদ্ধান্তের অপেক্ষায় থাকা জমা।",
+    "table": {
+      "form": "ফর্ম",
+      "submission": "জমা",
+      "submitter": "জমাদানকারী",
+      "state": "অবস্থা",
+      "submitted": "জমা দেওয়া হয়েছে",
+      "displayWindow": "প্রদর্শনের সময়সীমা",
+      "reviewAction": "পর্যালোচনা"
+    },
+    "untitledSubmission": "শিরোনামহীন জমা",
+    "untitledSubmissionInline": "শিরোনামহীন জমা",
+    "unknownSubmitter": "অজানা",
+    "reviewActionLabel": "{{formName}} থেকে {{title}} পর্যালোচনা করুন",
+    "loadErrorTitle": "অনুমোদন লোড করা যায়নি",
+    "loadErrorFallback": "আবার চেষ্টা করুন।",
+    "loading": "অনুমোদন লোড হচ্ছে",
+    "emptyTitle": "পর্যালোচনার জন্য কিছু নেই",
+    "emptyDescription": "এই মুহূর্তে আপনার সিদ্ধান্তের অপেক্ষায় কোনো জমা নেই।",
+    "paginationLabel": "অনুমোদনের পৃষ্ঠা",
+    "paginationStatus": "পৃষ্ঠা {{page}} / {{totalPages}} · {{total}}টি অপেক্ষমাণ",
+    "displayWindow": {
+      "now": "এখন",
+      "range": "{{start}} → {{end}}"
+    }
+  },
+  "toasts": {
+    "accessUpdated": "ফর্মের অ্যাক্সেস আপডেট হয়েছে।",
+    "published": "ফর্ম প্রকাশিত হয়েছে।",
+    "outputsRebuilt": "ফর্মের আউটপুট পুনর্নির্মিত হয়েছে।",
+    "submissionUpdated": "জমা আপডেট হয়েছে।",
+    "commentAdded": "মন্তব্য যোগ হয়েছে।",
+    "attachmentUploaded": "সংযুক্তি আপলোড হয়েছে।",
+    "attachmentRemoved": "সংযুক্তি সরানো হয়েছে।",
+    "viewSaved": "ফর্মের ভিউ সংরক্ষিত হয়েছে।",
+    "workflowSaved": "ফর্মের কর্মপ্রবাহ সংরক্ষিত হয়েছে।"
+  },
+  "templates": {
+    "blank": {
+      "name": "ফাঁকা ফর্ম",
+      "description": "কোনো প্রশ্ন ছাড়া শুরু করুন।"
+    },
+    "announcement": {
+      "name": "ঘোষণা",
+      "headline": "শিরোনাম",
+      "message": "বার্তা"
+    },
+    "event": {
+      "name": "অনুষ্ঠান",
+      "eventName": "অনুষ্ঠানের নাম",
+      "startsAt": "তারিখ ও সময়",
+      "location": "স্থান",
+      "details": "বিস্তারিত"
+    },
+    "shoutout": {
+      "name": "প্রশংসা",
+      "recipient": "এটি কার জন্য?",
+      "message": "তিনি কী করেছেন?",
+      "from": "কার পক্ষ থেকে"
+    },
+    "photo": {
+      "name": "ছবি",
+      "caption": "ক্যাপশন",
+      "takenBy": "কে তুলেছেন"
+    },
+    "fields": {
+      "photo": "ছবি"
+    }
+  },
+  "actions": {
+    "menu": "{{name}}-এর জন্য কাজ",
+    "open": "সম্পাদনা",
+    "duplicate": "প্রতিলিপি করুন",
+    "delete": "ফর্ম মুছুন",
+    "copyName": "{{name}} (অনুলিপি)",
+    "duplicateTitle": "{{name}}-এর প্রতিলিপি করবেন?",
+    "duplicateBody": "অনুলিপিতে একই প্রশ্ন, পর্যালোচনার ধাপ ও ভিউ থাকে। এতে কোনো উত্তর থাকে না এবং প্রকাশ না করা পর্যন্ত এটি খসড়া থাকে।",
+    "duplicateError": "ফর্মের প্রতিলিপি করা যায়নি",
+    "duplicated": "{{name}} তৈরি হয়েছে।",
+    "deleteTitle": "{{name}} মুছবেন?",
+    "deleteBody": "ফর্ম, এর উত্তর ও ছবি স্থায়ীভাবে মুছে যায়। কোনো Widget ব্যবহার করলে ফর্মটি মোছা যায় না।",
+    "deleteError": "ফর্ম মোছা যায়নি",
+    "deleted": "{{name}} মোছা হয়েছে।"
   }
 }

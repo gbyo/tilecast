@@ -172,8 +172,8 @@ describe("Form tabs — capability visibility and normalization", () => {
     renderPage("/plugins/forms/f1");
 
     for (const label of [
+      "Questions",
       "Responses",
-      "Form",
       "Workflow",
       "Views",
       "Outputs",
