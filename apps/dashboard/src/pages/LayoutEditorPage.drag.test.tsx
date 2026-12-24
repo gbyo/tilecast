@@ -933,7 +933,7 @@ describe("Layout editor layers and zoom controls", () => {
     const wideCanvas = { ...canvas, width: 6400, height: 3600 };
     layout.canvasWidth = wideCanvas.width;
     layout.canvasHeight = wideCanvas.height;
-    layout.draft = { ...layout.draft!, canvas: wideCanvas };
+    layout.draft = { ...layout.draft, canvas: wideCanvas };
     const { container } = renderLayoutEditor([], undefined, layout);
     await screen.findByText("New text");
     fireEvent.click(screen.getByRole("button", { name: "Fit canvas to view" }));
