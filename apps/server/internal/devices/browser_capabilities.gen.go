@@ -20,7 +20,7 @@ var browserCapabilities = []BrowserCapability{
 	{ID: "scheduling.takeovers", Label: "Takeovers", Status: "supported", Note: "The server selects a Takeover like any other content."},
 	{ID: "power.active_hours", Label: "Active hours and rest", Status: "supported", Note: "The shared active-hours policy runs in the browser, including while the server is unreachable. The browser shows the rest surface. It does not power off the display."},
 	{ID: "offline.last_verified_activation", Label: "Last verified content offline", Status: "supported", Note: "The last completely prepared activation continues while the server is unreachable."},
-	{ID: "offline.future_schedule_evaluation", Label: "Choosing future content schedules offline", Status: "conditional", Note: "The browser can follow up to 30 minutes of Server decisions if it has verified and stored the required content."},
+	{ID: "offline.future_schedule_evaluation", Label: "Choosing future content schedules offline", Status: "conditional", Note: "The browser can follow up to 24 hours of Server decisions if it has verified and stored the required content."},
 	{ID: "offline.persistent_media_cache", Label: "Persistent media cache", Status: "conditional", Note: "Supported when the browser grants persistent storage. Otherwise the browser can remove downloaded content."},
 	{ID: "activity.proof_of_play", Label: "Activity and proof of play", Status: "supported", Note: "The Browser Player reports the same Activity events as other Players. It keeps them in a durable local queue until the server accepts them."},
 	{ID: "commands.operator", Label: "Identify, retry, skip, sync and reload", Status: "supported", Note: "The Browser Player runs the commands listed under Commands."},
