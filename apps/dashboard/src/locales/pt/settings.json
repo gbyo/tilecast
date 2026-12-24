@@ -239,6 +239,12 @@
           "title": "Limpe os dados do site ao reiniciar"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "Toque e entrada de visitantes",
+          "description": "Os visitantes podem usar as ações de toque de um layout. As telas de um grupo de exibição nunca aceitam entrada."
+        }
+      },
       "identify": {
         "show_location": {
           "title": "Mostrar localização ao identificar"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "Identificação e diagnóstico"
+      },
+      "interaction": {
+        "title": "Toque"
       }
     },
     "reliability": {
@@ -1217,7 +1226,7 @@
     "verify": "Verifique",
     "download": "Baixar",
     "restore": "Restaurar",
-    "deleteArchive": "Excluir {{fileName}}",
+    "actionsFor": "Ações para {{fileName}}",
     "recent": "Atividade de backup recente",
     "jobInProgress": "{{kind}} em andamento",
     "restoreTitle": "Restaurar {{fileName}}?",
@@ -1830,6 +1839,7 @@
     "overrides_other": "Substituições {{count}}",
     "resetAll": "Redefinir todas as substituições",
     "resetTitle": "Redefinir todas as substituições de configuração do player?",
+    "resetErrorTitle": "As substituições não foram redefinidas.",
     "resetDescription": "Isso limpa todas as substituições de configuração do jogador para este alvo. Isto não pode ser desfeito.",
     "keepOverrides": "Manter substituições",
     "resetting": "Redefinindo…",
@@ -1848,6 +1858,10 @@
       "sync": {
         "title": "Sincronização",
         "description": "Reconciliação, status e diagnóstico do servidor."
+      },
+      "interaction": {
+        "title": "Toque",
+        "description": "Se os visitantes podem usar esta tela."
       },
       "websites": {
         "title": "Sites",

@@ -71,12 +71,13 @@ func (s *server) activityDispatchRoutes() []activityDispatchRoute {
 		{method: http.MethodPost, contractPath: "/api/v1/player/heartbeat", device: true, handler: http.HandlerFunc(s.playerHeartbeatWithActivity)},
 		{method: http.MethodPost, contractPath: "/api/v1/player/liveness", device: true, handler: http.HandlerFunc(s.playerLivenessWithActivity)},
 		{method: http.MethodPost, contractPath: "/api/v1/player/telemetry", device: true, handler: http.HandlerFunc(s.ingestTelemetry)},
-		{method: http.MethodPost, contractPath: "/api/v1/player/activity-events", device: true, handler: http.HandlerFunc(s.ingestPlayerActivityWithCleanup)},
+		{method: http.MethodPost, contractPath: "/api/v1/player/activity-events", device: true, handler: http.HandlerFunc(s.ingestPlayerActivity)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/overview", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.activityOverview)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/uptime", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.activityUptime)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/proof-of-play", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.listProofOfPlay)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/proof-of-play/summary", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.proofOfPlaySummary)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/proof-of-play/export.csv", capability: auth.CapActivityManage, handler: http.HandlerFunc(s.exportProofOfPlay)},
+		{method: http.MethodGet, contractPath: "/api/v1/activity/visitors", capability: auth.CapActivityRead, handler: http.HandlerFunc(s.activityVisitors)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/screen-events", capability: auth.CapActivityManage, handler: http.HandlerFunc(s.listScreenEvents)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/audit", capability: auth.CapActivityAudit, handler: http.HandlerFunc(s.listAuditActivity)},
 		{method: http.MethodGet, contractPath: "/api/v1/activity/audit/export.csv", capability: auth.CapActivityManage, handler: http.HandlerFunc(s.exportAuditActivity)},
@@ -95,7 +96,7 @@ func (s *server) activityDispatchRoutes() []activityDispatchRoute {
 
 func (s *server) activityRoutes(next http.Handler) http.Handler {
 	if s.db != nil {
-		go s.runActivityRetentionWorker()
+		s.activityRetentionOnce.Do(func() { go s.runActivityRetentionWorker() })
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/auth/login" || r.URL.Path == "/api/v1/auth/logout" {
@@ -119,7 +120,9 @@ func (s *server) activityRoutes(next http.Handler) http.Handler {
 				if route.screen {
 					handler = s.activityScreenGuard(route, handler)
 				}
-				handler = s.requireUser(s.requireCapability(route.capability)(s.requireScope(scope)(handler)))
+				// These routes are served before the main router, so they apply
+				// the dashboard group's enrollment and audit gates themselves.
+				handler = s.requireUser(s.requireEnrollment(s.withAuditContext(s.requireCapability(route.capability)(s.requireScope(scope)(handler)))))
 			}
 			handler.ServeHTTP(w, r)
 			return

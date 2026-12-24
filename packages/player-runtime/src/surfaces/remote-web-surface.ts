@@ -9,7 +9,10 @@
  *     clipping, z-order, transitions, transforms and preview capture work
  *     exactly as for other media;
  *   - `host-layer`: the host shows its own view at the viewport this surface
- *     reports. The runtime keeps a transparent placeholder in its layout.
+ *     reports. The runtime keeps a transparent placeholder in its layout;
+ *   - `frame-uri`: the runtime opens the host's single-use isolation
+ *     document in an <iframe> of its own, so the page is clipped, transformed
+ *     and faded like other media. The runtime never scripts that document.
  *
  * Policy stays here, on the runtime clock: the load timeout, interval
  * reloads, fallback, completion and evidence. The host only reports what its
@@ -17,13 +20,18 @@
  */
 import type {
   RemoteWebEventV1,
+  RemoteWebRenderTargetV1,
   RemoteWebViewportV1,
   RuntimeRemoteWebSpecV1,
 } from "../host/contract";
 import { TimerGroup } from "../clock/scheduler";
 import type { RemoteWebPort } from "../remote-web/port";
 import { YOUTUBE_MIN_EDGE, normalizeFailureBehavior } from "../remote-web/spec";
-import type { MediaSurface, SurfaceEnvironment } from "./surface";
+import type {
+  MediaSurface,
+  SurfaceEnvironment,
+  SurfaceReadiness,
+} from "./surface";
 import { showFallbackImage, showWebsitePlaceholder } from "./website-failure";
 
 /** A media-URI stream that shows no frame this long has stalled. The host
@@ -50,21 +58,28 @@ export class HostRemoteWebSurface implements MediaSurface {
   private readonly key: string;
   private surfaceId: string | null = null;
   private video: HTMLVideoElement | null = null;
+  private frame: HTMLIFrameElement | null = null;
   private targetUri: string | null = null;
   private sourceReady = false;
   private hostLayer = false;
+  /** The page draws in a frame of this element (`frame-uri`). */
+  private inDocument = false;
   private frameCallback: number | null = null;
   private resize: ResizeObserver | null = null;
   private lastViewport = "";
   private lastFrameAt = 0;
   private loaded = false;
+  /** The host saw only a frame load for the page now shown. */
+  private unverifiable = false;
   private streamReady = false;
   /** At least one usable frame reached this element (or the host layer shows the page). */
   private hasVisibleContent = false;
   private shown = false;
   private failed = false;
+  /** A failure replaced the page with an image or placeholder of our own. */
+  private replaced = false;
   private disposed = false;
-  private resolveReady: (() => void) | null = null;
+  private resolveReady: ((readiness?: SurfaceReadiness) => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
 
   constructor(options: RemoteWebSurfaceOptions) {
@@ -88,34 +103,48 @@ export class HostRemoteWebSurface implements MediaSurface {
     this.element = container;
   }
 
-  prepare(): Promise<void> {
-    const ready = new Promise<void>((resolve, reject) => {
+  prepare(): Promise<void | SurfaceReadiness> {
+    const ready = new Promise<void | SurfaceReadiness>((resolve, reject) => {
       this.resolveReady = resolve;
       this.rejectReady = reject;
     });
     const presentation = this.spec.presentation;
     this.loadTimer.after(presentation.loadTimeoutSeconds * 1_000, () =>
-      this.fail("load timeout"),
+      this.fail(`load timeout (${this.timeoutStage()})`),
     );
     void this.open();
     return ready;
   }
 
+  /**
+   * Which step of the Website's start had not finished when the load timeout
+   * fired, so one generic timeout does not hide where it stopped:
+   * the host never created the surface, the page did not load, the helper
+   * sent no frame, or frames came but none reached the screen.
+   */
+  private timeoutStage(): string {
+    if (this.surfaceId === null) return "surface_not_created";
+    if (!this.loaded) return "page_not_loaded";
+    if (!this.sourceReady) return "no_frames";
+    if (!this.streamReady) return "frame_not_presented";
+    return "not_ready";
+  }
+
   /** Settle a still-pending prepare: content shows, or it never can. */
-  private settleReady(error: Error | null): void {
+  private settleReady(error: Error | null, readiness?: SurfaceReadiness): void {
     const resolve = this.resolveReady;
     const reject = this.rejectReady;
     this.resolveReady = null;
     this.rejectReady = null;
     if (!resolve || !reject) return;
     if (error) reject(error);
-    else resolve();
+    else resolve(readiness);
   }
 
   activate(): Promise<void> {
     this.shown = true;
     if (this.surfaceId !== null) {
-      this.port.setVisible(this.surfaceId, true);
+      this.port.setVisible(this.surfaceId, !this.replaced);
       this.port.setMuted(this.surfaceId, !this.audioEnabled || this.failed);
     }
     return Promise.resolve();
@@ -141,11 +170,16 @@ export class HostRemoteWebSurface implements MediaSurface {
     this.loadTimer.cancelAll();
     this.resize?.disconnect();
     this.releaseVideo();
+    this.releaseFrame();
     if (this.surfaceId !== null) {
       const presentation = this.spec.presentation;
+      // A frame target's page lives in this element, which is going away:
+      // there is nothing left to keep warm.
       this.port.release(
         this.surfaceId,
-        presentation.lifecycle === "keep_warm" && !this.failed
+        presentation.lifecycle === "keep_warm" &&
+          !this.failed &&
+          !this.inDocument
           ? { key: this.key, warmMs: presentation.warmSeconds * 1_000 }
           : null,
       );
@@ -157,6 +191,7 @@ export class HostRemoteWebSurface implements MediaSurface {
     return {
       surfaceId: this.surfaceId,
       loaded: this.loaded,
+      unverifiable: this.unverifiable,
       streamReady: this.streamReady,
       failed: this.failed,
     };
@@ -188,6 +223,7 @@ export class HostRemoteWebSurface implements MediaSurface {
     if (adopted) {
       this.surfaceId = adopted.surfaceId;
       this.loaded = adopted.loaded;
+      this.unverifiable = adopted.unverifiable;
       this.port.updateViewport(adopted.surfaceId, this.viewport());
       this.sourceReady = adopted.streamReady;
       if (adopted.target) this.setTarget(adopted.target);
@@ -221,18 +257,22 @@ export class HostRemoteWebSurface implements MediaSurface {
     this.sourceReady = this.sourceReady || state.streamReady;
     this.setTarget(result.target);
     // Events that arrived before the create reply resolved.
+    if (state.loaded && !this.loaded) this.unverifiable = state.unverifiable;
     this.loaded = this.loaded || state.loaded;
     if (state.failed) this.fail(state.failed);
     this.maybeReady();
   }
 
-  private setTarget(
-    target: { kind: "media-uri"; uri: string } | { kind: "host-layer" },
-  ): void {
+  private setTarget(target: RemoteWebRenderTargetV1): void {
     if (target.kind === "host-layer") {
       this.hostLayer = true;
       this.streamReady = this.sourceReady;
       this.attach(null);
+    } else if (target.kind === "frame-uri") {
+      this.inDocument = true;
+      this.streamReady = this.sourceReady;
+      if (this.streamReady) this.hasVisibleContent = true;
+      this.attachFrame(target.uri);
     } else {
       this.targetUri = target.uri;
       this.attach(this.sourceReady ? target.uri : null);
@@ -262,6 +302,36 @@ export class HostRemoteWebSurface implements MediaSurface {
       this.resize = new ResizeObserver(() => this.sendViewport());
       this.resize.observe(this.element);
     }
+  }
+
+  /**
+   * Opens the host's isolation document. No sandbox attribute: the host
+   * serves the document with its own policy, and an attributed navigation
+   * would bypass the host's service worker. The runtime never reads it.
+   */
+  private attachFrame(uri: string): void {
+    const frame = document.createElement("iframe");
+    frame.src = uri;
+    frame.title = "";
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    frame.style.width = "100%";
+    frame.style.height = "100%";
+    frame.style.border = "0";
+    frame.style.display = "block";
+    frame.style.background = "transparent";
+    this.element.replaceChildren(frame);
+    this.frame = frame;
+    if (!this.resize) {
+      this.resize = new ResizeObserver(() => this.sendViewport());
+      this.resize.observe(this.element);
+    }
+  }
+
+  private releaseFrame(): void {
+    if (!this.frame) return;
+    this.frame.remove();
+    this.frame = null;
   }
 
   private sendViewport(): void {
@@ -324,10 +394,11 @@ export class HostRemoteWebSurface implements MediaSurface {
     if (this.disposed) return;
     switch (event.kind) {
       case "loaded":
+        this.unverifiable = event.presentation === "unverifiable";
         if (this.loaded && this.shown && !this.failed) {
           // A later load of the same surface (an interval reload): the
           // reference player reports it as a website recovery.
-          this.env.sink.websiteRecovered();
+          this.env.sink.websiteRecovered(this.unverifiable);
           return;
         }
         this.loaded = true;
@@ -337,8 +408,9 @@ export class HostRemoteWebSurface implements MediaSurface {
         this.sourceReady = true;
         if (this.targetUri !== null && this.video === null) {
           this.attach(this.targetUri);
-        } else if (this.hostLayer) {
-          // The host shows the page at our viewport; that is our content.
+        } else if (this.hostLayer || this.inDocument) {
+          // The host shows the page at our viewport, or in our frame; that
+          // is our content.
           this.hasVisibleContent = true;
           this.streamReady = true;
           this.maybeReady();
@@ -350,6 +422,11 @@ export class HostRemoteWebSurface implements MediaSurface {
         }
         return;
       case "navigation-blocked":
+        // A blocked navigation replaces the page in our own frame with the
+        // engine's error document: there is no earlier page left to keep.
+        if (this.inDocument) this.hasVisibleContent = false;
+        this.fail(event.code ?? event.kind);
+        return;
       case "failed":
       case "process-terminated":
         this.fail(event.code ?? event.kind);
@@ -364,9 +441,10 @@ export class HostRemoteWebSurface implements MediaSurface {
       return;
     if (!this.resolveReady) return;
     this.loadTimer.cancelAll();
-    if (this.port.takeRecovery()) this.env.sink.websiteRecovered();
+    if (this.port.takeRecovery())
+      this.env.sink.websiteRecovered(this.unverifiable);
     this.scheduleReload();
-    this.settleReady(null);
+    this.settleReady(null, this.unverifiable ? { unverifiable: true } : {});
   }
 
   private scheduleReload(): void {
@@ -393,8 +471,14 @@ export class HostRemoteWebSurface implements MediaSurface {
       this.settleReady(null);
       return;
     }
-    if (this.surfaceId !== null) this.port.setMuted(this.surfaceId, true);
+    this.replaced = true;
+    if (this.surfaceId !== null) {
+      this.port.setMuted(this.surfaceId, true);
+      // A host layer sits above this document and would cover what we show.
+      if (this.hostLayer) this.port.setVisible(this.surfaceId, false);
+    }
     this.releaseVideo();
+    this.releaseFrame();
     if (behavior === "fallback_image" && presentation.fallbackSrc) {
       const image = showFallbackImage(this.element, presentation.fallbackSrc);
       this.env.sink.websiteFailed(reason, true);

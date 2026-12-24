@@ -89,6 +89,15 @@ export class Studio {
     ).items;
   }
 
+  /** How visitors used one Screen. */
+  async visitors(screenId: string) {
+    return this.call<{
+      sessions: number;
+      averagePages: number;
+      topActions: { label: string; uses: number; sessions: number }[];
+    }>("get", `/api/v1/activity/visitors?screen=${screenId}`);
+  }
+
   /** The raw Activity events the server stored for one Screen. */
   async screenEvents(screenId: string): Promise<ScreenEvent[]> {
     return (
@@ -240,6 +249,7 @@ export class Studio {
     name: string,
     canvas: { width: number; height: number; backgroundColor: string },
     placements: object[],
+    interaction?: object,
   ): Promise<string> {
     const created = await this.call<{ id: string; draftRevision: number }>(
       "post",
@@ -265,6 +275,7 @@ export class Studio {
             safeAreaPercent: 0,
           },
           placements,
+          ...(interaction ? { interaction } : {}),
         },
       },
     );
@@ -296,6 +307,7 @@ export class Studio {
       durationMs: number;
       transition?: string;
     }[],
+    startLayoutId?: string,
   ): Promise<string> {
     const playlist = await this.call<{ id: string; draftRevision?: number }>(
       "post",
@@ -304,6 +316,10 @@ export class Studio {
     );
     for (const item of items)
       await this.call("post", `/api/v1/playlists/${playlist.id}/items`, item);
+    if (startLayoutId)
+      await this.call("put", `/api/v1/playlists/${playlist.id}/interaction`, {
+        startLayoutId,
+      });
     const current = await this.call<{
       draftRevision?: number;
       revision?: number;
@@ -358,6 +374,31 @@ export function colorImage(
       "1",
       file,
     ]);
+  return file;
+}
+
+/** A source for the Server panel encoder. Each half has a distinct color. */
+export function spanVideo(): string {
+  mkdirSync(mediaDirectory, { recursive: true });
+  const file = join(mediaDirectory, "span-video-640x360.mp4");
+  execFileSync("ffmpeg", [
+    "-y",
+    "-loglevel",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=red:s=640x360:r=24:d=30,drawbox=x=320:y=0:w=320:h=360:color=blue:t=fill",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:v",
+    "libx264",
+    "-g",
+    "24",
+    "-movflags",
+    "+faststart",
+    file,
+  ]);
   return file;
 }
 
@@ -519,6 +560,7 @@ export async function storage(page: Page) {
       slotId: string;
       generation: number;
       activationId: string;
+      policy?: { clockOffsetMs: number };
       resources: { digest: string; assetId: string }[];
       plugins: { media?: { assetId: string; uri: string }[] };
     }[];

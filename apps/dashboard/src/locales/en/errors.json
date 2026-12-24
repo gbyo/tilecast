@@ -77,6 +77,11 @@
     "local_player_url_unavailable": "This installation has no local Player address.",
     "preflight_failed": "The checks found a problem. Review them and try again.",
     "content_not_approved": "This content has not been approved at its current revision. Approve it under Content review first.",
-    "playlist_managed": "This playlist is managed by an extension package. Change it through the package. You can still assign it, and approve it under Content review."
+    "playlist_managed": "This playlist is managed by an extension package. Change it through the package. You can still assign it, and approve it under Content review.",
+    "insecure_transport": "Open Studio over HTTPS, on the host, or through an SSH tunnel to enter a Cloudflare API token. You can also run tilecast-admin network cloudflare authorize on the host.",
+    "cloudflare_token_format": "Paste the API token that Cloudflare showed when you created it.",
+    "cloudflare_authorization_required": "Authorize Cloudflare again. The authorization expired, was used, or was replaced.",
+    "cloudflare_operation_pending": "An automatic Cloudflare setup is in progress or needs cleanup.",
+    "cloudflare_operation_not_found": "No automatic Cloudflare setup matches."
   }
 }

@@ -45,20 +45,24 @@ function UserMenuItems({ user, onSignOut, disabled = false }: UserMenuProps) {
           <span className="block truncate text-xs">{user.username}</span>
         </DropdownMenuLabel>
       </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem render={<Link to="/forms" />}>
-        <ClipboardList aria-hidden="true" />
-        {t("userMenu.myForms")}
-      </DropdownMenuItem>
-      <DropdownMenuItem render={<Link to="/account/preferences" />}>
-        <UserRound aria-hidden="true" />
-        {t("userMenu.myAccount")}
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={onSignOut} disabled={disabled}>
-        <LogOut aria-hidden="true" />
-        {t("userMenu.signOut")}
-      </DropdownMenuItem>
+      {!__PUBLIC_DEMO__ && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem render={<Link to="/forms" />}>
+            <ClipboardList aria-hidden="true" />
+            {t("userMenu.myForms")}
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link to="/account/preferences" />}>
+            <UserRound aria-hidden="true" />
+            {t("userMenu.myAccount")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={onSignOut} disabled={disabled}>
+            <LogOut aria-hidden="true" />
+            {t("userMenu.signOut")}
+          </DropdownMenuItem>
+        </>
+      )}
     </>
   );
 }
@@ -85,13 +89,16 @@ export function NavUser(props: UserMenuProps) {
             <Avatar aria-hidden="true">
               <AvatarFallback>{userInitial(user)}</AvatarFallback>
             </Avatar>
-            <span className="grid min-w-0 flex-1 text-start text-sm leading-tight">
+            <span className="grid min-w-0 flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:sr-only">
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
                 {roleName}
               </span>
             </span>
-            <Ellipsis className="ml-auto size-4" aria-hidden="true" />
+            <Ellipsis
+              className="ml-auto size-4 group-data-[collapsible=icon]:hidden"
+              aria-hidden="true"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-48"

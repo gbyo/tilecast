@@ -946,5 +946,71 @@
     "file": "00161_package_settings_and_connections.sql",
     "owner": "core",
     "sha256": "726b99785add48799519d9583797690ef0bdde5524a7c5c375b5b3cb4e2edd35"
+  },
+  {
+    "version": 162,
+    "file": "00162_package_feeds.sql",
+    "owner": "core",
+    "sha256": "0c35b0b34642f3cc8101a3a0efa16fc86364a51494676bf9ed6cf9d1a8e57f12"
+  },
+  {
+    "version": 163,
+    "file": "00163_managed_presentation_adoption.sql",
+    "owner": "core",
+    "sha256": "dc9aec22deea48411a489b6efea1f24178068a66253f7973d71a5ff0605abe0d"
+  },
+  {
+    "version": 164,
+    "file": "00164_group_schedule_inheritance.sql",
+    "owner": "core",
+    "sha256": "ebdc309a0de7ea0bf8b05e9e7221370a13f47fc02e5c80e466191b14851cc722"
+  },
+  {
+    "version": 165,
+    "file": "00165_user_credentials_set_by.sql",
+    "owner": "core",
+    "sha256": "be5262b5912ea2c085930fe694b78e3c1352cf766a3dfba89eb9ea277f5ae934"
+  },
+  {
+    "version": 166,
+    "file": "00166_upload_finalization_cancel.sql",
+    "owner": "core",
+    "sha256": "645b16ea7004c9d800f65419ab004670996c1757f6c822750267fe6daccaacff"
+  },
+  {
+    "version": 167,
+    "file": "00167_presentation_report_marker.sql",
+    "owner": "core",
+    "sha256": "6c3e02d645fcfd2011ceaf7086e4581cbf007bc1333f68e14fd3bc603bc210bf"
+  },
+  {
+    "version": 168,
+    "file": "00168_watch_delegated_grants.sql",
+    "owner": "core",
+    "sha256": "b01625c307926713372f550bba40422886f76203139d28fc7307e65a33a23336"
+  },
+  {
+    "version": 169,
+    "file": "00169_operations_group_actions.sql",
+    "owner": "core",
+    "sha256": "deb24c5cdb27533ec97f64c7c3968075d20638196425bea288979b60ca2ee41e"
+  },
+  {
+    "version": 170,
+    "file": "00170_layout_links.sql",
+    "owner": "core",
+    "sha256": "3776c06a9f5f60d17e3f63af8463dc8299d44128b0e8cab67b17208e7e7cce1b"
+  },
+  {
+    "version": 171,
+    "file": "00171_playlist_attract_loop.sql",
+    "owner": "core",
+    "sha256": "7aaa4286213ac296f12024b57ce32a00264fbeb7f625904fcc32b56b8839c52a"
+  },
+  {
+    "version": 172,
+    "file": "00172_visitor_sessions.sql",
+    "owner": "core",
+    "sha256": "0c460aed213d6ccdccb710d758cf28b20bc8632dfa9142da0f0d24f4b6d57ded"
   }
 ]

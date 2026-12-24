@@ -302,22 +302,22 @@ impl AndroidServerLinkHost {
         let locked = self.engine.lock().await;
         let native_services = locked.native_plugin_capabilities();
         let current = locked.current_activation();
-        // Capability advertisement follows the live renderer's ready
-        // report; before any renderer proves itself the fresh-process
-        // fallback (schema 1, legacy table) applies, as the legacy
-        // player reported it. An unsupported runtime advertises nothing.
-        let advertised = locked.advertised_support().unwrap_or_else(crate::manifest_host::fresh_connected);
+        // Capability advertisement follows the last ready report, inside
+        // the installed release, and holds while a renderer restarts.
+        // Before any renderer proves itself the fresh-process fallback
+        // (schema 1, legacy table) applies, as the legacy player reported
+        // it. An unsupported runtime advertises nothing.
+        let proven = locked.advertised_support();
         drop(locked);
+        let web_runtime_version = proven.as_ref().and_then(player_core::ConnectedRendererProfile::web_remote_version);
+        let advertised = proven.unwrap_or_else(crate::manifest_host::fresh_connected);
+        // The heartbeat carries one table; Widget components overlay the
+        // declarative names, as the legacy merge did.
         let mut native: serde_json::Map<String, serde_json::Value> = advertised
-            .declarative_capabilities()
+            .capability_table()
             .into_iter()
             .map(|(name, version)| (name, serde_json::json!(version)))
             .collect();
-        // The heartbeat carries one table; Widget components overlay the
-        // declarative names, as the legacy merge did.
-        for (name, version) in advertised.widget_components() {
-            native.insert(name, serde_json::json!(version));
-        }
         // Native plugin services this build provides, reported as they are.
         for (name, version) in native_services {
             native.insert(name, serde_json::json!(version));
@@ -340,13 +340,8 @@ impl AndroidServerLinkHost {
             "playbackState": playback_state(&snapshot, presentation_state),
             "presentationSchemaVersions": schemas,
             "nativePresentationCapabilities": native,
-            // The remote host provides web.remote only while a renderer
-            // is live to show it, as Edge reports it.
-            "webRuntimeVersion": if snapshot.ready {
-                crate::manifest_host::WEB_RUNTIME_VERSION
-            } else {
-                0
-            },
+            // Remote web as the last ready report proved it.
+            "webRuntimeVersion": web_runtime_version.unwrap_or(0),
         });
         // What the renderer is actually showing and why, as Edge
         // reports it: the committed selection, its schedule and
@@ -693,7 +688,8 @@ mod tests {
         assert_eq!(heartbeat["installPermissionStatus"], "granted");
         let native = heartbeat["nativePresentationCapabilities"].as_object().expect("native caps");
         assert!(native.contains_key("content.text"), "{}", heartbeat);
-        assert!(native.contains_key("web.remote"), "{}", heartbeat);
+        // Remote web travels as `webRuntimeVersion`, never in the table.
+        assert!(!native.contains_key("web.remote"), "{}", heartbeat);
         assert!(!native.contains_key("widget.tilecast.clock"), "{}", heartbeat);
         // No preparation yet: no assignment, no staged fallback, no sync time.
         assert!(heartbeat["assignedPlaylistId"].is_null(), "{}", heartbeat);
@@ -732,7 +728,8 @@ mod tests {
             snapshot.last_error = Some("decode_failed".to_owned());
         }
         let heartbeat = host.build_heartbeat().await;
-        assert_eq!(heartbeat["webRuntimeVersion"], crate::manifest_host::WEB_RUNTIME_VERSION);
+        // A ready flag alone proves no remote web; a ready report does.
+        assert_eq!(heartbeat["webRuntimeVersion"], 0);
         assert_eq!(heartbeat["playbackState"], "playing");
         // `item-9` is a renderer key, not a manifest UUID: honestly absent.
         assert!(heartbeat.get("currentItemId").is_none());
@@ -919,10 +916,36 @@ mod tests {
                 "plugin.alert_ticker", "remote-web-v1", "website", "youtube"],
             "support": {
                 "presentationSchemas": [1, 2],
-                "declarativeCapabilities": {"content.text": 1},
+                "declarativeCapabilities": {"content.text": 1, "web.remote": 3},
                 "widgetComponents": {},
             },
         })
+    }
+
+    #[tokio::test]
+    async fn capabilities_hold_while_the_renderer_restarts() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let (host, _signals, _, _, engine, _) = scratch(dir.path(), FACTS).await;
+        let at = Timestamp::from_unix_millis(1_700_000_000_000).expect("time");
+        {
+            let mut locked = engine.lock().await;
+            locked.renderer_connected(1, at);
+            assert!(locked.renderer_ready(1, &heartbeat_ready()).await);
+        }
+        let proven = host.build_heartbeat().await;
+        assert_eq!(proven["presentationSchemaVersions"], serde_json::json!([1, 2]));
+        assert_eq!(proven["webRuntimeVersion"], crate::manifest_host::WEB_RUNTIME_VERSION);
+        // The WebView goes away and a new one connects without a ready
+        // report yet: routine recovery, not a capability change.
+        {
+            let mut locked = engine.lock().await;
+            locked.renderer_disconnected(1);
+            locked.renderer_connected(2, at);
+        }
+        let recovering = host.build_heartbeat().await;
+        for key in ["presentationSchemaVersions", "nativePresentationCapabilities", "webRuntimeVersion"] {
+            assert_eq!(recovering[key], proven[key], "{key}");
+        }
     }
 
     #[tokio::test]
@@ -999,8 +1022,10 @@ mod tests {
         // `item-1` is a renderer key, not a manifest UUID: honestly absent.
         assert!(heartbeat.get("currentItemId").is_none());
         // Capability advertisement follows the ready report: schemas
-        // [1, 2], the reported declarative table, no Widget components.
+        // [1, 2], the reported declarative table, no Widget components,
+        // and remote web as its own field.
         assert_eq!(heartbeat["presentationSchemaVersions"], serde_json::json!([1, 2]));
+        assert_eq!(heartbeat["webRuntimeVersion"], crate::manifest_host::WEB_RUNTIME_VERSION);
         let native = heartbeat["nativePresentationCapabilities"].as_object().expect("native caps");
         assert_eq!(native.len(), 1, "{}", heartbeat);
         assert_eq!(native["content.text"], 1);

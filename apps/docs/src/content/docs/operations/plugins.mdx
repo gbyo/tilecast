@@ -9,7 +9,9 @@ import darkScreenshot from "../../../assets/screenshots/plugins-dark.png";
 
 Tilecast plugins add optional features that ship with Tilecast. They are not downloaded from a third-party plugin store. Only an Owner or Administrator can install or remove a plugin.
 
-The Forms, Countdown Bar, and Emergency Alerts listings include an icon and
+To see what's available before you install anything, browse the [plugin directory](/plugins/).
+
+Plugin listings include an icon and
 screenshots of their configuration and display output. Select a screenshot
 to view it larger. These images ship with Tilecast and need no external image
 service. See the [plugin artwork contract](https://github.com/gbyo/tilecast/blob/main/docs/plugin-api.md).
@@ -42,6 +44,8 @@ The built-in catalog includes:
 | **Countdown Bar**                                       | A timed bar over normal playback.                                          | Target Players must support plugin bars.                                     |
 | **Emergency Alerts** <Badge text="US" variant="note" /> | Automatic response to matching National Weather Service alerts.            | Covers U.S. alerts and needs outbound server access to the NWS service.      |
 | **Forms**                                               | Submission and approval workflows whose approved records can feed Widgets. | Forms are managed from their plugin page, not from the Data Sources library. |
+| **Room Sign**                                           | A room's current and next meeting from Google Calendar.                    | Needs a Google OAuth client and a public HTTPS address.                      |
+| **Square Menu Board**                                   | A menu with prices and pictures from your Square item library.             | Needs a Square OAuth client and a public HTTPS address.                      |
 
 ## Marketplace listings
 
@@ -135,7 +139,9 @@ A sign-in that takes longer than ten minutes, or that someone else started, does
 
 ## Data that plugins publish
 
-Some plugins publish data for your screens, such as a room's meetings or a menu. Each set of data is a **feed**, and each feed is an ordinary Data Source: choose it in a Widget like any other source. The plugin keeps it up to date. Open **Feeds** on the plugin's page to see each feed, when it was last published, how many records it has, and which Widgets use it.
+Some plugins publish data for your screens, such as a room's meetings or a menu. Each set of data is a **feed**, and each feed is an ordinary Data Source: choose it in a Widget like any other source. The plugin keeps it up to date. To see each feed, when it was last published, how many records it has, and which Widgets use it, open **Feeds** on a built-in plugin's page or look under **Published data** on an installed package's page.
+
+When a plugin adds its own Widgets, its page lists them with **Create Widget**. They also appear in the [Widget gallery](../../studio/widgets/#choose-a-widget) with the plugin's name. A new Widget starts connected to the plugin's feed when only one fits. You can create several Widgets from the same feed: they share its records, and each keeps its own settings.
 
 If a plugin stops publishing for twice as long as it normally takes, the feed is marked late, and **Content Health** reports it like any other Data Source that stopped refreshing. It recovers on its own at the next publication.
 
@@ -255,7 +261,7 @@ Recovery and removal are at the bottom of the page, apart from everyday actions:
 
 ### Show a package's playlist on screens
 
-Some packages build their own presentation, such as a table of live data, and keep it in a playlist that the package manages. That playlist doesn't appear under **Playlists**, because only the package can change it. You can still put it on screens:
+Packages publish their data as [feeds](#data-that-plugins-publish), which you show in your own Widgets. Some packages built for earlier Tilecast versions instead build their own presentation, such as a table of live data, and keep it in a playlist that the package manages. Only the package can change that playlist. Studio shows the managed-playlist choices below only while such a playlist exists. You can put it on screens:
 
 1. Open a screen and select **Change default** (or **Choose default** when the screen has none).
 2. Find the playlist under **From extension packages**, select it, and select **Set default**.
@@ -268,11 +274,21 @@ When content review is on, approve the playlist under **Content review** before 
 
 Find the managed presentation in **Content → Playlists** or on the installed package page. Preview it, assign it to screens, or schedule it. In an editable playlist choose **Add → Managed presentation** to play its live Widget alongside your other items, with your own timing and transitions. The extension remains in charge of its contents.
 
-While any screen, Display Group, schedule, Layout, takeover, or editable playlist uses the presentation, Tilecast refuses to remove the package. Remove those references first. Updating or restoring a version keeps the playlist and its assignments. See [managed playlist assignment](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#managed-playlist-assignment) for the exact rules.
+While any screen, Display Group, schedule, Layout, takeover, Quick Present, or editable playlist uses the presentation, Tilecast refuses to remove the package. Remove those references first. Updating or restoring a version keeps the playlist and its assignments. See [managed playlist assignment](https://github.com/gbyo/tilecast/blob/main/docs/packages.md#managed-playlist-assignment) for the exact rules.
+
+### When an update moves the playlist to a feed
+
+A newer version of such a package can publish the same data as a feed. Its update review then lists **Content this update moves**: the Data Source becomes the feed and keeps its ID, and the playlist and Widget keep their screens, schedules, and approvals. Check **Move the data** to confirm, then update.
+
+The review names any screen whose Player can't remove the data when it expires. Update those Players, or change what those screens show, then check for updates again. Tilecast refuses the update until then.
+
+After the update, the playlist and its Widget stay read-only and keep playing the feed's records. To change the presentation, open the package page and select **Create editable copy** under the presentation. The copy is an ordinary Widget that you edit, review, and place like any other; it needs access to the whole content library. You can't restore a version of the package that uses the managed playlist after the move.
 
 See the [package contract](https://github.com/gbyo/tilecast/blob/main/docs/packages.md) for the manifest format, provenance rules, and lifecycle behavior.
 
 Removing a plugin is blocked while its instances or other plugin-owned resources remain. Remove those through the plugin's own page first. Removal does not delete those resources.
+
+If Tilecast itself has dropped a plugin that you installed, the Plugins page lists it under **Plugins removed from Tilecast**. Select **Remove** to delete the installation record and clear the notice. The plugin's old data is kept.
 
 The same holds for extension packages: installing one adds its Widgets and Data Sources to the Studio libraries under the package name, and removing it is refused while any of those remain in use. Updating or restoring a version is refused only when the target version drops a Widget or Data Source that your content still uses, so content stays safe when the target version keeps the same contributions. The refusal names what still uses the package, so delete those Widgets and Data Sources first, then retry.
 

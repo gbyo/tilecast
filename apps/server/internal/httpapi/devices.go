@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -40,7 +41,7 @@ func (s *server) createPairingSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	body.Metadata.ApproximateAddress = remoteIP(r.RemoteAddr)
+	body.Metadata.ApproximateAddress = s.clientAddress(r)
 	result, err := s.devices.CreatePairing(r.Context(), body.InstallationID, body.Metadata)
 	if err != nil {
 		s.writeDeviceError(w, r, err)
@@ -337,7 +338,42 @@ func (s *server) listScreens(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	if err := s.resolveScreenPlayback(r.Context(), screens); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"items": screens, "total": len(screens)}})
+}
+
+// resolveScreenPlayback replaces the inventory's assignment-only summary with
+// the same expected selection used by the screen playback plan. The list is
+// already scoped to the caller. It is not proof of actual Player playback.
+func (s *server) resolveScreenPlayback(ctx context.Context, screens []devices.Screen) error {
+	if s.playbackAgenda == nil || len(screens) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, 0, len(screens))
+	for _, screen := range screens {
+		ids = append(ids, screen.ID)
+	}
+	selections, err := s.playbackAgenda.FleetSelections(ctx, ids, time.Now().UTC())
+	if err != nil {
+		return err
+	}
+	for i := range screens {
+		screen := &screens[i]
+		screen.NowPlayingName, screen.NowPlayingType = nil, nil
+		selected := selections[screen.ID]
+		if selected == nil || selected.Name == "" {
+			continue
+		}
+		kind := selected.ContentType
+		if kind == "layout" {
+			kind = "presentation"
+		}
+		screen.NowPlayingName, screen.NowPlayingType = &selected.Name, &kind
+	}
+	return nil
 }
 
 func (s *server) getScreen(w http.ResponseWriter, r *http.Request) {
@@ -350,7 +386,12 @@ func (s *server) getScreen(w http.ResponseWriter, r *http.Request) {
 		s.writeDeviceError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": screen})
+	screens := []devices.Screen{screen}
+	if err := s.resolveScreenPlayback(r.Context(), screens); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": screens[0]})
 }
 
 func (s *server) listScreenPlayerHistory(w http.ResponseWriter, r *http.Request) {

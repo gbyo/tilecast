@@ -332,6 +332,13 @@ impl LayerState {
         }
     }
 
+    /// Checks the document a top-level load ends at, for engines that
+    /// report server redirects apart from the navigation: a page may not
+    /// redirect off its allowlist. The YouTube wrapper comes from memory.
+    pub fn top_level_document(&mut self, url: &str) -> Result<(), LayerEvent> {
+        if self.is_youtube() { Ok(()) } else { self.top_level_navigation(url) }
+    }
+
     /// Decides a subframe navigation. `from_wrapper` is true when the
     /// YouTube wrapper document itself starts the frame: those frames are
     /// confined to the YouTube hosts. Every other frame (and every frame of
@@ -395,7 +402,9 @@ impl LayerState {
 
     /// One YouTube wrapper poll answer (the raw `data-tc-state` token).
     /// Reports `loaded` when the player is ready, `stream-ready` at first
-    /// playback, `media-ended` once, and `failed` (`youtube_error`). An
+    /// playback, `media-ended` once, and `failed` (`youtube_error`). A
+    /// hidden player is paused until the Runtime shows it, and the Runtime
+    /// shows only a ready surface, so a loaded hidden player is ready. An
     /// unknown token is ignored.
     pub fn youtube_state(&mut self, token: &str) -> Option<LayerEvent> {
         if !self.is_youtube() || self.failed {
@@ -407,7 +416,7 @@ impl LayerState {
                 if !self.loaded {
                     self.loaded = true;
                     Some(LayerEvent::LOADED)
-                } else if state == YouTubeState::Playing && !self.stream_ready {
+                } else if (state == YouTubeState::Playing || !self.spec.visible) && !self.stream_ready {
                     self.stream_ready = true;
                     Some(LayerEvent::STREAM_READY)
                 } else {
@@ -592,7 +601,10 @@ impl<V> RemoteLayers<V> {
         Ok(self.layers.entry(surface_id).or_insert(Layer { state: LayerState::new(spec), view }))
     }
 
-    fn open_first_party_hosts(&self) -> Vec<String> {
+    /// The hosts whose cookies open first-party surfaces need. An engine
+    /// that lists cookies asynchronously adds these to
+    /// [`Released::keep_hosts`] when the list arrives.
+    pub fn open_first_party_hosts(&self) -> Vec<String> {
         self.layers.values().flat_map(|layer| layer.state.first_party_hosts().iter().cloned()).collect()
     }
 
@@ -842,9 +854,9 @@ mod tests {
         assert_eq!(state.youtube_state("loading"), None);
         assert_eq!(state.youtube_state("bogus'); x"), None);
         assert_eq!(state.youtube_state("ready"), Some(LayerEvent::LOADED));
+        assert_eq!(state.youtube_state("ready"), Some(LayerEvent::STREAM_READY), "it plays only once shown");
         assert_eq!(state.youtube_state("paused"), None);
         assert_eq!(state.set_visible(true), Some(YOUTUBE_PLAY_SCRIPT));
-        assert_eq!(state.youtube_state("playing"), Some(LayerEvent::STREAM_READY));
         assert_eq!(state.youtube_state("playing"), None);
         assert_eq!(state.youtube_state("ended"), Some(LayerEvent::MEDIA_ENDED));
         assert_eq!(state.youtube_state("ended"), None);
@@ -853,6 +865,25 @@ mod tests {
         let mut page_state = LayerState::new(page("rw-1", "disabled", true, &["example.com"]));
         assert_eq!(page_state.youtube_state("ready"), None);
         assert_eq!(page_state.set_visible(false), None);
+    }
+
+    #[test]
+    fn a_visible_youtube_player_is_ready_at_first_playback() {
+        let mut state = LayerState::new(youtube("rw-7"));
+        state.set_visible(true);
+        assert_eq!(state.youtube_state("ready"), Some(LayerEvent::LOADED));
+        assert_eq!(state.youtube_state("buffering"), None);
+        assert_eq!(state.youtube_state("playing"), Some(LayerEvent::STREAM_READY));
+    }
+
+    #[test]
+    fn a_redirect_may_not_leave_the_allowlist() {
+        let mut state = LayerState::new(page("rw-1", "first_party", true, &["example.com", "www.example.com"]));
+        assert_eq!(state.top_level_document("https://www.example.com/start"), Ok(()));
+        for refused in ["https://evil.example/", "http://example.com/", ""] {
+            assert_eq!(state.top_level_document(refused), Err(LayerEvent::NAVIGATION_BLOCKED), "{refused}");
+        }
+        assert_eq!(LayerState::new(youtube("rw-7")).top_level_document("about:blank"), Ok(()));
     }
 
     #[test]
@@ -900,6 +931,7 @@ mod tests {
         let mut keep = released.keep_hosts.clone();
         keep.sort();
         assert_eq!(keep, ["a.example", "b.example"]);
+        assert_eq!(layers.open_first_party_hosts(), ["b.example"]);
         assert_eq!(released.visited_hosts, Vec::<String>::new());
         assert!(layers.remove("rw-a").is_none());
 

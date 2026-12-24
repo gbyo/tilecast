@@ -320,7 +320,9 @@
       "adoption": "Adoption",
       "adoption-recover": "Adoption recovery",
       "detach": "Return to Tilecast Container",
-      "attach": "Return to Tilecast Managed"
+      "attach": "Return to Tilecast Managed",
+      "cloudflare-provision": "Automatic Cloudflare setup",
+      "cloudflare-cleanup": "Cloudflare cleanup"
     },
     "requester": {
       "studioUser": "{{name}} in Studio",
@@ -383,7 +385,14 @@
       "starting": "Starting services…",
       "committing": "Completing…",
       "rolling-back": "Restoring the previous state…",
-      "exporting": "Writing the Container files…"
+      "exporting": "Writing the Container files…",
+      "cloudflare-check": "Checking Cloudflare…",
+      "cloudflare-tunnel": "Creating the tunnel…",
+      "cloudflare-route": "Routing the public name to Tilecast…",
+      "cloudflare-dns": "Creating the DNS record…",
+      "cloudflare-rules": "Adding the package frame rule…",
+      "cloudflare-connector": "Installing the connector…",
+      "cloudflare-cleanup": "Removing Cloudflare resources…"
     },
     "checkpoints": {
       "rendered": "Configuration prepared",
@@ -555,6 +564,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "Couldn’t display the code. Enter the address below.",
+    "addToTilecast": "Add to Tilecast",
+    "scanServer": "On your iPhone or iPad, open Add Server and scan this code. Check the address before you confirm.",
     "addressTitle": "Address",
     "addressHint": "Where browsers and screens reach Tilecast.",
     "address": "Tilecast address",
@@ -697,6 +709,11 @@
       "external-proxy": {
         "title": "Your reverse proxy",
         "description": "You already run Caddy, nginx, Traefik, Apache, or another proxy. Tilecast gives it an upstream and checks the result."
+      },
+      "recommended": "Recommended",
+      "automatic": {
+        "title": "Automatic Cloudflare setup",
+        "description": "Tilecast creates a Cloudflare tunnel, its public name, and the DNS record with a temporary API token. No open router ports. Needs a domain in your Cloudflare account."
       }
     },
     "validation": {
@@ -719,6 +736,9 @@
       "chooseTitle": "How should Tilecast be reached?",
       "detailsTitle": "Details",
       "reviewTitle": "Review and apply",
+      "guidedChooseTitle": "Choose how staff reach Studio",
+      "otherWays": "Other ways",
+      "localKept": "Screens at this site keep using {{origin}}.",
       "check": "Check",
       "checking": "Checking addresses, ports, and DNS…",
       "checkAgain": "Check again",
@@ -793,6 +813,123 @@
       "passkeysAcknowledge": "I understand that passkeys must be added again",
       "passkeys_one": "One account uses passkeys. Passkeys belong to an address, so they stop working at the new one. That person signs in with their password and another factor, then adds a new passkey.",
       "passkeys_other": "{{count}} accounts use passkeys. Passkeys belong to an address, so they stop working at the new one. These people sign in with their password and another factor, then add new passkeys."
+    },
+    "cloudflare": {
+      "steps": {
+        "authorize": "Authorize Cloudflare",
+        "domain": "Choose the public name",
+        "screens": "Choose how screens connect",
+        "review": "Review the Cloudflare resources"
+      },
+      "authorizeIntro": "Create a temporary Cloudflare API token with these permissions. Tilecast uses it for this setup only and discards it after you confirm the new address.",
+      "permissions": {
+        "tunnel": "Account · Cloudflare Tunnel · Edit",
+        "zone": "Zone · Zone · Read",
+        "dns": "Zone · DNS · Edit",
+        "rules": "Zone · Config Rules · Edit"
+      },
+      "restrict": "On the Cloudflare page, limit the token to one account and the domain you use for Tilecast, and set an expiry date. Revoke it in Cloudflare when setup is complete.",
+      "compatibility": "Add a compatibility rule for package frames",
+      "compatibilityHint": "Adds one Configuration Rule that turns off Rocket Loader, Web Analytics injection, Zaraz, email obfuscation, and HTML rewriting for package frames on this name only. The token then also needs Config Rules permission. Other rules in the domain stay unchanged.",
+      "createAccountToken": "Create an account token",
+      "createUserToken": "Create a user token instead",
+      "userTokenHint": "The account token page fills in every permission. A user token page cannot fill in the tunnel permission; add Account · Cloudflare Tunnel · Edit there yourself.",
+      "token": "API token",
+      "tokenHint": "Tilecast keeps the token in memory on the host for at most 30 minutes. It is never saved to disk, logged, or shown again.",
+      "verify": "Verify token",
+      "hostReadyTitle": "Authorized on the host",
+      "hostReady": "A token was verified with tilecast-admin on the host. Setup can use it until {{time}}.",
+      "useHost": "Continue with this authorization",
+      "insecureTitle": "Enter the token over a secure connection",
+      "insecure": "This page uses plain HTTP, so anyone on the network could read a token typed here. Authorize on the host, or open Studio through an SSH tunnel.",
+      "hostOption": "On the host, run",
+      "sshOption": "Or, on your computer, run",
+      "sshThen": "Then open",
+      "waiting": "This page continues when the host has an authorization.",
+      "zone": "Domain",
+      "zoneHint": "Only active domains the token can read are listed.",
+      "zoneUnusable": "{{name}} (no tunnel permission)",
+      "zoneUnusableHint": "Some domains are in an account where the token cannot manage tunnels. Add Account · Cloudflare Tunnel · Edit for that account to use them.",
+      "name": "Public name",
+      "nameHint": "Staff open Studio at this name. Tilecast never replaces an existing DNS record.",
+      "nameTaken": "{{hostname}} already has DNS records ({{types}}). Choose another name, or remove those records in Cloudflare first.",
+      "label": {
+        "empty": "Enter a name, for example signage.",
+        "format": "Use lowercase letters, digits, and hyphens, without dots."
+      },
+      "truncated": "The token can read more domains than Tilecast lists. Limit the token to the domain you use for Tilecast.",
+      "checkName": "Check name",
+      "displays": "Screens",
+      "displayModes": {
+        "local": {
+          "title": "Screens at this site use the local network",
+          "description": "Staff use {{hostname}}. Screens on this network keep the local address and keep playing during an Internet outage."
+        },
+        "remote": {
+          "title": "Every screen uses the public name",
+          "description": "Staff and screens use {{hostname}}. Nothing is served on the local network."
+        }
+      },
+      "creates": "Tilecast creates these resources in {{zone}}. It changes nothing else in your Cloudflare account.",
+      "resources": {
+        "tunnel": "Tunnel",
+        "tunnel-route": "Public hostname route",
+        "dns-record": "DNS record",
+        "configuration-rule": "Configuration Rule"
+      },
+      "target": "Points to {{target}}",
+      "states": {
+        "planned": "Not created",
+        "unknown": "May have been created",
+        "created": "Created",
+        "removed": "Removed",
+        "gone": "Already removed",
+        "kept": "Changed in Cloudflare, kept"
+      },
+      "confirmation": "After the resources are ready, open Studio at {{origin}} and confirm within 10 minutes. Without confirmation, Tilecast restores the current settings and removes what it created.",
+      "start": "Start setup",
+      "codes": {
+        "token_format": "This is not a Cloudflare API token. Create a token from the link and copy it completely.",
+        "token_invalid": "Cloudflare did not accept the token. Check that it was copied completely and is not expired or revoked.",
+        "token_inactive": "The token is disabled or expired. Create a new token.",
+        "no_zones": "The token cannot read any active domain. Add Zone · Zone · Read for the domain you use for Tilecast.",
+        "permission_tunnel": "The token cannot manage tunnels in this account. Add Account · Cloudflare Tunnel · Edit.",
+        "permission_zone": "The token cannot read this domain. Add Zone · Zone · Read.",
+        "permission_dns": "The token cannot edit DNS records in this domain. Add Zone · DNS · Edit.",
+        "permission_missing": "The token is missing a permission this step needs. Compare it with the list on the first step.",
+        "dns_record_exists": "The name already has a DNS record. Tilecast never replaces records; choose another name.",
+        "zone_unavailable": "The domain is not active in Cloudflare or the token cannot read it.",
+        "hostname_invalid": "Use one name under the domain, with lowercase letters, digits, and hyphens.",
+        "rate_limited": "Cloudflare asked Tilecast to slow down. Wait a minute and try again.",
+        "quota": "The Cloudflare plan or a quota does not allow this resource.",
+        "conflict": "A Cloudflare resource with the same name exists. Tilecast does not reuse it.",
+        "cloudflare_unavailable": "Cloudflare could not be reached. Check the Internet connection of the host and try again.",
+        "cancelled": "Setup was cancelled.",
+        "interrupted": "The Supervisor stopped while setup was running.",
+        "confirmation_expired": "The new address was not confirmed in time."
+      },
+      "status": {
+        "runningTitle": "Setting up {{hostname}}",
+        "running": "Tilecast is creating the Cloudflare resources. Keep this page open.",
+        "cleaningTitle": "Removing Cloudflare resources",
+        "cleaning": "Tilecast is removing the resources this setup created.",
+        "cancel": "Cancel setup",
+        "cleanupTitle": "Cloudflare resources need cleanup",
+        "stopped": "Automatic setup did not finish.",
+        "cleanupAuthorization": "The setup token is no longer available. Authorize Cloudflare again so Tilecast can remove what it created.",
+        "cleanupFailed": "Tilecast could not remove every resource. Authorize Cloudflare again and retry, or remove them in Cloudflare.",
+        "remove": "Remove resources",
+        "dismiss": "I removed them in Cloudflare",
+        "dismissHint": "Tilecast removes only resources it created and that nobody changed since. A resource marked kept stays in Cloudflare."
+      },
+      "result": {
+        "committed": "Remote access is ready at {{hostname}}",
+        "revoke": "Tilecast discarded the API token and keeps only the connector token. Revoke the API token in Cloudflare.",
+        "rolledBack": "Automatic setup was undone",
+        "dismissed": "Automatic setup was closed",
+        "compatibility": "The package frame rule was not added. If package Widgets do not load, turn off Rocket Loader and Web Analytics for this name in Cloudflare.",
+        "kept": "These resources remain in Cloudflare:"
+      }
     }
   },
   "updates": {
@@ -1161,11 +1298,22 @@
     "saveFailed": "The setup progress could not be saved.",
     "timezoneSaveFailed": "The selected timezone could not be saved. Try again or change it later in General settings.",
     "network": {
+      "hostOnly": "This address works only on the server. For a separate display, configure a private LAN address or an HTTPS proxy.",
       "title": "Choose how Tilecast is reached",
       "description": "Local network only works now. Add remote access if staff need Studio away from this site.",
       "loading": "Reading the network setup…",
       "choices": "You can change this later in Settings, System, Network.",
-      "remote": "Set up remote access",
+      "question": "Where will staff use Studio?",
+      "reach": {
+        "local": {
+          "title": "Only on this network",
+          "description": "Studio and screens use the local address above. Nothing is reachable from the Internet."
+        },
+        "remote": {
+          "title": "Also away from this site",
+          "description": "Screens here keep using the local network. Staff open Studio at a public address."
+        }
+      },
       "keep": "Continue"
     }
   },
@@ -1322,7 +1470,6 @@
         "label": "Deployment prefetch ceiling (days)",
         "hint": "The organization can choose a shorter window. Reducing this limit may reduce offline preparation."
       },
-
       "mediaWorkers": {
         "label": "Media workers",
         "hint": "Number of concurrent media processing jobs. More workers use more CPU and memory."

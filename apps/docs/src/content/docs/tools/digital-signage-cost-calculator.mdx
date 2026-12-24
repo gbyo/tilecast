@@ -1,0 +1,37 @@
+---
+title: Digital signage cost calculator
+description: Estimate the total cost of a digital signage installation over several years, including displays, Players, server, software fees, electricity, staff time, and replacements.
+template: splash
+tableOfContents: false
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+---
+
+import Calculator from "../../../components/Calculator.astro";
+import ProductFooter from "../../../components/ProductFooter.astro";
+
+Enter your prices to compare the total cost of a signage installation over the years you'll keep it. To compare a hosted service with a self-hosted one, change the software fee and the server cost.
+
+<Calculator tool="cost" />
+
+## How the calculator works
+
+- **Up front** is the display, Player, mounting, and installation cost for each screen, plus the server.
+- **Electricity** counts each display at its on power for the hours you enter and at standby power for the rest of the year. Players and the server run all day, every day. The total is multiplied by your price per kWh.
+- **Software fees** and **hosting** are monthly prices multiplied by 12.
+- **Staff time** is the monthly hours multiplied by the hourly cost and by 12.
+- **Replacements** are the yearly percentage of the display, Player, and server prices.
+- **Total** is the up-front cost plus the yearly cost for each year you enter. **Per screen per month** divides the total by the number of screens and months.
+
+Measure the power of your own equipment with a plug-in meter if you can. The default values are examples, not prices for a particular product.
+
+## Related
+
+- [Estimate the cost of a digital signage installation](../../guides/digital-signage-costs/)
+- [Choose a digital signage player](../../guides/choose-a-signage-player/)
+- [Plan self-hosted digital signage](../../guides/self-hosted-digital-signage/)
+- [All calculators](../)
+
+<ProductFooter />

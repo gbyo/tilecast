@@ -221,7 +221,17 @@
       "foreground": { "$config": "foregroundColor", "default": "" }
     },
     "dataSourceFields": ["dataSourceId"],
-    "empty": "skip-eligible"
+    "empty": "skip-eligible",
+    "interaction": {
+      "input": ["select", "scroll"],
+      "events": [
+        {
+          "name": "select",
+          "label": "A row is selected",
+          "recordSource": "dataSourceId"
+        }
+      ]
+    }
   },
   "compatibility": {
     "fallback": "legacy"

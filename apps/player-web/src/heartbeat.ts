@@ -15,6 +15,8 @@ export interface HeartbeatInputs {
   playing: boolean;
   /** The screen rests outside active hours. */
   resting?: boolean;
+  /** An operator disabled playback (`disable_playback`). */
+  playbackDisabled?: boolean;
   support: RuntimeReadyV1["support"];
   selection?: SelectionFacts | null;
   manifestVersion?: number;
@@ -70,14 +72,18 @@ export function heartbeatPayload(input: HeartbeatInputs) {
     ...(input.currentItemId && UUID.test(input.currentItemId)
       ? { currentItemId: input.currentItemId }
       : {}),
-    playbackState: input.resting ? "sleep" : input.playing ? "playing" : "idle",
-    presentationSchemaVersions: input.support?.presentationSchemas,
-    // Both namespaces already use the contract's capability names, for example
-    // `content.text` and `widget.tilecast.clock`. They are reported as given.
-    nativePresentationCapabilities: {
-      ...input.support?.declarativeCapabilities,
-      ...input.support?.widgetComponents,
-    },
+    // A Takeover or Quick Present plays on a disabled Screen.
+    playbackState: input.resting
+      ? "sleep"
+      : input.playing
+        ? "playing"
+        : input.playbackDisabled
+          ? "disabled"
+          : "idle",
+    ...(input.playbackDisabled !== undefined
+      ? { playbackDisabled: input.playbackDisabled }
+      : {}),
+    ...(input.support ? presentationReport(input.support) : {}),
     uptimeSeconds: Math.floor(input.uptimeSeconds),
     ...(input.manifestVersion !== undefined
       ? { activeManifestVersion: input.manifestVersion }
@@ -103,6 +109,26 @@ export function heartbeatPayload(input: HeartbeatInputs) {
     ...(input.capabilities !== undefined
       ? { playerCapabilities: input.capabilities }
       : {}),
+  };
+}
+
+/**
+ * The presentation report from the Runtime's ready report. Before the Runtime
+ * is ready the heartbeat omits all of it, so the server keeps the last report
+ * and does not store an empty one. The schema versions mark a full report, and
+ * `web.remote` is also sent as `webRuntimeVersion`, the field the server reads
+ * for remote web content.
+ */
+function presentationReport(support: NonNullable<HeartbeatInputs["support"]>) {
+  return {
+    presentationSchemaVersions: support.presentationSchemas,
+    // Both namespaces already use the contract's capability names, for example
+    // `content.text` and `widget.tilecast.clock`. They are reported as given.
+    nativePresentationCapabilities: {
+      ...support.declarativeCapabilities,
+      ...support.widgetComponents,
+    },
+    webRuntimeVersion: support.declarativeCapabilities["web.remote"] ?? 0,
   };
 }
 

@@ -51,6 +51,9 @@ var dataSourceAdapterRegistry = map[string]dataSourceAdapterFactory{
 		definition, _ := service.definitions.DataSource(provider)
 		return definitionConfigNormalizer{service: service, schema: definition.ConfigurationSchema, outputSchema: definition.OutputSchema}
 	},
+	contentdefs.FeedAdapterID: func(service *Service, provider string) configNormalizer {
+		return contributedSourceProvider{service: service, provider: provider}
+	},
 	"form_records": func(service *Service, provider string) configNormalizer {
 		return contributedSourceProvider{service: service, provider: provider}
 	},
@@ -95,6 +98,8 @@ var adapterOutputKinds = map[string]string{
 	"manual_object":  "object",
 	"manual_records": "records",
 	"http_records":   "records",
+
+	contentdefs.FeedAdapterID: "records",
 }
 
 func ValidateContentAdapters(catalog *contentdefs.Catalog) error {
@@ -304,14 +309,7 @@ func (s *Service) updateDataSource(ctx context.Context, id, user uuid.UUID, inpu
 	}
 	// Preserve previously uploaded CSV content when the client omits it on update.
 	if input.Provider == "csv" {
-		var incoming StructuredSourceConfig
-		if json.Unmarshal(input.Configuration, &incoming) == nil && incoming.Uploaded && incoming.UploadedContent == "" {
-			var previous StructuredSourceConfig
-			if json.Unmarshal(existing.Configuration, &previous) == nil {
-				incoming.UploadedContent = previous.UploadedContent
-				input.Configuration, _ = json.Marshal(incoming)
-			}
-		}
+		input.Configuration = withStoredUpload(input.Configuration, existing.Configuration)
 	}
 	provider, err := s.dataSourceProvider(input.Provider)
 	if err != nil {
@@ -495,6 +493,40 @@ func (s *Service) GetDataSource(ctx context.Context, id uuid.UUID) (DataSource, 
 	}
 	d.Configuration = stripUploadedContent(d.Provider, d.Configuration)
 	return d, nil
+}
+
+// withStoredUpload returns a CSV configuration with the stored file put back when the
+// client omits it. API responses never carry the file, so an edit arrives without it.
+func withStoredUpload(raw, stored json.RawMessage) json.RawMessage {
+	var incoming, previous StructuredSourceConfig
+	if json.Unmarshal(raw, &incoming) != nil || !incoming.Uploaded || incoming.UploadedContent != "" {
+		return raw
+	}
+	if json.Unmarshal(stored, &previous) != nil {
+		return raw
+	}
+	incoming.UploadedContent = previous.UploadedContent
+	restored, err := json.Marshal(incoming)
+	if err != nil {
+		return raw
+	}
+	return restored
+}
+
+// StructuredPreviewOfSaved previews unsaved edits to a saved feed, JSON, or CSV Source.
+// It reads an uploaded CSV from the stored copy when the edit leaves the file alone.
+func (s *Service) StructuredPreviewOfSaved(ctx context.Context, id uuid.UUID, provider string, raw json.RawMessage, previewDate string) (StructuredPreview, error) {
+	saved, err := s.rawDataSource(ctx, id)
+	if err != nil {
+		return StructuredPreview{}, err
+	}
+	if saved.Provider != provider {
+		return StructuredPreview{}, errors.New("data source provider cannot be changed")
+	}
+	if provider == "csv" {
+		raw = withStoredUpload(raw, saved.Configuration)
+	}
+	return s.StructuredPreview(ctx, provider, raw, previewDate)
 }
 
 // PreviewDataSourceByID resolves a saved Data Source using its full stored

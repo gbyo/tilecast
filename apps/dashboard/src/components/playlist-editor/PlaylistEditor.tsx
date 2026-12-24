@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHasManagedPresentations } from "../ManagedPresentation";
 import { playlistKeys, playlistQueries } from "../../data/playlists";
 import {
   useEffect,
@@ -9,16 +10,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
+import { useConfirm } from "../ConfirmDialog";
+import { useLinkedFromNotice } from "../../content/useLinkedFromNotice";
 import { Alert, AlertDescription } from "../ui/alert";
 import { useNavigationWarning } from "../../settings/useNavigationWarning";
 import {
@@ -59,6 +52,7 @@ import {
   PlaylistPicker,
   type ContentPickerResult,
 } from "../content-picker";
+import { PlaylistTouchPanel } from "./PlaylistTouchPanel";
 import { PlaylistUsagePanel } from "./PlaylistUsagePanel";
 import { usePlaylistDetailsDraft } from "./usePlaylistDetailsDraft";
 import {
@@ -110,6 +104,9 @@ export function PlaylistEditorPage() {
   // the draft for review instead.
   const canPublish = hasCapability(auth.status, "playlist.publish");
   const canReadWidgets = hasCapability(auth.status, "widget.read");
+  // Composing a legacy managed presentation is offered only while one
+  // remains; new package content is an ordinary Widget.
+  const canAddManaged = useHasManagedPresentations(canReadWidgets);
   const canSubmit = canPublish || canManage;
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -133,8 +130,8 @@ export function PlaylistEditorPage() {
   const [editorError, setEditorError] = useState("");
   const [itemWrites, setItemWrites] = useState(0);
   const [addWrites, setAddWrites] = useState(0);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [removingItemId, setRemovingItemId] = useState<string>();
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const withLinkedFrom = useLinkedFromNotice();
   // The last inspector width a user chose, restored when the pane reopens.
   const inspectorSize = useRef(32);
   const reorderPending = useRef(0);
@@ -166,6 +163,7 @@ export function PlaylistEditorPage() {
     setTagImageSeconds,
     save,
     saveTagRule,
+    saveInteraction,
   } = usePlaylistDetailsDraft({
     id,
     csrf,
@@ -232,6 +230,8 @@ export function PlaylistEditorPage() {
     mutationFn: () => api.duplicatePlaylist(id, csrf),
     onSuccess: (playlist) => {
       toast.add({ title: t("editor.toasts.duplicated"), type: "success" });
+      void client.invalidateQueries({ queryKey: playlistKeys.libraries() });
+      void client.invalidateQueries({ queryKey: playlistKeys.lists() });
       void navigate(`/playlists/${playlist.id}`);
     },
   });
@@ -239,6 +239,11 @@ export function PlaylistEditorPage() {
     mutationFn: () => api.deletePlaylist(id, csrf),
     onSuccess: () => {
       toast.add({ title: t("editor.toasts.deleted"), type: "success" });
+      // Drop the deleted playlist's own entry so nothing refetches it, then
+      // refresh the lists that still show it.
+      client.removeQueries({ queryKey: playlistKeys.detail(id) });
+      void client.invalidateQueries({ queryKey: playlistKeys.libraries() });
+      void client.invalidateQueries({ queryKey: playlistKeys.lists() });
       setMetadataDirty(false);
       setTagRuleDirty(false);
       departing.current = true;
@@ -561,6 +566,7 @@ export function PlaylistEditorPage() {
   const savingDraft =
     save.isPending ||
     saveTagRule.isPending ||
+    saveInteraction.isPending ||
     itemWrites > 0 ||
     addWrites > 0 ||
     updateItem.isPending ||
@@ -573,7 +579,29 @@ export function PlaylistEditorPage() {
   const editableTimeline = canManage && sourceType === "static";
   const selectedItem = items.find((item) => item.id === selectedItemId);
   const selectedIndex = selectedItem ? items.indexOf(selectedItem) : -1;
-  const removingItem = items.find((item) => item.id === removingItemId);
+  const requestRemoveItem = async (itemId: string) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (!item) return;
+    const confirmed = await confirm({
+      title: t("inspector.removeTitle", { name: item.assetName }),
+      body: t("inspector.removeDescription"),
+      action: t("inspector.removeItem"),
+      destructive: true,
+    });
+    if (confirmed) deleteItem.mutate(itemId);
+  };
+  const requestDelete = async () => {
+    const confirmed = await confirm({
+      title: t("editor.deleteTitle", { name: playlist.name }),
+      body: withLinkedFrom(
+        t("editor.deleteDescription"),
+        playlist.usage?.linkedFrom,
+      ),
+      action: t("editor.deleteConfirm"),
+      destructive: true,
+    });
+    if (confirmed && !remove.isPending) remove.mutate();
+  };
 
   // The native page has its own query cache. Do not hand off a playlist
   // while an edit or a server write still belongs to this editor.
@@ -581,6 +609,7 @@ export function PlaylistEditorPage() {
     !dirty &&
     !save.isPending &&
     !saveTagRule.isPending &&
+    !saveInteraction.isPending &&
     itemDrafts.current.size === 0 &&
     reorderPending.current === 0 &&
     !publish.isPending &&
@@ -710,7 +739,7 @@ export function PlaylistEditorPage() {
             disabled={addWrites > 0 || publish.isPending}
             onAddContent={openPicker}
             onAddLayout={openLayoutPicker}
-            onAddManaged={canReadWidgets ? openManagedPicker : undefined}
+            onAddManaged={canAddManaged ? openManagedPicker : undefined}
           />
         ) : undefined
       }
@@ -728,7 +757,7 @@ export function PlaylistEditorPage() {
         );
       }}
       onRemove={(itemId) => {
-        if (editableTimeline) setRemovingItemId(itemId);
+        if (editableTimeline) void requestRemoveItem(itemId);
       }}
       onDragStart={setDraggedItemId}
       onDragEnd={() => setDraggedItemId(undefined)}
@@ -765,7 +794,7 @@ export function PlaylistEditorPage() {
           onOpenHistory={openHistory}
           onOpenDetails={() => openDetails()}
           onDuplicate={() => duplicate.mutate()}
-          onDelete={() => setConfirmingDelete(true)}
+          onDelete={() => void requestDelete()}
         />
 
         {(playlist.warnings.length > 0 ||
@@ -812,7 +841,7 @@ export function PlaylistEditorPage() {
           }
           onAddContent={openPicker}
           onAddLayout={openLayoutPicker}
-          onAddManaged={canReadWidgets ? openManagedPicker : undefined}
+          onAddManaged={canAddManaged ? openManagedPicker : undefined}
           onEditSource={() => openDetails("source")}
         />
       </div>
@@ -950,6 +979,13 @@ export function PlaylistEditorPage() {
         tagIds={tagIds}
         tagImageSeconds={tagImageSeconds}
         tags={tags.data ?? []}
+        touch={
+          <PlaylistTouchPanel
+            playlist={playlist}
+            canManage={canManage}
+            save={saveInteraction}
+          />
+        }
         usage={usage}
         metadataDirty={metadataDirty}
         tagRuleDirty={tagRuleDirty}
@@ -1048,66 +1084,7 @@ export function PlaylistEditorPage() {
         }}
       />
 
-      <AlertDialog
-        open={removingItem != null}
-        onOpenChange={(open) => {
-          if (!open) setRemovingItemId(undefined);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("inspector.removeTitle", { name: removingItem?.assetName })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("inspector.removeDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (removingItemId) deleteItem.mutate(removingItemId);
-                setRemovingItemId(undefined);
-              }}
-            >
-              {t("inspector.removeItem")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={confirmingDelete}
-        onOpenChange={(open) => {
-          if (!open) setConfirmingDelete(false);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("editor.deleteTitle", { name: playlist.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("editor.deleteDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                setConfirmingDelete(false);
-                remove.mutate();
-              }}
-            >
-              {t("editor.deleteConfirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </section>
   );
 }

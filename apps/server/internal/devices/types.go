@@ -222,7 +222,7 @@ type Heartbeat struct {
 	PlayerArchitecture             string         `json:"playerArchitecture,omitempty"`
 	PresentationSchemaVersions     []int          `json:"presentationSchemaVersions,omitempty"`
 	NativePresentationCapabilities map[string]int `json:"nativePresentationCapabilities,omitempty"`
-	WebRuntimeVersion              int            `json:"webRuntimeVersion,omitempty"`
+	WebRuntimeVersion              *int           `json:"webRuntimeVersion,omitempty"`
 	WebBundleLimitBytes            int64          `json:"webBundleLimitBytes,omitempty"`
 	AndroidSDK                     *int           `json:"androidSdk,omitempty"`
 	InstallerSource                string         `json:"installerSource,omitempty"`

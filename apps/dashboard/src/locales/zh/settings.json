@@ -239,6 +239,12 @@
           "title": "重启时清除网站数据"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "触摸和访客输入",
+          "description": "访客可以使用布局的点按操作。显示组中的屏幕从不接受输入。"
+        }
+      },
       "identify": {
         "show_location": {
           "title": "识别时显示位置"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "识别和诊断"
+      },
+      "interaction": {
+        "title": "触摸"
       }
     },
     "reliability": {
@@ -1217,7 +1226,7 @@
     "verify": "验证",
     "download": "下载",
     "restore": "恢复",
-    "deleteArchive": "删除{{fileName}}",
+    "actionsFor": "{{fileName}}的操作",
     "recent": "最近的备份活动",
     "jobInProgress": "{{kind}} 进行中",
     "restoreTitle": "恢复{{fileName}}？",
@@ -1809,6 +1818,7 @@
     "overrides_other": "{{count}} 覆盖",
     "resetAll": "重置所有覆盖",
     "resetTitle": "重置每个玩家设置覆盖？",
+    "resetErrorTitle": "未能重置覆盖设置。",
     "resetDescription": "这会清除该目标的每个玩家设置覆盖。此操作无法撤消。",
     "keepOverrides": "保留覆盖",
     "resetting": "正在重置...",
@@ -1827,6 +1837,10 @@
       "sync": {
         "title": "同步",
         "description": "服务器协调、状态和诊断。"
+      },
+      "interaction": {
+        "title": "触摸",
+        "description": "访客是否可以使用此屏幕。"
       },
       "websites": {
         "title": "网站",

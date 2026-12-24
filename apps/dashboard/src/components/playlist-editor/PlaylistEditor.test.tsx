@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import type { LayoutSummary, Playlist } from "../../api/types";
 import * as authModule from "../../auth/AuthProvider";
+import { playlistKeys } from "../../data/playlists";
 import { toast } from "../ui/toast";
 import { PlaylistEditorPage } from "./PlaylistEditor";
 import { builtinCapabilities } from "../../test/capabilities";
@@ -106,19 +107,19 @@ function mockServer(overrides: Partial<Playlist> = {}, canReadWidgets = true) {
     pageSize: 100,
   });
   vi.spyOn(api, "contentTags").mockResolvedValue([]);
+  vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
 }
 
-function renderEditor() {
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function renderEditor(client = newClient()) {
   const router = createMemoryRouter(
     [{ path: "/playlists/:id", element: <PlaylistEditorPage /> }],
     { initialEntries: ["/playlists/p1"] },
   );
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -382,6 +383,46 @@ describe("PlaylistEditor panes", () => {
     );
     // The result is transient: nothing is inserted above the timeline.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps a half-typed image duration when the editor re-renders", async () => {
+    mockDesktop();
+    mockServer();
+    const client = newClient();
+    renderEditor(client);
+
+    const bar = await screen.findByRole("toolbar", {
+      name: "Playlist authoring",
+    });
+    const duration = within(bar).getByLabelText(
+      "Playlist image duration in seconds",
+    );
+    fireEvent.change(duration, { target: { value: "12" } });
+    // Any parent render rebuilds the summary object, here a selection change.
+    fireEvent.click(await screen.findByText("Alpha"));
+    await screen.findAllByText("Beta");
+    expect(
+      within(bar).getByLabelText("Playlist image duration in seconds"),
+    ).toHaveValue(12);
+  });
+
+  it("restores the saved image duration when a cleared draft is blurred", async () => {
+    mockDesktop();
+    mockServer();
+    const bulk = vi.spyOn(api, "bulkUpdatePlaylistItems");
+    renderEditor();
+
+    const bar = await screen.findByRole("toolbar", {
+      name: "Playlist authoring",
+    });
+    const duration = within(bar).getByLabelText(
+      "Playlist image duration in seconds",
+    );
+    expect(duration).toHaveValue(10);
+    fireEvent.change(duration, { target: { value: "" } });
+    fireEvent.blur(duration);
+    expect(duration).toHaveValue(10);
+    expect(bulk).not.toHaveBeenCalled();
   });
 
   it("offers Layouts beside the primary add action", async () => {
@@ -691,6 +732,46 @@ describe("PlaylistEditor panes", () => {
     );
   });
 
+  it("waits for the start page to save before it offers Publish", async () => {
+    mockDesktop();
+    mockServer({
+      interaction: {
+        startLayoutId: "start",
+        startLayoutName: "Welcome",
+        published: true,
+      },
+    });
+    let fail!: (error: Error) => void;
+    vi.spyOn(api, "setPlaylistInteraction").mockReturnValue(
+      new Promise<Playlist>((_, reject) => {
+        fail = reject;
+      }),
+    );
+    renderEditor();
+
+    await screen.findByRole("button", { name: "Publish" });
+    openMore();
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Playlist details" }),
+    );
+    const details = await screen.findByRole("dialog");
+    fireEvent.click(within(details).getByRole("tab", { name: "Touch" }));
+    fireEvent.click(
+      await within(details).findByRole("button", { name: "Open nothing" }),
+    );
+    fireEvent.click(within(details).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+
+    fail(new Error("The start page was not saved."));
+    expect(
+      await screen.findByText("The start page was not saved."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
+  });
+
   it("waits for playback defaults to save before publishing the new revision", async () => {
     mockDesktop();
     mockServer();
@@ -789,7 +870,7 @@ describe("PlaylistEditor panes", () => {
   });
 });
 
-function renderEditorWithRoutes() {
+function renderEditorWithRoutes(client = newClient()) {
   const router = createMemoryRouter(
     [
       {
@@ -807,11 +888,7 @@ function renderEditorWithRoutes() {
     { initialEntries: ["/playlists/p1"] },
   );
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -851,6 +928,30 @@ describe("PlaylistEditor unsaved changes", () => {
     expect(await screen.findByText("Elsewhere")).toBeInTheDocument();
   });
 
+  it("refreshes the library after deleting a playlist", async () => {
+    mockServer();
+    mockDesktop();
+    vi.spyOn(api, "deletePlaylist").mockResolvedValue(undefined);
+    const client = newClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderEditorWithRoutes(client);
+
+    await screen.findByRole("button", { name: "More playlist actions" });
+    openMore();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const confirmDelete = await screen.findByRole("alertdialog", {
+      name: "Delete Lobby loop?",
+    });
+    fireEvent.click(
+      within(confirmDelete).getByRole("button", { name: "Delete playlist" }),
+    );
+    expect(await screen.findByText("Playlist library")).toBeInTheDocument();
+    const keys = invalidate.mock.calls.map((call) => call[0]?.queryKey);
+    expect(keys).toContainEqual(playlistKeys.libraries());
+    expect(keys).toContainEqual(playlistKeys.lists());
+    expect(client.getQueryData(playlistKeys.detail("p1"))).toBeUndefined();
+  });
+
   it("does not warn after a confirmed delete", async () => {
     mockServer();
     mockDesktop();
@@ -870,5 +971,198 @@ describe("PlaylistEditor unsaved changes", () => {
     expect(
       screen.queryByText("Discard unsaved playlist changes?"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("PlaylistEditor item inspector inputs", () => {
+  // Saves stay in flight, so the fields show what the author typed, not a
+  // response.
+  function pendingSaves() {
+    return vi
+      .spyOn(api, "updatePlaylistItem")
+      .mockReturnValue(new Promise<Playlist>(() => undefined));
+  }
+
+  async function inspect(name: string) {
+    fireEvent.click(
+      await screen.findByRole("button", { name: `Inspect ${name}` }),
+    );
+    return screen.findByRole("complementary", { name: "Item inspector" });
+  }
+
+  it("keeps every typed digit and saves the duration once on blur", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    expect(duration).toHaveValue(10);
+    fireEvent.change(duration, { target: { value: "102" } });
+    expect(duration).toHaveValue(102);
+    fireEvent.change(duration, { target: { value: "1020" } });
+    expect(duration).toHaveValue(1020);
+    expect(save).not.toHaveBeenCalled();
+
+    fireEvent.blur(duration);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2]).toMatchObject({ durationMs: 1_020_000 });
+    expect(duration).toHaveValue(1020);
+  });
+
+  it("shows the next item's own duration while an edit is in flight", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    let inspector = await inspect("Alpha");
+    const alpha = within(inspector).getByLabelText("Image duration in seconds");
+    fireEvent.change(alpha, { target: { value: "12" } });
+    fireEvent.blur(alpha);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Inspect Beta" }));
+    await screen.findByRole("heading", { name: "Beta" });
+    inspector = screen.getByRole("complementary", { name: "Item inspector" });
+    expect(
+      within(inspector).getByLabelText("Image duration in seconds"),
+    ).toHaveValue(10);
+  });
+
+  it("drops an edit once a bulk change moves the saved duration back", async () => {
+    mockDesktop();
+    mockServer();
+    const edited = playlist();
+    edited.items = edited.items.map((item) =>
+      item.id === "item-a" ? { ...item, durationMs: 12_000 } : item,
+    );
+    const save = vi.spyOn(api, "updatePlaylistItem").mockResolvedValue(edited);
+    const bulk = vi
+      .spyOn(api, "bulkUpdatePlaylistItems")
+      .mockResolvedValue(playlist());
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    fireEvent.change(duration, { target: { value: "12" } });
+    fireEvent.blur(duration);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(duration).toHaveValue(12));
+
+    const bar = screen.getByRole("toolbar", { name: "Playlist authoring" });
+    const all = within(bar).getByLabelText(
+      "Playlist image duration in seconds",
+    );
+    fireEvent.change(all, { target: { value: "10" } });
+    fireEvent.blur(all);
+    await waitFor(() => expect(bulk).toHaveBeenCalled());
+    await waitFor(() => expect(duration).toHaveValue(10));
+
+    // Passing through the field without typing saves nothing.
+    fireEvent.focus(duration);
+    fireEvent.blur(duration);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves the duration on Enter", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    duration.focus();
+    fireEvent.change(duration, { target: { value: "12.5" } });
+    fireEvent.keyDown(duration, { key: "Enter" });
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2]).toMatchObject({ durationMs: 12_500 });
+  });
+
+  it("does not send an empty or zero duration and shows the saved one again", async () => {
+    mockDesktop();
+    mockServer();
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Alpha");
+    const duration = within(inspector).getByLabelText(
+      "Image duration in seconds",
+    );
+    fireEvent.change(duration, { target: { value: "" } });
+    expect(duration).toHaveValue(null);
+    fireEvent.blur(duration);
+    expect(duration).toHaveValue(10);
+
+    fireEvent.change(duration, { target: { value: "0" } });
+    fireEvent.blur(duration);
+    expect(duration).toHaveValue(10);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("saves a zero video start and clears an optional video end", async () => {
+    mockDesktop();
+    const video = {
+      ...playlist().items[0]!,
+      id: "item-v",
+      assetName: "Clip",
+      assetType: "video" as const,
+      durationMs: undefined,
+      videoStartOffsetMs: 5_000,
+      videoEndOffsetMs: 20_000,
+    };
+    const server = { ...playlist(), items: [video], itemCount: 1 };
+    mockServer(server);
+    const save = vi.spyOn(api, "updatePlaylistItem").mockResolvedValue(server);
+    renderEditor();
+
+    const inspector = await inspect("Clip");
+    const start = within(inspector).getByLabelText("Start in seconds");
+    fireEvent.change(start, { target: { value: "0" } });
+    fireEvent.blur(start);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2].videoStartOffsetMs).toBe(0);
+
+    const end = within(inspector).getByLabelText("End in seconds");
+    fireEvent.change(end, { target: { value: "" } });
+    fireEvent.blur(end);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]?.[2].videoEndOffsetMs).toBeUndefined();
+  });
+
+  it("follows the volume slider while its saves are in flight", async () => {
+    mockDesktop();
+    const video = {
+      ...playlist().items[0]!,
+      id: "item-v",
+      assetName: "Clip",
+      assetType: "video" as const,
+      durationMs: undefined,
+      audioEnabled: true,
+      volume: 1,
+    };
+    mockServer({ items: [video], itemCount: 1 });
+    const save = pendingSaves();
+    renderEditor();
+
+    const inspector = await inspect("Clip");
+    // jsdom lays nothing out, so the thumb stays hidden from role queries.
+    const volume = inspector.querySelector<HTMLInputElement>(
+      "#inspector-volume input[type=range]",
+    )!;
+    fireEvent.keyDown(volume, { key: "ArrowLeft" });
+    fireEvent.keyDown(volume, { key: "ArrowLeft" });
+    expect(within(inspector).getByText("90%")).toBeInTheDocument();
+    // The editor merges queued edits, so the latest volume is what is sent.
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[2]).toMatchObject({ volume: 0.9 });
   });
 });

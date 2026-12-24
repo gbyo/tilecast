@@ -251,7 +251,7 @@ func (s *server) recordHTTPAudit(r *http.Request, userID *uuid.UUID, action, res
 	_, _ = s.db.Exec(activityContextWithoutCancel(r.Context()), `
 		INSERT INTO audit_logs(id,user_id,action,resource_type,resource_id,resource_name,result,ip_address,request_id,summary,metadata,metadata_sensitive)
 		VALUES($1,$2,$3,$4,NULLIF($5,''),NULLIF($6,''),$7,NULLIF($8,'')::inet,NULLIF($9,''),NULLIF($10,''),$11::jsonb,$12)`,
-		uuid.New(), userID, action, resourceType, resourceID, resourceName, result, remoteIP(r.RemoteAddr), middleware.GetReqID(r.Context()), summary, string(encoded), sensitive)
+		uuid.New(), userID, action, resourceType, resourceID, resourceName, result, s.clientAddress(r), middleware.GetReqID(r.Context()), summary, string(encoded), sensitive)
 }
 
 type auditStatusWriter struct {
@@ -318,7 +318,7 @@ func (s *server) auditAuthentication(next http.Handler, w http.ResponseWriter, r
 		tag, _ := s.db.Exec(activityContextWithoutCancel(r.Context()), `
 			UPDATE audit_logs SET resource_name=$2,result=$3,ip_address=NULLIF($4,'')::inet,request_id=NULLIF($5,''),summary='User signed out',metadata=metadata||$6::jsonb,metadata_sensitive=TRUE
 			WHERE id=(SELECT id FROM audit_logs WHERE user_id=$1 AND action='auth.logout' AND created_at>now()-interval '1 minute' ORDER BY created_at DESC LIMIT 1)`,
-			session.User.ID, session.User.Name, result, remoteIP(r.RemoteAddr), middleware.GetReqID(r.Context()), string(metadata))
+			session.User.ID, session.User.Name, result, s.clientAddress(r), middleware.GetReqID(r.Context()), string(metadata))
 		if tag.RowsAffected() == 0 {
 			s.recordHTTPAudit(r, &session.User.ID, "auth.logout", "session", "", session.User.Name, result, "User signed out", map[string]any{"httpStatus": status}, true)
 		}

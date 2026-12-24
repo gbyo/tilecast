@@ -1,3 +1,4 @@
+import type { WayBackCorner } from "@tilecast/presentation-model";
 import type { components } from "@tilecast/api-schema/generated/openapi";
 
 export type BrowserSlot = components["schemas"]["BrowserSlot"];
@@ -186,6 +187,7 @@ export type SetupInput = {
   ownerName: string;
   username: string;
   password: string;
+  timezone?: string;
   setupCode?: string;
 };
 
@@ -448,6 +450,8 @@ export type Playlist = {
     screens: { id: string; name: string }[];
     schedules: { id: string; name: string }[];
     campaigns: { id: string; name: string }[];
+    /** Layouts with a tap action that opens this playlist. */
+    linkedFrom?: { id: string; name: string }[];
   };
   /** Compact visual metadata returned by playlist list requests. */
   previewItems?: PlaylistPreviewItem[];
@@ -459,6 +463,14 @@ export type Playlist = {
     match: "any" | "all";
     imageDurationMs: number;
     tags: ContentTag[];
+  };
+  /** The Layout that the first touch opens. An empty name is a deleted one. */
+  /** Visitors can open a page while it fills the screen. List rows only. */
+  interactive?: boolean;
+  interaction?: {
+    startLayoutId: string;
+    startLayoutName: string;
+    published: boolean;
   };
 };
 
@@ -479,6 +491,8 @@ export type LayoutBinding = {
   suffix?: string;
   fallbackText?: string;
   hideWhenEmpty?: boolean;
+  /** Shows the item that a visitor selected. Only on a details page. */
+  record?: "selected";
   format?:
     "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
 };
@@ -516,6 +530,33 @@ export type LayoutPlayback = {
   fallback?: "hide" | "background" | "previous";
   cornerRadius?: number;
 };
+/** What a visitor's tap does (docs/adr/interactive-presentations.md). */
+export type LayoutTapAction = {
+  action: "open_layout" | "open_playlist" | "back" | "home";
+  /** The target of `open_layout`. */
+  layoutId?: string;
+  /** The target of `open_playlist`. */
+  playlistId?: string;
+};
+/** What an event of an interactive Widget does. */
+export type LayoutWidgetAction = {
+  /** `open_record` opens a details page for the item that sent the event. */
+  action: LayoutTapAction["action"] | "open_record";
+  layoutId?: string;
+  playlistId?: string;
+};
+/**
+ * Limits of a visitor session, and the corner of the drawn way back. An absent
+ * member uses the shared default.
+ */
+export type LayoutInteractionLimits = {
+  idleSeconds?: number;
+  warningSeconds?: number;
+  maxSessionSeconds?: number;
+  wayBack?: WayBackCorner;
+  /** Makes the Layout a details page: it shows one item of this source. */
+  record?: { dataSourceId: string };
+};
 export type LayoutPlacement = {
   id: string;
   type: LayoutPlacementType;
@@ -537,6 +578,12 @@ export type LayoutPlacement = {
   overrides?: Record<string, unknown>;
   primitive?: LayoutPrimitive;
   playback?: LayoutPlayback;
+  /** The label is the accessible name of the control on the screen. */
+  interaction?: { label: string; on: { activate: LayoutTapAction } };
+  /** Visitors use the Widget itself. It replaces `interaction`. */
+  widgetInput?: { label: string; on?: Record<string, LayoutWidgetAction> };
+  /** The Widget shows the item that a visitor selected. */
+  record?: "selected";
 };
 export type LayoutDocument = {
   schemaVersion: 2;
@@ -550,6 +597,7 @@ export type LayoutDocument = {
     safeAreaPercent: number;
   };
   placements: LayoutPlacement[];
+  interaction?: LayoutInteractionLimits;
 };
 export type LayoutDependency = {
   type: "widget" | "asset" | "playlist" | "data_source";
@@ -571,18 +619,44 @@ export type Layout = {
   createdAt: string;
   updatedAt: string;
   previewImageUrl?: string;
+  /** Visitors can open a page from it. List rows only. */
+  interactive?: boolean;
+  /** The draft is a details page for items of this source. List rows only. */
+  recordDataSourceId?: string;
+  /** The published revision is a details page. List rows only. */
+  publishedDetailsPage?: boolean;
   previewCaptureVersion?: number;
   dependencies: LayoutDependency[];
   usage: {
     screens: { id: string; name: string }[];
     schedules: { id: string; name: string }[];
     campaigns: { id: string; name: string }[];
+    /** Other Layouts with a tap action that opens this Layout. */
+    linkedFrom: { id: string; name: string }[];
+    /** Playlists whose first touch opens this Layout. */
+    startPageOf: { id: string; name: string }[];
   };
 };
 export type LayoutSummary = Omit<
   Layout,
   "draft" | "dependencies" | "usage" | "publishedRevisionId"
 >;
+/** A page that visitors can reach from a Layout. */
+export type LayoutMapPage = {
+  type: "layout" | "playlist";
+  id: string;
+  /** Empty when the page was deleted. */
+  name: string;
+  state: "published" | "changed" | "unpublished" | "deleted";
+  openedFrom: {
+    layoutId: string;
+    label: string;
+    action: LayoutWidgetAction["action"];
+  }[];
+  /** The page shows an item of this source. */
+  recordDataSourceId?: string;
+};
+export type LayoutPageMap = { pages: LayoutMapPage[]; exceeded: boolean };
 export type LayoutList = {
   items: LayoutSummary[];
   total: number;
@@ -691,6 +765,11 @@ export type PlaylistAssignment = {
   lastCommandCompletedAt?: string;
   activeConfigRevision?: number;
   configurationError?: string;
+  /** Present when visitors can open a page from the assigned content. */
+  interaction?: {
+    limitation?: "display_group" | "turned_off" | "player_unsupported";
+    lastSessionAt?: string;
+  };
 };
 
 export type PlayerCommand = {
@@ -1572,6 +1651,17 @@ export type PackageSettings = {
   organization: Record<string, unknown>[];
 };
 
+/** One Data Source that a manifest version 6 package publishes. */
+export type PackageFeed = {
+  id: string;
+  title: string;
+  description?: string;
+  /** The Data Source provider ID, `<package id>.<feed id>`. */
+  provider: string;
+  expectedRefreshSeconds: number;
+  fields: { key: string; label: string; type: string }[];
+};
+
 /** One declared package background job with the scheduler cursor. */
 export type PackageJob = {
   jobId: string;
@@ -1623,6 +1713,7 @@ export type InstalledPackage = {
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
   settings?: PackageSettings;
+  feeds?: PackageFeed[];
   source?: PackageSourceBinding;
 };
 
@@ -1656,6 +1747,7 @@ export type GitHubInstallReview = {
   runtime?: PackageRuntime;
   capabilities?: PackageCapabilities;
   settings?: PackageSettings;
+  feeds?: PackageFeed[];
   digest: string;
   registry: string;
   releaseTag: string;
@@ -1680,6 +1772,23 @@ export type PackageUpdateCheck = {
   upToDate: boolean;
   lastChecked: string;
   latest?: GitHubInstallReview;
+  /** What the update hands from the legacy managed presentation to a feed. */
+  adoption?: PackageAdoptionPlan;
+};
+
+/**
+ * The legacy managed presentation that an update hands to a feed. Applying
+ * the update needs the operator's confirmation; blocked names the screens
+ * whose Player cannot remove the feed's data when it expires.
+ */
+export type PackageAdoptionPlan = {
+  feed: string;
+  feedTitle: string;
+  dataSource: { id: string; name: string };
+  widget: { id: string; name: string };
+  playlist: { id: string; name: string };
+  uses: number;
+  blocked: string[];
 };
 
 export type PackageUpdateResult = {
@@ -2113,8 +2222,15 @@ export type Asset = {
   playlistUsage: number;
   // Identified playlists containing this asset. The list endpoint reports only the
   // playlistUsage count; the detail endpoint populates this so Studio can link through.
-  playlistsUsing?: { id: string; name: string }[];
-  layoutUsage: { id: string; name: string; published: boolean }[];
+  /** `plays`: playback uses the item; a tag playlist keeps it but does not. */
+  playlistsUsing?: { id: string; name: string; plays: boolean }[];
+  /** `plays`: the published revision contains the asset. */
+  layoutUsage: {
+    id: string;
+    name: string;
+    published: boolean;
+    plays: boolean;
+  }[];
   folderId?: string;
   tags: ContentTag[];
   collectionIds: string[];
@@ -2303,6 +2419,16 @@ export type WidgetDefinition = {
     configTemplate: Record<string, unknown>;
     dataSourceFields?: string[];
     empty: "render" | "skip-eligible";
+    /** What a visitor can do in the Widget. Absent when it only shows. */
+    interaction?: {
+      input: ("select" | "scroll" | "text")[];
+      events?: {
+        name: string;
+        label: string;
+        /** The configuration field of the source that the item is from. */
+        recordSource?: string;
+      }[];
+    };
   };
   compatibility?: { fallback: "legacy" | "template" | "none" };
   /**

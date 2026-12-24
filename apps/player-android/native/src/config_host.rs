@@ -2,8 +2,8 @@
 //!
 //! Core owns acceptance: [`player_core::NativeConfiguration`] validates the
 //! envelope and native policy, and [`player_core::ConfigurationCoordinator`]
-//! enforces strictly increasing revisions with the last accepted document
-//! staying in force. This module owns the Android projections Core cannot:
+//! accepts the Server's answer, at a lower revision too after a Server
+//! restore, with the last accepted document staying in force on refusal. This module owns the Android projections Core cannot:
 //! the Runtime values the shared Player Runtime consumes through the
 //! WebView bridge, and the platform values Kotlin applies (reliability,
 //! power, managed kiosk, accessibility, updates, downloads).
@@ -209,6 +209,26 @@ pub struct Website {
     pub default_reload_policy: String,
     pub minimum_refresh_seconds: u64,
     pub default_fallback_image_id: String,
+}
+
+impl Website {
+    /// The defaults for a Website the Runtime projects itself, inside a
+    /// Playlist that a visitor opens. The names are those of the section.
+    pub fn projection_context(&self) -> serde_json::Value {
+        let mut context = serde_json::Map::new();
+        let values = [
+            ("timeoutSeconds", self.timeout_seconds.map(Into::into)),
+            ("defaultZoomPercent", self.default_zoom_percent.map(Into::into)),
+            ("cookiePolicy", self.cookie_policy.clone().map(Into::into)),
+            ("defaultFailureBehavior", self.default_failure_behavior.clone().map(Into::into)),
+        ];
+        for (name, value) in values {
+            if let Some(value) = value {
+                context.insert(name.to_owned(), value);
+            }
+        }
+        serde_json::Value::Object(context)
+    }
 }
 
 impl Default for Website {
@@ -997,14 +1017,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn reconcile_accepts_revisits_and_refuses_stale() {
+    async fn reconcile_accepts_revisits_and_follows_a_restored_server() {
         let dir = tempfile::tempdir().expect("tempdir");
         let installation = player_types::InstallationId::from_uuid(uuid::Uuid::from_u128(0xC0FFEE));
         let script = Arc::new(std::sync::Mutex::new(ConfigScript {
             revisions: [
                 (7, json!({"generatedAt": "first", "updates": {"channel": "beta"}})),
                 (7, json!({"generatedAt": "second", "updates": {"channel": "beta"}})),
-                (6, json!({"generatedAt": "stale"})),
+                (6, json!({"generatedAt": "restored", "updates": {"channel": "stable"}})),
             ]
             .into_iter()
             .collect(),
@@ -1033,27 +1053,28 @@ mod tests {
         let outcome = core.configuration().reconcile(&server, &binding, &host).await.expect("reconcile");
         assert_eq!(outcome, player_core::ConfigurationOutcome::Unchanged);
 
-        // An older revision never replaces what is in force.
+        // A Server restored from a backup answers with a lower revision.
         let outcome = core.configuration().reconcile(&server, &binding, &host).await.expect("reconcile");
-        assert_eq!(outcome, player_core::ConfigurationOutcome::Refused { reason: "config_revision_stale" });
-        assert_eq!(host.accepted_revision(), Some(7));
+        assert_eq!(outcome, player_core::ConfigurationOutcome::Accepted { revision: 6 });
+        assert_eq!(host.accepted_revision(), Some(6));
+        assert_eq!(host.effective().expect("installed").platform.updates.channel, "stable");
 
         // Nothing new on the server: the validator earns a 304.
         let outcome = core.configuration().reconcile(&server, &binding, &host).await.expect("reconcile");
         assert_eq!(outcome, player_core::ConfigurationOutcome::Unchanged);
 
-        // The second pass sent the accepted validator; the refusal kept it.
+        // Each pass sent the validator of the document then in force.
         let seen = script.lock().expect("test lock").seen_validators.clone();
         assert_eq!(seen.len(), 4);
         assert_eq!(seen[0], None);
         assert_eq!(seen[1].as_deref(), Some("\"config-7\""));
-        assert_eq!(seen[3].as_deref(), Some("\"config-7\""));
+        assert_eq!(seen[3].as_deref(), Some("\"config-6\""));
 
         // A restart applies the accepted document before any network access.
         let host = scratch_host(&dir.path().join("config2")).await;
         core.configuration().load_cached(&binding, &host).await;
-        assert_eq!(host.accepted_revision(), Some(7));
-        assert_eq!(host.effective().expect("installed").platform.updates.channel, "beta");
+        assert_eq!(host.accepted_revision(), Some(6));
+        assert_eq!(host.effective().expect("installed").platform.updates.channel, "stable");
     }
 
     #[test]

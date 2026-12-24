@@ -50,13 +50,13 @@ does not make behavior a Core responsibility.
 
 ## Shared Rust crates
 
-The target has five shared crates:
+The shared native crates include:
 
 ```text
 crates/player-types       no I/O
 crates/player-state       -> player-types
 crates/player-cas         -> player-types, player-state
-crates/player-release     -> (no Tilecast dependencies)
+crates/player-release     -> (no Tilecast dependencies; release versions and signatures)
 crates/player-client      -> player-types, player-release
 crates/player-core        -> player-types, player-state, player-cas, player-client
 
@@ -223,6 +223,42 @@ Core accepts a target with a lower version than the committed manifest. A
 Server that restores its database from a backup reports lower versions, and
 the Player must converge to that answer without another Server change.
 
+### Visitor sessions
+
+A Runtime reports when a visitor starts and stops the use of an
+[interactive presentation](adr/interactive-presentations.md). Each native host
+sends the report to `RendererCoordinator::interaction_reported`. Core keeps one
+session in `RendererTracker` and measures it on the monotonic clock. A report for
+a different renderer connection or activation has no effect. A new activation, a
+cleared presentation, and a renderer that disconnects remove the session.
+
+A report can have `privateInput`: the screen shows text that a visitor entered,
+with the keyboard open or closed.
+`RendererTracker::capture_state` then changes a capturable presentation to
+`CaptureState::PrivateInput`, which is protected. The protection continues for one
+capture time limit after the text goes away. A host must read the capture state
+from this function before and after each capture.
+
+`interaction_holds_change` is the one rule for a change during a session:
+
+- A schedule change, an item boundary, the end of the grace period, and a new
+  manifest wait until the session ends. They wait for at most the limit that the
+  Runtime reported, which Core keeps between 60 seconds and 30 minutes.
+- A takeover, a Quick Present, AirPlay, a disabled screen, and the end of active
+  hours do not wait. The end of one of them does not wait.
+- A plugin-only refresh does not wait, because the presentation does not change.
+- A change waits for one session. A visitor who starts a session after that cannot
+  hold the same change.
+
+A host sends each report for the current session to Activity as
+`ActivitySignal::Visitor`, and sends `ActivitySignal::RendererLost` when a renderer
+disconnects during a session. The Activity tracker then reports one
+`interaction.completed` event.
+
+When a session ends, `interaction_reported` returns `ended`. The host then wakes
+the activation driver, and Core applies the change that waited without a wait
+for an item boundary.
+
 Core also owns the plugin-only manifest refresh decision. The full manifest
 comparison permits changes only to `plugins`, `manifestVersion`, `generatedAt`,
 and `serverTime`. Every other field must be equal, including unknown fields.
@@ -308,6 +344,10 @@ Later qualification passed at `f19a6b88`, including that playback test.
 
 `crates/player-core` implements native schedule selection, command idempotency,
 and Activity session semantics. Its implementation modules are private.
+Selection skips a schedule that Core cannot interpret, such as an unknown time
+zone, an unparseable time, or an unknown type. The other schedules, a Quick
+Present, and a takeover still resolve. Manifest activation still refuses a
+manifest that has such a schedule, so it never replaces the active manifest.
 `PlayerCore::new(Dependencies)` receives durable state and a host clock.
 Hosts supply fixed command handlers. `PlayerCore::run_commands` drives command delivery.
 Edge supplies its migration hold outside Core.
@@ -386,6 +426,17 @@ section must not require Core to implement its field behavior.
 Preserve revision acceptance, binding, and previous valid configuration.
 Do not duplicate presentation-default calculations in Core.
 
+The configuration revision orders concurrent answers. It does not rank the
+Server's answer against the document in force. Core accepts the answer to a
+configuration fetch at a lower or equal revision when it differs from the
+document the fetch was made against. A Server that restores its database from
+a backup reports lower revisions, and the Player must converge to that answer
+without another Server change. A document that equals the one in force, apart
+from `generatedAt`, is a resend and changes nothing. If another reconciliation
+accepted a document while the fetch was in flight, the answer needs a strictly
+greater revision than that document. An answer that completes out of order
+cannot replace a newer one.
+
 ## Playback health
 
 Core decides whether the content on screen is doing what that content owes.
@@ -443,8 +494,13 @@ Intentional differences from the reference player:
   seconds and five minutes). The stall threshold, ladder spacing, and Safe Mode
   limits are the existing configuration and are unchanged.
 
-Hosts project the result. Edge writes `playback_stalled` and `playback_recovered`
-log lines when the stall state changes, adds the cause to every `heal_action`
+Hosts project the result. Edge writes a `playback_stalled` log line when a stall
+starts. When the stall ends, `RendererCoordinator::stall_end` says how:
+`playback_recovered` only when the content on screen paid what it owes after the
+stall was reported (the same evidence that feeds the supervisor), and
+`playback_stall_ended` with `outcome=safe_mode` or `outcome=evidence_reset` when
+safe mode began or the evidence was cleared by a renderer reconnect or a new
+activation. Edge adds the cause to every `heal_action`
 log line and to the `self_heal.attempted` and `safe_mode.entered` Activity
 events, and reports `stallReason`, `playbackStallDurationMs`, and
 `expectedMotion` in telemetry. Logs name content kinds and identifiers and
@@ -609,9 +665,9 @@ once, the same as a session that the host requests.
 
 Independent Players share fixtures at the rule's natural
 owner. `packages/player-contracts` contains only ownerless cross-player fixtures.
-The experimental Browser Player in `apps/player-web` uses Player Runtime and
+The Browser Player in `apps/player-web` uses Player Runtime and
 shared presentation contracts without native appliance Core; see
-[Browser Player](browser-player.md) for its separately qualified host model.
+[Browser Player](browser-player.md) for its separate host model.
 Other browser-based platforms may reuse that family after qualification.
 This project does not currently build a Tizen or webOS Player.
 The Windows Player (`apps/player-windows`) is the second native host: it
@@ -641,18 +697,22 @@ The macOS platform contract and its remaining work are in
 
 The baseline remains in the existing Edge tests:
 
-| Guarantee                                                            | Evidence                                                                                   |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Edge IPC representation                                              | `edge-protocol/tests/fixtures.rs` and C IPC fixtures                                       |
-| Shipped migration bytes and durability                               | `crates/player-state/tests/state.rs` and `migration_baseline.rs`                           |
-| CAS corruption, pins, resume, crash reconciliation                   | `crates/player-cas` tests                                                                  |
-| Pairing and identity before credentials                              | `tilecastd/tests/pairing.rs` and `edge-server` tests                                       |
-| Offline playback, superseded preparation, renderer recovery, capture | `tilecastd/tests/playback.rs`, `daemon.rs`, `media_channel.rs`                             |
-| Command redelivery and restart                                       | `player-core/tests/commands.rs`, `tilecastd/tests/commands.rs`, and `playback.rs`          |
-| Native schedule selection                                            | `player-core/tests/schedule_contract.rs` and shared schedule fixtures                      |
-| Activity outage and restart parity                                   | Core and Edge `tests/activity_parity.rs` and Activity parity fixtures                      |
-| Update and migration power-loss behavior                             | `tilecast-edge-update`, `tilecast-edge-migrate`, `tilecastd/tests/updates.rs`, systemd E2E |
+| Guarantee                                                            | Evidence                                                                                        |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Edge IPC representation                                              | `edge-protocol/tests/fixtures.rs` and C IPC fixtures                                            |
+| Shipped migration bytes and durability                               | `crates/player-state/tests/state.rs` and `migration_baseline.rs`                                |
+| CAS corruption, pins, resume, crash reconciliation                   | `crates/player-cas` tests                                                                       |
+| Pairing and identity before credentials                              | `tilecastd/tests/pairing.rs` and `edge-server` tests                                            |
+| Offline playback, superseded preparation, renderer recovery, capture | `tilecastd/tests/playback.rs`, `daemon.rs`, `media_channel.rs`                                  |
+| Command redelivery and restart                                       | `player-core/tests/commands.rs`, `tilecastd/tests/commands.rs`, and `playback.rs`               |
+| Native schedule selection                                            | `player-core/tests/schedule_contract.rs` and shared schedule fixtures                           |
+| Native manifest compatibility                                        | `player-core/tests/manifest_compatibility.rs` and the host conformance corpus                   |
+| Native activation requirements and advertised support                | `player-core` unit tests for `presentation_requirements` and `ConnectedRendererProfile::within` |
+| Activity outage and restart parity                                   | Core and Edge `tests/activity_parity.rs` and Activity parity fixtures                           |
+| Update and migration power-loss behavior                             | `tilecast-edge-update`, `tilecast-edge-migrate`, `tilecastd/tests/updates.rs`, systemd E2E      |
 
 The existing implementation ledger is [`tilecast-edge-next.md`](tilecast-edge-next.md).
+The [native projection ownership map](records/native-projection-ownership.md)
+lists the host copies of projection rules and their owners.
 These tests must keep exercising the implementation after it moves.
 Architecture documentation does not establish physical hardware qualification.

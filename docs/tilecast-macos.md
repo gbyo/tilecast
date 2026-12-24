@@ -205,13 +205,14 @@ untrusted certificate fails the load, and the surface reports
 | ---------------------- | ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
 | `EphemeralSurface`     | cookies `disabled`                          | New non-persistent store for the surface | The store is cleared and released                                               |
 | `IsolatedNoDomStorage` | cookies allowed, `domStorageEnabled: false` | New non-persistent store for the surface | The store is cleared and released                                               |
-| `PersistentFirstParty` | `first_party` with DOM storage              | Persistent store `…A101`                 | Cookies outside the allowed hosts of every open first-party surface are deleted |
-| `PersistentAll`        | `first_and_third_party` with DOM storage    | Persistent store `…A102`                 | Kept                                                                            |
-| `YouTube`              | YouTube content                             | Persistent store `…A103`                 | Kept                                                                            |
+| `PersistentFirstParty` | `first_party` with DOM storage              | Persistent first-party store             | Cookies outside the allowed hosts of every open first-party surface are deleted |
+| `PersistentAll`        | `first_and_third_party` with DOM storage    | Persistent all-cookies store             | Kept                                                                            |
+| `YouTube`              | YouTube content                             | Persistent YouTube store                 | Kept                                                                            |
 
 The persistent stores come from `WKWebsiteDataStore dataStoreForIdentifier:`
-(macOS 14) with three fixed identifiers, so the number of stores does not
-grow. A `first_party` strip lists every cookie of the store, so a cookie
+(macOS 14). A Player has three, so the number of stores does not grow. Their
+identifiers come from the state directory, so two Players with different
+`--state-dir` values do not share Website data. A `first_party` strip lists every cookie of the store, so a cookie
 that a third-party subresource set is found without a navigation to its
 host.
 
@@ -312,6 +313,9 @@ restore the display.
   (`plugin.external-runtime@1`) stay disabled.
 - `CapturePreview` answers that preview capture is not available. Final
   output capture belongs to gbyo/tilecast#1928.
+
+Visitor sessions run in the shared Runtime, so the heartbeat reports
+`interaction.session` and `interaction.widget`.
 
 The heartbeat reports the Runtime's ready report inside the packaged
 ceiling of the platform. Before a Runtime is ready, it reports the ceiling.

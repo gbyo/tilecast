@@ -16,7 +16,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { toast } from "../components/ui/toast";
 import * as authModule from "../auth/AuthProvider";
-import type { Asset, Layout, LayoutDocument } from "../api/types";
+import type {
+  Asset,
+  Layout,
+  LayoutDocument,
+  LayoutPlacement,
+} from "../api/types";
 import * as previewCapture from "../content/widgetPreviewCapture";
 import { createPrimitivePlacement, LayoutEditorPage } from "./LayoutEditorPage";
 
@@ -48,7 +53,7 @@ if (!Element.prototype.scrollIntoView)
 // `canvas.height - height` are not multiples of 10 either. This is what
 // exposes the bug: snapping the clamped edge position rounds it back out of
 // bounds.
-function buildLayout(): Layout {
+function buildLayout(placements?: LayoutPlacement[]): Layout {
   const placement = {
     ...createPrimitivePlacement("text", canvas),
     x: 100,
@@ -63,11 +68,21 @@ function buildLayout(): Layout {
     orientation: "landscape",
     canvasWidth: canvas.width,
     canvasHeight: canvas.height,
-    draft: { schemaVersion: 2, canvas, placements: [placement] },
+    draft: {
+      schemaVersion: 2,
+      canvas,
+      placements: placements ?? [placement],
+    },
     draftRevision: 1,
     hasUnpublishedChanges: false,
     dependencies: [],
-    usage: { screens: [], schedules: [], campaigns: [] },
+    usage: {
+      screens: [],
+      schedules: [],
+      campaigns: [],
+      linkedFrom: [],
+      startPageOf: [],
+    },
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
   };
@@ -85,8 +100,11 @@ function mockAuth(canPublish = false) {
   } as unknown as ReturnType<typeof authModule.useAuth>);
 }
 
-function renderLayoutEditor(assets: Asset[] = []) {
-  const layout = buildLayout();
+function renderLayoutEditor(
+  assets: Asset[] = [],
+  placements?: LayoutPlacement[],
+) {
+  const layout = buildLayout(placements);
   vi.spyOn(api, "layout").mockResolvedValue(layout);
   // Mirror the server's type filter: the unfiltered resolution page sees
   // every asset while each Recent-shelf pool sees only its own section.
@@ -202,6 +220,223 @@ async function openLayers() {
 }
 
 const saveStatus = () => screen.getAllByRole("status")[0]!;
+
+function box(
+  id: string,
+  kind: "text" | "group",
+  rect: { x: number; y: number; width: number; height: number },
+  extra: Partial<LayoutPlacement> = {},
+): LayoutPlacement {
+  return {
+    ...createPrimitivePlacement(kind, canvas),
+    id,
+    name: id,
+    ...rect,
+    ...extra,
+  };
+}
+
+// Selects placements the way the canvas does: a plain press, then shift-press.
+function selectAll(elements: Element[]) {
+  elements.forEach((element, index) => {
+    fireEvent.pointerDown(element, {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+      shiftKey: index > 0,
+    });
+    fireEvent.pointerUp(window, { clientX: 0, clientY: 0, pointerId: 1 });
+  });
+}
+
+const left = (element: Element) =>
+  parseFloat((element as HTMLElement).style.left);
+const widthOf = (element: Element) =>
+  parseFloat((element as HTMLElement).style.width);
+
+describe("Layout editor drag: multi-selection", () => {
+  it("resizes only the dragged item and leaves the other selected items in place", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("a", "text", { x: 100, y: 100, width: 200, height: 100 }),
+        box("b", "text", { x: 600, y: 100, width: 200, height: 100 }),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [a, b] = Array.from(container.querySelectorAll(".layout-placement"));
+    selectAll([a!, b!]);
+
+    const handles = screen.getAllByRole("button", { name: "Resize" });
+    expect(handles).toHaveLength(2);
+    dragBy(handles[0]!, 50, 0);
+
+    expect(widthOf(a!)).toBeCloseTo(pctOfWidth(250), 3);
+    expect(left(b!)).toBeCloseTo(pctOfWidth(600), 3);
+    expect(widthOf(b!)).toBeCloseTo(pctOfWidth(200), 3);
+  });
+
+  it("moves the children of every selected group, not only of the dragged item", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("g", "group", { x: 100, y: 100, width: 400, height: 300 }),
+        box(
+          "c",
+          "text",
+          { x: 150, y: 150, width: 100, height: 50 },
+          { groupId: "g", layer: 2 },
+        ),
+        box(
+          "p",
+          "text",
+          { x: 1000, y: 100, width: 200, height: 100 },
+          {
+            layer: 3,
+          },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [group, child, other] = Array.from(
+      container.querySelectorAll(".layout-placement"),
+    );
+    // Select the group, then the unrelated item, and drag the unrelated one.
+    selectAll([group!, other!]);
+    dragBy(other!, 20, 0);
+
+    expect(left(other!)).toBeCloseTo(pctOfWidth(1020), 3);
+    expect(left(group!)).toBeCloseTo(pctOfWidth(120), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(170), 3);
+  });
+});
+
+describe("Layout editor drag: nested group movement", () => {
+  it("keeps off-grid descendants attached when a mixed selection reaches an edge", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("outer", "group", { x: 1520, y: 100, width: 400, height: 300 }),
+        box(
+          "inner",
+          "group",
+          { x: 1543, y: 123, width: 250, height: 200 },
+          { groupId: "outer", layer: 2 },
+        ),
+        box(
+          "child",
+          "text",
+          { x: 1557, y: 137, width: 100, height: 50 },
+          { groupId: "inner", layer: 3 },
+        ),
+        box(
+          "other",
+          "text",
+          { x: 1000, y: 100, width: 200, height: 100 },
+          { layer: 4 },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [outer, inner, child, other] = Array.from(
+      container.querySelectorAll(".layout-placement"),
+    );
+    selectAll([outer!, other!]);
+    dragBy(other!, 80, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(1520), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1543), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1557), 3);
+    expect(left(other!)).toBeCloseTo(pctOfWidth(1080), 3);
+
+    dragBy(other!, -23, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(1500), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1523), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1537), 3);
+  });
+});
+
+describe("Layout editor drag: descendant canvas bounds", () => {
+  it("clamps the entire group when a displaced subgroup reaches the edge first", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("outer", "group", { x: 1000, y: 100, width: 400, height: 300 }),
+        box(
+          "inner",
+          "group",
+          { x: 1670, y: 123, width: 250, height: 200 },
+          { groupId: "outer", layer: 2 },
+        ),
+        box(
+          "child",
+          "text",
+          { x: 1700, y: 137, width: 100, height: 50 },
+          { groupId: "inner", layer: 3 },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const [outer, inner, child] = Array.from(
+      container.querySelectorAll(".layout-placement"),
+    );
+    dragBy(outer!, 80, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(1000), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1670), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1700), 3);
+    dragBy(outer!, -20, 0);
+    expect(left(outer!)).toBeCloseTo(pctOfWidth(980), 3);
+    expect(left(inner!)).toBeCloseTo(pctOfWidth(1650), 3);
+    expect(left(child!)).toBeCloseTo(pctOfWidth(1680), 3);
+  });
+});
+
+describe("Layout editor drag: canvas shrink recovery", () => {
+  it("clamps individual placements on an axis with no shared valid offset", async () => {
+    mockDesktop();
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box("group", "group", { x: 100, y: 100, width: 300, height: 300 }),
+        box(
+          "child",
+          "text",
+          { x: 850, y: 137, width: 200, height: 50 },
+          { groupId: "group", layer: 2 },
+        ),
+      ],
+    );
+    await screen.findAllByText("New text");
+    fireEvent.click(screen.getByRole("button", { name: "Layout settings" }));
+    const settings = screen.getByRole("complementary", {
+      name: "Layout settings",
+    });
+    fireEvent.change(within(settings).getByLabelText("Width"), {
+      target: { value: "900" },
+    });
+    const [group] = Array.from(container.querySelectorAll(".layout-placement"));
+    dragBy(group!, -200, 20);
+    await waitFor(
+      () => {
+        const draft = vi.mocked(api.saveLayoutDraft).mock.lastCall?.[2];
+        expect(draft?.canvas.width).toBe(900);
+        expect(draft?.placements).toHaveLength(2);
+        for (const placement of draft!.placements) {
+          expect(placement.x).toBeGreaterThanOrEqual(0);
+          expect(placement.x + placement.width).toBeLessThanOrEqual(900);
+        }
+        const parent = draft!.placements.find((p) => p.id === "group")!;
+        const child = draft!.placements.find((p) => p.id === "child")!;
+        expect(child.y - parent.y).toBe(37);
+      },
+      { timeout: 2_000 },
+    );
+  });
+});
 
 describe("Layout editor drag: snap-then-clamp", () => {
   it("keeps a dragged item fully inside the canvas even when snapping would push it out of bounds", async () => {
@@ -368,8 +603,10 @@ describe("Layout editor chrome", () => {
     expect(within(layerList).getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(layers.getByRole("button", { name: "Text" }));
     expect(
-      await screen.findByRole("complementary", { name: "Layer inspector" }),
-    ).toHaveTextContent("1 selected");
+      within(
+        await screen.findByRole("complementary", { name: "Layer inspector" }),
+      ).getByRole("textbox", { name: "Layer name" }),
+    ).toHaveValue("Text");
     expect(
       screen.queryByRole("complementary", { name: "Layout settings" }),
     ).toBeNull();
@@ -688,12 +925,23 @@ describe("Layout editor layers and zoom controls", () => {
     const layers = await openLayers();
     fireEvent.click(layers.getByRole("button", { name: "Text" }));
 
-    expect(await screen.findByText("Position & size")).toBeInTheDocument();
-    expect(screen.getByText("Appearance")).toBeInTheDocument();
-    expect(screen.getByLabelText("Layer opacity")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    // What the item is comes first; less common settings start folded.
+    const text = await screen.findByRole("region", { name: "Text" });
+    expect(within(text).getByRole("textbox", { name: "Text" })).toHaveValue(
+      "New text",
+    );
+    expect(screen.getByRole("spinbutton", { name: "Width" })).toBeVisible();
     expect(screen.queryByLabelText("Layer opacity")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Layer name")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+    expect(screen.getByLabelText("Layer opacity")).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Width" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "When tapped Do nothing" }),
+    ).toBeInTheDocument();
+
+    // A section stays open while the author moves between items.
+    fireEvent.click(layers.getByRole("button", { name: "Text" }));
+    expect(screen.getByLabelText("Layer opacity")).toBeInTheDocument();
   });
 
   it("opens choosers from the Add menu and keeps the picker until it closes", async () => {
@@ -771,7 +1019,9 @@ describe("Layout editor layers and zoom controls", () => {
     renderLayoutEditor();
     const placement = await screen.findByText("New text");
     dragBy(placement.closest(".layout-placement")!, 0, 0);
-    expect(await screen.findByText("1 selected")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("textbox", { name: "Layer name" }),
+    ).toBeInTheDocument();
 
     const input = document.createElement("input");
     document.body.append(input);

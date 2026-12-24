@@ -1,5 +1,5 @@
 {
-  "description": "Cross-player Activity parity (docs/activity-event-contract.md, Tilecast Edge M8). Each scenario is a sequence of what a player presents and what its renderer reports. The shared TypeScript tracker (packages/player-activity/src/parity.test.ts, used by the Linux Player and the Browser Player, whose Runtime mapping apps/player-web/src/activity/parity.test.ts also runs it), Tilecast Edge (apps/edge/tilecastd/tests/activity_parity.rs) and Player Core (crates/player-core/tests/activity_parity.rs) must all turn it into exactly the `expected` events. Session identifiers are normalized to S1, S2 in order of first appearance; ids, sequences and timestamps are omitted. Regenerate `expected` from the shared tracker with `TILECAST_PARITY_WRITE=1` and review the diff.",
+  "description": "Cross-player Activity parity (docs/activity-event-contract.md, Tilecast Edge M8). Each scenario is a sequence of what a player presents and what its renderer reports. The shared TypeScript tracker (packages/player-activity/src/parity.test.ts, used by the Linux Player and the Browser Player, whose Runtime mapping apps/player-web/src/activity/parity.test.ts also runs it), Tilecast Edge (apps/edge/tilecastd/tests/activity_parity.rs) and Player Core (crates/player-core/tests/activity_parity.rs) must all turn it into exactly the `expected` events. Session identifiers are normalized to S1, S2 in order of first appearance; ids, sequences and timestamps are omitted. A `visit` step is a Runtime report of a visitor session, and `rendererLost` is the loss of the renderer. Regenerate `expected` from the shared tracker with `TILECAST_PARITY_WRITE=1` and review the diff.",
   "scenarios": [
     {
       "name": "direct playlist: item boundaries, an empty widget, a playback failure, a new manifest, rest and shutdown",
@@ -1384,6 +1384,782 @@
           "durationMs": 4200,
           "presentationType": "playlist",
           "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e03",
+          "trigger": "direct",
+          "manifestVersion": 9
+        }
+      ]
+    },
+    {
+      "name": "a visitor opens pages, returns, and leaves",
+      "steps": [
+        {
+          "present": {
+            "state": "playing",
+            "selection": {
+              "source": "direct",
+              "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11"
+            },
+            "manifestVersion": 7,
+            "items": [
+              {
+                "id": "item-menu",
+                "kind": "layout",
+                "durationMs": null
+              }
+            ]
+          }
+        },
+        {
+          "renderer": {
+            "kind": "item-started",
+            "itemId": "item-menu"
+          }
+        },
+        {
+          "advanceMs": 9000
+        },
+        {
+          "visit": {
+            "sessionId": "s1",
+            "away": false,
+            "pages": 1,
+            "actions": []
+          }
+        },
+        {
+          "visit": {
+            "sessionId": "s1",
+            "away": true,
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "advanceMs": 5000
+        },
+        {
+          "visit": {
+            "sessionId": "s1",
+            "away": true,
+            "pages": 3,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              },
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e12",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e22",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "advanceMs": 4000
+        },
+        {
+          "visit": {
+            "sessionId": "s1",
+            "away": false,
+            "pages": 4,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              },
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e12",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e22",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "renderer": {
+            "kind": "item-started",
+            "itemId": "item-menu"
+          }
+        },
+        {
+          "advanceMs": 60000
+        },
+        {
+          "visit": {
+            "sessionId": "s1",
+            "away": false,
+            "pages": 4,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              },
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e12",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e22",
+                "count": 1
+              }
+            ],
+            "ended": "idle_timeout"
+          }
+        },
+        {
+          "advanceMs": 1000
+        },
+        {
+          "shutdown": true
+        }
+      ],
+      "expected": [
+        {
+          "eventType": "presentation.started",
+          "category": "manifest",
+          "result": "playing",
+          "activitySessionId": "S1",
+          "sessionType": "presentation",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 7,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.started",
+          "category": "playback",
+          "result": "playing",
+          "activitySessionId": "S2",
+          "parentActivitySessionId": "S1",
+          "sessionType": "playlist_item",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "trigger": "direct",
+          "manifestVersion": 7,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S2",
+          "sessionType": "playlist_item",
+          "terminalReason": "visitor_navigation",
+          "durationMs": 9000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "manifestVersion": 7
+        },
+        {
+          "eventType": "content.started",
+          "category": "playback",
+          "result": "playing",
+          "activitySessionId": "S3",
+          "parentActivitySessionId": "S1",
+          "sessionType": "playlist_item",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "trigger": "direct",
+          "manifestVersion": 7,
+          "severity": "info"
+        },
+        {
+          "eventType": "interaction.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "completed",
+          "activitySessionId": "S4",
+          "parentActivitySessionId": "S1",
+          "sessionType": "interaction",
+          "terminalReason": "idle_timeout",
+          "durationMs": 69000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 7,
+          "metadata": {
+            "pages": 4,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              },
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e12",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e22",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "eventType": "content.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S3",
+          "sessionType": "playlist_item",
+          "terminalReason": "process_exit",
+          "durationMs": 61000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "manifestVersion": 7
+        },
+        {
+          "eventType": "presentation.stopped",
+          "category": "manifest",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S1",
+          "sessionType": "presentation",
+          "terminalReason": "process_exit",
+          "durationMs": 79000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 7
+        }
+      ]
+    },
+    {
+      "name": "a visitor session ends with a takeover, a lost renderer, and a new start of the same content",
+      "steps": [
+        {
+          "present": {
+            "state": "playing",
+            "selection": {
+              "source": "direct",
+              "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11"
+            },
+            "manifestVersion": 7,
+            "items": [
+              {
+                "id": "item-menu",
+                "kind": "layout",
+                "durationMs": null
+              }
+            ]
+          }
+        },
+        {
+          "renderer": {
+            "kind": "item-started",
+            "itemId": "item-menu"
+          }
+        },
+        {
+          "advanceMs": 2000
+        },
+        {
+          "visit": {
+            "sessionId": "s1",
+            "away": true,
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "advanceMs": 3000
+        },
+        {
+          "present": {
+            "state": "playing",
+            "selection": {
+              "source": "takeover",
+              "playlistId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e01",
+              "takeoverId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e31"
+            },
+            "manifestVersion": 8,
+            "items": [
+              {
+                "id": "item-alert",
+                "kind": "image",
+                "durationMs": 5000
+              }
+            ]
+          }
+        },
+        {
+          "renderer": {
+            "kind": "item-started",
+            "itemId": "item-alert"
+          }
+        },
+        {
+          "advanceMs": 5000
+        },
+        {
+          "present": {
+            "state": "playing",
+            "selection": {
+              "source": "direct",
+              "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11"
+            },
+            "manifestVersion": 9,
+            "items": [
+              {
+                "id": "item-menu",
+                "kind": "layout",
+                "durationMs": null
+              }
+            ]
+          }
+        },
+        {
+          "renderer": {
+            "kind": "item-started",
+            "itemId": "item-menu"
+          }
+        },
+        {
+          "advanceMs": 1500
+        },
+        {
+          "visit": {
+            "sessionId": "s2",
+            "away": false,
+            "pages": 1,
+            "actions": []
+          }
+        },
+        {
+          "advanceMs": 2500
+        },
+        {
+          "rendererLost": true
+        },
+        {
+          "renderer": {
+            "kind": "item-started",
+            "itemId": "item-menu"
+          }
+        },
+        {
+          "advanceMs": 2000
+        },
+        {
+          "visit": {
+            "sessionId": "s3",
+            "away": true,
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "advanceMs": 1200
+        },
+        {
+          "present": {
+            "state": "playing",
+            "selection": {
+              "source": "direct",
+              "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11"
+            },
+            "manifestVersion": 9,
+            "items": [
+              {
+                "id": "item-menu",
+                "kind": "layout",
+                "durationMs": null
+              }
+            ]
+          }
+        },
+        {
+          "renderer": {
+            "kind": "item-started",
+            "itemId": "item-menu"
+          }
+        },
+        {
+          "advanceMs": 1000
+        },
+        {
+          "visit": {
+            "sessionId": "s4",
+            "away": true,
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "advanceMs": 700
+        },
+        {
+          "visit": {
+            "sessionId": "s4",
+            "away": false,
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ],
+            "ended": "command"
+          }
+        },
+        {
+          "present": {
+            "state": "rest"
+          }
+        },
+        {
+          "visit": {
+            "sessionId": "s5",
+            "away": false,
+            "pages": 1,
+            "actions": []
+          }
+        },
+        {
+          "advanceMs": 100
+        }
+      ],
+      "expected": [
+        {
+          "eventType": "presentation.started",
+          "category": "manifest",
+          "result": "playing",
+          "activitySessionId": "S1",
+          "sessionType": "presentation",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 7,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.started",
+          "category": "playback",
+          "result": "playing",
+          "activitySessionId": "S2",
+          "parentActivitySessionId": "S1",
+          "sessionType": "playlist_item",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "trigger": "direct",
+          "manifestVersion": 7,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S2",
+          "sessionType": "playlist_item",
+          "terminalReason": "visitor_navigation",
+          "durationMs": 2000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "manifestVersion": 7
+        },
+        {
+          "eventType": "interaction.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "completed",
+          "activitySessionId": "S3",
+          "parentActivitySessionId": "S1",
+          "sessionType": "interaction",
+          "terminalReason": "takeover",
+          "durationMs": 3000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 7,
+          "metadata": {
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "eventType": "presentation.stopped",
+          "category": "manifest",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S1",
+          "sessionType": "presentation",
+          "terminalReason": "takeover",
+          "durationMs": 5000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 7
+        },
+        {
+          "eventType": "presentation.started",
+          "category": "manifest",
+          "result": "playing",
+          "activitySessionId": "S4",
+          "sessionType": "presentation",
+          "presentationType": "playlist",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e01",
+          "trigger": "takeover",
+          "takeoverId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e31",
+          "manifestVersion": 8,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.started",
+          "category": "playback",
+          "result": "playing",
+          "activitySessionId": "S5",
+          "parentActivitySessionId": "S4",
+          "sessionType": "playlist_item",
+          "expectedDurationMs": 5000,
+          "presentationType": "playlist",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e01",
+          "contentType": "image",
+          "contentId": "item-alert",
+          "playlistItemId": "item-alert",
+          "trigger": "takeover",
+          "takeoverId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e31",
+          "manifestVersion": 8,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S5",
+          "sessionType": "playlist_item",
+          "terminalReason": "direct_assignment_change",
+          "durationMs": 5000,
+          "expectedDurationMs": 5000,
+          "presentationType": "playlist",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e01",
+          "contentType": "image",
+          "contentId": "item-alert",
+          "playlistItemId": "item-alert",
+          "manifestVersion": 8
+        },
+        {
+          "eventType": "presentation.stopped",
+          "category": "manifest",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S4",
+          "sessionType": "presentation",
+          "terminalReason": "direct_assignment_change",
+          "durationMs": 5000,
+          "presentationType": "playlist",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e01",
+          "trigger": "takeover",
+          "takeoverId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e31",
+          "manifestVersion": 8
+        },
+        {
+          "eventType": "presentation.started",
+          "category": "manifest",
+          "result": "playing",
+          "activitySessionId": "S6",
+          "sessionType": "presentation",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 9,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.started",
+          "category": "playback",
+          "result": "playing",
+          "activitySessionId": "S7",
+          "parentActivitySessionId": "S6",
+          "sessionType": "playlist_item",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "trigger": "direct",
+          "manifestVersion": 9,
+          "severity": "info"
+        },
+        {
+          "eventType": "interaction.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "completed",
+          "activitySessionId": "S8",
+          "parentActivitySessionId": "S6",
+          "sessionType": "interaction",
+          "terminalReason": "renderer_failure",
+          "durationMs": 2500,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 9,
+          "metadata": {
+            "pages": 1,
+            "actions": []
+          }
+        },
+        {
+          "eventType": "content.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S7",
+          "sessionType": "playlist_item",
+          "terminalReason": "visitor_navigation",
+          "durationMs": 6000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "manifestVersion": 9
+        },
+        {
+          "eventType": "interaction.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "completed",
+          "activitySessionId": "S9",
+          "parentActivitySessionId": "S6",
+          "sessionType": "interaction",
+          "terminalReason": "direct_assignment_change",
+          "durationMs": 1200,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 9,
+          "metadata": {
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "eventType": "content.started",
+          "category": "playback",
+          "result": "playing",
+          "activitySessionId": "S10",
+          "parentActivitySessionId": "S6",
+          "sessionType": "playlist_item",
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "trigger": "direct",
+          "manifestVersion": 9,
+          "severity": "info"
+        },
+        {
+          "eventType": "content.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S10",
+          "sessionType": "playlist_item",
+          "terminalReason": "visitor_navigation",
+          "durationMs": 1000,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "contentType": "layout",
+          "contentId": "item-menu",
+          "playlistItemId": "item-menu",
+          "manifestVersion": 9
+        },
+        {
+          "eventType": "interaction.completed",
+          "category": "playback",
+          "severity": "info",
+          "result": "completed",
+          "activitySessionId": "S11",
+          "parentActivitySessionId": "S6",
+          "sessionType": "interaction",
+          "terminalReason": "manual_skip",
+          "durationMs": 700,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+          "trigger": "direct",
+          "manifestVersion": 9,
+          "metadata": {
+            "pages": 2,
+            "actions": [
+              {
+                "layoutId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
+                "placementId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e21",
+                "count": 1
+              }
+            ]
+          }
+        },
+        {
+          "eventType": "presentation.stopped",
+          "category": "manifest",
+          "severity": "info",
+          "result": "partial",
+          "activitySessionId": "S6",
+          "sessionType": "presentation",
+          "terminalReason": "schedule_transition",
+          "durationMs": 8900,
+          "presentationType": "layout",
+          "presentationId": "0b6c1f3e-2d4a-4c5b-9e8f-1a2b3c4d5e11",
           "trigger": "direct",
           "manifestVersion": 9
         }

@@ -110,6 +110,7 @@ var fixed = map[string]string{
 var translated = []string{
 	"TILECAST_DATABASE_URL", "TILECAST_PUBLIC_URL", "TILECAST_COOKIE_SECURE", "TILECAST_MDNS_ENABLED",
 	"TILECAST_PRESENTATION_NETWORK_KEY", "TILECAST_LOCAL_PLAYER_URL",
+	"TILECAST_TRUSTED_PROXIES", "TILECAST_TRUSTED_PROXY_SERVICE",
 	"TILECAST_SMTP_HOST", "TILECAST_SMTP_PORT", "TILECAST_SMTP_USERNAME", "TILECAST_SMTP_PASSWORD",
 	"TILECAST_SMTP_TLS", "TILECAST_SMTP_ALLOW_INSECURE", "TILECAST_SMTP_ALLOW_PLAINTEXT_AUTH",
 }
@@ -276,6 +277,18 @@ func Translate(server, postgres Container, tunnel *Container, input NetworkInput
 	}
 
 	translateNetwork(&t, server, tunnel != nil && credentials.TunnelToken != "", input, get, block, note)
+	// The source network addresses do not describe the replacement connector.
+	// Never carry a source subnet (or an arbitrary proxy hostname) into Managed.
+	for _, key := range []string{"TILECAST_TRUSTED_PROXIES", "TILECAST_TRUSTED_PROXY_SERVICE"} {
+		if value := get(key); value != "" {
+			if t.Network.Remote.Mode == deployment.RemoteCloudflareTunnel {
+				t.Changes = append(t.Changes, Change{Setting: key, From: value, To: "tunnel service", Reason: "managed connector identity replaces source proxy trust"})
+				note("proxy_trust_translated", key, "Managed trusts only its Cloudflare Tunnel connector, not the source proxy addresses")
+			} else {
+				block("unsupported_proxy_trust", key, "%s is configured, but no supported Cloudflare Tunnel connector was found", key)
+			}
+		}
+	}
 	return t, credentials
 }
 

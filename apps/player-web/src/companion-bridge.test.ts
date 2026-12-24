@@ -316,4 +316,52 @@ describe("CompanionBridge", () => {
     });
     expect(companion.connected).toBe(true);
   });
+
+  it("keeps tab capture out of the capability report and hands its grant to the Host", async () => {
+    const registry = new CapabilityProviderRegistry();
+    const companion = bridge(registry);
+    const changes: boolean[] = [];
+    companion.onChange(() => changes.push(companion.has("capture.tab")));
+    companion.attach();
+    emit(stub, {
+      source: "tilecast-companion",
+      kind: "companion-hello",
+      protocol: 1,
+      connectionId: "conn-1",
+    });
+    emit(stub, {
+      source: "tilecast-companion",
+      kind: "companion-described",
+      protocol: 1,
+      connectionId: "conn-1",
+      id: "push",
+      capabilities: {
+        "capture.tab": { version: 1, provider: "tab_capture" },
+      },
+    });
+    expect(companion.has("capture.tab")).toBe(true);
+    expect(registry.describe()).toEqual({});
+    const claim = companion.invoke("capture.tab", { action: "claim" });
+    const asked = posted.at(-1)?.message as { id: string };
+    emit(stub, {
+      source: "tilecast-companion",
+      kind: "companion-result",
+      protocol: 1,
+      connectionId: "conn-1",
+      id: asked.id,
+      result: {
+        success: true,
+        code: "granted",
+        data: { streamId: "3YopXp+FiUbMMa5RGwg5+g==" },
+      },
+    });
+    await expect(claim).resolves.toEqual({
+      success: true,
+      code: "granted",
+      data: { streamId: "3YopXp+FiUbMMa5RGwg5+g==" },
+    });
+    companion.disconnect();
+    expect(companion.has("capture.tab")).toBe(false);
+    expect(changes).toEqual([true, false]);
+  });
 });

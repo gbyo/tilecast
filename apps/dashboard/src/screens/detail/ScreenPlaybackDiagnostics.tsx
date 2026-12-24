@@ -335,7 +335,12 @@ export function ScreenPlaybackDiagnostics({
             </Badge>
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {t(`playbackPlan.capabilityReasons.${current.capabilities.reason}`)}
+            {t(
+              `playbackPlan.capabilityReasons.${current.capabilities.reason}`,
+              {
+                defaultValue: current.capabilities.reason,
+              },
+            )}
           </p>
           <div className="mt-2 space-y-2">
             {current.capabilities.evidence?.widgets.map((widget) => (

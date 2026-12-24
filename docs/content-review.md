@@ -74,6 +74,9 @@ notifications are sent only after commit. Assignment still performs the
 transactional approval/publication gate as defense in depth, including its
 revision-row locking against edit/assignment races.
 
+A direct Widget cannot go around review. See
+[Quick Present](quick-present.md#content-review).
+
 Layouts already had draft and published revisions; their Publish action now
 uses the same submission path. A review-required installation cannot publish a
 Layout and only then discover that it needs approval.

@@ -71,7 +71,7 @@ export function SettingsShell({
     );
   return (
     <div className="mx-auto grid max-w-[1240px] grid-cols-[208px_minmax(0,1fr)] items-start gap-8 max-[1050px]:grid-cols-[190px_minmax(0,1fr)] max-[1050px]:gap-[22px] max-[850px]:grid-cols-1">
-      <div>
+      <div className="min-w-0 min-[851px]:sticky min-[851px]:top-4">
         <Sheet
           open={mobileNavigationOpen}
           onOpenChange={setMobileNavigationOpen}
@@ -113,7 +113,7 @@ export function SettingsShell({
         </Sheet>
         <nav
           aria-label={t("shell.sectionsLabel")}
-          className="max-[850px]:hidden"
+          className="max-h-[calc(var(--studio-content-height,100dvh)-2rem)] overflow-y-auto overscroll-contain max-[850px]:hidden"
         >
           {/* A column on the content surface, not a second chrome panel. */}
           <SettingsSectionsNav

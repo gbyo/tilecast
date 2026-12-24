@@ -25,7 +25,11 @@ import type { RuntimeWidgetHost } from "../widgets/host";
 import type { StartupSignals } from "../startup/sequence";
 import type { WakeAnimation } from "../startup/wake";
 import { Stage } from "../surfaces/stage";
+import type { WidgetInput } from "@tilecast/widget-sdk";
+import type { InteractionInput, InteractionView } from "../engine/interaction";
 import type { SetupBridge, StatusSurface } from "./status-surface";
+import { TouchMarks } from "./touch-marks";
+import "./interaction-layer";
 import "./outside-hours";
 import "./status-surface";
 
@@ -61,6 +65,7 @@ export class PlayerRoot extends LitElement {
     servers: { state: true },
     identifyName: { state: true },
     providerOwned: { state: true },
+    interaction: { state: true },
   };
 
   declare status: RuntimePresentation | null;
@@ -70,10 +75,13 @@ export class PlayerRoot extends LitElement {
   declare identifyName: string | null;
   /** A presentation provider holds the screen instead of the status surface. */
   declare providerOwned: boolean;
+  /** What a visitor can do with the content on screen. */
+  declare interaction: InteractionView | null;
 
   private bindings: PlayerRootBindings | null = null;
   private stage: Stage | null = null;
   private identifyTimer: { cancel(): void } | null = null;
+  private touchMarks: TouchMarks | null = null;
   /** The signals of a wake animation that is playing, if one is. */
   private wakeSignals: StartupSignals | null = null;
   private unsubscribers: (() => void)[] = [];
@@ -86,6 +94,7 @@ export class PlayerRoot extends LitElement {
     this.servers = [];
     this.identifyName = null;
     this.providerOwned = false;
+    this.interaction = null;
   }
 
   protected override createRenderRoot(): HTMLElement {
@@ -103,6 +112,12 @@ export class PlayerRoot extends LitElement {
         clock: bindings.clock,
         capabilities: bindings.capabilities,
         send: (event) => bindings.controller.surface(event),
+        settled: (mount) => bindings.controller.settled(mount),
+        visitor: {
+          view: (zoneId) => bindings.controller.widgetView(zoneId),
+          message: (mount, zoneId, message) =>
+            bindings.controller.widgetMessage(mount, zoneId, message),
+        },
         animationScale: bindings.animationScale,
         remoteWeb: bindings.remoteWeb,
         widgets: bindings.widgets,
@@ -110,6 +125,8 @@ export class PlayerRoot extends LitElement {
       });
       this.unsubscribers.push(
         bindings.controller.subscribe((view) => this.onView(view)),
+        bindings.controller.onInteraction((view) => this.onInteraction(view)),
+        bindings.controller.onExpired((current) => this.stage?.expire(current)),
         bindings.controller.onSyncPosition((position) =>
           this.stage?.correct(position),
         ),
@@ -133,9 +150,15 @@ export class PlayerRoot extends LitElement {
     this.identifyName = name;
     this.identifyTimer?.cancel();
     if (!clock) return;
+    const layer = this.querySelector<HTMLElement>("#touch-marks");
+    if (layer) this.touchMarks ??= new TouchMarks(layer, clock);
+    this.touchMarks?.start();
     this.identifyTimer = clock.at(
       clock.monotonicNow() + Math.max(0, durationSeconds) * 1_000,
-      () => (this.identifyName = null),
+      () => {
+        this.identifyName = null;
+        this.touchMarks?.stop();
+      },
     );
   }
 
@@ -153,9 +176,24 @@ export class PlayerRoot extends LitElement {
   override render() {
     const b = this.bindings;
     return html`
-      <div id="content-stage">
+      <div
+        id="content-stage"
+        class=${classMap({
+          "with-way-back":
+            this.interaction?.remoteWeb === true &&
+            this.interaction.wayBack !== null,
+          "way-back-top":
+            this.interaction?.wayBack?.corner.startsWith("top") === true,
+        })}
+      >
         <div id="layer-a" class="layer"></div>
         <div id="layer-b" class="layer"></div>
+        <tc-interaction
+          .view=${this.interaction}
+          .send=${this.sendInteraction}
+          .deliver=${this.deliverInput}
+          .locale=${b?.controller.locale ?? "en"}
+        ></tc-interaction>
         <div
           id="provider-stage"
           class=${classMap({ visible: this.providerOwned })}
@@ -176,11 +214,31 @@ export class PlayerRoot extends LitElement {
       >
         ${this.identifyName ?? ""}
       </div>
+      <div id="touch-marks"></div>
       <tc-outside-hours
         .presentation=${this.sleep}
         .logo=${b?.capabilities.outsideHoursLogo}
       ></tc-outside-hours>
     `;
+  }
+
+  private readonly sendInteraction = (input: InteractionInput): boolean =>
+    this.bindings?.controller.interact(input) ?? false;
+
+  private readonly deliverInput = (
+    controlId: string,
+    input: WidgetInput,
+  ): void => this.stage?.input(controlId, input);
+
+  private onInteraction(view: InteractionView | null): void {
+    const covers = (candidate: InteractionView | null) =>
+      candidate !== null &&
+      (candidate.problem || candidate.warningSeconds !== null);
+    // A host layer draws above this document and would hide a message.
+    if (covers(view) !== covers(this.interaction)) {
+      this.bindings?.remoteWeb?.holdHostLayers(covers(view));
+    }
+    this.interaction = view;
   }
 
   /**

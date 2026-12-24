@@ -320,7 +320,9 @@
       "adoption": "Overname",
       "adoption-recover": "Herstel van overname",
       "detach": "Terug naar Tilecast Container",
-      "attach": "Terug naar Tilecast Managed"
+      "attach": "Terug naar Tilecast Managed",
+      "cloudflare-provision": "Automatische Cloudflare-installatie",
+      "cloudflare-cleanup": "Cloudflare opruimen"
     },
     "requester": {
       "studioUser": "{{name}} in Studio",
@@ -383,7 +385,14 @@
       "starting": "Services starten…",
       "committing": "Afronden…",
       "rolling-back": "Vorige status herstellen…",
-      "exporting": "Container-bestanden schrijven…"
+      "exporting": "Container-bestanden schrijven…",
+      "cloudflare-check": "Cloudflare controleren…",
+      "cloudflare-tunnel": "De tunnel maken…",
+      "cloudflare-route": "De openbare naam naar Tilecast leiden…",
+      "cloudflare-dns": "Het DNS-record maken…",
+      "cloudflare-rules": "De regel voor pakketframes toevoegen…",
+      "cloudflare-connector": "De connector installeren…",
+      "cloudflare-cleanup": "Cloudflare-resources verwijderen…"
     },
     "checkpoints": {
       "rendered": "Configuratie voorbereid",
@@ -555,6 +564,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "Kan de code niet weergeven. Voer het onderstaande adres in.",
+    "addToTilecast": "Toevoegen aan Tilecast",
+    "scanServer": "Open Server toevoegen op je iPhone of iPad en scan deze code. Controleer het adres voordat je bevestigt.",
     "addressTitle": "Adres",
     "addressHint": "Het adres waarop browsers en schermen Tilecast bereiken.",
     "address": "Tilecast adres",
@@ -697,6 +709,11 @@
       "external-proxy": {
         "title": "Uw reverse proxy",
         "description": "U gebruikt al Caddy, nginx, Traefik, Apache of een andere proxy. Tilecast geeft die een doel en controleert het resultaat."
+      },
+      "recommended": "Aanbevolen",
+      "automatic": {
+        "title": "Automatische Cloudflare-installatie",
+        "description": "Tilecast maakt met een tijdelijk API-token een Cloudflare-tunnel, de openbare naam en het DNS-record. Geen open routerpoorten. Vereist een domein in uw Cloudflare-account."
       }
     },
     "validation": {
@@ -719,6 +736,9 @@
       "chooseTitle": "Hoe moet Tilecast bereikbaar zijn?",
       "detailsTitle": "Details",
       "reviewTitle": "Controleren en toepassen",
+      "guidedChooseTitle": "Kies hoe medewerkers Studio bereiken",
+      "otherWays": "Andere manieren",
+      "localKept": "Schermen op deze locatie blijven {{origin}} gebruiken.",
       "check": "Controleren",
       "checking": "Adressen, poorten en DNS worden gecontroleerd…",
       "checkAgain": "Opnieuw controleren",
@@ -793,6 +813,123 @@
       "passkeysAcknowledge": "Ik begrijp dat toegangssleutels opnieuw moeten worden toegevoegd",
       "passkeys_one": "Eén account gebruikt toegangssleutels. Toegangssleutels horen bij een adres, dus ze werken niet meer op het nieuwe. Die persoon meldt zich aan met wachtwoord en een andere factor en voegt daarna een nieuwe toegangssleutel toe.",
       "passkeys_other": "{{count}} accounts gebruiken toegangssleutels. Toegangssleutels horen bij een adres, dus ze werken niet meer op het nieuwe. Deze mensen melden zich aan met wachtwoord en een andere factor en voegen daarna nieuwe toegangssleutels toe."
+    },
+    "cloudflare": {
+      "steps": {
+        "authorize": "Cloudflare autoriseren",
+        "domain": "De openbare naam kiezen",
+        "screens": "Kiezen hoe schermen verbinden",
+        "review": "De Cloudflare-resources controleren"
+      },
+      "authorizeIntro": "Maak een tijdelijk Cloudflare-API-token met deze rechten. Tilecast gebruikt het alleen voor deze installatie en verwijdert het nadat u het nieuwe adres bevestigt.",
+      "permissions": {
+        "tunnel": "Account · Cloudflare Tunnel · Edit",
+        "zone": "Zone · Zone · Read",
+        "dns": "Zone · DNS · Edit",
+        "rules": "Zone · Config Rules · Edit"
+      },
+      "restrict": "Beperk het token op de Cloudflare-pagina tot één account en het domein dat u voor Tilecast gebruikt, en stel een vervaldatum in. Trek het in Cloudflare in wanneer de installatie klaar is.",
+      "compatibility": "Een compatibiliteitsregel voor pakketframes toevoegen",
+      "compatibilityHint": "Voegt één Configuration Rule toe die Rocket Loader, het invoegen van Web Analytics, Zaraz, e-mailverhulling en HTML-herschrijving alleen voor pakketframes op deze naam uitschakelt. Het token heeft dan ook het recht Config Rules nodig. Andere regels in het domein blijven ongewijzigd.",
+      "createAccountToken": "Een accounttoken maken",
+      "createUserToken": "Liever een gebruikerstoken maken",
+      "userTokenHint": "De pagina voor een accounttoken vult alle rechten in. De pagina voor een gebruikerstoken kan het tunnelrecht niet invullen; voeg daar zelf Account · Cloudflare Tunnel · Edit toe.",
+      "token": "API-token",
+      "tokenHint": "Tilecast bewaart het token maximaal 30 minuten in het geheugen van de host. Het wordt nooit op schijf opgeslagen, gelogd of opnieuw getoond.",
+      "verify": "Token controleren",
+      "hostReadyTitle": "Geautoriseerd op de host",
+      "hostReady": "Er is op de host een token gecontroleerd met tilecast-admin. De installatie kan het gebruiken tot {{time}}.",
+      "useHost": "Doorgaan met deze autorisatie",
+      "insecureTitle": "Voer het token in via een beveiligde verbinding",
+      "insecure": "Deze pagina gebruikt onversleuteld HTTP, dus iedereen op het netwerk kan een hier getypt token lezen. Autoriseer op de host of open Studio via een SSH-tunnel.",
+      "hostOption": "Voer op de host uit",
+      "sshOption": "Of voer op uw computer uit",
+      "sshThen": "Open daarna",
+      "waiting": "Deze pagina gaat verder zodra de host een autorisatie heeft.",
+      "zone": "Domein",
+      "zoneHint": "Alleen actieve domeinen die het token kan lezen, staan hier.",
+      "zoneUnusable": "{{name}} (geen tunnelrecht)",
+      "zoneUnusableHint": "Sommige domeinen staan in een account waarin het token geen tunnels kan beheren. Voeg voor dat account Account · Cloudflare Tunnel · Edit toe om ze te gebruiken.",
+      "name": "Openbare naam",
+      "nameHint": "Medewerkers openen Studio op deze naam. Tilecast vervangt nooit een bestaand DNS-record.",
+      "nameTaken": "{{hostname}} heeft al DNS-records ({{types}}). Kies een andere naam of verwijder die records eerst in Cloudflare.",
+      "label": {
+        "empty": "Voer een naam in, bijvoorbeeld signage.",
+        "format": "Gebruik kleine letters, cijfers en koppeltekens, zonder punten."
+      },
+      "truncated": "Het token kan meer domeinen lezen dan Tilecast toont. Beperk het token tot het domein dat u voor Tilecast gebruikt.",
+      "checkName": "Naam controleren",
+      "displays": "Schermen",
+      "displayModes": {
+        "local": {
+          "title": "Schermen op deze locatie gebruiken het lokale netwerk",
+          "description": "Medewerkers gebruiken {{hostname}}. Schermen op dit netwerk houden het lokale adres en blijven afspelen tijdens een internetstoring."
+        },
+        "remote": {
+          "title": "Alle schermen gebruiken de openbare naam",
+          "description": "Medewerkers en schermen gebruiken {{hostname}}. Er wordt niets op het lokale netwerk aangeboden."
+        }
+      },
+      "creates": "Tilecast maakt deze resources in {{zone}}. Verder verandert er niets in uw Cloudflare-account.",
+      "resources": {
+        "tunnel": "Tunnel",
+        "tunnel-route": "Route voor de openbare naam",
+        "dns-record": "DNS-record",
+        "configuration-rule": "Configuration Rule"
+      },
+      "target": "Verwijst naar {{target}}",
+      "states": {
+        "planned": "Niet gemaakt",
+        "unknown": "Mogelijk gemaakt",
+        "created": "Gemaakt",
+        "removed": "Verwijderd",
+        "gone": "Al verwijderd",
+        "kept": "Gewijzigd in Cloudflare, behouden"
+      },
+      "confirmation": "Open Studio, zodra de resources klaar zijn, op {{origin}} en bevestig binnen 10 minuten. Zonder bevestiging herstelt Tilecast de huidige instellingen en verwijdert het wat het heeft gemaakt.",
+      "start": "Installatie starten",
+      "codes": {
+        "token_format": "Dit is geen Cloudflare-API-token. Maak een token via de link en kopieer het volledig.",
+        "token_invalid": "Cloudflare heeft het token niet geaccepteerd. Controleer of het volledig is gekopieerd en niet is verlopen of ingetrokken.",
+        "token_inactive": "Het token is uitgeschakeld of verlopen. Maak een nieuw token.",
+        "no_zones": "Het token kan geen actief domein lezen. Voeg Zone · Zone · Read toe voor het domein dat u voor Tilecast gebruikt.",
+        "permission_tunnel": "Het token kan in dit account geen tunnels beheren. Voeg Account · Cloudflare Tunnel · Edit toe.",
+        "permission_zone": "Het token kan dit domein niet lezen. Voeg Zone · Zone · Read toe.",
+        "permission_dns": "Het token kan geen DNS-records in dit domein bewerken. Voeg Zone · DNS · Edit toe.",
+        "permission_missing": "Het token mist een recht dat deze stap nodig heeft. Vergelijk het met de lijst bij de eerste stap.",
+        "dns_record_exists": "De naam heeft al een DNS-record. Tilecast vervangt nooit records; kies een andere naam.",
+        "zone_unavailable": "Het domein is niet actief in Cloudflare of het token kan het niet lezen.",
+        "hostname_invalid": "Gebruik één naam onder het domein, met kleine letters, cijfers en koppeltekens.",
+        "rate_limited": "Cloudflare vroeg Tilecast om het rustiger aan te doen. Wacht een minuut en probeer het opnieuw.",
+        "quota": "Het Cloudflare-abonnement of een quotum staat deze resource niet toe.",
+        "conflict": "Er bestaat al een Cloudflare-resource met dezelfde naam. Tilecast gebruikt die niet opnieuw.",
+        "cloudflare_unavailable": "Cloudflare is niet bereikbaar. Controleer de internetverbinding van de host en probeer het opnieuw.",
+        "cancelled": "De installatie is geannuleerd.",
+        "interrupted": "De Supervisor stopte terwijl de installatie liep.",
+        "confirmation_expired": "Het nieuwe adres is niet op tijd bevestigd."
+      },
+      "status": {
+        "runningTitle": "{{hostname}} instellen",
+        "running": "Tilecast maakt de Cloudflare-resources. Houd deze pagina open.",
+        "cleaningTitle": "Cloudflare-resources verwijderen",
+        "cleaning": "Tilecast verwijdert de resources die deze installatie heeft gemaakt.",
+        "cancel": "Installatie annuleren",
+        "cleanupTitle": "Cloudflare-resources moeten worden opgeruimd",
+        "stopped": "De automatische installatie is niet voltooid.",
+        "cleanupAuthorization": "Het installatietoken is niet meer beschikbaar. Autoriseer Cloudflare opnieuw zodat Tilecast kan verwijderen wat het heeft gemaakt.",
+        "cleanupFailed": "Tilecast kon niet alle resources verwijderen. Autoriseer Cloudflare opnieuw en probeer het nog eens, of verwijder ze in Cloudflare.",
+        "remove": "Resources verwijderen",
+        "dismiss": "Ik heb ze in Cloudflare verwijderd",
+        "dismissHint": "Tilecast verwijdert alleen resources die het heeft gemaakt en die sindsdien niemand heeft gewijzigd. Een resource met de status behouden blijft in Cloudflare."
+      },
+      "result": {
+        "committed": "Toegang op afstand is klaar op {{hostname}}",
+        "revoke": "Tilecast heeft het API-token verwijderd en bewaart alleen het connectortoken. Trek het API-token in Cloudflare in.",
+        "rolledBack": "De automatische installatie is ongedaan gemaakt",
+        "dismissed": "De automatische installatie is gesloten",
+        "compatibility": "De regel voor pakketframes is niet toegevoegd. Als pakket-Widgets niet laden, schakel dan Rocket Loader en Web Analytics voor deze naam uit in Cloudflare.",
+        "kept": "Deze resources staan nog in Cloudflare:"
+      }
     }
   },
   "updates": {
@@ -1161,11 +1298,22 @@
     "saveFailed": "Installatievoortgang kon niet worden opgeslagen.",
     "timezoneSaveFailed": "De geselecteerde tijdzone kon niet worden opgeslagen. Probeer het opnieuw of wijzig deze later in de algemene instellingen.",
     "network": {
+      "hostOnly": "Dit adres werkt alleen op de server. Stel voor een apart scherm een privé-adres op het lokale netwerk of een HTTPS-proxy in.",
       "title": "Kies hoe Tilecast bereikbaar is",
       "description": "Alleen lokaal netwerk werkt nu al. Voeg externe toegang toe als medewerkers Studio buiten deze locatie nodig hebben.",
       "loading": "Netwerkinstelling wordt gelezen…",
       "choices": "U kunt dit later wijzigen in Instellingen, Systeem, Netwerk.",
-      "remote": "Externe toegang instellen",
+      "question": "Waar gebruiken medewerkers Studio?",
+      "reach": {
+        "local": {
+          "title": "Alleen op dit netwerk",
+          "description": "Studio en schermen gebruiken het lokale adres hierboven. Niets is bereikbaar vanaf internet."
+        },
+        "remote": {
+          "title": "Ook buiten deze locatie",
+          "description": "Schermen hier blijven het lokale netwerk gebruiken. Medewerkers openen Studio via een openbaar adres."
+        }
+      },
       "keep": "Doorgaan"
     }
   },
@@ -1322,7 +1470,6 @@
         "label": "Voorlaadlimiet van de installatie (dagen)",
         "hint": "De organisatie kan een kortere periode kiezen. Verlaging kan de offline voorbereiding beperken."
       },
-
       "mediaWorkers": {
         "label": "Mediawerkers",
         "hint": "Aantal gelijktijdige mediaverwerkingstaken. Meer werkers gebruiken meer CPU en geheugen."

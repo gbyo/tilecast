@@ -117,6 +117,15 @@ import {
 } from "../components/ui/dialog";
 import { CanvasInspector } from "../components/layout-editor/CanvasInspector";
 import { PlacementInspector } from "../components/layout-editor/PlacementInspector";
+import { PageMapDialog } from "../components/layout-editor/PageMapDialog";
+import { TapActionFields } from "../components/layout-editor/TapActionFields";
+import {
+  hasTapActions,
+  tapActionLabelKeys,
+  isTapControl,
+  tapActionOwner,
+  tapKindOf,
+} from "../components/layout-editor/tapActions";
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
 import { LayoutSelectionLayer } from "../components/layout-editor/LayoutSelectionLayer";
@@ -130,7 +139,14 @@ import {
   LAYOUT_CAPTURE_SETTLE_TIMEOUT_MS,
   layoutPreviewNeedsCapture,
 } from "../components/layout-editor/layoutCaptureReadiness";
+import {
+  recordFields,
+  recordSources,
+  sourcePreviewQuery,
+  widgetUsesSource,
+} from "../components/layout-editor/sourceRecords";
 import { studioPreviewComponent } from "../content/studioWidgets";
+import { previewToDataDocument } from "../content/widgetPreviewResources";
 import {
   placementSizeForFrame,
   recommendedFrameForAsset,
@@ -174,6 +190,7 @@ import {
   Lock,
   LockOpen,
   ListVideo,
+  Pointer,
   Magnet,
   Maximize2,
   Minus,
@@ -189,6 +206,7 @@ import {
   TriangleAlert,
   Type,
   Undo2,
+  Waypoints,
   Ungroup,
   ZoomIn,
   ZoomOut,
@@ -650,8 +668,16 @@ export function createPrimitivePlacement(
   };
 }
 
+/**
+ * One editor for each Layout. A link from one Layout to another keeps the
+ * route, and a reused editor would save the first draft over the second.
+ */
 export function LayoutEditorPage() {
   const { id = "" } = useParams();
+  return <LayoutEditor key={id} id={id} />;
+}
+
+function LayoutEditor({ id }: { id: string }) {
   const navigate = useNavigate();
   const { t } = useTranslation(["layouts", "common"]);
   const { t: tReview } = useTranslation("review");
@@ -755,6 +781,13 @@ export function LayoutEditorPage() {
     [contentQuery.data?.items, definitionsQuery.data],
   );
   const [document, setDocument] = useState<LayoutDocument>();
+  const recordSourceId = document?.interaction?.record?.dataSourceId;
+  const recordFieldsQuery = useQuery({
+    ...sourcePreviewQuery(recordSourceId ?? ""),
+    enabled: Boolean(recordSourceId),
+    select: (preview) =>
+      recordFields(previewToDataDocument(preview)).map((field) => field.key),
+  });
   // Playlist zones whose Playlist holds items a zone cannot play. Checked
   // against the Playlist as it is now, so a later Playlist edit shows up too.
   const zoneIssues = usePlaylistZoneIssues(document);
@@ -790,7 +823,10 @@ export function LayoutEditorPage() {
   const [layersOpen, setLayersOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const mobileInspectorBody = useRef<HTMLDivElement>(null);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  // Kept here so that a section stays open while the author moves between items.
+  const [inspectorSections, setInspectorSections] = useState(["position"]);
   const [toolDraft, setToolDraft] = useState<{
     x0: number;
     y0: number;
@@ -798,6 +834,7 @@ export function LayoutEditorPage() {
     y1: number;
   } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [pageMapOpen, setPageMapOpen] = useState(false);
   const [picker, setPicker] = useState<"media" | "widgets" | "playlists">();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<
@@ -2198,11 +2235,49 @@ export function LayoutEditorPage() {
       : new Set(event.shiftKey ? [...selection, item.id] : [item.id]);
     if (!selection.has(item.id)) setSelection(active);
     const start = { x: event.clientX, y: event.clientY };
+    // A resize changes the dragged item and the children of its group only.
+    // A move carries every selected item with the children of every selected
+    // group, so a group box never leaves its members behind.
     const initial = new Map(
-      sourceDocument.placements
-        .filter((p) => active.has(p.id) || p.groupId === item.id)
-        .map((p) => [p.id, clone(p)]),
+      sourceDocument.placements.map((p) => [p.id, clone(p)]),
     );
+    // Each moving placement follows its highest selected ancestor, even when
+    // it is also selected itself. Walk the snapshot, not the changing layout.
+    const moveRoots = new Map<string, LayoutPlacement>();
+    const moveBounds = new Map<
+      string,
+      { left: number; top: number; right: number; bottom: number }
+    >();
+    if (!resize) {
+      initial.forEach((placement) => {
+        let root = active.has(placement.id) ? placement : undefined;
+        let parentId = placement.groupId;
+        const visited = new Set([placement.id]);
+        while (parentId && !visited.has(parentId)) {
+          visited.add(parentId);
+          const parent = initial.get(parentId);
+          if (!parent) break;
+          if (active.has(parent.id)) root = parent;
+          parentId = parent.groupId;
+        }
+        if (root) {
+          moveRoots.set(placement.id, root);
+          const previous = moveBounds.get(root.id);
+          moveBounds.set(root.id, {
+            left: Math.min(previous?.left ?? placement.x, placement.x),
+            top: Math.min(previous?.top ?? placement.y, placement.y),
+            right: Math.max(
+              previous?.right ?? placement.x + placement.width,
+              placement.x + placement.width,
+            ),
+            bottom: Math.max(
+              previous?.bottom ?? placement.y + placement.height,
+              placement.y + placement.height,
+            ),
+          });
+        }
+      });
+    }
     const beforeDocument = clone(sourceDocument);
     const bounds = canvasRef.current.getBoundingClientRect();
     let changed = false;
@@ -2237,20 +2312,46 @@ export function LayoutEditorPage() {
           p.y = item.y + (before.y - item.y) * scaleY;
           p.width = before.width * scaleX;
           p.height = before.height * scaleY;
-        } else {
-          // Snap first, then clamp: clamping last guarantees the item stays
-          // inside the canvas. Snapping after the clamp could round an
-          // edge-placed item back out of bounds (fractional widths/heights
-          // make canvas.width - width a non-multiple of 10), which the server
-          // rejects with "bounds must fit inside the canvas" and the save fails.
-          let x = before.x + dx;
-          let y = before.y + dy;
+        } else if (!resize) {
+          const root = moveRoots.get(p.id);
+          if (!root) return;
+          // Snap and clamp the selected root once. Descendants inherit its
+          // actual movement, without independently snapping their offsets.
+          let x = root.x + dx;
+          let y = root.y + dy;
           if (snap) {
             x = Math.round(x / 10) * 10;
             y = Math.round(y / 10) * 10;
           }
-          p.x = Math.max(0, Math.min(next.canvas.width - p.width, x));
-          p.y = Math.max(0, Math.min(next.canvas.height - p.height, y));
+          const limits = moveBounds.get(root.id)!;
+          const appliedX = Math.max(
+            -limits.left,
+            Math.min(next.canvas.width - limits.right, x - root.x),
+          );
+          const appliedY = Math.max(
+            -limits.top,
+            Math.min(next.canvas.height - limits.bottom, y - root.y),
+          );
+          // After shrinking a canvas, the group may span more than the
+          // available axis. No rigid translation can repair that axis, so
+          // clamp each placement there while keeping the other axis rigid.
+          p.x =
+            limits.right - limits.left <= next.canvas.width
+              ? before.x + appliedX
+              : Math.max(
+                  0,
+                  Math.min(next.canvas.width - p.width, before.x + x - root.x),
+                );
+          p.y =
+            limits.bottom - limits.top <= next.canvas.height
+              ? before.y + appliedY
+              : Math.max(
+                  0,
+                  Math.min(
+                    next.canvas.height - p.height,
+                    before.y + y - root.y,
+                  ),
+                );
         }
       });
       const main = next.placements.find((p) => p.id === item.id);
@@ -2537,7 +2638,7 @@ export function LayoutEditorPage() {
       }
       const date = localDateInputValue();
       popup.location.replace(
-        "/layouts/" +
+        (__PUBLIC_DEMO__ ? "/demo/#/layouts/" : "/layouts/") +
           encodeURIComponent(id) +
           "/preview?date=" +
           encodeURIComponent(date),
@@ -2548,6 +2649,22 @@ export function LayoutEditorPage() {
   const openHistory = () => {
     setHistoryOpen(true);
     void revisions.refetch();
+  };
+  /** Saves the pending edits, after the save that is running. */
+  const saveNow = async () => {
+    while (savingRef.current)
+      // Each check waits for the save that is running.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    return save();
+  };
+  const openEditor = async (path: string) => {
+    if (await saveNow()) void navigate(path);
+  };
+  const hasLinks = Boolean(document && hasTapActions(document));
+  // The Server reads the links from the saved draft.
+  const openPageMap = async () => {
+    if (await saveNow()) setPageMapOpen(true);
   };
   const layoutUsage = layoutQuery.data && (
     <UsedByPanel
@@ -2568,9 +2685,25 @@ export function LayoutEditorPage() {
           items: layoutQuery.data.usage.campaigns,
           to: (campaignId) => `/campaigns/${campaignId}`,
         },
+        {
+          label: t("tap.linkedFrom"),
+          items: layoutQuery.data.usage.linkedFrom,
+          to: (layoutId) => `/layouts/${layoutId}`,
+        },
+        {
+          label: t("tap.startPageOf"),
+          items: layoutQuery.data.usage.startPageOf,
+          to: (playlistId) => `/playlists/${playlistId}`,
+        },
       ]}
     />
   );
+  const primaryProvider = primary?.widgetId
+    ? contentByID.get(primary.widgetId)?.widget?.provider
+    : undefined;
+  const tapOwner =
+    primary && document ? tapActionOwner(document, primary) : undefined;
+  const itemKind = (item: LayoutPlacement) => item.primitive?.kind ?? item.type;
   const placementInspector = primary && (
     <PlacementInspector
       item={primary}
@@ -2586,16 +2719,72 @@ export function LayoutEditorPage() {
       }
       zoneIssue={zoneIssues.byPlacement.get(primary.id)}
       dataSources={dataSources}
+      details={
+        recordSourceId
+          ? {
+              dataSourceId: recordSourceId,
+              fields: recordFieldsQuery.data ?? [],
+              widgetUsesSource: widgetUsesSource(
+                definitionsQuery.data,
+                primary.widgetId
+                  ? contentByID.get(primary.widgetId)
+                  : undefined,
+                recordSourceId,
+              ),
+            }
+          : undefined
+      }
       update={(change) => mutateSelected(change)}
-      duplicate={duplicateSelection}
+      arrange={arrangeSelection}
       group={groupSelection}
       ungroup={ungroupSelection}
       canGroup={selection.size > 1}
+      sameKind={selected.every((item) => itemKind(item) === itemKind(primary))}
+      openSections={inspectorSections}
+      onOpenSectionsChange={setInspectorSections}
+      tapSummary={
+        tapOwner === "separate"
+          ? undefined
+          : t(tapActionLabelKeys[tapKindOf(tapOwner)])
+      }
+      tapAction={
+        selection.size === 1 ? (
+          <TapActionFields
+            key={primary.id}
+            item={primary}
+            contentOf={(widgetId) => contentByID.get(widgetId)}
+            document={document}
+            layoutId={id}
+            layoutName={layoutQuery.data?.name ?? ""}
+            webContent={
+              primaryProvider === "website" || primaryProvider === "youtube"
+            }
+            update={(placementId, change) =>
+              update((draft) => {
+                const target = draft.placements.find(
+                  (placement) => placement.id === placementId,
+                );
+                if (target) change(target);
+              })
+            }
+            open={(path) => void openEditor(path)}
+          />
+        ) : undefined
+      }
     />
   );
   const layoutSettings = (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-3">
-      <CanvasInspector document={document} update={update} />
+      <CanvasInspector
+        document={document}
+        detailsSources={recordSources(dataSources, definitionsQuery.data)}
+        opened={Boolean(
+          layoutQuery.data?.usage.linkedFrom.length ||
+          layoutQuery.data?.usage.startPageOf.length,
+        )}
+        update={update}
+        openPageMap={() => void openPageMap()}
+      />
       {layoutUsage && (
         <>
           <Separator />
@@ -2657,6 +2846,15 @@ export function LayoutEditorPage() {
                     <BoxSelect aria-hidden="true" />
                   )}
                   <span className="truncate">{item.name}</span>
+                  {isTapControl(item) && (
+                    <>
+                      <Pointer
+                        className="ms-auto text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="sr-only">{t("tap.layerBadge")}</span>
+                    </>
+                  )}
                 </Button>
                 <ItemActions className="gap-0.5">
                   <Button
@@ -3100,6 +3298,35 @@ export function LayoutEditorPage() {
       </Button>
     </div>
   );
+  /** Says what the inspector edits. One item can be renamed in place. */
+  const inspectorSubject = primary && (
+    <div className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground [&>svg]:size-4 [&>svg]:shrink-0">
+      {selected.length > 1 ? (
+        <>
+          <BoxSelect aria-hidden="true" />
+          <span className="truncate text-sm font-medium text-foreground">
+            {t("editor.selectedCount", { count: selected.length })}
+          </span>
+        </>
+      ) : (
+        <>
+          {placementIcon(primary)}
+          <Input
+            aria-label={t("inspector.layerName")}
+            title={t("inspector.layerName")}
+            className="h-8 border-transparent bg-transparent px-1.5 font-medium text-foreground shadow-none hover:border-input dark:bg-transparent"
+            value={primary.name}
+            onChange={(event) =>
+              // mutateSelected() runs this once on a copy, outside React; it
+              // is not a state updater.
+              // react-doctor-disable-next-line react-doctor/no-impure-state-updater
+              mutateSelected((item) => (item.name = event.target.value))
+            }
+          />
+        </>
+      )}
+    </div>
+  );
   const inspectorCard = desktop && (primary || settingsOpen) && (
     <aside
       aria-label={
@@ -3108,16 +3335,16 @@ export function LayoutEditorPage() {
       className="absolute top-3 right-3 z-20 flex max-h-[calc(100%-24px)] w-70 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-md"
     >
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
+        <h2
+          className={
+            primary ? "sr-only" : "min-w-0 flex-1 truncate text-sm font-medium"
+          }
+        >
           {primary
             ? t("editor.panesInspectorTitle")
             : t("editor.sectionSettings")}
         </h2>
-        {primary && (
-          <Badge variant="secondary">
-            {t("editor.selectedCount", { count: selected.length })}
-          </Badge>
-        )}
+        {inspectorSubject}
         {primary ? (
           <Button
             type="button"
@@ -3170,23 +3397,23 @@ export function LayoutEditorPage() {
     >
       <SheetContent
         side="bottom"
+        // The name field comes first; focus there would open the keyboard.
+        initialFocus={mobileInspectorBody}
         className="max-h-[78dvh] gap-0 overflow-hidden rounded-t-xl"
       >
         <SheetHeader className="border-b">
-          <SheetTitle className="flex min-w-0 items-center gap-2">
-            <span className="truncate">
-              {primary
-                ? t("editor.panesInspectorTitle")
-                : t("editor.sectionSettings")}
-            </span>
-            {primary && (
-              <Badge variant="secondary">
-                {t("editor.selectedCount", { count: selected.length })}
-              </Badge>
-            )}
+          <SheetTitle className={primary ? "sr-only" : "truncate"}>
+            {primary
+              ? t("editor.panesInspectorTitle")
+              : t("editor.sectionSettings")}
           </SheetTitle>
+          {primary && <div className="flex pe-10">{inspectorSubject}</div>}
         </SheetHeader>
-        <div className="min-h-0 overflow-y-auto">
+        <div
+          ref={mobileInspectorBody}
+          tabIndex={-1}
+          className="min-h-0 overflow-y-auto outline-none"
+        >
           {primary ? (
             <div className="p-3">{placementInspector}</div>
           ) : (
@@ -3819,6 +4046,7 @@ export function LayoutEditorPage() {
                     zoneIssue={zoneIssues.byPlacement.get(item.id)}
                     assetsById={contentByID}
                     canvas={document.canvas}
+                    record={document.interaction?.record}
                     captureCoordinator={captureCoordinator}
                     onPointerDown={(event) => beginMove(event, item)}
                     onContextMenu={(event) => openPlacementMenu(event, item)}
@@ -4209,6 +4437,14 @@ export function LayoutEditorPage() {
                       <MenubarItem onClick={() => fitZoom()}>
                         {t("editor.zoomFit")}
                       </MenubarItem>
+                      {hasLinks && (
+                        <>
+                          <MenubarSeparator />
+                          <MenubarItem onClick={() => void openPageMap()}>
+                            {t("pageMap.open")}
+                          </MenubarItem>
+                        </>
+                      )}
                     </MenubarContent>
                   </MenubarMenu>
                 </Menubar>
@@ -4276,6 +4512,12 @@ export function LayoutEditorPage() {
                       <Play aria-hidden="true" />
                       {t("editor.toolbarPreview")}
                     </DropdownMenuItem>
+                    {hasLinks && (
+                      <DropdownMenuItem onClick={() => void openPageMap()}>
+                        <Waypoints aria-hidden="true" />
+                        {t("pageMap.open")}
+                      </DropdownMenuItem>
+                    )}
                     {canSubmit && (
                       <DropdownMenuItem
                         disabled={publishDisabled}
@@ -4446,6 +4688,7 @@ export function LayoutEditorPage() {
       {(picker === "media" || picker === "widgets") && (
         <ContentPicker
           open={pickerOpen}
+          selectionOnly
           mode="multiple"
           csrf={csrf}
           allowedTypes={picker === "widgets" ? ["widget"] : ["image", "video"]}
@@ -4492,6 +4735,13 @@ export function LayoutEditorPage() {
           }}
         />
       )}
+      <PageMapDialog
+        layoutId={id}
+        open={pageMapOpen}
+        canPublish={canPublish}
+        onOpenChange={setPageMapOpen}
+        openEditor={(path) => void openEditor(path)}
+      />
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent
           finalFocus={fileMenuTrigger}

@@ -49,7 +49,26 @@ Sessions carry a `session_type`: `presentation` for the root interval, and `cont
 
 The proof-of-play summary's **session completion rate** is the share of sessions that completed or ran partially. Compliance uses recorded expected windows to compare confirmed and expected playback.
 
+A content session the Player attempted but could not verify carries `presentationEvidence: "unverifiable"`. It still counts as a play and toward content exposure, because the Player did present it as far as it can tell, and Studio shows it as **Unverified** beside its result. It is never a failure: a known failure ends the session with `result: failed`.
+
 Every ended session records a `terminal_reason` (see [the event contract](activity-event-contract.md)). **Interrupted plays** counts sessions with unexpected terminal reasons, excluding schedule transitions, Takeovers, normal item boundaries, and `unknown` reasons (including older records).
+
+### Visitor sessions
+
+An `interaction.completed` event makes one row in `visitor_sessions`, with one row
+in `visitor_session_actions` for each tap action. These rows are not in
+`playback_sessions`, so no proof-of-play total includes a page that a visitor
+opened. A repeated event for the same session changes nothing.
+
+`GET /api/v1/activity/visitors` reports the sessions that started in the range. It
+gives the number of sessions, the average duration, the average number of pages,
+the number of tap actions, and the 50 most used actions and screens. The name of an
+action is the label in the published Layout at the time of the report. It is empty
+when the published Layout no longer has the action.
+
+Reports use the terms "sessions" and "actions". A session is not a person. One
+person can start more than one session, and more than one person can use one
+session.
 
 ### Minimum play
 
@@ -111,6 +130,8 @@ The report shows expected, confirmed and missed screen-minutes, the compliance p
 
 `GET /api/v1/activity/screens/{id}/timeline` merges one screen's whole history into a single ordered stream: state intervals, playback sessions, reported events, incident lifecycle, and administrative changes. It is filterable by domain and carries a current-status header — presentation, item, incident, last healthy playback, last manifest activation, last heartbeat, Player version, and the same four-state health classification the fleet-health section uses, so the two pages cannot disagree about one screen.
 
+The status header also gives the active and pending manifest versions from the last Player status, and `presentationSession`: the open root presentation session (`sessionType` `presentation`) that the Player last started. It names the presentation type and ID, the start time, the manifest version at start, the trigger and the takeover. A closed session or a child item session is never reported there. Guided setup uses these fields for its [playback evidence rule](records/first-display-setup.md#playback-evidence-rule).
+
 ## Player telemetry
 
 Telemetry is bounded in three ways, because the failure mode of fleet telemetry is unbounded growth.
@@ -159,9 +180,11 @@ Expectations are content-aware, because silence means different things:
 | ----------- | --------------------------------------- | --------------------------------------------- |
 | Still image | Displayed successfully                  | Correct, until it outstays its duration       |
 | Video       | The position advancing                  | A stall within about twenty seconds           |
-| Website     | A first meaningful render               | Correct once rendered; frame changes optional |
+| Website     | A first verified render                 | Correct once rendered; frame changes optional |
 | Layout      | Each zone rendering                     | A stall once a zone stays silent              |
 | Indefinite  | A periodic renderer health confirmation | A stall once the probe lapses                 |
+
+A website the host could not verify (`website-unverifiable`, the Browser Player's frame load) is never progress. Its play is still recorded, marked as unverifiable rather than failed. See [website outcomes](website-content.md#reliability-and-offline-behavior).
 
 Layouts are evaluated per zone. A whole-layout signal can hide a failed zone
 when other zones continue to render. Every zone must produce a first render. A
@@ -278,6 +301,8 @@ Uptime is derived from `screen_state_intervals`, not from these metrics, and use
 
 **Unmeasured** — a screen is paired and enabled but there is not enough trustworthy evidence to classify it: it has never reported, has posted no player status, or is correctly showing nothing because playback is not expected right now.
 
+**Visitor session** — the use of an interactive screen from the first input until the screen starts over. A count of sessions is not a count of people.
+
 **Proof of Play** — a record that a Player confirmed content was displayed, derived from matched start and end events. An assignment or a schedule is not proof of play; only the Player's own report is.
 
 **Screen playback time** — wall-clock time content was on a display, computed as the union of root presentation intervals per screen. Two layout zones playing at once are still one second of screen time.
@@ -325,6 +350,7 @@ does not prove that the screen is operating correctly.
 | --------------------------------------------------------------------- | :---: | :-----------: | :----------------------------------------------: | :----: |
 | Overview, fleet health, compliance                                    |   ✓   |       ✓       |                        ✓                         |   ✓    |
 | Proof of Play                                                         |   ✓   |       ✓       |                        ✓                         |   ✓    |
+| Visitors                                                              |   ✓   |       ✓       |                        ✓                         |   ✓    |
 | Incidents (read)                                                      |   ✓   |       ✓       |                        ✓                         |   ✓    |
 | Incident actions — acknowledge, assign, note, resolve, ignore, reopen |   ✓   |       ✓       |                        —                         |   —    |
 | Screen Events (the raw diagnostic stream)                             |   ✓   |       ✓       |                        —                         |   —    |
@@ -336,11 +362,11 @@ does not prove that the screen is operating correctly.
 
 Incidents are the grouped operational view and are readable by every role, because knowing a screen is broken is not privileged. Screen Events remains the raw diagnostic stream behind them and keeps its existing restriction, as does telemetry: both carry failure messages and device detail.
 
-Incident actions change operational state, so they require Owner or Administrator **and** pass CSRF protection, and every applied action is written to the audit log. An action that does not apply to the incident's current status returns 409 and records nothing.
+Incident actions change operational state, so they require Owner or Administrator **and** pass CSRF protection, and every applied action is written to the audit log. An action that does not apply to the incident's current status returns 409 and records nothing. An incident outside the caller's screen access returns 404.
 
 The per-screen timeline redacts by role rather than being withheld: an unprivileged reader sees the shape of the history without the diagnostic text.
 
-The API applies permissions independently of the Studio UI so future department-scoped access can add a scope predicate without changing the event model.
+The API applies permissions independently of the Studio UI. Screen access narrows every Activity route except the audit log. See [Screen access](screen-scopes.md#activity).
 
 ## Retention
 
@@ -350,10 +376,13 @@ Defaults and deployment hard limits:
 | ---------------------------- | -------: | ------------: |
 | Raw Player events            |  60 days |    7–365 days |
 | Proof-of-play sessions       | 365 days | 30–2,555 days |
+| Visitor sessions             | 365 days | 30–2,555 days |
 | Screen-state intervals       | 365 days | 30–2,555 days |
 | Audit logs                   | 730 days | 90–3,650 days |
 | Detailed diagnostic metadata |  30 days |    7–180 days |
 | Telemetry rollups            |  30 days |    7–400 days |
+
+Visitor sessions use the proof-of-play retention setting.
 
 Two telemetry datasets deliberately do **not** appear in that table, because neither grows: the snapshot is one row per screen updated in place, and raw high-frequency samples are never stored at all. Rollups are the only telemetry that accumulates, which is why they are the only telemetry with a retention bound.
 
@@ -385,6 +414,7 @@ Reporting:
 - `GET /api/v1/activity/proof-of-play`
 - `GET /api/v1/activity/proof-of-play/summary`
 - `GET /api/v1/activity/proof-of-play/export.csv`
+- `GET /api/v1/activity/visitors`
 - `GET /api/v1/activity/screen-events`
 - `GET /api/v1/activity/audit`
 - `GET /api/v1/activity/audit/export.csv`

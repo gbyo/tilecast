@@ -1,0 +1,205 @@
+{
+  "wizard": {
+    "loading": "Chargement de la configuration…",
+    "steps": {
+      "check": "Vérification du système",
+      "network": "Réseau",
+      "screen": "Écran",
+      "content": "Contenu",
+      "playback": "Lecture"
+    },
+    "content": {
+      "title": "Choisissez quoi afficher",
+      "description": "Importez des photos ou des vidéos, choisissez un contenu publié ou affichez une image de test pendant cinq minutes."
+    },
+    "playback": {
+      "title": "Vérifier la lecture",
+      "description": "Chaque étape est terminée quand le serveur ou le Player la signale."
+    }
+  },
+  "target": {
+    "label": "Écran de la configuration",
+    "choose": "Choisissez l’écran à configurer",
+    "use": "Utiliser cet écran",
+    "change": "Changer",
+    "addAnother": "Ajouter un autre écran",
+    "suggested": "C’est le seul écran. La configuration l’utilise quand vous continuez.",
+    "missing": "L’écran choisi pour la configuration a été supprimé ou archivé. Choisissez un autre écran ou ajoutez-en un.",
+    "revoked": "L’écran choisi pour la configuration n’a plus d’identifiant de Player. Associez de nouveau l’appareil ou choisissez un autre écran.",
+    "disabled": "L’écran choisi pour la configuration est désactivé. Activez-le sur sa page ou choisissez un autre écran."
+  },
+  "screen": {
+    "enrollmentWaiting": "Approuvé. En attente de la fin de la connexion du Player. L’approbation expire à {{time}}.",
+    "enrollmentChecking": "Approuvé. En attente de la fin de la connexion du Player.",
+    "enrollmentExpired": "Le Player n’a pas fini de se connecter avant l’expiration de l’approbation. Sur l’appareil, relancez l’association pour afficher un nouveau code.",
+    "pairAgain": "Associer de nouveau",
+    "connected": "Le Player est connecté.",
+    "stoppedReporting": "Le Player a contacté le serveur pour la dernière fois à {{time}}. Vérifiez que l’appareil est allumé et connecté au réseau.",
+    "neverReported": "Le Player n’a pas contacté le serveur depuis son approbation. Vérifiez que l’appareil est allumé et peut joindre ce serveur."
+  },
+  "content": {
+    "target": "Le contenu va sur",
+    "current": "{{name}} est prévu sur cet écran.",
+    "optionsLabel": "Quoi afficher",
+    "options": {
+      "upload": {
+        "title": "Importer des photos ou des vidéos",
+        "body": "Crée et publie une playlist."
+      },
+      "existing": {
+        "title": "Choisir un contenu publié",
+        "body": "Une playlist ou un Layout de la bibliothèque."
+      },
+      "test": {
+        "title": "Tester l’écran",
+        "body": "Une image de test pendant cinq minutes."
+      }
+    },
+    "existingBody": "Seul un contenu publié peut être lu. Les brouillons restent inchangés.",
+    "chooseExisting": "Choisir un contenu",
+    "pickerDescription": "Ce sera le contenu par défaut de {{screen}}.",
+    "needScreen": "Choisissez ou ajoutez d’abord un écran.",
+    "noPermission": "Votre rôle ne peut pas attribuer de contenu aux écrans. Demandez à un propriétaire ou à un administrateur.",
+    "skip": "Ignorer pour le moment"
+  },
+  "publish": {
+    "title": "Importer et publier",
+    "description": "Importez des photos ou des vidéos, mettez-les dans l’ordre et publiez-les comme contenu par défaut de {{screen}}.",
+    "descriptionGeneric": "Importez des photos ou des vidéos, mettez-les dans l’ordre et publiez-les comme contenu par défaut de cet écran.",
+    "openFromScreen": "Importer et publier",
+    "order": "Ordre de la playlist",
+    "moveUp": "Monter {{name}}",
+    "moveDown": "Descendre {{name}}",
+    "leaveOut": "Retirer {{name}} de la playlist",
+    "itemProcessing": "Traitement en cours",
+    "itemFailed": "Traitement impossible",
+    "nameLabel": "Nom de la playlist",
+    "defaultName": "Playlist {{screen}}",
+    "durationNote": "Les photos s’affichent pendant la durée par défaut de la playlist. Les vidéos sont lues jusqu’à la fin. Vous pouvez modifier les deux dans l’éditeur de playlist.",
+    "waitingForMedia": "En attente de la fin du traitement des fichiers importés.",
+    "publishAndShow": "Publier et afficher sur {{screen}}",
+    "submitAndShow": "Soumettre à la révision",
+    "failed": "La playlist n’a pas été publiée",
+    "inReviewTitle": "Soumise à la révision",
+    "inReviewBody": "{{name}} sera lue après sa publication par un approbateur. Elle n’est pas encore attribuée.",
+    "stillInReview": "Elle attend toujours la révision.",
+    "checkReview": "Vérifier de nouveau et attribuer",
+    "openReview": "Ouvrir la révision"
+  },
+  "test": {
+    "body": "Affiche une image de test sur cet écran pendant {{minutes}} minutes, puis l’écran revient à son contenu. Les attributions et les programmations ne changent pas, et l’écran n’est pas allumé.",
+    "start": "Afficher l’image de test sur {{screen}}",
+    "preparing": "Préparation de l’image de test…",
+    "failed": "Le test n’a pas démarré",
+    "running": "L’image de test est affichée jusqu’à {{time}}.",
+    "runningUntilStopped": "L’image de test est affichée jusqu’à ce que vous l’arrêtiez.",
+    "stop": "Arrêter le test",
+    "noFolder": "Votre rôle ne peut importer que dans des dossiers, et aucun n’est disponible. Demandez un dossier à un propriétaire ou à un administrateur.",
+    "assetName": "Test d’écran – {{screen}}",
+    "assetDescription": "Image de test créée par la configuration guidée. Vous pouvez la supprimer.",
+    "patternTitle": "Cet écran fonctionne",
+    "patternResolution": "{{width}} × {{height}}",
+    "patternSafeArea": "Zones de sécurité : 90 % et 80 %",
+    "removeOffer": "Retirer l’image de test",
+    "removeConfirm": "Supprimer l’image de test de la médiathèque ?",
+    "remove": "Supprimer l’image de test"
+  },
+  "verify": {
+    "label": "Étapes de la lecture",
+    "target": "Vérification de",
+    "content": "le contenu",
+    "announce": "{{stage}} : {{state}}",
+    "state": {
+      "done": "terminée",
+      "active": "en cours",
+      "waiting": "en attente",
+      "problem": "à traiter",
+      "unavailable": "non signalée"
+    },
+    "stages": {
+      "approved": "Écran approuvé",
+      "enrolled": "Player enregistré",
+      "reporting": "Player connecté",
+      "content": "Contenu défini pour cet écran",
+      "synchronized": "Contenu reçu par le Player",
+      "activated": "Contenu activé",
+      "playing": "Le Player signale qu’il le lit"
+    },
+    "reasons": {
+      "choose": "Choisissez un contenu pour cet écran.",
+      "test_ended": "Le test est terminé. Relancez-le ou choisissez un contenu.",
+      "superseded_takeover": "Une prise de contrôle s’affiche sur cet écran.",
+      "superseded_schedule": "Une programmation sélectionne maintenant un autre contenu.",
+      "superseded_assignment": "Le contenu par défaut de l’écran a changé.",
+      "superseded_quick_present": "Une autre session Quick Present s’affiche.",
+      "not_selected": "Le serveur ne sélectionne pas ce contenu pour l’écran en ce moment.",
+      "enrollment_pending": "En attente de la fin de la connexion du Player.",
+      "revoked": "L’identifiant du Player a été révoqué.",
+      "disabled": "L’écran est désactivé.",
+      "stopped_reporting": "Le Player ne signale plus rien. Vérifiez l’alimentation et le réseau de l’appareil.",
+      "never_reported": "Le Player n’a pas contacté le serveur.",
+      "not_received": "Le Player n’a pas encore reçu le nouveau contenu.",
+      "downloading": "Le Player télécharge le contenu.",
+      "sync_error": "Le Player a signalé une erreur de synchronisation.",
+      "activation_failed": "Le Player a reçu le contenu mais n’a pas pu l’activer ; il a gardé le contenu précédent.",
+      "playback_disabled": "La lecture est désactivée pour cet écran.",
+      "no_activity": "Votre rôle ne peut pas lire l’activité ; les rapports de lecture ne sont donc pas affichés.",
+      "other_presentation": "Le Player signale un autre contenu. En attente du changement.",
+      "not_reported": "Le Player a activé le contenu mais n’a pas signalé de lecture. Regardez l’écran.",
+      "not_expected": "Le Player signale que rien ne doit être lu en ce moment, par exemple hors des heures actives.",
+      "safe_mode": "Le Player est en mode sans échec.",
+      "playback_error": "Le Player a signalé une erreur de lecture.",
+      "not_in_foreground": "Tilecast Player n’est pas au premier plan sur l’appareil.",
+      "storage_pressure": "L’appareil manque d’espace de stockage.",
+      "unknown": "En attente du Player."
+    },
+    "progress": "{{downloaded}} sur {{required}}",
+    "verifiedTitle": "Lecture confirmée",
+    "verifiedBody": "Le Player signale {{name}} sur {{screen}}.",
+    "confirmedTitle": "Confirmé sur l’écran",
+    "confirmedBody": "Vous avez confirmé que le contenu est à l’écran. Le Player ne l’a pas signalé.",
+    "physicalBody": "Si vous voyez le contenu à l’écran, vous pouvez le confirmer ici. C’est enregistré comme votre confirmation, pas comme un rapport du Player.",
+    "physicalConfirm": "Je le vois à l’écran",
+    "chooseContent": "Choisir un contenu",
+    "preview": "Ouvrir l’aperçu",
+    "previewNote": "L’aperçu montre le contenu dans Studio. Il ne montre pas ce qu’affiche l’écran.",
+    "finish": "Terminer la configuration"
+  },
+  "diagnostics": {
+    "toggle": "Détails pour l’assistance",
+    "body": "Ce que le serveur et le Player ont signalé. Ne contient aucun code, mot de passe, identifiant ni lien. Studio ne l’envoie nulle part.",
+    "summaryLabel": "Résumé de la configuration",
+    "copy": "Copier le résumé",
+    "copied": "Résumé copié",
+    "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le.",
+    "openScreen": "Ouvrir le diagnostic de l’écran"
+  },
+  "guide": {
+    "description": "Les mêmes étapes que la configuration guidée. Chaque étape reprend là où vous vous êtes arrêté.",
+    "optional": "Facultatif",
+    "review": "Vérifier",
+    "continue": "Continuer",
+    "open": "Ouvrir",
+    "showing": "{{name}} est prévu à l’écran.",
+    "confirmedByPerson": "Confirmé sur l’écran par une personne.",
+    "rows": {
+      "check": "Tilecast Server fonctionne.",
+      "network": "Vérifiez comment les écrans et les téléphones joignent Tilecast.",
+      "screen": "Associez un écran et choisissez-le pour la configuration.",
+      "content": "Importez des médias, choisissez un contenu ou testez l’écran.",
+      "playback": "Confirmez que le Player le lit."
+    },
+    "unattendedTitle": "Avant de le laisser fonctionner",
+    "unattendedBody": "Configurez les sauvegardes, les alertes par e-mail et l’accès à distance, et consultez la liste de préparation à la production.",
+    "systemSettings": "Paramètres système"
+  },
+  "settings": {
+    "title": "Configuration guidée",
+    "description": "Rouvre les étapes de configuration. Rien n’est réinitialisé.",
+    "open": "Ouvrir la configuration guidée",
+    "reported": "La première lecture a été signalée par un Player.",
+    "confirmed": "La première lecture a été confirmée sur l’écran par une personne.",
+    "finished": "La configuration a été terminée sans rapport de lecture.",
+    "notFinished": "La configuration n’est pas terminée."
+  }
+}

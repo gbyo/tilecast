@@ -11,6 +11,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import org.tilecast.player.core.RendererProfile
 
 /** Typed page-to-native channel vocabulary for the Android runtime host.
  *
@@ -179,9 +180,13 @@ object HostChannel {
           contractVersion:1,
           info:{host:"android",hostVersion:"HOSTVERSION",engine:"android-webview",engineVersion:"ENGINEVERSION"},
           capabilities:{remoteWeb:"host-view",synchronizedPlayback:true,setup:false,discovery:false,
+            externalFrames:true,externalPluginFrames:true,
             // Plugin API v2: plugin_state arrives in the plugins message, and tcmedia://variant/
             // loads are authorized against the activation's media grants.
-            pluginState:true,variantMedia:true},
+            pluginState:true,variantMedia:true,
+            // The WebView receives touch and pointer input, and Player Core holds an ordinary
+            // change while a visitor uses the screen.
+            interaction:true},
           subscribe:function(listener){
             listeners.add(listener);
             if(lastPresentation)listener(lastPresentation);
@@ -189,13 +194,21 @@ object HostChannel {
             return function(){listeners.delete(listener);};
           },
           ready:function(ready){
-            postToNative({type:"ready",contractVersion:1,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64)});
+            // The Runtime's own support report crosses unchanged; native code
+            // validates it and keeps it inside what this host proved.
+            postToNative({type:"ready",contractVersion:1,runtimeVersion:String((ready&&ready.runtimeVersion)||"unknown").slice(0,64),support:(ready&&ready.support&&typeof ready.support==="object")?ready.support:null});
             postToNative({type:"host-state",wantGeneration:-1});
             armEvents();
           },
           presentationResult:function(result){postToNative({type:"presentation-result",outcome:result.outcome,activation:result.activation||null,message:String(result.message||"").slice(0,240)});},
           reportEvidence:function(report){postToNative({type:"evidence",activation:report.activation||null,itemId:report.itemId||null,kind:report.kind,zoneId:report.zoneId||null});},
           reportPlaybackError:function(report){postToNative({type:"playback-error",activation:report.activation||null,itemId:report.itemId||null,message:String(report.message||"").slice(0,240)});},
+          interaction:{
+            reportSession:function(report){
+              var active=report.state==="active";
+              postToNative({type:"interaction-session",activation:report.activation||null,sessionId:String(report.sessionId||"").slice(0,64),state:report.state,maxSessionSeconds:active?report.maxSessionSeconds:null,privateInput:active?report.privateInput===true:null,reason:active?null:report.reason,away:report.away===true,pages:report.pages,actions:report.actions});
+            }
+          },
           remoteWeb:{
             reportRecovered:function(){fire("remoteWeb.reportRecovered",{});},
             create:function(spec){return requestCall("remoteWeb.create",spec);},

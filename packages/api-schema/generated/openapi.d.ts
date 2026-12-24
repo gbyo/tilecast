@@ -120,6 +120,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/install/prepare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Report whether the newest Stable Player for one device is cached, downloading or failed. Never starts a download. Requires screen.pair. */
+    get: operations["setupPlayerPreparation"];
+    put?: never;
+    /** @description Cache the newest Stable Player for one device so setup can offer it. When no release is listed, the Server reads the GitHub release list first. Caching verifies the signed manifest and artifact as the release library does. Repeating the request while a download runs does not start another. Requires player.releases. */
+    post: operations["prepareSetupPlayer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/install/native/{id}": {
     parameters: {
       query?: never;
@@ -581,7 +599,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Begin authenticator enrollment. Requires an enrolled dashboard session. */
+    /** @description Begin authenticator enrollment. Requires an enrolled dashboard session. The secret is not a factor until the confirm request, which requires the account password, activates it. */
     post: operations["beginAuthenticatorEnrollment"];
     delete?: never;
     options?: never;
@@ -598,7 +616,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Confirm authenticator enrollment. Requires an enrolled dashboard session. */
+    /** @description Confirm authenticator enrollment. Requires an enrolled dashboard session and the account password in the body. */
     post: operations["confirmAuthenticatorEnrollment"];
     delete?: never;
     options?: never;
@@ -649,7 +667,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Passkey registration options. Requires an enrolled dashboard session. */
+    /** @description Passkey registration options. Requires an enrolled dashboard session and the account password in the body. The registration request accepts only the challenge token that this request returns. */
     post: operations["passkeyRegistrationOptions"];
     delete?: never;
     options?: never;
@@ -768,8 +786,25 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant. */
+    /** @description Public and rate-limited. Exchanges a single-use code with its PKCE verifier, or rotates a refresh token. The first exchange that finds the code uses it, also when it fails. PKCE is the client authentication for loopback clients. Reusing a rotated refresh token revokes the whole grant. */
     post: operations["issueOAuthTokens"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/oauth/watch-delegations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires the bearer credential of a live tilecast-ios grant, read scope, and no pending multi-factor enrollment. A Studio session and any other client are refused with ios_credential_required. Creates a tilecast-watchos grant as a child of the presenting grant, with at most read and write scope, and returns a single-use code that expires after five minutes. The Apple Watch made the PKCE verifier and redeems the code at /api/v1/oauth/token with grant_type authorization_code, client_id tilecast-watchos, redirect_uri urn:tilecast:watch-delegation, and its code_verifier. A new delegation revokes the earlier Watch grants of the same parent. Revoking the parent grant revokes the child grant. */
+    post: operations["createWatchDelegation"];
     delete?: never;
     options?: never;
     head?: never;
@@ -785,7 +820,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view. */
+    /** @description Public and rate-limited. The Tilecast for iOS bootstrap. With authorization_code, exchanges a single-use code issued to tilecast-ios with its PKCE verifier and the callback tilecast-ios://oauth/callback, sets a normal HttpOnly Studio session cookie, and returns the grant's native credential. With refresh_token, rotates a tilecast-ios refresh token and sets a new Studio session cookie only when studio_session is true. When the session cannot start during a refresh, the rotated credential is still returned with authenticated false and no cookie. A Studio session passes every scope check, so the grant must hold the read, write, and admin scopes. A narrower code is refused with invalid_scope and its grant is revoked; a narrower refresh returns the rotated credential with authenticated false. A refresh token of any other client is refused before it is consumed. The Studio session belongs to the grant: revoking the grant ends the session, and signing the session out revokes the grant. The app imports the cookie into the configured server's isolated WebKit data store and keeps the credential out of the web view. */
     post: operations["createIOSStudioSession"];
     delete?: never;
     options?: never;
@@ -1668,6 +1703,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/activity/visitors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope. */
+    get: operations["getVisitorReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/activity/proof-of-play/export.csv": {
     parameters: {
       query?: never;
@@ -1934,7 +1986,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Renew a screen preview session, optionally forcing a fresh capture. Requires an enrolled dashboard session. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    /** @description Renew a screen preview session, optionally forcing a fresh capture. Requires screen.read and read scope, from an enrolled dashboard session or a bearer credential. Cookie-authenticated requests require X-CSRF-Token. */
     post: operations["renewScreenPreview"];
     delete?: never;
     options?: never;
@@ -1949,7 +2001,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Read a screen's latest preview metadata. Requires an enrolled dashboard session. */
+    /** @description Read a screen's latest preview metadata. Requires screen.read and read scope, from an enrolled dashboard session or a bearer credential. */
     get: operations["getScreenPreview"];
     put?: never;
     post?: never;
@@ -1966,7 +2018,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Download a screen's latest preview image. Requires an enrolled dashboard session. */
+    /** @description Download a screen's latest preview image. Requires screen.read and read scope, from an enrolled dashboard session or a bearer credential. With maxWidth, an image wider than maxWidth is scaled down, keeping its aspect ratio, and returned as JPEG; a narrower image is returned unchanged. The image is a still frame with the capture time in the preview metadata, never a live stream. */
     get: operations["getScreenPreviewImage"];
     put?: never;
     post?: never;
@@ -2211,7 +2263,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. */
+    /** @description Owner/Administrator recovery path. Clears every factor, revokes the account's sessions, and records an audit entry. An account cannot reset its own factors here (`cannot_reset_own_security`); it removes them from its own security settings, which require the password. */
     post: operations["resetUserSecurity"];
     delete?: never;
     options?: never;
@@ -2593,7 +2645,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Read the Server's current playback selection for this session's own Screen. No future offline schedule evaluation is delegated to the browser. */
+    /** @description Read the current selection and optional upcoming Server decisions for this session's own Screen. */
     get: operations["getBrowserPlayerSelection"];
     put?: never;
     post?: never;
@@ -3267,7 +3319,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Lists the feed datasets of a Plugin Manifest API 3 plugin that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID. */
+    /** @description Lists the feed datasets of a Plugin Manifest API 3 plugin or an installed package that declares feeds. Requires plugins.use. Each dataset is an ordinary Data Source with the provider <plugin id>.<feed id> and the same ID. */
     get: operations["listPluginFeeds"];
     put?: never;
     post?: never;
@@ -3663,7 +3715,7 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** @description Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. Readable by any signed-in account. Unknown packages and missing bundles share one package_widget_unavailable 404. */
+    /** @description Sandboxed frame document for one installed Widget contribution: the generated bootstrap with the verified bundle interpolated. Studio loads it in an opaque-origin allow-scripts iframe to preview external Widgets. The response carries a sandbox Content-Security-Policy, so the document cannot access credentials even when opened top-level. The policy allows only data: and blob: image, media, and font sources: Studio sends granted media as bytes, so the frame makes no request. Needs widgets.read, playlists.read, or layouts.read. Unknown packages and missing bundles share one package_widget_unavailable 404. */
     get: operations["previewPackageWidgetFrame"];
     put?: never;
     post?: never;
@@ -4284,6 +4336,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/playlists/{id}/interaction": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout. */
+    put: operations["setPlaylistInteraction"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/playlists/{id}/items/{itemId}": {
     parameters: {
       query?: never;
@@ -4815,6 +4884,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/widgets/{id}/editable-copy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Requires widget.edit, read access to the Widget, and the whole library. Cookie requests additionally require the X-CSRF-Token header. Makes an ordinary Widget from the legacy managed Widget of a package whose feed took over its data, with the same definition and configuration and bound to the same Data Source. The legacy Widget does not change. */
+    post: operations["createEditableWidgetCopy"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/data-sources": {
     parameters: {
       query?: never;
@@ -4895,7 +4981,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it. */
+    /** @description Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it. */
     post: operations["previewDataSource"];
     delete?: never;
     options?: never;
@@ -5037,6 +5123,23 @@ export interface paths {
     put?: never;
     /** @description Duplicate layout. Requires an authenticated dashboard user. */
     post: operations["duplicateLayout"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/layouts/{id}/pages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read. */
+    get: operations["getLayoutPages"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -6297,6 +6400,127 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/system/managed/network/cloudflare/authorization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Owner only, with system.manage and a Studio session. The Cloudflare authorization that the Supervisor holds in memory, with the active domains the API token can read and whether each can be used. Never returns the token. */
+    get: operations["getManagedCloudflareAuthorization"];
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Verifies a temporary Cloudflare API token and lists the domains it can use. The browser Origin must be HTTPS or a loopback address (on the host or through an SSH tunnel); a request from plain LAN HTTP is refused with insecure_transport before the token leaves the Server. The Supervisor keeps the token in memory for at most 30 minutes, uses it for one setup, and never stores it on disk. tilecast-admin network cloudflare authorize does the same on the host. */
+    post: operations["authorizeManagedCloudflare"];
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Discards the authorization the Supervisor holds. Revoke the token in Cloudflare as well. */
+    delete: operations["forgetManagedCloudflare"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/hostname": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Checks that a name under a domain has no DNS record. Tilecast never replaces an existing record. */
+    post: operations["checkManagedCloudflareHostname"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Lists the exact Cloudflare resources automatic setup creates (a remotely managed tunnel, its public hostname route, a proxied CNAME record, and an optional Configuration Rule), checks the token permissions, and runs the network checks without changing anything. Also reports what the new Studio origin does to passkeys. */
+    post: operations["planManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/provision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, CSRF, and confirm. Starts automatic setup in a Supervisor job. The job records each Cloudflare resource before it creates it, then installs the connector through a network change that waits for confirmation from the new address. When the change does not commit, the job removes only the resources it created and that nobody changed. After confirmation the Supervisor discards the API token and keeps the connector token. Uses the authorization once. */
+    post: operations["provisionManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Stops automatic setup. The job removes what it created and restores the previous network settings. */
+    post: operations["cancelManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/cleanup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Removes the resources that an interrupted or failed setup left, with a new authorization. Resources that were changed in Cloudflare since setup created them are kept and reported. */
+    post: operations["cleanupManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/system/managed/network/cloudflare/dismiss": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Owner only, with system.manage, a Studio session, and CSRF. Ends a setup that needs cleanup without removing its resources, for an Owner who removes them in Cloudflare. The result keeps the list of resources. */
+    post: operations["dismissManagedCloudflare"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/system/managed/updates": {
     parameters: {
       query?: never;
@@ -7099,6 +7323,174 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/operations/fleet": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the compact fleet status for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Counts and lists only screens, incidents, and deployments within the caller's screen access. The incidents object is omitted when the caller does not hold activity.read. Native clients such as the Apple Watch app, widgets, and Live Activities read this projection. The schema is open: clients ignore unknown properties and unknown values of the string vocabularies.
+     */
+    get: operations["getOperationsFleet"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/screens": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List screens and Display Groups for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Lists every screen within the caller's screen access with its computed status, playback health, and attention reasons, and the Display Groups the caller can reach.
+     */
+    get: operations["listOperationsScreens"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/screens/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one screen's operational detail for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the screen. Combines actual playback, expected playback from the playback plan, temporary content, takeovers, the latest preview metadata, incidents, recent commands, and the quick actions the caller can take.
+     */
+    get: operations["getOperationsScreen"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/content": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List content a native client can show or assign
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and playlist.read or layout.read. Lists at most 50 playlists and at most 50 Layouts, ready items first: the cap applies after ready items are placed first, so newer items that cannot play never displace a ready match. Ready describes the published playlist or Layout, never the draft in the editor. It is a hint: the Server validates the content for the destination when the action is taken. A search is limited to 120 characters.
+     */
+    get: operations["listOperationsContent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read recent operational activity for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns at most 40 items from the last 24 hours, newest first: incidents (only with activity.read), commands that failed or expired, and Player update deployments that ended or were cancelled. An incident's time is when it recovered, when it was acknowledged, or else when it last failed. Studio Activity remains the full history.
+     */
+    get: operations["listOperationsActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/groups/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Display Group's operational detail for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read on the Display Group. Returns the group's member health and playback counts, its members, Quick Present sessions that target it, and the group actions the caller can take, with the number of members each action reaches.
+     */
+    get: operations["getOperationsGroup"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/groups/{id}/commands": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a command to the members of a Display Group
+     * @description Requires an authenticated dashboard user with a CSRF token, or a bearer credential with write scope, and screen.manage on the Display Group. Queues one Player command for each eligible member and reports the result for every member. The fingerprint must match the action in the group projection. The Server stores the plan it accepts under the request key for 24 hours. A repeated request with the same key returns that plan's outcomes, including members that were refused by the queue limit, and queues nothing new, even after members change or command history is cleaned up. The key belongs to one group, command, fingerprint, and caller; another request with it answers 409 group_action_conflict. Each member's command uses an idempotency key derived from the request's key. An identify command carries a duration inside the configured maximum.
+     */
+    post: operations["createOperationsGroupCommand"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/operations/deployments/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Player update deployment progress for native clients
+     * @description Requires an authenticated dashboard user or a bearer credential with read scope, and screen.read. Returns the deployment's target counts and target states for the screens within the caller's screen access. Player update Live Activities read this projection.
+     */
+    get: operations["getOperationsDeployment"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/plugins/countdown-bar/instances": {
     parameters: {
       query?: never;
@@ -7718,6 +8110,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    SetupPreparation: {
+      /**
+       * @description ready: a verified Stable Player is cached. preparing: the Server is downloading it. idle: a release is listed but no download started. failed: the last download or verification failed. unavailable: no Stable release is listed, for example on an offline installation.
+       * @enum {string}
+       */
+      state: "ready" | "preparing" | "idle" | "failed" | "unavailable";
+      /** Format: uuid */
+      releaseId?: string;
+      versionName?: string;
+      /** Format: int64 */
+      downloadedBytes: number;
+      /** Format: int64 */
+      sizeBytes: number;
+    };
     BrowserPublicKey: {
       /** @constant */
       kty: "EC";
@@ -8179,6 +8585,28 @@ export interface components {
       playerVersion?: string;
       health: components["schemas"]["ScreenHealth"];
       healthReason: string;
+      /**
+       * Format: int64
+       * @description The manifest version the Player last reported as active.
+       */
+      activeManifestVersion?: number;
+      /**
+       * Format: int64
+       * @description The manifest version the Player last reported as preparing.
+       */
+      pendingManifestVersion?: number;
+      presentationSession?: components["schemas"]["ScreenPresentationSession"];
+    };
+    /** @description The open root presentation session that the Player reports. The Player keeps one root session while a later manifest preserves the same presentation, so manifestVersion is the version at which this presentation started, not necessarily the active manifest. */
+    ScreenPresentationSession: {
+      presentationType: string;
+      presentationId: string;
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: int64 */
+      manifestVersion?: number;
+      trigger?: string;
+      takeoverId?: string;
     };
     /** @enum {string} */
     ScreenTimelineDomain:
@@ -8575,6 +9003,9 @@ export interface components {
       | "decoder_failure"
       | "recovery_action"
       | "bounded_timeout"
+      | "visitor_navigation"
+      | "idle_timeout"
+      | "session_limit"
       | "unknown";
     /**
      * @description A terminal reason, or `unexpected`, which matches every interrupted reason the Interrupted plays metric counts.
@@ -8596,6 +9027,9 @@ export interface components {
       | "decoder_failure"
       | "recovery_action"
       | "bounded_timeout"
+      | "visitor_navigation"
+      | "idle_timeout"
+      | "session_limit"
       | "unknown"
       | "unexpected";
     ProofOfPlayRecord: {
@@ -8641,6 +9075,11 @@ export interface components {
       snapshotHash?: string;
       sessionType: components["schemas"]["ProofSessionType"];
       terminalReason?: components["schemas"]["ProofTerminalReason"];
+      /**
+       * @description Present when the Player attempted the content but could not verify it rendered: it saw only a frame load, which also fires for an error page or a page that refused to be framed. Absent for verified presentation and for Players that predate the field. A known failure is a failed result, never this.
+       * @enum {string}
+       */
+      presentationEvidence?: "unverifiable";
       /** @description Allowlisted event metadata, filtered for the caller's role. Sensitive values stay server-side. */
       details: {
         [key: string]: unknown;
@@ -8674,6 +9113,51 @@ export interface components {
     ProofSummary: {
       dimension: string;
       items: components["schemas"]["ProofSummaryItem"][];
+    };
+    VisitorReport: {
+      /** Format: int64 */
+      sessions: number;
+      /** Format: int64 */
+      averageDurationMs: number;
+      /**
+       * Format: double
+       * @description Pages per session with one decimal, the start page included.
+       */
+      averagePages: number;
+      /**
+       * Format: int64
+       * @description How often visitors used a tap action.
+       */
+      actions: number;
+      /** @description At most 50 actions, most used first. */
+      topActions: components["schemas"]["VisitorActionUse"][];
+      /** @description At most 50 screens, most sessions first. */
+      screens: components["schemas"]["VisitorScreenUse"][];
+    };
+    VisitorActionUse: {
+      /** Format: uuid */
+      layoutId: string;
+      /** @description Empty when the Layout was deleted. */
+      layoutName: string;
+      /** Format: uuid */
+      placementId: string;
+      /** @description What the published Layout calls the action now. Empty when the Layout does not have the action any more. */
+      label: string;
+      /** Format: int64 */
+      uses: number;
+      /** Format: int64 */
+      sessions: number;
+    };
+    VisitorScreenUse: {
+      /** Format: uuid */
+      screenId: string;
+      screenName: string;
+      /** Format: int64 */
+      sessions: number;
+      /** Format: int64 */
+      averageDurationMs: number;
+      /** Format: int64 */
+      actions: number;
     };
     /** @enum {string} */
     ActivitySeverity: "debug" | "info" | "warning" | "error" | "critical";
@@ -9917,6 +10401,7 @@ export interface components {
       };
       transaction?: components["schemas"]["ManagedNetworkTransaction"];
       lastResult?: components["schemas"]["ManagedNetworkTransaction"];
+      cloudflare?: components["schemas"]["ManagedCloudflareStatus"];
     };
     ManagedNetworkPlan: {
       revision: number;
@@ -9948,6 +10433,163 @@ export interface components {
     };
     ManagedNetworkTransactionRequest: {
       id: string;
+    };
+    ManagedCloudflareZone: {
+      id: string;
+      name: string;
+      accountId: string;
+      accountName: string;
+      /** @description False when the token cannot manage tunnels in the account of the domain. */
+      usable: boolean;
+      /** @enum {string} */
+      reason?: "tunnel_permission";
+    };
+    ManagedCloudflareAuthorization: {
+      id: string;
+      /**
+       * @description Whether the token belongs to a user or to an account.
+       * @enum {string}
+       */
+      kind: "user" | "account";
+      /**
+       * @description Where the token was entered; host is tilecast-admin on the host.
+       * @enum {string}
+       */
+      source: "studio" | "host";
+      /** Format: date-time */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description When the Supervisor discards the token, at most 30 minutes after it was entered.
+       */
+      expiresAt: string;
+      /** Format: date-time */
+      tokenExpiresAt?: string;
+      zones: components["schemas"]["ManagedCloudflareZone"][];
+      /** @description The token can read more domains than Tilecast lists. */
+      truncated: boolean;
+    };
+    ManagedCloudflareAuthorizationSummary: {
+      id: string;
+      /** @enum {string} */
+      kind: "user" | "account";
+      /** @enum {string} */
+      source: "studio" | "host";
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    ManagedCloudflareAuthorizeRequest: {
+      /** @description A temporary Cloudflare API token. Never returned, logged, or stored on disk. */
+      token: string;
+    };
+    ManagedCloudflareHostnameRequest: {
+      authorizationId: string;
+      zoneId: string;
+      /** @description One DNS label under the domain, for example signage. */
+      label: string;
+    };
+    ManagedCloudflareHostname: {
+      hostname: string;
+      available: boolean;
+      /** @enum {string} */
+      code?: "dns_record_exists" | "current_hostname";
+      recordTypes?: string[];
+    };
+    ManagedCloudflareSetupRequest: {
+      authorizationId: string;
+      zoneId: string;
+      label: string;
+      revision: number;
+      /**
+       * @description local keeps the local address for screens on this network; remote sends every screen to the public address.
+       * @enum {string}
+       */
+      displays: "local" | "remote";
+      local: {
+        enabled: boolean;
+        address?: string;
+        port?: number;
+        hostname?: string;
+      };
+      discovery: {
+        enabled: boolean;
+        interface?: string;
+      };
+      /** @description Add one Configuration Rule for package frames on this hostname. Needs Zone Configuration Rules edit permission. */
+      compatibility?: boolean;
+      acknowledgePasskeys?: boolean;
+      confirm?: boolean;
+    };
+    ManagedCloudflareOperationRequest: {
+      id: string;
+      /** @description Required for cleanup. */
+      authorizationId?: string;
+    };
+    ManagedCloudflareResource: {
+      /** @enum {string} */
+      kind: "tunnel" | "tunnel-route" | "dns-record" | "configuration-rule";
+      name: string;
+      id?: string;
+      target?: string;
+      /**
+       * @description unknown means Cloudflare may have created it without answering; kept means it was changed in Cloudflare and was not removed.
+       * @enum {string}
+       */
+      state: "planned" | "unknown" | "created" | "removed" | "gone" | "kept";
+    };
+    ManagedCloudflarePlan: {
+      hostname: string;
+      zone: components["schemas"]["ManagedCloudflareZone"];
+      network: components["schemas"]["ManagedNetworkPlan"];
+      resources: components["schemas"]["ManagedCloudflareResource"][];
+      checks: components["schemas"]["ManagedNetworkCheck"][];
+      ready: boolean;
+    };
+    ManagedCloudflareOperation: {
+      id: string;
+      jobId: string;
+      /** @enum {string} */
+      phase:
+        | "provisioning"
+        | "applying"
+        | "cleaning"
+        | "cleanup-required"
+        | "committed"
+        | "rolled-back"
+        | "failed"
+        | "dismissed";
+      accountId: string;
+      zoneId: string;
+      zoneName: string;
+      hostname: string;
+      /** @enum {string} */
+      displays: "local" | "remote";
+      compatibility: boolean;
+      transactionId?: string;
+      tunnel: components["schemas"]["ManagedCloudflareResource"];
+      route: components["schemas"]["ManagedCloudflareResource"];
+      dns: components["schemas"]["ManagedCloudflareResource"];
+      rule?: components["schemas"]["ManagedCloudflareResource"];
+      code?: string;
+      message?: string;
+      /** @enum {string} */
+      cleanupCode?: "authorization_needed" | "cleanup_failed";
+      warnings?: components["schemas"]["ManagedNetworkCheck"][];
+      actor?: {
+        kind?: string;
+        id?: string;
+        name?: string;
+        assertedBy?: string;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ManagedCloudflareStatus: {
+      authorization?: components["schemas"]["ManagedCloudflareAuthorizationSummary"];
+      operation?: components["schemas"]["ManagedCloudflareOperation"];
+      result?: components["schemas"]["ManagedCloudflareOperation"];
     };
     ManagedInterfaceReport: {
       interfaces: {
@@ -10651,6 +11293,13 @@ export interface components {
       packageId: string;
       packageName: string;
       packageVersion: string;
+      /**
+       * Format: uuid
+       * @description The managed Widget the playlist shows.
+       */
+      widgetId: string;
+      /** @description A feed of the package took over the data. The playlist and Widget stay read-only; POST /api/v1/widgets/{id}/editable-copy makes an ordinary copy of the Widget. */
+      adopted: boolean;
     };
     /** @description One installed extension package with its contributions and, for custom packages, the repository binding. */
     InstalledPackage: {
@@ -10679,6 +11328,7 @@ export interface components {
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
       settings?: components["schemas"]["PackageSettings"];
+      feeds?: components["schemas"]["PackageFeed"][];
       source?: components["schemas"]["PackageSourceBinding"];
     };
     /** @description One declared package background job with the scheduler cursor. */
@@ -10730,6 +11380,7 @@ export interface components {
       };
       capabilities?: components["schemas"]["PackageCapabilities"];
       settings?: components["schemas"]["PackageSettings"];
+      feeds?: components["schemas"]["PackageFeed"][];
       /** @description Pinned artifact digest as sha256 colon hex. */
       digest: string;
       registry: string;
@@ -10754,6 +11405,25 @@ export interface components {
       /** Format: date-time */
       lastChecked: string;
       latest?: components["schemas"]["GitHubInstallReview"];
+      adoption?: components["schemas"]["PackageAdoptionPlan"];
+    };
+    /** @description What an update hands from the package's legacy managed presentation to a feed. Present when the available version declares that migration and no feed has taken over yet. Applying the update needs adoptLegacy. */
+    PackageAdoptionPlan: {
+      /** @description The feed that takes the data. */
+      feed: string;
+      feedTitle: string;
+      dataSource: components["schemas"]["PackageAdoptionResource"];
+      widget: components["schemas"]["PackageAdoptionResource"];
+      playlist: components["schemas"]["PackageAdoptionResource"];
+      /** @description Places that show the legacy Playlist or Widget. */
+      uses: number;
+      /** @description Screens whose Player cannot remove the feed's data when it expires. A plan with any cannot be applied. */
+      blocked: string[];
+    };
+    PackageAdoptionResource: {
+      /** Format: uuid */
+      id: string;
+      name: string;
     };
     /** @description Bounded capabilities the package requests. Every entry is a request the host reviews before installation; nothing here grants itself. */
     PackageCapabilities: {
@@ -10799,6 +11469,21 @@ export interface components {
     PackageSettings: {
       organization: {
         [key: string]: unknown;
+      }[];
+    };
+    /** @description One Data Source that a manifest version 6 package publishes. */
+    PackageFeed: {
+      id: string;
+      title: string;
+      description?: string;
+      /** @description The Data Source provider, <package id>.<feed id>. */
+      provider: string;
+      expectedRefreshSeconds: number;
+      fields: {
+        key: string;
+        label: string;
+        /** @description The Player Data Document type. */
+        type: string;
       }[];
     };
     PackageSettingsDocument: {
@@ -11023,9 +11708,19 @@ export interface components {
       validUntil?: string;
       /** @description No publication for twice the feed's expected refresh interval. */
       stale: boolean;
+      /** @description pending before the first publication, healthy or empty after a publication with or without records, stale when the feed is late, expired after validUntil, and failed when Tilecast refused the latest publication. */
+      state: string;
+      /**
+       * Format: date-time
+       * @description When Tilecast refused the latest publication.
+       */
+      failedAt?: string;
+      /** @description The stable code of the refused publication. */
+      failureCode?: string;
       imageIssues: number;
       overrides: number;
       widgetsUsing: number;
+      layoutsUsing: number;
     };
     PluginFeedField: {
       key: string;
@@ -11154,25 +11849,30 @@ export interface components {
         details: components["schemas"]["PackageInUseDetails"];
       };
     };
-    /** @description A 409 from applying a package update. Only package_in_use carries details, listing the content the update would strand. */
+    /** @description A 409 from applying a package update. package_in_use lists the content the update would strand; adoption_confirmation_required carries the plan to confirm; adoption_refused carries the reason. Clients handle an unknown code as a generic conflict. */
     PackageUpdateConflictError: {
       error: {
-        /** @enum {string} */
-        code:
-          | "update_check_expired"
-          | "package_mismatch"
-          | "contribution_collision"
-          | "source_conflict"
-          | "package_in_use";
+        code: string;
         message: string;
-        details?: components["schemas"]["PackageInUseDetails"];
+        details?: components["schemas"]["PackageUpdateConflictDetails"];
       };
+    };
+    /** @description The details of a package update conflict. resources lists blocking content for package_in_use and is empty otherwise. adoption is present for adoption_confirmation_required, reason for adoption_refused. */
+    PackageUpdateConflictDetails: {
+      packageId: string;
+      resources: {
+        kind: string;
+        count: number;
+        label: string;
+        resolution: string;
+      }[];
+      adoption?: components["schemas"]["PackageAdoptionPlan"];
+      reason?: string;
     };
     /** @description A 409 from restoring the previous package activation. Only package_in_use carries details, listing the content the rollback would strand. */
     PackageRollbackConflictError: {
       error: {
-        /** @enum {string} */
-        code: "no_rollback" | "package_in_use";
+        code: string;
         message: string;
         details?: components["schemas"]["PackageInUseDetails"];
       };
@@ -11594,6 +12294,16 @@ export interface components {
       maximumRecords?: number;
       refreshSeconds?: number;
     };
+    /** @description What a visitor can do in the Widget. A Widget without it is display-only. */
+    ContentWidgetInteraction: {
+      input: ("select" | "scroll" | "text")[];
+      events?: {
+        name: string;
+        label: string;
+        /** @description The configuration key of the Data Source whose record the event selects. */
+        recordSource?: string;
+      }[];
+    };
     ContentDefinitionComponent: {
       type: string;
       version: number;
@@ -11604,6 +12314,7 @@ export interface components {
         [key: string]: unknown;
       };
       dataSourceFields?: string[];
+      interaction?: components["schemas"]["ContentWidgetInteraction"];
       /** @enum {string} */
       empty: "render" | "skip-eligible";
     };
@@ -12250,9 +12961,11 @@ export interface components {
     AuthenticatorCodeRequest: {
       /** @description The six-digit authenticator code. */
       code: string;
+      /** @description The account password, reverified so a borrowed session cannot add a factor on its own. */
+      password: string;
     };
     PasswordConfirmation: {
-      /** @description The account password, reverified so a borrowed session cannot weaken sign-in security on its own. */
+      /** @description The account password, reverified so a borrowed session cannot change sign-in security on its own. */
       password: string;
     };
     PasskeyRenameRequest: {
@@ -12459,6 +13172,8 @@ export interface components {
       screens: components["schemas"]["PlaylistUsageItem"][];
       schedules: components["schemas"]["PlaylistUsageItem"][];
       campaigns: components["schemas"]["PlaylistUsageItem"][];
+      /** @description Layouts with an action that opens this content. A link does not block deletion. */
+      linkedFrom: components["schemas"]["PlaylistUsageItem"][];
     };
     PlaylistTagRule: {
       /** @enum {string} */
@@ -12495,6 +13210,23 @@ export interface components {
       /** @enum {string} */
       sourceType: "static" | "tag";
       tagRule?: components["schemas"]["PlaylistTagRule"];
+      /** @description True when visitors can open a page while the published playlist fills the screen. List rows only. */
+      interactive?: boolean;
+      interaction?: components["schemas"]["PlaylistInteraction"];
+    };
+    /** @description The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts. */
+    PlaylistInteraction: {
+      /** Format: uuid */
+      startLayoutId: string;
+      startLayoutName: string;
+      published: boolean;
+    };
+    PlaylistInteractionInput: {
+      /**
+       * Format: uuid
+       * @description Null removes the start page.
+       */
+      startLayoutId: string | null;
     };
     PlaylistList: {
       items: components["schemas"]["Playlist"][];
@@ -12569,6 +13301,8 @@ export interface components {
       historical?: components["schemas"]["PlaybackPlanHistorical"];
     };
     PlaybackPlanCurrent: {
+      /** @description Browser selection only. Contiguous Server-selected intervals from nextEvaluationAt through at most 24 hours after evaluation, for the same manifest version. A schedule with more boundaries than the Server evaluates on one request gets a shorter forecast that ends at the last evaluated boundary. */
+      upcoming?: components["schemas"]["PlaybackAgendaSegment"][];
       selected?: components["schemas"]["PlaybackPlanSelection"];
       candidates: components["schemas"]["PlaybackPlanCandidate"][];
       /**
@@ -12580,6 +13314,11 @@ export interface components {
       capabilities: components["schemas"]["PlaybackPlanCapabilities"];
     };
     PlaybackPlanSelection: {
+      /**
+       * Format: date-time
+       * @description Original start of the winning schedule occurrence, Quick Present or takeover. A direct assignment uses the Display Group playback epoch.
+       */
+      playbackAnchor?: string;
       /** @enum {string} */
       source: "takeover" | "quick_present" | "schedule" | "assignment";
       /** @enum {string} */
@@ -12656,17 +13395,7 @@ export interface components {
       /** @enum {string} */
       status:
         "supported" | "blocked" | "unknown" | "not_applicable" | "unavailable";
-      /** @enum {string} */
-      reason:
-        | "no_selected_content"
-        | "selected_content_not_found"
-        | "selected_content_not_published"
-        | "presentation_requirements_invalid"
-        | "reported_requirements_supported"
-        | "player_capabilities_not_reported"
-        | "no_widget_presentation_requirements"
-        | "manifest_v13_capabilities_not_reported"
-        | "widget_requirements_unsupported";
+      reason: string;
       evidence?: components["schemas"]["PlaybackPlanCapabilityEvidence"];
     };
     /** @description Widget presentation requirements and reported support. No Data Source configuration or content payload is returned. Media decoder, network, readiness, and actual rendering behavior are outside this evidence. */
@@ -12675,13 +13404,7 @@ export interface components {
       screenId: string;
       /** @enum {string} */
       status: "supported" | "blocked" | "unknown" | "not_applicable";
-      /** @enum {string} */
-      reason:
-        | "reported_requirements_supported"
-        | "player_capabilities_not_reported"
-        | "no_widget_presentation_requirements"
-        | "manifest_v13_capabilities_not_reported"
-        | "widget_requirements_unsupported";
+      reason: string;
       reported: boolean;
       schemaVersions: number[];
       nativeCapabilities: {
@@ -12824,6 +13547,20 @@ export interface components {
       /** Format: int64 */
       activeConfigRevision?: number;
       configurationError?: string;
+      interaction?: components["schemas"]["ScreenAssignmentInteraction"];
+    };
+    /** @description Present when visitors can open a page from the assigned content. */
+    ScreenAssignmentInteraction: {
+      /**
+       * @description Why the screen shows the content as display-only. Absent when visitors can use it.
+       * @enum {string}
+       */
+      limitation?: "display_group" | "turned_off" | "player_unsupported";
+      /**
+       * Format: date-time
+       * @description When a visitor last started to use the screen.
+       */
+      lastSessionAt?: string;
     };
     /** @enum {string} */
     PowerAssistResult:
@@ -12871,6 +13608,11 @@ export interface components {
       /** @enum {string} */
       format?:
         "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
+      /**
+       * @description Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
+       * @enum {string}
+       */
+      record?: "selected";
     };
     LayoutPrimitive: {
       /** @enum {string} */
@@ -12962,6 +13704,64 @@ export interface components {
       overrides?: components["schemas"]["LayoutPlacementOverrides"];
       primitive?: components["schemas"]["LayoutPrimitive"];
       playback?: components["schemas"]["LayoutPlayback"];
+      /**
+       * @description Shows only the selected record in the Widget. The Layout must be a details page.
+       * @enum {string}
+       */
+      record?: "selected";
+      interaction?: components["schemas"]["LayoutPlacementInteraction"];
+      widgetInput?: components["schemas"]["LayoutWidgetInput"];
+    };
+    /** @description The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it. */
+    LayoutPlacementInteraction: {
+      /** @description The accessible name of the control. */
+      label: string;
+      on: {
+        activate: components["schemas"]["LayoutAction"];
+      };
+    };
+    /** @description Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it. */
+    LayoutWidgetInput: {
+      /** @description The accessible name of the Widget. */
+      label: string;
+      /** @description Maps an event that the Widget declares to an action. */
+      on?: {
+        [key: string]: components["schemas"]["LayoutWidgetAction"];
+      };
+    };
+    /** @description open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404. */
+    LayoutAction: {
+      /** @enum {string} */
+      action: "open_layout" | "open_playlist" | "back" | "home";
+      /** Format: uuid */
+      layoutId?: string;
+      /** Format: uuid */
+      playlistId?: string;
+    };
+    /** @description A LayoutAction, or open_record. open_record requires layoutId, and opens that details page for the record that the event selected. */
+    LayoutWidgetAction: {
+      /** @enum {string} */
+      action: "open_layout" | "open_record" | "open_playlist" | "back" | "home";
+      /** Format: uuid */
+      layoutId?: string;
+      /** Format: uuid */
+      playlistId?: string;
+    };
+    /** @description Session limits that this Layout supplies when it is the start page. An absent value uses the Player default. */
+    LayoutInteraction: {
+      idleSeconds?: number;
+      warningSeconds?: number;
+      maxSessionSeconds?: number;
+      /**
+       * @description The corner of the Back and Home buttons that the Player draws on a page that has none. A page without a value uses the start page's.
+       * @enum {string}
+       */
+      wayBack?: "bottom_left" | "bottom_right" | "top_left" | "top_right";
+      /** @description Makes the Layout a details page, which shows one selected record of this Data Source. It opens only from a selected record. Publishing answers 409 while a screen, schedule, playlist, or campaign shows the Layout by itself. */
+      record?: {
+        /** Format: uuid */
+        dataSourceId: string;
+      };
     };
     LayoutCanvas: {
       width: number;
@@ -12983,6 +13783,7 @@ export interface components {
       schemaVersion: 2;
       canvas: components["schemas"]["LayoutCanvas"];
       placements: components["schemas"]["LayoutPlacement"][];
+      interaction?: components["schemas"]["LayoutInteraction"];
     };
     LayoutDependency: {
       /** @enum {string} */
@@ -12999,6 +13800,10 @@ export interface components {
       screens: components["schemas"]["LayoutUsageItem"][];
       schedules: components["schemas"]["LayoutUsageItem"][];
       campaigns: components["schemas"]["LayoutUsageItem"][];
+      /** @description Layouts with an action that opens this content. A link does not block deletion. */
+      linkedFrom: components["schemas"]["LayoutUsageItem"][];
+      /** @description Playlists whose first touch opens this Layout. This does not block deletion. */
+      startPageOf: components["schemas"]["LayoutUsageItem"][];
     };
     Layout: {
       /** Format: uuid */
@@ -13053,6 +13858,46 @@ export interface components {
       updatedAt: string;
       previewImageUrl?: string;
       previewCaptureVersion?: number;
+      /** @description True when visitors can open a page from the published revision, or use a Widget in it. */
+      interactive?: boolean;
+      /**
+       * Format: uuid
+       * @description Set when the draft is a details page.
+       */
+      recordDataSourceId?: string;
+      /** @description True when the published revision is a details page, which cannot play by itself. The draft can differ. */
+      publishedDetailsPage?: boolean;
+    };
+    LayoutPageMap: {
+      pages: components["schemas"]["LayoutMapPage"][];
+      /** @description True when more pages are linked than one start page allows. Pages then holds the first ones. */
+      exceeded: boolean;
+    };
+    LayoutMapPage: {
+      /** @enum {string} */
+      type: "layout" | "playlist";
+      /** Format: uuid */
+      id: string;
+      /** @description Empty when the page was deleted. */
+      name: string;
+      /**
+       * @description A Player opens only published content. A changed page has draft changes that are not published.
+       * @enum {string}
+       */
+      state: "published" | "changed" | "unpublished" | "deleted";
+      /**
+       * Format: uuid
+       * @description Set for a details page. Only open_record opens it.
+       */
+      recordDataSourceId?: string;
+      openedFrom: components["schemas"]["LayoutPageLink"][];
+    };
+    LayoutPageLink: {
+      /** Format: uuid */
+      layoutId: string;
+      label: string;
+      /** @enum {string} */
+      action: "open_layout" | "open_record" | "open_playlist";
     };
     LayoutList: {
       items: components["schemas"]["LayoutSummary"][];
@@ -14508,12 +15353,16 @@ export interface components {
       /** Format: uuid */
       id: string;
       name: string;
+      /** @description Whether playback uses the item. A tag playlist keeps its manual items but plays only the media that match its tags. */
+      plays: boolean;
     };
     AssetLayoutUsage: {
       /** Format: uuid */
       id: string;
       name: string;
       published: boolean;
+      /** @description Whether the published revision contains the asset. A draft or an older revision can name it while the published one does not. */
+      plays: boolean;
     };
     ContentTag: {
       /** Format: uuid */
@@ -14662,6 +15511,8 @@ export interface components {
       password: string;
       /** @description The one-time setup code that the Tilecast Managed installer printed. Required when AuthStatus.setupCodeRequired is true. */
       setupCode?: string;
+      /** @description Canonical IANA timezone for the organization default, such as America/Chicago. Studio sends the browser timezone. When omitted, the organization starts with UTC. */
+      timezone?: string;
     };
     OAuthDecision: {
       client: string;
@@ -14730,6 +15581,16 @@ export interface components {
     OAuthRedirect: {
       /** Format: uri */
       redirectUri: string;
+    };
+    WatchDelegation: {
+      /** @description Single use. Never log it or put it in a URL. */
+      code: string;
+      /** @description tilecast-watchos */
+      clientId: string;
+      /** @description urn:tilecast:watch-delegation */
+      redirectUri: string;
+      /** Format: date-time */
+      expiresAt: string;
     };
     OAuthTokens: {
       access_token: string;
@@ -15358,6 +16219,453 @@ export interface components {
        */
       assetId?: string | null;
       imageUrl: string;
+    };
+    /** @description What the caller may do. Each value combines the capability and the credential scope. A client hides an action it cannot take, and the Server still enforces every rule. */
+    OperationsPermissions: {
+      /** @description write scope and screen.manage */
+      sendCommands: boolean;
+      /** @description write scope and screen.assign */
+      assignContent: boolean;
+      /** @description activity.read */
+      readActivity: boolean;
+      /** @description write scope and activity.manage */
+      manageIncidents: boolean;
+    };
+    OperationsIncident: {
+      /** Format: uuid */
+      id: string;
+      /** @description An incident type from docs/activity.md, for example offline or playback. */
+      incidentType: string;
+      /** @description info, warning, error, or critical. */
+      severity: string;
+      /** @description open, acknowledged, recovered, or resolved. */
+      status: string;
+      title: string;
+      description: string;
+      probableCause?: string;
+      /** Format: uuid */
+      primaryScreenId?: string;
+      primaryScreenName?: string;
+      /** Format: int64 */
+      affectedScreens: number;
+      /** Format: date-time */
+      openedAt: string;
+      /** Format: date-time */
+      lastSeenAt: string;
+      /** Format: date-time */
+      recoveredAt?: string;
+      /** Format: date-time */
+      acknowledgedAt?: string;
+      acknowledgedBy?: string;
+      /** @description A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves. */
+      studioPath?: string;
+    };
+    /** @description One reason a screen needs attention, from the attention rule that Studio Overview uses. The shared corpus is packages/api-schema/operations/fleet-attention.json. */
+    OperationsAttentionReason: {
+      /** @description status, updateFailed, or incident. */
+      kind: string;
+      /** @description For status: offline, stale, or revoked. */
+      status?: string;
+      incidentType?: string;
+      severity?: string;
+    };
+    OperationsAttentionItem: {
+      /** Format: uuid */
+      screenId: string;
+      screenName: string;
+      location: string;
+      /** @description Computed screen status from internal/devices/status.go. */
+      status: string;
+      reasons: components["schemas"]["OperationsAttentionReason"][];
+    };
+    /** @description Measured playback from Activity. state is healthy, degraded, inactive (no playback is expected), offline, or unknown (not measured). */
+    OperationsPlaybackHealth: {
+      state: string;
+      /** @description The Activity reason code, when one applies. */
+      reason?: string;
+    };
+    /** @description Player update deployment progress as counts of target screens. The counts add up to targets. There is no percentage: a client shows the counts. */
+    OperationsDeployment: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description active, paused, completed, or cancelled. */
+      status: string;
+      versionName: string;
+      /** Format: int64 */
+      versionCode: number;
+      platform: string;
+      playerFamily: string;
+      /** Format: date-time */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description When the deployment ended. For a cancelled deployment, when it was cancelled.
+       */
+      completedAt?: string;
+      pauseReason?: string;
+      lastFailure?: string;
+      /**
+       * Format: date-time
+       * @description The newest screen state change in the deployment.
+       */
+      updatedAt?: string;
+      /** @description True when the deployment is completed or cancelled. */
+      terminal: boolean;
+      /** Format: int64 */
+      targets: number;
+      /**
+       * Format: int64
+       * @description Succeeded or already current.
+       */
+      completed: number;
+      /** Format: int64 */
+      inProgress: number;
+      /** Format: int64 */
+      failed: number;
+      /**
+       * Format: int64
+       * @description Waiting for permission, waiting for the user, or incompatible.
+       */
+      blocked: number;
+      /** Format: int64 */
+      cancelled: number;
+      /** @description The Studio page for Player updates. Absent when the caller does not have system.manage, which that page requires. */
+      studioPath?: string;
+      /** @description Each target screen's update state, failed and blocked first, at most 100. Only the single-deployment projection returns it. */
+      screens?: {
+        /** Format: uuid */
+        screenId: string;
+        name: string;
+        /** @description The screen update state, for example pending, downloading, installing, succeeded, already_current, failed, waiting_for_permission, waiting_for_user, incompatible, or cancelled. */
+        state: string;
+        /** Format: date-time */
+        updatedAt: string;
+        safeError?: string;
+      }[];
+    };
+    OperationsFleet: {
+      /** Format: date-time */
+      generatedAt: string;
+      installationId: string;
+      installationName: string;
+      /** @description A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves. */
+      studioPath?: string;
+      /** @description The Studio page for Server and Player updates. Present only for a caller with system.manage. */
+      updatesStudioPath?: string;
+      permissions: components["schemas"]["OperationsPermissions"];
+      /** @description Screens within the caller's screen access. online counts live Player connections in the presence hub. */
+      screens: {
+        total: number;
+        online: number;
+        byStatus: {
+          [key: string]: number;
+        };
+      };
+      playback: {
+        /** Format: int64 */
+        measured: number;
+        /** Format: int64 */
+        online: number;
+        /** Format: int64 */
+        healthy: number;
+        /** Format: int64 */
+        impaired: number;
+        /** Format: int64 */
+        offline: number;
+        /** Format: int64 */
+        unmeasured: number;
+      };
+      /** @description The total and the first 20 screens that need attention. */
+      attention: {
+        total: number;
+        items: components["schemas"]["OperationsAttentionItem"][];
+      };
+      /** @description Present only when the caller holds activity.read. items holds at most 10. */
+      incidents?: {
+        active: number;
+        bySeverity: {
+          [key: string]: number;
+        };
+        items: components["schemas"]["OperationsIncident"][];
+      };
+      operations: {
+        /** @description Active Quick Present overrides the caller can reach. */
+        temporaryContent: number;
+        /** @description Active Takeovers that reach a screen in the caller's access. */
+        takeovers: number;
+        /** @description Active deployments and deployments that ended in the last 24 hours. */
+        deployments: components["schemas"]["OperationsDeployment"][];
+      };
+    };
+    OperationsScreenRow: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      location: string;
+      /** Format: uuid */
+      locationId?: string;
+      status: string;
+      playback: components["schemas"]["OperationsPlaybackHealth"];
+      /** Format: date-time */
+      lastContactAt?: string;
+      nowPlayingName?: string;
+      nowPlayingType?: string;
+      /** Format: uuid */
+      syncGroupId?: string;
+      syncGroupName?: string;
+      attention: components["schemas"]["OperationsAttentionReason"][];
+    };
+    OperationsGroup: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      displayMode: string;
+      /** @description Members within the caller's screen access. */
+      screenIds: string[];
+    };
+    OperationsGroupAction: {
+      id: string;
+      commandType: string;
+      available: boolean;
+      /** @description Why the action is unavailable: permission_denied or no_eligible_screens. */
+      reason?: string;
+      /** @description The members that would receive the command. */
+      eligible: number;
+      total: number;
+      /** @description Identifies the members and their eligibility. The command request sends it back, and the Server refuses it when the group changed. */
+      fingerprint: string;
+    };
+    /** @description An OperationsCommand with the member screen it was sent to. */
+    OperationsGroupCommand: {
+      /** Format: uuid */
+      screenId: string;
+      screenName: string;
+      /** Format: uuid */
+      id: string;
+      type: string;
+      state: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      deliveredAt?: string;
+      /** Format: date-time */
+      acknowledgedAt?: string;
+      /** Format: date-time */
+      completedAt?: string;
+      resultCode?: string;
+      /** Format: uuid */
+      idempotencyKey: string;
+    };
+    OperationsGroupDetail: {
+      /** Format: date-time */
+      generatedAt: string;
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string;
+      displayMode: string;
+      studioPath: string;
+      permissions: components["schemas"]["OperationsPermissions"];
+      summary: {
+        total: number;
+        online: number;
+        attention: number;
+        byStatus: {
+          [key: string]: number;
+        };
+        byPlayback: {
+          [key: string]: number;
+        };
+        /** @description Members that show a Takeover now. A group Quick Present does not displace it on those screens. */
+        takeoverScreens: number;
+      };
+      /** @description The group's assigned content. */
+      defaultContent?: {
+        type: string;
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+      /** @description Quick Present sessions that target the group. */
+      overrides: components["schemas"]["OperationsOverride"][];
+      screens: components["schemas"]["OperationsScreenRow"][];
+      actions: components["schemas"]["OperationsGroupAction"][];
+      /** @description Member commands from the last fifteen minutes, newest first, at most 200. */
+      commands: components["schemas"]["OperationsGroupCommand"][];
+    };
+    OperationsSession: {
+      type: string;
+      id: string;
+      name: string;
+      /** Format: date-time */
+      startedAt: string;
+    };
+    OperationsOverride: {
+      /** @description quick_present or takeover. */
+      kind: string;
+      /** Format: uuid */
+      id: string;
+      /** @description For a Takeover: life_safety, emergency, operator, or automation. */
+      class?: string;
+      contentType: string;
+      /** Format: uuid */
+      contentId: string;
+      contentName: string;
+      targetType: string;
+      /** Format: uuid */
+      targetId: string;
+      targetName: string;
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: date-time */
+      expiresAt?: string;
+      /** @description False for a Takeover that a stronger Takeover suspends on this screen, and for a Quick Present that the playback plan does not select, such as one under a Takeover. */
+      shown: boolean;
+      /** @description True when the caller may end it: the cancel route would accept the request, which needs access to every screen the override affects. Emergency and life-safety Takeovers are never endable here. */
+      endable: boolean;
+    };
+    OperationsCommand: {
+      /** Format: uuid */
+      id: string;
+      type: string;
+      /** @description pending, delivered, acknowledged, running, succeeded, failed, cancelled, or expired. */
+      state: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      deliveredAt?: string;
+      /** Format: date-time */
+      acknowledgedAt?: string;
+      /** Format: date-time */
+      completedAt?: string;
+      resultCode?: string;
+      /**
+       * Format: uuid
+       * @description The key the sender gave, so it can find its command after a retry.
+       */
+      idempotencyKey: string;
+    };
+    OperationsAction: {
+      id: string;
+      commandType: string;
+      available: boolean;
+      /** @description Why the action is unavailable: permission_denied, no_active_credential, screen_disabled, unsupported_by_player, or unsupported_by_display. */
+      reason?: string;
+    };
+    OperationsScreen: {
+      /** Format: date-time */
+      generatedAt: string;
+      /** Format: uuid */
+      id: string;
+      name: string;
+      location: string;
+      roomName: string;
+      /** @description A same-origin Studio path for this item, for Handoff and for opening Studio. Clients do not build Studio paths themselves. */
+      studioPath?: string;
+      status: string;
+      enabled: boolean;
+      /** Format: date-time */
+      lastContactAt?: string;
+      /** Format: date-time */
+      lastHeartbeatAt?: string;
+      platform: string;
+      playerFamily?: string;
+      playerVersion: string;
+      /** Format: uuid */
+      syncGroupId?: string;
+      syncGroupName?: string;
+      permissions: components["schemas"]["OperationsPermissions"];
+      playback: components["schemas"]["OperationsPlaybackHealth"];
+      /** @description What the Player reports it shows, from Activity sessions. */
+      actual: {
+        presentation?: components["schemas"]["OperationsSession"];
+        content?: components["schemas"]["OperationsSession"];
+        /** Format: date-time */
+        lastHealthyPlayback?: string;
+      };
+      /** @description What the playback plan selects now. source is the plan's source, for example takeover, quick_present, schedule, default, or none. */
+      expected: {
+        source: string;
+        contentType?: string;
+        /** Format: uuid */
+        contentId?: string;
+        contentName?: string;
+        scheduleName?: string;
+        /** Format: date-time */
+        nextEvaluationAt?: string;
+        synchronization?: string;
+      };
+      /** @description At most three upcoming playback changes. */
+      upcoming: {
+        /** Format: date-time */
+        start: string;
+        source: string;
+        contentType: string;
+        contentName: string;
+      }[];
+      /** @description The screen's directly assigned default content. */
+      defaultContent?: {
+        type: string;
+        /** Format: uuid */
+        id: string;
+        name: string;
+      };
+      overrides: components["schemas"]["OperationsOverride"][];
+      /** @description The latest screenshot metadata. A screenshot is a still image with a capture time, never a live stream. */
+      preview?: {
+        status: string;
+        imageAvailable: boolean;
+        /** Format: date-time */
+        capturedAt?: string;
+        width?: number;
+        height?: number;
+        failureStatus?: string;
+        /** @description True when the Player withheld the image because the content on screen is protected. */
+        protected?: boolean;
+        /** @description Whether a capture request can reach the Player now. A capture still fails when the Player reports a reason in failureStatus. */
+        captureAvailable?: boolean;
+        /** @description Why a capture cannot be requested: no_active_credential, screen_disabled, protected_content, unsupported_by_player, or not_connected. */
+        captureReason?: string;
+      };
+      incidents: components["schemas"]["OperationsIncident"][];
+      actions: components["schemas"]["OperationsAction"][];
+      /** @description The five most recent commands for the screen. */
+      commands: components["schemas"]["OperationsCommand"][];
+    };
+    OperationsContentItem: {
+      /** @description playlist or layout. */
+      type: string;
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description A playlist with items, or a Layout with a published revision. */
+      ready: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    OperationsActivityItem: {
+      id: string;
+      /** @description incident, command, or deployment. */
+      kind: string;
+      /** Format: date-time */
+      occurredAt: string;
+      severity: string;
+      /** Format: uuid */
+      screenId?: string;
+      screenName?: string;
+      incident?: components["schemas"]["OperationsIncident"];
+      commandType?: string;
+      commandState?: string;
+      /** Format: uuid */
+      deploymentId?: string;
+      deploymentName?: string;
+      /** @description For incidents: opened, acknowledged, or recovered. Otherwise the record's state. */
+      state?: string;
     };
     CountdownBarInstanceInput: {
       name: string;
@@ -16334,6 +17642,108 @@ export interface operations {
         content?: never;
       };
       /** @description Capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setupPlayerPreparation: {
+    parameters: {
+      query: {
+        playerFamily: "android" | "windows" | "edge";
+        /** @description Empty for Android; x86_64 or aarch64 for Windows and Edge. */
+        architecture?: "" | "x86_64" | "aarch64";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Preparation state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SetupPreparation"];
+          };
+        };
+      };
+      /** @description Unsupported device */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  prepareSetupPlayer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          playerFamily: "android" | "windows" | "edge";
+          /**
+           * @description Empty for Android; x86_64 or aarch64 for Windows and Edge.
+           * @enum {string}
+           */
+          architecture?: "" | "x86_64" | "aarch64";
+        };
+      };
+    };
+    responses: {
+      /** @description Preparation state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SetupPreparation"];
+          };
+        };
+      };
+      /** @description Unsupported device or malformed request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or CSRF token required */
       403: {
         headers: {
           [name: string]: unknown;
@@ -17570,6 +18980,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The password was not correct */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description No pending enrollment */
       404: {
         headers: {
@@ -17661,7 +19078,11 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordConfirmation"];
+      };
+    };
     responses: {
       /** @description Creation options and a challenge token */
       200: {
@@ -17673,6 +19094,13 @@ export interface operations {
             data: components["schemas"]["PasskeyRegistrationOptions"];
           };
         };
+      };
+      /** @description The password was not correct */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Passkeys are unavailable on this installation */
       409: {
@@ -17976,6 +19404,65 @@ export interface operations {
       };
     };
   };
+  createWatchDelegation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The unpadded base64url SHA-256 digest of the Watch's verifier. */
+          codeChallenge: string;
+          /** @enum {string} */
+          codeChallengeMethod: "S256";
+        };
+      };
+    };
+    responses: {
+      /** @description A single-use delegation code */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["WatchDelegation"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description ios_credential_required when the caller is not a tilecast-ios grant, delegation_refused when the grant cannot delegate, or mfa_enrollment_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The code challenge is not an S256 digest */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many authentication attempts */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   createIOSStudioSession: {
     parameters: {
       query?: never;
@@ -18001,7 +19488,7 @@ export interface operations {
           };
         };
       };
-      /** @description Invalid, expired, used, mismatched, or revoked code or refresh token, or a refresh token of another client */
+      /** @description Invalid, expired, used, mismatched, or revoked code or refresh token, a refresh token of another client, or a code whose grant does not hold every scope */
       400: {
         headers: {
           [name: string]: unknown;
@@ -20836,6 +22323,47 @@ export interface operations {
       };
     };
   };
+  getVisitorReport: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        screen?: string;
+        group?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Visitor sessions that started in the range */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["VisitorReport"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Range or filter invalid */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   exportProofOfPlay: {
     parameters: {
       query?: {
@@ -21550,8 +23078,9 @@ export interface operations {
   renewScreenPreview: {
     parameters: {
       query?: never;
-      header: {
-        "X-CSRF-Token": string;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
       };
       path: {
         id: components["parameters"]["ResourceID"];
@@ -21591,6 +23120,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Missing screen.read or read scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   getScreenPreview: {
@@ -21615,8 +23151,15 @@ export interface operations {
           };
         };
       };
-      /** @description Dashboard authentication required */
+      /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing screen.read or read scope */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -21626,7 +23169,9 @@ export interface operations {
   };
   getScreenPreviewImage: {
     parameters: {
-      query?: never;
+      query?: {
+        maxWidth?: number;
+      };
       header?: never;
       path: {
         id: components["parameters"]["ResourceID"];
@@ -21635,17 +23180,26 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Preview JPEG image */
+      /** @description Preview image. The stored JPEG or WebP, or a JPEG scaled to maxWidth. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
+          "image/jpeg": string;
+          "image/webp": string;
           "application/octet-stream": string;
         };
       };
-      /** @description Dashboard authentication required */
+      /** @description Authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing screen.read or read scope */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -21660,6 +23214,13 @@ export interface operations {
       };
       /** @description Preview session expired */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description maxWidth is not an integer from 64 to 960 */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -22570,7 +24131,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Insufficient role */
+      /** @description Insufficient role, or the caller's own account */
       403: {
         headers: {
           [name: string]: unknown;
@@ -22730,6 +24291,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Mode missing (screen_access_mode_required), grants invalid (scope_invalid), or the account is an Owner (owner_not_scopable) */
       422: {
         headers: {
@@ -22835,6 +24403,13 @@ export interface operations {
       };
       /** @description User not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another account set this account's password and could not grant this access (credentials_reset_required). Set a new password for the account first. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -25921,7 +27496,7 @@ export interface operations {
           };
         };
       };
-      /** @description plugin_not_found — the plugin is unknown, is not on Plugin Manifest API 3, or declares no feeds */
+      /** @description plugin_not_found — the plugin or package is unknown or declares no feeds */
       404: {
         headers: {
           [name: string]: unknown;
@@ -27445,6 +29020,8 @@ export interface operations {
         "application/json": {
           /** @description Pinned artifact digest as sha256 colon hex. */
           digest: string;
+          /** @description Confirms the adoption that the update check described. */
+          adoptLegacy?: boolean;
         };
       };
     };
@@ -27491,7 +29068,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description update_check_expired, package_mismatch, contribution_collision, source_conflict, or package_in_use — the update drops a contribution persisted content still uses; remaining resources are listed in error.details */
+      /** @description update_check_expired, package_mismatch, contribution_collision, source_conflict, package_in_use (the update drops a contribution persisted content still uses; remaining resources are listed in error.details), adoption_confirmation_required (error.details.adoption is the plan to confirm), adoption_refused (error.details.reason says what to change), or legacy_version_incompatible */
       409: {
         headers: {
           [name: string]: unknown;
@@ -28956,6 +30533,51 @@ export interface operations {
       };
       /** @description Invalid tag rule */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setPlaylistInteraction: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlaylistInteractionInput"];
+      };
+    };
+    responses: {
+      /** @description Playlist draft updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Playlist"];
+          };
+        };
+      };
+      /** @description not_found, or start_layout_not_found when the Layout does not exist. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description playlist_managed: an extension package manages this playlist. Assign it, but change it only through the package. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -30463,6 +32085,61 @@ export interface operations {
       };
     };
   };
+  createEditableWidgetCopy: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Editable copy created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Asset"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description widget.edit or whole-library access required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The Widget is not a package's managed Widget, or is not visible. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description managed_not_adopted — the package still writes this Widget's data */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   listDataSources: {
     parameters: {
       query?: {
@@ -30690,6 +32367,8 @@ export interface operations {
           };
           /** Format: date */
           previewDate?: string;
+          /** Format: uuid */
+          dataSourceId?: string;
         };
       };
     };
@@ -30851,6 +32530,11 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
+          /**
+           * Format: uuid
+           * @description Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+           */
+          id?: string;
           name: string;
           description?: string;
           /** @enum {string} */
@@ -30871,6 +32555,13 @@ export interface operations {
             data: components["schemas"]["Layout"];
           };
         };
+      };
+      /** @description Another Layout already uses the ID */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Layout details rejected */
       422: {
@@ -31183,6 +32874,44 @@ export interface operations {
       };
       /** @description Dashboard authentication required */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getLayoutPages: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reachable pages in breadth-first order, the Layout first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["LayoutPageMap"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Layout not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -32746,14 +34475,21 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Destination conflicts with AirPlay or another temporary presentation */
+      /** @description The destination or content does not exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The destination conflicts with AirPlay or another temporary presentation, or the content is not approved (`content_not_approved`). A Widget shown directly is refused with this code when the review policy requires approval for the caller. A selected display whose Player cannot play the content answers `playlist_conflict`, as an assignment does. */
       409: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Destination or content validation failed */
+      /** @description Destination or content validation failed, or the content is not ready for the destination's Players (`presentation_not_ready`). A caller without `playlist.read` and `layout.read` gets the reason without the names of nested content. */
       422: {
         headers: {
           [name: string]: unknown;
@@ -34621,6 +36357,600 @@ export interface operations {
       };
       /** @description The change is still being applied (network_change_not_ready) */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getManagedCloudflareAuthorization: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current authorization */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedCloudflareAuthorization"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, or a Studio session is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No authorization (cloudflare_authorization_required) or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  authorizeManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareAuthorizeRequest"];
+      };
+    };
+    responses: {
+      /** @description Verified authorization */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedCloudflareAuthorization"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, CSRF, or a secure browser context (insecure_transport) is required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The token is malformed (cloudflare_token_format), invalid or expired (cloudflare_token_invalid), or reaches no active domain (cloudflare_no_zones) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  forgetManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorization discarded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              forgotten: boolean;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  checkManagedCloudflareHostname: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareHostnameRequest"];
+      };
+    };
+    responses: {
+      /** @description Name check */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedCloudflareHostname"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used (cloudflare_authorization_required), a setup is pending (cloudflare_operation_pending), maintenance is running, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request (invalid_setting) or a Cloudflare refusal with a cloudflare_ code, for example cloudflare_token_invalid, cloudflare_permission_dns, cloudflare_dns_record_exists, or cloudflare_quota */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  planManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareSetupRequest"];
+      };
+    };
+    responses: {
+      /** @description Setup plan */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              plan: components["schemas"]["ManagedCloudflarePlan"];
+              passkeys: components["schemas"]["ManagedPasskeyImpact"];
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used (cloudflare_authorization_required), a setup is pending (cloudflare_operation_pending), maintenance is running, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request (invalid_setting) or a Cloudflare refusal with a cloudflare_ code, for example cloudflare_token_invalid, cloudflare_permission_dns, cloudflare_dns_record_exists, or cloudflare_quota */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  provisionManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareSetupRequest"];
+      };
+    };
+    responses: {
+      /** @description Setup job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used, a setup or network change is pending, maintenance is running, the Owner has no fallback second factor (owner_recovery_required), or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request, confirmation_required, passkeys_acknowledgement_required, or a Cloudflare refusal */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cloudflare did not answer (cloudflare_cloudflare_unavailable) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  cancelManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareOperationRequest"];
+      };
+    };
+    responses: {
+      /** @description The setup is stopping */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No setup matches (cloudflare_operation_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The setup cannot be stopped now (network_change_not_ready) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  cleanupManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareOperationRequest"];
+      };
+    };
+    responses: {
+      /** @description Cleanup job accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ManagedJob"];
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No setup needs cleanup (cloudflare_operation_not_found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The authorization expired or was used (cloudflare_authorization_required), a setup is pending (cloudflare_operation_pending), maintenance is running, or not Managed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The operation ran recently (maintenance_rate_limited) or Cloudflare limited the requests (cloudflare_rate_limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Supervisor unreachable or incompatible */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  dismissManagedCloudflare: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ManagedCloudflareOperationRequest"];
+      };
+    };
+    responses: {
+      /** @description Setup dismissed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              id: string;
+            };
+          };
+        };
+      };
+      /** @description Dashboard authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Owner, system.manage, a Studio session, and CSRF are required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No setup needs cleanup (cloudflare_operation_not_found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -36619,6 +38949,424 @@ export interface operations {
       };
       /** @description Invalid status, or `succeeded` for a release that is not Tilecast Edge */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOperationsFleet: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Fleet status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OperationsFleet"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listOperationsScreens: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Screens and Display Groups */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: date-time */
+              generatedAt: string;
+              items: components["schemas"]["OperationsScreenRow"][];
+              groups: components["schemas"]["OperationsGroup"][];
+            };
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOperationsScreen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Screen detail */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OperationsScreen"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown screen, or a screen outside the caller's screen access */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listOperationsContent: {
+    parameters: {
+      query?: {
+        search?: string;
+        type?: "playlist" | "layout";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Content */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["OperationsContentItem"][];
+            };
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Type is not playlist or layout */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listOperationsActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Recent activity */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: date-time */
+              generatedAt: string;
+              items: components["schemas"]["OperationsActivityItem"][];
+            };
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOperationsGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Display Group detail */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["OperationsGroupDetail"];
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown Display Group, or a group outside the caller's screen access */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createOperationsGroupCommand: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          type:
+            | "identify_screen"
+            | "sync_now"
+            | "reload_playback"
+            | "display_power_on"
+            | "display_power_off";
+          fingerprint: string;
+          /** Format: uuid */
+          idempotencyKey: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Commands queued. queued counts commands the Server accepted, not commands the Players ran. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: uuid */
+              groupId: string;
+              commandType: string;
+              /** Format: uuid */
+              idempotencyKey: string;
+              total: number;
+              queued: number;
+              failed: number;
+              skipped: number;
+              results: {
+                /** Format: uuid */
+                screenId: string;
+                name: string;
+                /** @description queued, skipped, or failed. */
+                state: string;
+                /** @description For skipped: screen_archived, screen_disabled, no_active_credential, unsupported_by_player, or unsupported_by_display. For failed: command_limit_reached, unsupported_by_player, command_idempotency_conflict, or screen_not_found. */
+                reason?: string;
+                /** Format: uuid */
+                commandId?: string;
+              }[];
+            };
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability, scope, or CSRF token */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown Display Group, or a group outside the caller's screen access */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_preview_stale when the group's members or their eligibility changed since the projection, or group_action_conflict when the idempotency key belongs to a different action */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unsupported group action */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited. No command was queued. */
+      429: {
+        headers: {
+          /** @description Seconds to wait before the next request. */
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOperationsDeployment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deployment progress */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              /** Format: date-time */
+              generatedAt: string;
+              deployment: components["schemas"]["OperationsDeployment"];
+            };
+          };
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing capability or scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown deployment, or a deployment that reaches no screen in the caller's scope */
+      404: {
         headers: {
           [name: string]: unknown;
         };

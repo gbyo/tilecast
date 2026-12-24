@@ -321,7 +321,9 @@
       "adoption": "Adoção",
       "adoption-recover": "Recuperação da adoção",
       "detach": "Voltar ao Tilecast Container",
-      "attach": "Voltar ao Tilecast Managed"
+      "attach": "Voltar ao Tilecast Managed",
+      "cloudflare-provision": "Configuração automática do Cloudflare",
+      "cloudflare-cleanup": "Limpeza do Cloudflare"
     },
     "requester": {
       "studioUser": "{{name}} no Studio",
@@ -384,7 +386,14 @@
       "starting": "Iniciando serviços…",
       "committing": "Concluindo…",
       "rolling-back": "Restaurando o estado anterior…",
-      "exporting": "Gravando os arquivos do Container…"
+      "exporting": "Gravando os arquivos do Container…",
+      "cloudflare-check": "Verificando o Cloudflare…",
+      "cloudflare-tunnel": "Criando o túnel…",
+      "cloudflare-route": "Direcionando o nome público para o Tilecast…",
+      "cloudflare-dns": "Criando o registro DNS…",
+      "cloudflare-rules": "Adicionando a regra para quadros de pacotes…",
+      "cloudflare-connector": "Instalando o conector…",
+      "cloudflare-cleanup": "Removendo os recursos do Cloudflare…"
     },
     "checkpoints": {
       "rendered": "Configuração preparada",
@@ -556,6 +565,9 @@
     }
   },
   "network": {
+    "codeUnavailable": "Não foi possível exibir o código. Digite o endereço abaixo.",
+    "addToTilecast": "Adicionar ao Tilecast",
+    "scanServer": "No iPhone ou iPad, abra Adicionar servidor e escaneie este código. Confira o endereço antes de confirmar.",
     "addressTitle": "Endereço",
     "addressHint": "Endereço usado pelos navegadores e telas para acessar o Tilecast.",
     "address": "Tilecast Endereço",
@@ -698,6 +710,11 @@
       "external-proxy": {
         "title": "Seu proxy reverso",
         "description": "Você já usa Caddy, nginx, Traefik, Apache ou outro proxy. O Tilecast fornece um destino e verifica o resultado."
+      },
+      "recommended": "Recomendado",
+      "automatic": {
+        "title": "Configuração automática do Cloudflare",
+        "description": "O Tilecast cria um túnel do Cloudflare, o nome público dele e o registro DNS com um token de API temporário. Sem abrir portas no roteador. Requer um domínio na sua conta do Cloudflare."
       }
     },
     "validation": {
@@ -720,6 +737,9 @@
       "chooseTitle": "Como o Tilecast deve ser acessado?",
       "detailsTitle": "Detalhes",
       "reviewTitle": "Revisar e aplicar",
+      "guidedChooseTitle": "Escolha como a equipe acessa o Studio",
+      "otherWays": "Outras formas",
+      "localKept": "As telas deste local continuam usando {{origin}}.",
       "check": "Verificar",
       "checking": "Verificando endereços, portas e DNS…",
       "checkAgain": "Verificar novamente",
@@ -795,6 +815,123 @@
       "passkeys_one": "Uma conta usa chaves de acesso. As chaves de acesso pertencem a um endereço, então deixam de funcionar no novo. Essa pessoa entra com a senha e outro fator e depois adiciona uma nova chave de acesso.",
       "passkeys_many": "{{count}} contas usam chaves de acesso. As chaves de acesso pertencem a um endereço, então deixam de funcionar no novo. Essas pessoas entram com a senha e outro fator e depois adicionam novas chaves de acesso.",
       "passkeys_other": "{{count}} contas usam chaves de acesso. As chaves de acesso pertencem a um endereço, então deixam de funcionar no novo. Essas pessoas entram com a senha e outro fator e depois adicionam novas chaves de acesso."
+    },
+    "cloudflare": {
+      "steps": {
+        "authorize": "Autorizar o Cloudflare",
+        "domain": "Escolher o nome público",
+        "screens": "Escolher como as telas se conectam",
+        "review": "Revisar os recursos do Cloudflare"
+      },
+      "authorizeIntro": "Crie um token de API temporário do Cloudflare com estas permissões. O Tilecast o usa só para esta configuração e o descarta depois que você confirma o novo endereço.",
+      "permissions": {
+        "tunnel": "Account · Cloudflare Tunnel · Edit",
+        "zone": "Zone · Zone · Read",
+        "dns": "Zone · DNS · Edit",
+        "rules": "Zone · Config Rules · Edit"
+      },
+      "restrict": "Na página do Cloudflare, limite o token a uma conta e ao domínio usado pelo Tilecast, e defina uma data de expiração. Revogue-o no Cloudflare quando a configuração terminar.",
+      "compatibility": "Adicionar uma regra de compatibilidade para quadros de pacotes",
+      "compatibilityHint": "Adiciona uma Configuration Rule que desativa o Rocket Loader, a injeção do Web Analytics, o Zaraz, a ofuscação de e-mail e a reescrita de HTML apenas para os quadros de pacotes deste nome. O token também precisa então da permissão Config Rules. As outras regras do domínio não mudam.",
+      "createAccountToken": "Criar um token de conta",
+      "createUserToken": "Criar um token de usuário",
+      "userTokenHint": "A página do token de conta preenche todas as permissões. A página do token de usuário não consegue preencher a permissão do túnel; adicione você mesmo Account · Cloudflare Tunnel · Edit.",
+      "token": "Token de API",
+      "tokenHint": "O Tilecast mantém o token na memória do host por no máximo 30 minutos. Ele nunca é salvo em disco, registrado ou mostrado de novo.",
+      "verify": "Verificar token",
+      "hostReadyTitle": "Autorizado no host",
+      "hostReady": "Um token foi verificado com o tilecast-admin no host. A configuração pode usá-lo até {{time}}.",
+      "useHost": "Continuar com esta autorização",
+      "insecureTitle": "Digite o token por uma conexão segura",
+      "insecure": "Esta página usa HTTP sem criptografia, então qualquer pessoa na rede poderia ler um token digitado aqui. Autorize no host ou abra o Studio por um túnel SSH.",
+      "hostOption": "No host, execute",
+      "sshOption": "Ou, no seu computador, execute",
+      "sshThen": "Depois abra",
+      "waiting": "Esta página continua quando o host tiver uma autorização.",
+      "zone": "Domínio",
+      "zoneHint": "Só aparecem os domínios ativos que o token consegue ler.",
+      "zoneUnusable": "{{name}} (sem permissão de túnel)",
+      "zoneUnusableHint": "Alguns domínios estão em uma conta em que o token não pode gerenciar túneis. Adicione Account · Cloudflare Tunnel · Edit para essa conta para usá-los.",
+      "name": "Nome público",
+      "nameHint": "A equipe abre o Studio por este nome. O Tilecast nunca substitui um registro DNS existente.",
+      "nameTaken": "{{hostname}} já tem registros DNS ({{types}}). Escolha outro nome ou remova esses registros no Cloudflare primeiro.",
+      "label": {
+        "empty": "Digite um nome, por exemplo signage.",
+        "format": "Use letras minúsculas, dígitos e hifens, sem pontos."
+      },
+      "truncated": "O token consegue ler mais domínios do que o Tilecast mostra. Limite o token ao domínio usado pelo Tilecast.",
+      "checkName": "Verificar nome",
+      "displays": "Telas",
+      "displayModes": {
+        "local": {
+          "title": "As telas deste local usam a rede local",
+          "description": "A equipe usa {{hostname}}. As telas desta rede mantêm o endereço local e continuam reproduzindo durante uma queda da Internet."
+        },
+        "remote": {
+          "title": "Todas as telas usam o nome público",
+          "description": "A equipe e as telas usam {{hostname}}. Nada é servido na rede local."
+        }
+      },
+      "creates": "O Tilecast cria estes recursos em {{zone}}. Nada mais muda na sua conta do Cloudflare.",
+      "resources": {
+        "tunnel": "Túnel",
+        "tunnel-route": "Rota do nome público",
+        "dns-record": "Registro DNS",
+        "configuration-rule": "Configuration Rule"
+      },
+      "target": "Aponta para {{target}}",
+      "states": {
+        "planned": "Não criado",
+        "unknown": "Pode ter sido criado",
+        "created": "Criado",
+        "removed": "Removido",
+        "gone": "Já removido",
+        "kept": "Alterado no Cloudflare, mantido"
+      },
+      "confirmation": "Quando os recursos estiverem prontos, abra o Studio em {{origin}} e confirme em até 10 minutos. Sem confirmação, o Tilecast restaura as configurações atuais e remove o que criou.",
+      "start": "Iniciar configuração",
+      "codes": {
+        "token_format": "Isto não é um token de API do Cloudflare. Crie um token pelo link e copie-o por inteiro.",
+        "token_invalid": "O Cloudflare não aceitou o token. Verifique se ele foi copiado por inteiro e se não expirou nem foi revogado.",
+        "token_inactive": "O token está desativado ou expirado. Crie um token novo.",
+        "no_zones": "O token não consegue ler nenhum domínio ativo. Adicione Zone · Zone · Read para o domínio usado pelo Tilecast.",
+        "permission_tunnel": "O token não pode gerenciar túneis nesta conta. Adicione Account · Cloudflare Tunnel · Edit.",
+        "permission_zone": "O token não consegue ler este domínio. Adicione Zone · Zone · Read.",
+        "permission_dns": "O token não pode editar registros DNS neste domínio. Adicione Zone · DNS · Edit.",
+        "permission_missing": "Falta ao token uma permissão de que esta etapa precisa. Compare-o com a lista da primeira etapa.",
+        "dns_record_exists": "O nome já tem um registro DNS. O Tilecast nunca substitui registros; escolha outro nome.",
+        "zone_unavailable": "O domínio não está ativo no Cloudflare ou o token não consegue lê-lo.",
+        "hostname_invalid": "Use um único nome dentro do domínio, com letras minúsculas, dígitos e hifens.",
+        "rate_limited": "O Cloudflare pediu ao Tilecast que fosse mais devagar. Aguarde um minuto e tente de novo.",
+        "quota": "O plano do Cloudflare ou uma cota não permite este recurso.",
+        "conflict": "Já existe um recurso do Cloudflare com o mesmo nome. O Tilecast não o reutiliza.",
+        "cloudflare_unavailable": "Não foi possível acessar o Cloudflare. Verifique a conexão com a Internet do host e tente de novo.",
+        "cancelled": "A configuração foi cancelada.",
+        "interrupted": "O Supervisor parou enquanto a configuração estava em andamento.",
+        "confirmation_expired": "O novo endereço não foi confirmado a tempo."
+      },
+      "status": {
+        "runningTitle": "Configurando {{hostname}}",
+        "running": "O Tilecast está criando os recursos do Cloudflare. Mantenha esta página aberta.",
+        "cleaningTitle": "Removendo os recursos do Cloudflare",
+        "cleaning": "O Tilecast está removendo os recursos que esta configuração criou.",
+        "cancel": "Cancelar configuração",
+        "cleanupTitle": "Recursos do Cloudflare precisam de limpeza",
+        "stopped": "A configuração automática não terminou.",
+        "cleanupAuthorization": "O token da configuração não está mais disponível. Autorize o Cloudflare de novo para que o Tilecast remova o que criou.",
+        "cleanupFailed": "O Tilecast não conseguiu remover todos os recursos. Autorize o Cloudflare de novo e tente outra vez, ou remova-os no Cloudflare.",
+        "remove": "Remover recursos",
+        "dismiss": "Já os removi no Cloudflare",
+        "dismissHint": "O Tilecast remove só os recursos que criou e que ninguém alterou depois. Um recurso marcado como mantido continua no Cloudflare."
+      },
+      "result": {
+        "committed": "O acesso remoto está pronto em {{hostname}}",
+        "revoke": "O Tilecast descartou o token de API e mantém apenas o token do conector. Revogue o token de API no Cloudflare.",
+        "rolledBack": "A configuração automática foi desfeita",
+        "dismissed": "A configuração automática foi encerrada",
+        "compatibility": "A regra para quadros de pacotes não foi adicionada. Se os Widgets de pacotes não carregarem, desative o Rocket Loader e o Web Analytics para este nome no Cloudflare.",
+        "kept": "Estes recursos continuam no Cloudflare:"
+      }
     }
   },
   "updates": {
@@ -1165,11 +1302,22 @@
     "saveFailed": "Não foi possível salvar o progresso da configuração.",
     "timezoneSaveFailed": "Não foi possível salvar o fuso horário selecionado. Tente novamente ou altere-o depois nas configurações gerais.",
     "network": {
+      "hostOnly": "Este endereço só funciona no servidor. Para outra tela, configure um endereço de rede local privada ou um proxy HTTPS.",
       "title": "Escolha como o Tilecast é acessado",
       "description": "O acesso somente pela rede local já funciona. Adicione acesso remoto se a equipe precisar do Studio fora deste local.",
       "loading": "Lendo a configuração de rede…",
       "choices": "Você pode alterar isso depois em Configurações, Sistema, Rede.",
-      "remote": "Configurar acesso remoto",
+      "question": "Onde a equipe usará o Studio?",
+      "reach": {
+        "local": {
+          "title": "Somente nesta rede",
+          "description": "O Studio e as telas usam o endereço local acima. Nada fica acessível pela Internet."
+        },
+        "remote": {
+          "title": "Também fora deste local",
+          "description": "As telas daqui continuam usando a rede local. A equipe abre o Studio em um endereço público."
+        }
+      },
       "keep": "Continuar"
     }
   },
@@ -1326,7 +1474,6 @@
         "label": "Limite de pré-carregamento da instalação (dias)",
         "hint": "A organização pode escolher um período menor. Reduzir este limite pode reduzir a preparação offline."
       },
-
       "mediaWorkers": {
         "label": "Processos de mídia",
         "hint": "Número de tarefas simultâneas de processamento. Mais tarefas usam mais CPU e memória."

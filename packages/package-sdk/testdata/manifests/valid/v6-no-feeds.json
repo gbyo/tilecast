@@ -1,0 +1,44 @@
+{
+  "apiVersion": 6,
+  "packageId": "example-labs.fleet-view",
+  "packageVersion": "1.0.0",
+  "name": "Fleet View",
+  "description": "Screen status for a staff display.",
+  "publisher": {
+    "id": "example-labs",
+    "name": "Example Labs"
+  },
+  "repository": "https://github.com/example/fleet-view",
+  "license": "Apache-2.0",
+  "tilecast": {
+    "version": ">=1.7.0 <2.0.0"
+  },
+  "distribution": {
+    "oci": "ghcr.io/example/fleet-view"
+  },
+  "contributions": [
+    {
+      "type": "widget",
+      "path": "./wallboard"
+    }
+  ],
+  "runtime": {
+    "module": "./runtime/server.wasm"
+  },
+  "capabilities": {
+    "background": {
+      "jobs": [
+        {
+          "id": "refresh",
+          "intervalMinutes": 5
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "screens.read",
+        "version": 1
+      }
+    ]
+  }
+}

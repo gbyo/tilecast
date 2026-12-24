@@ -1,6 +1,8 @@
 ---
-import { Image, getImage } from "astro:assets";
+import { getImage } from "astro:assets";
+import NewsCover from "../../components/NewsCover.astro";
 import { render } from "astro:content";
+import { articleSchema, structuredDataHead } from "../../seo.mjs";
 import NewsLayout from "../../layouts/NewsLayout.astro";
 import NewsCard from "../../components/NewsCard.astro";
 import NewsMetadata from "../../components/NewsMetadata.astro";
@@ -26,25 +28,16 @@ const edition = newsEdition(post);
 const sections = headings.filter(({ depth }) => depth === 2);
 const socialImage = cover && await getImage({ src: cover.image, width: Math.min(cover.image.width, 1200), format: "png" });
 const imageUrl = new URL(socialImage?.src ?? `/news-social/${post.id}.png`, Astro.site).href;
-const structuredData = JSON.stringify({
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  headline: title,
-  description,
-  ...(historical ? {} : { datePublished: publishedAt.toISOString() }),
-  ...(category ? { articleSection: newsCategories[category] } : {}),
-  ...(author ? { author: { "@type": "Person", name: author } } : {}),
-  image: imageUrl,
-  url: new URL(Astro.url.pathname, Astro.site).href,
-  mainEntityOfPage: new URL(Astro.url.pathname, Astro.site).href,
-  publisher: { "@type": "Organization", name: "Tilecast", url: "https://tilecast.org/" },
-}).replace(/</g, "\\u003c");
+const structuredData = articleSchema({
+  title, description, path: Astro.url.pathname, imageUrl, publishedAt, historical,
+  category: category ? newsCategories[category] : undefined, author,
+});
 ---
 
 <NewsLayout title={title} description={description} imageUrl={imageUrl} imageAlt={cover?.alt ?? title} head={[
   { tag: "meta", attrs: { property: "og:type", content: "article" } },
   ...(!historical ? [{ tag: "meta", attrs: { property: "article:published_time", content: publishedAt.toISOString() } }] : []),
-  { tag: "script", attrs: { type: "application/ld+json" }, content: structuredData },
+  structuredDataHead(structuredData),
 ]}>
   <article class="news-article" aria-labelledby="_top">
     <div class="news-article-intro">
@@ -52,7 +45,7 @@ const structuredData = JSON.stringify({
       <NewsMetadata data={post.data} minutes={minutes} />
       {edition && <p class="news-article-edition">Part of {edition} coverage</p>}
     </div>
-    {cover && <Image class="news-article-cover" src={cover.image} alt={cover.alt} widths={[800, 1280, 2048]} sizes="(min-width: 68rem) 64rem, 94vw" loading="eager" />}
+    {cover && <NewsCover src={cover.image} alt={cover.alt} variant="article" />}
     {sections.length >= 4 && (
       <nav class="news-contents" aria-label="In this article">
         <p>In this article</p>

@@ -1,0 +1,1029 @@
+{
+  "description": "Shared rules for interactive presentations. See docs/adr/interactive-presentations.md. The Presentation Model runs every section. Player Core runs holds.",
+  "hitTargets": [
+    {
+      "name": "an interactive placement",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        }
+      ],
+      "point": {
+        "x": 150,
+        "y": 150
+      },
+      "expected": "button"
+    },
+    {
+      "name": "outside every placement",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        }
+      ],
+      "point": {
+        "x": 50,
+        "y": 50
+      },
+      "expected": null
+    },
+    {
+      "name": "the left and top edges are inside",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        }
+      ],
+      "point": {
+        "x": 100,
+        "y": 100
+      },
+      "expected": "button"
+    },
+    {
+      "name": "the right edge is outside",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        }
+      ],
+      "point": {
+        "x": 300,
+        "y": 150
+      },
+      "expected": null
+    },
+    {
+      "name": "text on top of a button does not block it",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        },
+        {
+          "id": "label",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 2,
+          "visible": true,
+          "interactive": false
+        }
+      ],
+      "point": {
+        "x": 150,
+        "y": 150
+      },
+      "expected": "button"
+    },
+    {
+      "name": "the top layer wins, not the array order",
+      "placements": [
+        {
+          "id": "top",
+          "x": 0,
+          "y": 0,
+          "width": 400,
+          "height": 400,
+          "layer": 5,
+          "visible": true,
+          "interactive": true
+        },
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        }
+      ],
+      "point": {
+        "x": 150,
+        "y": 150
+      },
+      "expected": "top"
+    },
+    {
+      "name": "the later placement wins on an equal layer",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        },
+        {
+          "id": "later",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        }
+      ],
+      "point": {
+        "x": 150,
+        "y": 150
+      },
+      "expected": "later"
+    },
+    {
+      "name": "a hidden placement does not receive input",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        },
+        {
+          "id": "hidden",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 2,
+          "visible": false,
+          "interactive": true
+        }
+      ],
+      "point": {
+        "x": 150,
+        "y": 150
+      },
+      "expected": "button"
+    },
+    {
+      "name": "a group member stands for the interactive member",
+      "placements": [
+        {
+          "id": "card",
+          "x": 0,
+          "y": 0,
+          "width": 400,
+          "height": 400,
+          "layer": 1,
+          "visible": true,
+          "interactive": false,
+          "groupId": "g"
+        },
+        {
+          "id": "icon",
+          "x": 300,
+          "y": 300,
+          "width": 50,
+          "height": 50,
+          "layer": 2,
+          "visible": true,
+          "interactive": true,
+          "groupId": "g"
+        }
+      ],
+      "point": {
+        "x": 10,
+        "y": 10
+      },
+      "expected": "icon"
+    },
+    {
+      "name": "a hidden interactive member does not activate its group",
+      "placements": [
+        {
+          "id": "card",
+          "x": 0,
+          "y": 0,
+          "width": 400,
+          "height": 400,
+          "layer": 1,
+          "visible": true,
+          "interactive": false,
+          "groupId": "g"
+        },
+        {
+          "id": "icon",
+          "x": 300,
+          "y": 300,
+          "width": 50,
+          "height": 50,
+          "layer": 2,
+          "visible": false,
+          "interactive": true,
+          "groupId": "g"
+        }
+      ],
+      "point": {
+        "x": 10,
+        "y": 10
+      },
+      "expected": null
+    },
+    {
+      "name": "a display-only group does not block a button below it",
+      "placements": [
+        {
+          "id": "button",
+          "x": 100,
+          "y": 100,
+          "width": 200,
+          "height": 100,
+          "layer": 1,
+          "visible": true,
+          "interactive": true
+        },
+        {
+          "id": "frame",
+          "x": 0,
+          "y": 0,
+          "width": 400,
+          "height": 400,
+          "layer": 3,
+          "visible": true,
+          "interactive": false,
+          "groupId": "g"
+        }
+      ],
+      "point": {
+        "x": 150,
+        "y": 150
+      },
+      "expected": "button"
+    }
+  ],
+  "taps": [
+    {
+      "name": "no movement",
+      "movement": {
+        "dx": 0,
+        "dy": 0
+      },
+      "expected": true
+    },
+    {
+      "name": "at the limit",
+      "movement": {
+        "dx": 6,
+        "dy": -8
+      },
+      "expected": true
+    },
+    {
+      "name": "a scroll",
+      "movement": {
+        "dx": 0,
+        "dy": 24
+      },
+      "expected": false
+    },
+    {
+      "name": "a diagonal movement past the limit",
+      "movement": {
+        "dx": 8,
+        "dy": 8
+      },
+      "expected": false
+    }
+  ],
+  "limits": [
+    {
+      "name": "defaults",
+      "authored": {},
+      "expected": {
+        "idleSeconds": 60,
+        "warningSeconds": 10,
+        "maxSessionSeconds": 600
+      }
+    },
+    {
+      "name": "authored values",
+      "authored": {
+        "idleSeconds": 120,
+        "warningSeconds": 20,
+        "maxSessionSeconds": 900
+      },
+      "expected": {
+        "idleSeconds": 120,
+        "warningSeconds": 20,
+        "maxSessionSeconds": 900
+      }
+    },
+    {
+      "name": "lower bounds",
+      "authored": {
+        "idleSeconds": 1,
+        "warningSeconds": 1,
+        "maxSessionSeconds": 1
+      },
+      "expected": {
+        "idleSeconds": 15,
+        "warningSeconds": 5,
+        "maxSessionSeconds": 60
+      }
+    },
+    {
+      "name": "upper bounds, with a warning that leaves quiet time",
+      "authored": {
+        "idleSeconds": 15,
+        "warningSeconds": 300,
+        "maxSessionSeconds": 86400
+      },
+      "expected": {
+        "idleSeconds": 15,
+        "warningSeconds": 10,
+        "maxSessionSeconds": 1800
+      }
+    },
+    {
+      "name": "null uses the default",
+      "authored": {
+        "idleSeconds": null
+      },
+      "expected": {
+        "idleSeconds": 60,
+        "warningSeconds": 10,
+        "maxSessionSeconds": 600
+      }
+    }
+  ],
+  "sessionTargets": {
+    "layoutIds": ["start", "floor-1", "floor-2"],
+    "recordLayoutIds": ["person"],
+    "playlistIds": ["tour"],
+    "forms": [
+      {
+        "receiverId": "forms",
+        "formId": "check-in"
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "name": "open a page, then go back",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-1"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-1"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 1500,
+          "settle": true
+        },
+        {
+          "atMs": 2000,
+          "act": {
+            "action": "back"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        }
+      ]
+    },
+    {
+      "name": "home clears the history",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-1"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-1"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 1500,
+          "settle": true
+        },
+        {
+          "atMs": 2000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-2"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-2"
+          },
+          "historyLength": 3
+        },
+        {
+          "atMs": 2500,
+          "settle": true
+        },
+        {
+          "atMs": 3000,
+          "act": {
+            "action": "home"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        }
+      ]
+    },
+    {
+      "name": "a link to the start page is home",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-1"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-1"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 1500,
+          "settle": true
+        },
+        {
+          "atMs": 2000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "start"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        }
+      ]
+    },
+    {
+      "name": "a double tap does not act on the next page",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-1"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-1"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 1100,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-2"
+          },
+          "expect": "page_transition",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-1"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 1500,
+          "settle": true
+        },
+        {
+          "atMs": 1799,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-2"
+          },
+          "expect": "page_transition",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-1"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 1800,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-2"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "floor-2"
+          },
+          "historyLength": 3
+        }
+      ]
+    },
+    {
+      "name": "back and home on the start page do nothing",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "back"
+          },
+          "expect": "already_shown",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        },
+        {
+          "atMs": 1100,
+          "act": {
+            "action": "home"
+          },
+          "expect": "already_shown",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        }
+      ]
+    },
+    {
+      "name": "a link to the current page does nothing",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "start"
+          },
+          "expect": "already_shown",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        }
+      ]
+    },
+    {
+      "name": "a target that is not prepared does nothing",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "missing"
+          },
+          "expect": "target_unavailable",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        },
+        {
+          "atMs": 1100,
+          "act": {
+            "action": "open_playlist",
+            "playlistId": "missing"
+          },
+          "expect": "target_unavailable",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        },
+        {
+          "atMs": 1200,
+          "act": {
+            "action": "open_form",
+            "receiverId": "forms",
+            "formId": "missing"
+          },
+          "expect": "target_unavailable",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        }
+      ]
+    },
+    {
+      "name": "details pages need a record and are not ordinary pages",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "person"
+          },
+          "expect": "target_unavailable",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        },
+        {
+          "atMs": 1100,
+          "act": {
+            "action": "open_record",
+            "layoutId": "person"
+          },
+          "expect": "record_missing",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        },
+        {
+          "atMs": 1200,
+          "act": {
+            "action": "open_record",
+            "layoutId": "person"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "person",
+            "recordId": "ada"
+          },
+          "historyLength": 2,
+          "recordId": "ada"
+        },
+        {
+          "atMs": 1300,
+          "settle": true
+        },
+        {
+          "atMs": 2000,
+          "act": {
+            "action": "open_record",
+            "layoutId": "person"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "layout",
+            "layoutId": "person",
+            "recordId": "lin"
+          },
+          "historyLength": 3,
+          "recordId": "lin"
+        }
+      ]
+    },
+    {
+      "name": "a form is a page",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_form",
+            "receiverId": "forms",
+            "formId": "check-in"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "form",
+            "receiverId": "forms",
+            "formId": "check-in"
+          },
+          "historyLength": 2
+        }
+      ]
+    },
+    {
+      "name": "the idle time warns, then ends the session",
+      "steps": [
+        {
+          "atMs": 49999,
+          "phase": "active",
+          "nextChangeAtMs": 50000
+        },
+        {
+          "atMs": 50000,
+          "phase": "warning",
+          "nextChangeAtMs": 60000
+        },
+        {
+          "atMs": 59999,
+          "phase": "warning",
+          "nextChangeAtMs": 60000
+        },
+        {
+          "atMs": 60000,
+          "phase": "ended",
+          "reason": "idle_timeout"
+        }
+      ]
+    },
+    {
+      "name": "input during the warning extends the session",
+      "steps": [
+        {
+          "atMs": 55000,
+          "input": true
+        },
+        {
+          "atMs": 60000,
+          "phase": "active",
+          "nextChangeAtMs": 105000
+        },
+        {
+          "atMs": 115000,
+          "phase": "ended",
+          "reason": "idle_timeout"
+        }
+      ]
+    },
+    {
+      "name": "late input does not revive an ended session",
+      "steps": [
+        {
+          "atMs": 60000,
+          "input": true
+        },
+        {
+          "atMs": 60001,
+          "phase": "ended",
+          "reason": "idle_timeout"
+        },
+        {
+          "atMs": 60002,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "floor-1"
+          },
+          "expect": "session_ended",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        }
+      ]
+    },
+    {
+      "name": "an ignored tap is still input",
+      "steps": [
+        {
+          "atMs": 40000,
+          "act": {
+            "action": "open_layout",
+            "layoutId": "missing"
+          },
+          "expect": "target_unavailable",
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        },
+        {
+          "atMs": 60000,
+          "phase": "active",
+          "nextChangeAtMs": 90000
+        }
+      ]
+    },
+    {
+      "name": "continuous input cannot pass the maximum length",
+      "limits": {
+        "maxSessionSeconds": 60
+      },
+      "steps": [
+        {
+          "atMs": 30000,
+          "input": true
+        },
+        {
+          "atMs": 59000,
+          "input": true
+        },
+        {
+          "atMs": 59999,
+          "phase": "active",
+          "nextChangeAtMs": 60000
+        },
+        {
+          "atMs": 60000,
+          "phase": "ended",
+          "reason": "session_limit"
+        }
+      ]
+    },
+    {
+      "name": "a visitor can watch a long Playlist",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_playlist",
+            "playlistId": "tour"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "playlist",
+            "playlistId": "tour"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 1500,
+          "settle": true
+        },
+        {
+          "atMs": 200000,
+          "phase": "active",
+          "nextChangeAtMs": 600000
+        },
+        {
+          "atMs": 240000,
+          "completePlaylist": true,
+          "page": {
+            "kind": "layout",
+            "layoutId": "start"
+          },
+          "historyLength": 1
+        },
+        {
+          "atMs": 289999,
+          "phase": "active",
+          "nextChangeAtMs": 290000
+        },
+        {
+          "atMs": 300000,
+          "phase": "ended",
+          "reason": "idle_timeout"
+        }
+      ]
+    },
+    {
+      "name": "a Playlist page does not pass the maximum length",
+      "steps": [
+        {
+          "atMs": 1000,
+          "act": {
+            "action": "open_playlist",
+            "playlistId": "tour"
+          },
+          "expect": "navigated",
+          "page": {
+            "kind": "playlist",
+            "playlistId": "tour"
+          },
+          "historyLength": 2
+        },
+        {
+          "atMs": 600000,
+          "phase": "ended",
+          "reason": "session_limit"
+        }
+      ]
+    }
+  ],
+  "holds": [
+    {
+      "name": "no session",
+      "sessionActive": false,
+      "sessionElapsedMs": 0,
+      "maxSessionSeconds": 600,
+      "urgent": false,
+      "alreadyWaited": false,
+      "expected": false
+    },
+    {
+      "name": "an ordinary change waits",
+      "sessionActive": true,
+      "sessionElapsedMs": 30000,
+      "maxSessionSeconds": 600,
+      "urgent": false,
+      "alreadyWaited": false,
+      "expected": true
+    },
+    {
+      "name": "an urgent change never waits",
+      "sessionActive": true,
+      "sessionElapsedMs": 30000,
+      "maxSessionSeconds": 600,
+      "urgent": true,
+      "alreadyWaited": false,
+      "expected": false
+    },
+    {
+      "name": "the wait stops at the maximum length",
+      "sessionActive": true,
+      "sessionElapsedMs": 600000,
+      "maxSessionSeconds": 600,
+      "urgent": false,
+      "alreadyWaited": false,
+      "expected": false
+    },
+    {
+      "name": "the last moment of the maximum length",
+      "sessionActive": true,
+      "sessionElapsedMs": 599999,
+      "maxSessionSeconds": 600,
+      "urgent": false,
+      "alreadyWaited": false,
+      "expected": true
+    },
+    {
+      "name": "a change that waited for one visitor does not wait for the next",
+      "sessionActive": true,
+      "sessionElapsedMs": 1000,
+      "maxSessionSeconds": 600,
+      "urgent": false,
+      "alreadyWaited": true,
+      "expected": false
+    },
+    {
+      "name": "a value above the limit is bounded",
+      "sessionActive": true,
+      "sessionElapsedMs": 1800000,
+      "maxSessionSeconds": 86400,
+      "urgent": false,
+      "alreadyWaited": false,
+      "expected": false
+    },
+    {
+      "name": "a value below the limit is bounded",
+      "sessionActive": true,
+      "sessionElapsedMs": 59999,
+      "maxSessionSeconds": 1,
+      "urgent": false,
+      "alreadyWaited": false,
+      "expected": true
+    }
+  ]
+}

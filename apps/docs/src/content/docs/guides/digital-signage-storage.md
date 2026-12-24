@@ -29,5 +29,6 @@ A Player needs enough space for its assigned downloaded presentations, its opera
 
 Monitor storage during the pilot and after a content change. If space is limited, use smaller suitable media exports instead of depending on repeated cache eviction.
 
+- [Calculate server and Player storage](../../tools/digital-signage-storage-calculator/).
 - [Prepare media for playback](../prepare-signage-media/).
 - [Choose a server](../../setup/choose-a-server/).

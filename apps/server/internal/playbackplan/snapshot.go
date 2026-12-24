@@ -41,6 +41,21 @@ func NewSnapshotCurrent(db *pgxpool.Pool, assignments TransactionalAssignments, 
 }
 
 func (s *SnapshotCurrent) At(ctx context.Context, screen uuid.UUID, at time.Time) (CurrentPlan, error) {
+	return s.at(ctx, screen, at, false)
+}
+
+// BrowserSelection samples the current winner and its upcoming changes
+// under the same snapshot as the screen's manifest version.
+func (s *SnapshotCurrent) BrowserSelection(ctx context.Context, screen uuid.UUID) (Response, error) {
+	at := time.Now().UTC()
+	plan, err := s.at(ctx, screen, at, true)
+	if err != nil {
+		return Response{}, err
+	}
+	return Inspection{ScreenID: screen, At: at, EvaluatedAt: at, Basis: BasisCurrent, Current: &plan}.Response(), nil
+}
+
+func (s *SnapshotCurrent) at(ctx context.Context, screen uuid.UUID, at time.Time, browser bool) (CurrentPlan, error) {
 	if screen == uuid.Nil || at.IsZero() {
 		return CurrentPlan{}, ErrInvalidCurrentInspection
 	}
@@ -50,9 +65,22 @@ func (s *SnapshotCurrent) At(ctx context.Context, screen uuid.UUID, at time.Time
 	}
 	defer tx.Rollback(ctx)
 	readers := &snapshotReaders{tx: tx, assignments: s.assignments, schedules: s.schedules, overrides: s.overrides}
-	plan, err := NewCurrent(readers, readers, readers).At(ctx, screen, at)
+	current := NewCurrent(readers, readers, readers)
+	inputs, err := current.loadSelectionInputs(ctx, screen)
 	if err != nil {
 		return CurrentPlan{}, err
+	}
+	plan, err := current.selectAt(ctx, screen, at, inputs)
+	if err != nil {
+		return CurrentPlan{}, err
+	}
+	if browser && plan.NextEvaluationAt != nil {
+		plan.Upcoming, err = upcomingSelections(ctx, at, *plan.NextEvaluationAt, func(ctx context.Context, instant time.Time) (CurrentPlan, error) {
+			return current.selectAt(ctx, screen, instant, inputs)
+		})
+		if err != nil {
+			return CurrentPlan{}, err
+		}
 	}
 	a := readers.assignment
 	plan.Synchronization = &Synchronization{Status: playlists.AssignmentSynchronizationStatus(a), ManifestVersion: a.ManifestVersion, ActiveManifestVersion: a.PlayerActiveManifestVersion, PendingManifestVersion: a.PlayerPendingManifestVersion}

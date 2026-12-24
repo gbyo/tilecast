@@ -16,13 +16,13 @@
     "cpu-estimate": "esbuild scripts/cpu-entry.ts --bundle --platform=node --format=esm --outfile=dist/cpu.mjs --log-level=warning && node dist/cpu.mjs 100 200"
   },
   "dependencies": {
-    "jose": "^6.2.19"
+    "jose": "^6.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.4.12",
-    "@cloudflare/workers-types": "^5.20261102.1",
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5",
-    "wrangler": "^4.156.1"
+    "wrangler": "^4.176.0"
   }
 }

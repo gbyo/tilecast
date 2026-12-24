@@ -14,7 +14,7 @@ Start with [`AGENTS.md`](../AGENTS.md) for repository rules, [architecture](arch
 ## Current contracts and references
 
 - **API and authentication:** [API](api.md), [Player protocol](player-protocol.md), [device credentials](device-credential-security.md). See also [MFA and passkeys](multi-factor-authentication.md), [canonical OpenAPI](openapi.yaml).
-- **Native Players:** [Player Core](player-core.md), [Player Runtime](player-runtime.md). See also [Presentation Model](presentation-model.md), [cross-player contracts](player-contracts.md).
+- **Native Players:** [Player Core](player-core.md), [Player Runtime](player-runtime.md). See also [Presentation Model](presentation-model.md), [cross-player contracts](player-contracts.md), [native support matrix](player-support-matrix.md).
 - **Linux Edge:** [Edge architecture](tilecast-edge.md), [capability matrix](tilecast-edge-capabilities.md), [production readiness](tilecast-edge-readiness.md), [hardware qualification](tilecast-edge-qualification.md), [decision checklist](tilecast-edge-readiness-checklist.md), and [adoption plan](tilecast-edge-adoption.md). See also [experimental desktop profile](tilecast-edge-desktop.md), [desktop release gates](tilecast-edge-desktop-release-checklist.md), [migration threat review](tilecast-edge-migration-threat-review.md), [update threat review](tilecast-edge-update-threat-review.md), [remote web threat review](tilecast-edge-remote-web-threat-review.md), and the dated [0.2.1 hardening record](records/edge/0.2.1-sandbox-review.md).
 - **Other platforms:** [Android development](android-development.md), [Windows Player](tilecast-windows.md), [macOS Player](tilecast-macos.md), [Browser Player](browser-player.md), [Browser Companion](browser-companion.md), [iOS/iPadOS Studio](ios-app.md). See also [Fire TV](fire-tv.md), [Google TV](google-tv.md), [Windows qualification](tilecast-windows-qualification.md).
 - **Studio:** [Design system](design-system.md), [localization](localization.md). See also [widget authoring](widget-authoring.md), [Widgets V2](widgets-v2.md), [layouts](widgets-and-layouts.md).
@@ -44,6 +44,12 @@ links to superseded plans and contract editions in Git history.
 
 Architecture decision records are in [`adr/`](adr/). Decisions remain useful
 even when the implementation context that motivated them is historical.
+
+- [Plugin-provided content](adr/plugin-provided-content.md): the accepted
+  direction for replacing external managed presentations with feeds and
+  ordinary operator-owned content. Implementation is pending.
+- [Interactive presentations](adr/interactive-presentations.md): the proposed
+  design for touch navigation, interactive Widgets, and visitor input.
 
 ## Updating documentation
 

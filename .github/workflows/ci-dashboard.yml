@@ -6,6 +6,9 @@ on:
       coverage:
         type: boolean
         default: true
+      mode:
+        type: string
+        default: parallel
 
 permissions:
   actions: read
@@ -36,6 +39,7 @@ jobs:
           cache: npm
       # Include the Dashboard workspace and root tools such as Prettier.
       - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
+        id: install
       - name: Scan changed Studio files for localization and architecture regressions
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         working-directory: apps/dashboard
@@ -103,11 +107,47 @@ jobs:
           commit-status: false
           version: 0.9.14
 
+      # Compact PRs reuse this runner's installed dependency graph. Both
+      # shards still run, including when the build or lint failed.
+      - name: Dashboard build (compact)
+        if: ${{ !cancelled() && inputs.mode == 'compact' && !inputs.coverage && steps.install.outcome == 'success' }}
+        run: npm run build
+      - name: Run both Vitest shards (compact)
+        if: ${{ !cancelled() && inputs.mode == 'compact' && !inputs.coverage && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          mkdir -p test-results
+          result=0
+          for shard in 1 2; do
+            npm test -- "--shard=$shard/2" --reporter=default --reporter=junit \
+              "--outputFile.junit=test-results/vitest-$shard.xml" || result=1
+          done
+          exit "$result"
+      - name: Compact test reporter
+        if: ${{ !cancelled() && inputs.mode == 'compact' && !inputs.coverage && steps.install.outcome == 'success' }}
+        uses: dorny/test-reporter@v3.3.1
+        with:
+          name: Dashboard tests (compact)
+          path: apps/dashboard/test-results/vitest-*.xml
+          reporter: java-junit
+          fail-on-empty: false
+      - name: Compact validation timing summary
+        if: ${{ !cancelled() && inputs.mode == 'compact' && !inputs.coverage && steps.install.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TILECAST_TIMING_JOB_NAME: Dashboard format and lint
+        run: |
+          for shard in 1 2; do
+            node scripts/ci/timing-summary.mjs --junit "apps/dashboard/test-results/vitest-$shard.xml"
+          done
+
   tests:
+    if: ${{ inputs.mode != 'compact' || inputs.coverage }}
     name: Dashboard tests (shard ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: ${{ inputs.mode == 'parallel' && 2 || 1 }}
       matrix:
         shard: [1, 2]
     steps:
@@ -138,7 +178,7 @@ jobs:
           fi
       - name: Test Reporter
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: Dashboard tests (shard ${{ matrix.shard }}/2)
           path: apps/dashboard/test-results/vitest-${{ matrix.shard }}.xml
@@ -193,6 +233,7 @@ jobs:
           path: apps/dashboard/coverage
 
   build:
+    if: ${{ inputs.mode != 'compact' || inputs.coverage }}
     name: Dashboard build
     runs-on: ubuntu-latest
     steps:
@@ -236,13 +277,14 @@ jobs:
       - run: npm ci --workspace @tilecast/dashboard --include-workspace-root
       - run: npm run build --workspace @tilecast/dashboard
       - run: npx playwright install --with-deps chromium
-      # The Server checks for FFmpeg and FFprobe when it starts, although
-      # the suite uploads no media.
       - name: Install FFmpeg for the real Server
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: npx playwright test -c e2e/accessibility/playwright.config.ts
+      - name: Check fresh Container and Managed installations
+        run: |
+          TILECAST_A11Y_CONTAINER=1 npx playwright test -c e2e/accessibility/playwright.config.ts
+          npx playwright test -c e2e/accessibility/playwright.config.ts
         env:
           TILECAST_A11Y_DATABASE_URL: postgres://tilecast:tilecast_test_password@localhost:5432/tilecast_test?sslmode=disable
       - if: failure()
@@ -252,4 +294,5 @@ jobs:
           path: |
             e2e/accessibility/playwright-report
             e2e/accessibility/test-results
+            !e2e/accessibility/test-results/owner.json
           retention-days: 7

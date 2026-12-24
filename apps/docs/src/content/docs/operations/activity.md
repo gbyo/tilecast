@@ -14,12 +14,13 @@ even when its HTTP and WebSocket reports arrive together.
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | **Overview**       | See current fleet health, active incidents, and summaries for the selected period.                                      |
 | **Proof of Play**  | See sessions the Player reported as displayed, and how each session ended.                                              |
+| **Visitors**       | See how often visitors used [touch Layouts](../../studio/touch-layouts/), and which tap actions they chose.             |
 | **Incidents**      | Follow a continuing screen or content problem through recovery or manual resolution.                                    |
 | **Content Health** | Find Data Sources that stopped refreshing and assigned playlists with nothing available to play.                        |
 | **Screen Events**  | Inspect the technical events reported by Players. This tab is available to Owners and Administrators.                   |
 | **Audit Log**      | See changes made by Studio users. Editors see content-related activity; Owners and Administrators can see the full log. |
 
-Owners and Administrators can inspect **Screen Events** and diagnostic telemetry, export Proof of Play or Audit Log reports to CSV, and change Activity retention under **Settings** > **Data retention**. Editors can read content-related Audit Log entries. Overview, Proof of Play, Incidents, and Content Health reports are available to signed-in Studio users.
+Owners and Administrators can inspect **Screen Events** and diagnostic telemetry, export Proof of Play or Audit Log reports to CSV, and change Activity retention under **Settings** > **Data retention**. Editors can read content-related Audit Log entries. Overview, Proof of Play, Visitors, Incidents, and Content Health reports are available to signed-in Studio users.
 
 ## Interpret playback numbers
 

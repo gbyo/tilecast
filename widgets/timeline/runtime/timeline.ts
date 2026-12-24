@@ -32,6 +32,7 @@ import {
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
+  cssProps,
 } from "@tilecast/widget-kit";
 
 export const TIMELINE_ORIENTATIONS = ["vertical", "horizontal"] as const;
@@ -350,7 +351,9 @@ export class TilecastTimelineWidget extends TilecastWidgetElement<
       >
         <div
           class="timeline-flow"
-          style=${`--timeline-count:${Math.max(1, data.milestones.length)}`}
+          style=${cssProps({
+            "--timeline-count": `${Math.max(1, data.milestones.length)}`,
+          })}
         >
           ${data.milestones.map((milestone) => {
             const date = text(milestone.date, milestone.dateField);

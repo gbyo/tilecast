@@ -486,17 +486,18 @@ export function PackageReviewPresentation() {
       }}
       review={review}
       installed={mode === "update" ? updateReview.data?.installed : undefined}
+      adoption={mode === "update" ? updateReview.data?.adoption : undefined}
       updatePlane={mode === "install" ? "catalog" : undefined}
       canConfirm={allowed}
       confirming={mutation.isPending}
       error={mutation.error}
-      onConfirm={() => {
+      onConfirm={(adoptLegacy) => {
         const onSuccess = () => presentation?.close();
         if (mode === "install") {
           packages.install.mutate({ packageId: id }, { onSuccess });
         } else {
           packages.applyUpdate.mutate(
-            { packageId: id, digest: review.digest },
+            { packageId: id, digest: review.digest, adoptLegacy },
             { onSuccess },
           );
         }

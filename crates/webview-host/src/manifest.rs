@@ -1,8 +1,8 @@
 //! Manifest preparation. Native identity and resource-claim validation is
-//! shared ([`player_core::NativeManifest`]); the host adds its renderer
-//! compatibility check — which, without a renderer yet, every natively
-//! valid manifest passes — and drives Core's verified preparation into the
-//! content store.
+//! shared ([`player_core::NativeManifest`]); the host adds the shared
+//! compatibility check against its packaged renderer profile, as Edge and
+//! Android do, and drives Core's verified preparation into the content
+//! store.
 
 use player_cas::ContentStore;
 use player_client::AuthenticatedServer;
@@ -68,6 +68,25 @@ impl Candidate {
             .map(Self)
             .map_err(|error: NativeManifestError| PrepareError::Manifest(error.reason_code()))
     }
+
+    /// Validates a target and its compatibility with the packaged renderer
+    /// profile of a renderer with `features`. Nothing is fetched here, so an
+    /// incompatible document fails with its stable reason before any content
+    /// is stored. The content check in [`PreparationHost`] parses without
+    /// this step on purpose.
+    pub fn admit(
+        document: serde_json::Value,
+        expected_screen: ScreenId,
+        features: crate::host::RendererFeatures,
+    ) -> Result<Self, PrepareError> {
+        let candidate = Self::prepare_candidate(document, expected_screen)?;
+        if let Some(reason) =
+            crate::projection::incompatibilities(&candidate.document, &candidate.assets, features).into_iter().next()
+        {
+            return Err(PrepareError::Manifest(reason.code()));
+        }
+        Ok(candidate)
+    }
 }
 
 /// Verifies the candidate's cached content without fetching.
@@ -86,7 +105,8 @@ pub async fn prepare_target(
 ) -> Result<ManifestPrepared, PrepareError> {
     let core = context.core.as_ref().map(player_core::PlayerCore::manifests).ok_or(PrepareError::State)?;
     let store = context.cas.as_ref().ok_or(ManifestPreparationError::StoreUnavailable)?;
-    let candidate = Candidate::prepare_candidate(target.document.clone(), target.binding.screen_id)?;
+    let candidate =
+        Candidate::admit(target.document.clone(), target.binding.screen_id, context.host.renderer.features())?;
     let plan = ManifestOriginSources { server };
     let prepared = core.prepare_target(store, &plan, target, &candidate).await.map_err(|error| match error {
         ManifestPreparationError::State => PrepareError::State,
@@ -196,6 +216,36 @@ mod tests {
         let mut wrong_mode = document(&screen.to_string());
         wrong_mode["mode"] = serde_json::json!("slideshow");
         assert!(Candidate::prepare_candidate(wrong_mode, screen).is_err());
+    }
+
+    /// The host layer rejects at preparation what Edge and Android reject,
+    /// with the same stable reason, before anything is fetched.
+    #[test]
+    fn preparation_applies_the_shared_compatibility_check() {
+        let screen = ScreenId::from_uuid(uuid::Uuid::new_v4());
+        let widget = |mode: &str| {
+            let mut document = document(&screen.to_string());
+            document["widgets"] = serde_json::json!([{ "presentation": {
+                "kind": "web",
+                "web": { "mode": mode },
+                "requiredCapabilities": { "web.remote": 2 },
+            } }]);
+            document
+        };
+        let full = crate::host::RendererFeatures { remote_web: true, external_frames: true };
+        let bundled = Candidate::admit(widget("bundle"), screen, full).expect_err("bundle");
+        assert_eq!(bundled.reason_code(), "presentation_incompatible_requirement");
+        assert_eq!(worker_failure(&bundled).kind, ManifestFailureKind::Invalid);
+        let remote = widget("remote");
+        assert!(
+            crate::projection::incompatibilities(&remote, &[], full).is_empty(),
+            "the remote fixture must be supported for this test to mean anything"
+        );
+        // A host without remote web refuses the same Widget at preparation.
+        let base = Candidate::admit(remote.clone(), screen, crate::host::RendererFeatures::BASE)
+            .expect_err("remote web needs the host-view feature");
+        assert_eq!(base.reason_code(), "presentation_incompatible_widget_capability");
+        Candidate::admit(remote, screen, full).expect("a supported remote web Widget is admitted");
     }
 
     #[test]

@@ -15,9 +15,10 @@
  */
 import type { EvidenceKind, RuntimeCapabilitiesV1 } from "../host/contract";
 import type { RuntimeClock } from "../clock/scheduler";
-import type { StageEntry } from "../engine/model";
+import { contentKey, widgetComponent, type StageEntry } from "../engine/model";
 import { PlaybackDiagnostics } from "../engine/diagnostics";
 import type { SurfaceEvent } from "../engine/presentation-machine";
+import type { WidgetMessage } from "../engine/interaction";
 import type { SyncPosition } from "../engine/timeline";
 import {
   shouldClearOutgoingLayer,
@@ -38,13 +39,15 @@ import { resolveWebsiteClockUrl } from "../remote-web/url-template";
 import type { RuntimeItem } from "../host/contract";
 import { WidgetSurface } from "./widget-surface";
 import { ComponentWidgetSurface } from "./component-widget-surface";
-import { widgetComponent } from "../engine/model";
 import type { RuntimeWidgetHost } from "../widgets/host";
+import type { WidgetInput } from "@tilecast/widget-sdk";
 
 interface Layer {
   el: HTMLDivElement;
   surface: MediaSurface | null;
   mount: number | null;
+  /** The content of a surface that can show Data Source values. */
+  content: string | null;
   restarts: number;
   /** Bumped at every fill, so delayed cleanup can tell a refilled layer. */
   fill: number;
@@ -54,6 +57,13 @@ export interface StageOptions {
   clock: RuntimeClock;
   capabilities: RuntimeCapabilitiesV1;
   send: (event: SurfaceEvent) => void;
+  /** The transition to an occurrence is over, and it is still the current one. */
+  settled?: (mount: number) => void;
+  /** The visitor session, for Widgets that take input. */
+  visitor?: {
+    view(zoneId: string): unknown;
+    message(mount: number, zoneId: string, message: WidgetMessage): void;
+  };
   /** 0 makes transitions instant (snapshot conformance runs). */
   animationScale: number;
   /** Present when the host advertises `remoteWeb: "host-view"`. */
@@ -91,6 +101,7 @@ export class Stage {
       el: layerA,
       surface: null,
       mount: null,
+      content: null,
       restarts: 0,
       fill: 0,
     };
@@ -98,6 +109,7 @@ export class Stage {
       el: layerB,
       surface: null,
       mount: null,
+      content: null,
       restarts: 0,
       fill: 0,
     };
@@ -137,6 +149,26 @@ export class Stage {
       layer.el.classList.remove("visible");
       this.empty(layer);
     }
+  }
+
+  /**
+   * Data has expired: release every surface that shows data and is not in the
+   * current content. Nothing is kept on screen in its place.
+   */
+  expire(current: ReadonlySet<string>): void {
+    for (const layer of [this.front, this.back]) {
+      if (layer.content === null || current.has(layer.content)) continue;
+      this.transition?.cancel();
+      this.transition = null;
+      layer.el.classList.remove("visible");
+      this.empty(layer);
+    }
+  }
+
+  /** Visitor input for a Widget of the occurrence on screen. */
+  input(zoneId: string, input: WidgetInput): void {
+    if (this.front.mount === this.currentMount)
+      this.front.surface?.input?.(zoneId, input);
   }
 
   /** Hold the visible video on the shared timeline. */
@@ -235,6 +267,10 @@ export class Stage {
     this.fillSequence += 1;
     layer.fill = this.fillSequence;
     layer.mount = entry.mount;
+    layer.content =
+      entry.item.kind === "image" || entry.item.kind === "video"
+        ? null
+        : contentKey(entry.item);
     layer.restarts = entry.restarts;
     const sink = this.sink(entry.mount);
     let surface: MediaSurface;
@@ -260,6 +296,7 @@ export class Stage {
             type: "SURFACE_READY",
             mount: entry.mount,
             ...(readiness?.empty === true ? { empty: true } : {}),
+            ...(readiness?.unverifiable === true ? { unverifiable: true } : {}),
           });
         }
       },
@@ -301,6 +338,8 @@ export class Stage {
     });
     void transition.finished.then(() => {
       if (this.transition === transition) this.transition = null;
+      if (this.currentMount === entry.mount)
+        this.options.settled?.(entry.mount);
       if (shouldPauseOutgoingLayer(state())) outgoing.surface?.pause();
       if (shouldClearOutgoingLayer(state())) this.empty(outgoing);
     });
@@ -311,6 +350,7 @@ export class Stage {
     layer.surface?.dispose();
     layer.surface = null;
     layer.mount = null;
+    layer.content = null;
     layer.el.replaceChildren();
   }
 
@@ -363,6 +403,7 @@ export class Stage {
   }
 
   private create(entry: StageEntry, sink: SurfaceSink): MediaSurface {
+    const { visitor } = this.options;
     const env = {
       clock: this.options.clock,
       sink,
@@ -370,6 +411,15 @@ export class Stage {
       remoteWeb: (item: RuntimeItem, zoneSink: SurfaceSink) =>
         this.remoteSurface(item, zoneSink, entry.mount),
       widgets: this.options.widgets,
+      ...(visitor
+        ? {
+            visitor: {
+              view: (zoneId: string) => visitor.view(zoneId),
+              message: (zoneId: string, message: WidgetMessage) =>
+                visitor.message(entry.mount, zoneId, message),
+            },
+          }
+        : {}),
       ...(this.options.diagnostics
         ? { diagnostics: this.options.diagnostics }
         : {}),
@@ -410,7 +460,12 @@ export class Stage {
       evidence,
       websiteFailed: (reason, fallback) =>
         send({ type: "WEBSITE_FAILED", mount, reason, fallback }),
-      websiteRecovered: () => send({ type: "WEBSITE_RECOVERED", mount }),
+      websiteRecovered: (unverifiable) =>
+        send({
+          type: "WEBSITE_RECOVERED",
+          mount,
+          ...(unverifiable === true ? { unverifiable: true } : {}),
+        }),
       fallbackShown: () => send({ type: "FALLBACK_SHOWN", mount }),
       zoneFailed: (zoneId, message) =>
         send({ type: "ZONE_FAILED", mount, zoneId, message }),

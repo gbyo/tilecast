@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ExternalLink, Settings2 } from "lucide-react";
 import type {
   ManagedNetworkTransaction,
   ManagedNetworkView,
 } from "../../api/domains/installation";
 import { useCapabilities } from "../../auth/capabilities";
+import { useOnboardingState } from "../../pages/onboardingState";
 import { installationQueries } from "../../data/installation";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatDateTime } from "../../lib/dateTime";
@@ -20,8 +21,11 @@ import {
   TabsTrigger,
 } from "../../components/ui/tabs";
 import { ConfigurationList } from "./ConfigurationList";
+import { AddToTilecast } from "./AddToTilecast";
 import { CopyBlock, NetworkWizard } from "./network/NetworkWizard";
 import { PendingChange } from "./network/PendingChange";
+import { CloudflareStatus } from "./network/CloudflareStatus";
+import { operationActive } from "./network/cloudflare";
 import { NETWORK_PATH } from "./network/model";
 import { edgeInstallCommand } from "../../lib/edgeInstallCommand";
 import {
@@ -65,6 +69,7 @@ function ContainerNetwork() {
       <SystemSection
         title={t("network.addressTitle")}
         description={t("network.addressHint")}
+        action={<AddToTilecast address={publicUrl} />}
       >
         {!publicUrl ? (
           configuration.isPending ? (
@@ -176,6 +181,7 @@ function NetworkNotices({
         </Alert>
       ) : null}
       <ProposedAddressNotice proposed={proposed} transaction={transaction} />
+      {view ? <CloudflareStatus view={view} /> : null}
       {view && transaction ? (
         <PendingChange view={view} transaction={transaction} />
       ) : null}
@@ -213,18 +219,29 @@ function useNetworkEditing(
   view: ManagedNetworkView | undefined,
 ) {
   const [params, setParams] = useSearchParams();
+  const state: unknown = useLocation().state;
   const [editing, setEditing] = useState(false);
-  // Onboarding links here with ?setup=1 to open the guided setup.
+  const [remote, setRemote] = useState(false);
+  // ?setup=1 opens the guided setup and ?setup=remote opens it to add
+  // remote access. An SSH tunnel to the recovery port opens
+  // ?setup=cloudflare.
+  const setup = params.get("setup");
   const requested =
-    params.get("setup") === "1" && isOwner && !!view && !view.transaction;
-  if (requested && !editing) setEditing(true);
+    (setup === "1" || setup === "remote" || setup === "cloudflare") &&
+    isOwner &&
+    !!view &&
+    !view.transaction;
+  if (requested && !editing) {
+    setEditing(true);
+    setRemote(setup !== "1");
+  }
   useEffect(() => {
     if (!requested) return;
     const next = new URLSearchParams(params);
     next.delete("setup");
-    setParams(next, { replace: true });
-  }, [requested, params, setParams]);
-  return [editing, setEditing] as const;
+    setParams(next, { replace: true, state });
+  }, [requested, params, setParams, state]);
+  return [editing, setEditing, remote] as const;
 }
 
 function useProposedAddress(lastResult: ManagedNetworkTransaction | undefined) {
@@ -244,11 +261,23 @@ function ManagedNetwork() {
   const { isOwner } = useCapabilities();
   const status = useInstallationStatus();
   const network = useQuery(installationQueries.network());
-  const [editing, setEditing] = useNetworkEditing(isOwner, network.data);
+  // Guided setup in progress is recorded on the Server, so this link also
+  // appears when the network change was confirmed in another tab.
+  const setup = useOnboardingState(isOwner);
+  const inSetup = setup.state === "active" || setup.state === "pending";
+  const [editing, setEditing, remote] = useNetworkEditing(
+    isOwner,
+    network.data,
+  );
   const [proposed, setProposed] = useProposedAddress(network.data?.lastResult);
   const view = network.data;
   const transaction = view?.transaction;
   const lastResult = view?.lastResult;
+  // A running automatic setup owns the network until it finishes.
+  const busy =
+    Boolean(transaction) ||
+    operationActive(view?.cloudflare?.operation) ||
+    view?.cloudflare?.operation?.phase === "cleanup-required";
   // Cancelling the wizard brings back the control that opened it. Focus
   // returns there instead of to the start of the page.
   const returnFocus = useRef(false);
@@ -262,13 +291,22 @@ function ManagedNetwork() {
   return (
     <div className="grid gap-8 pt-2">
       <ConnectionNotice status={status.data} error={status.error} />
+      {isOwner && inSetup && !editing && view && !busy ? (
+        <Link
+          to="/welcome?step=network"
+          replace
+          className={buttonVariants({ className: "w-fit" })}
+        >
+          {t("onboarding.card.continue")}
+        </Link>
+      ) : null}
       <NetworkNotices view={view} error={network.error} proposed={proposed} />
       <SystemSection
         title={t("network.overviewTitle")}
         description={t("network.overviewHint")}
         action={
           <NetworkEditAction
-            available={Boolean(view && !editing && !transaction)}
+            available={Boolean(view && !editing && !busy)}
             isOwner={isOwner}
             onEdit={() => setEditing(true)}
             buttonRef={editButton}
@@ -276,10 +314,14 @@ function ManagedNetwork() {
         }
       >
         {view ? <Overview view={view} /> : <FactListSkeleton rows={5} />}
+        {view && !busy && !editing && (
+          <AddToTilecast address={view.studioOrigin} />
+        )}
       </SystemSection>
-      {view && editing && !transaction ? (
+      {view && editing && !busy ? (
         <NetworkWizard
           view={view}
+          remote={remote}
           onClose={() => {
             returnFocus.current = true;
             setEditing(false);
@@ -381,7 +423,7 @@ const resultCodes = [
   "preflight_failed",
 ] as const;
 
-function LastResult({ result }: { result: ManagedNetworkTransaction }) {
+export function LastResult({ result }: { result: ManagedNetworkTransaction }) {
   const { t } = useTranslation("system");
   const [dismissed, setDismissed] = useState(false);
   if (dismissed || result.phase === "committed") return null;

@@ -4,8 +4,17 @@ on:
   pull_request:
     paths:
       - "apps/docs/**"
+      - "apps/dashboard/**"
+      - "apps/server/internal/demo/**"
+      - "packages/**"
+      - "plugins/**"
+      - "widgets/**"
+      - "data-sources/**"
+      - "docs/openapi.yaml"
       - "e2e/docs-site/**"
       - "packages/design-tokens/**"
+      - "packages/catalog/**"
+      - "packages/ui/**"
       - ".github/logos/**"
       - ".github/workflows/docs-site-quality.yml"
       - "package.json"
@@ -31,8 +40,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run demo:test --workspace @tilecast/dashboard
       - run: npm run docs:build
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run demo:e2e --workspace @tilecast/dashboard
       - run: npx playwright test -c e2e/docs-site/playwright.config.ts
       - name: Lighthouse baseline (advisory)
         if: success() || failure()

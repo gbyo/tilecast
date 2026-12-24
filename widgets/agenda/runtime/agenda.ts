@@ -39,6 +39,7 @@ import {
   fieldRef,
   optionalBoolean,
   type HourCycle,
+  cssProps,
 } from "@tilecast/widget-kit";
 
 export const AGENDA_STYLES = ["agenda", "now-next", "schedule-board"] as const;
@@ -741,6 +742,10 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
         }
       }
 
+      :host([data-interactive]) :is(.heading, .schedule-heading) {
+        flex: none;
+      }
+
       /* Wide frame: days flow side by side. */
       @container tc-widget (min-width: 900px) {
         .days {
@@ -752,6 +757,9 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
           flex: 1 1 0;
           min-width: 0;
         }
+        :host([data-interactive]) .day {
+          min-width: 28cqw;
+        }
       }
 
       /* Small Layout zone: times and titles only. */
@@ -762,7 +770,7 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
         .tag {
           display: none;
         }
-        .event:nth-child(n + 4) {
+        :host(:not([data-interactive])) .event:nth-child(n + 4) {
           display: none;
         }
       }
@@ -865,7 +873,7 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
           ? html`<div class="heading">${this.config.heading}</div>`
           : nothing
       }
-      <div class="days">
+      <div class="days" data-tc-scroller data-tc-rows>
         ${groups.map(
           (group) =>
             html`<section class="day">
@@ -890,7 +898,11 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
                   .join(" · ");
                 const now = isNow(event, nowMs, timeZone);
                 if (!title && !meta) return nothing;
-                return html`<div class="event" ?data-now=${now}>
+                return html`<div
+                  class="event"
+                  data-tc-item=${event.id}
+                  ?data-now=${now}
+                >
                   <div class="time">
                     ${
                       event.allDay
@@ -967,7 +979,7 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       ${this.config.heading ? html`<div class="schedule-heading">${this.config.heading}</div>` : nothing}
       ${
         featured
-          ? html`<section class="schedule-feature">
+          ? html`<section class="schedule-feature" data-tc-item=${featured.id}>
               <div class="schedule-label">
                 ${current ? this.config.nowLabel : this.config.nextLabel}
               </div>
@@ -986,10 +998,17 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
                     </div>`
                   : nothing
               }
-              <div class="schedule-following-list">
+              <div
+                class="schedule-following-list"
+                data-tc-scroller
+                data-tc-rows
+              >
                 ${following.map(
                   (event) =>
-                    html`<article class="schedule-following-row">
+                    html`<article
+                      class="schedule-following-row"
+                      data-tc-item=${event.id}
+                    >
                       ${!data.sourceOrderFallback && !event.allDay ? html`<div class="schedule-following-time">${formatTime(event.startMs, { locale: this.context.locale, timeZone, hourCycle })}</div>` : nothing}
                       <div class="schedule-following-title">
                         ${this.titleFor(event, data)}
@@ -1023,7 +1042,7 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       ${this.config.heading ? html`<div class="schedule-heading">${this.config.heading}</div>` : nothing}
       ${
         featured
-          ? html`<section class="schedule-feature">
+          ? html`<section class="schedule-feature" data-tc-item=${featured.id}>
               <div class="schedule-label">
                 ${current ? this.config.nowLabel : this.config.nextLabel}
               </div>
@@ -1035,16 +1054,16 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       }
       ${
         this.config.showUpcomingTimeline && upcoming.length > 0
-          ? html`<div class="schedule-timeline">
+          ? html`<div class="schedule-timeline" data-tc-scroller>
               ${upcoming.map(
                 (event) =>
                   html`<article
                     class="schedule-card"
-                    style=${
-                      this.config.cardBackground
-                        ? `background-color:${this.config.cardBackground}`
-                        : ""
-                    }
+                    data-tc-item=${event.id}
+                    style=${cssProps({
+                      "background-color":
+                        this.config.cardBackground || undefined,
+                    })}
                   >
                     <div class="schedule-card-title">
                       ${this.titleFor(event, data)}

@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"context"
+	"net"
 	"net/http"
 	"net/netip"
 	"strconv"
@@ -45,7 +47,7 @@ func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 	// Only a request for a declared webhook counts against the address, so
 	// junk aimed at addresses that name nothing cannot use up the quota that
 	// the real senders behind the same proxy share.
-	client := s.webhookClientAddress(r)
+	client := s.clientAddress(r)
 	if s.webhookLimiter != nil && !s.webhookLimiter.allow(pluginID+"/"+webhookID+"/"+client, time.Now()) {
 		w.Header().Set("Retry-After", strconv.Itoa(int(webhookAddressWindow/time.Second)))
 		writeError(w, http.StatusTooManyRequests, "rate_limited", "Too many webhook requests. Try again later.")
@@ -77,18 +79,22 @@ func (s *server) receivePluginWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// webhookClientAddress is the address a webhook request is counted under.
+// clientAddress is the address a rate-limited request is counted under.
 // The peer of the connection is the address unless it is a configured trusted
 // proxy; then the client is the nearest address in X-Forwarded-For that is
 // not itself a trusted proxy. A malformed or exhausted header falls back to
 // the peer, so a sender can choose its own count only if it already speaks
 // for a trusted proxy.
-func (s *server) webhookClientAddress(r *http.Request) string {
+func (s *server) clientAddress(r *http.Request) string {
 	peer := remoteIP(r.RemoteAddr)
-	if len(s.trustedProxies) == 0 {
+	if len(r.Header.Values("X-Forwarded-For")) == 0 {
 		return peer
 	}
-	if addr, err := netip.ParseAddr(peer); err != nil || !trustedAddress(s.trustedProxies, addr) {
+	trusted := s.trustedProxies
+	if s.trustedProxyService != "" {
+		trusted = appendServiceProxy(r.Context(), trusted, s.trustedProxyService, net.DefaultResolver.LookupNetIP)
+	}
+	if addr, err := netip.ParseAddr(peer); err != nil || !trustedAddress(trusted, addr) {
 		return peer
 	}
 	forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
@@ -97,11 +103,32 @@ func (s *server) webhookClientAddress(r *http.Request) string {
 		if err != nil {
 			return peer
 		}
-		if !trustedAddress(s.trustedProxies, addr) {
+		if !trustedAddress(trusted, addr) {
 			return addr.Unmap().String()
 		}
 	}
 	return peer
+}
+
+// Resolve the bundled service on every forwarded request so a connector
+// recreation cannot leave trust attached to an address Docker has reused.
+// The trailing dot prevents resolver search domains from expanding the
+// internal service label; a failed lookup adds no trust.
+func appendServiceProxy(ctx context.Context, trusted []netip.Prefix, service string, lookup func(context.Context, string, string) ([]netip.Addr, error)) []netip.Prefix {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	addresses, err := lookup(ctx, "ip", service+".")
+	if err != nil {
+		return trusted
+	}
+	result := append([]netip.Prefix(nil), trusted...)
+	for _, address := range addresses {
+		address = address.Unmap()
+		if address.IsValid() {
+			result = append(result, netip.PrefixFrom(address, address.BitLen()))
+		}
+	}
+	return result
 }
 
 func trustedAddress(trusted []netip.Prefix, addr netip.Addr) bool {

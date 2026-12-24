@@ -31,6 +31,26 @@ Studio does not instantiate the complete Player Runtime for ordinary Widget auth
 
 The architectural invariant is: **one Widget component renders fullscreen, Layout zones, Studio, and Storybook.**
 
+### Version terms
+
+These numbers change independently. A Player or package that supports one
+does not support another by implication.
+
+| Term                          | Where it lives                                   | Current                                                                                    |
+| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Widgets V2                    | The first-class component model in this document | One Web Component per Widget                                                               |
+| Component presentation schema | `presentation.schemaVersion` of a component      | 2 (components) and 3 (declared `empty` policy), from `widgetctl`                           |
+| Player manifest version       | `schemaVersion` of the Player manifest           | v16 adds components, v17 schema 3, v18 package bundles, v19 frames, v20 Plugin frames, v21 |
+| Widget manifest API           | `apiVersion` of `tilecast.widget.json`           | 1                                                                                          |
+| Plugin Manifest API           | `apiVersion` of `tilecast.plugin.json`           | 3 ([Plugin Manifest API 3](plugin-api-v3.md)); 2 is still read                             |
+| External Widget execution ABI | `widget.external-runtime` capability             | 2 (sandboxed frames); each host has its own qualification gate                             |
+| External Plugin execution ABI | `plugin.external-runtime` capability             | 1; see [external Player plugins](external-player-plugins.md)                               |
+
+A Player that reports component schema 3 renders the empty policy of
+built-in and bundled-plugin Widgets. Executing a third-party package
+Widget needs `widget.external-runtime@2` as well; Android reports schema 3
+without it (see [§12](#12-android)).
+
 ## 1. Compatibility baseline
 
 - Component presentations use schema 2 or 3. Schema 3 carries the required
@@ -124,7 +144,7 @@ when `prefers-reduced-motion` applies. Static lists clip to the viewport.
 
 A **Data Source** owns acquisition, parsing, sanitization, refresh, caching, typed Data Documents, attribution, date-selection policy and diagnostics.
 
-Data Document v1 has a `schemaVersion` and a list of datasets. Each dataset has an ID, a kind and a required `cache` object. The cache object has `usingCachedData` and `unavailable` flags. It can also have `cachedAt`, `staleAt`, `lastModified` and `upstreamExpiry` values. A dataset can also carry attribution, a time zone, units and date-selection rules. The document has no cache object at its root. The SDK types follow the manifest v16 schema. When the cache of a typed Data Source expires, the Server removes the expired values but keeps the dataset IDs, kinds and fields. If the last refresh failed, it sets `unavailable` to true on each of these datasets, also when no refresh has succeeded yet.
+Data Document v1 has a `schemaVersion` and a list of datasets. Each dataset has an ID, a kind and a required `cache` object. The cache object has `usingCachedData` and `unavailable` flags. It can also have `cachedAt`, `staleAt`, `lastModified` and `upstreamExpiry` values. A dataset can also carry attribution, a time zone, units and date-selection rules. The document has no cache object at its root. The SDK types follow the manifest v16 schema. `upstreamExpiry` is a hard limit: the Runtime removes the records of a dataset at that time, also when the Player has no connection. Only a feed of an installed package has it. See [Offline expiry](plugin-feeds.md#offline-expiry). When the cache of a typed Data Source expires, the Server removes the expired values but keeps the dataset IDs, kinds and fields. If the last refresh failed, it sets `unavailable` to true on each of these datasets, also when no refresh has succeeded yet.
 
 Before the Player gives a Data Document to a component Widget, it applies each dataset's date-selection rules with the corrected Player clock, the policy time zone and the organization's first day of the week. Compatibility Widgets use the same selection function. A local date change updates the selected rows while the Player is offline.
 
@@ -211,7 +231,44 @@ type WidgetResolution<Data> =
 
 `defineWidget()` copies and freezes the definition. It does not throw and does not register anything globally, because a throw while the runtime bundle loads would stop the display. Discovery validates each definition with `definitionProblem()` and leaves out a Widget that fails, with a diagnostic; the host tests fail on any diagnostic.
 
+A component can declare what a visitor can do in it. The declaration is `component.interaction` in `tilecast.widget.json`:
+
+```json
+"interaction": {
+  "input": ["select", "scroll"],
+  "events": [
+    { "name": "select", "label": "A row is selected", "recordSource": "dataSourceId" }
+  ]
+}
+```
+
+`input` lists `select`, `scroll`, or `text`. Each event has a name and the label that Studio shows. `recordSource` names one of `dataSourceFields` when the event selects a record of that Data Source. The event can then open a details page. A component without the declaration is display-only. The declaration does not change the component version. See [ADR: Interactive presentations](adr/interactive-presentations.md).
+
 The element receives four typed properties: `config`, `data` (null unless the resolution is ready), `empty` (the empty reason, or null) and `context`. The mount assigns them as object properties, never as attributes.
+
+### 4.1 Visitor input
+
+The host owns each pointer and key event. It sends the Widget these messages through the optional element method `receiveInput(input)`: `press`, `release`, `tap`, `scroll`, `focus`, `activate`, and `text`. Points and distances are CSS pixels in the box of the Widget. `WidgetInput` in `packages/widget-sdk/src/input.ts` is the type.
+
+`TilecastWidgetElement` from `@tilecast/widget-kit` handles the messages. A Widget only marks its content:
+
+- `data-tc-item="<record id>"` on each item that a visitor can select.
+- `data-tc-scroller` on the one element that scrolls.
+- `data-tc-cover` on each element that stays over the items while they scroll, for example a sticky header. A tap on it does not select the item behind it.
+- `data-tc-rows` on that element when its items are full-width rows. The selected look then gets space around the text.
+- `data-tc-control` on a control of the Widget, for example a filter. It receives a click.
+
+The host element has `data-interactive` when a visitor can use the Widget, and `data-selectable` when `select` does something. Use these attributes in CSS for the interactive appearance: items keep a readable size, and the content scrolls. A display-only Widget must keep its appearance.
+
+`announceAction(element, event, recordId?)` sends a declared event. The host accepts one event for each `tap` or `activate`, for one second. The placement decides the result. The Widget does not know it.
+
+`announceView(element, view)` gives the host the position of the visitor. The host keeps it in memory for the session and returns it as `context.interaction.view` when the visitor comes back to the page. The view can contain the text of a search. It stays in the memory of the Runtime and ends with the session.
+
+A Widget with `text` in its input can have a search field. Show the field only when `this.textInput` is true: the Runtime has no keyboard for a language that needs an input method, such as Bengali, Hindi, or Chinese. Mark the field with `data-tc-control` and call `requestText(field, value, label)` from its click. The Runtime opens its keyboard on the other half of the screen. `receiveText(value, done)` gets all the text after each key. `searchFilter(query)` from `@tilecast/widget-kit` compares records without case, accents, and punctuation. Never put the text in a log, a URL, or an event.
+
+A Widget from a package gets the same input. The host sends it to the frame, and the base class of the kit handles it in the same way. The manifest and the code of the Widget do not change.
+
+In a test, `mountForTest()` accepts `interaction`, and returns `actions` and `view()`. A fixture can have `context.interaction` to show the interactive appearance.
 
 A Player reports the newest component version it renders. The registry therefore gives version N of a definition to any presentation compiled for a version from 1 to N.
 
@@ -226,6 +283,13 @@ interface WidgetContext {
   readonly theme: WidgetTheme;
   readonly motion: { readonly reduced: boolean };
   readonly mode: "playback" | "preview";
+  readonly interaction?: WidgetInteraction; // absent = display-only
+}
+
+interface WidgetInteraction {
+  readonly events: readonly string[]; // declared events that do something
+  readonly view?: unknown; // the last view from announceView()
+  readonly textInput?: boolean; // the host has a keyboard
 }
 
 interface WidgetClock {
@@ -360,12 +424,12 @@ The fullscreen `ComponentWidgetSurface` resolves `prepare()` when the mount is `
 
 - Elements use Shadow DOM and Lit static `styles`. Lit adopts them as constructed stylesheets (`adoptedStyleSheets`).
 - The runtime CSP stays `style-src 'self'` with no `unsafe-inline`. The runtime refuses to mount a V2 Widget when the engine does not support adopted stylesheets, and reports `widget_styles_unsupported`. It does not fall back to `<style>` elements.
-- Dynamic values use typed properties and CSS custom properties set through the CSSOM (`style.setProperty`). No code passes an input string to `unsafeCSS` or to a `style` attribute.
+- Dynamic values use typed properties and CSS custom properties set through the CSSOM (`style.setProperty`). No code passes an input string to `unsafeCSS` or to a `style` attribute. In a template, bind `style=${cssProps({ ... })}` from `@tilecast/widget-kit`. Lit's `styleMap` is not a substitute: its first render writes the attribute string, which the CSP refuses, so the value never applies on a Player even though jsdom, Storybook and Studio show it. `widgetctl check` rejects any other `style` binding in `runtime/`.
 - Layout uses CSS container queries on the Widget's own box (`container-type: size`) and container units. `ResizeObserver` is only for SVG scale and text-fit measurement.
 - `WidgetTheme` is a bounded set of validated colors plus a scheme (`TILECAST_DISPLAY_THEME` in `@tilecast/widget-sdk`). `@tilecast/widget-kit` derives surfaces, muted text, separators and status colors from it in code, so every engine computes the same values. A Widget may apply an author color only when its authoring schema declares that color. An author background that changes the scheme also changes the default accent.
 - The display type scale, spacing, radii and motion durations are container-relative tokens in `@tilecast/widget-kit` (`--tc-type-display` to `--tc-type-caption`). Widgets use the bundled Geist face ("Tilecast UI" in the runtime).
 
-The conformance fixture `widget-component` fails when the element has no shadow root, when its styles are not adopted, when a container query does not apply, or when the document records a CSP violation. It runs on Electron and WPE.
+The conformance fixture `widget-component` fails when the element has no shadow root, when its styles are not adopted, when a container query does not apply, or when the document records a CSP violation. The `widget-catalog` fixture renders every bundled Widget's `default` fixture, discovered from the manifests, under the same checks: the configuration is compiled through the manifest's `configTemplate` and the wall clock and regional context follow the fixture. Both run on the Chromium reference engine, WPE, WebView2 and the Android emulator.
 
 ## 10. Studio preview and authoring
 
@@ -417,9 +481,16 @@ Layout remains active, and the error does not count as another render.
 
 No V2 Widget has Kotlin or Compose rendering code. Android packages the same
 Player Runtime in a trusted local WebView and reports generated component
-capabilities from the same Widget manifests as the other native hosts.
-Android-specific code owns the WebView host, lifecycle, storage, and platform
-integration; Widget rendering stays in the shared component.
+capabilities and component presentation schemas (2 and 3) from the same
+Widget manifests as the other native hosts. The empty policy, skipping, and
+`widget-empty` evidence are the Runtime's. Android-specific code owns the
+WebView host, lifecycle, storage, and platform integration; Widget rendering
+stays in the shared component.
+
+Android does not report `widget.external-runtime@2`. Schema 3 delivers its
+built-in and bundled-plugin Widgets; executable external Widgets wait for the
+Android WebView qualification in the
+[Widget sandbox threat model](widget-sandbox-threat-model.md).
 
 The Android conformance suite loads the packaged Runtime assets. Adding a
 Widget must not add a Kotlin renderer or a hand-maintained Android capability

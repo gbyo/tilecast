@@ -43,15 +43,29 @@ const (
 // Bounds the Server applies when it extracts a package. Pack refuses a
 // package that the Server would refuse.
 const (
-	MaxFiles     = 4096
-	MaxFileBytes = 256 << 20
-	MaxBytes     = 1 << 30
+	MaxFiles          = 4096
+	MaxFileBytes      = 256 << 20
+	MaxBytes          = 1 << 30
+	MaxEntryPathDepth = 32
+	MaxEntryPathBytes = 1024
 	// MaxLayerBytes bounds the compressed content layer, the one blob the
 	// Server reads whole.
 	MaxLayerBytes = 256 << 20
 	// ManifestFile is the package manifest at the root of a package.
 	ManifestFile = "tilecast.package.json"
 )
+
+// ValidateEntryPathBounds applies the path ceilings shared by packaging and
+// extraction. Callers separately validate containment and file type.
+func ValidateEntryPathBounds(name string) error {
+	if len(name) > MaxEntryPathBytes {
+		return fmt.Errorf("package content: entry name exceeds %d bytes", MaxEntryPathBytes)
+	}
+	if strings.Count(strings.Trim(name, "/"), "/")+1 > MaxEntryPathDepth {
+		return fmt.Errorf("package content: entry %q is deeper than %d levels", name, MaxEntryPathDepth)
+	}
+	return nil
+}
 
 // Files lists the package files that go into the content archive, as
 // slash-separated paths relative to dir, sorted: the runtime module, the
@@ -122,6 +136,9 @@ func Files(dir string, manifest packagemanifest.Manifest) ([]string, error) {
 	}
 	files := make([]string, 0, len(seen))
 	for name := range seen {
+		if err := ValidateEntryPathBounds(name); err != nil {
+			return nil, err
+		}
 		files = append(files, name)
 	}
 	slices.Sort(files)
@@ -170,6 +187,9 @@ func Content(dir string, files []string) ([]byte, error) {
 	archive := tar.NewWriter(zipped)
 	var total int64
 	for _, name := range files {
+		if err := ValidateEntryPathBounds(name); err != nil {
+			return nil, err
+		}
 		clean, err := inside(name)
 		if err != nil {
 			return nil, err

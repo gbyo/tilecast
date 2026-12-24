@@ -43,6 +43,21 @@ export function galleryHiddenProviders(
     .map((entry) => entry.id);
 }
 
+/**
+ * Data Source providers whose sources the generic list shows but never
+ * changes: the plugin that publishes them owns the records.
+ */
+export function pluginManagedProviders(
+  catalog: ProviderCatalog | undefined,
+): DataSourceProvider[] {
+  return (catalog?.providers ?? [])
+    .filter(
+      (entry) =>
+        entry.role === "data_source" && entry.uiHints?.library === "managed",
+    )
+    .map((entry) => entry.id);
+}
+
 // Display names for the providers Studio knows. Values sent to or compared
 // with the API (provider IDs, status strings) are never translated; only
 // these presentation labels go through t().

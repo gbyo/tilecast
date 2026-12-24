@@ -444,7 +444,9 @@ test("author a typed Data Source and retrieve its saved rows", async ({
 }) => {
   await page.goto("/data-sources/new/manual");
   await page.getByLabel("Name", { exact: true }).fill("Browser announcements");
-  await page.getByLabel("Title", { exact: true }).fill("Library opens at nine");
+  await page
+    .getByLabel("Title, row 1", { exact: true })
+    .fill("Library opens at nine");
   const savedResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/v1/data-sources") &&
@@ -460,9 +462,71 @@ test("author a typed Data Source and retrieve its saved rows", async ({
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
     "Browser announcements",
   );
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Title, row 1", { exact: true })).toHaveValue(
     "Library opens at nine",
   );
+});
+
+for (const viewport of [
+  { width: 1100, height: 650 },
+  { width: 390, height: 700 },
+]) {
+  test(`settings save bar floats without scrolling at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/settings/player/power");
+    const activeHours = page.getByRole("switch", {
+      name: "Active hours",
+      exact: true,
+    });
+    await activeHours.scrollIntoViewIfNeeded();
+    const save = page.getByRole("button", {
+      name: "Save changes",
+      exact: true,
+    });
+    await expect(save).toHaveCount(0);
+    const content = page.locator("#studio-content");
+    const initialScroll = await content.evaluate(
+      (element) => element.scrollTop,
+    );
+    await activeHours.click();
+    await expect(save).toBeInViewport({ ratio: 1 });
+    expect(await content.evaluate((element) => element.scrollTop)).toBe(
+      initialScroll,
+    );
+    await content.evaluate((element) => element.scrollBy(0, 180));
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(save).toHaveCount(0);
+  });
+}
+
+test("Studio chrome stays visible and restores the page scroll on Back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 650 });
+  await page.goto("/settings/player/power");
+  const content = page.locator("#studio-content");
+  await expect(
+    page.getByRole("switch", { name: "Active hours", exact: true }),
+  ).toBeVisible();
+  await content.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  const previous = await content.evaluate((element) => element.scrollTop);
+  expect(previous).toBeGreaterThan(0);
+  await expect(
+    page.getByRole("button", { name: "Search Tilecast" }),
+  ).toBeInViewport();
+  await page.getByRole("link", { name: "Fleet", exact: true }).click();
+  await expect(page).toHaveURL(/\/screens$/);
+  expect(await content.evaluate((element) => element.scrollTop)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings\/player\/power$/);
+  await expect
+    .poll(() => content.evaluate((element) => element.scrollTop))
+    .toBe(previous);
 });
 
 test("save organization settings and restore them with demo-reset", async ({

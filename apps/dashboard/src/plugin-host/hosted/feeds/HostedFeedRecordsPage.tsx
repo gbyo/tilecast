@@ -24,6 +24,7 @@ import {
   type PluginFeedRecords,
 } from "./api";
 import { FeedRecordDialog } from "./FeedRecordDialog";
+import { FeedStateNotice } from "./FeedState";
 import type { HostedFeedsProps } from "./HostedFeedsPage";
 import { cellText, feedRecordsPageSize, hasOverride } from "./model";
 
@@ -32,7 +33,10 @@ import { cellText, feedRecordsPageSize, hasOverride } from "./model";
  * operator set. The plugin owns the upstream values; this page never
  * changes them.
  */
-export function HostedFeedRecordsPage({ pluginId }: HostedFeedsProps) {
+export function HostedFeedRecordsPage({
+  pluginId,
+  readOnly = false,
+}: HostedFeedsProps) {
   const { datasetId = "" } = useParams();
   const { t } = useTranslation("plugins");
   const locale = useFormatLocale();
@@ -53,13 +57,18 @@ export function HostedFeedRecordsPage({ pluginId }: HostedFeedsProps) {
     <PluginPage
       pluginId={pluginId}
       title={data?.dataset.name ?? t("hosted.feeds.title")}
-      description={t("hosted.feeds.recordsDescription")}
+      description={t(
+        readOnly
+          ? "hosted.feeds.packageRecordsDescription"
+          : "hosted.feeds.recordsDescription",
+      )}
     >
       {records.isError && (
         <Alert variant="destructive">
           <AlertDescription>{t("hosted.feeds.loadError")}</AlertDescription>
         </Alert>
       )}
+      {data && <FeedStateNotice state={data.dataset.state} />}
       {data && <FeedRecordsSummary data={data} />}
       {data && (
         <FeedRecordsTable
@@ -111,6 +120,13 @@ function FeedRecordsSummary({ data }: { data: PluginFeedRecords }) {
               date: new Date(data.dataset.publishedAt).toLocaleString(locale),
             })
           : t("hosted.feeds.neverPublished"),
+        ...(data.dataset.validUntil
+          ? [
+              t("hosted.feeds.expiresAt", {
+                date: new Date(data.dataset.validUntil).toLocaleString(locale),
+              }),
+            ]
+          : []),
         t("hosted.feeds.records", { count: data.total }),
       ].join(" · ")}
     </p>

@@ -4,6 +4,7 @@
     "body": "Stuur dit Studio-adres naar het scherm. Je moet het scherm na verbinding nog goedkeuren.",
     "send": "Adres versturen",
     "sent": "Adres verstuurd. Wacht tot op het scherm een koppelcode van zes tekens verschijnt. Voer die hieronder in of scan de nieuwe QR-code.",
+    "notArrived": "Als het scherm in plaats daarvan een nieuwe installatiecode van acht tekens toont, is het adres niet aangekomen. Scan de nieuwe QR-code opnieuw of voer hieronder de koppelcode van zes tekens van het scherm in.",
     "expired": "Deze code is gebruikt of verlopen. Als het scherm een koppelcode toont, ga hieronder verder. Scan anders de huidige installatie-QR-code.",
     "failed": "Verzending kon niet worden bevestigd. Controleer het scherm voordat je opnieuw probeert of voer het adres op het scherm in.",
     "httpsRequired": "Instellen met de telefoon vereist HTTPS. Voer het adres in op het scherm.",
@@ -33,6 +34,7 @@
     "error": "De Edge-releases konden niet worden gecontroleerd.",
     "available": "Stabiele releases in de cache: {{releases}}",
     "noRelease": "Er staat geen stabiele Edge-release voor deze selectie in de cache.",
+    "noReleaseGuide": "Deze server kon Edge niet downloaden. De Edge-handleiding laat zien hoe je het installeert.",
     "releaseLibrary": "De Edge-releasebibliotheek openen",
     "askAdministrator": "Vraag een beheerder met toegang tot Player-releases om een stabiele Edge-release in de cache te plaatsen.",
     "runInstall": "Voer dit uit op de schermcomputer. Het installatieprogramma detecteert de architectuur.",
@@ -48,7 +50,6 @@
   "browser": {
     "add": "Browser Player toevoegen",
     "createBody": "Verbind een browserscherm met deze Tilecast-server.",
-    "experimentalNote": "Browser Player is experimenteel. Het is getest met Chromium, nog niet met Chrome en Edge. Bewaar productiedisplays op een native Player.",
     "readyTitle": "Browser Player klaar om verbinding te maken",
     "readyBody": "Open deze link op het display:",
     "open": "Open speler",
@@ -75,8 +76,6 @@
     "recoveryDisabled": "Beheerd herstel is uitgeschakeld.",
     "lastRecovered": "Laatste herstel: {{time}}",
     "recoveryFailed": "Kan beheerd herstel niet laden of bijwerken. Controleer uw verbinding en probeer het opnieuw.",
-    "monitorTitle": "Browser Player-bewaking",
-    "captureUnsupported": "Bekijk live en screenshots zijn niet beschikbaar in browser Player. Afspeelstatus en Activiteit blijven beschikbaar.",
     "serverUpdates": "Beheerd door server",
     "diagnostics": {
       "title": "Browser Player",
@@ -211,27 +210,39 @@
           "body": "Dit is de aanbevolen opstelling voor een beeldscherm zonder toezicht."
         },
         "watchLive": {
-          "title": "Live kijken is niet beschikbaar",
-          "body": "Een browser kan zijn eigen weergave niet vastleggen. Afspeelstatus en Activiteit blijven beschikbaar."
+          "title": "Bekijk live en voorbeelden hebben vastleggen nodig",
+          "body": "Verbind Tilecast Browser Companion op de computer van de player. Als vastleggen stopt, open Companion op het playertabblad om het opnieuw te proberen. Zolang vastleggen aanstaat, is het scherm online en is Bekijk live beschikbaar."
         }
       }
     },
     "commands": {
       "title": "Player-opdrachten",
-      "body": "Een browser Player voert deze opdrachten uit. Commando's voor andere soorten Player, zoals opnieuw opstarten, weergavebeheer of het wissen van de cache, zijn niet van toepassing.",
+      "body": "Een Browser Player voert deze opdrachten uit. Opdrachten die het apparaat of het scherm nodig hebben, zoals het apparaat herstarten, schermbediening of websitegegevens wissen, zijn niet van toepassing.",
       "labels": {
         "sync_now": "Synchroniseer nu",
+        "resynchronize_player": "Opnieuw synchroniseren",
         "reload_playback": "Afspelen opnieuw laden",
+        "disable_playback": "Schakel afspelen uit",
+        "enable_playback": "Schakel afspelen in",
         "identify_screen": "Identificeer het scherm",
         "retry_current_item": "Probeer het huidige item opnieuw",
-        "skip_current_item": "Huidig item overslaan"
+        "skip_current_item": "Huidig item overslaan",
+        "clear_media_cache": "Mediacache wissen",
+        "run_player_self_test": "Zelftest uitvoeren",
+        "restart_player_process": "Player herstarten"
       },
       "details": {
         "sync_now": "Vernieuwt het manifest, de configuratie en de inhoud die de server heeft geselecteerd.",
+        "resynchronize_player": "Vernieuwt het manifest, de configuratie en de inhoud die de server heeft gekozen, zoals Nu synchroniseren.",
         "reload_playback": "Start de huidige inhoud opnieuw.",
+        "disable_playback": "Toont het uitgeschakelde scherm in plaats van geplande inhoud totdat afspelen weer is ingeschakeld, ook na opnieuw laden.",
+        "enable_playback": "Speelt de gekozen inhoud weer af.",
         "identify_screen": "Toont de schermnaam gedurende 30 seconden op het display.",
         "retry_current_item": "Start het item opnieuw op het scherm.",
-        "skip_current_item": "Gaat naar het volgende item."
+        "skip_current_item": "Gaat naar het volgende item.",
+        "clear_media_cache": "Verwijdert media in de cache die de huidige inhoud en de voorbereide planning niet nodig hebben.",
+        "run_player_self_test": "Controleert de opslag, de mediacache, de weergave, de serververbinding en de configuratie.",
+        "restart_player_process": "Laadt de Player-pagina opnieuw."
       }
     }
   },
@@ -336,14 +347,17 @@
       "player_capabilities_not_reported": "De Player heeft geen profiel voor presentatiemogelijkheden gerapporteerd.",
       "no_widget_presentation_requirements": "Deze selectie heeft geen Widget-presentatievereisten.",
       "manifest_v13_capabilities_not_reported": "Deze inhoud vereist manifest v13-ondersteuning, maar de Player heeft geen mogelijkheden gerapporteerd.",
-      "widget_requirements_unsupported": "Ten minste één Widget-vereiste kan het gerapporteerde profiel van deze Player niet gebruiken."
+      "data_expiry_unsupported": "Deze inhoud gebruikt gegevens die verlopen. Werk de Player bij naar een versie die verlopen gegevens offline kan verwijderen.",
+      "widget_requirements_unsupported": "Ten minste één Widget-vereiste kan het gerapporteerde profiel van deze Player niet gebruiken.",
+      "layout_playlist_widgets_unsupported": "Deze inhoud toont Widgets in een afspeellijstzone van een Layout. Werk de Player bij naar een versie die Widgets in afspeellijstzones ondersteunt."
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "De Player heeft zijn presentatiemogelijkheden niet gerapporteerd.",
       "component_capabilities_not_reported": "Deze Widget met alleen componenten heeft een gerapporteerd Player-profiel nodig.",
       "no_presentation_requirements": "Deze Widget kent geen presentatievereisten.",
       "presentation_requirements_unsupported": "De vereisten van de geselecteerde renderer worden niet ondersteund door het gerapporteerde profiel.",
-      "reported_requirements_supported": "Het gerapporteerde profiel ondersteunt de geselecteerde renderer van deze Widget."
+      "reported_requirements_supported": "Het gerapporteerde profiel ondersteunt de geselecteerde renderer van deze Widget.",
+      "layout_playlist_widgets_unsupported": "Deze Widget staat in een afspeellijstzone van een Layout, en deze Player kan daar geen Widgets tonen."
     }
   },
   "playback": {
@@ -398,7 +412,13 @@
     "precedenceTitle": "Voorrang bij selectie",
     "contentPathTitle": "Inhoudspad",
     "contentPathBody": "Presentaties en gegevens achter {{name}}.",
-    "inspectAnotherTime": "Andere keer inspecteren"
+    "inspectAnotherTime": "Andere keer inspecteren",
+    "touchOffTitle": "Bezoekers kunnen deze inhoud hier niet gebruiken",
+    "touchDisplayGroup": "De inhoud heeft tikacties, maar {{group}} speelt die op alle schermen tegelijk af. Schermen in een weergavegroep negeren aanraking.",
+    "touchTurnedOff": "De inhoud heeft tikacties, maar ‘Aanraking en bezoekersinvoer’ staat uit voor dit scherm. Zet dit aan in de instellingen van het scherm.",
+    "touchPlayerUnsupported": "De inhoud heeft tikacties, maar de Player op dit scherm ondersteunt ze niet. Werk de Player bij.",
+    "touchLastUsed": "Bezoekers kunnen deze inhoud aanraken. Laatste bezoek: {{at}}",
+    "touchNotUsed": "Bezoekers kunnen deze inhoud aanraken. Er is nog geen bezoek geregistreerd. Gebruik ‘Identificeer het scherm’ om het aanraakscherm te testen."
   },
   "screenSchedule": {
     "title": "Schema",
@@ -518,7 +538,8 @@
       "fallbackNoMatch": "Geen overeenkomende presentaties",
       "fallbackHint": "Kies “Geen fallback-presentatie” om de opdracht te verwijderen.",
       "discardWallTitle": "Niet-opgeslagen muurwijzigingen weggooien?",
-      "discardWallBody": "Uw Display Group-muurconfiguratie bevat wijzigingen die niet zijn opgeslagen."
+      "discardWallBody": "Uw Display Group-muurconfiguratie bevat wijzigingen die niet zijn opgeslagen.",
+      "touchHint": "Deze inhoud heeft tikacties. Schermen in een weergavegroep negeren aanraking, dus bezoekers zien alleen de eerste pagina."
     },
     "createShort": "Groep aanmaken",
     "updated": "Weergavegroep bijgewerkt.",
@@ -880,7 +901,7 @@
     "wrongServer": "Deze QR-code behoort toe aan een andere Tilecast-server."
   },
   "success": {
-    "title": "“{{name}}” gekoppeld",
+    "title": "‘{{name}}’ goedgekeurd",
     "body": "De speler kan nu verbinding maken met Tilecast.",
     "openScreen": "Scherm openen",
     "done": "Klaar"
@@ -1601,14 +1622,16 @@
     },
     "unavailable": {
       "protected": "Het voorbeeld wordt gepauzeerd terwijl een beveiligd spelersscherm geopend is.",
-      "notYet": "Er is nog geen preview beschikbaar van deze speler."
+      "notYet": "Er is nog geen preview beschikbaar van deze speler.",
+      "captureOff": "Vastleggen staat uit op deze Browser Player."
     },
     "age": {
       "seconds": "{{value}}s geleden",
       "minutes": "{{value}}m geleden",
       "hours": "{{value}}h geleden",
       "days": "{{value}}d geleden"
-    }
+    },
+    "captureOff": "Open Tilecast Browser Companion op de computer van de player terwijl het playertabblad vooraan staat om vastleggen opnieuw te proberen."
   },
   "snapshots": {
     "label": "Geschiedenis van momentopnamen",
@@ -1708,7 +1731,6 @@
         "description": "Maak een privéstartlink. Geen spelerinstallatie."
       }
     },
-    "experimental": "Experimenteel",
     "install": {
       "edge": {
         "title": "Tilecast Edge instellen",
@@ -1726,24 +1748,26 @@
         "instructions": "Controleer of WebView2 is geïnstalleerd en de uitgever vertrouwd is. Open de MSIX met App Installer, installeer het pakket en start Tilecast Player vanuit Start."
       }
     },
-    "edgeNoticeTitle": "Alleen voor speciale schermen",
-    "edgeNotice": "Gebruik een compatibele Debian 13-computer met DRM/KMS-uitvoer. Edge neemt het scherm over; gebruik de migratiehandleiding voor een bestaande Legacy-installatie.",
     "download": "Speler downloaden",
     "architecture": "Apparaatarchitectuur",
     "loadingDownloads": "Beschikbare downloads controleren…",
     "loadError": "Downloads en serveradres konden niet worden geladen.",
+    "noCachedRelease": "Er is geen geverifieerd stabiel pakket in de cache voor dit apparaat.",
+    "noCachedReleaseGuide": "Deze server kon de player niet downloaden. De installatiehandleiding verwijst naar de gepubliceerde download.",
+    "preparing": "Player wordt klaargezet…",
+    "preparingProgress": "{{done}} van {{total}}",
+    "prepareFailed": "De download is niet voltooid. Controleer of deze server het internet kan bereiken en probeer het opnieuw.",
     "stableRelease": "Stabiel · {{version}}",
     "verifiedCached": "Geverifieerd en beschikbaar op deze server",
     "downloadRelease": "Downloaden",
     "downloadInBrowser": "Open Studio in een webbrowser en meld je aan bij deze server om dit pakket te downloaden.",
-    "noCachedRelease": "Er is geen geverifieerd stabiel pakket in de cache voor dit apparaat.",
     "installationGuide": "Installatiehandleiding",
     "installPlayer": "Installeren op het apparaat",
     "connect": "Verbinden met deze server",
     "connectDescription": "Als Tilecast Player deze server niet vindt, voer dan het onderstaande adres in.",
     "copyServer": "Serveradres kopiëren",
-    "codeHint": "Ga door wanneer het scherm een koppelcode toont.",
     "migrateGuide": "Bestaande speler migreren",
+    "edgeRequirement": "Voor een computer die alleen signage toont: Debian 13 met een video-uitgang. Edge neemt het hele scherm over.",
     "haveCode": "Ik heb een koppelcode",
     "continue": "Doorgaan",
     "back": "Terug",

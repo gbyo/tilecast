@@ -239,6 +239,12 @@
           "title": "Borrar datos de sitios web al reiniciar"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "Táctil y entrada de visitantes",
+          "description": "Los visitantes pueden usar las acciones táctiles de un diseño. Las pantallas de un grupo de pantallas nunca aceptan entradas."
+        }
+      },
       "identify": {
         "show_location": {
           "title": "Mostrar ubicación al identificar"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "Identificación y diagnósticos"
+      },
+      "interaction": {
+        "title": "Táctil"
       }
     },
     "reliability": {
@@ -1217,7 +1226,7 @@
     "verify": "Verificar",
     "download": "Descargar",
     "restore": "Restaurar",
-    "deleteArchive": "Eliminar {{fileName}}",
+    "actionsFor": "Acciones para {{fileName}}",
     "recent": "Actividad reciente de copias",
     "jobInProgress": "{{kind}} en curso",
     "restoreTitle": "¿Restaurar {{fileName}}?",
@@ -1831,6 +1840,7 @@
     "overrides_other": "{{count}} ajustes anulados",
     "resetAll": "Restablecer anulaciones",
     "resetTitle": "¿Restablecer cada anulación de ajuste del reproductor?",
+    "resetErrorTitle": "No se restablecieron las anulaciones.",
     "resetDescription": "Esto borra cada anulación de ajuste del reproductor para este destino. No se puede deshacer.",
     "keepOverrides": "Conservar anulaciones",
     "resetting": "Restableciendo…",
@@ -1849,6 +1859,10 @@
       "sync": {
         "title": "Sincronización",
         "description": "Conciliación con el servidor, estado y diagnósticos."
+      },
+      "interaction": {
+        "title": "Táctil",
+        "description": "Si los visitantes pueden usar esta pantalla."
       },
       "websites": {
         "title": "Sitios web",

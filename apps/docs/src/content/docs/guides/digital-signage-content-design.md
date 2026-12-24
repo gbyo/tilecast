@@ -23,5 +23,6 @@ Stand at the furthest intended viewing point. Check the smallest important text 
 
 Use captions or equivalent text for videos that convey important information. Avoid flashing effects and unnecessary motion. Provide another way to access essential information when visitors cannot use the screen.
 
+- [Calculate minimum font sizes](../../tools/digital-signage-font-size-calculator/).
 - [Prepare images and videos](../prepare-signage-media/).
 - [Create portrait signage](../portrait-digital-signage/).

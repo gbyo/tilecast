@@ -12,8 +12,7 @@ import {
   isCoreEvent,
   useEventLabels,
 } from "../../plugin-host/hosted/events/labels";
-import { DetailSection } from "./DetailSections";
-import { ItemRow } from "./CapabilityItems";
+import { DetailSection, ItemRow } from "@tilecast/catalog/plugins";
 import type { PluginDetailViewModel } from "./detailView";
 
 /**

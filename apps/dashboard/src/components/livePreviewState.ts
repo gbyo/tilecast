@@ -23,6 +23,9 @@ export function rendererStartupFailure(
     : undefined;
 }
 
+/** A Browser Player without capture turned on in its Companion. */
+export const CAPTURE_OFF = "capture_not_authorized";
+
 const offlineStatuses = new Set<ScreenStatus>([
   "offline",
   "disabled",
@@ -37,6 +40,9 @@ export function livePreviewState(
   if (!screen || !preview) return "loading";
   if (offlineStatuses.has(screen.status)) return "offline";
   if (screen.status === "stale" && !preview.imageAvailable) return "offline";
+  // A Browser Player whose operator has not turned capture on. Not an error:
+  // nothing failed, and only someone at the player can change it.
+  if (preview.captureFailureStatus === CAPTURE_OFF) return "unavailable";
   // A known-safe transient failure can retain the last successful image.
   // Never call that image live: the attempted refresh failed.
   if (preview.status === "capture_error")
@@ -124,6 +130,11 @@ export function previewUnavailableMessage(
   failureStatus?: string,
   t?: ScreensT,
 ) {
+  if (failureStatus === CAPTURE_OFF)
+    return (
+      t?.("livePreview.unavailable.captureOff") ??
+      "Capture is off on this Browser Player."
+    );
   if (failureStatus?.startsWith("sensitive_"))
     return (
       t?.("livePreview.unavailable.protected") ??

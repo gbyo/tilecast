@@ -21,6 +21,10 @@ const (
 
 var betaSuffixPattern = regexp.MustCompile(`^beta\.([1-9][0-9]?)$`)
 
+// numericVersionShape matches any X.Y.Z name, padded or not. A name with this
+// shape that edgeVersionPattern refuses is not a canonical version name.
+var numericVersionShape = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$`)
+
 // VersionCode is the update version code of a release version name. It is the
 // one ordering the server, Tilecast Edge, the Windows Player, the Android
 // build, and the release scripts share; packages/player-contracts/fixtures/
@@ -104,6 +108,11 @@ func parseVersion(name string) (code int64, channel string, ok bool) {
 // be the one the name implies. Names below the cutover are not constrained
 // here; each family keeps its own historical rule for them.
 func validateVersionIdentity(m Manifest) bool {
+	// A padded name such as 0.026.0 fails the canonical pattern, so it would
+	// read as a legacy name and skip the checks below. Refuse it outright.
+	if numericVersionShape.MatchString(m.VersionName) && !edgeVersionPattern.MatchString(m.VersionName) {
+		return false
+	}
 	if !IsUnifiedVersion(m.VersionName) {
 		return true
 	}

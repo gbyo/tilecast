@@ -40,16 +40,36 @@
  *   through the same bounded-code rules as trusted Widgets, so a
  *   compromised bundle cannot smuggle markup or unbounded text into
  *   host-rendered UI.
+ * - Protocol 2 adds visitor input for a Widget that a visitor can use.
+ *   The hello stays on protocol 1 and lists 2 in `supports`, so each
+ *   side works with an older other side. The frame gets input as
+ *   messages: it never gets a pointer or a key event. It can answer with
+ *   an event name and a record ID, its view, or a request for the
+ *   keyboard. The host decides what each of them does, if anything.
  *
  * This module is pure: no DOM, no network. Both sides of the bridge and
  * the unit tests share it.
  */
 import { boundedCode } from "./identity.ts";
+import {
+  parseWidgetAction,
+  parseWidgetTextRequest,
+  parseWidgetView,
+  type WidgetAction,
+  type WidgetInput,
+  type WidgetInteraction,
+  type WidgetTextRequest,
+} from "./input.ts";
 import type { WidgetMountState } from "./mount.ts";
 import type { WidgetDataDocument, WidgetResources } from "./resources.ts";
 
 /** Wire protocol tag. Bumped only with a frame bootstrap both sides ship. */
 export const SANDBOX_BRIDGE_PROTOCOL = "tilecast.widget.bridge/1";
+/** Protocol 1 with visitor input. The hello of the frame offers it. */
+export const SANDBOX_INPUT_PROTOCOL = "tilecast.widget.bridge/2";
+
+export type SandboxBridgeProtocol =
+  typeof SANDBOX_BRIDGE_PROTOCOL | typeof SANDBOX_INPUT_PROTOCOL;
 
 /** The exact `sandbox` attribute the executor sets. No more tokens. */
 export const SANDBOX_FRAME_TOKENS = "allow-scripts";
@@ -66,6 +86,13 @@ export interface SandboxMediaGrant {
   readonly assetId: string;
   readonly variantId: string;
   readonly uri: string;
+  /**
+   * The granted bytes, for hosts whose media route an opaque frame cannot
+   * reach (the Browser Player's service worker never controls a sandboxed
+   * document). The frame mints its own object URL for it, so no network
+   * source is needed. Absent means the frame loads `uri`.
+   */
+  readonly blob?: Blob;
 }
 
 /** The Widget contract, frozen for one frame lifetime or one update. */
@@ -97,17 +124,21 @@ export interface SandboxContextSnapshot {
   };
   readonly reducedMotion: boolean;
   readonly mode: "playback" | "preview";
+  /** Protocol 2, for a placement that a visitor can use. */
+  readonly interaction?: WidgetInteraction;
 }
 
-export type ParentToFrameKind = "init" | "update" | "dispose";
+export type ParentToFrameKind = "init" | "update" | "input" | "dispose";
 
 export interface ParentToFrameMessage {
-  readonly protocol: typeof SANDBOX_BRIDGE_PROTOCOL;
+  readonly protocol: SandboxBridgeProtocol;
   readonly nonce: string;
   readonly kind: ParentToFrameKind;
   /** Input revision: 1 on `init`, bumped on every in-place `update`. */
   readonly revision: number;
   readonly snapshot?: SandboxSnapshot;
+  /** Protocol 2, on `input`. */
+  readonly input?: WidgetInput;
 }
 
 /**
@@ -120,12 +151,14 @@ export interface FrameHelloMessage {
   readonly protocol: typeof SANDBOX_BRIDGE_PROTOCOL;
   readonly kind: "frame-hello";
   readonly helloToken: string;
+  /** The newest protocol that both sides know. */
+  readonly offers: SandboxBridgeProtocol;
 }
 
 /** Parse one hello body. Anything malformed answers null. */
 export function parseFrameHello(data: unknown): FrameHelloMessage | null {
   if (typeof data !== "object" || data === null) return null;
-  const hello = data as Partial<FrameHelloMessage>;
+  const hello = data as Partial<FrameHelloMessage> & { supports?: unknown };
   if (hello.protocol !== SANDBOX_BRIDGE_PROTOCOL) return null;
   if (hello.kind !== "frame-hello") return null;
   if (typeof hello.helloToken !== "string") return null;
@@ -133,11 +166,16 @@ export function parseFrameHello(data: unknown): FrameHelloMessage | null {
     protocol: SANDBOX_BRIDGE_PROTOCOL,
     kind: "frame-hello",
     helloToken: hello.helloToken,
+    offers:
+      Array.isArray(hello.supports) &&
+      hello.supports.includes(SANDBOX_INPUT_PROTOCOL)
+        ? SANDBOX_INPUT_PROTOCOL
+        : SANDBOX_BRIDGE_PROTOCOL,
   };
 }
 
 export interface FrameStateReport {
-  readonly protocol: typeof SANDBOX_BRIDGE_PROTOCOL;
+  readonly protocol: SandboxBridgeProtocol;
   readonly nonce: string;
   /** Echo of the input revision the frame applied for this report. */
   readonly revision: number;
@@ -232,10 +270,11 @@ export function parseFrameReport(
   data: unknown,
   nonce: string,
   revision: number,
+  protocol: SandboxBridgeProtocol = SANDBOX_BRIDGE_PROTOCOL,
 ): FrameStateReport | null {
   if (typeof data !== "object" || data === null) return null;
   const report = data as Partial<FrameStateReport>;
-  if (report.protocol !== SANDBOX_BRIDGE_PROTOCOL) return null;
+  if (report.protocol !== protocol) return null;
   if (typeof report.nonce !== "string" || report.nonce !== nonce) {
     return null;
   }
@@ -245,7 +284,7 @@ export function parseFrameReport(
   const kind = (state as Partial<WidgetMountState>).state;
   if (kind === "ready") {
     return {
-      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      protocol,
       nonce,
       revision,
       state: { state: "ready" },
@@ -253,7 +292,7 @@ export function parseFrameReport(
   }
   if (kind === "empty") {
     return {
-      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      protocol,
       nonce,
       revision,
       state: {
@@ -267,7 +306,7 @@ export function parseFrameReport(
   }
   if (kind === "error") {
     return {
-      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      protocol,
       nonce,
       revision,
       state: {
@@ -277,4 +316,35 @@ export function parseFrameReport(
     };
   }
   return null;
+}
+
+/** What a visitor did in the frame, in its bounded shape. */
+export type FrameVisitorMessage =
+  | { readonly action: WidgetAction }
+  | { readonly view: unknown }
+  | { readonly textRequest: WidgetTextRequest };
+
+/**
+ * Parse one visitor message of protocol 2. It passes the same rules as the
+ * event of a trusted Widget, so a frame can say no more than one can.
+ */
+export function parseFrameVisitorMessage(
+  data: unknown,
+  nonce: string,
+  revision: number,
+): FrameVisitorMessage | null {
+  if (typeof data !== "object" || data === null) return null;
+  const message = data as Record<string, unknown>;
+  if (message.protocol !== SANDBOX_INPUT_PROTOCOL) return null;
+  if (message.nonce !== nonce || message.revision !== revision) return null;
+  if (message.action !== undefined) {
+    const action = parseWidgetAction(message.action);
+    return action && { action };
+  }
+  if (message.view !== undefined) {
+    const view = parseWidgetView(message.view);
+    return view === undefined ? null : { view };
+  }
+  const textRequest = parseWidgetTextRequest(message.textRequest);
+  return textRequest && { textRequest };
 }

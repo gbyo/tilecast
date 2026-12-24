@@ -230,6 +230,56 @@ describe("asset action failure feedback", () => {
     );
   });
 
+  it("keeps going when one bulk delete fails and leaves only that item selected", async () => {
+    const { calls } = mockLibrary();
+    vi.spyOn(api, "deleteAsset").mockImplementation((id) =>
+      id === "old-2" ? Promise.reject(new Error("in use")) : Promise.resolve(),
+    );
+    const added = vi.spyOn(toast, "add");
+    renderPage();
+
+    expect(await screen.findByText("Poster-1")).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Library view" })).getByRole(
+        "button",
+        { name: "Archive" },
+      ),
+    );
+    expect(await screen.findByText("Old-1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Old-1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Old-2" }));
+    const loads = calls.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete permanently" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete permanently" }),
+    );
+
+    await waitFor(() =>
+      expect(added).toHaveBeenCalledWith({
+        title: "1 archived item permanently deleted.",
+        type: "success",
+      }),
+    );
+    expect(added).toHaveBeenCalledWith({
+      title: "Could not delete the selected items.",
+      description: "in use",
+      type: "error",
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: "Select Old-1" }),
+      ).not.toBeChecked(),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Select Old-2" }),
+    ).toBeChecked();
+    await waitFor(() => expect(calls.mock.calls.length).toBeGreaterThan(loads));
+  });
+
   it("reports a failed bulk delete", async () => {
     mockLibrary();
     vi.spyOn(api, "deleteAsset").mockRejectedValue(new Error("boom"));

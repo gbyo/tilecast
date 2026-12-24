@@ -38,7 +38,7 @@ use objc2_web_kit::{
 };
 use tokio::sync::mpsc;
 
-use super::policy::{self, RemoteStore};
+use super::policy::{self, RemoteStore, RemoteStores};
 use webview_host::remote_layer::{self, DataRelease, LayerEvent, LayerState, LoadError, Released, RemoteLayers};
 use webview_host::remote_web::{self, SurfaceSpec, ViewportPx};
 use webview_host::ui::{UiCommand, UiEvent};
@@ -65,6 +65,7 @@ struct Remote {
     window: Retained<NSWindow>,
     root: Retained<LayerView>,
     layers: RemoteLayers<Surface>,
+    stores: RemoteStores,
     serial: u64,
     polling: bool,
 }
@@ -122,16 +123,18 @@ fn with_state<R>(surface: &SurfaceRef, f: impl FnOnce(&mut LayerState) -> R) -> 
 }
 
 /// Starts remote web for the trusted window: `root` is the flipped layer
-/// view that holds the Runtime web view. Announces that remote web serves.
+/// view that holds the Runtime web view, and `stores` are this Player's
+/// shared Website data stores. Announces that remote web serves.
 pub fn install(
     mtm: MainThreadMarker,
     events: mpsc::Sender<UiEvent>,
     window: Retained<NSWindow>,
     root: Retained<LayerView>,
+    stores: RemoteStores,
 ) {
     REMOTE.with(|cell| {
         *cell.borrow_mut() =
-            Some(Remote { mtm, events, window, root, layers: RemoteLayers::new(), serial: 0, polling: false });
+            Some(Remote { mtm, events, window, root, layers: RemoteLayers::new(), stores, serial: 0, polling: false });
     });
     emit(remote_layer::recovered());
 }
@@ -193,10 +196,10 @@ pub fn installed() -> bool {
 
 // ---- create ----
 
-fn identified_store(mtm: MainThreadMarker, id: &str) -> Option<Retained<WKWebsiteDataStore>> {
+fn identified_store(mtm: MainThreadMarker, id: uuid::Uuid) -> Option<Retained<WKWebsiteDataStore>> {
     // `NSUUID::from_bytes` has a wrong type encoding in objc2-foundation
     // and aborts; the string initializer is the supported route.
-    let uuid = NSUUID::initWithUUIDString(NSUUID::alloc(), &NSString::from_str(id))?;
+    let uuid = NSUUID::initWithUUIDString(NSUUID::alloc(), &NSString::from_str(&id.to_string()))?;
     // SAFETY: main thread; macOS 14 is the minimum (docs/tilecast-macos.md).
     Some(unsafe { WKWebsiteDataStore::dataStoreForIdentifier(&uuid, mtm) })
 }
@@ -242,14 +245,14 @@ fn frame(window: &NSWindow, viewport: ViewportPx) -> NSRect {
 
 fn create(spec: SurfaceSpec) {
     let surface_id = spec.surface_id.clone();
-    let Some((mtm, window, root, serial)) = with_remote(|remote| {
+    let Some((mtm, window, root, stores, serial)) = with_remote(|remote| {
         remote.serial += 1;
-        (remote.mtm, remote.window.clone(), remote.root.clone(), remote.serial)
+        (remote.mtm, remote.window.clone(), remote.root.clone(), remote.stores, remote.serial)
     }) else {
         return;
     };
     let state = LayerState::new(spec);
-    let plan = policy::remote_view_plan(&state);
+    let plan = policy::remote_view_plan(&state, &stores);
     let Some(store) = store_for(mtm, plan.store) else {
         emit_layer(&surface_id, Some(LayerEvent::failed(remote_web::UNAVAILABLE)));
         return;
@@ -478,7 +481,8 @@ fn release(released: Released<Surface>) {
     tracing::info!(component = "webkit", event = "remote_released", surface = surface_id.as_str(), release = ?release);
 }
 
-/// Deletes every cookie of `store` that does not belong to `keep_hosts`.
+/// Deletes every cookie of `store` that belongs neither to `keep_hosts`
+/// nor to a first-party surface open when the cookie list arrives.
 /// The cookie store lists the whole store, so third-party cookies set by
 /// subresources are found without any navigation to their host.
 fn strip_foreign_cookies(store: &WKWebsiteDataStore, keep_hosts: Vec<String>) {
@@ -488,9 +492,12 @@ fn strip_foreign_cookies(store: &WKWebsiteDataStore, keep_hosts: Vec<String>) {
     let block = RcBlock::new(move |list: std::ptr::NonNull<NSArray<NSHTTPCookie>>| {
         // SAFETY: WebKit passes a valid array for the duration of the call.
         let list = unsafe { list.as_ref() };
+        // A surface that opened while WebKit listed the cookies uses them.
+        let mut keep = with_remote(|remote| remote.layers.open_first_party_hosts()).unwrap_or_default();
+        keep.extend(keep_hosts.iter().cloned());
         let mut removed = 0usize;
         for cookie in list.iter() {
-            if !remote_web::cookie_belongs_to_hosts(&cookie.domain().to_string(), &keep_hosts) {
+            if !remote_web::cookie_belongs_to_hosts(&cookie.domain().to_string(), &keep) {
                 // SAFETY: main thread; completion is optional.
                 unsafe { deleter.deleteCookie_completionHandler(&cookie, None) };
                 removed += 1;
@@ -531,7 +538,7 @@ fn clear_data(reply: Option<tokio::sync::oneshot::Sender<bool>>) {
         let mut stores: Vec<Retained<WKWebsiteDataStore>> =
             plan.live.iter().filter_map(|id| remote.layers.get(id).map(|layer| layer.view.store.clone())).collect();
         for shared in plan.idle {
-            match policy::remote_store(shared) {
+            match remote.stores.store(shared) {
                 RemoteStore::Identified(id) => match identified_store(remote.mtm, id) {
                     Some(store) => stores.push(store),
                     None => complete = false,
@@ -711,6 +718,21 @@ fn on_response(surface: &SurfaceRef, response: &WKNavigationResponse) -> WKNavig
     // SAFETY: main thread; WebKit owns the response for this call.
     let (main, can_show, response) =
         unsafe { (response.isForMainFrame(), response.canShowMIMEType(), response.response()) };
+    if main {
+        // The action check saw the requested URL; a server redirect can end
+        // at another host.
+        let url = absolute_string(response.URL());
+        if let Some(Err(event)) = with_state(surface, |state| state.top_level_document(&url)) {
+            tracing::warn!(
+                component = "webkit",
+                event = "remote_redirect_blocked",
+                surface = surface.surface_id.as_str(),
+                host = remote_web::log_host(&url).as_str(),
+            );
+            emit_layer(&surface.surface_id, Some(event));
+            return WKNavigationResponsePolicy::Cancel;
+        }
+    }
     if !can_show {
         // Never a download.
         if main {

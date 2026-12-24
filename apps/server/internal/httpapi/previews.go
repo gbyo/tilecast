@@ -21,9 +21,18 @@ func (s *server) previewRoutes(next http.Handler) http.Handler {
 	router := chi.NewRouter()
 	router.With(s.requireDevice).Get("/api/v1/player/preview-session", s.playerPreviewSession)
 	router.With(s.requireDevice).Post("/api/v1/player/preview", s.uploadPlayerPreview)
-	router.With(s.requireSession, s.requireCapability(auth.CapScreenRead), s.requireCSRF).Post("/api/v1/screens/{id}/preview-session", s.renewScreenPreview)
-	router.With(s.requireSession, s.requireCapability(auth.CapScreenRead)).Get("/api/v1/screens/{id}/preview", s.getScreenPreview)
-	router.With(s.requireSession, s.requireCapability(auth.CapScreenRead)).Get("/api/v1/screens/{id}/preview/image", s.getScreenPreviewImage)
+	// The management routes sit in front of the main router, so they apply
+	// the dashboard group's gates here and register through the guarded
+	// router, which applies each route's object rule. Studio sessions and
+	// native bearer credentials (the iOS and Apple Watch apps) both reach
+	// them; a lease renewal is a read, so it needs read scope only.
+	router.Group(func(r chi.Router) {
+		dashboard := guardedRouter{Router: r, s: s}
+		dashboard.Use(s.requireUser, s.requireEnrollment, s.withAuditContext)
+		dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireCSRF, s.requireScope("read")).Post("/api/v1/screens/{id}/preview-session", s.renewScreenPreview)
+		dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/api/v1/screens/{id}/preview", s.getScreenPreview)
+		dashboard.With(s.requireCapability(auth.CapScreenRead), s.requireScope("read")).Get("/api/v1/screens/{id}/preview/image", s.getScreenPreviewImage)
+	})
 	router.NotFound(next.ServeHTTP)
 	router.MethodNotAllowed(next.ServeHTTP)
 	return router
@@ -152,10 +161,25 @@ func (s *server) getScreenPreviewImage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	var maxWidth int
+	if raw := r.URL.Query().Get("maxWidth"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < previews.MinThumbnailWidth || parsed > previews.MaxThumbnailWidth {
+			writeError(w, http.StatusUnprocessableEntity, "invalid_max_width", fmt.Sprintf("maxWidth must be an integer from %d to %d.", previews.MinThumbnailWidth, previews.MaxThumbnailWidth))
+			return
+		}
+		maxWidth = parsed
+	}
 	image, err := s.previewService().GetImage(r.Context(), screenID)
 	if err != nil {
 		s.writePreviewError(w, r, err)
 		return
+	}
+	if maxWidth > 0 {
+		if image, err = previews.Thumbnail(image, maxWidth); err != nil {
+			s.internalError(w, r, err)
+			return
+		}
 	}
 	w.Header().Set("Cache-Control", "no-store, private")
 	w.Header().Set("Content-Type", image.ContentType)

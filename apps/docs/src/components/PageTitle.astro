@@ -1,11 +1,13 @@
 ---
 import DefaultPageTitle from "@astrojs/starlight/components/PageTitle.astro";
-import { isNewsPath } from "../site-routes.mjs";
+import { isCatalogPath, isNewsPath } from "../site-routes.mjs";
 
 const pathname = Astro.url.pathname;
 ---
 
-{isNewsPath(pathname) ? (
+{isCatalogPath(pathname) ? (
+  <span class="tc-catalog-title" hidden></span>
+) : isNewsPath(pathname) ? (
   <div class:list={["news-page-heading", { "news-article-heading": pathname !== "/news/" && pathname !== "/news/archive/" }]}>
     {pathname !== "/news/" && <a class="news-back-link" href="/news/"><span aria-hidden="true">←</span> All news</a>}
     <DefaultPageTitle />

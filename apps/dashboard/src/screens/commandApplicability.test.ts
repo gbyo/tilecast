@@ -6,19 +6,34 @@ import {
 } from "./commandApplicability";
 
 describe("command applicability", () => {
+  it("only offers local skips outside a shared timeline", () => {
+    for (const platform of [
+      "android",
+      "fire-tv",
+      "linux",
+      "windows",
+      "browser",
+    ]) {
+      const grouped = { platform, syncGroupId: "wall" };
+      expect(screenSupportsCommand(grouped, "skip_current_item")).toBe(false);
+      expect(screenSupportsCommand(grouped, "retry_current_item")).toBe(true);
+      expect(screenSupportsCommand({ platform }, "skip_current_item")).toBe(
+        true,
+      );
+    }
+  });
+
   it("offers a Browser Screen only the commands its matrix lists", () => {
     const browser = { platform: "browser" };
     for (const command of BROWSER_COMMANDS)
       expect(screenSupportsCommand(browser, command.type)).toBe(true);
     for (const type of [
-      "restart_player_process",
-      "clear_media_cache",
       "clear_website_data",
       "display_power_off",
       "install_player_update",
       "install_autostart",
       "recreate_renderer",
-      "run_player_self_test",
+      "exit_safe_mode",
       "power_assist_sleep",
     ])
       expect(screenSupportsCommand(browser, type), type).toBe(false);

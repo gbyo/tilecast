@@ -1,0 +1,215 @@
+{
+  "formatVersion": 1,
+  "packages": {
+    "gbyo.fleet-monitor": {
+      "digest": "sha256:2555f2168cf31eba41f092d7b9964edfdea24dab722a9991d80dc1e57563eff7",
+      "capabilities": {
+        "background": {
+          "jobs": [
+            {
+              "id": "refresh",
+              "intervalMinutes": 5
+            }
+          ]
+        },
+        "services": [
+          {
+            "id": "activity.read",
+            "version": 1,
+            "name": "Playback activity",
+            "description": "Read proof of play, playback compliance, and current screen activity, including while running automatically.",
+            "category": "read",
+            "contexts": [
+              "studio",
+              "background",
+              "system"
+            ],
+            "operations": [
+              {
+                "name": "activity.read@1/proof.list",
+                "title": "List proof of play",
+                "description": "List proof-of-play sessions in a range, newest first, with cursor pagination and the safe Activity fields only.",
+                "mutating": false,
+                "contexts": [
+                  "studio",
+                  "background",
+                  "system"
+                ]
+              },
+              {
+                "name": "activity.read@1/proof.summary",
+                "title": "Summarize proof of play",
+                "description": "Summarize confirmed screen playback, content exposure, and session outcomes by screen, content, presentation, or schedule.",
+                "mutating": false,
+                "contexts": [
+                  "studio",
+                  "background",
+                  "system"
+                ]
+              },
+              {
+                "name": "activity.read@1/compliance.summary",
+                "title": "Summarize compliance",
+                "description": "Summarize expected against confirmed playback, with the exclusions and miss reasons Activity reports.",
+                "mutating": false,
+                "contexts": [
+                  "studio",
+                  "background",
+                  "system"
+                ]
+              },
+              {
+                "name": "activity.read@1/screens.current",
+                "title": "Read current screen activity",
+                "description": "Read each screen's health classification and what it is playing now.",
+                "mutating": false,
+                "contexts": [
+                  "studio",
+                  "background",
+                  "system"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "managed-presentations.manage",
+            "version": 1,
+            "name": "Managed presentations",
+            "description": "Create and refresh this package's own managed data source, widget, and playlist.",
+            "category": "manage",
+            "contexts": [
+              "studio",
+              "background"
+            ],
+            "operations": [
+              {
+                "name": "managed-presentations.manage@1/ensure",
+                "title": "Ensure managed presentation",
+                "description": "Create or reuse this package's managed data source, widget, and playlist.",
+                "mutating": true,
+                "contexts": [
+                  "studio",
+                  "background"
+                ]
+              },
+              {
+                "name": "managed-presentations.manage@1/update-data",
+                "title": "Refresh managed data",
+                "description": "Refresh this package's managed data source payload.",
+                "mutating": true,
+                "contexts": [
+                  "studio",
+                  "background"
+                ]
+              },
+              {
+                "name": "managed-presentations.manage@1/get",
+                "title": "Read managed presentation",
+                "description": "Read this package's managed presentation identifiers.",
+                "mutating": false,
+                "contexts": [
+                  "studio",
+                  "background"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "contributions": [
+        {
+          "kind": "dataSource",
+          "id": "gbyo.fleet-monitor.fleet",
+          "path": "./data-sources/fleet"
+        },
+        {
+          "kind": "widget",
+          "id": "gbyo.fleet-monitor.board",
+          "path": "./widgets/board"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "gbyo.fleet-monitor.board",
+          "manifest": {
+            "apiVersion": 1,
+            "id": "board",
+            "version": 1,
+            "name": "Fleet Monitor",
+            "description": "The Fleet Monitor wallboard. Tilecast creates it when the package is installed.",
+            "category": "Information",
+            "icon": "status",
+            "runtime": "native",
+            "configurationSchema": {
+              "fields": [
+                {
+                  "key": "dataSourceId",
+                  "label": "Fleet status",
+                  "control": "data_source",
+                  "acceptedDataSourceKinds": [
+                    "records"
+                  ],
+                  "default": "",
+                  "ui": {
+                    "section": "data",
+                    "order": 1
+                  }
+                }
+              ]
+            },
+            "defaultConfiguration": {
+              "dataSourceId": ""
+            },
+            "presentationSchemaVersion": 1,
+            "requiredCapabilities": {
+              "layout.surface": 1
+            },
+            "emptyStateBehavior": "text",
+            "deprecation": {
+              "deprecated": true
+            },
+            "component": {
+              "type": "gbyo.fleet-monitor.board",
+              "version": 1,
+              "tagName": "fleet-monitor-board",
+              "entrypoint": "./runtime/index.ts",
+              "configTemplate": {
+                "dataSourceId": {
+                  "$config": "dataSourceId",
+                  "default": ""
+                }
+              },
+              "dataSourceFields": [
+                "dataSourceId"
+              ],
+              "empty": "render"
+            },
+            "compatibility": {
+              "fallback": "none"
+            }
+          }
+        }
+      ],
+      "artwork": {
+        "icon": {
+          "source": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/icon.png",
+          "file": "icon.png"
+        },
+        "screenshots": [
+          {
+            "source": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/01-wallboard.webp",
+            "file": "screenshot-1.webp"
+          },
+          {
+            "source": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/02-large-fleet.webp",
+            "file": "screenshot-2.webp"
+          },
+          {
+            "source": "https://raw.githubusercontent.com/gbyo/tilecast-fleet-monitor/main/store/03-all-playing.webp",
+            "file": "screenshot-3.webp"
+          }
+        ]
+      }
+    }
+  }
+}

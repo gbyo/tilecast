@@ -7,7 +7,9 @@
 import type { EvidenceKind, RuntimeItem } from "../host/contract";
 import type { RuntimeClock } from "../clock/scheduler";
 import type { PlaybackDiagnostics } from "../engine/diagnostics";
+import type { WidgetMessage } from "../engine/interaction";
 import type { RuntimeWidgetHost } from "../widgets/host";
+import type { WidgetInput } from "@tilecast/widget-sdk";
 
 export interface MediaSurface {
   /** The surface's root node; the stage places it in a layer. */
@@ -21,6 +23,11 @@ export interface MediaSurface {
   activate(): Promise<void>;
   pause(): void;
   seek(seconds: number): Promise<void>;
+  /**
+   * Visitor input for a Widget in the surface. Points are in the coordinates
+   * of the document.
+   */
+  input?(zoneId: string, input: WidgetInput): void;
   /** Release every decoder, timer and listener. Idempotent. */
   dispose(): void;
 }
@@ -29,6 +36,11 @@ export interface MediaSurface {
 export interface SurfaceReadiness {
   /** The fullscreen Widget rendered its declared empty state. */
   empty?: boolean;
+  /**
+   * A website loaded as far as the host can tell, but the host saw only a
+   * frame load, not the navigation's outcome.
+   */
+  unverifiable?: boolean;
 }
 
 /** Surfaces that loop in place (a single-video playlist). */
@@ -52,7 +64,8 @@ export interface SurfaceSink {
   resumed(): void;
   evidence(kind: EvidenceKind, zoneId?: string): void;
   websiteFailed(reason: string, fallback: boolean): void;
-  websiteRecovered(): void;
+  /** A later load of the same page; `unverifiable` as in SurfaceReadiness. */
+  websiteRecovered(unverifiable?: boolean): void;
   fallbackShown(): void;
   /**
    * Content inside one Layout zone failed. The Layout keeps playing; the
@@ -76,8 +89,15 @@ export interface SurfaceEnvironment {
   remoteWeb?: (item: RuntimeItem, sink: SurfaceSink) => MediaSurface | null;
   /** First-class Widget mounting; absent where no Widget can run. */
   widgets?: RuntimeWidgetHost;
+  /** The visitor session that a Widget on this surface can take part in. */
+  visitor?: SurfaceVisitor;
   /** Bounded counters and rate-limited notes about playback health. */
   diagnostics?: PlaybackDiagnostics;
+}
+
+export interface SurfaceVisitor {
+  view(zoneId: string): unknown;
+  message(zoneId: string, message: WidgetMessage): void;
 }
 
 export type SurfaceFactory = (

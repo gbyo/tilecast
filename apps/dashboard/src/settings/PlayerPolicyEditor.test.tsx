@@ -66,6 +66,29 @@ describe("PlayerPolicyEditor action bar", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("offers no touch switch for a Display Group", async () => {
+    vi.mocked(api.settings).mockResolvedValue({
+      schemaVersion: 1,
+      revision: 1,
+      definitions: [
+        definition,
+        {
+          ...definition,
+          key: "player.interaction.enabled",
+          title: "Touch and visitor input",
+        },
+      ],
+      values: {},
+      updatedAt: "2026-03-04T12:00:00Z",
+    });
+    renderEditor();
+    await screen.findByRole("switch", { name: "Autoplay" });
+    await userEvent.type(screen.getByRole("searchbox"), "touch");
+    expect(
+      screen.queryByRole("switch", { name: "Touch and visitor input" }),
+    ).toBeNull();
+  });
+
   it("hides the action bar while clean", async () => {
     renderEditor();
     expect(
@@ -79,9 +102,8 @@ describe("PlayerPolicyEditor action bar", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("switch", { name: "Autoplay" }));
     const notice = await screen.findByText("Unsaved player-setting changes");
-    const bar = notice.parentElement;
-    expect(bar?.className).toContain("sticky");
-    expect(bar?.className).toContain("bottom-0");
+    const bar = notice.closest('[data-slot="settings-save-bar"]');
+    expect(bar).toHaveClass("sticky");
     const actions = within(bar as HTMLElement);
     expect(actions.getByRole("button", { name: "Cancel" })).toBeTruthy();
     expect(actions.getByRole("button", { name: "Save changes" })).toBeTruthy();

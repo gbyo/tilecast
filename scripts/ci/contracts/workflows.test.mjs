@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
 
@@ -118,7 +118,7 @@ test("workflow YAML and aggregate dependencies stay complete", () => {
 });
 
 test("reusable jobs resolve to a workflow_call contract", () => {
-  for (const file of ["pr-validation.yml", "ci-edge.yml"]) {
+  for (const file of ["pr-validation.yml"]) {
     const workflow = parse(readFileSync(`.github/workflows/${file}`, "utf8"));
     for (const job of Object.values(workflow.jobs)) {
       if (!job.uses?.startsWith("./")) continue;
@@ -126,43 +126,6 @@ test("reusable jobs resolve to a workflow_call contract", () => {
       assert.ok(Object.hasOwn(called.on, "workflow_call"), job.uses);
     }
   }
-});
-
-test("Linux release packaging is path-gated on PRs and full on main", () => {
-  const pr = parse(readFileSync(".github/workflows/pr-validation.yml", "utf8"));
-  const linux = parse(
-    readFileSync(".github/workflows/validate-linux.yml", "utf8"),
-  );
-  assert.equal(
-    pr.jobs.changes.outputs.linux_release_contract,
-    "${{ steps.paths.outputs.linux_release_contract }}",
-  );
-  assert.equal(
-    pr.jobs.linux_player_ci.with.release_contract,
-    "${{ github.event_name != 'pull_request' || needs.changes.outputs.linux_release_contract == 'true' }}",
-  );
-  assert.equal(linux.on.workflow_call.inputs.release_contract.type, "boolean");
-  assert.equal(
-    linux.jobs.release_contract.if,
-    "${{ inputs.release_contract }}",
-  );
-  assert.ok(linux.jobs.release_contract.needs.includes("validate"));
-  assert.ok(
-    linux.jobs.validate.steps.some((step) =>
-      /player:linux:test/.test(step.run ?? ""),
-    ),
-  );
-  assert.ok(
-    linux.jobs.validate.steps.some((step) =>
-      /player:linux:build/.test(step.run ?? ""),
-    ),
-  );
-  assert.ok(
-    linux.jobs.release_contract.steps.some((step) =>
-      /build-linux-player-release\.sh/.test(step.run ?? ""),
-    ),
-  );
-  assert.ok(pr.jobs.required.needs.includes("linux_player_ci"));
 });
 
 test("Dashboard validation runs independently and makes coverage optional", () => {
@@ -210,7 +173,7 @@ test("Dashboard validation runs independently and makes coverage optional", () =
   );
 });
 
-test("Dashboard and Linux Player install only their npm workspace graphs", () => {
+test("Dashboard installs only its npm workspace graph", () => {
   const dashboard = parse(
     readFileSync(".github/workflows/ci-dashboard.yml", "utf8"),
   );
@@ -222,20 +185,6 @@ test("Dashboard and Linux Player install only their npm workspace graphs", () =>
       dashboardInstall?.run,
       "npm ci --workspace @tilecast/dashboard --include-workspace-root",
       `Dashboard CI ${name} needs its workspace and root tooling, but not every workspace`,
-    );
-  }
-
-  const linux = parse(
-    readFileSync(".github/workflows/validate-linux.yml", "utf8"),
-  );
-  for (const name of ["validate", "release_contract"]) {
-    const linuxInstall = linux.jobs[name].steps.find((step) =>
-      /^npm ci/.test(step.run ?? ""),
-    );
-    assert.equal(
-      linuxInstall?.run,
-      "npm ci --workspace @gibsonmb71/tilecast-player-linux",
-      `Linux Player CI ${name} should use its lockfile-resolved workspace graph`,
     );
   }
 });
@@ -287,7 +236,7 @@ test("PR reusable validations receive every required permission from their calli
 });
 
 test("change detectors run only the dependency-free affected graph gate", () => {
-  for (const file of ["pr-validation.yml", "ci-edge.yml"]) {
+  for (const file of ["pr-validation.yml"]) {
     const workflow = parse(readFileSync(`.github/workflows/${file}`, "utf8"));
     const steps = workflow.jobs.changes.steps;
     assert.ok(
@@ -361,11 +310,41 @@ test("pull requests run only the deterministic checks", () => {
     /github\.event_name != 'pull_request'/,
     "WebView2 conformance must not run on pull requests",
   );
-  assert.match(
-    windows.jobs.required.steps.find((step) => step.env?.CONFORMANCE_SELECTED)
-      .env.CONFORMANCE_SELECTED,
-    /github\.event_name != 'pull_request'/,
+});
+
+test("nightly validation covers every current Player family without duplicating platform workflows", () => {
+  const extended = workflow("extended-validation.yml");
+  const edge = workflow("ci-edge.yml");
+  const windows = workflow("ci-windows.yml");
+  for (const lane of [extended, edge, windows]) {
+    assert.ok(Object.hasOwn(lane.on, "workflow_dispatch"));
+    assert.ok(
+      lane.on.schedule.some(({ cron }) => /^\d+ \d+ \* \* \*$/.test(cron)),
+      "expected a daily schedule",
+    );
+  }
+  assert.equal(
+    extended.jobs.browser_player.uses,
+    "./.github/workflows/validate-player-web.yml",
   );
+  assert.equal(extended.jobs.android_emulator.with.conformance, true);
+  assert.equal(extended.jobs.android_emulator.with.host_boot, true);
+  assert.equal(extended.jobs.studio_visual.with.visual, true);
+  assert.equal(extended.jobs.ios_ci.uses, "./.github/workflows/ci-ios.yml");
+  assert.equal(extended.jobs.edge, undefined);
+  assert.equal(extended.jobs.windows, undefined);
+
+  const suite = readFileSync(
+    "apps/player-android/app/src/androidTest/java/org/tilecast/player/core/CoreHostQualification.kt",
+    "utf8",
+  );
+  for (const name of [
+    "LiveH264DeviceTest",
+    "SecureHostPathTest",
+    "MediaRangeWebViewTest",
+  ]) {
+    assert.ok(suite.includes(`${name}::class`), `missing ${name}`);
+  }
 });
 
 test("CodeQL workflows do not start for unrelated pull requests", () => {
@@ -406,6 +385,7 @@ test("Extended validation runs on a schedule and on demand, and never gates", ()
       "./.github/workflows/ci-android.yml",
       "./.github/workflows/ci-ios.yml",
       "./.github/workflows/validate-browser.yml",
+      "./.github/workflows/validate-player-web.yml",
     ],
   );
   assert.deepEqual(extended.jobs.android_emulator.with, {
@@ -417,6 +397,58 @@ test("Extended validation runs on a schedule and on demand, and never gates", ()
     smoke: false,
     visual: true,
   });
+});
+
+test("extended Android validation exercises Core on the installed APK", () => {
+  const job = workflow("ci-android.yml").jobs["core-host-boot"];
+  const run = job.steps.find((step) =>
+    step.with?.script?.includes("connectedDebugAndroidTest"),
+  );
+  assert.match(
+    run.with.script,
+    /class=org\.tilecast\.player\.core\.CoreHostQualification"/,
+  );
+  assert.match(run.with.script, /dumpsys webviewupdate/);
+  assert.match(job.steps.at(-1).with.path, /android-core-engine\.txt/);
+  const root =
+    "apps/player-android/app/src/androidTest/java/org/tilecast/player/core";
+  const suite = readFileSync(`${root}/CoreHostQualification.kt`, "utf8");
+  const classes = [...suite.matchAll(/(\w+(?:DeviceTest|Test))::class/g)].map(
+    (m) => m[1],
+  );
+  // Every Core device test is in the suite.
+  const expected = readdirSync(root).filter((name) =>
+    name.endsWith("DeviceTest.kt"),
+  );
+  const inCore = classes.filter((name) => existsSync(`${root}/${name}.kt`));
+  assert.deepEqual(inCore.map((name) => name + ".kt").sort(), expected.sort());
+  // A suite entry from another package names a test that exists.
+  const tests =
+    "apps/player-android/app/src/androidTest/java/org/tilecast/player";
+  for (const name of classes.filter((name) => !inCore.includes(name)))
+    assert.ok(
+      readdirSync(tests, { recursive: true }).some((file) =>
+        String(file).endsWith(`/${name}.kt`),
+      ),
+      `${name} is in the suite but has no source file`,
+    );
+});
+
+test("extended Android validation runs the extension security corpus on a phone and a TV", () => {
+  const job = workflow("ci-android.yml").jobs["extension-security"];
+  assert.equal(job.if, "${{ inputs.conformance }}");
+  assert.deepEqual(
+    job.strategy.matrix.include.map((entry) => [entry.device, entry.target]),
+    [
+      ["phone", "google_apis"],
+      ["tv", "android-tv"],
+    ],
+  );
+  const run = job.steps.find((step) =>
+    step.with?.script?.includes("security.mjs"),
+  );
+  assert.match(run.with.script, /--engine android/);
+  assert.match(job.steps.at(-1).with.path, /extension-security-\*\.json/);
 });
 
 test("the visual suite skips itself inside a seeded schedule window", () => {
@@ -468,5 +500,77 @@ test("the snapshot refresh runs on demand, on a branch, and refuses a schedule w
     steps.some(
       (step) => /exit 1/.test(step.run ?? "") && /clock/.test(step.if ?? ""),
     ),
+  );
+});
+
+test("Required validation runs Edge and Windows for every selected area", () => {
+  const pr = workflow("pr-validation.yml");
+  assert.equal(pr.jobs.required.name, "Required validation");
+  for (const [caller, file] of [
+    ["edge_ci", "ci-edge.yml"],
+    ["windows_ci", "ci-windows.yml"],
+  ]) {
+    const called = workflow(file);
+    assert.equal(called.on.pull_request, undefined, `${file}: called only`);
+    assert.equal(called.on.push, undefined, `${file}: called only`);
+    assert.equal(called.concurrency, undefined, `${file}: would deadlock`);
+    const { mode, ...areas } = called.on.workflow_call.inputs;
+    assert.equal(mode.type, "string");
+    const job = pr.jobs[caller];
+    for (const area of Object.keys(areas)) {
+      assert.match(
+        pr.jobs.changes.outputs[area],
+        new RegExp(`outputs\\.${area} `),
+      );
+      assert.match(job.if, new RegExp(`outputs\\.${area} == 'true'`));
+      assert.ok(Object.hasOwn(job.with, area), `${caller}: passes ${area}`);
+      assert.ok(
+        Object.values(called.jobs).some((j) =>
+          String(j.if).includes(`inputs.${area}`),
+        ),
+        `${file}: no job runs for ${area}`,
+      );
+    }
+  }
+});
+
+test("adaptive PR scheduling preserves aggregate checks and native validation", () => {
+  const pr = workflow("pr-validation.yml");
+  assert.equal(pr.permissions.actions, "read");
+  assert.match(pr.jobs.changes.outputs.mode, /steps\.pressure\.outputs\.mode/);
+  assert.ok(
+    pr.jobs.changes.steps.some(
+      (step) => step.run === "node scripts/ci/runner-pressure.mjs",
+    ),
+  );
+  // edge_ci and windows_ci throttle their own jobs.
+  const unthrottled = ["changes", "required", "edge_ci", "windows_ci"];
+  for (const file of ["pr-validation.yml", "ci-edge.yml", "ci-windows.yml"]) {
+    for (const [name, job] of Object.entries(workflow(file).jobs)) {
+      if (unthrottled.includes(name)) continue;
+      if (file === "ci-windows.yml" && name === "conformance") continue;
+      assert.equal(job.concurrency.queue, "max", name);
+      assert.match(job.concurrency.group, /github\.run_id/);
+      assert.match(job.concurrency.group, /compact/);
+    }
+  }
+  const dashboard = workflow("ci-dashboard.yml");
+  assert.equal(dashboard.on.workflow_call.inputs.mode.default, "parallel");
+  assert.match(dashboard.jobs.tests.if, /inputs\.coverage/);
+  assert.match(dashboard.jobs.build.if, /inputs\.coverage/);
+  assert.match(dashboard.jobs.tests.strategy["max-parallel"], /inputs\.mode/);
+  const compact = dashboard.jobs.lint.steps.find(
+    (step) => step.name === "Run both Vitest shards (compact)",
+  );
+  assert.match(compact.run, /for shard in 1 2/);
+  assert.match(compact.run, /exit "\$result"/);
+  assert.match(compact.if, /!inputs\.coverage/);
+  assert.ok(dashboard.jobs.accessibility);
+  const core = workflow("validate-player-core.yml");
+  assert.match(core.jobs.validate.strategy["max-parallel"], /inputs\.mode/);
+  assert.equal(core.jobs.validate.strategy.matrix.os.length, 5);
+  assert.match(
+    workflow("pr-validation.yml").jobs.player_core_ci.with.mode,
+    /needs\.changes\.outputs\.mode/,
   );
 });

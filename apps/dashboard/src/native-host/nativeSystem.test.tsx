@@ -25,7 +25,10 @@ import { NativePresentationNavigation } from "@/native-presentation/NativePresen
 import { NativeHostProvider } from "./NativeHostProvider";
 import { NativeMediaIntakeRefresh } from "./NativeMediaIntakeRefresh";
 import { useNativeHaptic, useNativeShare } from "./useNativeSystem";
-import { useNativeMediaIntake } from "./useNativeMediaIntake";
+import {
+  carriesExternalFiles,
+  useNativeMediaIntake,
+} from "./useNativeMediaIntake";
 import { mockAuthAs, mockWholeLibrary } from "../test/capabilities";
 import { api } from "../api/client";
 
@@ -669,5 +672,151 @@ describe("deep links", () => {
     host.deliver("navigation/open-path", { path: "/screens/abc" });
     expect(await screen.findByText("Leave editor?")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
+  });
+});
+
+describe("native media drop", () => {
+  const status = (available: boolean) => () => ({
+    version: 1,
+    ok: true,
+    payload: { available },
+  });
+  const zone = () => {
+    const element = document.createElement("div");
+    element.getBoundingClientRect = () =>
+      ({
+        left: 16,
+        top: -20,
+        right: 377,
+        bottom: 160,
+        width: 361,
+        height: 180,
+      }) as DOMRect;
+    return element;
+  };
+
+  it("arms the host's target over the visible zone with the folder, and hears the drop's result", async () => {
+    const host = installNativeHost({
+      capabilities: { nativeMediaIntake: true, nativeMediaDrop: true },
+      replies: { "system/media-intake-status": status(true) },
+    });
+    const completed = vi.fn();
+    const { result } = renderHook(() => useNativeMediaIntake(completed), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.available).toBe(true));
+    let armed: boolean | undefined;
+    await act(async () => {
+      armed = await result.current.armDrop(zone(), {
+        accept: ["image", "video"],
+        folderId: "0f8fad5b-d9cb-469f-a165-70867728950e",
+      });
+    });
+    expect(armed).toBe(true);
+    expect(result.current.dropArmed()).toBe(true);
+    const [target] = host.ofType("system/media-drop-target");
+    expect(target!.requestId).toMatch(/^md-[0-9a-f]{32}$/);
+    expect(target).toEqual({
+      requestId: target!.requestId,
+      accept: ["image", "video"],
+      folderId: "0f8fad5b-d9cb-469f-a165-70867728950e",
+      rect: { x: 16, y: 0, width: 361, height: 160 },
+    });
+    expect(
+      host.deliver("system/media-intake-completed", {
+        requestId: target!.requestId,
+        outcome: "completed",
+        uploadedCount: 2,
+      }),
+    ).toBe(true);
+    expect(completed).toHaveBeenCalledWith({
+      requestId: target!.requestId,
+      outcome: "completed",
+      uploadedCount: 2,
+    });
+    expect(result.current.dropArmed()).toBe(false);
+  });
+
+  it("rearms immediately after native exit and ignores an older cancellation", async () => {
+    const host = installNativeHost({
+      capabilities: { nativeMediaIntake: true, nativeMediaDrop: true },
+      replies: { "system/media-intake-status": status(true) },
+    });
+    const { result } = renderHook(() => useNativeMediaIntake(), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.available).toBe(true));
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(true);
+    });
+    const [first] = host.ofType("system/media-drop-target");
+    // Re-entry can arrive before the exit notification.
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(true);
+    });
+    const [, second] = host.ofType("system/media-drop-target");
+    expect(second!.requestId).not.toBe(first!.requestId);
+    expect(
+      host.deliver("system/media-intake-completed", {
+        requestId: first!.requestId,
+        outcome: "cancelled",
+        uploadedCount: 0,
+      }),
+    ).toBe(true);
+    expect(result.current.dropArmed()).toBe(true);
+    expect(
+      host.deliver("system/media-intake-completed", {
+        requestId: second!.requestId,
+        outcome: "cancelled",
+        uploadedCount: 0,
+      }),
+    ).toBe(true);
+    expect(result.current.dropArmed()).toBe(false);
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(true);
+    });
+    expect(host.ofType("system/media-drop-target")).toHaveLength(3);
+  });
+
+  it("keeps the page's own drop handling when the host cannot take drops", async () => {
+    const host = installNativeHost({
+      capabilities: { nativeMediaIntake: true },
+      replies: { "system/media-intake-status": status(true) },
+    });
+    const { result } = renderHook(() => useNativeMediaIntake(), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.available).toBe(true));
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(false);
+    });
+    expect(host.types()).not.toContain("system/media-drop-target");
+    expect(result.current.dropArmed()).toBe(false);
+  });
+
+  it("is not armed when the host refuses, so the page takes the drop", async () => {
+    installNativeHost({
+      capabilities: { nativeMediaIntake: true, nativeMediaDrop: true },
+      replies: {
+        "system/media-intake-status": status(true),
+        "system/media-drop-target": failure("unavailable"),
+      },
+    });
+    const { result } = renderHook(() => useNativeMediaIntake(), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.available).toBe(true));
+    await act(async () => {
+      expect(await result.current.armDrop(zone())).toBe(false);
+    });
+    expect(result.current.dropArmed()).toBe(false);
+  });
+
+  it("recognizes only files dragged in from another app", () => {
+    expect(carriesExternalFiles({ types: ["Files"] })).toBe(true);
+    expect(carriesExternalFiles({ types: ["Files", "text/uri-list"] })).toBe(
+      false,
+    );
+    expect(carriesExternalFiles({ types: ["text/plain"] })).toBe(false);
   });
 });

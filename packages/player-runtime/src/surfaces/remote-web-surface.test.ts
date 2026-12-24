@@ -19,62 +19,90 @@ import {
 } from "../remote-web/spec";
 import { HostRemoteWebSurface } from "./remote-web-surface";
 import { Stage } from "./stage";
-import type { SurfaceEnvironment, SurfaceSink } from "./surface";
+import type {
+  SurfaceEnvironment,
+  SurfaceReadiness,
+  SurfaceSink,
+} from "./surface";
 
 const FALLBACK = "tcmedia://cap/" + "f".repeat(64);
 
-it("stages a Website fallback without advertising remote web", async () => {
-  const a = document.createElement("div");
-  const b = document.createElement("div");
-  const send = vi.fn();
-  const stage = new Stage(a, b, {
-    clock: new ManualClock({ wallMs: 0 }),
-    capabilities: {
-      remoteWeb: null,
-      synchronizedPlayback: true,
-      setup: false,
-      discovery: false,
-    },
-    send,
-    animationScale: 0,
-  });
-  try {
-    stage.update({
-      mount: 1,
-      generation: 1,
-      phase: "preparing",
-      transition: "none",
-      restarts: 0,
-      item: {
-        id: "site",
-        kind: "website",
-        src: "https://example.com/signage",
-        durationMs: 30_000,
-        fitMode: "fill",
-        audioEnabled: false,
-        volume: 0,
-        videoStartOffsetMs: null,
-        videoEndOffsetMs: null,
-        remoteWeb: spec("fallback_image", FALLBACK),
+it.each(["remoteWeb", "website"] as const)(
+  "stages a Website fallback from %s without advertising remote web",
+  async (shape) => {
+    const a = document.createElement("div");
+    const b = document.createElement("div");
+    const send = vi.fn();
+    const stage = new Stage(a, b, {
+      clock: new ManualClock({ wallMs: 0 }),
+      capabilities: {
+        remoteWeb: null,
+        synchronizedPlayback: true,
+        setup: false,
+        discovery: false,
       },
+      send,
+      animationScale: 0,
     });
-    await flush();
-    expect(send).toHaveBeenCalledWith({
-      type: "WEBSITE_FAILED",
-      mount: 1,
-      reason: "unavailable",
-      fallback: true,
-    });
-    const fallback = b.querySelector("img.tc-website-fallback");
-    expect(fallback?.getAttribute("src")).toBe(FALLBACK);
-    fallback?.dispatchEvent(new Event("load"));
-    await flush();
-    expect(send).toHaveBeenCalledWith({ type: "FALLBACK_SHOWN", mount: 1 });
-    expect(send).toHaveBeenCalledWith({ type: "SURFACE_READY", mount: 1 });
-  } finally {
-    stage.clear();
-  }
-});
+    try {
+      stage.update({
+        mount: 1,
+        generation: 1,
+        phase: "preparing",
+        transition: "none",
+        restarts: 0,
+        item: {
+          id: "site",
+          kind: "website",
+          src: "https://example.com/signage",
+          durationMs: 30_000,
+          fitMode: "fill",
+          audioEnabled: false,
+          volume: 0,
+          videoStartOffsetMs: null,
+          videoEndOffsetMs: null,
+          ...(shape === "remoteWeb"
+            ? { remoteWeb: spec("fallback_image", FALLBACK) }
+            : {
+                // This is the Website configuration produced by the native
+                // offline projector, rather than an already normalized spec.
+                website: {
+                  loadTimeoutSeconds: 20,
+                  refreshIntervalSeconds: null,
+                  zoomPercent: 100,
+                  javascriptEnabled: true,
+                  domStorageEnabled: true,
+                  cookiePolicy: "first_party",
+                  reloadPolicy: "on_each_activation",
+                  customUserAgent: "",
+                  scrollX: 0,
+                  scrollY: 0,
+                  backgroundColor: "#0E141B",
+                  failureBehavior: "fallback_image",
+                  fallbackSrc: FALLBACK,
+                  allowedHosts: ["example.com"],
+                },
+              }),
+        },
+      });
+      await flush();
+      expect(send).toHaveBeenCalledWith({
+        type: "WEBSITE_FAILED",
+        mount: 1,
+        reason: "unavailable",
+        fallback: true,
+      });
+      const fallback = b.querySelector("img.tc-website-fallback");
+      expect(fallback?.getAttribute("src")).toBe(FALLBACK);
+      fallback?.dispatchEvent(new Event("load"));
+      await flush();
+      expect(send).toHaveBeenCalledWith({ type: "FALLBACK_SHOWN", mount: 1 });
+      expect(send).toHaveBeenCalledWith({ type: "SURFACE_READY", mount: 1 });
+    } finally {
+      stage.clear();
+    }
+  },
+);
 
 function spec(
   failureBehavior: string,
@@ -157,10 +185,11 @@ interface Harness {
     websiteFailures: Array<{ reason: string; fallback: boolean }>;
     fallbackShownCount: number;
     recovered: number;
+    unverifiedRecoveries: number;
     failures: string[];
   };
   settled: () => string;
-  preparePromise: Promise<void>;
+  preparePromise: Promise<void | SurfaceReadiness>;
 }
 
 function harness(
@@ -180,6 +209,7 @@ function harness(
     websiteFailures: [] as Array<{ reason: string; fallback: boolean }>,
     fallbackShownCount: 0,
     recovered: 0,
+    unverifiedRecoveries: 0,
     failures: [] as string[],
     ended: () => undefined,
     failed: (message: string) => {
@@ -190,8 +220,9 @@ function harness(
     websiteFailed: (reason: string, fallback: boolean) => {
       sink.websiteFailures.push({ reason, fallback });
     },
-    websiteRecovered: () => {
+    websiteRecovered: (unverifiable?: boolean) => {
       sink.recovered += 1;
+      if (unverifiable === true) sink.unverifiedRecoveries += 1;
     },
     fallbackShown: () => {
       sink.fallbackShownCount += 1;
@@ -491,7 +522,7 @@ describe("Website failure policies", () => {
     h.clock.advance(20_000);
     await flush(10);
     expect(h.sink.websiteFailures).toEqual([
-      { reason: "load timeout", fallback: false },
+      { reason: "load timeout (page_not_loaded)", fallback: false },
     ]);
     expect(
       h.surface.element.querySelector(".tc-website-placeholder"),
@@ -500,11 +531,218 @@ describe("Website failure policies", () => {
     await expect(h.preparePromise).rejects.toThrow("load timeout");
   });
 
+  // Field case (Dec 2026): every Website start that failed on a Gen6 display
+  // reported the same "load timeout", whether the page never loaded, the
+  // helper sent no frame, or the frames never reached the screen.
+  it("load timeout names the step that did not finish", async () => {
+    const timeoutReason = async (
+      steps: (h: Harness, id: string) => void,
+      createImpl?: (
+        spec: RemoteWebSurfaceSpecV1,
+      ) => Promise<RemoteWebCreateResultV1>,
+    ): Promise<string> => {
+      const h = harness("placeholder", null, createImpl);
+      await flush();
+      const described = h.surface.describe();
+      steps(h, described.surfaceId as string);
+      h.clock.advance(20_000);
+      await flush(10);
+      expect(h.sink.websiteFailures).toHaveLength(1);
+      return h.sink.websiteFailures[0]!.reason;
+    };
+    const never = () => new Promise<RemoteWebCreateResultV1>(() => undefined);
+    expect(await timeoutReason(() => undefined, never)).toBe(
+      "load timeout (surface_not_created)",
+    );
+    expect(await timeoutReason(() => undefined)).toBe(
+      "load timeout (page_not_loaded)",
+    );
+    expect(
+      await timeoutReason((h, id) =>
+        h.port.receive({ surfaceId: id, kind: "loaded" }),
+      ),
+    ).toBe("load timeout (no_frames)");
+    expect(
+      await timeoutReason((h, id) => {
+        h.port.receive({ surfaceId: id, kind: "loaded" });
+        h.port.receive({ surfaceId: id, kind: "stream-ready" });
+      }),
+    ).toBe("load timeout (frame_not_presented)");
+  });
+
   it("a successful load resolves prepare with the stream showing", async () => {
     const h = harness("placeholder");
     await loadWithFrame(h);
     expect(h.surface.element.querySelector("video")).not.toBeNull();
     expect(h.sink.websiteFailures).toEqual([]);
     await h.preparePromise;
+  });
+});
+
+describe("frame-uri targets", () => {
+  const frameTarget = () =>
+    Promise.resolve<RemoteWebCreateResultV1>({
+      ok: true,
+      target: {
+        kind: "frame-uri",
+        uri: "/player/remote-web/0123456789abcdef0123456789abcdef",
+      },
+    });
+  const keepWarm = (): RuntimeRemoteWebSpecV1 => {
+    const base = spec("last_success");
+    return {
+      ...base,
+      presentation: {
+        ...base.presentation,
+        lifecycle: "keep_warm",
+        warmSeconds: 60,
+      },
+    };
+  };
+
+  it("frames the host's document in its own layout and is ready once the host reports both", async () => {
+    const h = harness("placeholder", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(h);
+    const frame = h.surface.element.querySelector("iframe");
+    expect(frame?.getAttribute("src")).toBe(
+      "/player/remote-web/0123456789abcdef0123456789abcdef",
+    );
+    // The runtime never sandboxes or scripts the host document.
+    expect(frame?.hasAttribute("sandbox")).toBe(false);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    await flush();
+    expect(h.settled()).toBe("pending");
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    expect(h.settled()).toBe("resolved");
+  });
+
+  it("tells a frame load the host verified from one it could not", async () => {
+    const verified = harness("last_success", null, frameTarget);
+    await flush();
+    const first = surfaceIdOf(verified);
+    verified.port.receive({ surfaceId: first, kind: "stream-ready" });
+    verified.port.receive({ surfaceId: first, kind: "loaded" });
+    await expect(verified.preparePromise).resolves.toEqual({});
+
+    const attempted = harness("last_success", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(attempted);
+    attempted.port.receive({ surfaceId: id, kind: "stream-ready" });
+    attempted.port.receive({
+      surfaceId: id,
+      kind: "loaded",
+      presentation: "unverifiable",
+    });
+    await expect(attempted.preparePromise).resolves.toEqual({
+      unverifiable: true,
+    });
+    // A later reload that the host could not verify says so too.
+    attempted.surface.activate();
+    attempted.port.receive({
+      surfaceId: id,
+      kind: "loaded",
+      presentation: "unverifiable",
+    });
+    expect(attempted.sink.recovered).toBe(1);
+    expect(attempted.sink.unverifiedRecoveries).toBe(1);
+  });
+
+  it("never keeps a frame warm: its page lives in the element being disposed", async () => {
+    const h = harness("last_success", null, frameTarget, keepWarm());
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    h.surface.dispose();
+    expect(h.host.state.destroyed).toEqual([id]);
+    expect(h.port.describe()).toEqual({ live: 0, warm: 0 });
+  });
+
+  it("keeps the shown page when a later reload fails under last_success", async () => {
+    const h = harness("last_success", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    h.port.receive({ surfaceId: id, kind: "failed", code: "offline" });
+    expect(h.surface.element.querySelector("iframe")).not.toBeNull();
+    expect(h.sink.websiteFailures).toEqual([
+      { reason: "offline", fallback: true },
+    ]);
+  });
+
+  it("drops a page its host refused to navigate: the frame shows an error document", async () => {
+    const h = harness("last_success", null, frameTarget);
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    h.port.receive({
+      surfaceId: id,
+      kind: "navigation-blocked",
+      code: "blocked_navigation",
+    });
+    expect(h.surface.element.querySelector("iframe")).toBeNull();
+    expect(h.sink.websiteFailures).toEqual([
+      { reason: "blocked_navigation", fallback: false },
+    ]);
+  });
+
+  it("is not held behind the startup layer: it draws inside the document", async () => {
+    const visible: Array<[string, boolean]> = [];
+    const h = harness("placeholder", null, frameTarget);
+    h.host.remoteWeb.setVisible = (surfaceId, value) => {
+      visible.push([surfaceId, value]);
+    };
+    h.port.holdHostLayers(true);
+    await flush();
+    const id = surfaceIdOf(h);
+    await h.surface.activate();
+    expect(visible).toContainEqual([id, true]);
+  });
+});
+
+describe("host-layer failures", () => {
+  const hostLayer = () =>
+    Promise.resolve<RemoteWebCreateResultV1>({
+      ok: true,
+      target: { kind: "host-layer" },
+    });
+
+  async function failWhileShown(
+    behavior: string,
+    fallbackSrc: string | null,
+  ): Promise<{ h: Harness; visible: boolean[] }> {
+    const visible: boolean[] = [];
+    const h = harness(behavior, fallbackSrc, hostLayer);
+    h.host.remoteWeb.setVisible = (_surfaceId, value) => {
+      visible.push(value);
+    };
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    await h.surface.activate();
+    h.port.receive({ surfaceId: id, kind: "failed", code: "offline" });
+    return { h, visible };
+  }
+
+  it("hides the host view so it cannot cover the fallback image", async () => {
+    const { h, visible } = await failWhileShown("fallback_image", FALLBACK);
+    expect(visible).toEqual([true, false]);
+    expect(h.surface.element.querySelector("img")).not.toBeNull();
+    await h.surface.activate();
+    expect(visible).toEqual([true, false, false]);
+  });
+
+  it("keeps the last page on screen for last_success", async () => {
+    const { visible } = await failWhileShown("last_success", null);
+    expect(visible).toEqual([true]);
   });
 });

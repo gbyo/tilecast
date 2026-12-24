@@ -309,7 +309,9 @@ class ServerLinkDeviceTest {
             assertEquals(1, schemas.getInt(0))
             val native = first.getJSONObject("nativePresentationCapabilities")
             assertTrue(native.has("content.text"))
-            assertTrue(native.has("web.remote"))
+            // Remote web travels as `webRuntimeVersion`, never in the
+            // table (server_link.rs pins the same heartbeat).
+            assertFalse(native.has("web.remote"))
             assertFalse(native.has("widget.tilecast.clock"))
             // The first heartbeat precedes reconciliation in the pass, so
             // versions are honestly absent rather than guessed.

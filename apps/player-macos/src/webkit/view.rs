@@ -208,6 +208,7 @@ fn start(
     let session = services.session;
     // Conformance fixtures never create remote surfaces.
     let remote_events = services.conformance.is_none().then(|| events.clone());
+    let stores = policy::RemoteStores::for_data_dir(&services.user_data_dir);
     VIEW.with(|cell| {
         *cell.borrow_mut() = Some(View {
             mtm,
@@ -232,7 +233,7 @@ fn start(
     // Remote web serves before the first session, so a startup Website
     // data clear finds it available.
     if let Some(events) = remote_events {
-        remote::install(mtm, events, window, root);
+        remote::install(mtm, events, window, root, stores);
     }
     match create_webview(session) {
         Ok(()) => {
@@ -683,8 +684,13 @@ async fn serve_task(
     range: Option<String>,
     from_runtime: bool,
 ) {
-    let resources =
-        webview_host::serve::Resources { runtime: &serve.runtime, media: &serve.media, cas: &serve.cas, session };
+    let resources = webview_host::serve::Resources {
+        runtime: &serve.runtime,
+        media: &serve.media,
+        cas: &serve.cas,
+        session,
+        control_frame_policies: None,
+    };
     let request = webview_host::serve::Request { url: &url, method: &method, range: range.as_deref(), from_runtime };
     let response = webview_host::serve::answer(resources, request, now_ms()).await;
     // Never the URL: a media capability is a bearer token.

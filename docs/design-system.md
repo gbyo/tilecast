@@ -336,6 +336,11 @@ New work must:
 ## Studio components
 
 Generated shadcn Base UI components live in `apps/dashboard/src/components/ui`.
+A component that the public website also uses lives in `packages/ui`, and
+Studio re-exports it from that directory. `packages/catalog` holds the plugin
+cards, plugin page sections, and Widget gallery that Studio and the public
+website share. These packages contain no requests, routes, or installation
+state. Each application supplies its data, links, and actions.
 Use them before writing equivalent markup in a page. Their current registry
 implementation and rendered semantics are the source of truth. Keep these files
 canonical; do not turn them into a Tilecast wrapper library.
@@ -381,6 +386,10 @@ Choose the component that matches the content and task:
   inside the Tilecast native host.
 - A bottom or side `Drawer` reserves the bottom safe area inside its content.
   Keep actions above the system navigation area.
+- For a form or review that is a dialog or side sheet on a wide screen and a
+  drawer on a phone, use `AdaptiveWorkflow` from `native-presentation`. Do not
+  write a new switch between `Dialog`, `Sheet`, and `Drawer`. The same frame
+  shows the workflow in a native iOS presentation.
 
 Use the generated Base UI components for portal, focus, dismissal, and motion
 behavior. Do not recreate those contracts with page CSS or a custom overlay
@@ -393,8 +402,8 @@ the browser when an overlay workflow changes.
 
 #### Authoring workspaces
 
-The Playlist Editor, Content Picker, media uploader, Layout Editor, and
-Schedule Editor are composed from the generated components by these rules:
+The Playlist Editor, Content Picker, media uploader, Layout Editor, Schedule
+Editor, and Data Source editor are composed from the generated components by these rules:
 
 | Need                                        | Component                                                           |
 | ------------------------------------------- | ------------------------------------------------------------------- |
@@ -440,7 +449,12 @@ Schedule Editor are composed from the generated components by these rules:
   failed save offers Retry. A revision conflict shows a persistent `Alert`.
   The desktop library, canvas, and inspector panes keep their sizes when the
   selection changes: the inspector shows Layout settings when nothing is
-  selected.
+  selected. The inspector header is the name of the selected layer. The
+  settings of its kind come first and do not fold. Position and size starts
+  open. Appearance, spacing, live data, and the tap action start folded, and a
+  folded section shows its value when that value is not the default. Each
+  section heading has an icon before its text. The inspector does not repeat
+  the commands of the selection toolbar.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)
   that uses the Studio editor header. The header holds the save state, Save
@@ -474,6 +488,32 @@ Schedule Editor are composed from the generated components by these rules:
   not read as current. The wording says "next run", never "no conflicts", since
   later runs can differ. A check that fails never blocks Save, but a check that
   finds screens that cannot run display control does.
+
+- **Data Source editor.** All Data Source types use one frame,
+  `DataSourceWorkspace`, on an immersive route. A type supplies its settings
+  and, if it has them, its data. The frame owns the header, the name and
+  description, Save, and the unsaved-changes warning. The header holds Back,
+  Used by, the save state, Save, and a More menu with Use in a Widget,
+  Duplicate, Discard, and Delete. From 1024 px, the data is on the left and the
+  settings are on the right, and the user can resize the two panes. Below
+  1024 px, Setup and Data are `Tabs`. A type with no data pane uses one
+  centered column. The setup steps for a new source are in a closed
+  `Collapsible`. Settings are in `SettingsSection` groups, in the order an author
+  uses them: Connection, Fields, and What to show. Fields and What to show appear
+  after there is data to read. Settings that most sources do not change are in
+  More options, which starts open only when a filter is set. Do not add a setting
+  outside More options unless most authors must answer it. Save stays available
+  when the name is empty, and then moves focus to the name and shows the error.
+  `useLivePreview` reads the source when its connection is complete and again
+  after an edit settles. It keeps the last result while a new one loads and
+  dims that result if the read fails. `ManualTableGrid` is the editor for typed
+  rows. Its cells are the fields, a column heading opens the settings of the
+  column, and a value that does not match the column type stays visible, is
+  marked invalid, and blocks Save. `useDataSourceDraft` keeps automatic
+  adjustments, such as regional defaults and a detected field mapping, apart
+  from edits. An adjustment can be saved, but it does not cause the
+  unsaved-changes warning. In a Widget or Layout editor, the same settings
+  show in one column with Save at the bottom.
 
 Page CSS in these workspaces is limited to what the components do not own:
 canvas geometry, guides, resize handles, placement outlines, and preview
@@ -627,6 +667,12 @@ wider hybrid devices with a precise hovering pointer use an anchored menu
 with coarse-pointer-sized targets. Menu labels wrap instead of clipping, and
 menus respect the available collision width.
 
+The trigger is a three-dot icon by default. For a labeled trigger, such as
+"Organize" or the arrow half of a split button, put the visible content in
+`children`. The visible text is then the accessible name, and `label` names
+the menu and the drawer. Do not write a new `DropdownMenu` for commands. Keep
+`DropdownMenu` for radio and checkbox choices, such as sort and view menus.
+
 Context menus hide disabled and unavailable commands. Visible menus can keep
 meaningful disabled commands for discoverability. Shortcut hints appear only in
 visible dropdowns. A `StudioSubmenu` contains commands, never another submenu.
@@ -768,8 +814,16 @@ three stacked, slanted tiles. The logo has one color.
   Edge.
 - In Studio, the logo components use the current text color.
 - Application icons show the mark only, in light color on the signal
-  background. The Studio and documentation favicons show the mark in white on
-  black.
+  background. The documentation favicon shows the mark in white on black.
+- Studio and Browser Player have two favicons. `favicon.png` shows the white
+  mark on a rounded black tile with transparent corners, for a light browser
+  interface. `favicon-dark.png` shows the white mark on transparency, for a
+  dark browser interface. Safari puts a light backing behind a dark favicon
+  on a dark tab bar, and browsers do not all obey `media` on icon links. A
+  script therefore sets the icon from `prefers-color-scheme` and follows
+  changes. `scripts/generate-favicons.mjs` writes both files. Vite adds a
+  content hash to the production icon file names so that an updated image has
+  a new URL.
 
 Do not redraw, distort, or recolor the logo per page.
 

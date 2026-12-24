@@ -15,6 +15,10 @@
  * This file has no runtime dependencies so hosts that run in Node (the Electron
  * main process and preload) can share the exact types.
  */
+import type {
+  InteractionAction,
+  WayBackCorner,
+} from "@tilecast/presentation-model";
 
 export const RUNTIME_HOST_CONTRACT_VERSION = 1 as const;
 
@@ -34,8 +38,9 @@ export type RemoteWebMechanism =
   /**
    * An isolated host-owned web surface behind the typed `remoteWeb` members.
    * The host returns a render target: a media URI the runtime composites
-   * itself (WPE), or a host layer the runtime positions (a future native
-   * view). Behavior follows the target, never the host's name.
+   * itself (WPE), a host layer the runtime positions (a native view), or
+   * a same-origin frame document the runtime places in its own layout (a
+   * browser). Behavior follows the target, never the host's name.
    */
   | "host-view";
 
@@ -94,6 +99,14 @@ export interface RuntimeCapabilitiesV1 {
    */
   readonly externalFrameSandbox?: "attribute" | "response";
   /**
+   * How a served frame receives its granted media. `blob`: the Runtime
+   * reads each granted URI in its own document and the frame mints an
+   * object URL for the bytes, for hosts whose media route an opaque frame
+   * cannot reach (a browser service worker never controls a sandboxed
+   * document). Absent means `uri`: the frame loads the granted URI.
+   */
+  readonly externalFrameMedia?: "uri" | "blob";
+  /**
    * The animated logo for the "Bouncing logo" display. Absent, or any value
    * the runtime does not know, means `"cast"`.
    */
@@ -105,6 +118,14 @@ export interface RuntimeCapabilitiesV1 {
    * receiver then owns the screen while a sender is connected.
    */
   readonly externalPresentationVideo?: boolean;
+  /**
+   * The host delivers visitor input to this document, keeps an ordinary
+   * content change until a visitor session ends, and provides
+   * `interaction.reportSession`. Absent means unavailable: an interactive
+   * Layout is then display-only and the runtime never reports
+   * `interaction.session`.
+   */
+  readonly interaction?: boolean;
 }
 
 /** Diagnostics only. Behavior must never branch on these values. */
@@ -228,10 +249,17 @@ export interface RemoteWebSurfaceSpecV1 {
  *   - `media-uri`: an opaque URI the runtime puts in a <video> of its own
  *     DOM, so Layout clipping, transitions and preview capture apply;
  *   - `host-layer`: the host shows its own view at the viewport the runtime
- *     sends. No host needs to imitate another host's frame transport.
+ *     sends;
+ *   - `frame-uri`: a same-origin, single-use path the runtime opens in an
+ *     <iframe> of its own DOM, so Layout clipping, transforms and
+ *     transitions apply. The host's document behind the path enforces the
+ *     remote web boundary; the runtime never reads or scripts it.
+ * No host needs to imitate another host's frame transport.
  */
 export type RemoteWebRenderTargetV1 =
-  { kind: "media-uri"; uri: string } | { kind: "host-layer" };
+  | { kind: "media-uri"; uri: string }
+  | { kind: "host-layer" }
+  | { kind: "frame-uri"; uri: string };
 
 export type RemoteWebCreateResultV1 =
   { ok: true; target: RemoteWebRenderTargetV1 } | { ok: false; code: string };
@@ -257,6 +285,14 @@ export interface RemoteWebEventV1 {
   kind: RemoteWebEventKindV1;
   /** A stable reason token for failures. */
   code?: string;
+  /**
+   * With `loaded`: what the host observed. A host that saw the main frame's
+   * navigation succeed (no network, TLS or HTTP error, nothing refused)
+   * omits it or sends `verified`. A host that sees only a frame's `load`
+   * event, which also fires for an error page and for a page that refused
+   * to be framed, sends `unverifiable`: the page was attempted, not proven.
+   */
+  presentation?: "verified" | "unverifiable";
 }
 
 /**
@@ -403,6 +439,34 @@ export type RuntimeLayoutZonePlaylistItem =
       volume?: number;
     });
 
+/** The action of a placement (docs/adr/interactive-presentations.md). */
+export interface RuntimeZoneInteractionV1 {
+  /** The accessible name of the control. */
+  label: string;
+  action: InteractionAction;
+}
+
+/** Visitor input for the Widget of a placement. */
+export interface RuntimeZoneWidgetInputV1 {
+  /** The accessible name of the Widget's area. */
+  label: string;
+  /** What the Widget's manifest declares. */
+  input: readonly WidgetInputKind[];
+  /** The declared events that can do something now. */
+  on: Readonly<Record<string, InteractionAction>>;
+}
+
+export type WidgetInputKind = "select" | "scroll" | "text";
+
+/** The session limits that a start page supplies, and what a page draws. */
+export interface RuntimeInteractionLimitsV1 {
+  idleSeconds?: number | null;
+  warningSeconds?: number | null;
+  maxSessionSeconds?: number | null;
+  /** The corner of the way back that the Runtime draws. */
+  wayBack?: WayBackCorner | null;
+}
+
 export interface RuntimeLayoutZone {
   id: string;
   x: number;
@@ -422,9 +486,14 @@ export interface RuntimeLayoutZone {
   component?: RuntimeWidgetComponentPayload;
   image?: { src: string; fit: string };
   playlistItems?: RuntimeLayoutZonePlaylistItem[];
+  /** A member of a group stands for the member that has the action. */
+  groupId?: string;
+  interaction?: RuntimeZoneInteractionV1;
+  widgetInput?: RuntimeZoneWidgetInputV1;
 }
 
 export interface RuntimeLayoutPayload {
+  interaction?: RuntimeInteractionLimitsV1;
   canvasWidth: number;
   canvasHeight: number;
   background: string;
@@ -531,6 +600,12 @@ export type RuntimePresentation =
        * timeline itself arrives as `timing` on the presentation message.
        */
       synchronized?: boolean;
+      /**
+       * An attract loop: the first input opens this Layout, which is then the
+       * start page. The items' own actions do nothing, also when that Layout
+       * cannot show.
+       */
+      interaction?: { startLayoutId: string };
     }
   | {
       state: "external-presentation";
@@ -602,6 +677,12 @@ export interface ProjectionContextV1 {
    * absent means the projection defaults.
    */
   playback?: Record<string, unknown>;
+  /**
+   * The accepted player configuration's website section. A Website inside a
+   * linked Playlist uses these defaults, as a host applies them to a Website
+   * that it projects itself. Optional and additive.
+   */
+  website?: Record<string, unknown>;
 }
 
 export interface PresentationMessage {
@@ -761,6 +842,11 @@ export const EVIDENCE_KINDS = [
   "layout-zone-declared",
   "layout-zone-rotating",
   "website-loaded",
+  /**
+   * A website was attempted and its frame loaded, but the host cannot tell a
+   * rendered page from an error page or a refusal. Not progress.
+   */
+  "website-unverifiable",
   "website-alive",
   "surface-shown",
 ] as const;
@@ -787,6 +873,53 @@ export interface PresentationResultV1 {
   code?: string;
   message?: string;
 }
+
+/**
+ * Why a visitor session ended. `content_ended`: what it showed is no longer
+ * valid. `command`: a retry or skip command. `replaced`: the host presented
+ * something else.
+ */
+export type InteractionEndReason =
+  "idle_timeout" | "session_limit" | "content_ended" | "command" | "replaced";
+
+/** How often visitors used one tap action of a published Layout. */
+export interface InteractionActionCountV1 {
+  layoutId: string;
+  placementId: string;
+  count: number;
+}
+
+/** The most tap actions that one visitor session counts separately. */
+export const MAX_INTERACTION_ACTIONS = 64;
+
+/**
+ * A visitor session. The Runtime reports it when it starts, when what it
+ * counts changes, and when it ends, and each report replaces the one before.
+ * It carries no position, no key, and no time of a tap.
+ */
+export type InteractionSessionReportV1 = {
+  activation: ActivationRefV1 | null;
+  sessionId: string;
+  /** A linked page shows instead of the content of the activation. */
+  away: boolean;
+  /**
+   * Pages that showed, the start page included. A page that the visitor opened
+   * and that did not show does not count.
+   */
+  pages: number;
+  actions: InteractionActionCountV1[];
+} & (
+  | {
+      state: "active";
+      maxSessionSeconds: number;
+      /**
+       * The screen shows text that the visitor entered, with the keyboard open
+       * or closed. The host does not capture the screen while this is true.
+       */
+      privateInput: boolean;
+    }
+  | { state: "ended"; reason: InteractionEndReason }
+);
 
 export interface RuntimeReadyV1 {
   contractVersion: typeof RUNTIME_HOST_CONTRACT_VERSION;
@@ -877,6 +1010,9 @@ export interface TilecastRuntimeHostV1 {
    * clock starting at `wallClockMs` (advanced through the diagnostics probe)
    * and runs transitions and motion at `animationScale` (0 = instant).
    */
+  readonly interaction?: {
+    reportSession(report: InteractionSessionReportV1): void;
+  };
   readonly conformance?: RuntimeConformanceV1;
 }
 
@@ -933,6 +1069,7 @@ export function hostContractProblem(value: unknown): string | null {
     ["phoneSetup", "setup", "resumePhoneSetup"],
     ["discovery", "discovery", "list"],
     ["remoteWeb", "remoteWeb", "reportRecovered"],
+    ["interaction", "interaction", "reportSession"],
   ];
   for (const [capability, member, method] of optional) {
     if (!capabilities[capability]) continue;

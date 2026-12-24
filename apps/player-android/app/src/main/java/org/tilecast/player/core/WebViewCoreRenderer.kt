@@ -84,6 +84,8 @@ class WebViewCoreRenderer(
      */
     awaitCoreReady: suspend () -> Unit = {},
     private val log: RendererLog = AndroidRendererLog,
+    /** The Watch Live H.264 encoder, or null where this Player has none. */
+    private val liveEncoders: org.tilecast.player.live.LiveEncoderManager? = null,
 ) : CoreRendererAdapter {
     data class CapturedImage(val bytes: ByteArray, val width: Int, val height: Int)
 
@@ -138,6 +140,14 @@ class WebViewCoreRenderer(
     private var grants: Grants? = null
 
     private var evidenceLogged: Pair<String, Long>? = null
+
+    /**
+     * The support the Runtime page of one generation reported with `ready`.
+     * A report from another generation never builds this generation's
+     * `ready`, and a new WebView starts with none.
+     */
+    @Volatile
+    private var runtimeSupport: Pair<Long, RuntimeBridgeProtocol.ReportedSupport?>? = null
 
     /** The live WebView for the UI host to attach, if the renderer started. */
     val view: WebView?
@@ -275,6 +285,7 @@ class WebViewCoreRenderer(
             "clear" -> handleClear()
             "command" -> handleCommand(root)
             "capture" -> handleCapture(root)
+            "live_encoder" -> handleLiveEncoder(root)
             "restart" -> handleRestart()
             "show_safe_mode" -> handleShowSafeMode(root)
             "show_unavailable" -> handleShowUnavailable()
@@ -537,6 +548,45 @@ class WebViewCoreRenderer(
         return CoreRendererRequestCode.QUEUED
     }
 
+    /**
+     * Watch Live encoder controls from Core. Only sizes, rates and a codec
+     * name cross; the frames never leave this process except as access
+     * units that Core validates.
+     */
+    private fun handleLiveEncoder(root: JsonObject): Int {
+        val encoders = liveEncoders ?: return CoreRendererRequestCode.RESOURCE_UNAVAILABLE
+        val encoderId = root["encoderId"]?.jsonPrimitive?.longOrNull
+            ?.takeIf { it > 0 } ?: return CoreRendererRequestCode.INVALID_ACTIVATION
+        return when (root.stringOrNull("action")) {
+            "start" -> {
+                synchronized(lock) {
+                    session ?: return CoreRendererRequestCode.NOT_READY
+                }
+                val codec = root.stringOrNull("codec")?.takeIf { LIVE_CODEC_NAME.matches(it) }
+                val maxWidth = root["maxWidth"]?.jsonPrimitive?.intOrNull?.takeIf { it in 16..1920 }
+                val maxHeight = root["maxHeight"]?.jsonPrimitive?.intOrNull?.takeIf { it in 16..1920 }
+                val fps = root["fps"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..60 }
+                val bitrate = root["bitrate"]?.jsonPrimitive?.intOrNull?.takeIf { it in 10_000..20_000_000 }
+                if (codec == null || maxWidth == null || maxHeight == null || fps == null || bitrate == null) {
+                    return CoreRendererRequestCode.INVALID_ACTIVATION
+                }
+                encoders.start(
+                    org.tilecast.player.live.LiveEncoderRequest(encoderId, codec, maxWidth, maxHeight, fps, bitrate),
+                )
+                CoreRendererRequestCode.QUEUED
+            }
+            "keyframe" -> {
+                encoders.requestKeyframe(encoderId)
+                CoreRendererRequestCode.QUEUED
+            }
+            "stop" -> {
+                encoders.stop(encoderId)
+                CoreRendererRequestCode.QUEUED
+            }
+            else -> CoreRendererRequestCode.INVALID_ACTIVATION
+        }
+    }
+
     private fun unavailableCapture(requestId: String, code: String): String =
         buildJsonObject {
             put("type", "capture")
@@ -683,7 +733,10 @@ class WebViewCoreRenderer(
     private suspend fun forwardToCore(payload: String, generation: Long) {
         if (generation != liveGeneration) return
         when (val parsed = RuntimeBridgeProtocol.parseRuntimeReport(payload)) {
-            is RuntimeBridgeProtocol.RuntimeReport.Ready -> handshake.runtimeReady(generation)
+            is RuntimeBridgeProtocol.RuntimeReport.Ready -> {
+                runtimeSupport = generation to parsed.support
+                handshake.runtimeReady(generation)
+            }
             is RuntimeBridgeProtocol.RuntimeReport.PresentationResult -> {
                 val ref = activationRefOf(payload) ?: return
                 log.event(
@@ -732,6 +785,18 @@ class WebViewCoreRenderer(
                     }.toString(),
                 )
             }
+            is RuntimeBridgeProtocol.RuntimeReport.InteractionSession -> {
+                val ref = activationRefOf(payload) ?: return
+                report(
+                    buildJsonObject {
+                        put("type", "interaction")
+                        put("generation", generation)
+                        put("activationId", ref.first)
+                        put("activationGeneration", ref.second)
+                        put("session", parsed.session)
+                    }.toString(),
+                )
+            }
             is RuntimeBridgeProtocol.RuntimeReport.PlaybackError -> {
                 val ref = activationRefOf(payload) ?: return
                 report(
@@ -775,6 +840,7 @@ class WebViewCoreRenderer(
         RendererReadyReport.build(
             generation,
             RuntimeSupportAssessment.assess(componentProbePassed = RuntimeComponentProbe.passed),
+            runtimeSupport?.takeIf { it.first == generation }?.second,
         )
 
     private fun rereportReady() {
@@ -798,6 +864,7 @@ class WebViewCoreRenderer(
     }
 
     companion object {
+        private val LIVE_CODEC_NAME = Regex("^[A-Za-z0-9._-]{1,128}$")
         const val MAX_ENVELOPE_CHARS = 8 * 1024 * 1024
     }
 }

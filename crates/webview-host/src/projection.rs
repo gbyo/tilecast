@@ -14,7 +14,6 @@
 //! like any other Widget.
 
 use player_core::{ManifestAsset, NativeManifest, Selection, Source, VerifiedContentRef, VerifiedFrameRef};
-use player_types::Timestamp;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -45,6 +44,10 @@ pub enum ProjectionError {
     Reference,
     #[error("manifest schedule is invalid")]
     Schedule,
+    #[error("manifest exceeds the supported projection bound")]
+    Bound,
+    #[error("manifest contains an invalid frame claim")]
+    Frame,
     #[error("presentation is incompatible with this renderer: {0}")]
     Incompatible(Incompatibility),
 }
@@ -55,58 +58,20 @@ impl ProjectionError {
             Self::Structure => "manifest_structure_invalid",
             Self::Reference => "manifest_reference_invalid",
             Self::Schedule => "manifest_schedule_invalid",
+            Self::Bound => "manifest_bound_exceeded",
+            Self::Frame => "manifest_frame_invalid",
             Self::Incompatible(reason) => reason.code(),
         }
     }
 }
 
-/// A precise reason a presentation cannot run on this renderer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Incompatibility {
-    SynchronizedPlayback,
-    SpanViewport,
-    Plugin(String),
-    WidgetCapability(String),
-    ContentType(String),
-    Requirement(String),
-}
+/// A precise reason a presentation cannot run on this renderer (shared
+/// with every native host; see `player_core::manifest_incompatibilities`).
+pub use player_core::ManifestIncompatibility as Incompatibility;
 
-impl Incompatibility {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::SynchronizedPlayback => "presentation_incompatible_synchronized_playback",
-            Self::SpanViewport => "presentation_incompatible_span",
-            Self::Plugin(_) => "presentation_incompatible_plugin",
-            Self::WidgetCapability(_) => "presentation_incompatible_widget_capability",
-            Self::ContentType(_) => "presentation_incompatible_content_type",
-            Self::Requirement(_) => "presentation_incompatible_requirement",
-        }
-    }
-}
-
-impl std::fmt::Display for Incompatibility {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::SynchronizedPlayback => f.write_str("synchronized group playback is not supported by this renderer"),
-            Self::SpanViewport => f.write_str("the Span canvas or panel geometry is malformed"),
-            Self::Plugin(kind) => write!(f, "the {kind} plugin is not supported by this renderer"),
-            Self::WidgetCapability(name) => write!(f, "a widget needs renderer capability {name}"),
-            Self::ContentType(kind) => write!(f, "content type {kind} is not supported by this renderer"),
-            Self::Requirement(name) => write!(f, "the presentation requires {name}"),
-        }
-    }
-}
-
-/// A synchronized group's timeline for one presentation (the reference
-/// player's `enrichSynchronizedPresentation`): every member places the same
-/// items on the same anchor with the same effective durations.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GroupTiming {
-    pub group_id: String,
-    /// Corrected Unix milliseconds.
-    pub anchor_ms: i64,
-    pub durations_ms: Vec<u64>,
-}
+/// A synchronized group's timeline for one presentation (shared with every
+/// native host).
+pub use player_core::GroupTiming;
 
 /// One media alias: manifest asset/variant identity to a content URI the
 /// port substitutes a grant for.
@@ -137,196 +102,43 @@ pub struct ResolvedPresentation {
     pub next_transition_ms: Option<i64>,
 }
 
-fn availability_window(value: &Value) -> Result<(Option<i64>, Option<i64>), ProjectionError> {
-    let parse = |key: &str| -> Result<Option<i64>, ProjectionError> {
-        match value.get(key) {
-            None | Some(Value::Null) => Ok(None),
-            Some(Value::String(text)) => {
-                Timestamp::parse(text).map(|value| Some(value.unix_millis())).map_err(|_| ProjectionError::Structure)
-            }
-            _ => Err(ProjectionError::Structure),
-        }
-    };
-    let from = parse("availableFrom")?;
-    let until = parse("expiresAt")?;
-    if from.zip(until).is_some_and(|(from, until)| from >= until) {
-        return Err(ProjectionError::Structure);
-    }
-    Ok((from, until))
-}
+use player_core::manifest_playlists as playlists_of;
 
 fn available_at(value: &Value, now_ms: i64) -> Result<bool, ProjectionError> {
-    let (from, until) = availability_window(value)?;
-    Ok(from.is_none_or(|from| now_ms >= from) && until.is_none_or(|until| now_ms < until))
-}
-
-fn playlists_of(document: &Value) -> impl Iterator<Item = &Value> {
-    ["playlist", "directFallbackPlaylist"]
-        .into_iter()
-        .filter_map(|key| document.get(key).filter(|value| !value.is_null()))
-        .chain(document.get("playlists").and_then(Value::as_array).into_iter().flatten())
+    player_core::available_at(value, now_ms).map_err(|_| ProjectionError::Structure)
 }
 
 fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<i64>, ProjectionError> {
-    let mut next = None;
-    let mut observe = |value: &Value| -> Result<(), ProjectionError> {
-        let (from, until) = availability_window(value)?;
-        for boundary in [from, until].into_iter().flatten().filter(|at| *at > now_ms) {
-            next = Some(next.map_or(boundary, |current: i64| current.min(boundary)));
-        }
-        Ok(())
-    };
-    if let Some(assets) = document.get("assets").and_then(Value::as_array) {
-        for asset in assets {
-            observe(asset)?;
-        }
-    }
-    for playlist in playlists_of(document) {
-        if let Some(items) = playlist.get("items").and_then(Value::as_array) {
-            for item in items {
-                observe(item)?;
-            }
-        }
-    }
-    Ok(next)
+    player_core::next_availability_transition(document, now_ms).map_err(|_| ProjectionError::Structure)
 }
 
-/// This screen's panel of a Span canvas, in the runtime's `RuntimeViewport`
-/// shape (the Electron player's `spanViewport`), or `None` for a Mirror
-/// screen. Both objects must be present and the panel must lie inside the
-/// canvas; the server validates the same geometry.
-pub fn span_viewport(document: &Value) -> Result<Option<Value>, Incompatibility> {
-    const MAX_EDGE: u64 = 65_536;
-    let present = |key: &str| document.get(key).filter(|value| !value.is_null());
-    let (canvas, viewport) = match (present("canvas"), present("viewport")) {
-        (None, None) => return Ok(None),
-        (Some(canvas), Some(viewport)) => (canvas, viewport),
-        _ => return Err(Incompatibility::SpanViewport),
-    };
-    let field = |value: &Value, key: &str, max: u64| {
-        value.get(key).and_then(Value::as_u64).filter(|n| *n <= max).ok_or(Incompatibility::SpanViewport)
-    };
-    let (canvas_width, canvas_height) = (field(canvas, "width", MAX_EDGE)?, field(canvas, "height", MAX_EDGE)?);
-    let (x, y) = (field(viewport, "x", MAX_EDGE)?, field(viewport, "y", MAX_EDGE)?);
-    let (width, height) = (field(viewport, "width", MAX_EDGE)?, field(viewport, "height", MAX_EDGE)?);
-    let rotation = field(viewport, "rotation", 270)?;
-    let order = field(viewport, "order", 1_024)?;
-    if width == 0 || height == 0 || x + width > canvas_width || y + height > canvas_height || rotation % 90 != 0 {
-        return Err(Incompatibility::SpanViewport);
-    }
-    let mut out = serde_json::json!({"x": x, "y": y, "width": width, "height": height, "rotation": rotation,
-        "order": order, "canvasWidth": canvas_width, "canvasHeight": canvas_height});
-    for key in ["bezelLeft", "bezelTop", "bezelRight", "bezelBottom"] {
-        if let Some(value) = viewport.get(key).filter(|value| !value.is_null()) {
-            out[key] =
-                serde_json::json!(value.as_u64().filter(|n| *n <= MAX_EDGE).ok_or(Incompatibility::SpanViewport)?);
-        }
-    }
-    Ok(Some(out))
-}
+/// This screen's panel of a Span canvas, or `None` for a Mirror screen.
+pub use player_core::span_viewport;
 
 /// Everything in `document` a renderer with `features` cannot safely
-/// provide. An empty list means compatible.
+/// provide. An empty list means compatible. The host prepares against the
+/// installed release; the connected renderer's support is checked at
+/// activation.
 pub fn incompatibilities(
     document: &Value,
     assets: &[ManifestAsset],
     features: crate::host::RendererFeatures,
 ) -> Vec<Incompatibility> {
-    let packaged = crate::renderer_adapter::packaged_profile(features);
-    let mut out = Vec::new();
-    let mut push = |reason: Incompatibility| {
-        if !out.contains(&reason) {
-            out.push(reason);
-        }
-    };
-    for widget in document.get("widgets").and_then(Value::as_array).into_iter().flatten() {
-        if let Some(presentation) = widget.get("presentation").filter(|value| !value.is_null()) {
-            match presentation.get("kind").and_then(Value::as_str) {
-                Some("native") => {}
-                // The runtime mounts the component; its required
-                // `widget.<type>` capability is checked below.
-                Some("component") => {}
-                _ => push(Incompatibility::WidgetCapability("presentation kind".to_owned())),
-            }
-            if let Some(required) = presentation.get("requiredCapabilities").and_then(Value::as_object) {
-                for (name, version) in required {
-                    let requirement = version
-                        .as_u64()
-                        .and_then(|v| u32::try_from(v).ok())
-                        .filter(|v| *v > 0)
-                        .zip(player_types::bounded::ShortToken::new(name).ok())
-                        .map(|(version, name)| {
-                            if name.as_str().starts_with("widget.") {
-                                player_core::RendererRequirement::WidgetComponent { name, version }
-                            } else {
-                                player_core::RendererRequirement::Declarative { name, version }
-                            }
-                        });
-                    if requirement.as_ref().is_none_or(|required| packaged.check(required).is_err()) {
-                        push(Incompatibility::WidgetCapability(name.chars().take(64).collect()));
-                    }
-                }
-            }
-        }
+    player_core::manifest_incompatibilities(
+        document,
+        assets,
+        player_core::CompatibilityProfiles::Packaged(&crate::renderer_adapter::packaged_profile(features)),
+    )
+}
+
+/// The timing fields of a projected Runtime item.
+fn projected_timing(built: &Value) -> player_core::ProjectedItemTiming<'_> {
+    player_core::ProjectedItemTiming {
+        kind: built.get("kind").and_then(Value::as_str).unwrap_or(""),
+        duration_ms: built.get("durationMs").and_then(Value::as_u64),
+        video_start_offset_ms: built.get("videoStartOffsetMs").and_then(Value::as_u64),
+        video_end_offset_ms: built.get("videoEndOffsetMs").and_then(Value::as_u64),
     }
-    let by_variant: BTreeMap<(uuid::Uuid, uuid::Uuid), &ManifestAsset> =
-        assets.iter().map(|asset| ((asset.asset_id, asset.variant_id), asset)).collect();
-    for playlist in playlists_of(document) {
-        for item in playlist.get("items").and_then(Value::as_array).into_iter().flatten() {
-            let kind = item.get("assetType").and_then(Value::as_str).unwrap_or("");
-            if item.get("layoutId").is_some_and(|id| !id.is_null()) || kind == "widget" {
-                continue;
-            }
-            match kind {
-                // Website items project against the remote web surface.
-                "website" if features.remote_web => continue,
-                "website" => {
-                    push(Incompatibility::ContentType("website".to_owned()));
-                    continue;
-                }
-                "image" | "video" => {}
-                other => push(Incompatibility::ContentType(other.chars().take(32).collect())),
-            }
-            let variant = item.get("variantId").and_then(Value::as_str).and_then(|v| v.parse().ok());
-            let asset = item.get("assetId").and_then(Value::as_str).and_then(|a| a.parse().ok());
-            let Some(asset) = asset.zip(variant).and_then(|key| by_variant.get(&key)) else { continue };
-            if !(asset.mime_type.starts_with("image/") || asset.mime_type.starts_with("video/")) {
-                push(Incompatibility::ContentType(asset.mime_type.chars().take(32).collect()));
-            }
-            // `stream` and `automatic` delivery need no incompatibility:
-            // every byte is verified before use, so such items are
-            // downloaded into the store like any other. One too large for
-            // the store fails preparation with the store's typed reason and
-            // the committed presentation stays.
-        }
-    }
-    if document.get("syncGroup").is_some_and(|group| {
-        !group.is_null()
-            && (group.get("id").and_then(Value::as_str).is_none_or(|id| id.is_empty() || id.len() > 64)
-                || group
-                    .get("playbackEpoch")
-                    .and_then(Value::as_str)
-                    .and_then(|epoch| epoch.parse::<jiff::Timestamp>().ok())
-                    .is_none())
-    }) {
-        push(Incompatibility::SynchronizedPlayback);
-    }
-    if span_viewport(document).is_err() {
-        push(Incompatibility::SpanViewport);
-    }
-    // A schedule's `displayAction` is not a presentation requirement: the
-    // display task applies it when a provider exists and reports the typed
-    // reason when none does, as the reference player does.
-    for plugin in document.get("plugins").and_then(Value::as_array).into_iter().flatten() {
-        if player_core::is_runtime_plugin_data(plugin) {
-            continue;
-        }
-        let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("unknown");
-        if !crate::renderer_adapter::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
-            push(Incompatibility::Plugin(kind.chars().take(32).collect()));
-        }
-    }
-    out
 }
 
 pub struct Projector<'a> {
@@ -388,7 +200,7 @@ impl<'a> Projector<'a> {
             frames.push(VerifiedFrameRef {
                 kind: claim.kind,
                 package_id: player_types::bounded::SafeText::new(claim.package_id.clone())
-                    .map_err(|_| ProjectionError::Structure)?,
+                    .map_err(|_| ProjectionError::Frame)?,
                 package_digest: claim.package_digest,
                 sha256: claim.digest,
                 size_bytes: claim.size_bytes,
@@ -557,6 +369,7 @@ impl<'a> Projector<'a> {
             "playlist",
             "directFallbackPlaylist",
             "playlists",
+            "websites",
             "widgets",
             "dataSources",
             "layouts",
@@ -582,12 +395,13 @@ impl<'a> Projector<'a> {
         }
         let manifest = Value::Object(manifest);
         if serde_json::to_vec(&manifest).map_or(true, |bytes| bytes.len() > MAX_PROJECTION_BYTES) {
-            return Err(ProjectionError::Structure);
+            return Err(ProjectionError::Bound);
         }
         let mut context = serde_json::json!({"schema": 1, "clockOffsetMs": 0, "manifest": manifest, "media": media});
         if !config.runtime.playback.context.is_empty() {
             context["playback"] = Value::Object(config.runtime.playback.context.clone());
         }
+        context["website"] = config.runtime.website.projection_context();
         Ok((context, content))
     }
 
@@ -619,25 +433,12 @@ impl<'a> Projector<'a> {
                 continue;
             }
             let kind = plugin.get("type").and_then(Value::as_str).unwrap_or("");
+            if player_core::is_retired_plugin(kind) {
+                tracing::warn!(component = "manifest", event = "retired_plugin_ignored", kind);
+                continue;
+            }
             if !crate::renderer_adapter::profile::FEATURES.contains(&format!("plugin.{kind}").as_str()) {
                 return Err(ProjectionError::Incompatible(Incompatibility::Plugin(kind.chars().take(32).collect())));
-            }
-            if kind == "brand_bug"
-                && let Some(config) = plugin.get("config")
-                && let (Some(asset_id), Some(variant_id)) = (
-                    config.get("imageAssetId").and_then(Value::as_str),
-                    config.get("imageVariantId").and_then(Value::as_str),
-                )
-            {
-                let asset = self.asset(asset_id, variant_id).ok_or(ProjectionError::Reference)?;
-                aliases.push(MediaAlias {
-                    asset_id: asset.asset_id,
-                    variant_id: asset.variant_id,
-                    uri: content_uri(&asset.digest),
-                });
-                if !content.iter().any(|existing: &VerifiedContentRef| existing.sha256 == asset.digest) {
-                    content.push(Self::content_ref(asset)?);
-                }
             }
             plugins.push(plugin.clone());
         }
@@ -648,63 +449,26 @@ impl<'a> Projector<'a> {
     /// anchor is the takeover's, the Quick Present's or the active schedule
     /// window's start, and otherwise the group's playback epoch.
     fn group_timing(&self, selection: &Selection, items: &[Value], source: &[Value]) -> Option<GroupTiming> {
-        let group = self.document().get("syncGroup").filter(|group| !group.is_null())?;
-        let group_id = group.get("id")?.as_str()?.to_owned();
-        let epoch = group.get("playbackEpoch")?.as_str()?.parse::<jiff::Timestamp>().ok()?.as_millisecond();
-        if items.is_empty() {
-            return None;
-        }
-        let anchor_ms = match selection.source {
-            Source::Takeover | Source::QuickPresent | Source::Schedule => selection.playback_anchor_ms.unwrap_or(epoch),
-            Source::Direct | Source::None => epoch,
-        };
-        let durations_ms = items
-            .iter()
-            .map(|built| {
-                let item = source
-                    .iter()
-                    .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
-                self.effective_duration_ms(built, item)
-            })
-            .collect();
-        Some(GroupTiming { group_id, anchor_ms, durations_ms })
+        player_core::group_timing(self.document(), selection, || {
+            items
+                .iter()
+                .map(|built| {
+                    let item = source
+                        .iter()
+                        .find(|item| item.get("id").and_then(Value::as_str) == built.get("id").and_then(Value::as_str));
+                    self.effective_duration_ms(built, item)
+                })
+                .collect()
+        })
     }
 
-    /// The reference player's `effectiveDurationMs`, shared with Android: only
-    /// the manifest carries an authored duration; a video otherwise runs its
-    /// trimmed length, other interactive kinds 30 s, anything else 10 s.
+    /// The reference player's effective duration, from the shared rule.
     fn effective_duration_ms(&self, built: &Value, item: Option<&Value>) -> u64 {
-        let authored = item.and_then(|item| item.get("durationMs")).and_then(Value::as_u64).filter(|ms| *ms > 0);
-        let kind = built.get("kind").and_then(Value::as_str).unwrap_or("");
-        let built_duration = built.get("durationMs").and_then(Value::as_u64);
-        let explicit = if kind == "video" { authored } else { authored.or(built_duration) };
-        if let Some(ms) = explicit.filter(|ms| *ms > 0) {
-            return ms;
-        }
-        match kind {
-            "website" | "widget" | "layout" | "youtube" => 30_000,
-            "video" => {
-                let offset = |key: &str| item.and_then(|item| item.get(key)).and_then(Value::as_u64);
-                let start = offset("videoStartOffsetMs")
-                    .or_else(|| built.get("videoStartOffsetMs").and_then(Value::as_u64))
-                    .unwrap_or(0);
-                let asset_seconds = item
-                    .and_then(|item| {
-                        let asset = self.asset(item.get("assetId")?.as_str()?, item.get("variantId")?.as_str()?)?;
-                        self.asset_value(asset)?.get("durationSeconds")?.as_f64()
-                    })
-                    .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
-                    .map(|seconds| (seconds * 1_000.0).round() as u64);
-                match offset("videoEndOffsetMs")
-                    .or_else(|| built.get("videoEndOffsetMs").and_then(Value::as_u64))
-                    .or(asset_seconds)
-                {
-                    Some(end) => end.saturating_sub(start).max(1),
-                    None => 10_000,
-                }
-            }
-            _ => 10_000,
-        }
+        let asset_seconds = item.and_then(|item| {
+            let asset = self.asset(item.get("assetId")?.as_str()?, item.get("variantId")?.as_str()?)?;
+            self.asset_value(asset)?.get("durationSeconds")?.as_f64()
+        });
+        player_core::effective_duration_ms(projected_timing(built), item, asset_seconds)
     }
 
     /// Resolves the server-compiled manifest at one corrected server instant
@@ -886,25 +650,40 @@ impl<'a> Projector<'a> {
             return Ok(finish(document, content, None, selection));
         }
         let mut content: Vec<VerifiedContentRef> = content_by_digest.into_values().collect();
-        let projection = if needs_projection {
-            let (projection, projection_content) = self.projection(config)?;
+        // The runtime projects the start Layout itself, also for plain media.
+        let mut start_layout = player_core::attract_start_layout(self.document(), playlist);
+        let projected = if needs_projection {
+            Some(self.projection(config)?)
+        } else if start_layout.is_some() {
+            // The items do not need the projection, so they play without input
+            // when it cannot be made.
+            let projected = self.projection(config).ok();
+            if projected.is_none() {
+                start_layout = None;
+            }
+            projected
+        } else {
+            None
+        };
+        let projection = projected.map(|(projection, projection_content)| {
             for reference in projection_content {
                 if !content.iter().any(|existing| existing.sha256 == reference.sha256) {
                     content.push(reference);
                 }
             }
-            Some(projection)
-        } else {
-            None
-        };
+            projection
+        });
         let timing = self.group_timing(&selection, &items, source_items);
-        let document = serde_json::json!({
+        let mut document = serde_json::json!({
             "state": "playing",
             "items": items,
             "generation": self.native.version.max(0) as u64,
             "takeover": selection.source == Source::Takeover,
             "synchronized": timing.is_some(),
         });
+        if let Some(start) = start_layout {
+            document["interaction"] = serde_json::json!({ "startLayoutId": start });
+        }
         let mut resolved = finish(document, content, projection, selection);
         resolved.timing = timing;
         Ok(resolved)
@@ -914,6 +693,10 @@ impl<'a> Projector<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Windows host: every optional feature.
+    const FULL: crate::host::RendererFeatures =
+        crate::host::RendererFeatures { remote_web: true, external_frames: true };
 
     fn website_native() -> NativeManifest {
         NativeManifest {
@@ -946,6 +729,23 @@ mod tests {
         ));
         let remote_web = crate::host::RendererFeatures { remote_web: true, external_frames: false };
         assert!(incompatibilities(&native.document, &native.assets, remote_web).is_empty());
+    }
+
+    #[test]
+    fn retired_plugin_does_not_hide_supported_siblings() {
+        assert!(!crate::renderer_adapter::profile::FEATURES.contains(&"plugin.brand_bug"));
+        let screen = player_types::ScreenId::from_uuid(uuid::Uuid::from_u128(3));
+        let value = serde_json::json!({"schemaVersion": 13, "manifestVersion": 1, "screenId": screen.to_string(),
+            "mode": "presentation", "assets": [], "playlists": [], "widgets": [], "plugins": [
+            {"type": "brand_bug", "version": 1, "config": {}},
+            {"type": "countdown_bar", "version": 1, "config": {}}
+        ]});
+        let native = NativeManifest::parse(value, screen, player_types::Sha256Digest::from_bytes([7; 32]))
+            .expect("cached manifest");
+        let (entries, aliases, content) = Projector::new(&native).plugins().expect("supported siblings");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["type"], "countdown_bar");
+        assert!(aliases.is_empty() && content.is_empty());
     }
 
     #[test]
@@ -1024,6 +824,38 @@ mod tests {
     }
 
     #[test]
+    fn an_attract_loop_names_its_start_layout_and_carries_the_projection() {
+        const PLAYLIST: &str = "11111111-1111-4111-8111-111111111111";
+        const START: &str = "22222222-2222-4222-8222-222222222222";
+        let mut native = website_native();
+        native.document["playlist"] = serde_json::json!({"id": PLAYLIST, "revision": 1, "name": "Loop",
+            "items": [{"id": "33333333-3333-4333-8333-333333333333", "assetId": "site-1", "assetType": "website",
+                "durationMs": 5000}],
+            "interaction": {"startLayoutId": START}});
+        native.document["selection"] = serde_json::json!({"playlistId": PLAYLIST, "source": "direct_fallback"});
+        native.document["directFallbackPlaylist"] = native.document["playlist"].clone();
+        let project = |native: &NativeManifest| {
+            Projector::new(native).resolve(1_000, &PlayerConfig::default()).expect("projects")
+        };
+        // The manifest does not carry the Layout: the Playlist still plays, and
+        // the Runtime learns that its items are display-only.
+        let unavailable = project(&native);
+        assert_eq!(unavailable.document["state"], "playing", "{}", unavailable.document);
+        assert_eq!(unavailable.document["interaction"]["startLayoutId"], START);
+        native.document["layouts"] = serde_json::json!([{"id": START, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
+        let attract = project(&native);
+        assert_eq!(attract.document["interaction"]["startLayoutId"], START);
+        assert!(attract.projection.is_some());
+        // The items do not need the projection, so its bound stops only touch.
+        native.document["dataSources"] = serde_json::json!([{"name": "x".repeat(MAX_PROJECTION_BYTES)}]);
+        let bounded = project(&native);
+        assert_eq!(bounded.document["state"], "playing");
+        assert!(bounded.document.get("interaction").is_none());
+        assert!(bounded.projection.is_none());
+    }
+
+    #[test]
     fn website_items_skip_without_a_usable_site() {
         let native = website_native();
         let projector = Projector::new(&native);
@@ -1031,5 +863,47 @@ mod tests {
         let mut built = serde_json::json!({"id": "item-1"});
         let mut content = BTreeMap::new();
         assert!(!projector.website_item(&mut built, "missing", &config, 1_000, &mut content).expect("answers"));
+    }
+
+    /// The shared native corpus: every native host accepts and rejects the
+    /// same documents with its installed release profile.
+    #[test]
+    fn shared_native_compatibility_corpus_holds_on_the_host_layer() {
+        let corpus: serde_json::Value =
+            serde_json::from_str(include_str!("../../player-core/tests/fixtures/manifest-compatibility.json"))
+                .expect("corpus");
+        let conformance = &corpus["hostConformance"];
+        for case in conformance["acceptedByEveryNativeHost"].as_array().expect("accepted") {
+            assert_eq!(incompatibilities(&case["document"], &[], FULL), vec![], "{}", case["name"]);
+        }
+        for case in conformance["rejectedByEveryNativeHost"].as_array().expect("rejected") {
+            let codes: Vec<&str> =
+                incompatibilities(&case["document"], &[], FULL).iter().map(Incompatibility::code).collect();
+            let expected: Vec<&str> =
+                case["expect"].as_array().expect("expect").iter().filter_map(|pair| pair[0].as_str()).collect();
+            assert_eq!(codes, expected, "{}", case["name"]);
+        }
+    }
+
+    /// Bound and frame failures report the same reason codes as Edge and
+    /// Android.
+    #[test]
+    fn projection_bound_and_frame_failures_use_the_shared_reason_codes() {
+        let mut native = website_native();
+        native.document["widgets"] = serde_json::json!([{"name": "x".repeat(MAX_PROJECTION_BYTES)}]);
+        let bound = Projector::new(&native).projection(&PlayerConfig::default()).expect_err("over the bound");
+        assert_eq!(bound.reason_code(), "manifest_bound_exceeded");
+
+        let mut native = website_native();
+        native.required_frames.push(player_core::ManifestFrame {
+            kind: player_types::frames::FrameKind::Widget,
+            package_id: "p".repeat(129),
+            package_digest: player_types::Sha256Digest::from_bytes([1; 32]),
+            digest: player_types::Sha256Digest::from_bytes([2; 32]),
+            size_bytes: 1,
+            download_path: "/frames/widget".to_owned(),
+        });
+        let frame = Projector::new(&native).frame_refs().expect_err("invalid package id");
+        assert_eq!(frame.reason_code(), "manifest_frame_invalid");
     }
 }

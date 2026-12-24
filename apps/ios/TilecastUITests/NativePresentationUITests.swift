@@ -31,6 +31,7 @@ final class NativePresentationUITests: XCTestCase {
         addServer.tap()
         let address = app.textFields["addServer.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
         address.typeText("\(server.address)\n")
         let add = app.buttons["addServer.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
@@ -137,6 +138,45 @@ final class NativePresentationUITests: XCTestCase {
         XCTAssertTrue(webText("Fleet page").waitForExistence(timeout: 10), "Studio's router went back")
         XCTAssertEqual(webTextStarting("Document ").label, document, "back navigation preserves the Studio document")
         XCTAssertTrue(back.waitForNonExistence(timeout: 10), "the bar goes away with the drill-in")
+    }
+
+    /// Opens the fixture's result picker and waits for its native header.
+    @MainActor private func openChooser() {
+        let choose = app.webViews.buttons["Choose a fixture"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 10))
+        choose.tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["Choose Fixture"].waitForExistence(timeout: 20))
+        XCTAssertTrue(webText("Choosing").waitForExistence(timeout: 10), "Studio did not also open its own picker")
+        XCTAssertTrue(webText("Options Alpha, Beta").waitForExistence(timeout: 20), "the input reaches the sheet's page")
+    }
+
+    @MainActor
+    func testAResultPickerReturnsItsChoiceToTheMainPage() throws {
+        launchWithFixtureServer()
+        openChooser()
+        let primary = app.buttons["presentation.action.choose"]
+        XCTAssertTrue(primary.waitForExistence(timeout: 10))
+        XCTAssertEqual(primary.label, "Choose", "the primary action is a text button")
+        primary.tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["Choose Fixture"].waitForNonExistence(timeout: 10), "completing ends the sheet")
+        XCTAssertTrue(webText("Result completed Beta").waitForExistence(timeout: 10), "the opener gets the typed result once")
+        XCTAssertTrue(webText("Ended 1").exists, "and exactly one ending")
+    }
+
+    @MainActor
+    func testCancelOnANonDismissibleResultPickerAsksThePage() throws {
+        launchWithFixtureServer()
+        openChooser()
+        let cancel = app.buttons["presentation.cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.tap()
+        XCTAssertTrue(webText("Action cancel").waitForExistence(timeout: 10), "Studio decides, so it can confirm discarding")
+        XCTAssertTrue(app.navigationBars.staticTexts["Choose Fixture"].exists, "the sheet stays until Studio closes it")
+        XCTAssertFalse(webText("Result cancelled").exists)
+
+        app.webViews.buttons["Close from page"].tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["Choose Fixture"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(webText("Result cancelled").waitForExistence(timeout: 10), "a cancelled picker returns no value")
     }
 
     @MainActor

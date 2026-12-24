@@ -138,8 +138,8 @@ function RepeatingGroupControl({
   const items = Array.isArray(value) ? (value as Values[]) : [];
   const rows = useStableRowIds(items.length);
   return (
-    <fieldset className="grid gap-3">
-      <legend className="text-sm font-medium">{labelText}</legend>
+    <div role="group" aria-label={labelText} className="grid gap-3">
+      <span className="text-sm font-medium">{labelText}</span>
       {items.map((item, index) => (
         <div className="grid gap-3 rounded-lg border p-3" key={rows.ids[index]}>
           <DefinitionForm
@@ -188,7 +188,7 @@ function RepeatingGroupControl({
           <Plus size={15} aria-hidden="true" /> {t("widgets.form.addItem")}
         </Button>
       )}
-    </fieldset>
+    </div>
   );
 }
 
@@ -257,6 +257,7 @@ function MediaAssetControl({
       </div>
       <ContentPicker
         open={pickerOpen}
+        selectionOnly
         mode="single"
         csrf={csrf ?? ""}
         allowedTypes={allowedTypes}

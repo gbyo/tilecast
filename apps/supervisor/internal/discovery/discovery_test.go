@@ -156,6 +156,21 @@ func eventually(t *testing.T, what string, check func() bool) {
 	t.Fatalf("timed out waiting for %s", what)
 }
 
+func TestOptionalStudioOrigin(t *testing.T) {
+	ad := testAd()
+	for _, origin := range []string{ad.BaseURL, "http://example.org", "https://user@example.org", "https://example.org/?token=x", "https://" + strings.Repeat("a", 237)} {
+		ad.StudioURL = origin
+		if len(ad.TXT()) != 4 {
+			t.Fatalf("unexpected Studio hint for %q", origin)
+		}
+	}
+	ad.StudioURL = "https://studio.example.org:8443"
+	txt := ad.TXT()
+	if len(txt) != 5 || string(txt[4]) != "studio-url="+ad.StudioURL || string(txt[1]) != "base-url=http://192.168.1.10:8080" {
+		t.Fatalf("unexpected TXT: %q", txt)
+	}
+}
+
 func TestAdvertisementKeepsTheServerRecordContract(t *testing.T) {
 	txt := testAd().TXT()
 	want := []string{"path=/api/v1/system/identity", "base-url=http://192.168.1.10:8080", "installation-id=7d1c2f0e-5b1a-4f4e-9a55-0c8c1c9a3a10", "api-version=v1"}
@@ -181,9 +196,13 @@ func TestAdvertiserPublishesWithdrawsAndUpdates(t *testing.T) {
 	ad := testAd()
 	advertiser.Set(&ad)
 	eventually(t, "advertising", func() bool { return advertiser.Health().State == StateAdvertising })
-	if got := avahi.records()[ad.Name]; got.BaseURL != "http://192.168.1.10:8080" || got.InterfaceIndex != 2 {
-		t.Fatalf("published %+v", got)
-	}
+	// A change signal buffered before Run started makes the advertiser withdraw
+	// and publish the record again right after it first reports advertising,
+	// so wait for the record instead of reading it once.
+	eventually(t, "published record", func() bool {
+		got := avahi.records()[ad.Name]
+		return got.BaseURL == "http://192.168.1.10:8080" && got.InterfaceIndex == 2
+	})
 
 	// A DHCP address change replaces the record.
 	changed := ad

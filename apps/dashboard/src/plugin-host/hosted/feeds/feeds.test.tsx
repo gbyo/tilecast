@@ -50,9 +50,11 @@ const dataset = {
   records: 1,
   publishedAt: "2026-11-23T09:00:00Z",
   stale: false,
+  state: "healthy",
   imageIssues: 1,
   overrides: 1,
   widgetsUsing: 2,
+  layoutsUsing: 0,
 };
 
 const page: PluginFeedRecords = {

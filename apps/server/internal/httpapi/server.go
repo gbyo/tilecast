@@ -91,9 +91,10 @@ type Dependencies struct {
 	SecureCookies        bool
 	ReleasePublishToken  string
 	PublicURL            string
-	// TrustedProxies are the reverse proxies whose X-Forwarded-For header the
-	// webhook address limits believe.
-	TrustedProxies []netip.Prefix
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header
+	// clientAddress believes.
+	TrustedProxies      []netip.Prefix
+	TrustedProxyService string
 	// LocalPlayerURL is the optional local Player origin of the same
 	// Server. It only selects the address installers write.
 	LocalPlayerURL string
@@ -157,6 +158,7 @@ type server struct {
 	operationsLimiter     *rateLimiter
 	webhookLimiter        *rateLimiter
 	trustedProxies        []netip.Prefix
+	trustedProxyService   string
 	operations            OperationsConfig
 	settings              *settings.Service
 	updates               *updates.Service
@@ -168,6 +170,9 @@ type server struct {
 	// connectivitySweeper. Concurrent incident reads build it once.
 	connectivity                  *connectivity.Sweeper
 	connectivityOnce              sync.Once
+	activityRetentionOnce         sync.Once
+	activityRetentionMu           sync.Mutex
+	activityRetentionWake         chan struct{}
 	notifications                 *notify.Service
 	contentHealthService          *contenthealth.Service
 	fleet                         *fleetops.Service
@@ -221,6 +226,7 @@ func New(deps Dependencies) *API {
 		auth:                  deps.Auth,
 		authz:                 authz.New(deps.DB),
 		registeredObjectRules: map[string]bool{},
+		activityRetentionWake: make(chan struct{}, 1),
 		devices:               deps.Devices,
 		media:                 deps.Media,
 		fonts:                 deps.Fonts,
@@ -249,6 +255,7 @@ func New(deps Dependencies) *API {
 		installLimiter:       newRateLimiter(60, time.Minute),
 		publicURL:            deps.PublicURL,
 		trustedProxies:       deps.TrustedProxies,
+		trustedProxyService:  deps.TrustedProxyService,
 		localPlayerURL:       deps.LocalPlayerURL,
 		webAuthnOverride:     deps.WebAuthn,
 		operations:           deps.Operations,
@@ -492,6 +499,9 @@ type setupRequest struct {
 	Username         string `json:"username"`
 	Password         string `json:"password"`
 	SetupCode        string `json:"setupCode,omitempty"`
+	// Timezone is the organization's default timezone. Studio sends the
+	// browser's zone; omitted, the installation starts with UTC.
+	Timezone string `json:"timezone,omitempty"`
 }
 
 func (s *server) setup(w http.ResponseWriter, r *http.Request) {
@@ -506,6 +516,7 @@ func (s *server) setup(w http.ResponseWriter, r *http.Request) {
 		Username:         body.Username,
 		Password:         body.Password,
 		SetupCode:        body.SetupCode,
+		Timezone:         body.Timezone,
 	})
 	switch {
 	case errors.Is(err, auth.ErrSetupCodeRequired):

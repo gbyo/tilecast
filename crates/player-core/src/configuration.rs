@@ -124,41 +124,42 @@ impl ConfigurationCoordinator {
             }
         };
         if let Some(current) = current.as_ref()
-            && parsed.native.revision <= current.revision
+            && comparable(&document) == comparable(&current.document)
         {
-            let same =
-                parsed.native.revision == current.revision && comparable(&document) == comparable(&current.document);
-            if same && let Some(etag) = etag.clone() {
+            if let Some(etag) = etag.clone() {
                 let (bind, revision) = (binding.clone(), current.revision);
                 let _ = db.run(move |c| config::set_current_etag(c, &bind, revision, &etag)).await;
             }
-            if same {
-                self.record(None).await;
-                return Ok(ConfigurationOutcome::Unchanged);
-            }
-            let reason = if parsed.native.revision < current.revision {
-                "config_revision_stale"
-            } else {
-                "config_revision_not_newer"
-            };
-            tracing::warn!(
-                component = "config",
-                event = "config_refused",
-                reason,
-                revision = parsed.native.revision,
-                current = current.revision
-            );
-            self.record(Some(reason)).await;
-            return Ok(ConfigurationOutcome::Refused { reason });
+            self.record(None).await;
+            return Ok(ConfigurationOutcome::Unchanged);
         }
+        // The document is the Server's answer to a fetch made against
+        // `current`, so it replaces `current` even at a lower or equal
+        // revision: a Server restored from a backup reports lower revisions.
+        // The store applies the strict revision rule instead when another
+        // reconciliation replaced `current` during this fetch.
+        let replaced = current.as_ref().map(|current| current.revision);
         let (bind, schema, revision, now) =
             (binding.clone(), parsed.native.schema_version, parsed.native.revision, self.dependencies.clock.now());
         let stored_document = document.clone();
-        let accepted =
-            db.run(move |c| config::accept(c, &bind, schema, revision, etag.as_deref(), &stored_document, now)).await;
+        let accepted = db
+            .run(move |c| match current {
+                Some(current) => config::accept_answer(
+                    c,
+                    &bind,
+                    config::FetchedAgainst { revision: current.revision, document: &current.document },
+                    schema,
+                    revision,
+                    etag.as_deref(),
+                    &stored_document,
+                    now,
+                ),
+                None => config::accept(c, &bind, schema, revision, etag.as_deref(), &stored_document, now),
+            })
+            .await;
         match accepted {
             Ok(AcceptOutcome::Accepted) => {
-                tracing::info!(component = "config", event = "config_accepted", revision);
+                tracing::info!(component = "config", event = "config_accepted", revision, replaced = ?replaced);
                 host.install_configuration(Some(parsed.projection)).await;
                 self.record(None).await;
                 Ok(ConfigurationOutcome::Accepted { revision })
@@ -273,7 +274,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn opaque_projection_survives_acceptance_restart_and_monotonic_revisions() {
+    async fn opaque_projection_survives_acceptance_and_restart() {
         let (dir, core, binding, host) = fixture();
         let first = json!({"schemaVersion":1,"configRevision":1,"generatedAt":"first",
             "playback":{"futureRuntimeOption":{"transition":"unknown","values":[1,2,3]}},
@@ -288,15 +289,9 @@ mod tests {
         let api = Api::document(duplicate, "resend");
         assert_eq!(core.reconcile_with(&api, &binding, &host).await.unwrap(), ConfigurationOutcome::Unchanged);
         assert_eq!(*api.validators.lock().unwrap(), vec![Some("one".into())]);
-        let mut conflicting = first.clone();
-        conflicting["playback"]["futureRuntimeOption"] = json!(false);
-        assert_eq!(
-            core.reconcile_with(&Api::document(conflicting, "conflict"), &binding, &host).await.unwrap(),
-            ConfigurationOutcome::Refused { reason: "config_revision_not_newer" }
-        );
         let current = stored(&core, &binding, ConfigStage::Current).await.unwrap();
         assert_eq!(current.document, first);
-        assert_eq!(current.etag.as_deref(), Some("resend"), "a refused document must not overwrite the stored ETag");
+        assert_eq!(current.etag.as_deref(), Some("resend"));
         assert_eq!(host.0.lock().unwrap().len(), 1);
         let mut newer = first.clone();
         newer["configRevision"] = json!(2);
@@ -306,10 +301,6 @@ mod tests {
             ConfigurationOutcome::Accepted { revision: 2 }
         );
         assert_eq!(stored(&core, &binding, ConfigStage::Previous).await.unwrap().document, first);
-        assert_eq!(
-            core.reconcile_with(&Api::document(first, "stale"), &binding, &host).await.unwrap(),
-            ConfigurationOutcome::Refused { reason: "config_revision_stale" }
-        );
         let reopened = ConfigurationCoordinator::new(Dependencies {
             state: StateDb::open(dir.path().join("state.db"), OpenOptions::default()).unwrap(),
             clock: core.dependencies.clock.clone(),
@@ -317,6 +308,48 @@ mod tests {
         let host = Host::default();
         reopened.load_cached(&binding, &host).await;
         assert_eq!(*host.0.lock().unwrap(), vec![Some(newer)]);
+    }
+
+    #[tokio::test]
+    async fn a_restored_server_answer_replaces_configuration_at_a_lower_or_equal_revision() {
+        let (_dir, core, binding, host) = fixture();
+        let before = json!({"schemaVersion":1,"configRevision":5,"generatedAt":"before","power":{"keepScreenOn":true}});
+        core.reconcile_with(&Api::document(before.clone(), "five"), &binding, &host).await.unwrap();
+        // The Server's database went back to revision 3 with other settings.
+        let restored =
+            json!({"schemaVersion":1,"configRevision":3,"generatedAt":"restored","power":{"keepScreenOn":false}});
+        let api = Api::document(restored.clone(), "three");
+        assert_eq!(
+            core.reconcile_with(&api, &binding, &host).await.unwrap(),
+            ConfigurationOutcome::Accepted { revision: 3 }
+        );
+        assert_eq!(*api.validators.lock().unwrap(), vec![Some("five".into())]);
+        let current = stored(&core, &binding, ConfigStage::Current).await.unwrap();
+        assert_eq!((current.revision, current.etag.as_deref(), &current.document), (3, Some("three"), &restored));
+        assert_eq!(stored(&core, &binding, ConfigStage::Previous).await.unwrap().document, before);
+        assert_eq!(host.0.lock().unwrap().last(), Some(&Some(restored.clone())));
+
+        // The same answer again is a resend, not a new acceptance.
+        let mut resend = restored.clone();
+        resend["generatedAt"] = json!("resend");
+        assert_eq!(
+            core.reconcile_with(&Api::document(resend, "three"), &binding, &host).await.unwrap(),
+            ConfigurationOutcome::Unchanged
+        );
+        assert_eq!(host.0.lock().unwrap().len(), 2);
+
+        // A different document at the same revision is the Server's answer too.
+        let mut equal = restored.clone();
+        equal["power"]["keepScreenOn"] = json!(true);
+        assert_eq!(
+            core.reconcile_with(&Api::document(equal.clone(), "three-b"), &binding, &host).await.unwrap(),
+            ConfigurationOutcome::Accepted { revision: 3 }
+        );
+        assert_eq!(stored(&core, &binding, ConfigStage::Current).await.unwrap().document, equal);
+        assert_eq!(stored(&core, &binding, ConfigStage::Previous).await.unwrap().document, restored);
+        assert_eq!(host.0.lock().unwrap().len(), 3);
+        let status = core.dependencies.state.run(|connection| config::status(connection)).await.unwrap();
+        assert!(status.last_error_code.is_none());
     }
 
     #[tokio::test]
@@ -392,35 +425,48 @@ mod tests {
         assert!(host.0.lock().unwrap().is_empty());
     }
 
+    /// Another reconciliation accepts `winner` while this fetch is in
+    /// flight; this fetch then answers with the older `answer`.
     struct ConcurrentAcceptance {
         core: ConfigurationCoordinator,
         binding: Binding,
+        winner: i64,
+        answer: i64,
     }
 
     #[async_trait]
     impl ConfigurationApi for ConcurrentAcceptance {
         async fn player_config(&self, _: Option<&str>) -> Result<ConfigFetch, ServerError> {
-            let binding = self.binding.clone();
+            let (binding, winner) = (self.binding.clone(), self.winner);
             let now = self.core.dependencies.clock.now();
+            let current = self
+                .core
+                .dependencies
+                .state
+                .run(move |connection| config::get_for(connection, ConfigStage::Current, &binding))
+                .await
+                .unwrap()
+                .unwrap();
+            let binding = self.binding.clone();
             self.core
                 .dependencies
                 .state
                 .run(move |connection| {
-                    config::accept(
+                    config::accept_answer(
                         connection,
                         &binding,
+                        config::FetchedAgainst { revision: current.revision, document: &current.document },
                         1,
-                        3,
+                        winner,
                         Some("winner"),
-                        &json!({"schemaVersion":1,"configRevision":3,"playback":{"winner":true}}),
+                        &json!({"schemaVersion":1,"configRevision":winner,"playback":{"winner":true}}),
                         now,
-                    )?;
-                    Ok(())
+                    )
                 })
                 .await
                 .unwrap();
             Ok(ConfigFetch::Modified {
-                document: json!({"schemaVersion":1,"configRevision":2}),
+                document: json!({"schemaVersion":1,"configRevision":self.answer}),
                 etag: Some("loser".into()),
             })
         }
@@ -428,19 +474,28 @@ mod tests {
 
     #[tokio::test]
     async fn a_concurrent_acceptance_cannot_be_overwritten_after_the_fetch() {
-        let (_dir, core, binding, host) = fixture();
-        core.reconcile_with(&Api::document(json!({"schemaVersion":1,"configRevision":1}), "one"), &binding, &host)
-            .await
-            .unwrap();
-        let api = ConcurrentAcceptance { core: core.clone(), binding: binding.clone() };
-        assert_eq!(
-            core.reconcile_with(&api, &binding, &host).await.unwrap(),
-            ConfigurationOutcome::Refused { reason: "config_revision_not_newer" }
-        );
-        let current = stored(&core, &binding, ConfigStage::Current).await.unwrap();
-        assert_eq!(current.revision, 3);
-        assert_eq!(current.etag.as_deref(), Some("winner"));
-        assert_eq!(stored(&core, &binding, ConfigStage::Previous).await.unwrap().revision, 1);
-        assert_eq!(host.0.lock().unwrap().len(), 1);
+        // Revisions moving forward, and a restored Server's lower revisions:
+        // either way the answer that completes second is not the Server's
+        // answer to what is now current.
+        for (initial, winner, answer) in [(1, 3, 2), (5, 3, 2), (5, 3, 4)] {
+            let (_dir, core, binding, host) = fixture();
+            let document = json!({"schemaVersion":1,"configRevision":initial});
+            core.reconcile_with(&Api::document(document, "initial"), &binding, &host).await.unwrap();
+            let api = ConcurrentAcceptance { core: core.clone(), binding: binding.clone(), winner, answer };
+            let outcome = core.reconcile_with(&api, &binding, &host).await.unwrap();
+            let current = stored(&core, &binding, ConfigStage::Current).await.unwrap();
+            if answer > winner {
+                assert_eq!(outcome, ConfigurationOutcome::Accepted { revision: answer });
+                assert_eq!(current.revision, answer);
+                assert_eq!(stored(&core, &binding, ConfigStage::Previous).await.unwrap().revision, winner);
+                assert_eq!(host.0.lock().unwrap().len(), 2);
+            } else {
+                assert_eq!(outcome, ConfigurationOutcome::Refused { reason: "config_revision_not_newer" });
+                assert_eq!(current.revision, winner);
+                assert_eq!(current.etag.as_deref(), Some("winner"));
+                assert_eq!(stored(&core, &binding, ConfigStage::Previous).await.unwrap().revision, initial);
+                assert_eq!(host.0.lock().unwrap().len(), 1);
+            }
+        }
     }
 }

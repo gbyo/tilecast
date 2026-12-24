@@ -15,20 +15,22 @@
     "test:e2e:frames": "npm run build && playwright test -c e2e/frames/playwright.config.ts"
   },
   "dependencies": {
-    "@noble/hashes": "2.4.0",
+    "@noble/hashes": "2.5.0",
     "@tilecast/companion-protocol": "*",
+    "@tilecast/package-sdk": "*",
     "@tilecast/player-active-hours": "*",
     "@tilecast/player-activity": "*",
-    "@tilecast/player-runtime": "*"
+    "@tilecast/player-runtime": "*",
+    "@tilecast/presentation-model": "*"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.0",
     "@tilecast/api-schema": "*",
-    "@types/node": "^26.6.11",
-    "fake-indexeddb": "^6.2.8",
+    "@types/node": "^26.6.12",
+    "fake-indexeddb": "^6.2.9",
     "sharp": "0.35.6",
     "typescript": "~6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.0.2"
   }
 }

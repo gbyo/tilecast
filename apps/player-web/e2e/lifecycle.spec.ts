@@ -9,6 +9,7 @@ import {
   expectPixel,
   hex,
   launch,
+  nudge,
   sessionOf,
   sha256Hex,
   storage,
@@ -74,8 +75,10 @@ test("prepares exactly the selected closure and serves it only through activatio
   const later = await playlistOf("later", "00FF00");
   await launch(page, slot);
   await studio.assign(slot.screenId, { playlistId: selected.playlist });
-  // A future schedule puts the other playlist's media in the manifest.
-  await schedule(later.playlist, slot.screenId, 3_600_000);
+  // A future schedule puts the other playlist's media in the manifest. It
+  // starts after the Server's 24-hour Browser forecast, so the Host must not
+  // prepare it yet.
+  await schedule(later.playlist, slot.screenId, 26 * 3_600_000);
   await expectPixel(page, CENTER, RED);
 
   const manifest = await page.evaluate(
@@ -189,7 +192,7 @@ test("prepares exactly the selected closure and serves it only through activatio
   ).toEqual([later.asset]);
 });
 
-test("a restarted browser continues its last activation while the server is down, then follows the server", async () => {
+test("a restarted browser follows a prepared Server decision during an outage and reconciles on reconnect", async () => {
   test.setTimeout(240_000);
   const slot = await studio.createSlot();
   const first = await playlistOf("offline-first", "FF0000");
@@ -211,8 +214,22 @@ test("a restarted browser continues its last activation while the server is down
     // The server will select the second playlist while the browser is offline.
     const startsAt = Date.now() + 45_000;
     await schedule(second.playlist, slot.screenId, 45_000);
+    const futureDigest = sha256Hex(readFileSync(second.file));
+    await nudge(page);
+    await expect
+      .poll(async () =>
+        (await storage(page)).objects.some(
+          (object) =>
+            object.digest === futureDigest &&
+            object.pins.includes(`active:${slot.id}`),
+        ),
+      )
+      .toBe(true);
     const before = await storage(page);
     expect(before.activations).toHaveLength(1);
+    expect(before.activations[0]!.resources.map((r) => r.assetId)).toEqual([
+      first.asset,
+    ]);
     await context.close();
 
     await backend("stop");
@@ -235,10 +252,14 @@ test("a restarted browser continues its last activation while the server is down
       before.activations[0]!.activationId,
     );
 
-    // The server's schedule moves to the second playlist. Offline, the browser
-    // evaluates no schedule and keeps showing the last committed activation.
+    // Only the previously verified Server decision can switch the playlist.
     await page.waitForTimeout(Math.max(0, startsAt - Date.now()) + 8_000);
-    await expectPixel(page, CENTER, RED);
+    await expectPixel(page, CENTER, GREEN);
+    const advanced = (await storage(page)).activations[0]!;
+    expect(advanced.activationId).not.toBe(before.activations[0]!.activationId);
+    expect(advanced.resources.map((resource) => resource.assetId)).toEqual([
+      second.asset,
+    ]);
     expect(apiFailures.length).toBeGreaterThan(0);
 
     await backend("start");

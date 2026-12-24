@@ -119,6 +119,7 @@
   "security": {
     "loading": "正在加载登录安全设置…",
     "loadError": "无法加载登录安全设置。",
+    "demoNoNewFactor": "演示模式无法添加登录方式，因为演示账户没有可供输入的密码。",
     "authenticator": {
       "title": "身份验证器应用",
       "description": "来自 Aegis、Google Authenticator 或 1Password 等应用的六位数代码。",
@@ -136,6 +137,7 @@
       "title": "通行密钥",
       "description": "使用指纹、人脸、屏幕锁定或安全密钥登录。通行密钥可单独登录，并计作两步验证。",
       "add": "添加通行密钥",
+      "addDescription": "确认密码以向此账户添加通行密钥。",
       "unavailableTitle": "此安装无法使用通行密钥。",
       "browserUnsupported": "此浏览器不支持通行密钥。",
       "empty": "没有通行密钥",

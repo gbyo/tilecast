@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   deriveAttention,
@@ -6,6 +7,54 @@ import {
   summarizeFleet,
 } from "./attention";
 import { incident, screen } from "./fixtures";
+import type { ScreenStatus } from "../../api/types";
+import type { Incident } from "../../pages/ActivityIncidentShared";
+
+type AttentionCorpus = {
+  cases: {
+    name: string;
+    screens: {
+      id: string;
+      name: string;
+      status: ScreenStatus;
+      updateError?: string;
+    }[];
+    incidents: Pick<
+      Incident,
+      "primaryScreenId" | "incidentType" | "severity" | "status"
+    >[];
+    expected: { screenId: string; reasons: unknown[] }[];
+  }[];
+};
+
+// The Server's operational status projection runs the same corpus, so
+// native clients and Studio rank screens identically.
+const corpus = JSON.parse(
+  readFileSync(
+    "../../packages/api-schema/operations/fleet-attention.json",
+    "utf8",
+  ),
+) as AttentionCorpus;
+
+describe("deriveAttention shared corpus", () => {
+  it.each(corpus.cases.map((testCase) => [testCase.name, testCase] as const))(
+    "%s",
+    (_name, testCase) => {
+      const items = deriveAttention(
+        testCase.screens.map((item) => screen(item)),
+        testCase.incidents.map((item, index) =>
+          incident({ ...item, id: `incident-${index}` }),
+        ),
+      );
+      expect(
+        items.map((item) => ({
+          screenId: item.screen.id,
+          reasons: item.reasons,
+        })),
+      ).toEqual(testCase.expected);
+    },
+  );
+});
 
 describe("deriveAttention", () => {
   it("lists nothing for a healthy fleet", () => {

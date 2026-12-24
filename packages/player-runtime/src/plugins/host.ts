@@ -94,6 +94,11 @@ export interface SurfaceHostOptions {
   diagnostic(pluginId: string, message: string): void;
   document?: Document;
   externalPluginFrames?: boolean;
+  /**
+   * "response" leaves the sandbox to the served frame response, so a host
+   * service worker sees the navigation. Default "attribute".
+   */
+  externalFrameSandbox?: "attribute" | "response";
   /** Test seam; production uses the browser's private MessageChannel. */
   createPluginChannel?(): MessageChannel;
 }
@@ -726,6 +731,7 @@ export class RuntimeSurfaceHost {
           diagnostic: (message) => this.report(id, message),
           after: (delay, callback) => this.timers.after(delay, callback),
           createChannel: this.options.createPluginChannel,
+          frameSandbox: this.options.externalFrameSandbox ?? "attribute",
         });
         this.external.set(id, surface);
         this.element.appendChild(surface.container);

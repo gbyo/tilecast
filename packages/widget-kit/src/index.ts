@@ -6,6 +6,7 @@
  * Primitives are added when a real Widget needs them (docs/widgets-v2.md).
  */
 export { TilecastWidgetElement } from "./base.ts";
+export { cssProps, type CssProps } from "./css-props.ts";
 export {
   ClockController,
   type ClockControllerOptions,
@@ -18,6 +19,13 @@ export {
   MOTION_EASING,
   MotionController,
 } from "./controllers/motion.ts";
+export {
+  VisitorController,
+  type VisitorControllerOptions,
+  type VisitorView,
+} from "./controllers/visitor.ts";
+export { foldText, searchFilter } from "./search.ts";
+export { nearestInDirection, type FocusDirection } from "./focus.ts";
 export {
   boundText,
   formatDate,
@@ -62,6 +70,7 @@ export {
   BUNDLED_FONT_STACK,
   displayTokens,
   hostStyles,
+  interactionStyles,
   mixColors,
   surfaceStyles,
   themeProperties,

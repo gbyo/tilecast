@@ -22,12 +22,28 @@ Older Player profiles retain their previous versions. PostgreSQL coverage in
 A channel entry names the build channel that the Server reports. Only a Beta
 release build reports `beta`, and Studio ships in the same image as the Server
 that reports it, so the one consumer of the value moves with it.
+Visitor-session entries name reasons that end a play on a touchscreen. A Player
+reports them only for content with tap actions, which no release can author.
+Studio is the one client that reads the property, and it ships in the same image.
 Unreleased-stack entries name endpoints that are new in the same unmerged PR
 stack as the change: no release has ever served the base contract, so no
 released client can break, and the only consumer (Studio) moves in the same
-change. Other new findings describe behavior changes and must be fixed.
+change. Withdrawn native-app entries name contract changes made after v1.6.0
+for the native-first iOS app and reverted when that app moved to the
+`ios/native-studio` branch: no release served them, and the Server, Studio
+and iOS app revert together, so the contract returns to what v1.6.0 served.
+Other new findings describe behavior changes and must be fixed.
 
 GET /api/v1/system/status added the new `beta` enum value to the `data/channel` response property for the response status `200`: only a Beta release build reports it; Studio ships in the same image.
+GET /api/v1/activity/proof-of-play added the new `idle_timeout` enum value to the `data/items/items/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/proof-of-play added the new `session_limit` enum value to the `data/items/items/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/proof-of-play added the new `visitor_navigation` enum value to the `data/items/items/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/screens/{id} added the new `idle_timeout` enum value to the `data/currentPresentation/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/screens/{id} added the new `idle_timeout` enum value to the `data/recentProofOfPlay/items/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/screens/{id} added the new `session_limit` enum value to the `data/currentPresentation/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/screens/{id} added the new `session_limit` enum value to the `data/recentProofOfPlay/items/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/screens/{id} added the new `visitor_navigation` enum value to the `data/currentPresentation/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
+GET /api/v1/activity/screens/{id} added the new `visitor_navigation` enum value to the `data/recentProofOfPlay/items/terminalReason` response property for the response status `200`: only a visitor session reports it; Studio ships in the same image.
 GET /api/v1/player/manifest added the new `16.00` enum value to the `data/schemaVersion` response property for the response status `200`: correct the released component version; only Players with presentation schema 2 and the required Widget capability receive it.
 GET /api/v1/player/manifest added the new `17.00` enum value to the `data/schemaVersion` response property for the response status `200`: schema 3 is explicitly negotiated; older Players keep schema 2 or the compatibility presentation.
 GET /api/v1/player/manifest added the new `18.00` enum value to the `data/schemaVersion` response property for the response status `200`: external Widget components; only Players reporting widget.external-runtime can select them, so older Players keep their earlier version.
@@ -151,3 +167,29 @@ PUT /api/v1/alerts/nws/rules/{id} added the new path request parameter `id`: spe
 DELETE /api/v1/alerts/nws/rules/{id} added the new path request parameter `id`: spec correction. The path always had the `id` parameter; the host-generated operation declares it on the operation instead of the path item.
 
 DELETE /api/v1/alerts/nws/rules/{id} removed the success response with the status `200`: deliberate compatibility change of the Plugin Model V3 legacy migration. The host deletes an instance with `204 No Content`, as for every Plugin Manifest API 3 plugin.
+
+POST /api/v1/me/security/totp/confirm added the new required request property `password`: deliberate security change. Confirming an authenticator app adds a sign-in factor, so the Server now asks for the account password first, as it already does before removing a factor; a stolen session alone can no longer plant a factor. A caller without it receives 403. Studio, the only caller, sends the password in the same change.
+
+POST /api/v1/me/security/passkeys/options added required request body: deliberate security change. Starting a passkey registration adds a sign-in factor, so the Server now asks for the account password before it issues the challenge; a stolen session alone can no longer plant a passkey. Studio, the only caller, sends the password in the same change.
+
+GET /api/v1/assets removed the enum value `media` from the `query` request parameter `type`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+GET /api/v1/assets/{id}/thumbnail removed the media type `image/jpeg` for the response with the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+GET /api/v1/layouts/{id}/preview-image removed the media type `image/jpeg` for the response with the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+GET /api/v1/navigation api path removed without deprecation: withdrawn with the native-first iOS app; the path was added after v1.6.0 and no release served it, and the native app that called it moves to the ios/native-studio branch.
+GET /api/v1/operations/commands api path removed without deprecation: withdrawn with the native-first iOS app; the path was added after v1.6.0 and no release served it, and the native app that called it moves to the ios/native-studio branch.
+GET /api/v1/operations/groups/{id}/settings api path removed without deprecation: withdrawn with the native-first iOS app; the path was added after v1.6.0 and no release served it, and the native app that called it moves to the ios/native-studio branch.
+GET /api/v1/operations/overview api path removed without deprecation: withdrawn with the native-first iOS app; the path was added after v1.6.0 and no release served it, and the native app that called it moves to the ios/native-studio branch.
+GET /api/v1/operations/screens/{id}/settings api path removed without deprecation: withdrawn with the native-first iOS app; the path was added after v1.6.0 and no release served it, and the native app that called it moves to the ios/native-studio branch.
+GET /api/v1/playlists the response property `data/items/items/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+POST /api/v1/playlists the response property `data/usage` became nullable for the status `201`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+GET /api/v1/playlists/{id} the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+PATCH /api/v1/playlists/{id} the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+POST /api/v1/playlists/{id}/duplicate the response property `data/usage` became nullable for the status `201`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+POST /api/v1/playlists/{id}/items the response property `data/usage` became nullable for the status `201`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+PUT /api/v1/playlists/{id}/items/bulk the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+PUT /api/v1/playlists/{id}/items/order the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+DELETE /api/v1/playlists/{id}/items/{itemId} the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+PATCH /api/v1/playlists/{id}/items/{itemId} the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+POST /api/v1/playlists/{id}/revisions/{revision}/restore the response property `data/playlist/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+PUT /api/v1/playlists/{id}/tag-rule the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+POST /api/v1/screens/{id}/commands request property `type` was restricted to a list of enum values: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.

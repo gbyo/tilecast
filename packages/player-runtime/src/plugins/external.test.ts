@@ -9,6 +9,7 @@ import type {
   PluginFrameBindingV1,
 } from "../host/contract";
 import { ManualClock } from "../clock/scheduler";
+import { TIER_ORDER } from "./claims";
 import { RuntimeSurfaceHost } from "./host";
 import {
   boundedPluginJSON,
@@ -69,7 +70,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function fixture(enabled = true, builtIn = false) {
+function fixture(
+  enabled = true,
+  builtIn = false,
+  frameSandbox?: "attribute" | "response",
+) {
   const clock = new ManualClock({ wallMs: NOW });
   const ports: Port[] = [];
   const diagnostics: string[] = [];
@@ -96,6 +101,7 @@ function fixture(enabled = true, builtIn = false) {
     stage: () => null,
     diagnostic: (id, message) => diagnostics.push(`${id}: ${message}`),
     externalPluginFrames: enabled,
+    ...(frameSandbox ? { externalFrameSandbox: frameSandbox } : {}),
     createPluginChannel: () => {
       const port1 = new Port();
       ports.push(port1);
@@ -234,6 +240,31 @@ describe("external plugin execution", () => {
     expect(frame!.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame!.getAttribute("referrerpolicy")).toBe("no-referrer");
     expect(message).not.toHaveProperty("package");
+  });
+  it("accepts every arbitration tier and nothing else", () => {
+    // external-entry.ts keeps its own tier list free of the plugin SDK.
+    for (const tier of TIER_ORDER)
+      expect(
+        parseExternalEntry(
+          { ...entry(), runtime: { ...entry().runtime, tier } },
+          NOW,
+        ),
+      ).not.toBeNull();
+    expect(
+      parseExternalEntry(
+        { ...entry(), runtime: { ...entry().runtime, tier: "urgent" } },
+        NOW,
+      ),
+    ).toBeNull();
+  });
+  it("leaves the sandbox to the served response when the host asks", () => {
+    const { frame, attach } = fixture(true, false, "response");
+    // A service worker sees only a bare navigation; the host serves the
+    // verified bytes with a sandbox response policy instead.
+    expect(frame!.hasAttribute("sandbox")).toBe(false);
+    expect(frame!.getAttribute("referrerpolicy")).toBe("no-referrer");
+    const { message } = attach(frame);
+    expect(message.state).toEqual({ count: 12 });
   });
   it("preserves the iframe across state and corner changes, rejects old revisions, expires locally", () => {
     const { value, host, frame, attach, clock } = fixture();

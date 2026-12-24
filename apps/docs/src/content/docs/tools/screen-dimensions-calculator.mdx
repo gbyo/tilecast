@@ -1,0 +1,33 @@
+---
+title: Screen dimensions calculator
+description: Calculate a digital signage screen's width, height, area, pixel density, and design canvas from its diagonal size and resolution, in landscape or portrait.
+template: splash
+tableOfContents: false
+editUrl: false
+lastUpdated: false
+prev: false
+next: false
+---
+
+import Calculator from "../../../components/Calculator.astro";
+import ProductFooter from "../../../components/ProductFooter.astro";
+
+Enter a screen's advertised size and resolution to get its picture dimensions in centimeters and inches, its pixel density, and the canvas size for your content.
+
+<Calculator tool="screen-size" />
+
+## How the calculator works
+
+- The calculator assumes square pixels, so the picture has the same proportions as the resolution. A 16:9 screen is 0.872 times its diagonal wide and 0.490 times its diagonal high.
+- **Pixel density** is the number of pixels along the diagonal divided by the diagonal in inches. **Pixel pitch** is the distance from one pixel to the next.
+- **Pixels stop being visible** at the distance where one pixel covers one minute of arc, the detail that typical (20/20) vision can see.
+- **Portrait** swaps the width and height. Make portrait content at the portrait canvas size, even if the display reports a landscape resolution.
+
+## Related
+
+- [Digital signage font size calculator](../digital-signage-font-size-calculator/)
+- [Prepare images and videos for digital signage](../../guides/prepare-signage-media/)
+- [Set up vertical and portrait digital signage](../../guides/portrait-digital-signage/)
+- [All calculators](../)
+
+<ProductFooter />

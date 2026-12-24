@@ -1,11 +1,7 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
-import { toast } from "../../components/ui/toast";
-import { apiErrorMessage } from "../../i18n";
 import { Alert, AlertDescription } from "../../components/ui/alert";
-import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
@@ -19,19 +15,23 @@ import {
 import { Switch } from "../../components/ui/switch";
 import { Textarea } from "../../components/ui/textarea";
 import type {
-  DataSourceDetail,
-  SavedDataSource,
   TransitSourceConfig,
   CAPAlertsSourceConfig,
   AirQualitySourceConfig,
-  TypedDatasetPayload,
 } from "../../api/types";
 import {
   defaultAirQualityStandard,
   useOrganizationRegionalProfile,
 } from "../../settings/regionalProfile";
-import { providerLabel } from "../dataSourceProviderMeta";
-import { EditorFrame, optionLabel } from "./shared";
+import { DataSourcePreview, PreviewTable } from "./DataSourcePreview";
+import { SettingsGroup } from "./SettingsSection";
+import { DataSourceWorkspace } from "./DataSourceWorkspace";
+import { optionLabel } from "./shared";
+import { isCompleteUrl, useLivePreview } from "./useLivePreview";
+import {
+  useDataSourceDraft,
+  type DataSourceEditorProps,
+} from "./useDataSourceDraft";
 
 const feedModeOptions = [
   { value: "auto", labelKey: "dataSources.live.feedModeAuto" },
@@ -68,6 +68,7 @@ const pollutantOptions = [
 ];
 
 export type LiveProvider = "transit" | "cap_alerts" | "air_quality";
+type PreviewRecord = { id: string; values: Record<string, string> };
 type LiveConfiguration =
   TransitSourceConfig | CAPAlertsSourceConfig | AirQualitySourceConfig;
 
@@ -112,36 +113,50 @@ function defaultLiveConfiguration(provider: LiveProvider): LiveConfiguration {
   };
 }
 
+/** Whether the settings name something the Server can read. */
+function canRead(provider: LiveProvider, configuration: LiveConfiguration) {
+  if (provider === "transit") {
+    const transit = configuration as TransitSourceConfig;
+    return (
+      isCompleteUrl(transit.staticUrl) && isCompleteUrl(transit.tripUpdatesUrl)
+    );
+  }
+  if (provider === "cap_alerts")
+    return isCompleteUrl((configuration as CAPAlertsSourceConfig).url);
+  const airQuality = configuration as AirQualitySourceConfig;
+  return Boolean(
+    airQuality.locationLabel.trim() &&
+    (airQuality.latitude || airQuality.longitude) &&
+    airQuality.aqiStandard &&
+    airQuality.nonCommercialAccepted,
+  );
+}
+
 export function LiveDataSourceEditor({
   provider,
-  dataSource,
-  csrf,
-  readOnly = false,
-  onClose,
-  onSaved,
-  page,
-}: {
-  provider: LiveProvider;
-  dataSource?: DataSourceDetail;
-  csrf: string;
-  readOnly?: boolean;
-  onClose: () => void;
-  onSaved: (dataSource: SavedDataSource) => void;
-  page?: boolean;
-}) {
+  ...props
+}: DataSourceEditorProps & { provider: LiveProvider }) {
+  const { dataSource, csrf } = props;
   const { t } = useTranslation(["content", "common"]);
-  const queryClient = useQueryClient();
   const regional = useOrganizationRegionalProfile();
   const touched = useRef(new Set<string>());
-  const [name, setName] = useState(dataSource?.name ?? "");
-  const [description, setDescription] = useState(dataSource?.description ?? "");
-  const [configuration, setConfiguration] = useState<LiveConfiguration>(
-    (dataSource?.configuration as LiveConfiguration | undefined) ??
+  const {
+    configuration,
+    setConfiguration,
+    adjustConfiguration,
+    locked: readOnly,
+    unchangedId,
+    session,
+  } = useDataSourceDraft<LiveConfiguration>(props, provider, () => ({
+    name: dataSource?.name ?? "",
+    description: dataSource?.description ?? "",
+    configuration:
+      (dataSource?.configuration as LiveConfiguration | undefined) ??
       defaultLiveConfiguration(provider),
-  );
+  }));
   useEffect(() => {
     if (dataSource || !regional.ready) return;
-    setConfiguration((current) => {
+    adjustConfiguration((current) => {
       if (provider === "transit") {
         const transit = current as TransitSourceConfig;
         return touched.current.has("timezone")
@@ -163,34 +178,20 @@ export function LiveDataSourceEditor({
       return current;
     });
   }, [
+    adjustConfiguration,
     dataSource,
     provider,
     regional.ready,
     regional.region,
     regional.timezone,
   ]);
-  const [preview, setPreview] = useState<TypedDatasetPayload>();
-  const previewMutation = useMutation({
-    mutationFn: () => api.previewDatasetSource(provider, configuration, csrf),
-    onSuccess: setPreview,
-  });
-  const save = useMutation({
-    mutationFn: () => {
-      const input = { provider, name, description, configuration };
-      return dataSource
-        ? api.updateDataSource(dataSource.id, input, csrf)
-        : api.createDataSource(input, csrf);
-    },
-    onSuccess: (saved) => {
-      toast.add({
-        title: dataSource
-          ? t("dataSources.saved.updated")
-          : t("dataSources.saved.created"),
-        type: "success",
-      });
-      void queryClient.invalidateQueries({ queryKey: ["data-sources"] });
-      onSaved(saved);
-    },
+  const preview = useLivePreview({
+    configuration,
+    ready: Boolean(unchangedId) || canRead(provider, configuration),
+    load: () =>
+      unchangedId
+        ? api.previewSavedDatasetSource(unchangedId)
+        : api.previewDatasetSource(provider, configuration, csrf),
   });
   const patch = (values: Partial<LiveConfiguration>) => {
     Object.keys(values).forEach((key) => touched.current.add(key));
@@ -199,64 +200,177 @@ export function LiveDataSourceEditor({
   const missingAqiStandard =
     provider === "air_quality" &&
     !(configuration as AirQualitySourceConfig).aqiStandard;
+  const moreOptions =
+    provider === "transit" ? (
+      <>
+        <Field>
+          <FieldLabel htmlFor="transit-alerts-url">
+            {t("dataSources.live.serviceAlertsUrl")}
+          </FieldLabel>
+          <Input
+            id="transit-alerts-url"
+            value={
+              (configuration as TransitSourceConfig).serviceAlertsUrl ?? ""
+            }
+            disabled={readOnly}
+            onChange={(event) =>
+              patch({ serviceAlertsUrl: event.target.value })
+            }
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="transit-route-ids">
+            {t("dataSources.live.routeIds")}
+          </FieldLabel>
+          <Input
+            id="transit-route-ids"
+            value={
+              (configuration as TransitSourceConfig).routeIds?.join(", ") ?? ""
+            }
+            disabled={readOnly}
+            onChange={(event) =>
+              patch({
+                routeIds: event.target.value
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean),
+              })
+            }
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="transit-timezone">
+            {t("dataSources.editor.ianaTimezone")}
+          </FieldLabel>
+          <Input
+            id="transit-timezone"
+            value={(configuration as TransitSourceConfig).timezone}
+            disabled={readOnly}
+            onChange={(event) => patch({ timezone: event.target.value })}
+          />
+        </Field>
+      </>
+    ) : provider === "cap_alerts" ? (
+      <>
+        <Field>
+          <FieldLabel htmlFor="cap-language">
+            {t("dataSources.live.preferredLanguage")}
+          </FieldLabel>
+          <Input
+            id="cap-language"
+            placeholder="en-US"
+            value={
+              (configuration as CAPAlertsSourceConfig).preferredLanguage ?? ""
+            }
+            disabled={readOnly}
+            onChange={(event) =>
+              patch({ preferredLanguage: event.target.value })
+            }
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="cap-include-areas">
+            {t("dataSources.live.includeAreas")}
+          </FieldLabel>
+          <Input
+            id="cap-include-areas"
+            value={
+              (
+                configuration as CAPAlertsSourceConfig
+              ).includeAreaKeywords?.join(", ") ?? ""
+            }
+            disabled={readOnly}
+            onChange={(event) =>
+              patch({
+                includeAreaKeywords: event.target.value
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean),
+              })
+            }
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="cap-exclude-areas">
+            {t("dataSources.live.excludeAreas")}
+          </FieldLabel>
+          <Input
+            id="cap-exclude-areas"
+            value={
+              (
+                configuration as CAPAlertsSourceConfig
+              ).excludeAreaKeywords?.join(", ") ?? ""
+            }
+            disabled={readOnly}
+            onChange={(event) =>
+              patch({
+                excludeAreaKeywords: event.target.value
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean),
+              })
+            }
+          />
+        </Field>
+      </>
+    ) : (
+      <Field>
+        <FieldLabel htmlFor="air-quality-timezone">
+          {t("dataSources.editor.ianaTimezone")}
+        </FieldLabel>
+        <Input
+          id="air-quality-timezone"
+          value={(configuration as AirQualitySourceConfig).timezone}
+          disabled={readOnly}
+          onChange={(event) => patch({ timezone: event.target.value })}
+        />
+      </Field>
+    );
   return (
-    <EditorFrame
-      title={t(
-        dataSource
-          ? "dataSources.live.titleEdit"
-          : "dataSources.live.titleCreate",
-        { provider: providerLabel(provider, t) },
-      )}
-      description={t(
-        provider === "transit"
-          ? "dataSources.live.descriptionTransit"
-          : provider === "cap_alerts"
-            ? "dataSources.live.descriptionCapAlerts"
-            : "dataSources.live.descriptionAirQuality",
-      )}
-      page={page}
-      onClose={onClose}
-      footer={
-        !readOnly && (
-          <Button
-            type="button"
-            disabled={save.isPending || !name.trim() || missingAqiStandard}
-            onClick={() => save.mutate()}
-          >
-            {save.isPending
-              ? t("common:actions.saving")
-              : t("dataSources.editor.save")}
-          </Button>
-        )
+    <DataSourceWorkspace
+      session={session}
+      moreOptions={moreOptions}
+      saveBlocked={missingAqiStandard}
+      data={
+        <DataSourcePreview preview={preview}>
+          {(payload) =>
+            payload.datasets.map((dataset) => (
+              <section key={dataset.id} className="grid min-w-0 gap-2">
+                <h3 className="text-sm font-medium">{dataset.id}</h3>
+                {dataset.fields && dataset.records ? (
+                  <PreviewTable
+                    label={dataset.id}
+                    columns={dataset.fields.map((field) => ({
+                      key: field.key,
+                      label: field.label,
+                      value: (record: PreviewRecord) =>
+                        record.values[field.key],
+                    }))}
+                    rows={dataset.records}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {t("dataSources.live.previewValues", {
+                      count:
+                        dataset.points?.length ??
+                        Object.keys(dataset.values ?? {}).length,
+                    })}
+                  </p>
+                )}
+                {dataset.attribution && (
+                  <small className="text-xs text-muted-foreground">
+                    {dataset.attribution}
+                  </small>
+                )}
+              </section>
+            ))
+          }
+        </DataSourcePreview>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field>
-          <FieldLabel htmlFor="live-name">
-            {t("dataSources.editor.name")}
-          </FieldLabel>
-          <Input
-            id="live-name"
-            value={name}
-            disabled={readOnly}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="live-description">
-            {t("dataSources.editor.description")}
-          </FieldLabel>
-          <Input
-            id="live-description"
-            value={description}
-            disabled={readOnly}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </Field>
-      </div>
       {provider === "transit" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 @md:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="transit-static-url">
                 {t("dataSources.live.staticUrl")}
@@ -281,32 +395,6 @@ export function LiveDataSourceEditor({
                 }
               />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="transit-alerts-url">
-                {t("dataSources.live.serviceAlertsUrl")}
-              </FieldLabel>
-              <Input
-                id="transit-alerts-url"
-                value={
-                  (configuration as TransitSourceConfig).serviceAlertsUrl ?? ""
-                }
-                disabled={readOnly}
-                onChange={(event) =>
-                  patch({ serviceAlertsUrl: event.target.value })
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="transit-timezone">
-                {t("dataSources.editor.ianaTimezone")}
-              </FieldLabel>
-              <Input
-                id="transit-timezone"
-                value={(configuration as TransitSourceConfig).timezone}
-                disabled={readOnly}
-                onChange={(event) => patch({ timezone: event.target.value })}
-              />
-            </Field>
           </div>
           <Field>
             <FieldLabel htmlFor="transit-stop-ids">
@@ -326,32 +414,11 @@ export function LiveDataSourceEditor({
               }
             />
           </Field>
-          <Field>
-            <FieldLabel htmlFor="transit-route-ids">
-              {t("dataSources.live.routeIds")}
-            </FieldLabel>
-            <Input
-              id="transit-route-ids"
-              value={
-                (configuration as TransitSourceConfig).routeIds?.join(", ") ??
-                ""
-              }
-              disabled={readOnly}
-              onChange={(event) =>
-                patch({
-                  routeIds: event.target.value
-                    .split(",")
-                    .map((value) => value.trim())
-                    .filter(Boolean),
-                })
-              }
-            />
-          </Field>
         </>
       )}
       {provider === "cap_alerts" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 @md:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="cap-url">
                 {t("dataSources.live.capUrl")}
@@ -404,23 +471,6 @@ export function LiveDataSourceEditor({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="cap-language">
-                {t("dataSources.live.preferredLanguage")}
-              </FieldLabel>
-              <Input
-                id="cap-language"
-                placeholder="en-US"
-                value={
-                  (configuration as CAPAlertsSourceConfig).preferredLanguage ??
-                  ""
-                }
-                disabled={readOnly}
-                onChange={(event) =>
-                  patch({ preferredLanguage: event.target.value })
-                }
-              />
-            </Field>
-            <Field>
               <FieldLabel htmlFor="cap-severity">
                 {t("dataSources.live.minimumSeverity")}
               </FieldLabel>
@@ -462,64 +512,24 @@ export function LiveDataSourceEditor({
               </Select>
             </Field>
           </div>
-          <Field>
-            <FieldLabel htmlFor="cap-include-areas">
-              {t("dataSources.live.includeAreas")}
-            </FieldLabel>
-            <Input
-              id="cap-include-areas"
-              value={
-                (
-                  configuration as CAPAlertsSourceConfig
-                ).includeAreaKeywords?.join(", ") ?? ""
-              }
-              disabled={readOnly}
-              onChange={(event) =>
-                patch({
-                  includeAreaKeywords: event.target.value
-                    .split(",")
-                    .map((value) => value.trim())
-                    .filter(Boolean),
-                })
-              }
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="cap-exclude-areas">
-              {t("dataSources.live.excludeAreas")}
-            </FieldLabel>
-            <Input
-              id="cap-exclude-areas"
-              value={
-                (
-                  configuration as CAPAlertsSourceConfig
-                ).excludeAreaKeywords?.join(", ") ?? ""
-              }
-              disabled={readOnly}
-              onChange={(event) =>
-                patch({
-                  excludeAreaKeywords: event.target.value
-                    .split(",")
-                    .map((value) => value.trim())
-                    .filter(Boolean),
-                })
-              }
-            />
-          </Field>
         </>
       )}
       {provider === "air_quality" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 @md:grid-cols-2">
             {(
               [
                 ["locationLabel", "dataSources.weather.locationLabel", "text"],
-                ["timezone", "dataSources.editor.ianaTimezone", "text"],
                 ["latitude", "dataSources.weather.latitude", "number"],
                 ["longitude", "dataSources.weather.longitude", "number"],
               ] as const
             ).map(([key, labelKey, type]) => (
-              <Field key={key}>
+              <Field
+                key={key}
+                className={
+                  key === "locationLabel" ? "@md:col-span-2" : undefined
+                }
+              >
                 <FieldLabel htmlFor={`air-quality-${key}`}>
                   {t(labelKey)}
                 </FieldLabel>
@@ -547,7 +557,7 @@ export function LiveDataSourceEditor({
                 />
               </Field>
             ))}
-            <Field>
+            <Field className="@md:col-span-2">
               <FieldLabel htmlFor="air-quality-standard">
                 {t("dataSources.live.aqiStandard")}
               </FieldLabel>
@@ -595,10 +605,7 @@ export function LiveDataSourceEditor({
               </FieldDescription>
             </Field>
           </div>
-          <fieldset className="grid gap-2">
-            <legend className="text-sm font-medium">
-              {t("dataSources.live.measurements")}
-            </legend>
+          <SettingsGroup title={t("dataSources.live.measurements")}>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {pollutantOptions.map((pollutant) => (
                 // The wrapping label names the checkbox; no extra aria-label.
@@ -626,7 +633,7 @@ export function LiveDataSourceEditor({
                 </label>
               ))}
             </div>
-          </fieldset>
+          </SettingsGroup>
           {/* The wrapping label names the switch; no extra aria-label. */}
           <label className="flex items-center gap-2 text-sm">
             <Switch
@@ -645,50 +652,6 @@ export function LiveDataSourceEditor({
           </FieldDescription>
         </>
       )}
-      {!readOnly && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={previewMutation.isPending}
-          onClick={() => previewMutation.mutate()}
-        >
-          {previewMutation.isPending
-            ? t("dataSources.preview.loading")
-            : t("dataSources.preview.realData")}
-        </Button>
-      )}
-      {preview && (
-        <div className="grid gap-2">
-          {preview.datasets.map((dataset) => (
-            <div
-              key={dataset.id}
-              className="grid gap-0.5 rounded-lg border p-3"
-            >
-              <strong className="text-sm">{dataset.id}</strong>
-              <span className="text-sm text-muted-foreground">
-                {t("dataSources.live.previewValues", {
-                  count:
-                    dataset.records?.length ??
-                    dataset.points?.length ??
-                    Object.keys(dataset.values ?? {}).length,
-                })}
-              </span>
-              {dataset.attribution && (
-                <small className="text-xs text-muted-foreground">
-                  {dataset.attribution}
-                </small>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-      {(save.error || previewMutation.error) && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {apiErrorMessage(save.error ?? previewMutation.error)}
-          </AlertDescription>
-        </Alert>
-      )}
       {dataSource && (
         <Alert>
           <AlertDescription>
@@ -704,6 +667,6 @@ export function LiveDataSourceEditor({
           </AlertDescription>
         </Alert>
       )}
-    </EditorFrame>
+    </DataSourceWorkspace>
   );
 }

@@ -20,14 +20,14 @@ var browserCapabilities = []BrowserCapability{
 	{ID: "scheduling.takeovers", Label: "Takeovers", Status: "supported", Note: "The server selects a Takeover like any other content."},
 	{ID: "power.active_hours", Label: "Active hours and rest", Status: "supported", Note: "The shared active-hours policy runs in the browser, including while the server is unreachable. The browser shows the rest surface. It does not power off the display."},
 	{ID: "offline.last_verified_activation", Label: "Last verified content offline", Status: "supported", Note: "The last completely prepared activation continues while the server is unreachable."},
-	{ID: "offline.future_schedule_evaluation", Label: "Choosing future content schedules offline", Status: "unsupported", Note: "The server chooses content. The Browser Player waits for the server to choose again."},
+	{ID: "offline.future_schedule_evaluation", Label: "Choosing future content schedules offline", Status: "conditional", Note: "The browser can follow up to 30 minutes of Server decisions if it has verified and stored the required content."},
 	{ID: "offline.persistent_media_cache", Label: "Persistent media cache", Status: "conditional", Note: "Supported when the browser grants persistent storage. Otherwise the browser can remove downloaded content."},
 	{ID: "activity.proof_of_play", Label: "Activity and proof of play", Status: "supported", Note: "The Browser Player reports the same Activity events as other Players. It keeps them in a durable local queue until the server accepts them."},
 	{ID: "commands.operator", Label: "Identify, retry, skip, sync and reload", Status: "supported", Note: "The Browser Player runs the commands listed under Commands."},
 	{ID: "install.pwa", Label: "Installed app", Status: "supported", Note: "Chrome and Microsoft Edge can install each Browser Player as its own app."},
-	{ID: "playback.synchronized", Label: "Synchronized playback", Status: "unsupported", Note: "The Browser Player does not produce shared timeline anchors."},
-	{ID: "capture.watch_live", Label: "Watch Live and screenshots", Status: "unsupported", Note: "A browser cannot capture its own display without a user prompt."},
-	{ID: "website.privileged", Label: "Websites and YouTube", Status: "unsupported", Note: "Browser Player v1 has no isolated Website surface. The browser frame boundary is not weakened."},
+	{ID: "playback.synchronized", Label: "Synchronized playback", Status: "conditional", Note: "Display Groups require a foreground tab and a valid Server playback time. Span video requires prepared panels."},
+	{ID: "capture.watch_live", Label: "Watch Live and screenshots", Status: "conditional", Note: "Needs the Tilecast Browser Companion, with capture turned on at the player each time the page loads. Watch Live uses H.264 at up to 960x540, or 1280x720 with a qualifying hardware encoder, otherwise MJPEG."},
+	{ID: "website.privileged", Label: "Websites and YouTube", Status: "conditional", Note: "Each surface is a sandboxed frame that can go only to its approved hosts. The disabled and first-party cookie policies need credentialless frames, which Chrome and Microsoft Edge provide. The Player refuses a custom user agent and a scroll position. YouTube uses the IFrame Player API from an isolated frame."},
 	{ID: "display.cec_ddc", Label: "Display control (CEC and DDC)", Status: "unsupported", Note: "A web page cannot control the display."},
 	{ID: "device.reboot", Label: "Device restart", Status: "unsupported", Note: "A web page cannot restart the device."},
 	{ID: "updates.native", Label: "Player updates", Status: "not_applicable", Note: "The server supplies the Browser Player. Update targeting excludes it."},
@@ -35,11 +35,17 @@ var browserCapabilities = []BrowserCapability{
 }
 
 var browserCommands = map[string]bool{
-	"sync_now":           true,
-	"reload_playback":    true,
-	"identify_screen":    true,
-	"retry_current_item": true,
-	"skip_current_item":  true,
+	"sync_now":               true,
+	"resynchronize_player":   true,
+	"reload_playback":        true,
+	"disable_playback":       true,
+	"enable_playback":        true,
+	"identify_screen":        true,
+	"retry_current_item":     true,
+	"skip_current_item":      true,
+	"clear_media_cache":      true,
+	"run_player_self_test":   true,
+	"restart_player_process": true,
 }
 
 // BrowserCapabilities returns a copy of the Browser Player capability matrix.
@@ -55,9 +61,15 @@ func BrowserSupportsCommand(commandType string) bool { return browserCommands[co
 func BrowserSupportedCommands() []string {
 	return []string{
 		"sync_now",
+		"resynchronize_player",
 		"reload_playback",
+		"disable_playback",
+		"enable_playback",
 		"identify_screen",
 		"retry_current_item",
 		"skip_current_item",
+		"clear_media_cache",
+		"run_player_self_test",
+		"restart_player_process",
 	}
 }

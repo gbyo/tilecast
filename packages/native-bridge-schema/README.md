@@ -50,11 +50,55 @@ Destination and group identifiers are opaque. Only Studio knows what they mean. 
 
 After Studio handles a `navigation/request`, it sends `navigation/state` even when the location did not change, for example because an unsaved-changes prompt stopped the navigation. The host uses that message to reconcile its selection.
 
+### Resource context
+
+A host that offers `resourceContext` (main page only) receives `navigation/state.resource`: the Studio resource the page shows, as `{ "type": "screen", "id": "…", "title": "Lobby north" }`. `null` means the page shows no resource to this account: it has none, or the Server refused or failed Studio's read. An absent `resource` means not known yet, for example while that read is pending, so a host never treats a slow read as a removed resource. The host uses it for system integrations such as Handoff, Quick Notes, and on-device search. It never selects navigation from it.
+
+- Studio sends a resource only after its own authorized read of it returned, and sends `null` when that read fails. The resource is a name for the page, not an authorization: a host that opens it again goes through Studio and the Server.
+- `type` is Studio's open resource vocabulary (`screen`, `screen-group`, `playlist`, `layout`, `schedule`, `data-source`, `widget`, `campaign`). A host ignores a type it does not integrate. `id` is unique within one installation only, so a host qualifies it with the installation before it stores or publishes it.
+- The resource belongs to the path in the same message. A host refuses, as `malformed`, a resource without a path, an `id` that is not one whole path segment, a property the contract does not list, or a title that contains a Tilecast credential prefix. Studio applies the same rules and leaves out a resource that would fail them, so a bad resource never costs the host its navigation state.
+- A same-location resource refresh is marked `resourceOnly: true`. It updates the resource without acknowledging pending native navigation. Actual route changes and explicit acknowledgements omit that flag, including when a request leaves the location unchanged.
+- It carries no resource contents, HTML, URL, or credential.
+
+### Full-page capture
+
+A host that offers `fullPageCapture` (main page only) may ask a Studio that reported `fullPageCapture` in `frontend/ready` to lay its page out for a full-page screenshot. The host draws the document itself; no page content crosses the bridge.
+
+| Type               | Direction        | Payload                                                                         |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------- |
+| `capture/prepare`  | native to Studio | `captureId`                                                                     |
+| `capture/prepared` | Studio to native | `captureId`, `outcome`, and either `width`, `height`, `visibleRect` or `reason` |
+| `capture/end`      | native to Studio | `captureId`                                                                     |
+
+- `ready` means the whole document now lays out in one flow, with no clipped scroll container, until `capture/end`. Sizes are CSS pixels; `visibleRect` is the part that was on screen, from the document's top left, and lies inside the document. No size exceeds 14400.
+- `refused` carries a reason token: `unsupported`, `not-ready`, `too-large`, or `busy`. A host reads an unknown reason as `unsupported`.
+- The host replies `ok` to `capture/prepared` only while that capture waits for it. It sends `capture/end` for every capture it began, even one Studio refused. Studio restores its layout on its own after a short time, so a host that goes away never leaves the page expanded.
+- Studio decides which pages offer a capture. A page that may show a secret never does.
+
+### Media drop targets
+
+A host that offers `nativeMediaDrop`, alongside `nativeMediaIntake`, takes media that a person drags in from another app onto a Studio drop zone. When a drag that carries files from outside the page enters the zone, Studio sends `system/media-drop-target` with an opaque `requestId`, media kind hints, the optional `folderId` it chose, and `rect`: the zone's visible part in CSS pixels from the viewport's top left (no side over 8192). It sends nothing while `system/media-intake-status` reports the host unavailable.
+
+- The host replies `ok` when it placed its own drop target over that rect. The drop then lands on the host's target, not the page, and the host uploads the items as one media intake for `requestId` into `folderId`. A drop delivered to the page itself uses the browser uploader; a stale acknowledgement cannot suppress it.
+- The host removes the target when the drag leaves it, when the drag ends, or after a few seconds without the drag reaching it. Studio arms it again on the next `dragenter` with a fresh request ID.
+- The result arrives as `system/media-intake-completed` for that `requestId`. An abandoned target reports `cancelled` with `uploadedCount: 0` while the originating document is still current; an accepted drop reports only its eventual intake result.
+- No file data, path, or credential crosses the bridge, and `folderId` is a UUID or absent, never a path or a name.
+
 The alert messages (`alert/present`, `alert/cancel`, and `alert/action`) need the `nativeAlerts` capability on both sides. Either page can present an alert, and the host reports the choice to the page that asked.
 
 `navigation/chrome` tells the host when the page is a drill-in, with a title and the name of the page back leads to. The host then shows a native navigation bar, and its back button sends `navigation/back`. Neither message carries a path. A host that answers `unknown_type` to `navigation/chrome` leaves Studio with its own breadcrumbs.
 
 The presentation messages (`presentation/*` and `navigation/open-path`) need the `nativePresentations` capability on both sides. Presentation paths are in the reserved `/__native/modal` tree. A host knows only that root. See `docs/ios-app.md`.
+
+Result-bearing presentations need the `presentationWorkflows` capability on both sides:
+
+- `presentation/open` may carry `input`, a JSON object of at most 16384 UTF-8 bytes, and `result`, a result type token. The host relays both unchanged in `presentation/show`. A host refuses them from a Studio that did not report the capability.
+- `presentation/complete` is a presentation-page message with `presentationId` and `value`, a JSON object of at most 32768 UTF-8 bytes. The host accepts one result, and only for the active presentation that asked for a result and whose content is ready. Then the host dismisses the sheet.
+- `presentation/ended` carries `outcome`: `completed`, `cancelled`, or `failed`. Only `completed` carries `resultType` and `value`. Studio reads an unknown outcome as `cancelled`.
+- A header action with `role: "primary"` is the confirming action of the step. Header `navigation: "cancel"` dismisses a dismissible presentation. Otherwise the host reports the action id `cancel`, so Studio can ask before it discards changes.
+- An error reply may carry a `reason` token. `busy` means that another presentation shows or is leaving. Studio then shows nothing of its own.
+
+Input and results carry identifiers and options only. They never carry a credential, a password, a secret, a session value, or script. Both sides validate the shape, and Studio validates each value against the schema for its result type.
 
 ## System messages
 

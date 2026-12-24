@@ -514,13 +514,24 @@ impl PresentationEngine {
     pub fn renderer_connected(&mut self, session: uuid::Uuid, ui: UiHandle, now_ms: i64) {
         let port = crate::renderer_adapter::WebViewPort::new(ui, Arc::clone(&self.media), session);
         self.renderer = Some(RendererLink { session, ready: None, port });
+        self.visitor_lost();
         // A new controller takes the remote layers with it; the reloaded
         // Runtime re-creates what it still shows.
         self.remote.reset();
         self.native.connected(session, policy_time(now_ms));
     }
 
+    /// A renderer that goes away takes its visitor session with it.
+    fn visitor_lost(&self) {
+        if self.interaction().is_some() {
+            self.signal(player_core::ActivitySignal::RendererLost);
+        }
+    }
+
     pub fn renderer_disconnected(&mut self, session: uuid::Uuid) {
+        if self.renderer.as_ref().is_some_and(|link| link.session == session) {
+            self.visitor_lost();
+        }
         self.native.disconnected(session);
         if self.renderer.as_ref().is_some_and(|link| link.session == session) {
             self.renderer = None;
@@ -568,6 +579,28 @@ impl PresentationEngine {
         if self.native.rejected(session, semantic_ref(activation), ShortToken::new(code).ok()) {
             tracing::warn!(component = "presentation", event = "activation_rejected", code);
         }
+    }
+
+    /// The visitor session on the screen, if there is one.
+    pub fn interaction(&self) -> Option<player_core::ActiveInteraction> {
+        self.native.tracker().interaction()
+    }
+
+    /// Whether the screen can be captured now. `None` when nothing shows.
+    pub fn capture_state(&self) -> Option<player_core::CaptureState> {
+        let state = self.current()?.renderer_metadata.capture_state;
+        Some(self.native.tracker().capture_state(state))
+    }
+
+    /// Gives a visitor session of the current activation to Activity. Returns
+    /// true when it ended.
+    pub fn interaction_reported(&mut self, session: uuid::Uuid, report: &bridge::InteractionSessionReport) -> bool {
+        let Some(activation) = &report.activation else { return false };
+        let decision = self.native.interaction_reported(session, semantic_ref(activation), &report.report);
+        if decision.current {
+            self.signal(player_core::ActivitySignal::Visitor(report.report.clone()));
+        }
+        decision.ended
     }
 
     /// Feeds one evidence report into Core. Returns whether it was
@@ -1219,11 +1252,17 @@ fn host_capabilities(features: crate::host::RendererFeatures) -> Value {
         "phoneSetup": true,
         "discovery": true,
         "externalFrames": features.external_frames,
+        // Plugin surfaces are verified frames with their own grant set, served
+        // by the same scheme handler and navigation guard.
+        "externalPluginFrames": features.external_frames,
         // Plugin API v2: plugin_state rides the plugins message, its media
         // is registered per generation, and tcmedia://variant/ loads are
         // authorized against it.
         "pluginState": true,
         "variantMedia": true,
+        // The document receives touch and pointer input, and Player Core
+        // holds an ordinary change while a visitor uses the screen.
+        "interaction": true,
     })
 }
 
@@ -1642,6 +1681,12 @@ async fn handle_runtime_message(context: &DaemonContext, ui: &UiHandle, message:
         bridge::RuntimeMessage::PlaybackError(report) => {
             engine.item_error(session, &report);
         }
+        bridge::RuntimeMessage::InteractionSession(report) => {
+            // A change may have waited for this visitor.
+            if engine.interaction_reported(session, &report) {
+                context.manifest_wake.notify_one();
+            }
+        }
         bridge::RuntimeMessage::Request(_) => {}
     }
 }
@@ -1659,8 +1704,10 @@ mod tests {
         let capabilities = host_capabilities(FULL);
         assert_eq!(capabilities["remoteWeb"], serde_json::json!("host-view"));
         assert_eq!(capabilities["externalFrames"], serde_json::json!(true));
+        assert_eq!(capabilities["externalPluginFrames"], serde_json::json!(true));
         assert_eq!(capabilities["pluginState"], serde_json::json!(true));
         assert_eq!(capabilities["variantMedia"], serde_json::json!(true));
+        assert_eq!(capabilities["interaction"], serde_json::json!(true));
         assert!(capabilities.get("pluginEvents").is_none(), "no event transport is wired on this host");
         // Attribute sandboxing is the contract default; the host only
         // names it when the serving layer needs bare navigations.

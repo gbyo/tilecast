@@ -33,6 +33,9 @@ export type TerminalReason =
   | "recovery_action"
   | "bounded_timeout"
   | "external_presentation"
+  | "visitor_navigation"
+  | "idle_timeout"
+  | "session_limit"
   | "unknown";
 
 export interface PresentationContext {
@@ -53,6 +56,28 @@ export interface ContentContext {
   playlistItemId?: string;
   layoutPlacementId?: string;
   expectedDurationMs?: number;
+}
+
+/**
+ * What a visitor session counted, from the latest Runtime report. It names tap
+ * actions of published Layouts, never a position, a time, or a person.
+ */
+export interface VisitSummary {
+  /** A linked page shows instead of the presented content. */
+  away: boolean;
+  pages: number;
+  actions: readonly {
+    layoutId: string;
+    placementId: string;
+    count: number;
+  }[];
+}
+
+/** The Runtime's session report, without what only the host needs. */
+export interface VisitReport extends VisitSummary {
+  sessionId: string;
+  /** Why the session ended. Absent while it is active. */
+  ended?: string;
 }
 
 type Emit = (event: ActivityEventInput) => void;
@@ -85,7 +110,16 @@ function sameContent(open: ContentContext, next: ContentContext): boolean {
 
 export class PlaybackSessionTracker {
   private root: (OpenSession & { context: PresentationContext }) | null = null;
-  private child: (OpenSession & { context: ContentContext }) | null = null;
+  private child:
+    | (OpenSession & {
+        context: ContentContext;
+        /** Set by `website-unverifiable` until the content is verified. */
+        unverifiable?: boolean;
+        verified?: boolean;
+      })
+    | null = null;
+  private visit:
+    (OpenSession & { sessionId: string; summary: VisitSummary }) | null = null;
 
   constructor(
     private readonly emit: Emit,
@@ -108,6 +142,8 @@ export class PlaybackSessionTracker {
     replacedReason: TerminalReason = "manifest_replacement",
   ): void {
     if (this.root?.context.key === context.key) {
+      // The Runtime starts the content over, so the visitor session is over.
+      this.finishVisit(replacedReason);
       return;
     }
     this.stopPresentation(replacedReason);
@@ -143,6 +179,7 @@ export class PlaybackSessionTracker {
       return;
     }
     // A child cannot outlive its parent; it ends for the same reason.
+    this.finishVisit(reason);
     this.finishContent(result === "failed" ? "failed" : "partial", reason);
     this.root = null;
     this.emit({
@@ -227,6 +264,78 @@ export class PlaybackSessionTracker {
     });
   }
 
+  /**
+   * A visitor session started, counted something, or ended. A linked page is
+   * not a play: while one shows, the content that the visitor left has no open
+   * session, and the renderer starts it again when the visitor returns.
+   */
+  reportVisit(report: VisitReport): void {
+    if (!this.root) return;
+    if (this.visit?.sessionId !== report.sessionId) {
+      this.finishVisit("unknown");
+      this.visit = {
+        id: this.uuid(),
+        startedMs: this.now(),
+        sessionId: report.sessionId,
+        summary: report,
+      };
+    }
+    this.visit.summary = report;
+    if (report.away) this.finishContent("partial", "visitor_navigation");
+    if (report.ended !== undefined)
+      this.finishVisit(visitTerminalReason(report.ended));
+  }
+
+  /** Records the open visitor session. Does nothing when none is open. */
+  finishVisit(reason: TerminalReason): void {
+    const { visit, root } = this;
+    if (!visit || !root) return;
+    this.visit = null;
+    this.emit({
+      eventType: "interaction.completed",
+      category: "playback",
+      severity: "info",
+      result: "completed",
+      activitySessionId: visit.id,
+      parentActivitySessionId: root.id,
+      sessionType: "interaction",
+      terminalReason: reason,
+      durationMs: this.elapsedMs(visit),
+      presentationType: root.context.presentationType,
+      presentationId: root.context.presentationId,
+      trigger: root.context.trigger,
+      scheduleId: root.context.scheduleId,
+      takeoverId: root.context.takeoverId,
+      manifestVersion: root.context.manifestVersion,
+      metadata: {
+        pages: visit.summary.pages,
+        actions: visit.summary.actions.map(
+          ({ layoutId, placementId, count }) => ({
+            layoutId,
+            placementId,
+            count,
+          }),
+        ),
+      },
+    });
+  }
+
+  /**
+   * What the open content's renderer could prove. Once any load of it was
+   * verified the session counts as verified; a session that only ever saw
+   * unverifiable loads says so on its end event.
+   */
+  notePresentationEvidence(evidence: "verified" | "unverifiable"): void {
+    const session = this.child;
+    if (!session) return;
+    if (evidence === "verified") {
+      session.verified = true;
+      session.unverifiable = false;
+    } else if (!session.verified) {
+      session.unverifiable = true;
+    }
+  }
+
   /** Closes the open child session. Does nothing when none is open. */
   finishContent(
     result: "completed" | "partial" | "failed" | "skipped",
@@ -264,6 +373,9 @@ export class PlaybackSessionTracker {
       manifestVersion: this.root?.context.manifestVersion,
       failureCode: failure?.code,
       failureMessage: failure?.message,
+      ...(session.unverifiable
+        ? { metadata: { presentationEvidence: "unverifiable" } }
+        : {}),
     });
   }
 
@@ -341,6 +453,23 @@ export function replacementReasonFor(
   return "manifest_replacement";
 }
 
+/** The contract reason for the Runtime's reason that a visitor session ended. */
+export function visitTerminalReason(reason: string): TerminalReason {
+  switch (reason) {
+    case "idle_timeout":
+    case "session_limit":
+      return reason;
+    case "command":
+      return "manual_skip";
+    case "content_ended":
+      return "expected_item_boundary";
+    case "replaced":
+      return "manifest_replacement";
+    default:
+      return "unknown";
+  }
+}
+
 /** How a non-playing state ends the root session. */
 export function stopForState(state: string): {
   reason: TerminalReason;
@@ -384,6 +513,11 @@ export function applyRendererEvent(
     sessions.finishContent("skipped", "empty_content");
   } else if (kind === "item-transition") {
     sessions.finishContent("completed", "expected_item_boundary");
+  } else if (kind === "website-loaded") {
+    sessions.notePresentationEvidence("verified");
+  } else if (kind === "website-unverifiable") {
+    // A frame load alone: the content was attempted, not proven.
+    sessions.notePresentationEvidence("unverifiable");
   }
 }
 

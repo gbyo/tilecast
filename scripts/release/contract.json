@@ -299,7 +299,6 @@
           "apps/player-android/**",
           "apps/player-windows/**",
           "apps/player-macos/**",
-          "apps/player-linux/**",
           "crates/**",
           "Cargo.toml",
           "Cargo.lock",
@@ -321,7 +320,6 @@
           "apps/player-windows/**",
           "apps/player-macos/**",
           "crates/webview-host/**",
-          "apps/player-linux/**",
           "apps/player-web/**",
           "apps/browser-companion/**",
           "deploy/**"
@@ -344,7 +342,6 @@
           "apps/edge/**",
           "apps/player-android/**",
           "apps/player-macos/**",
-          "apps/player-linux/**",
           "apps/player-web/**",
           "apps/browser-companion/**",
           "deploy/**"
@@ -369,7 +366,6 @@
           "apps/player-windows/**",
           "apps/player-macos/**",
           "crates/webview-host/**",
-          "apps/player-linux/**",
           "apps/player-web/**",
           "apps/browser-companion/**",
           "deploy/**"

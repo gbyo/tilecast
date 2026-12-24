@@ -51,6 +51,18 @@
     "title": "Filters"
   },
   "demo": {
+    "stop": "Presentatie stoppen",
+    "interactive": "Interactieve demo",
+    "local": "Schermen en activiteit zijn gesimuleerd. Wijzigingen blijven in deze browser.",
+    "temporary": "Gesimuleerde schermen. Wijzigingen verdwijnen bij het herladen.",
+    "install": "Tilecast installeren",
+    "reset": "Demo herstellen",
+    "confirmReset": "Lokale uploads verwijderen en de voorbeelden herstellen?",
+    "add": "Gesimuleerd scherm toevoegen",
+    "simulated": "Gesimuleerd scherm",
+    "retry": "Herlaad de demo en probeer het opnieuw.",
+    "limits": "PNG, JPEG, WebP, MP4 of WebM · 32 MiB per bestand · 96 MiB totaal · Geen transcodering",
+    "unavailable": "Sta serviceworkers toe en herlaad de demo via HTTPS of localhost.",
     "title": "Demomodus",
     "description": "Deze installatie bevat voorbeeldgegevens en kan automatisch worden gereset.",
     "badge": "Demo"
@@ -147,7 +159,12 @@
     },
     "browserContent": {
       "title": "Inhoudsbeperkingen van de browserplayer",
-      "body": "De browserplayer ondersteunt geen websites of YouTube. Controleer de gepubliceerde presentatie vóór toewijzing."
+      "body": "De browserplayer speelt websites en YouTube af in Chrome en Microsoft Edge, maar weigert een aangepaste user-agent of scrollpositie. Test de gepubliceerde presentatie in de browser vóór toewijzing."
     }
+  },
+  "actionMenu": {
+    "title": "Acties",
+    "unavailable": "Deze acties zijn niet beschikbaar.",
+    "notReturned": "Studio heeft je keuze niet ontvangen. Probeer het opnieuw."
   }
 }

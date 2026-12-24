@@ -13,7 +13,7 @@ For a school or public building, consider a feed maintained by the organization 
 
 ## Connect the feed
 
-Follow [Connect a Data Source](../../data-sources/) and choose **RSS / Atom Feed**. Enter the feed address and inspect the preview. Create a compatible [News Widget](../../widgets/) and choose the source.
+Follow [Connect a Data Source](../../data-sources/) and choose **RSS / Atom Feed**. Enter the feed address and inspect the preview. Create a compatible [News Widget](../../widgets/news/) and choose the source.
 
 Put the Widget in a Layout with a fixed heading or use it as a Playlist item. Keep the number of visible headlines limited to what can be read from the intended distance.
 

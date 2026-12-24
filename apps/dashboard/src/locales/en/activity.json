@@ -21,6 +21,7 @@
     "tabs": {
       "overview": "Overview",
       "proof": "Proof of Play",
+      "visitors": "Visitors",
       "incidents": "Incidents",
       "contentHealth": "Content Health",
       "events": "Screen Events",
@@ -102,6 +103,8 @@
         "renderer_failure": "Renderer failure",
         "decoder_failure": "Decoder failure",
         "manual_skip": "Manual skip",
+        "empty_content": "Nothing to show",
+        "visitor_navigation": "A visitor opened a page",
         "recovery_action": "Recovery action",
         "bounded_timeout": "Bounded timeout",
         "unknown": "Unknown"
@@ -443,6 +446,8 @@
     },
     "openDetails": "Open details",
     "inProgress": "In progress",
+    "unverified": "Unverified",
+    "unverifiedDescription": "The Player attempted this content but could not confirm it was shown.",
     "openRecordDetails": "Open details for {{screen}} playback",
     "emptyFilteredTitle": "No playback matches the current filters",
     "emptyNoneTitle": "No confirmed playback found",
@@ -475,6 +480,24 @@
         "takeoverId": "Takeover ID"
       }
     }
+  },
+  "visitors": {
+    "emptyTitle": "No visitor sessions",
+    "empty": "A session starts when someone touches a screen whose content has tap actions.",
+    "title": "Visitor sessions",
+    "description": "A session starts with the first touch and ends when the screen starts over. It is not a person: one person can start several.",
+    "sessions": "Sessions",
+    "averageDuration": "Average duration",
+    "averagePages": "Pages per session",
+    "actions": "Tap actions",
+    "topActions": "Most used tap actions",
+    "action": "Action",
+    "layout": "Layout",
+    "uses": "Uses",
+    "removedAction": "No longer in the Layout",
+    "deletedLayout": "Deleted Layout",
+    "screens": "Screens",
+    "screen": "Screen"
   },
   "events": {
     "title": "Screen Events",
@@ -816,6 +839,9 @@
     "pairDetail_other": "{{count}} pairing requests pending"
   },
   "firstRun": {
+    "checkDisplay": "Check the display and open the screen for diagnostics.",
+    "waiting": "Waiting for this Player to confirm playback.",
+    "readiness": "Check startup, backups and recovery",
     "title": "Get started with Tilecast",
     "description": "Connect your first display and get content playing.",
     "dismiss": "Hide setup guide",

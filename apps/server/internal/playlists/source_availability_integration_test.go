@@ -49,12 +49,12 @@ func TestPluginWidgetProjectionFollowsInstallation(t *testing.T) {
 		t.Fatalf("assign playlist: %v", err)
 	}
 
-	requirements, _, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil)
+	required, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil)
 	if err != nil {
 		t.Fatalf("requirements while installed: %v", err)
 	}
-	if len(requirements) != 1 {
-		t.Fatalf("requirements = %d, want the preserved Widget", len(requirements))
+	if len(required.Widgets) != 1 {
+		t.Fatalf("requirements = %d, want the preserved Widget", len(required.Widgets))
 	}
 	if _, _, err := fixture.service.BuildManifest(fixture.ctx, fixture.screen); err != nil {
 		t.Fatalf("manifest while installed: %v", err)
@@ -63,7 +63,7 @@ func TestPluginWidgetProjectionFollowsInstallation(t *testing.T) {
 	if _, err := fixture.pool.Exec(fixture.ctx, `DELETE FROM plugin_installations WHERE plugin_id='emergency_alerts'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil); !errors.Is(err, ErrConflict) ||
+	if _, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil); !errors.Is(err, ErrConflict) ||
 		!strings.Contains(err.Error(), "Emergency Alerts") {
 		t.Fatalf("requirements without installation err = %v", err)
 	}
@@ -118,7 +118,7 @@ func TestPluginDataSourceProjectionFollowsInstallation(t *testing.T) {
 		t.Fatalf("assign playlist: %v", err)
 	}
 
-	if _, _, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil); err != nil {
+	if _, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil); err != nil {
 		t.Fatalf("requirements while installed: %v", err)
 	}
 	manifest, _, err := fixture.service.BuildManifest(fixture.ctx, fixture.screen)
@@ -132,7 +132,7 @@ func TestPluginDataSourceProjectionFollowsInstallation(t *testing.T) {
 	if _, err := fixture.pool.Exec(fixture.ctx, `DELETE FROM plugin_installations WHERE plugin_id='emergency_alerts'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil); !errors.Is(err, ErrConflict) ||
+	if _, err := fixture.service.presentationRequirements(fixture.ctx, fixture.pool, &playlist.ID, nil); !errors.Is(err, ErrConflict) ||
 		!strings.Contains(err.Error(), "Emergency Alerts") {
 		t.Fatalf("requirements without installation err = %v", err)
 	}

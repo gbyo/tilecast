@@ -23,6 +23,7 @@ import { playlistKeys, playlistQueries } from "../data/playlists";
 import { api } from "../api/client";
 import { apiErrorMessage } from "../i18n";
 import { useConfirm } from "../components/ConfirmDialog";
+import { useLinkedFromNotice } from "../content/useLinkedFromNotice";
 import { toast } from "../components/ui/toast";
 import {
   ActionContextMenu,
@@ -69,7 +70,6 @@ import { PlaylistCreateDialog } from "../components/playlist-editor/PlaylistCrea
 import { hasCapability } from "../auth/capabilities";
 import {
   ManagedPresentation,
-  ManagedPresentationLoading,
   ManagedPresentationError,
 } from "../components/ManagedPresentation";
 
@@ -235,6 +235,7 @@ export function PlaylistLibraryPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const { confirm, dialog } = useConfirm();
+  const withLinkedFrom = useLinkedFromNotice();
   const { t: tScreens } = useTranslation("screens");
   const { t: tContent } = useTranslation("content");
   const duplicate = useMutation({
@@ -257,10 +258,17 @@ export function PlaylistLibraryPage() {
       toast.add({ title: apiErrorMessage(error), type: "error" }),
   });
   const requestDelete = async (playlist: PlaylistLibraryItem) => {
+    // The list has no usage. Without it, the confirmation is still correct.
+    const detail = await client
+      .fetchQuery(playlistQueries.detail(playlist.id))
+      .catch(() => undefined);
     if (
       await confirm({
         title: t("editor.deleteTitle", { name: playlist.name }),
-        body: t("editor.deleteDescription"),
+        body: withLinkedFrom(
+          t("editor.deleteDescription"),
+          detail?.usage?.linkedFrom,
+        ),
         action: t("editor.deleteConfirm"),
         destructive: true,
       })
@@ -494,33 +502,26 @@ export function PlaylistLibraryPage() {
         </ToggleGroup>
       </FilterBar>
 
-      {showManaged &&
-        (managed.isLoading ||
-          managed.isError ||
-          managedPresentations.length > 0) && (
-          <section className="grid gap-3">
-            <div className="grid gap-1">
-              <h2 className="text-lg font-semibold">
-                {tContent("picker.playlist.managedTitle")}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {tContent("picker.playlist.managedDescription")}
-              </p>
-            </div>
-            {managed.isLoading && <ManagedPresentationLoading />}
-            {managed.isError && (
-              <ManagedPresentationError retry={() => void managed.refetch()} />
-            )}
-            <ItemGroup>
-              {managedPresentations.map((item) => (
-                <ManagedPresentation
-                  key={item.playlistId}
-                  presentation={item}
-                />
-              ))}
-            </ItemGroup>
-          </section>
-        )}
+      {showManaged && (managed.isError || managedPresentations.length > 0) && (
+        <section className="grid gap-3">
+          <div className="grid gap-1">
+            <h2 className="text-lg font-semibold">
+              {tContent("picker.playlist.managedTitle")}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {tContent("picker.playlist.managedDescription")}
+            </p>
+          </div>
+          {managed.isError && (
+            <ManagedPresentationError retry={() => void managed.refetch()} />
+          )}
+          <ItemGroup>
+            {managedPresentations.map((item) => (
+              <ManagedPresentation key={item.playlistId} presentation={item} />
+            ))}
+          </ItemGroup>
+        </section>
+      )}
       {query.isError && (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -547,7 +548,8 @@ export function PlaylistLibraryPage() {
         </div>
       )}
 
-      {query.isLoading ? (
+      {query.isLoading ||
+      (showManaged && managed.isLoading && allPlaylists.length === 0) ? (
         <div className="grid gap-2">
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />

@@ -20,12 +20,16 @@ export class RouteErrorBoundary extends Component<
     return { error };
   }
 
+  componentDidCatch(error: Error) {
+    console.error("Studio page failed to render", error);
+  }
+
   render() {
     // A class component cannot call useTranslation. Trans reads the same
     // i18next context, so the user-facing message follows language changes.
     if (this.state.error) {
       return (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mx-auto max-w-2xl">
           <AlertTitle>
             <Trans i18nKey="error.title" ns="navigation" />
           </AlertTitle>

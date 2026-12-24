@@ -22,6 +22,7 @@ type userAuthCall struct {
 	t       *testing.T
 	base    string
 	session *auth.Session
+	auth    *auth.Service
 }
 
 func (c userAuthCall) do(method, path, bearer, body string, csrf bool) (int, map[string]any) {
@@ -79,7 +80,7 @@ func withUserAuthServer(t *testing.T, run func(call userAuthCall, service *oauth
 			t.Fatalf("login: %v", err)
 		}
 		session := *result.Session
-		run(userAuthCall{t: t, base: router.URL, session: &session}, oauthService, userID, env.pool)
+		run(userAuthCall{t: t, base: router.URL, session: &session, auth: authService}, oauthService, userID, env.pool)
 	})
 }
 

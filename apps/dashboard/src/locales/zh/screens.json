@@ -4,6 +4,7 @@
     "body": "将此 Studio 地址发送到屏幕。屏幕连接后仍需批准。",
     "send": "发送地址",
     "sent": "地址已发送。请等待屏幕显示六字符配对码，然后在下方输入或扫描新的二维码。",
+    "notArrived": "如果屏幕改为显示新的八字符设置代码，说明地址未送达。请重新扫描新的二维码，或在下方输入屏幕上的六字符配对码。",
     "expired": "此设置码已使用或已过期。如果屏幕已显示配对码，请继续。否则请扫描当前设置二维码。",
     "failed": "无法确认发送结果。请先查看屏幕再重试，或在屏幕上输入服务器地址。",
     "httpsRequired": "手机设置需要 HTTPS。请改为在屏幕上输入地址。",
@@ -33,6 +34,7 @@
     "error": "无法检查 Edge 版本。",
     "available": "已缓存的稳定版：{{releases}}",
     "noRelease": "没有为当前选择缓存 Edge 稳定版。",
+    "noReleaseGuide": "此服务器无法下载 Edge。Edge 指南介绍了安装方法。",
     "releaseLibrary": "打开 Edge 版本库",
     "askAdministrator": "请让有 Player 版本权限的管理员缓存一个 Edge 稳定版。",
     "runInstall": "在屏幕所在计算机上运行此命令。安装程序会检测其架构。",
@@ -48,7 +50,6 @@
   "browser": {
     "add": "添加浏览器 Player",
     "createBody": "将浏览器显示连接到此 Tilecast 服务器。",
-    "experimentalNote": "浏览器 Player 是实验性的。它已经使用 Chromium 进行了测试，尚未使用 Chrome 和 Edge 进行测试。将生产显示保留在本机 Player 上。",
     "readyTitle": "浏览器 Player 准备连接",
     "readyBody": "在显示屏上打开此链接：",
     "open": "开放玩家",
@@ -75,8 +76,6 @@
     "recoveryDisabled": "托管恢复已禁用。",
     "lastRecovered": "最后恢复：{{time}}",
     "recoveryFailed": "无法加载或更新托管恢复。检查您的连接并重试。",
-    "monitorTitle": "浏览器Player监控",
-    "captureUnsupported": "在浏览器 Player 中无法观看直播和截图。播放状态和活动仍然可用。",
     "serverUpdates": "由服务器管理",
     "diagnostics": {
       "title": "浏览器Player",
@@ -211,27 +210,39 @@
           "body": "这是无人值守显示器的推荐设置。"
         },
         "watchLive": {
-          "title": "无法观看直播",
-          "body": "浏览器无法捕获自己的显示。播放状态和活动仍然可用。"
+          "title": "观看直播和预览需要捕获",
+          "body": "在播放器电脑上连接 Tilecast Browser Companion。如果捕获停止，请在播放器标签页打开 Companion 重试。捕获开启时，屏幕显示为在线，并可观看直播。"
         }
       }
     },
     "commands": {
       "title": "Player命令",
-      "body": "浏览器 Player 运行这些命令。其他类型 Player 的命令，例如重新启动、显示控制或清除缓存，不适用。",
+      "body": "Browser Player 运行这些命令。需要设备或显示器的命令（例如重启设备、显示器控制或清除网站数据）不适用。",
       "labels": {
         "sync_now": "立即同步",
+        "resynchronize_player": "重新同步",
         "reload_playback": "重新加载播放",
+        "disable_playback": "禁用播放",
+        "enable_playback": "启用播放",
         "identify_screen": "识别屏",
         "retry_current_item": "重试当前项目",
-        "skip_current_item": "跳过当前项目"
+        "skip_current_item": "跳过当前项目",
+        "clear_media_cache": "清除媒体缓存",
+        "run_player_self_test": "运行自检",
+        "restart_player_process": "重启播放器"
       },
       "details": {
         "sync_now": "刷新服务器选择的清单、配置和内容。",
+        "resynchronize_player": "刷新清单、配置以及服务器选择的内容，与“立即同步”相同。",
         "reload_playback": "再次开始当前内容。",
+        "disable_playback": "在重新启用播放之前显示已禁用画面而不是计划内容，重新加载后也是如此。",
+        "enable_playback": "重新播放所选内容。",
         "identify_screen": "在显示屏上显示屏幕名称 30 秒。",
         "retry_current_item": "重新启动屏幕上的项目。",
-        "skip_current_item": "移至下一个项目。"
+        "skip_current_item": "移至下一个项目。",
+        "clear_media_cache": "删除当前内容及其已准备的排程不需要的缓存媒体。",
+        "run_player_self_test": "检查存储、媒体缓存、显示、服务器连接和配置。",
+        "restart_player_process": "重新加载播放器页面。"
       }
     }
   },
@@ -336,14 +347,17 @@
       "player_capabilities_not_reported": "Player尚未上报呈现能力模板。",
       "no_widget_presentation_requirements": "此选择没有 Widget 演示要求。",
       "manifest_v13_capabilities_not_reported": "此内容需要清单 v13 支持，但 Player 尚未报告功能。",
-      "widget_requirements_unsupported": "至少一项 Widget 要求不能使用此 Player 报告的配置文件。"
+      "data_expiry_unsupported": "此内容使用会过期的数据。请将 Player 更新到可在离线时移除过期数据的版本。",
+      "widget_requirements_unsupported": "至少一项 Widget 要求不能使用此 Player 报告的配置文件。",
+      "layout_playlist_widgets_unsupported": "此内容在 Layout 的播放列表区域中显示 Widget。请将 Player 更新到支持在播放列表区域中显示 Widget 的版本。"
     },
     "widgetReasons": {
       "player_capabilities_not_reported": "Player尚未报告其演示功能。",
       "component_capabilities_not_reported": "此仅组件 Widget 需要报告的 Player 配置文件。",
       "no_presentation_requirements": "此Widget没有演示要求。",
       "presentation_requirements_unsupported": "报告的配置文件不支持所选渲染器的要求。",
-      "reported_requirements_supported": "报告的配置文件支持此 Widget 选定的渲染器。"
+      "reported_requirements_supported": "报告的配置文件支持此 Widget 选定的渲染器。",
+      "layout_playlist_widgets_unsupported": "此 Widget 位于 Layout 的播放列表区域中，而此 Player 无法在该区域显示 Widget。"
     }
   },
   "playback": {
@@ -398,7 +412,13 @@
     "precedenceTitle": "选择优先级",
     "contentPathTitle": "内容路径",
     "contentPathBody": "{{name}} 背后的演示和数据。",
-    "inspectAnotherTime": "下次再检查一下"
+    "inspectAnotherTime": "下次再检查一下",
+    "touchOffTitle": "访客无法在此处使用此内容",
+    "touchDisplayGroup": "此内容包含点按操作，但 {{group}} 会在所有屏幕上同时播放。显示组中的屏幕会忽略触控。",
+    "touchTurnedOff": "此内容包含点按操作，但此屏幕已关闭“触摸和访客输入”。请在屏幕的设置中开启。",
+    "touchPlayerUnsupported": "此内容包含点按操作，但此屏幕上的 Player 不支持。请更新 Player。",
+    "touchLastUsed": "访客可以触控此内容。上次访问：{{at}}",
+    "touchNotUsed": "访客可以触控此内容。尚无访问记录。要测试触摸屏，请使用“识别屏”。"
   },
   "screenSchedule": {
     "title": "时间表",
@@ -516,7 +536,8 @@
       "fallbackNoMatch": "没有匹配的演示文稿",
       "fallbackHint": "选择“无后备演示”以删除分配。",
       "discardWallTitle": "放弃未保存的墙更改？",
-      "discardWallBody": "您的显示组墙配置有尚未保存的更改。"
+      "discardWallBody": "您的显示组墙配置有尚未保存的更改。",
+      "touchHint": "此内容包含点按操作。显示组中的屏幕会忽略触控，因此访客只能看到第一页。"
     },
     "createShort": "创建群组",
     "updated": "显示组已更新。",
@@ -865,7 +886,7 @@
     "wrongServer": "该二维码属于另一台Tilecast服务器。"
   },
   "success": {
-    "title": "“{{name}}”已配对",
+    "title": "已批准“{{name}}”",
     "body": "玩家现在可以连接到Tilecast。",
     "openScreen": "打开屏幕",
     "done": "完成"
@@ -1564,14 +1585,16 @@
     },
     "unavailable": {
       "protected": "当受保护的播放器屏幕打开时，预览会暂停。",
-      "notYet": "该播放器尚无法提供预览。"
+      "notYet": "该播放器尚无法提供预览。",
+      "captureOff": "此 Browser Player 的捕获已关闭。"
     },
     "age": {
       "seconds": "{{value}} 年前",
       "minutes": "{{value}}分钟前",
       "hours": "{{value}}h 前",
       "days": "{{value}}d 前"
-    }
+    },
+    "captureOff": "在播放器电脑上打开 Tilecast Browser Companion，并让播放器标签页位于最前，以重试捕获。"
   },
   "snapshots": {
     "label": "快照历史记录",
@@ -1671,7 +1694,6 @@
         "description": "创建私密启动链接，无需安装播放器。"
       }
     },
-    "experimental": "实验性",
     "install": {
       "edge": {
         "title": "设置 Tilecast Edge",
@@ -1689,24 +1711,26 @@
         "instructions": "确认已安装 WebView2 且软件包发布者受信任。使用应用安装程序打开并安装 MSIX，然后从开始菜单启动 Tilecast Player。"
       }
     },
-    "edgeNoticeTitle": "仅用于专用显示设备",
-    "edgeNotice": "使用带 DRM/KMS 输出的兼容 Debian 13 计算机。Edge 将接管显示器；如已有 Legacy 安装，请参阅迁移指南。",
     "download": "下载播放器",
     "architecture": "设备架构",
     "loadingDownloads": "正在检查可用下载…",
     "loadError": "无法加载安装下载和服务器地址。",
+    "noCachedRelease": "此设备没有已缓存的已验证稳定版软件包。",
+    "noCachedReleaseGuide": "此服务器无法下载播放器。安装指南中有已发布下载的链接。",
+    "preparing": "正在准备播放器…",
+    "preparingProgress": "{{done}} / {{total}}",
+    "prepareFailed": "下载未完成。请确认此服务器可以访问互联网，然后重试。",
     "stableRelease": "稳定版 · {{version}}",
     "verifiedCached": "已验证，可从此服务器下载",
     "downloadRelease": "下载",
     "downloadInBrowser": "要下载此软件包，请在网页浏览器中打开 Studio 并登录此服务器。",
-    "noCachedRelease": "此设备没有已缓存的已验证稳定版软件包。",
     "installationGuide": "安装指南",
     "installPlayer": "在设备上安装",
     "connect": "连接到此服务器",
     "connectDescription": "如果 Tilecast Player 未找到此服务器，请输入下方地址。",
     "copyServer": "复制服务器地址",
-    "codeHint": "显示屏出现配对码后继续。",
     "migrateGuide": "迁移现有播放器",
+    "edgeRequirement": "适用于仅用于显示标牌的电脑：带视频输出的 Debian 13。Edge 会占用整个显示屏。",
     "haveCode": "我有配对码",
     "continue": "继续",
     "back": "返回",

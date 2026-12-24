@@ -26,6 +26,7 @@ var ErrPresentationNotReady = errors.New("presentation is not ready for playback
 type PresentationReadiness interface {
 	ValidatePresentationInTx(context.Context, pgx.Tx, string, uuid.UUID, time.Time) error
 	ValidatePresentationNowInTx(context.Context, pgx.Tx, string, uuid.UUID, time.Time) error
+	ValidatePresentationForScreensInTx(context.Context, pgx.Tx, string, uuid.UUID, []uuid.UUID) error
 }
 
 // ValidatePresentation validates all persisted dependencies without requiring
@@ -67,6 +68,15 @@ func (s *Service) ValidatePresentationInTx(ctx context.Context, tx pgx.Tx, conte
 			return fmt.Errorf("%w: %w", ErrPresentationNotReady, err)
 		}
 		return err
+	}
+	if contentType == "layout" {
+		details, err := isDetailsPage(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if details {
+			return fmt.Errorf("%w: %w", ErrPresentationNotReady, ErrDetailsPageAlone)
+		}
 	}
 	return s.validatePresentationGraph(ctx, tx, contentType, id, at)
 }

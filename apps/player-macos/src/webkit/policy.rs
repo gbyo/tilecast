@@ -164,24 +164,48 @@ pub enum RemoteStore {
     /// A persistent store, from `dataStoreForIdentifier:` (macOS 14), that
     /// Tilecast owns for one shared policy. Never the default store and
     /// never the trusted Runtime's store.
-    Identified(&'static str),
+    Identified(uuid::Uuid),
 }
 
-/// The fixed identifiers of the three shared remote stores. A bounded,
+/// The identifiers of one Player's three shared remote stores. A bounded,
 /// known set: the Player never creates a persistent store per surface.
-pub const FIRST_PARTY_STORE: &str = "6F0A3C1E-6B1D-4C8A-9E35-2B7D51C0A101";
-pub const ALL_COOKIES_STORE: &str = "6F0A3C1E-6B1D-4C8A-9E35-2B7D51C0A102";
-pub const YOUTUBE_STORE: &str = "6F0A3C1E-6B1D-4C8A-9E35-2B7D51C0A103";
+/// WebKit keeps identified stores per macOS account, not per directory, so
+/// each identifier comes from the Player's own data directory: Players with
+/// different state directories never share Website data.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RemoteStores {
+    first_party: uuid::Uuid,
+    all_cookies: uuid::Uuid,
+    youtube: uuid::Uuid,
+}
 
-/// The store of a data policy. Per-surface policies get a private
-/// non-persistent store, which discards everything (DOM storage included)
-/// with the surface.
-pub fn remote_store(policy: RemoteDataPolicy) -> RemoteStore {
-    match policy {
-        RemoteDataPolicy::EphemeralSurface | RemoteDataPolicy::IsolatedNoDomStorage => RemoteStore::PrivatePerSurface,
-        RemoteDataPolicy::PersistentFirstParty => RemoteStore::Identified(FIRST_PARTY_STORE),
-        RemoteDataPolicy::PersistentAll => RemoteStore::Identified(ALL_COOKIES_STORE),
-        RemoteDataPolicy::YouTube => RemoteStore::Identified(YOUTUBE_STORE),
+impl RemoteStores {
+    /// `data_dir` is the renderer's directory below the state directory.
+    pub fn for_data_dir(data_dir: &std::path::Path) -> Self {
+        // Two spellings of one directory are one Player.
+        let data_dir = std::fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_owned());
+        let id = |store: &str| {
+            let name = [b"tilecast-remote-store\0", store.as_bytes(), b"\0", data_dir.as_os_str().as_encoded_bytes()];
+            let digest = player_types::Sha256Digest::of(&name.concat());
+            let mut bytes = [0; 16];
+            bytes.copy_from_slice(&digest.as_bytes()[..16]);
+            uuid::Builder::from_custom_bytes(bytes).into_uuid()
+        };
+        Self { first_party: id("first-party"), all_cookies: id("all-cookies"), youtube: id("youtube") }
+    }
+
+    /// The store of a data policy. Per-surface policies get a private
+    /// non-persistent store, which discards everything (DOM storage
+    /// included) with the surface.
+    pub fn store(&self, policy: RemoteDataPolicy) -> RemoteStore {
+        match policy {
+            RemoteDataPolicy::EphemeralSurface | RemoteDataPolicy::IsolatedNoDomStorage => {
+                RemoteStore::PrivatePerSurface
+            }
+            RemoteDataPolicy::PersistentFirstParty => RemoteStore::Identified(self.first_party),
+            RemoteDataPolicy::PersistentAll => RemoteStore::Identified(self.all_cookies),
+            RemoteDataPolicy::YouTube => RemoteStore::Identified(self.youtube),
+        }
     }
 }
 
@@ -208,10 +232,10 @@ pub struct RemoteViewPlan {
     pub fraud_warnings: bool,
 }
 
-pub fn remote_view_plan(state: &LayerState) -> RemoteViewPlan {
+pub fn remote_view_plan(state: &LayerState, stores: &RemoteStores) -> RemoteViewPlan {
     let settings = state.view_settings();
     RemoteViewPlan {
-        store: remote_store(state.policy()),
+        store: stores.store(state.policy()),
         scheme_handlers: Vec::new(),
         message_handlers: Vec::new(),
         user_scripts: Vec::new(),
@@ -417,6 +441,10 @@ mod tests {
         LayerState::new(spec)
     }
 
+    fn stores() -> RemoteStores {
+        RemoteStores::for_data_dir(std::path::Path::new("/no/such/state/webkit"))
+    }
+
     fn page_content(cookies: &str, dom: bool) -> serde_json::Value {
         serde_json::json!({
             "kind": "page",
@@ -434,22 +462,32 @@ mod tests {
     #[test]
     fn every_policy_maps_to_a_bounded_store_set() {
         use RemoteDataPolicy::*;
-        assert_eq!(remote_store(EphemeralSurface), RemoteStore::PrivatePerSurface);
-        assert_eq!(remote_store(IsolatedNoDomStorage), RemoteStore::PrivatePerSurface);
-        let shared: Vec<RemoteStore> = RemoteDataPolicy::SHARED.into_iter().map(remote_store).collect();
+        let stores = stores();
+        assert_eq!(stores.store(EphemeralSurface), RemoteStore::PrivatePerSurface);
+        assert_eq!(stores.store(IsolatedNoDomStorage), RemoteStore::PrivatePerSurface);
+        let shared = RemoteDataPolicy::SHARED.map(|policy| stores.store(policy));
         assert_eq!(
             shared,
-            [
-                RemoteStore::Identified(FIRST_PARTY_STORE),
-                RemoteStore::Identified(ALL_COOKIES_STORE),
-                RemoteStore::Identified(YOUTUBE_STORE)
-            ]
+            [stores.first_party, stores.all_cookies, stores.youtube].map(RemoteStore::Identified),
+            "each shared policy has its own store"
         );
-        for id in [FIRST_PARTY_STORE, ALL_COOKIES_STORE, YOUTUBE_STORE] {
-            assert!(uuid::Uuid::parse_str(id).is_ok(), "{id} is a UUID for dataStoreForIdentifier:");
-        }
-        let unique: std::collections::HashSet<_> = [FIRST_PARTY_STORE, ALL_COOKIES_STORE, YOUTUBE_STORE].into();
+        let unique: std::collections::HashSet<_> = [stores.first_party, stores.all_cookies, stores.youtube].into();
         assert_eq!(unique.len(), 3);
+    }
+
+    #[test]
+    fn each_state_directory_has_its_own_stores() {
+        let root = std::env::temp_dir().join(format!("tilecast-stores-{}", uuid::Uuid::new_v4()));
+        let (a, b) = (root.join("a"), root.join("b"));
+        for dir in [&a, &b] {
+            std::fs::create_dir_all(dir).expect("creates");
+        }
+        let (first, second) = (RemoteStores::for_data_dir(&a), RemoteStores::for_data_dir(&b));
+        assert_eq!(first, RemoteStores::for_data_dir(&a), "a restart opens the same stores");
+        assert_eq!(first, RemoteStores::for_data_dir(&b.join("../a")), "another spelling is the same Player");
+        let ids = |stores: RemoteStores| [stores.first_party, stores.all_cookies, stores.youtube];
+        assert!(ids(first).iter().all(|id| !ids(second).contains(id)));
+        std::fs::remove_dir_all(&root).expect("removes");
     }
 
     #[test]
@@ -459,14 +497,15 @@ mod tests {
             ("disabled", false, RemoteStore::PrivatePerSurface),
             ("first_party", false, RemoteStore::PrivatePerSurface),
             ("first_and_third_party", false, RemoteStore::PrivatePerSurface),
-            ("first_party", true, RemoteStore::Identified(FIRST_PARTY_STORE)),
-            ("first_and_third_party", true, RemoteStore::Identified(ALL_COOKIES_STORE)),
+            ("first_party", true, RemoteStore::Identified(stores().first_party)),
+            ("first_and_third_party", true, RemoteStore::Identified(stores().all_cookies)),
         ] {
-            let plan = remote_view_plan(&remote_state(page_content(cookies, dom)));
+            let plan = remote_view_plan(&remote_state(page_content(cookies, dom)), &stores());
             assert_eq!(plan.store, store, "{cookies} dom={dom}");
         }
-        let youtube = remote_view_plan(&remote_state(serde_json::json!({"kind": "youtube", "videoId": "dQw4w9WgXcQ"})));
-        assert_eq!(youtube.store, RemoteStore::Identified(YOUTUBE_STORE));
+        let content = serde_json::json!({"kind": "youtube", "videoId": "dQw4w9WgXcQ"});
+        let youtube = remote_view_plan(&remote_state(content), &stores());
+        assert_eq!(youtube.store, RemoteStore::Identified(stores().youtube));
         assert!(youtube.javascript, "the wrapper needs script");
     }
 
@@ -477,7 +516,7 @@ mod tests {
             page_content("disabled", false),
             serde_json::json!({"kind": "youtube", "playlistId": "PL0123456789abcdef"}),
         ] {
-            let plan = remote_view_plan(&remote_state(content));
+            let plan = remote_view_plan(&remote_state(content), &stores());
             assert!(plan.scheme_handlers.is_empty(), "no tilecast/tcmedia handler");
             assert!(plan.message_handlers.is_empty(), "no native bridge");
             assert!(plan.user_scripts.is_empty(), "no Runtime bootstrap");
@@ -488,7 +527,7 @@ mod tests {
 
     #[test]
     fn page_settings_reach_the_plan() {
-        let plan = remote_view_plan(&remote_state(page_content("first_party", true)));
+        let plan = remote_view_plan(&remote_state(page_content("first_party", true)), &stores());
         assert!(!plan.javascript);
         assert_eq!(plan.user_agent.as_deref(), Some("SignageBot/1"));
         assert!((plan.page_zoom - 1.5).abs() < f64::EPSILON);

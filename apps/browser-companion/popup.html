@@ -3,28 +3,69 @@
   <head>
     <meta charset="utf-8" />
     <title>Tilecast Browser Companion</title>
-    <style>
-      body {
-        font:
-          14px/1.4 system-ui,
-          sans-serif;
-        margin: 0;
-        min-width: 280px;
-        padding: 12px;
-        color: #1a1a1a;
-      }
-      #status {
-        margin: 0 0 12px;
-      }
-      #action {
-        font: inherit;
-        padding: 6px 12px;
-      }
-    </style>
+    <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <p id="status">Loading.</p>
-    <button id="action" type="button" hidden>Connect</button>
+    <header class="header">
+      <img src="icons/icon-32.png" width="28" height="28" alt="" />
+      <div>
+        <h1>Tilecast Companion</h1>
+        <p id="origin" class="origin" hidden></p>
+      </div>
+    </header>
+    <ol class="steps" aria-label="Setup" aria-live="polite">
+      <li class="step" id="step-open" data-state="current">
+        <span class="marker" aria-hidden="true">
+          <span class="number">1</span>
+          <svg class="check" viewBox="0 0 16 16" width="14" height="14">
+            <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+          </svg>
+          <span class="alert">!</span>
+        </span>
+        <div class="body">
+          <h2>Open the Browser Player</h2>
+          <p class="state sr-only"></p>
+          <p class="detail"></p>
+          <button class="primary" type="button" hidden></button>
+        </div>
+      </li>
+      <li class="step" id="step-connect" data-state="pending">
+        <span class="marker" aria-hidden="true">
+          <span class="number">2</span>
+          <svg class="check" viewBox="0 0 16 16" width="14" height="14">
+            <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+          </svg>
+          <span class="alert">!</span>
+        </span>
+        <div class="body">
+          <h2>Connect this player</h2>
+          <p class="state sr-only"></p>
+          <p class="detail"></p>
+          <button class="primary" type="button" hidden></button>
+        </div>
+      </li>
+      <li class="step" id="step-capture" data-state="pending">
+        <span class="marker" aria-hidden="true">
+          <span class="number">3</span>
+          <svg class="check" viewBox="0 0 16 16" width="14" height="14">
+            <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+          </svg>
+          <span class="alert">!</span>
+        </span>
+        <div class="body">
+          <h2>Show this tab in Studio</h2>
+          <p class="state sr-only"></p>
+          <p class="detail"></p>
+          <button class="primary" type="button" hidden></button>
+        </div>
+      </li>
+    </ol>
+    <footer class="footer" id="footer" hidden>
+      <p class="note">
+        Capture stays on while this player is connected and shows only this tab.
+      </p>
+      <button class="link" id="disconnect" type="button">Disconnect</button>
+    </footer>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

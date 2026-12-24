@@ -45,7 +45,7 @@ These fields are what turn an event stream into proof of play. A start event ope
 | --------------------------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
 | `activitySessionId`                                                                                 | start and end      | Stable for the life of one session. The end event **must** repeat the start's value.           |
 | `parentActivitySessionId`                                                                           | child start        | The root presentation session this content plays inside.                                       |
-| `sessionType`                                                                                       | start              | `presentation`, `content`, `layout_placement`, `playlist_item`.                                |
+| `sessionType`                                                                                       | start              | `presentation`, `content`, `layout_placement`, `playlist_item`, `interaction`.                 |
 | `terminalReason`                                                                                    | end                | See below. Required on end events in version 2.                                                |
 | `expectedDurationMs`                                                                                | start, when known  | What the item was supposed to run for. Omit it for an item with no duration. Never send zero.  |
 | `durationMs`                                                                                        | end                | Measured from the monotonic clock.                                                             |
@@ -65,6 +65,7 @@ These fields are what turn an event stream into proof of play. A start event ope
 - `content`. A media item, Widget, or website playing inside a presentation.
 - `layout_placement`. Content bound to one zone of a layout. Several may run at once.
 - `playlist_item`. One position in a playlist.
+- `interaction`. One visitor session on an [interactive presentation](adr/interactive-presentations.md). It is not playback. Only `interaction.completed` can have this type, and `interaction.completed` can have no other type.
 
 Child intervals are summed into content exposure, which may legitimately exceed wall clock. They are never added to screen playback time.
 
@@ -80,6 +81,9 @@ Child intervals are summed into content exposure, which may legitimately exceed 
 | `takeover`                 | yes             | A Takeover replaced normal playback.                          |
 | `manual_skip`              | yes             | An operator or command skipped the item.                      |
 | `empty_content`            | yes             | An eligible Widget reported that it had nothing to display.   |
+| `visitor_navigation`       | yes             | A visitor opened a different page.                            |
+| `idle_timeout`             | yes             | A visitor session ended because there was no input.           |
+| `session_limit`            | yes             | A visitor session used its maximum time.                      |
 | `player_restart`           | no              | The Player process restarted.                                 |
 | `process_exit`             | no              | The process exited without a restart.                         |
 | `heartbeat_gap`            | no              | The Player stopped reporting.                                 |
@@ -112,6 +116,7 @@ Both players emit the version 2 name. The version 1 column is what the server st
 | `content.completed`       | `playback`     | info             | completed      | ends child            | `playlist_item.completed`, `media.completed`, `widget.completed`                                                |
 | `content.failed`          | `playback`     | error            | failed         | ends child            | `playlist_item.failed`, `media.failed`, `widget.failed`                                                         |
 | `content.skipped`         | `playback`     | info             | skipped        | ends child            | `playlist_item.skipped`                                                                                         |
+| `interaction.completed`   | `playback`     | info             | completed      | visitor session       | —                                                                                                               |
 | `connection.lost`         | `connectivity` | warning          | unknown        | —                     | —                                                                                                               |
 | `connection.restored`     | `connectivity` | info             | recovered      | —                     | `connection.recovered`                                                                                          |
 | `heartbeat.gap_detected`  | `connectivity` | warning          | unknown        | closes open sessions  | —                                                                                                               |
@@ -144,9 +149,31 @@ Both players emit the version 2 name. The version 1 column is what the server st
 - Use idempotent event IDs and a sequence persisted across restarts.
 - Keep unsent events buffered through short outages and retry them.
 - Report measurements, not conclusions, to the telemetry endpoint. A player says "round-trip was 2400ms". The server decides whether that is an incident.
+- When the Player could not verify content it attempted (it saw only a frame load), end the content session with `metadata.presentationEvidence: "unverifiable"`. Send nothing for verified content: the absence is the verified case, so older Players stay correct. The server stores no other value.
 - Send progress signals only for rendered content, not renderer liveness probes. See [meaningful render progress](activity.md#meaningful-render-progress).
 
 During the transition, the server accepts an end event without a matching start event and uses the reported duration to create a session. Players must send the start event to record the actual start time.
+
+### Visitor sessions
+
+A Player reports one `interaction.completed` event when a visitor session ends. It
+does not report the start.
+
+- `activitySessionId` is a random ID of the visitor session.
+  `parentActivitySessionId` is the root `presentation` session.
+- `durationMs` is the length of the session. `occurredAt` is its end.
+- `metadata.pages` is the number of pages that the session showed. It includes the start page.
+- `metadata.actions` is a list of at most 64 entries. Each entry has `layoutId`,
+  `placementId`, and `count`.
+
+The Server removes all other metadata. A Player must not report a position, a time
+of a tap, an entered value, or a record ID.
+
+A page that a visitor opens is not a play. When a visitor leaves the content of
+the presentation, the Player ends its child sessions with the result `partial` and
+the reason `visitor_navigation`. When that content shows again, a new child session
+starts. The root `presentation` session continues, because the screen still shows
+the presentation that the operator assigned.
 
 ## Versioning and compatibility
 

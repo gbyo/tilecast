@@ -11,14 +11,15 @@ interface Props {
 }
 
 const { src, darkSrc, alt, caption, priority = false } = Astro.props;
-// Captures use 2× pixel density; retain their original CSS dimensions while
-// letting Astro generate responsive variants up to the full source resolution.
+// Keep the 2× capture for high-density displays, but only generate a small
+// mobile, standard and full-resolution variant.
 const width = src.width / 2;
 const height = src.height / 2;
+const widths = [...new Set([Math.min(640, width), width, src.width])];
 if (src.width !== darkSrc.width || src.height !== darkSrc.height) {
   throw new Error("Screenshot theme variants must have matching dimensions.");
 }
-const dark = await getImage({ src: darkSrc, width, height, layout: "constrained", format: "webp" });
+const dark = await getImage({ src: darkSrc, width, height, widths, layout: "constrained", format: "webp" });
 ---
 
 <figure>
@@ -34,6 +35,8 @@ const dark = await getImage({ src: darkSrc, width, height, layout: "constrained"
       alt={alt}
       width={width}
       height={height}
+      widths={widths}
+      format="webp"
       layout="constrained"
       priority={priority}
       loading="lazy"

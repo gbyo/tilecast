@@ -40,6 +40,7 @@ import {
 } from "./ui/card";
 import {
   livePreviewState,
+  CAPTURE_OFF,
   previewAge,
   previewUnavailableMessage,
   rendererStartupFailure,
@@ -206,7 +207,10 @@ export function LivePreviewPanel({
           <span className="text-sm text-muted-foreground">
             {startupFailure && !previewError
               ? t(`livePreview.startupFailure.${startupFailure}`)
-              : stateDescription(displayState, previewError, t)}
+              : !previewError &&
+                  preview.data?.captureFailureStatus === CAPTURE_OFF
+                ? t("livePreview.captureOff")
+                : stateDescription(displayState, previewError, t)}
           </span>
           {preview.data?.status === "capture_error" && posterUrl && (
             <span className="text-xs text-destructive">

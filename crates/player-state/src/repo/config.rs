@@ -2,8 +2,12 @@
 //!
 //! `current` is the last accepted document and `previous` the one it
 //! replaced. [`accept`] promotes a document in one transaction and only at a
-//! strictly greater revision than `current` under the same binding, so a
-//! stale or replayed answer can never replace newer configuration. Every read
+//! strictly greater revision than `current` under the same binding.
+//! [`accept_answer`] promotes the Server's answer to a fetch made against a
+//! known `current` at any revision, because a Server restored from a backup
+//! reports lower revisions. It falls back to the strict rule when another
+//! acceptance replaced `current` during the fetch, so an answer that
+//! completes out of order never replaces the one accepted first. Every read
 //! is bound to the installation, screen and normalized server URL; rows for
 //! another binding are invisible and are replaced on the first acceptance.
 
@@ -47,7 +51,8 @@ pub struct StoredConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AcceptOutcome {
     Accepted,
-    /// `current` under this binding is at the same or a newer revision.
+    /// `current` under this binding is at the same or a newer revision and
+    /// is not the document the answer was fetched against.
     NotNewer {
         current_revision: i64,
     },
@@ -103,10 +108,50 @@ pub fn accept(
     document: &Value,
     now: Timestamp,
 ) -> Result<AcceptOutcome> {
+    promote(connection, binding, None, schema_version, revision, etag, document, now)
+}
+
+/// The `current` document a configuration fetch was made against.
+#[derive(Debug, Clone, Copy)]
+pub struct FetchedAgainst<'a> {
+    pub revision: i64,
+    pub document: &'a Value,
+}
+
+/// Promotes the Server's answer to a fetch made against `against`. While
+/// `current` is still that document, the answer replaces it at any
+/// revision. Once another acceptance has replaced it, the answer must be at
+/// a strictly greater revision than the new `current`, as for [`accept`].
+#[allow(clippy::too_many_arguments)]
+pub fn accept_answer(
+    connection: &mut Connection,
+    binding: &Binding,
+    against: FetchedAgainst<'_>,
+    schema_version: i64,
+    revision: i64,
+    etag: Option<&str>,
+    document: &Value,
+    now: Timestamp,
+) -> Result<AcceptOutcome> {
+    promote(connection, binding, Some(against), schema_version, revision, etag, document, now)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn promote(
+    connection: &mut Connection,
+    binding: &Binding,
+    against: Option<FetchedAgainst<'_>>,
+    schema_version: i64,
+    revision: i64,
+    etag: Option<&str>,
+    document: &Value,
+    now: Timestamp,
+) -> Result<AcceptOutcome> {
     let encoded = encode(document)?;
     let transaction = connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     if let Some(current) = get_for(&transaction, ConfigStage::Current, binding)?
         && current.revision >= revision
+        && !against.is_some_and(|against| against.revision == current.revision && *against.document == current.document)
     {
         return Ok(AcceptOutcome::NotNewer { current_revision: current.revision });
     }

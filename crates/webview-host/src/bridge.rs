@@ -60,6 +60,13 @@ pub struct PlaybackErrorReport {
     pub message: String,
 }
 
+/// A visitor session. It names no person and no position.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InteractionSessionReport {
+    pub activation: Option<ActivationRef>,
+    pub report: player_core::InteractionReport,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostRequest {
     pub id: String,
@@ -112,6 +119,7 @@ pub enum RuntimeMessage {
     PresentationResult(PresentationResult),
     Evidence(EvidenceReport),
     PlaybackError(PlaybackErrorReport),
+    InteractionSession(InteractionSessionReport),
     Request(HostRequest),
 }
 
@@ -130,6 +138,7 @@ pub const EVIDENCE_KINDS: &[&str] = &[
     "layout-zone-declared",
     "layout-zone-rotating",
     "website-loaded",
+    "website-unverifiable",
     "website-alive",
     "surface-shown",
 ];
@@ -237,6 +246,11 @@ pub fn parse_runtime_message(encoded: &str) -> Option<RuntimeMessage> {
             let item_id = optional_text(object, "itemId", 160)?;
             let message = text(object.get("message")?, 240)?;
             Some(RuntimeMessage::PlaybackError(PlaybackErrorReport { activation, item_id, message }))
+        }
+        "interaction-session" => {
+            let activation = activation_ref(object.get("activation")?)?;
+            let report = player_core::InteractionReport::from_value(&value)?;
+            Some(RuntimeMessage::InteractionSession(InteractionSessionReport { activation, report }))
         }
         "request" => {
             let id = text(object.get("id")?, 64)?;
@@ -378,6 +392,45 @@ mod tests {
         )
         .expect("error");
         assert!(matches!(message, RuntimeMessage::PlaybackError(_)));
+    }
+
+    #[test]
+    fn visitor_sessions_parse_within_their_vocabulary() {
+        let parse = |state: &str, limit: Value, reason: Value, session: &str| {
+            parse_runtime_message(
+                &serde_json::json!({
+                    "kind": "interaction-session", "activation": activation(), "sessionId": session,
+                    "state": state, "maxSessionSeconds": limit, "privateInput": limit.is_number().then_some(false), "reason": reason,
+                    "away": true, "pages": 2, "actions": [
+                        {"layoutId": uuid::Uuid::nil(), "placementId": uuid::Uuid::nil(), "count": 1},
+                    ],
+                })
+                .to_string(),
+            )
+        };
+        let Some(RuntimeMessage::InteractionSession(active)) = parse("active", 300.into(), Value::Null, "s-1") else {
+            panic!("active session")
+        };
+        assert_eq!(active.activation, Some(ActivationRef { activation_id: uuid::Uuid::nil(), generation: 3 }));
+        assert_eq!(
+            active.report.state,
+            player_core::InteractionState::Active { max_session_seconds: 300, private_input: false }
+        );
+        assert_eq!((active.report.visit.pages, active.report.visit.actions.len()), (2, 1));
+        for reason in ["idle_timeout", "session_limit", "content_ended", "command", "replaced"] {
+            assert!(parse("ended", Value::Null, reason.into(), "s-1").is_some());
+        }
+        for refused in [
+            parse("active", Value::Null, Value::Null, "s-1"),
+            parse("active", (-1).into(), Value::Null, "s-1"),
+            parse("ended", Value::Null, Value::Null, "s-1"),
+            parse("ended", Value::Null, "bored".into(), "s-1"),
+            parse("paused", 300.into(), Value::Null, "s-1"),
+            parse("active", 300.into(), Value::Null, ""),
+            parse("active", 300.into(), Value::Null, &"s".repeat(200)),
+        ] {
+            assert_eq!(refused, None);
+        }
     }
 
     #[test]

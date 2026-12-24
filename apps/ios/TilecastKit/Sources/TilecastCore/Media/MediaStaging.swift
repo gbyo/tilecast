@@ -1,8 +1,8 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// A picked file, copied into the app's temporary space so a resumable
-/// upload can read it again after a network failure.
+/// A picked file, copied into the app's staging so a resumable upload can
+/// read it again after a network failure or an interruption.
 public struct MediaIntakeFile: Equatable, Sendable {
     /// The name people see: the picked file's name, or a generic one. It is
     /// upload metadata only and never a path.
@@ -20,27 +20,49 @@ public struct MediaIntakeFile: Equatable, Sendable {
     }
 }
 
-/// Temporary storage for picked media.
+/// Storage for picked media until it is uploaded.
 ///
-/// Everything lives below one directory in the app's temporary space. Each
-/// intake gets its own subdirectory with generated names, so a picked file
-/// name is metadata and never a filesystem path. Nothing is kept in
-/// app preferences, the Keychain, state restoration, or the bridge, and the
-/// owner removes a directory after success, cancellation, definitive
-/// failure, a server switch, and sign-out. A sweep at launch removes what an
-/// ended app left behind.
+/// Everything lives below one directory in Application Support, so the
+/// system does not purge a file an interrupted upload still needs. The
+/// directory is excluded from backups, and its files are protected until
+/// the device is first unlocked after a restart: an upload that continues
+/// in the background can read them while the device is locked, and nothing
+/// can before the first unlock. Each intake gets its own subdirectory with
+/// generated names, so a picked file name is metadata and never a
+/// filesystem path, plus a checkpoint (`UploadCheckpoint`) that names no
+/// credential. Nothing is kept in app preferences, the Keychain, state
+/// restoration, or the bridge. The owner removes a directory after
+/// success, cancellation, definitive failure, a server switch, and
+/// sign-out; an interrupted intake stays until it is resumed or discarded.
+/// A sweep at launch removes everything else an ended app left behind.
 public struct MediaStaging: Sendable {
     public let root: URL
 
-    public init(root: URL = FileManager.default.temporaryDirectory.appending(path: "TilecastMediaIntake", directoryHint: .isDirectory)) {
+    public static var defaultRoot: URL {
+        URL.applicationSupportDirectory.appending(path: "TilecastMediaIntake", directoryHint: .isDirectory)
+    }
+
+    public init(root: URL = MediaStaging.defaultRoot) {
         self.root = root
     }
 
     /// A new, empty directory for one intake.
     public func makeDirectory() throws -> URL {
         let directory = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try makeProtectedDirectory(directory)
         return directory
+    }
+
+    private func makeProtectedDirectory(_ directory: URL) throws {
+        var attributes: [FileAttributeKey: Any] = [:]
+        #if os(iOS)
+        attributes[.protectionKey] = FileProtectionType.completeUntilFirstUserAuthentication
+        #endif
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: attributes)
+        var root = root
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? root.setResourceValues(values)
     }
 
     /// A directory for a file the system writes before an intake exists,
@@ -48,7 +70,7 @@ public struct MediaStaging: Sendable {
     /// an intake's directory afterwards.
     public func makeInbox() throws -> URL {
         let inbox = root.appending(path: "Inbox-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try makeProtectedDirectory(inbox)
         return inbox
     }
 
@@ -64,8 +86,10 @@ public struct MediaStaging: Sendable {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    /// Removes every intake directory. Call when no intake can be running.
+    /// Removes every intake directory, interrupted ones included. Call when
+    /// no intake can be running.
     public func sweep() {
+        Self.removeLegacyRoot()
         try? FileManager.default.removeItem(at: root)
     }
 
@@ -82,6 +106,10 @@ public struct MediaStaging: Sendable {
     /// Describes a file that is already in `directory`, for example one a
     /// system transfer wrote there.
     public func describe(_ staged: URL, displayName: String) throws -> MediaIntakeFile {
+        #if os(iOS)
+        // A copy can keep its source's protection class.
+        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: staged.path)
+        #endif
         let size = try FileManager.default.attributesOfItem(atPath: staged.path)[.size] as? Int64 ?? 0
         return MediaIntakeFile(
             displayName: displayName,
@@ -124,6 +152,14 @@ public struct MediaStaging: Sendable {
 /// on demand, so the picker result stays small until the upload starts.
 public protocol MediaIntakeSource: Sendable {
     func materialize(into directory: URL, staging: MediaStaging) async throws -> MediaIntakeFile
+
+    /// Release any unclaimed copies, including loads that finish later.
+    /// Must be thread-safe and idempotent; may race with materialization.
+    func discard()
+}
+
+public extension MediaIntakeSource {
+    func discard() {}
 }
 
 /// A file from the Files picker. The picker hands out a security-scoped URL:

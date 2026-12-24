@@ -130,7 +130,14 @@
     "tabs": {
       "general": "Geral",
       "source": "Fonte de conteúdo",
+      "touch": "Toque",
       "usage": "Uso"
+    },
+    "touch": {
+      "hint": "Escolha o layout que abre quando alguém toca nesta lista de reprodução. A lista continua depois da visita.",
+      "label": "O primeiro toque abre",
+      "remove": "Não abrir nada",
+      "limits": "Funciona quando a lista ocupa a tela toda. As telas de um grupo de exibição ignoram o toque."
     },
     "descriptionHint": "Salvo separadamente das edições da linha do tempo.",
     "sourceHint": "Escolha uma linha do tempo manual ou deixe a mídia pronta correspondente aparecer nas tags.",
@@ -215,7 +222,6 @@
     "publish": "Publicar",
     "submitReview": "Enviar para revisão",
     "moreActions": "Mais ações da lista de reprodução",
-    "actionsMenu": "Ações da lista de reprodução",
     "history": "História",
     "details": "Detalhes da lista de reprodução",
     "duplicate": "Lista de reprodução duplicada",

@@ -354,6 +354,20 @@ export function duplicateWidget(id: string, csrfToken: string): Promise<Asset> {
   });
 }
 
+/**
+ * An ordinary Widget made from the legacy managed Widget of a package whose
+ * feed took over its data. The legacy Widget does not change.
+ */
+export function createEditableWidgetCopy(
+  id: string,
+  csrfToken: string,
+): Promise<Asset> {
+  return apiPost("/api/v1/widgets/{id}/editable-copy", {
+    params: { path: { id } },
+    csrfToken,
+  });
+}
+
 /** Wire shapes of data sources from the generated contract. */
 export type WireDataSource = components["schemas"]["DataSource"];
 export type WireDataSourceDetail = components["schemas"]["DataSourceDetail"];
@@ -487,10 +501,12 @@ export function previewDataSource(
     | AirQualitySourceConfig,
   csrfToken: string,
   previewDate?: string,
+  /** The saved source these edits belong to, when the Server holds its file. */
+  dataSourceId?: string,
 ): Promise<WireDataSourcePreviewResult> {
   return apiPost("/api/v1/data-sources/{provider}/preview", {
     params: { path: { provider } },
-    body: { configuration, previewDate },
+    body: { configuration, previewDate, dataSourceId },
     csrfToken,
   });
 }
@@ -554,6 +570,7 @@ export function previewStructuredSource(
   configuration: StructuredSourceConfig,
   csrfToken: string,
   previewDate?: string,
+  dataSourceId?: string,
 ): Promise<StructuredPreview> {
   return previewShaped(
     isStructuredPreview,
@@ -561,6 +578,7 @@ export function previewStructuredSource(
     configuration,
     csrfToken,
     previewDate,
+    dataSourceId,
   );
 }
 
@@ -617,6 +635,32 @@ export function previewSavedDataSource(
   });
 }
 
+async function previewSavedShaped<T extends WireDataSourcePreviewResult>(
+  guard: (preview: WireDataSourcePreviewResult) => preview is T,
+  ...args: Parameters<typeof previewSavedDataSource>
+): Promise<T> {
+  const preview = await previewSavedDataSource(...args);
+  if (!guard(preview))
+    throw new ApiError(FALLBACK_REQUEST_MESSAGE, 0, "malformed_response");
+  return preview;
+}
+
+export function previewSavedStructuredSource(id: string, previewDate?: string) {
+  return previewSavedShaped(isStructuredPreview, id, previewDate);
+}
+
+export function previewSavedCalendarSource(id: string) {
+  return previewSavedShaped(isCalendarPreview, id);
+}
+
+export function previewSavedRecordSource(id: string) {
+  return previewSavedShaped(isTypedRecordData, id);
+}
+
+export function previewSavedDatasetSource(id: string) {
+  return previewSavedShaped(isTypedDatasetPayload, id);
+}
+
 export function createUpload(
   input: {
     filename: string;
@@ -626,14 +670,20 @@ export function createUpload(
     folderId?: string | null;
   },
   csrfToken: string,
+  signal?: AbortSignal,
 ): Promise<UploadSession> {
-  return apiPost("/api/v1/uploads", { body: input, csrfToken });
+  return apiPost("/api/v1/uploads", { body: input, csrfToken, signal });
 }
 
-export function completeUpload(id: string, csrfToken: string): Promise<Asset> {
+export function completeUpload(
+  id: string,
+  csrfToken: string,
+  signal?: AbortSignal,
+): Promise<Asset> {
   return apiPost("/api/v1/uploads/{id}/complete", {
     params: { path: { id } },
     csrfToken,
+    signal,
   });
 }
 

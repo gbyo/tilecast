@@ -55,6 +55,12 @@ function root(): PlayerRoot {
   return created;
 }
 
+/** Random, but not `randomUUID`: that needs a secure context. */
+const randomId = () =>
+  [...crypto.getRandomValues(new Uint8Array(16))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
 const prefersReducedMotion = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -117,7 +123,11 @@ function run(
         host.reportPlaybackError({ activation, itemId, message }),
       presentationResult: (result) => host.presentationResult(result),
       websiteRecovered: () => host.remoteWeb?.reportRecovered(),
+      interactionSession: (report) => host.interaction?.reportSession(report),
     },
+    ...(capabilities.interaction === true && host.interaction
+      ? { interaction: { sessionId: randomId } }
+      : {}),
   });
   for (const problem of playerDiscovery.problems) {
     console.error(`tilecast runtime: plugin discovery: ${problem}`);
@@ -133,6 +143,8 @@ function run(
     animationScale,
     reducedMotion,
     externalFrameSandbox: capabilities.externalFrameSandbox ?? "attribute",
+    externalFrameMedia:
+      capabilities.externalFrameMedia === "blob" ? "blob" : "uri",
   });
   const pluginMedia = new AuthorizedMedia();
   const surfaces = new RuntimeSurfaceHost({
@@ -140,6 +152,7 @@ function run(
     animationScale,
     reducedMotion,
     externalPluginFrames: capabilities.externalPluginFrames === true,
+    externalFrameSandbox: capabilities.externalFrameSandbox ?? "attribute",
     mediaUrl: (assetId, variantId) =>
       host.media
         ? host.media.resolve(assetId, variantId)
@@ -340,6 +353,7 @@ function run(
             capabilities.pluginState === true
               ? playerServices.available()
               : null,
+            capabilities.interaction === true,
           ),
         }),
       ),

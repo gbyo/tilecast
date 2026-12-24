@@ -19,6 +19,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
@@ -95,6 +96,13 @@ func validateDetails(name, description, orientation string, width, height int) e
 }
 
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, name, description, orientation string, width, height int) (Layout, error) {
+	return s.CreateWithID(ctx, ids.New(ctx), userID, name, description, orientation, width, height)
+}
+
+// CreateWithID creates a Layout with an ID that the caller chose. A caller that
+// lost the answer can repeat the request: the same user then receives the
+// Layout that the first request created, as it is now.
+func (s *Service) CreateWithID(ctx context.Context, id, userID uuid.UUID, name, description, orientation string, width, height int) (Layout, error) {
 	name, description = strings.TrimSpace(name), strings.TrimSpace(description)
 	if err := validateDetails(name, description, orientation, width, height); err != nil {
 		return Layout{}, err
@@ -105,10 +113,19 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, name, descriptio
 	}
 	document := defaultDocument(orientation, width, height)
 	encoded, _ := json.Marshal(document)
-	id := ids.New(ctx)
-	_, err := s.db.Exec(ctx, `INSERT INTO layouts(id,organization_id,name,description,orientation,canvas_width,canvas_height,draft_document,created_by,updated_by)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$9)`, id, org, name, description, orientation, width, height, encoded, userID)
+	inserted, err := s.db.Exec(ctx, `INSERT INTO layouts(id,organization_id,name,description,orientation,canvas_width,canvas_height,draft_document,created_by,updated_by)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$9) ON CONFLICT(id) DO NOTHING`, id, org, name, description, orientation, width, height, encoded, userID)
 	if err != nil {
 		return Layout{}, err
+	}
+	if inserted.RowsAffected() == 0 {
+		var repeated bool
+		if err = s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM layouts WHERE id=$1 AND created_by=$2 AND deleted_at IS NULL)`, id, userID).Scan(&repeated); err != nil {
+			return Layout{}, err
+		}
+		if !repeated {
+			return Layout{}, ErrIDInUse
+		}
+		return s.Get(ctx, id)
 	}
 	_ = s.audit(ctx, userID, "layout.created", id)
 	return s.Get(ctx, id)
@@ -139,6 +156,19 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 	return result, err
 }
 
+// ListPublishedFirst returns at most limit Layouts whose name matches search:
+// published ones first, then the most recently changed, so a published Layout
+// is never displaced by newer drafts.
+func (s *Service) ListPublishedFirst(ctx context.Context, search string, limit int) ([]Summary, error) {
+	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND($1='' OR l.name ILIKE '%'||$1||'%')
+		ORDER BY (l.published_revision_id IS NOT NULL) DESC,l.updated_at DESC,l.id LIMIT $2`, strings.TrimSpace(search), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanLayoutSummaries(rows)
+}
+
 // ListAfter is the keyset form of List for callers that need stable
 // continuation: oldest first by creation, the id as the final tie-breaker,
 // at most limit rows after the position.
@@ -154,14 +184,16 @@ func (s *Service) ListAfter(ctx context.Context, search string, after *keyset.Af
 	return scanLayoutSummaries(rows)
 }
 
-const layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
+var interactiveLayout = layoutgraph.InteractiveLayout("l")
+
+var layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,` + interactiveLayout + `,(l.draft_document->'interaction'->'record'->>'dataSourceId')::uuid,COALESCE(r.document->'interaction'->'record'->>'dataSourceId','')<>'' FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
 
 func scanLayoutSummaries(rows pgx.Rows) ([]Summary, error) {
 	items := []Summary{}
 	for rows.Next() {
 		var item Summary
 		var hasPreview bool
-		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion, &item.Interactive, &item.RecordDataSourceID, &item.PublishedDetailsPage); err != nil {
 			return nil, err
 		}
 		if hasPreview {
@@ -194,7 +226,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 	if err != nil {
 		return Layout{}, err
 	}
-	result.Usage = Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}}
+	result.Usage = Usage{Screens: []UsageItem{}, Schedules: []UsageItem{}, Campaigns: []UsageItem{}, LinkedFrom: []UsageItem{}, StartPageOf: []UsageItem{}}
 	rows, err := s.db.Query(ctx, `SELECT DISTINCT sc.id,sc.name FROM screens sc LEFT JOIN screen_playlist_assignments a ON a.screen_id=sc.id LEFT JOIN screen_group_memberships m ON m.screen_id=sc.id LEFT JOIN screen_group_playlist_assignments ga ON ga.screen_group_id=m.screen_group_id WHERE a.layout_id=$1 OR ga.layout_id=$1 ORDER BY sc.name`, id)
 	if err != nil {
 		return Layout{}, err
@@ -241,7 +273,18 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 		}
 		result.Usage.Campaigns = append(result.Usage.Campaigns, item)
 	}
-	return result, campaignRows.Err()
+	if err = campaignRows.Err(); err != nil {
+		return Layout{}, err
+	}
+	if result.Usage.LinkedFrom, err = LinkedFrom(ctx, s.db, layoutgraph.Page{Kind: layoutgraph.KindLayout, ID: id}); err != nil {
+		return Layout{}, err
+	}
+	result.Usage.StartPageOf, err = usageItems(s.db.Query(ctx, `
+		SELECT p.id,COALESCE(d.name,p.name) AS name
+		FROM playlists p LEFT JOIN playlist_drafts d ON d.playlist_id=p.id
+		WHERE p.deleted_at IS NULL AND (p.start_layout_id=$1 OR d.start_layout_id=$1)
+		ORDER BY name,p.id`, id))
+	return result, err
 }
 
 func (s *Service) UpdateDetails(ctx context.Context, id, userID uuid.UUID, name, description string) (Layout, error) {
@@ -265,6 +308,12 @@ func (s *Service) UpdateDetails(ctx context.Context, id, userID uuid.UUID, name,
 }
 
 func (s *Service) SaveDraft(ctx context.Context, id, userID uuid.UUID, expected int64, document Document) (Layout, error) {
+	return s.saveDraft(ctx, id, userID, expected, document, true)
+}
+
+// saveDraft stores the draft. A copy or an old revision can contain a link to
+// content that was deleted, so those callers do not check link targets.
+func (s *Service) saveDraft(ctx context.Context, id, userID uuid.UUID, expected int64, document Document, checkLinks bool) (Layout, error) {
 	if err := ValidateDocument(document); err != nil {
 		return Layout{}, err
 	}
@@ -284,6 +333,11 @@ func (s *Service) SaveDraft(ctx context.Context, id, userID uuid.UUID, expected 
 	if err := s.validateDependenciesTx(ctx, tx, deps); err != nil {
 		return Layout{}, err
 	}
+	if checkLinks {
+		if err := validateNewLinksTx(ctx, tx, id, document); err != nil {
+			return Layout{}, err
+		}
+	}
 	command, err := tx.Exec(ctx, `UPDATE layouts SET draft_document=$1,draft_revision=draft_revision+1,orientation=$2,canvas_width=$3,canvas_height=$4,preview_image=NULL,preview_content_type=NULL,preview_width=NULL,preview_height=NULL,preview_updated_at=NULL,preview_capture_version=NULL,updated_by=$5,updated_at=now() WHERE id=$6 AND deleted_at IS NULL AND draft_revision=$7`, encoded, document.Canvas.Orientation, document.Canvas.Width, document.Canvas.Height, userID, id, expected)
 	if err != nil {
 		return Layout{}, err
@@ -297,6 +351,9 @@ func (s *Service) SaveDraft(ctx context.Context, id, userID uuid.UUID, expected 
 		return Layout{}, ErrConflict
 	}
 	if err = s.replaceDraftDependencies(ctx, tx, id, deps); err != nil {
+		return Layout{}, err
+	}
+	if err = replaceDraftLinksTx(ctx, tx, id, document); err != nil {
 		return Layout{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -379,9 +436,15 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 		return Revision{}, err
 	}
 	defer tx.Rollback(ctx)
+	if err = layoutgraph.LockPublication(ctx, tx); err != nil {
+		return Revision{}, err
+	}
 	var raw []byte
 	var current int64
-	err = tx.QueryRow(ctx, `SELECT draft_document,draft_revision FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id).Scan(&raw, &current)
+	// Publishing changes the revision pointer, not the Layout identity.
+	// Keep the writer exclusive without blocking reference readers that
+	// only need to fence deletion (which uses FOR UPDATE).
+	err = tx.QueryRow(ctx, `SELECT draft_document,draft_revision FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR NO KEY UPDATE`, id).Scan(&raw, &current)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Revision{}, ErrNotFound
 	}
@@ -408,6 +471,12 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 	if err = s.validateStructuredBindingsTx(ctx, tx, document); err != nil {
 		return Revision{}, err
 	}
+	if err = s.validateWidgetInputTx(ctx, tx, document); err != nil {
+		return Revision{}, err
+	}
+	if err = validateDetailsPageTx(ctx, tx, id, document); err != nil {
+		return Revision{}, err
+	}
 	if err = s.gateManagedDependencies(ctx, tx, Dependencies(PlaybackDocument(document))); err != nil {
 		return Revision{}, err
 	}
@@ -430,6 +499,9 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 	}
 	_, err = tx.Exec(ctx, `UPDATE layouts SET published_revision_id=$1,updated_by=$2,updated_at=now() WHERE id=$3`, revisionID, userID, id)
 	if err != nil {
+		return Revision{}, err
+	}
+	if err = publishLinksTx(ctx, tx, id, revisionID, document); err != nil {
 		return Revision{}, err
 	}
 	if err = insertAuditTx(ctx, tx, userID, "layout.published", id); err != nil {
@@ -521,7 +593,7 @@ func (s *Service) Restore(ctx context.Context, id, revisionID, userID uuid.UUID,
 	if err != nil {
 		return Layout{}, err
 	}
-	return s.SaveDraft(ctx, id, userID, expected, revision.Document)
+	return s.saveDraft(ctx, id, userID, expected, revision.Document, false)
 }
 
 func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Layout, error) {
@@ -533,7 +605,7 @@ func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Layout, 
 	if err != nil {
 		return Layout{}, err
 	}
-	return s.SaveDraft(ctx, copy.ID, userID, copy.DraftRevision, source.Draft)
+	return s.saveDraft(ctx, copy.ID, userID, copy.DraftRevision, source.Draft, false)
 }
 
 func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {
@@ -825,8 +897,16 @@ func (s *Service) validateStructuredBindingsTx(ctx context.Context, tx pgx.Tx, d
 			}
 			return err
 		}
-		if provider != "csv" && provider != "json" {
+		if provider == "csv" || provider == "json" {
+			continue
+		}
+		// A details page shows a record that a Widget lists, so its text can
+		// read each Data Source that supplies records.
+		if binding.Record == "" {
 			return errors.New("structured binding requires a CSV or JSON data Source")
+		}
+		if !s.suppliesRecords(provider) {
+			return errors.New("a layout text that shows a selected record requires a Data Source that supplies records")
 		}
 	}
 	return nil

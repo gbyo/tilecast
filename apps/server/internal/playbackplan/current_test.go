@@ -58,8 +58,8 @@ func TestCurrentSelectionPrecedenceAndReasons(t *testing.T) {
 		return &selectionReaders{
 			assignment: playlists.Assignment{PlaylistID: &playlist, PlaylistRevision: &revision, CurrentPlaylistID: &takeover},
 			schedules:  []scheduling.Record{{Schedule: scheduling.Schedule{ID: uuid.New(), PlaylistID: scheduled, Enabled: true, Type: scheduling.OneTime, Timezone: "UTC", OneTimeStart: &start, OneTimeEnd: &end}}},
-			quick:      &playlists.PresentationOverride{ID: uuid.New(), ContentType: "layout", ContentID: quick, ExpiresAt: &end},
-			takeover:   &playlists.ManifestTakeover{ID: uuid.New(), PlaylistID: takeover, ExpiresAt: end},
+			quick:      &playlists.PresentationOverride{ID: uuid.New(), ContentType: "layout", ContentID: quick, StartedAt: start.Add(time.Minute), ExpiresAt: &end},
+			takeover:   &playlists.ManifestTakeover{ID: uuid.New(), PlaylistID: takeover, ActivatedAt: start.Add(2 * time.Minute), ExpiresAt: end},
 		}
 	}
 	for _, test := range []struct {
@@ -99,6 +99,11 @@ func TestCurrentSelectionPrecedenceAndReasons(t *testing.T) {
 			}
 			if test.source != "assignment" && got.Selected.Revision != nil {
 				t.Fatal("fallback revision leaked into selected content")
+			}
+			expected, timed := map[string]time.Time{"takeover": start.Add(2 * time.Minute), "quick_present": start.Add(time.Minute), "schedule": start}[test.source]
+			anchor := got.Selected.PlaybackAnchor
+			if (anchor != nil) != timed || (timed && !anchor.Equal(expected)) {
+				t.Fatalf("unexpected playback anchor %v for %s", anchor, test.source)
 			}
 		})
 	}

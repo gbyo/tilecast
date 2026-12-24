@@ -270,6 +270,9 @@ pub enum PresentationDocument {
         /// [`PresentationFeature`]. At most one of each.
         #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "features")]
         requires: Vec<PresentationFeature>,
+        /// Present when the items are an attract loop.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interaction: Option<AttractLoop>,
     },
     /// Single-screen AirPlay Present (docs/tilecast-edge-airplay.md §6). The
     /// Runtime shows the ready page with the PIN until a sender connects.
@@ -296,6 +299,14 @@ pub enum PresentationDocument {
     },
 }
 
+/// The Layout that the first visitor input on the items opens.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttractLoop {
+    #[serde(rename = "startLayoutId")]
+    pub start_layout_id: uuid::Uuid,
+}
+
 fn features<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<PresentationFeature>, D::Error> {
     let list = Vec::<PresentationFeature>::deserialize(d)?;
     if list.len() > 8 {
@@ -317,48 +328,6 @@ impl PresentationDocument {
             Self::Playing { .. } => "playing",
             Self::ExternalPresentation { .. } => "external-presentation",
         }
-    }
-
-    /// Renderer features this presentation needs, in the vocabulary a
-    /// renderer advertises in `renderer.ready`. The daemon activates only
-    /// presentations whose requirements the connected renderer advertises;
-    /// otherwise the screen reports the presentation as incompatible instead
-    /// of silently dropping content (docs/tilecast-edge.md §10.4).
-    pub fn required_features(&self) -> Vec<&'static str> {
-        let mut features = vec!["status-surfaces-v1"];
-        if let Self::Playing { items, synchronized, requires, .. } = self {
-            let mut add = |feature: &'static str| {
-                if !features.contains(&feature) {
-                    features.push(feature);
-                }
-            };
-            for item in items {
-                match item.kind {
-                    ItemKind::Image => add("image"),
-                    ItemKind::Video => add("video"),
-                    ItemKind::Website => {
-                        add("website");
-                        add("remote-web-v1");
-                    }
-                    ItemKind::Widget => add("render-tree-v1"),
-                    ItemKind::Layout => add("layout-v1"),
-                    ItemKind::Youtube => {
-                        add("youtube");
-                        add("remote-web-v1");
-                    }
-                }
-            }
-            for feature in requires {
-                add(feature.as_str());
-            }
-            if *synchronized {
-                add("synchronized-playback-v1");
-            }
-            if items.iter().any(|item| item.viewport.is_some()) {
-                add("span-viewport-v1");
-            }
-        }
-        features
     }
 }
 
@@ -459,7 +428,6 @@ mod tests {
             "takeover": false, "generation": 3
         }))
         .expect("playing");
-        assert_eq!(playing.required_features(), vec!["status-surfaces-v1", "image"]);
         validate_content_references(&playing, &content()).expect("references valid");
         assert!(serde_json::from_value::<PresentationDocument>(json!({"state": "hologram"})).is_err());
         assert!(
@@ -478,7 +446,6 @@ mod tests {
         }))
         .expect("external presentation");
         assert_eq!(document.state_name(), "external-presentation");
-        assert_eq!(document.required_features(), vec!["status-surfaces-v1"]);
         let debug = format!("{document:?}");
         assert!(!debug.contains("0000") && !debug.contains(&source), "{debug}");
         for source in [

@@ -64,7 +64,9 @@ SOCKET = "/run/tilecast-edge-update/update.sock"
 GUARD_SERVICE = "/etc/systemd/system/tilecast-edge-update-guard.service"
 GUARD_TIMER = "/etc/systemd/system/tilecast-edge-update-guard.timer"
 EDGE_UNITS = ("tilecast-edge.service", "tilecast-web-renderer.service", "tilecast-renderer.service")
-INTRODUCED_UNITS = ("tilecast-airplay.service", "tilecast-airplay.socket", "tilecast-networkd.service")
+DISPLAY_OWNERSHIP_UNIT = "tilecast-edge-display-ownership.service"
+INTRODUCED_UNITS = ("tilecast-airplay.service", "tilecast-airplay.socket", "tilecast-networkd.service",
+                    DISPLAY_OWNERSHIP_UNIT)
 ARCH = os.uname().machine
 # The exact bytes of the 0.2.0 field workaround as it was deployed.
 FIELD = os.path.join(EDGE, "tilecast-edge-update", "tests", "field-workaround")
@@ -215,7 +217,17 @@ def units_match(version):
                           "tilecast-edge-update.service", "tilecast-edge-update.socket")]
     pairs += [(f"{release}/tmpfiles.d/tilecast-edge.conf", "/usr/lib/tmpfiles.d/tilecast-edge.conf"),
               (f"{release}/sysusers.d/tilecast-edge.conf", "/usr/lib/sysusers.d/tilecast-edge.conf")]
+    # The repair must be installed from the signed candidate, not merely
+    # present in the source tree. Older fixtures intentionally lack it.
+    repair_source = f"{release}/systemd/{DISPLAY_OWNERSHIP_UNIT}"
+    repair_installed = f"/etc/systemd/system/{DISPLAY_OWNERSHIP_UNIT}"
+    if os.path.exists(repair_source):
+        pairs.append((repair_source, repair_installed))
+    elif os.path.lexists(repair_installed):
+        return f"{repair_installed} survived switching to a release without it"
     for source, installed in pairs:
+        if not os.path.isfile(installed):
+            return f"{installed} is missing"
         with open(source, "rb") as a, open(installed, "rb") as b:
             if a.read() != b.read():
                 return f"{installed} differs from {source}"
@@ -483,6 +495,22 @@ def stage_tree(version, bin_dir, out):
         manifest = json.load(handle)
     if version in ("0.2.0", "0.5.0"):
         m.remove_optional_services_from_fixture(out, manifest)
+        # Model the published pre-repair package: neither the oneshot nor
+        # the renderer dependency existed. Keep the signed inventory exact.
+        repair = f"packaging/systemd/{DISPLAY_OWNERSHIP_UNIT}"
+        os.remove(os.path.join(out, repair))
+        manifest["files"] = [entry for entry in manifest["files"] if entry["path"] != repair]
+        renderer_unit = "packaging/systemd/tilecast-renderer.service"
+        renderer_path = os.path.join(out, renderer_unit)
+        with open(renderer_path, "rb") as handle:
+            data = handle.read()
+        dependency = f" {DISPLAY_OWNERSHIP_UNIT}".encode()
+        assert data.count(dependency) == 2, "expected After and Wants dependencies"
+        data = data.replace(dependency, b"")
+        with open(renderer_path, "wb") as handle:
+            handle.write(data)
+        entry = next(entry for entry in manifest["files"] if entry["path"] == renderer_unit)
+        entry.update(sha256=hashlib.sha256(data).hexdigest(), size=len(data))
     if version in ("0.3.0", "0.4.0"):
         manifest["minimumUpdaterVersion"] = "0.2.0"
     with open(os.path.join(out, unit), "rb") as handle:
@@ -779,6 +807,10 @@ def update_provisional():
     for unit in INTRODUCED_UNITS:
         path = f"/etc/systemd/system/{unit}"
         assert mode_of(path) == (0, 0, "0o644"), path
+    # B is still provisional: the repair must already be installed, before
+    # playback confirmation, and ordered before the direct renderer.
+    assert DISPLAY_OWNERSHIP_UNIT in show("tilecast-renderer.service", "Wants")["Wants"].split()
+    assert DISPLAY_OWNERSHIP_UNIT in show("tilecast-renderer.service", "After")["After"].split()
     assert pwd.getpwnam("tilecast-airplay").pw_shell == "/usr/sbin/nologin"
     assert show("tilecast-airplay.socket", "ActiveState", "SubState") == {"ActiveState": "active", "SubState": "listening"}
     assert os.access(f"{INSTALL}/current/bin/tilecast-airplay", os.X_OK)

@@ -14,6 +14,8 @@ export interface TypedCapabilityResult {
   success: boolean;
   code: string;
   message?: string;
+  /** Bounded operation data, for example a capture grant's stream ID. */
+  data?: Record<string, string>;
 }
 
 /**

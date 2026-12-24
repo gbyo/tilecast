@@ -4,6 +4,7 @@ import { ArrowRight, CircleAlert, CircleCheck } from "lucide-react";
 import type { GitHubInstallReview, InstalledPackage } from "../../api/types";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Badge } from "../../components/ui/badge";
+import { PackageFeedReview } from "./PackageFeedReview";
 import { CapabilityReview, ContributionReview } from "./ReviewChanges";
 import { ReviewSection } from "./ReviewSection";
 import { TechnicalDetails } from "./TechnicalDetails";
@@ -153,6 +154,7 @@ export function ReviewBody({
       </ReviewSection>
 
       <ContributionReview review={review} installed={installed} />
+      <PackageFeedReview review={review} installed={installed} />
       <CapabilityReview review={review} installed={installed} />
 
       <TechnicalDetails rows={technical} />

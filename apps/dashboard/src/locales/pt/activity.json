@@ -21,6 +21,7 @@
     "tabs": {
       "overview": "Visão geral",
       "proof": "Prova de jogo",
+      "visitors": "Visitantes",
       "incidents": "Incidentes",
       "contentHealth": "Saúde do conteúdo",
       "events": "Eventos de tela",
@@ -102,6 +103,8 @@
         "renderer_failure": "Falha no renderizador",
         "decoder_failure": "Falha no decodificador",
         "manual_skip": "Pular manualmente",
+        "empty_content": "Nada para mostrar",
+        "visitor_navigation": "Um visitante abriu uma página",
         "recovery_action": "Ação de recuperação",
         "bounded_timeout": "Tempo limite limitado",
         "unknown": "Desconhecido"
@@ -458,6 +461,8 @@
     },
     "openDetails": "Abrir detalhes",
     "inProgress": "Em andamento",
+    "unverified": "Não verificado",
+    "unverifiedDescription": "O player tentou exibir este conteúdo, mas não conseguiu confirmar que ele foi exibido.",
     "openRecordDetails": "Detalhes abertos para reprodução {{screen}}",
     "emptyFilteredTitle": "Nenhuma reprodução corresponde aos filtros atuais",
     "emptyNoneTitle": "Nenhuma reprodução confirmada encontrada",
@@ -492,6 +497,24 @@
     },
     "confirmedRecords_many": "{{count}} registros confirmados",
     "failures_many": "Falhas {{count}}"
+  },
+  "visitors": {
+    "emptyTitle": "Nenhuma sessão de visitante",
+    "empty": "Uma sessão começa quando alguém toca em uma tela cujo conteúdo tem ações de toque.",
+    "title": "Sessões de visitantes",
+    "description": "Uma sessão começa no primeiro toque e termina quando a tela volta ao início. Não é uma pessoa: a mesma pessoa pode iniciar várias.",
+    "sessions": "Sessões",
+    "averageDuration": "Duração média",
+    "averagePages": "Páginas por sessão",
+    "actions": "Ações de toque",
+    "topActions": "Ações de toque mais usadas",
+    "action": "Ação",
+    "layout": "Layout",
+    "uses": "Usos",
+    "removedAction": "Não está mais no layout",
+    "deletedLayout": "Layout excluído",
+    "screens": "Telas",
+    "screen": "Tela"
   },
   "events": {
     "title": "Eventos de tela",
@@ -864,6 +887,9 @@
     "pairDetail_many": "Solicitações de emparelhamento {{count}} pendentes"
   },
   "firstRun": {
+    "checkDisplay": "Verifique a tela e abra-a no Studio para ver o diagnóstico.",
+    "waiting": "Aguardando este reprodutor confirmar a reprodução.",
+    "readiness": "Verificar a inicialização, os backups e a recuperação",
     "title": "Comece a usar o Tilecast",
     "description": "Conecte sua primeira tela e comece a reproduzir conteúdo.",
     "dismiss": "Ocultar guia de configuração",

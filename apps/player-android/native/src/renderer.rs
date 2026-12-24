@@ -421,130 +421,22 @@ pub(crate) fn projection_metadata(
     presentation: &serde_json::Value,
     projection: Option<&serde_json::Value>,
 ) -> Result<RendererMetadata, ActivateError> {
-    let mut requirements = Vec::new();
-    let mut push = |requirement: RendererRequirement| {
-        if !requirements.contains(&requirement) {
-            requirements.push(requirement);
-        }
-        if requirements.len() > player_core::MAX_RENDERER_REQUIREMENTS {
-            return Err(ActivateError::Requirements);
-        }
-        Ok(())
-    };
+    // The same requirement rules as every native host.
+    let requirements = player_core::presentation_requirements(
+        presentation,
+        projection.and_then(|projection| projection.get("manifest")),
+    )
+    .map_err(|_| ActivateError::Requirements)?;
     let items = presentation.get("items").and_then(serde_json::Value::as_array);
-    let mut expectations = HashMap::new();
-    // Every surface needs the status vocabulary; playing items add their
-    // kind's features exactly as the Edge reference host requires them.
-    push(RendererRequirement::Feature(ShortToken::new("status-surfaces-v1").expect("literal")))?;
-    for item in items.into_iter().flatten() {
-        let kind = item.get("kind").and_then(serde_json::Value::as_str).unwrap_or("");
-        let features: &[&str] = match kind {
-            "image" => &["image"],
-            "video" => &["video"],
-            "website" => &["website", "remote-web-v1"],
-            "widget" => &["render-tree-v1"],
-            "layout" => &["layout-v1"],
-            "youtube" => &["youtube", "remote-web-v1"],
-            _ => &[],
-        };
-        for feature in features.iter().copied() {
-            push(RendererRequirement::Feature(ShortToken::new(feature).expect("literal")))?;
-        }
-        if let Some(id) = item.get("id").and_then(serde_json::Value::as_str).and_then(|id| SafeText::new(id).ok()) {
-            expectations.insert(id, expectation_for(kind));
-        }
-    }
-    if presentation.get("synchronized").and_then(serde_json::Value::as_bool).is_some_and(|sync| sync) {
-        push(RendererRequirement::Feature(ShortToken::new("synchronized-playback-v1").expect("literal")))?;
-    }
-    if let Some(manifest) = projection.and_then(|projection| projection.get("manifest")) {
-        let widgets: Vec<&serde_json::Value> =
-            manifest.get("widgets").and_then(serde_json::Value::as_array).into_iter().flatten().collect();
-        let layouts: Vec<&serde_json::Value> =
-            manifest.get("layouts").and_then(serde_json::Value::as_array).into_iter().flatten().collect();
-        // A web or YouTube Widget still travels as a reference; what it
-        // needs from the renderer is recorded here, explicitly, so the
-        // renderer never infers it from provider names. Only Widgets the
-        // playing items actually reference count: directly, or through a
-        // referenced Layout's placements.
-        let mut referenced: Vec<&str> = Vec::new();
-        for item in items.into_iter().flatten() {
-            if let Some(id) =
-                item.get("widget").and_then(|widget| widget.get("widgetAssetId")).and_then(serde_json::Value::as_str)
-            {
-                referenced.push(id);
-            }
-            if let Some(id) =
-                item.get("layout").and_then(|layout| layout.get("layoutId")).and_then(serde_json::Value::as_str)
-            {
-                let placements = layouts
-                    .iter()
-                    .find(|layout| layout.get("id").and_then(serde_json::Value::as_str) == Some(id))
-                    .and_then(|layout| layout.get("document"))
-                    .and_then(|document| document.get("placements"))
-                    .and_then(serde_json::Value::as_array);
-                for placement in placements.into_iter().flatten() {
-                    if placement.get("type").and_then(serde_json::Value::as_str) == Some("widget")
-                        && let Some(id) = placement.get("widgetId").and_then(serde_json::Value::as_str)
-                    {
-                        referenced.push(id);
-                    }
-                }
-            }
-        }
-        for widget in widgets.iter().filter(|widget| {
-            widget.get("assetId").and_then(serde_json::Value::as_str).is_some_and(|id| referenced.contains(&id))
-        }) {
-            let remote = widget.get("provider").and_then(serde_json::Value::as_str) == Some("youtube")
-                || widget
-                    .get("presentation")
-                    .and_then(|presentation| presentation.get("kind"))
-                    .and_then(serde_json::Value::as_str)
-                    == Some("web");
-            if !remote {
-                continue;
-            }
-            push(RendererRequirement::Feature(ShortToken::new("remote-web-v1").expect("literal")))?;
-            let feature = if widget.get("provider").and_then(serde_json::Value::as_str) == Some("youtube") {
-                "youtube"
-            } else {
-                "website"
-            };
-            push(RendererRequirement::Feature(ShortToken::new(feature).expect("literal")))?;
-        }
-        let presentations =
-            widgets.iter().filter_map(|widget| widget.get("presentation").filter(|value| !value.is_null()));
-        let layouts = manifest
-            .get("layouts")
-            .and_then(serde_json::Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|layout| layout.get("document"));
-        for presentation in presentations.chain(layouts) {
-            let version = presentation
-                .get("schemaVersion")
-                .and_then(serde_json::Value::as_u64)
-                .and_then(|version| u32::try_from(version).ok())
-                .filter(|version| *version > 0)
-                .ok_or(ActivateError::Requirements)?;
-            push(RendererRequirement::PresentationSchema(version))?;
-            if let Some(required) = presentation.get("requiredCapabilities") {
-                for (name, version) in required.as_object().ok_or(ActivateError::Requirements)? {
-                    let name = ShortToken::new(name).map_err(|_| ActivateError::Requirements)?;
-                    let version = version
-                        .as_u64()
-                        .and_then(|version| u32::try_from(version).ok())
-                        .filter(|version| *version > 0)
-                        .ok_or(ActivateError::Requirements)?;
-                    push(if name.as_str().starts_with("widget.") {
-                        RendererRequirement::WidgetComponent { name, version }
-                    } else {
-                        RendererRequirement::Declarative { name, version }
-                    })?;
-                }
-            }
-        }
-    }
+    let expectations: HashMap<_, _> = items
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            let kind = item.get("kind").and_then(serde_json::Value::as_str).unwrap_or("");
+            let id = item.get("id").and_then(serde_json::Value::as_str).and_then(|id| SafeText::new(id).ok())?;
+            Some((id, expectation_for(kind)))
+        })
+        .collect();
     let state = presentation.get("state").and_then(serde_json::Value::as_str).unwrap_or("");
     let playing = state == "playing" && items.is_some_and(|items| !items.is_empty());
     // Core validates the shape again at activation; an oversized
@@ -647,6 +539,14 @@ pub struct AndroidRendererPort {
 impl AndroidRendererPort {
     pub fn new(platform: Arc<dyn RendererPlatform>, cas: ContentStore) -> Self {
         Self { platform, cas, grants: Arc::new(Mutex::new(None)), pending_plugin_frames: Arc::new(Mutex::new(None)) }
+    }
+
+    /// One Watch Live encoder control (`start`, `keyframe`, `stop`) for
+    /// the Kotlin encoder. Carries sizes, rates and a codec name only.
+    pub fn live_encoder_request(&self, control: &serde_json::Value) -> Result<(), RendererPortError> {
+        let mut envelope = control.clone();
+        envelope["op"] = serde_json::json!("live_encoder");
+        self.platform.request(&envelope.to_string())
     }
 
     /// Authorizes verified CAS objects for a generation. Every digest
@@ -856,13 +756,16 @@ impl RendererPort for AndroidRendererPort {
             // gate activations must not leave the previous surfaces mounted.
             "plugins": [],
         });
+        // Only Widget frames are joined through the projection. Plugin
+        // frames travel in their own table and need none.
+        let has_widget_frames = frames.iter().any(|frame| frame["kind"] == "widget");
         if let Some(context) = context.as_ref().and_then(|context| context.as_object()) {
-            if let Some(timing) = context.get("timing") {
+            if let Some(timing) = context.get("timing").filter(|value| !value.is_null()) {
                 envelope["timing"] = timing.clone();
             }
-            if let Some(projection) = context.get("projection") {
+            if let Some(projection) = context.get("projection").filter(|value| !value.is_null()) {
                 let mut projection = projection.clone();
-                if !frames.is_empty() {
+                if has_widget_frames {
                     let Some(object) = projection.as_object_mut() else {
                         return Err(RendererPortError::InvalidActivation);
                     };
@@ -890,7 +793,7 @@ impl RendererPort for AndroidRendererPort {
                     );
                 }
                 envelope["projection"] = projection;
-            } else if !frames.is_empty() {
+            } else if has_widget_frames {
                 return Err(RendererPortError::InvalidActivation);
             }
             // Plugin surfaces travel beside the presentation, as Edge's
@@ -1076,6 +979,11 @@ pub struct PresentationEngine {
     /// will ever connect, so capability advertisement is empty rather
     /// than the fresh-process fallback.
     unsupported_runtime: bool,
+    /// The last ready report any connection proved. A recreated or
+    /// reconnecting WebView keeps it until its own ready report replaces
+    /// it, so routine recovery never withdraws and then announces
+    /// capabilities again. Renderer health is reported on its own.
+    proven: Option<ConnectedRendererProfile>,
     host_fault: Option<String>,
     /// First-party native plugin contributions this build compiles in. It
     /// reads what the renderer receives, so a native part and its Shared
@@ -1154,6 +1062,7 @@ impl PresentationEngine {
             item_boundary,
             last_activation_at: None,
             unsupported_runtime: false,
+            proven: None,
             host_fault: None,
             // Android provides no native plugin services yet, so a
             // contribution that requires one stays unsupported.
@@ -1186,14 +1095,17 @@ impl PresentationEngine {
     }
 
     /// The support heartbeat and preparation-time compatibility checks
-    /// advertise: the live connection's ready report, empty when the
-    /// runtime is unsupported, or `None` before any renderer proves
-    /// itself (callers use the fresh-process fallback then).
+    /// advertise: the last ready report inside the installed release,
+    /// kept while a renderer restarts or reconnects; empty when the
+    /// runtime is unsupported and no connection proved more; or `None`
+    /// before any renderer proves itself (callers use the fresh-process
+    /// fallback then). Activation still checks the live connection.
     pub fn advertised_support(&self) -> Option<ConnectedRendererProfile> {
-        if self.unsupported_runtime && self.link.as_ref().is_none_or(|link| link.ready.is_none()) {
+        let live = self.link.as_ref().and_then(|link| link.ready.as_ref());
+        if self.unsupported_runtime && live.is_none() {
             return Some(ConnectedRendererProfile(player_core::RendererSupport::default()));
         }
-        self.link.as_ref().and_then(|link| link.ready.clone())
+        live.or(self.proven.as_ref()).map(|proven| proven.within(&crate::manifest_host::profile::packaged()))
     }
 
     /// The corrected server clock offset the selection driver last
@@ -1574,6 +1486,7 @@ impl PresentationEngine {
         }
         let connection = connection_for(generation);
         self.link = Some(RendererLink { connection, generation, ready: None });
+        self.visitor_lost();
         self.native.connected(connection, now);
         self.refresh_snapshot();
         true
@@ -1613,9 +1526,17 @@ impl PresentationEngine {
 
     /// A WebView instance disconnected. Reports from its generation
     /// stop here from now on.
+    /// A renderer that goes away takes its visitor session with it.
+    fn visitor_lost(&self) {
+        if self.interaction().is_some() {
+            self.signal(player_core::ActivitySignal::RendererLost);
+        }
+    }
+
     pub fn renderer_disconnected(&mut self, generation: i64) {
         let matches = self.link.as_ref().is_some_and(|link| link.generation == generation);
         if matches {
+            self.visitor_lost();
             self.native.disconnected(connection_for(generation));
             self.link = None;
             self.refresh_snapshot();
@@ -1635,6 +1556,7 @@ impl PresentationEngine {
         if let Some(link) = self.link.as_mut().filter(|link| link.connection == connection) {
             link.ready = Some(profile.clone());
         }
+        self.proven = Some(profile.clone());
         self.host_fault = None;
         self.native.ready(connection, profile);
         self.clear_website_data_at_start();
@@ -1674,6 +1596,36 @@ impl PresentationEngine {
         self.manifest_wake.notify_one();
         self.refresh_snapshot();
         first
+    }
+
+    /// The visitor session on the screen, if there is one.
+    pub fn interaction(&self) -> Option<player_core::ActiveInteraction> {
+        self.native.tracker().interaction()
+    }
+
+    /// A visitor session of the live connection, for Activity. Returns
+    /// whether the report names the live renderer and a valid activation.
+    pub fn interaction_reported(
+        &mut self,
+        generation: i64,
+        activation_id: &str,
+        activation_generation: u64,
+        report: player_core::InteractionReport,
+    ) -> bool {
+        let (Some(connection), Some(reference)) =
+            (self.live_connection(generation), activation_ref(activation_id, activation_generation))
+        else {
+            return false;
+        };
+        let decision = self.native.interaction_reported(connection, reference, &report);
+        if decision.current {
+            self.signal(player_core::ActivitySignal::Visitor(report));
+        }
+        if decision.ended {
+            // A change may have waited for this visitor.
+            self.manifest_wake.notify_one();
+        }
+        true
     }
 
     /// One evidence report for the live connection. Returns whether the
@@ -1864,7 +1816,8 @@ impl PresentationEngine {
     /// The capture state of the current activation, for the preview
     /// host's protection check.
     pub fn capture_state(&self) -> Option<CaptureState> {
-        self.current.as_ref().map(|current| current.activation.metadata().capture_state)
+        let state = self.current.as_ref()?.activation.metadata().capture_state;
+        Some(self.native.tracker().capture_state(state))
     }
 
     /// Digests the current activation needs pinned.
@@ -1999,6 +1952,7 @@ pub fn evidence_kind(kind: &str) -> Option<ProgressEvidence> {
         "layout-zone-declared" => Some(ProgressEvidence::LayoutZoneDeclared),
         "layout-zone-rotating" => Some(ProgressEvidence::LayoutZoneRotating),
         "website-loaded" => Some(ProgressEvidence::WebsiteLoaded),
+        "website-unverifiable" => Some(ProgressEvidence::WebsiteUnverifiable),
         "website-alive" => Some(ProgressEvidence::WebsiteAlive),
         "surface-shown" => Some(ProgressEvidence::SurfaceShown),
         _ => None,
@@ -2081,6 +2035,34 @@ impl AndroidPreviewHost {
     }
 }
 
+/// One capture of what the WebView shows, for the preview and Watch Live.
+pub(crate) async fn capture_frame(
+    engine: &tokio::sync::Mutex<PresentationEngine>,
+    broker: &CaptureBroker,
+    (max_width, max_height, max_bytes): (u32, u32, u32),
+) -> Result<CapturedFrame, CaptureError> {
+    let port = {
+        let engine = engine.lock().await;
+        engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
+        if !engine.renderer_is_ready() {
+            return Err(CaptureError::RendererNotReady);
+        }
+        engine.port().clone()
+    };
+    let frame = broker
+        .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
+            port.request_capture(request).map_err(|error| match error {
+                RendererPortError::NotReady => CaptureError::RendererNotReady,
+                RendererPortError::QueueUnavailable => CaptureError::RendererUnavailable,
+                _ => CaptureError::Invalid,
+            })
+        })
+        .await?;
+    // The screen can become protected while the WebView draws the frame.
+    engine.lock().await.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
+    Ok(frame)
+}
+
 #[async_trait::async_trait]
 impl player_core::PreviewHost for AndroidPreviewHost {
     async fn capture_preview(
@@ -2089,23 +2071,7 @@ impl player_core::PreviewHost for AndroidPreviewHost {
         max_height: u32,
         max_bytes: u32,
     ) -> Result<CapturedFrame, CaptureError> {
-        let port = {
-            let engine = self.engine.lock().await;
-            engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
-            if !engine.renderer_is_ready() {
-                return Err(CaptureError::RendererNotReady);
-            }
-            engine.port().clone()
-        };
-        self.broker
-            .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
-                port.request_capture(request).map_err(|error| match error {
-                    RendererPortError::NotReady => CaptureError::RendererNotReady,
-                    RendererPortError::QueueUnavailable => CaptureError::RendererUnavailable,
-                    _ => CaptureError::Invalid,
-                })
-            })
-            .await
+        capture_frame(&self.engine, &self.broker, (max_width, max_height, max_bytes)).await
     }
 
     fn preview_health(&self) -> &Mutex<player_core::PreviewHealth> {
@@ -2124,6 +2090,25 @@ impl player_core::PreviewHost for AndroidPreviewHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Item kinds owe what the shared progress corpus says.
+    #[test]
+    fn item_expectations_match_the_shared_progress_corpus() {
+        let corpus: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../packages/player-contracts/fixtures/progress-evidence.json"))
+                .expect("progress corpus JSON");
+        let expectations = corpus["itemExpectations"].as_object().expect("itemExpectations object");
+        for (kind, owed) in expectations {
+            let expected = match owed.as_str().expect("expectation name") {
+                "still" => Expectation::Still,
+                "video" => Expectation::Video,
+                "website" => Expectation::Website,
+                "layout" => Expectation::Layout,
+                other => panic!("unexpected expectation {other}"),
+            };
+            assert_eq!(expectation_for(kind), expected, "{kind}");
+        }
+    }
     use player_cas::{IngestMeta, LruByDomain, StorePolicy};
     use player_core::PreviewHost as _;
     use player_state::repo::cas::{Domain, SourceKind};
@@ -2297,6 +2282,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_visitor_session_belongs_to_the_live_renderer_and_the_shown_activation() {
+        use player_core::{InteractionEndReason, InteractionReport, InteractionState, Visit};
+        let mut test = scratch().await;
+        let bytes = b"pixels";
+        let digest = seed(&test.engine.port.cas, bytes).await;
+        test.engine.renderer_connected(1, now(BASE_MS));
+        assert!(test.engine.renderer_ready(1, &ready_report(FULL_FEATURES)).await);
+        let raw = playing_request(&digest, bytes.len() as u64, "image");
+        let shown = test.engine.activate(&raw, now(BASE_MS)).await.expect("activation");
+        assert!(test.engine.accepted(1, &shown.activation_id, shown.generation));
+        let session_id = ShortToken::new("visitor-1").expect("session");
+        let report = |state| InteractionReport { session_id: session_id.clone(), visit: Visit::default(), state };
+        let active = report(InteractionState::Active { max_session_seconds: 300, private_input: false });
+        while test.activity_rx.try_recv().is_ok() {}
+        let other = uuid::Uuid::from_u128(9).to_string();
+        assert!(!test.engine.interaction_reported(2, &shown.activation_id, shown.generation, active.clone()));
+        test.engine.interaction_reported(1, &other, shown.generation, active.clone());
+        assert!(test.engine.interaction().is_none());
+        assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active.clone()));
+        assert!(test.engine.interaction().is_some());
+        let ended = report(InteractionState::Ended { reason: InteractionEndReason::IdleTimeout });
+        assert!(test.engine.interaction_reported(1, &shown.activation_id, shown.generation, ended));
+        assert!(test.engine.interaction().is_none());
+        // A renderer that goes away takes its visitor session with it.
+        test.engine.interaction_reported(1, &shown.activation_id, shown.generation, active);
+        test.engine.renderer_disconnected(1);
+        assert!(test.engine.interaction().is_none());
+        // Activity gets the reports of this activation, and the loss.
+        let signals: Vec<_> = std::iter::from_fn(|| test.activity_rx.try_recv().ok())
+            .map(|signal| match signal {
+                player_core::ActivitySignal::Visitor(report) => format!("{:?}", report.state),
+                player_core::ActivitySignal::RendererLost => "lost".to_owned(),
+                _ => "other".to_owned(),
+            })
+            .collect();
+        let active = "Active { max_session_seconds: 300, private_input: false }";
+        assert_eq!(signals, [active, "Ended { reason: IdleTimeout }", active, "lost"]);
+    }
+
+    #[tokio::test]
     async fn plugin_refresh_dispatches_narrow_operation_and_preserves_evidence_and_grants() {
         let mut test = scratch().await;
         let bytes = b"pixels";
@@ -2347,6 +2372,31 @@ mod tests {
         assert_eq!(grants.0[&digest].uri, original_grants.0[&digest].uri);
         request.envelope["projection"] = serde_json::json!({"futureLayoutOption": true});
         assert!(!test.engine.refresh_plugins(next, request).await.expect("compare changed projection"));
+    }
+
+    #[tokio::test]
+    async fn a_plugin_frame_activates_without_a_projection() {
+        let mut test = scratch().await;
+        let media = seed(&test.engine.port.cas, b"pixels").await;
+        let frame = seed(&test.engine.port.cas, b"plugin frame").await;
+        test.engine.renderer_connected(1, now(BASE_MS));
+        assert!(test.engine.renderer_ready(1, &ready_report(FULL_FEATURES)).await);
+        let mut request: serde_json::Value =
+            serde_json::from_str(&playing_request(&media, 6, "image")).expect("request");
+        request["envelope"]["plugins"] = serde_json::json!([{"type": "external_plugin"}]);
+        request["frames"] = serde_json::json!([{
+            "kind": "external_plugin",
+            "packageId": "example.frames",
+            "packageDigest": Sha256Digest::of(b"package").to_hex(),
+            "frameDigest": frame.to_hex(),
+            "sizeBytes": 12,
+        }]);
+        test.engine.activate(&request.to_string(), now(BASE_MS)).await.expect("activate");
+        let requests = test.platform.requests();
+        assert_eq!(requests.len(), 1, "the activation reaches the renderer");
+        let envelope: serde_json::Value = serde_json::from_str(&requests[0]).expect("parses");
+        assert_eq!(envelope["pluginFrames"][0]["frameDigest"], frame.to_hex());
+        assert!(envelope.get("projection").is_none() && envelope.get("timing").is_none());
     }
 
     #[tokio::test]

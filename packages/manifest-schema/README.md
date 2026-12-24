@@ -34,7 +34,11 @@ A `plugin_state` entry may also carry an optional `fonts` array of at most four 
 
 Manifests v11-v21 may carry an optional `fonts` array on each Layout entry. Each entry names an organization library family and its faces: asset and variant identity, style, weight range, and optional `unicode-range`. Every face file is also in `assets`, so it is a verified download. The key is additive: a Player that predates it ignores the key and draws Layout text with the bundled `fontFamily`. See `docs/fonts.md`.
 
+A Playlist in manifest v21 may carry an optional `interaction` object with `startLayoutId`, the Layout that the first visitor input opens. The Server sends it only to a Player that reports `interaction.session@1`, and that Layout is then also in `layouts` when it can show. When it is not there, the Player keeps the items of the Playlist display-only. The key is additive: a Player that does not know it plays the Playlist without input. See `docs/adr/interactive-presentations.md`.
+
 Historical manifests may contain `brand_bug@1` and `noise_meter@1` entries. Both plugins are retired and are no longer projected by the server. Current Players ignore these entries in cached manifests while preserving playback of supported entries. Their old wire shapes remain readable for compatibility.
+
+A Data Document `dateSelection` in manifests v13-v21 may carry an optional `maxItems`, the number of records the Player keeps after date selection. The key is additive: a Player that predates it keeps every selected record.
 
 Time-series points may carry one `value` or a bounded `values` object for multi-series charts. Capability revision 2 covers native charts, asset images, target progress, repeat indexes, and richer conditions without changing the presentation schema version.
 

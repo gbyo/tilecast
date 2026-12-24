@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -747,6 +748,45 @@ describe("native playlist item and history", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(host.ofType("presentation/close")).toHaveLength(1);
+  });
+
+  it("saves a focused duration when native Back arrives", async () => {
+    vi.spyOn(api, "playlist").mockResolvedValue(playlist);
+    const update = vi
+      .spyOn(api, "updatePlaylistItem")
+      .mockReturnValue(new Promise<Playlist>(() => undefined));
+    const host = installNativeHost("presentation");
+    renderPresentationRoutes([
+      {
+        path: "playlist-item/:id/:itemId",
+        element: <PlaylistItemPresentation />,
+      },
+    ]);
+    await show(host, "/__native/modal/playlist-item/p1/i1");
+    const duration = await screen.findByLabelText("Image duration in seconds");
+    act(() => duration.focus());
+    fireEvent.change(duration, { target: { value: "12" } });
+    // A focused field keeps the sheet from being swiped away.
+    await waitFor(() =>
+      expect(host.ofType("presentation/update").at(-1)).toEqual(
+        expect.objectContaining({ dismissible: false }),
+      ),
+    );
+    expect(update).not.toHaveBeenCalled();
+
+    host.deliver("presentation/action", {
+      presentationId: "p-1",
+      actionId: "back",
+    });
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        "p1",
+        "i1",
+        expect.objectContaining({ durationMs: 12_000 }),
+        "csrf",
+      ),
+    );
+    expect(host.ofType("presentation/close")).toHaveLength(0);
   });
 
   it("renders the published revision history with the shared restore action", async () => {

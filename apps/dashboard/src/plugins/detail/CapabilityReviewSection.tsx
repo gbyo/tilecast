@@ -8,8 +8,7 @@ import {
   ItemTitle,
 } from "../../components/ui/item";
 import { Alert, AlertDescription } from "../../components/ui/alert";
-import { DetailSection } from "./DetailSections";
-import { ItemRow } from "./CapabilityItems";
+import { DetailSection, ItemRow } from "@tilecast/catalog/plugins";
 import type { PluginDetailViewModel } from "./detailView";
 
 /**

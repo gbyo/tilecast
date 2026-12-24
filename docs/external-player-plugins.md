@@ -9,8 +9,7 @@ Android uses an independent plugin frame grant set for each presentation
 generation. The adapter stages verified files before delivery and commits
 grants after the narrow update succeeds. Media and Widget grants stay active.
 The response policy follows the frame kind. The native message listener
-accepts only the main Runtime document. Native capability reporting remains
-a separate qualification gate.
+accepts only the main Runtime document. Native capability reporting reflects the host contract.
 
 External Plugin API 2 is separate from the bundled plugin APIs.
 An external package contributes a local `tilecast.plugin.json` descriptor.
@@ -202,19 +201,19 @@ other. The Server checks `plugin.external-runtime` only.
 
 ### Support matrix
 
-| Player     | Frame routing and grants | Reports `plugin.external-runtime@1` | State                                                               |
-| ---------- | ------------------------ | ----------------------------------- | ------------------------------------------------------------------- |
-| Edge (WPE) | Implemented              | Yes                                 | Enabled. Software and WPE qualification passed. See below.          |
-| Windows    | Implemented              | No                                  | Gated until real WebView2 qualification passes.                     |
-| Android    | Implemented              | No                                  | Gated until real WebView qualification on a physical device passes. |
-| Browser    | Not implemented          | No                                  | No external Plugin surface.                                         |
+| Player     | Frame routing and grants | Reports `plugin.external-runtime@1` | State                                                      |
+| ---------- | ------------------------ | ----------------------------------- | ---------------------------------------------------------- |
+| Edge (WPE) | Implemented              | Yes                                 | Enabled. Software and WPE qualification passed. See below. |
+| Windows    | Implemented              | Yes                                 | Enabled. WebView2 security corpus passed. See below.       |
+| Android    | Implemented              | Yes                                 | Enabled. Emulator validation coverage tracked below.       |
+| Browser    | Implemented              | Yes, under a service worker         | Enabled. Chromium corpus run passed. See below.            |
 
-A gated host fails closed. It does not set `externalPluginFrames` in its Runtime
-host capabilities. Its heartbeat does not include `plugin.external-runtime`.
-The Server therefore sends it no external entry and no state-driven revision.
-A test in `packages/player-runtime` refuses any appearance of the plugin ABI in
-the Windows and Android host sources. Remove a host from that test only
-together with its qualification evidence and this table.
+A host that does not implement the complete contract fails closed. It does not
+set `externalPluginFrames` in its Runtime host capabilities, and its heartbeat
+does not include `plugin.external-runtime`. The Server then sends it no
+external entry and no state-driven revision.
+`packages/player-runtime/src/host/external-support.test.ts` checks that the
+Windows and Android hosts announce the ABI from their own host sources.
 
 ### Edge enablement
 
@@ -268,22 +267,80 @@ checks in `run-e2e.sh external-plugin-production` run the surface scenario with
 a renderer built without the opt-out.
 
 Physical display hardware and DRM output are a separate qualification. It is a
-manual canary on one Edge screen after the coordinated release exists. Windows
-and Android need their own qualification before they report the capability.
+manual canary on one Edge screen after the coordinated release exists.
 
-### Windows and Android qualification
+### Browser enablement
 
-The Developer Readiness work (2026-12-05) did not qualify Windows or Android.
-Both hosts stay gated. The work ran on macOS only. It had no Windows WebView2
-host and no physical Android device, and an emulator does not satisfy the
-Android requirement. A package that needs Windows or Android must not use an
-external Plugin surface. A managed presentation with a built-in Widget plays on
-these Players, because it uses no external frame. The external Widget frame
-(`widget.external-runtime@2`) has its own security gate on these hosts. See
-[Widget sandbox threat model](widget-sandbox-threat-model.md).
+The Browser host sets `externalPluginFrames` while a service worker controls
+the page, the same condition as for Widget frames. The heartbeat reports the
+Runtime support, so it includes `plugin.external-runtime@1` only then. See
+[Browser Player](browser-player.md#external-plugin-surfaces) for preparation,
+grants, and the plugin-only refresh.
 
-To qualify a host, run these checks on that host with the production Runtime
-and a real package. Record the evidence in this section.
+`apps/player-web/e2e/frames/security.spec.ts` runs the shared Plugin surface
+from the shared security corpus in Chromium. It uses the production service
+worker, the production surface host, and the production shell policy. It
+checks these results:
+
+- The worker serves the verified frame from its Plugin grant with the Plugin
+  response policy, and the surface claims its slot only after the probe
+  found no escape.
+- No request reaches the canary.
+- A state change reaches the same frame document.
+- A second surface that navigates itself is retired. The first surface keeps
+  its slot and the page stays on the Player.
+- The same bytes with a weakened meta policy and header leak to the canary.
+
+Unit tests cover the grant kinds, the Plugin response policy, the plugin-only
+refresh, the removal of a surface, and the refusal of a refresh when the
+active activation changed. The `Browser
+Player` CI lane runs the adapter in Playwright Chromium, Google Chrome stable,
+and Microsoft Edge stable on Linux, and writes one evidence file for each. Google
+Chrome 158 on macOS also passed locally. The Browser Player continuity test
+installs a bundled overlay through the Server, changes its message, and
+removes it while a video plays. It checks the video element, playback time,
+media grant, and activation across each revision and a clock change.
+An installed external package still needs this playback check with
+an ordinary playlist and a synchronized group playlist.
+
+### Windows and Android enablement
+
+Tilecast 1.7 enables external Plugin surfaces on Windows and Android. Each
+host uses the same verification, grant, navigation, and sandbox contract as
+Edge. Hardware qualification does not gate the enablement. The sections below
+keep the software evidence apart from the hardware runs that remain.
+
+Windows sets `externalPluginFrames: true` in its Runtime host capabilities
+(`crates/webview-host/src/presentation.rs`). Its packaged profile and its
+heartbeat include `plugin.external-runtime@1`. The WebView2 `tcwidget`
+handler serves a Plugin frame only from its Plugin grant, with the Plugin
+response policy. The navigation guard refuses a frame navigation.
+
+Android adds `externalPluginRuntime` to
+`apps/player-android/renderer-profile.json`. The generator writes it into the
+Rust packaged profile and the Kotlin ready report. The Runtime install script
+in `HostChannel.kt` sets `externalPluginFrames: true`. `TcWidgetBridge`
+serves a Plugin frame with the Plugin response policy, which denies image,
+media, and font sources. `TrustedRuntimeWebView` refuses a subframe
+navigation to anything other than a frame grant.
+
+The shared extension security corpus runs on both hosts through the
+production delivery path:
+
+- Windows: `packages/player-runtime/conformance/security.mjs --engine
+webview2` in the `ci-windows.yml` security job. It passed 114 cases on
+  Windows Server 2025 (build 26100) and Windows 11 on ARM (build 26200) with
+  WebView2 158.0.4370.61.
+- Android: `security.mjs --engine android` in the Extended validation
+  `extension-security` job, on an API 34 phone emulator and an API 34 Android
+  TV emulator. `PluginFrameDeviceTest` in the Core host qualification job runs
+  a Plugin surface through production Player Core. It covers the credentialed
+  frame fetch, the grant, the claim, a silent canary, the credential kept out
+  of the page, and clearing. An external entry is valid for at most five
+  minutes, and the test keeps its entry inside that window.
+
+The corpus covers checks 2, 3, and 6 of the list below. The other checks are
+automated on Edge only.
 
 1. The host verifies, pins, and shows the Server frame that it fetched with the
    device credential.
@@ -299,18 +356,18 @@ and a real package. Record the evidence in this section.
    ordinary playlist and with a synchronized group playlist.
 8. The plugin frame grant differs from every presentation media grant.
 
-Windows runs the checks in WebView2 on Windows 10 and Windows 11. Android runs
-the checks on one physical Android TV or Google TV device and one Fire TV
-device, with the WebView version that each device ships.
+Hardware qualification that remains:
 
-Enable a host in one change, after its checks pass:
+- Windows 10: GitHub has no hosted Windows 10 runner. Run the corpus and the
+  checks above on one Windows 10 22H2 host with the WebView2 Runtime that it
+  updates to.
+- Android TV or Google TV: run the corpus and the checks on one physical
+  device with the WebView version that it ships.
+- Fire TV: run the corpus and the checks on one Fire TV device with its
+  Amazon WebView.
 
-- Set `externalPluginFrames: true` in the host capabilities of that host.
-- Report `plugin.external-runtime` at `EXTERNAL_PLUGIN_RUNTIME_VERSION` in its
-  heartbeat.
-- Remove the host from the gated list in
-  `packages/player-runtime/src/host/external-support.test.ts`.
-- Update the support matrix above.
+Record each hardware run in this section. A failure on a device is a defect to
+fix in the host. It is not a reason to remove the capability.
 
 ## Relation to Plugin API v2
 

@@ -7,7 +7,7 @@ import Screenshot from "../../components/Screenshot.astro";
 import screenshot from "../../assets/screenshots/data-source-providers.png";
 import darkScreenshot from "../../assets/screenshots/data-source-providers-dark.png";
 
-A **Data Source** connects Tilecast to structured information that a Widget or Layout can display. The source holds the data; the [Widget](../widgets/) or text binding controls how it appears. Tilecast Server fetches remote sources and caches the parsed data, and Studio shows the source's status and refresh diagnostics.
+A **Data Source** connects Tilecast to structured information that a Widget or Layout can display. The source holds the data; the [Widget](../studio/widgets/) or text binding controls how it appears. Tilecast Server fetches remote sources and caches the parsed data, and Studio shows the source's status and refresh diagnostics.
 
 Because the two are separate, one source can feed several displays. A Google Sheet of club meetings can drive a Table in the office and a Ticker in the hallway.
 
@@ -27,12 +27,29 @@ import { Steps } from "@astrojs/starlight/components";
 
 1. Open **Content** > **Data Sources**, then select **Create Data Source**.
 2. Choose a provider from the catalog offered by your Tilecast Server. Providers include **RSS / Atom Feed**, **Calendar**, **Google Sheet**, **JSON**, **CSV**, **Weather**, **Transit**, **Status Message**, alerts, and tables you edit in Studio, such as **Manual Table**, **Announcements**, **Events**, and **Menu Items**.
-3. Follow the setup checklist for that provider. Enter its connection details, map the values to typed fields when prompted, and review the preview when one is available.
-4. Select **Save Data Source**.
+3. Give the source a name, enter its connection details, and map the values to typed fields when prompted. Open **How to set this up** for the steps for that provider.
+4. Check the records in the preview, when the provider has one. Studio loads it once the connection is complete and updates it as you change settings.
+5. Select **Save Data Source**.
 
 </Steps>
 
-The provider determines what you configure. For example, a public calendar needs an ICS feed URL; a JSON or CSV source needs field mappings; a **Manual Table** lets you define typed columns and enter up to 200 rows in Studio. When it has a single text column, you can switch between **Table** and **Simple list**. Simple list accepts pasted text with one entry per line, ignores blank lines, and keeps the original order. The result is still a Manual Table, and each entry may contain up to 500 characters. Installed plugins can add providers; Forms, for example, publishes approved submissions as a Data Source. The [content definition reference](../reference/content-definitions/) lists the providers in your Tilecast version.
+On a wide window, the data or preview is on the left and the settings are on the right. Drag the divider to resize them. On a tablet or phone, switch between **Setup** and **Data**.
+
+When rows have a date, **Show** decides which ones a screen displays: every row, today's, tomorrow's, this week's, the next date that has rows, or the rows between two dates. A lunch menu for the whole year can stay in one source and show only today's meal, and the screen moves to the next day on its own. In a **Manual Table**, add a column with the date type first. **More options** holds filters, the refresh interval, the timezone, and other settings most sources never change.
+
+Changes apply when you save. Studio asks before you leave with unsaved changes. To go back to the last saved version, open **Data Source actions** and select **Discard unsaved changes**. The same menu can duplicate or delete the source, or start a new Widget that uses it. **Used by** lists the Widgets and Layouts that show the source.
+
+The provider determines what you configure. For example, a public calendar needs an ICS feed URL; a JSON or CSV source needs field mappings; a **Manual Table** lets you define typed columns and enter up to 200 rows in Studio. When a Manual Table has a single text column, you can switch between **Table** and **Simple list**. Simple list accepts pasted text with one entry per line, ignores blank lines, and keeps the original order. The result is still a Manual Table, and each entry may contain up to 500 characters. Installed plugins can add providers; Forms, for example, publishes approved submissions as a Data Source. A plugin can also keep a Data Source up to date for you. It appears in the list as soon as you install the plugin, and opening it shows the plugin's records. The [content definition reference](../reference/content-definitions/) lists the providers in your Tilecast version.
+
+### Edit a Manual Table
+
+Type in the cells of a **Manual Table** as you would in a spreadsheet. **Enter** moves down a column and adds a row at the end, and the up and down arrow keys move between rows. Select a column heading to rename the column, change its type, or remove it.
+
+To copy rows from a spreadsheet, select the first cell to fill in Studio and paste. Studio adds the rows and columns it needs, up to 200 rows and 12 columns. A cell that doesn't fit its column type, such as a word in a number column, is marked in red, and you need to fix it before you save.
+
+Widgets find a column by its **Key**. If you change the key of a column that a Widget already uses, choose the field again in that Widget.
+
+### Create a source from another editor
 
 You can also create a Data Source from a Widget or Layout editor. Select **Connect new data** in the **Choose data** list. The list shows only sources that the Widget or binding can use.
 
@@ -73,9 +90,11 @@ Calendar expands supported RFC 5545 recurrence rules into a bounded upcoming win
 
 When you map a date field, prefer ISO dates or RFC 3339 timestamps. Tilecast can also parse the explicit month-first and day-first formats offered in Studio. An ambiguous value such as `03/04/2026` stays text under automatic detection; choose its format instead of relying on a browser, server, or Player locale to guess.
 
+When a source selects records by date, **Maximum items** limits the records shown after the selection. Each refresh keeps up to 200 records, starting with the ones the selection shows, so a daily menu or event list that runs months ahead still shows today's entry. A preview of another date reads every record in the source.
+
 ## Use its data
 
-In a Widget editor, choose a compatible Data Source under **Data**. Studio fills in the Widget's fields from the source, and you can change each one. See [Create a Widget](../widgets/#create-a-widget). In a Layout, select a text layer, switch **Content mode** to **Dynamic field**, then choose a Data Source and field. For a structured, repeatable display such as a list or ticker, use a Widget rather than a single text binding.
+In a Widget editor, choose a compatible Data Source under **Data**. Studio fills in the Widget's fields from the source, and you can change each one. See [Create a Widget](../studio/widgets/#create-a-widget). In a Layout, select a text layer, switch **Content mode** to **Dynamic field**, then choose a Data Source and field. For a structured, repeatable display such as a list or ticker, use a Widget rather than a single text binding.
 
 One Data Source can feed several Widgets and Layout bindings. Studio's Data Source details show where it is used. If you need to remove a source, first remove every Widget and Layout binding that uses it; Tilecast prevents deleting a source that is still referenced.
 
@@ -91,6 +110,6 @@ Players receive prepared source data, not the upstream URL or credentials. A Pla
 
 ## Next steps
 
-- Connect a source to a [Widget](../widgets/).
+- Connect a source to a [Widget](../studio/widgets/).
 - Bind a field to text in a [Layout](../layouts/).
 - Read about [integrations](../integrations/) for supported connection patterns.

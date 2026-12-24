@@ -11,6 +11,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.*
 import org.junit.Test
+import org.tilecast.player.core.RendererProfile
 import org.tilecast.player.network.ManifestAsset
 import org.tilecast.player.network.ManifestItem
 import org.tilecast.player.network.PlayerManifest
@@ -204,12 +205,20 @@ class HostChannelTest {
         assertFalse(script.contains("id:\"\""))
     }
 
+    @Test fun onlyTheProductionChannelEnablesExternalFrames() {
+        val script = HostChannel.installScript("1", "WebView/1")
+        assertTrue(script.contains("externalFrames:true,externalPluginFrames:true"))
+        assertTrue(RuntimeBridgeProtocol.bootstrapScript().contains("externalFrames:false"))
+        assertEquals(false, RuntimeBridgeProtocol.pr1Capabilities()["externalFrames"])
+    }
+
     @Test fun installScriptForwardsPluginStateAndAuthorizesVariantMedia() {
         val script = HostChannel.installScript("0.25.0+", "WebView/1")
         // The host replays the plugins message on subscribe, so a reloaded
         // runtime resumes plugin state beside its presentation.
         assertTrue(script.contains("pluginState:true"))
         assertTrue(script.contains("variantMedia:true"))
+        assertTrue(script.contains("interaction:true"))
         assertTrue(script.contains("if(message.type===\"plugins\")lastPlugins=message;"))
         assertTrue(script.contains("if(lastPlugins)listener(lastPlugins);"))
         // No event transport exists, so the runtime must not offer player.events.

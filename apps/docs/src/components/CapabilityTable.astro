@@ -1,0 +1,116 @@
+---
+import CapabilityStatus from "./CapabilityStatus.astro";
+
+type Status = "supported" | "conditional" | "unavailable";
+type Cell = Status | "Companion" | "Launch link" | "HTTPS address" | "Via Server" | "OS/browser" | "Beta";
+type Row = [string, Cell, Cell, Cell, Cell];
+
+interface Props {
+  group: "playback" | "maintenance" | "device";
+}
+
+const titles = {
+  "playback": "Content and playback",
+  "maintenance": "Monitoring and maintenance",
+  "device": "Device and display control"
+};
+const rows: Record<Props["group"], Row[]> = {
+  playback: [
+    ["Images, video, built-in Widgets", "supported", "supported", "supported", "supported"],
+    ["Layouts and Schedules", "supported", "supported", "supported", "supported"],
+    ["Marketplace Widgets", "supported", "supported", "supported", "supported"],
+    ["Marketplace Plugin surfaces", "supported", "supported", "supported", "supported"],
+    ["Prepared offline playback", "supported", "supported", "supported", "conditional"],
+    ["Websites and YouTube", "conditional", "conditional", "supported", "conditional"],
+    ["Quick Present and Takeover", "supported", "supported", "supported", "supported"],
+    ["Synchronized Display Groups", "supported", "supported", "supported", "conditional"],
+    ["Span walls", "conditional", "conditional", "supported", "conditional"],
+  ],
+  maintenance: [
+    ["Live preview", "supported", "supported", "supported", "Companion"],
+    ["Watch live", "supported", "supported", "supported", "Companion"],
+    ["Activity and proof of play", "supported", "supported", "supported", "supported"],
+    ["Phone setup", "supported", "supported", "supported", "Launch link"],
+    ["Local Server discovery", "supported", "supported", "supported", "HTTPS address"],
+    ["Player updates", "supported", "supported", "supported", "Via Server"],
+  ],
+  device: [
+    ["Managed Kiosk", "conditional", "unavailable", "unavailable", "OS/browser"],
+    ["Android Power Assist", "conditional", "unavailable", "unavailable", "unavailable"],
+    ["Accessibility Control Assist", "conditional", "unavailable", "unavailable", "unavailable"],
+    ["Display Control", "unavailable", "conditional", "unavailable", "unavailable"],
+    ["AirPlay receiver", "unavailable", "Beta", "unavailable", "unavailable"],
+    ["Presentation Network", "unavailable", "conditional", "unavailable", "unavailable"],
+  ],
+};
+
+const { group } = Astro.props;
+const isStatus = (value: Cell): value is Status =>
+  value === "supported" || value === "conditional" || value === "unavailable";
+---
+
+{group === "playback" && (
+  <p class="capability-legend">
+    <span><CapabilityStatus status="supported" decorative /> Supported</span>
+    <span><CapabilityStatus status="conditional" decorative /> Conditional (hardware or setup dependent)</span>
+    <span><CapabilityStatus status="unavailable" decorative /> Unavailable or not applicable</span>
+  </p>
+)}
+<div class="capability-scroll" role="region" aria-label={titles[group]} tabindex="0">
+  <table aria-label={titles[group]}>
+    <thead>
+      <tr>
+        <th scope="col">Capability</th>
+        <th scope="col">Android</th>
+        <th scope="col">Edge</th>
+        <th scope="col">Windows</th>
+        <th scope="col">Browser</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows[group].map(([name, ...cells]) => (
+        <tr>
+          <th scope="row">{name}</th>
+          {cells.map((cell) => (
+            <td>{isStatus(cell) ? <CapabilityStatus status={cell} /> : cell}</td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .capability-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    font-size: var(--sl-text-sm);
+  }
+
+  .capability-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+  }
+
+  .capability-scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    display: table;
+    width: 100%;
+    margin: 0;
+  }
+
+  th:not(:first-child),
+  td {
+    text-align: center;
+  }
+
+  th[scope="row"] {
+    font-weight: normal;
+  }
+</style>

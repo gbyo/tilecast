@@ -311,17 +311,28 @@ func (s *server) cachePlayerRelease(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var status string
-	if err := s.db.QueryRow(r.Context(), `UPDATE player_releases SET cache_status='downloading',cache_downloaded_bytes=0,verification_status='verified_manifest',verification_error=NULL,updated_at=now() WHERE id=$1 AND verification_status IN('verified_manifest','failed') AND cache_status<>'downloading' RETURNING cache_status`, id).Scan(&status); err != nil {
+	if !s.startPlayerReleaseCache(r.Context(), id) {
 		writeError(w, 409, "player_release_not_importable", "Release is unavailable or already verified.")
 		return
 	}
+	writeJSON(w, 202, map[string]any{"data": map[string]any{"id": id, "cacheStatus": "downloading"}})
+}
+
+// startPlayerReleaseCache claims a listed release for download and caches it
+// in the background. It returns false when the release is already cached,
+// downloading in a live worker, or unknown. A claim left by a Server that
+// stopped mid-download is taken over, so the download can run again.
+func (s *server) startPlayerReleaseCache(ctx context.Context, id uuid.UUID) bool {
+	var status string
+	if err := s.db.QueryRow(ctx, `UPDATE player_releases SET cache_status='downloading',cache_downloaded_bytes=0,verification_status='verified_manifest',verification_error=NULL,updated_at=now() WHERE id=$1 AND verification_status IN('verified_manifest','failed') AND (cache_status<>'downloading' OR updated_at < now() - make_interval(secs => $2)) RETURNING cache_status`, id, updates.AbandonedCacheAge.Seconds()).Scan(&status); err != nil {
+		return false
+	}
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+		ctx, cancel := context.WithTimeout(context.Background(), updates.CacheTimeout)
 		defer cancel()
 		s.cachePlayerReleaseArtifact(ctx, id)
 	}()
-	writeJSON(w, 202, map[string]any{"data": map[string]any{"id": id, "cacheStatus": status}})
+	return true
 }
 
 func (s *server) cachePlayerReleaseArtifact(ctx context.Context, id uuid.UUID) {
@@ -468,7 +479,17 @@ func (s *server) createUpdateDeployment(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	canarySize := normalizedCanarySize(input.CanarySize, len(targets))
+	// Canaries are chosen only among screens that will install: an
+	// incompatible canary never succeeds, so the rollout would never be
+	// promoted, and an already-current canary would promote it before any
+	// canary installed.
+	installable := 0
+	for _, target := range targets {
+		if installableUpdateState(target.state) {
+			installable++
+		}
+	}
+	canarySize := normalizedCanarySize(input.CanarySize, installable)
 	if input.CanarySize > 0 && canarySize == 0 {
 		rolloutMode = "full"
 		rolloutPhase = "full"
@@ -477,17 +498,20 @@ func (s *server) createUpdateDeployment(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	for index, target := range targets {
-		isCanary := canarySize > 0 && index < canarySize
+	canaries := 0
+	for _, target := range targets {
 		state := target.state
-		if canarySize > 0 && !isCanary && (state == "pending" || state == "offline") {
+		isCanary := installableUpdateState(state) && canaries < canarySize
+		if isCanary {
+			canaries++
+		} else if canarySize > 0 && installableUpdateState(state) {
 			state = "held"
 		}
 		if _, err = tx.Exec(r.Context(), `INSERT INTO screen_update_states(deployment_id,screen_id,previous_version_code,expected_version_code,permission_status,state,completed_at,is_canary,safe_error)VALUES($1,$2,$3,$4,$5,$6,CASE WHEN $6 IN('already_current','incompatible') THEN now() END,$7,$8)`, id, target.ID, target.Current, release.versionCode, target.permission, state, isCanary, target.Reason); err != nil {
 			s.internalError(w, r, err)
 			return
 		}
-		if state == "pending" || state == "offline" {
+		if installableUpdateState(state) {
 			payload, _ := json.Marshal(updateCommandPayload(id, input.ReleaseID, release.family, release.versionCode, release.hash, input.Mode, input.MaintenanceWindowStart))
 			commandID := uuid.New()
 			if _, err = tx.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, commandID, string(payload), user.ID, target.ID); err != nil {
@@ -534,6 +558,12 @@ func familyLabel(family string) string {
 // fetches anything.
 func updateCommandPayload(deployment, release uuid.UUID, family string, versionCode int64, hash, mode string, window *time.Time) map[string]any {
 	return map[string]any{"deploymentId": deployment, "releaseId": release, "playerFamily": family, "expectedVersionCode": versionCode, "expectedApkSha256": hash, "expectedArtifactSha256": hash, "installationMode": mode, "maintenanceWindowStart": window}
+}
+
+// installableUpdateState reports whether a newly resolved target will be sent
+// the update, now or once its screen reconnects.
+func installableUpdateState(state string) bool {
+	return state == "pending" || state == "offline"
 }
 
 func normalizedCanarySize(requested, targetCount int) int {
@@ -970,6 +1000,11 @@ func (s *server) playerUpdateStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": map[string]any{"state": body.State}})
 }
 
+// canaryDoneSQL is true when the canary row st of deployment d has finished:
+// installed, already current, or, for a download-only rollout, verified and
+// ready to install.
+const canaryDoneSQL = `(st.state IN('succeeded','already_current') OR (d.mode='download_only' AND st.state='ready'))`
+
 func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UUID, failed bool) {
 	var phase string
 	if s.db.QueryRow(ctx, `SELECT rollout_phase FROM update_deployments WHERE id=$1 AND status='active'`, deployment).Scan(&phase) != nil || phase != "canary" {
@@ -979,8 +1014,10 @@ func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UU
 		_, _ = s.db.Exec(ctx, `UPDATE update_deployments SET status='paused',rollout_phase='paused',paused_at=now(),pause_reason='A canary player reported an update failure.' WHERE id=$1 AND status='active'`, deployment)
 		return
 	}
+	// A download-only rollout never installs, so its canaries finish at a
+	// verified ready report rather than at succeeded.
 	var remaining int
-	_ = s.db.QueryRow(ctx, `SELECT count(*) FROM screen_update_states WHERE deployment_id=$1 AND is_canary AND state NOT IN('succeeded','already_current')`, deployment).Scan(&remaining)
+	_ = s.db.QueryRow(ctx, `SELECT count(*) FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.deployment_id=$1 AND st.is_canary AND NOT `+canaryDoneSQL, deployment).Scan(&remaining)
 	if remaining != 0 {
 		return
 	}
@@ -1014,7 +1051,7 @@ func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UU
 }
 
 func (s *server) advanceCanaryDeploymentsForScreen(ctx context.Context, screen uuid.UUID) {
-	rows, err := s.db.Query(ctx, `SELECT DISTINCT d.id FROM update_deployments d JOIN screen_update_states current ON current.deployment_id=d.id AND current.screen_id=$1 AND current.is_canary WHERE d.status='active' AND d.rollout_phase='canary' AND current.state IN('succeeded','already_current') AND NOT EXISTS(SELECT 1 FROM screen_update_states remaining WHERE remaining.deployment_id=d.id AND remaining.is_canary AND remaining.state NOT IN('succeeded','already_current'))`, screen)
+	rows, err := s.db.Query(ctx, `SELECT DISTINCT d.id FROM update_deployments d JOIN screen_update_states st ON st.deployment_id=d.id AND st.screen_id=$1 AND st.is_canary WHERE d.status='active' AND d.rollout_phase='canary' AND `+canaryDoneSQL+` AND NOT EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id AND st.is_canary AND NOT `+canaryDoneSQL+`)`, screen)
 	if err != nil {
 		return
 	}

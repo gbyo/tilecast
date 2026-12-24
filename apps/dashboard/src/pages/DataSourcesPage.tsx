@@ -5,7 +5,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, EllipsisVertical, Plus } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Database,
+  EllipsisVertical,
+  Plus,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,21 +25,15 @@ import { api, ApiError } from "../api/client";
 import { hasNextPage } from "../api/pagination";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import type { DataSource, DataSourceDefinition } from "../api/types";
-import { galleryHiddenProviders } from "../content/dataSourceProviderMeta";
+import {
+  galleryHiddenProviders,
+  pluginManagedProviders,
+} from "../content/dataSourceProviderMeta";
 import { useAuth } from "../auth/AuthProvider";
 import { FilterBar, type FilterDefinition } from "../components/FilterBar";
 import { PageHeader } from "../components/PageHeader";
 import { Alert, AlertDescription } from "../components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../components/ui/alert-dialog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Button, buttonVariants } from "../components/ui/button";
 import {
   ActionContextMenu,
@@ -59,14 +59,14 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import {
-  DataSourceCreateShell,
-  DataSourceProviderGallery,
-} from "../content/DataSourceCreateFlow";
+import { DataSourceProviderGallery } from "../content/DataSourceCreateFlow";
 import { DataSourceEditor } from "../content/data-sources/dispatcher";
 import { providerLabel, sourceIcon } from "../content/dataSourceProviderMeta";
 import { SourceStatus } from "../content/DataSourcePicker";
-import { UsedByPanel } from "../content/UsedByPanel";
+import {
+  EditorProblem,
+  EditorSkeleton,
+} from "../components/content/widget-editor/WidgetEditorProblems";
 import { hasCapability } from "../auth/capabilities";
 
 export function DataSourcesPage() {
@@ -79,7 +79,7 @@ export function DataSourcesPage() {
   const [search, setSearch] = useState("");
   const [provider, setProvider] = useState("");
   const [sortAscending, setSortAscending] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<DataSource | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (provider) params.set("provider", provider);
@@ -97,7 +97,14 @@ export function DataSourcesPage() {
     queryKey: ["provider-catalog"],
     queryFn: api.providerCatalog,
   });
-  const hiddenProviders = new Set(galleryHiddenProviders(catalog.data));
+  // A plugin's feeds are listed like any source, but only the plugin changes
+  // them.
+  const managedProviders = new Set(pluginManagedProviders(catalog.data));
+  const hiddenProviders = new Set(
+    galleryHiddenProviders(catalog.data).filter(
+      (id) => !managedProviders.has(id),
+    ),
+  );
   const providerOptions = (definitions.data?.dataSources ?? [])
     .filter((item) => !hiddenProviders.has(item.id))
     .map((item) => ({ value: item.id, label: item.name }));
@@ -140,18 +147,30 @@ export function DataSourcesPage() {
       void queryClient.invalidateQueries({ queryKey: ["data-sources"] });
     },
   });
+  const requestDelete = async (source: DataSource) => {
+    const confirmed = await confirm({
+      title: t("dataSources.list.deleteTitle", {
+        name: source.name || t("dataSources.providerNames.dataSource"),
+      }),
+      body: t("dataSources.list.deleteDescription"),
+      action: t("common:actions.delete"),
+      destructive: true,
+    });
+    if (confirmed) remove.mutate(source.id);
+  };
   const actionsFor = (source: DataSource): StudioActionGroup[] => {
+    const canEdit = canManage && !managedProviders.has(source.provider);
     const primary: StudioAction[] = [
       {
         id: "open",
-        label: canManage
+        label: canEdit
           ? t("common:actions.edit")
           : t("dataSources.list.openAction"),
         icon: "edit",
         onSelect: () => void navigate(`/data-sources/${source.id}`),
       },
     ];
-    if (canManage)
+    if (canEdit)
       primary.push({
         id: "duplicate",
         label: t("dataSources.list.duplicateAction"),
@@ -159,7 +178,7 @@ export function DataSourcesPage() {
         disabled: duplicate.isPending,
         onSelect: () => duplicate.mutate(source.id),
       });
-    const danger: StudioAction[] = canManage
+    const danger: StudioAction[] = canEdit
       ? [
           {
             id: "delete",
@@ -167,7 +186,7 @@ export function DataSourcesPage() {
             icon: "trash",
             role: "destructive",
             disabled: remove.isPending,
-            onSelect: () => setPendingDelete(source),
+            onSelect: () => void requestDelete(source),
           },
         ]
       : [];
@@ -356,42 +375,7 @@ export function DataSourcesPage() {
           </Button>
         </div>
       )}
-      <AlertDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("dataSources.list.deleteTitle", {
-                name:
-                  pendingDelete?.name ??
-                  t("dataSources.providerNames.dataSource"),
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("dataSources.list.deleteDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (pendingDelete) {
-                  remove.mutate(pendingDelete.id);
-                  setPendingDelete(null);
-                }
-              }}
-            >
-              {t("common:actions.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </section>
   );
 }
@@ -540,8 +524,9 @@ export function DataSourceEditorPage() {
   const dataSource = detail.data;
   const provider = providerParam ?? dataSource?.provider;
   const close = () => void navigate("/data-sources");
+  // A new Data Source moves to its own route; a saved one stays where it is.
   const saved = (value: { id: string }) => {
-    void navigate(`/data-sources/${value.id}`, { replace: true });
+    if (!id) void navigate(`/data-sources/${value.id}`, { replace: true });
   };
   const definition = definitions.data?.dataSources?.find(
     (candidate) => candidate.id === provider,
@@ -579,99 +564,59 @@ export function DataSourceEditorPage() {
     );
   }
   if (id && detail.isLoading)
-    return (
-      <Skeleton
-        className="h-24"
-        aria-label={t("dataSources.detail.loadingSource")}
-      />
-    );
-  const editor = provider ? canonical(provider)?.canonicalEditor : undefined;
-  if (editor && id) {
+    return <EditorSkeleton label={t("dataSources.detail.loadingSource")} />;
+  const hints = provider ? canonical(provider) : undefined;
+  const editor = hints?.canonicalEditor;
+  // A plugin's page needs plugins.use. A reader without it stays on the
+  // read-only Data Source details.
+  if (editor && id && hasCapability(auth.status, "plugins.use")) {
     return (
       <Navigate to={`${editor.replace(":id", id)}${location.search}`} replace />
     );
   }
   if (definitions.isLoading)
+    return <EditorSkeleton label={t("dataSources.loading.definition")} />;
+  if ((id && !dataSource) || !provider || !definition)
     return (
-      <Skeleton
-        className="h-24"
-        aria-label={t("dataSources.loading.definition")}
+      <EditorProblem
+        icon={<Database aria-hidden="true" />}
+        title={t("dataSources.detail.unavailableTitle")}
+        description={
+          detail.error
+            ? apiErrorMessage(detail.error)
+            : t("dataSources.detail.unavailableDescription")
+        }
+        onBack={close}
+        backLabel={t("dataSources.detail.backButton")}
       />
     );
-  if ((id && !dataSource) || !provider || !definition) {
+  const canEdit = hasCapability(auth.status, "datasource.edit");
+  if (!dataSource && !canEdit)
     return (
-      <section className="w-full min-w-0 space-y-5">
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{t("dataSources.detail.unavailableTitle")}</EmptyTitle>
-            <EmptyDescription>
-              {t("dataSources.detail.unavailableDescription")}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button type="button" onClick={close}>
-              {t("dataSources.detail.backButton")}
-            </Button>
-          </EmptyContent>
-        </Empty>
-      </section>
+      <EditorProblem
+        icon={<Database aria-hidden="true" />}
+        title={t("dataSources.detail.noPermissionTitle")}
+        onBack={close}
+        backLabel={t("dataSources.detail.backButton")}
+      />
     );
-  }
   return (
-    <section className="app-editor-route">
-      {dataSource ? (
-        <DataSourceEditor
-          provider={provider}
-          dataSource={dataSource}
-          csrf={csrf}
-          readOnly={!hasCapability(auth.status, "datasource.edit")}
-          onClose={close}
-          onSaved={saved}
-          page
-        />
-      ) : hasCapability(auth.status, "datasource.edit") ? (
-        <DataSourceCreateShell
-          provider={provider}
-          definition={definition}
-          csrf={csrf}
-          onClose={close}
-          onSaved={saved}
-        />
-      ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{t("dataSources.detail.noPermissionTitle")}</EmptyTitle>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button type="button" onClick={close}>
-              {t("dataSources.detail.backButton")}
-            </Button>
-          </EmptyContent>
-        </Empty>
-      )}
-      {dataSource && (
-        <UsedByPanel
-          emptyMessage={t("dataSources.detail.usedByEmpty")}
-          groups={[
-            {
-              label: t("dataSources.detail.usedByWidgets"),
-              items: dataSource.widgetUsage,
-              to: (id) => `/widgets/${id}`,
-            },
-            {
-              label: t("dataSources.detail.usedByBindings"),
-              // A Layout may bind several fields of one source, so the field is the hint and the
-              // layout is what the entry links to.
-              items: dataSource.bindingUsage.map((usage) => ({
-                id: usage.layoutId,
-                name: usage.layoutName,
-                hint: usage.field,
-              })),
-              to: (id) => `/layouts/${id}`,
-            },
-          ]}
-        />
-      )}
-    </section>
+    <DataSourceEditor
+      // A duplicate opens on the same route, and is its own editing session.
+      key={dataSource?.id ?? `new:${provider}`}
+      provider={provider}
+      dataSource={dataSource}
+      csrf={csrf}
+      readOnly={
+        !canEdit ||
+        hints?.library === "managed" ||
+        // Only the provider's own editor saves it; a caller who reaches
+        // this page instead lacks plugin access.
+        editor !== undefined
+      }
+      onClose={close}
+      onSaved={saved}
+      page
+    />
   );
 }

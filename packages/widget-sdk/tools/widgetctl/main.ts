@@ -174,6 +174,12 @@ export function authoringUiProblem(
   return null;
 }
 
+/**
+ * A template style attribute that is not a cssProps binding. Lit's
+ * styleMap is not enough: its first render writes the attribute string.
+ */
+export const INLINE_STYLE_ATTRIBUTE = /(?<![\w.-])style=(?!\$\{\s*cssProps\()/;
+
 export async function check(repo: Repo): Promise<Problem[]> {
   const problems: Problem[] = [...repo.problems];
   const catalog = catalogWidgetIds(repo.root);
@@ -245,6 +251,19 @@ export async function check(repo: Repo): Promise<Problem[]> {
     }
     if (!runtimeFiles.some((name) => name.endsWith(".test.ts"))) {
       add("runtime/ has no *.test.ts");
+    }
+    // The Player Runtime CSP is style-src 'self': a style attribute never
+    // applies on a Player, although Studio and Storybook show it. Dynamic
+    // styles go through CSSOM: widget-kit's cssProps only calls setProperty.
+    for (const name of runtimeFiles) {
+      if (!name.endsWith(".ts") || /\.(test|stories)\.ts$/.test(name)) continue;
+      const source = readFileSync(join(runtimeDir, name), "utf8");
+      if (INLINE_STYLE_ATTRIBUTE.test(source)) {
+        add(
+          "sets a style attribute, which the Player Runtime CSP refuses; bind cssProps from @tilecast/widget-kit",
+          `runtime/${name}`,
+        );
+      }
     }
     if (!widget.fixtures.some(({ fixture }) => fixture.expect === "ready")) {
       add("fixtures/ has no fixture that expects ready");

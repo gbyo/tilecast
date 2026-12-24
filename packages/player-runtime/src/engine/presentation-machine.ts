@@ -54,6 +54,10 @@ export interface PresentationInput {
   previousItemId: string | null;
   /** First mount number to use; mounts stay unique across presentations. */
   firstMount: number;
+  /** Stop after the last item instead of starting again. */
+  once?: boolean;
+  /** Start held: see `HOLD`. */
+  held?: boolean;
   clock: RuntimeClock;
   reporter: EngineReporter;
 }
@@ -72,6 +76,8 @@ export interface PresentationContext {
   stage: StageEntry | null;
   /** The next mount starts a shared occurrence boundary. */
   sharedBoundary: boolean;
+  once: boolean;
+  held: boolean;
   completion: ItemCompletion;
   timers: TimerGroup;
   clock: RuntimeClock;
@@ -82,14 +88,14 @@ type OnMount<T extends string, E = object> = { type: T; mount: number } & E;
 
 /** Events a surface sends about the occurrence it renders. */
 export type SurfaceEvent =
-  | OnMount<"SURFACE_READY", { empty?: boolean }>
+  | OnMount<"SURFACE_READY", { empty?: boolean; unverifiable?: boolean }>
   | OnMount<"WIDGET_EMPTY">
   | OnMount<"SURFACE_ENDED", { source: "ended" | "end-offset" }>
   | OnMount<"SURFACE_FAILED", { message: string }>
   | OnMount<"SURFACE_RESUMED">
   | OnMount<"SURFACE_EVIDENCE", { kind: EvidenceKind; zoneId?: string }>
   | OnMount<"WEBSITE_FAILED", { reason: string; fallback: boolean }>
-  | OnMount<"WEBSITE_RECOVERED">
+  | OnMount<"WEBSITE_RECOVERED", { unverifiable?: boolean }>
   | OnMount<"FALLBACK_SHOWN">
   | OnMount<"ZONE_FAILED", { zoneId: string; message: string }>;
 
@@ -103,6 +109,11 @@ export type PresentationEvent =
   | { type: "RETRY" }
   | { type: "SKIP" }
   | { type: "STOP" }
+  /**
+   * A visitor uses the item on screen, so it no longer completes. There is no
+   * release: the end of the visitor session starts a new presentation.
+   */
+  | { type: "HOLD" }
   /**
    * The shared timeline reached its next occurrence boundary. The playlist is
    * rotated to the expected item; this actor stays, and mounts it.
@@ -138,6 +149,7 @@ function loopsInPlace(context: PresentationContext): boolean {
   return (
     context.authority === "local" &&
     context.items.length === 1 &&
+    !context.once &&
     context.stage?.item.kind === "video"
   );
 }
@@ -197,6 +209,9 @@ export const presentationMachine = setup({
         widgetComponent(item)?.component.empty === "skip-eligible"
       );
     },
+    /** The last item of a presentation that plays one time has ended. */
+    lapDone: ({ context }) =>
+      context.once && context.index + 1 >= context.items.length,
     canSkip: ({ context }) =>
       context.stage !== null && context.authority === "local",
     /**
@@ -241,7 +256,7 @@ export const presentationMachine = setup({
         // local playlist restarts in place; everything else advances.
         completion: new ItemCompletion(
           context.authority,
-          context.items.length === 1 && item.kind === "video",
+          context.items.length === 1 && !context.once && item.kind === "video",
         ),
         consecutiveEmptySkips:
           isAutoSkipWidget(item, context.authority) ||
@@ -311,6 +326,7 @@ export const presentationMachine = setup({
           }
         : {},
     ),
+    hold: assign({ held: true }),
     nextIndex: assign(({ context }) => ({
       index: (context.index + 1) % context.items.length,
     })),
@@ -327,7 +343,7 @@ export const presentationMachine = setup({
         : null,
     })),
     /** Evidence, heartbeats and completion once an occurrence is visible. */
-    onShown: ({ context, self }) => {
+    onShown: ({ context, event, self }) => {
       const stage = context.stage!;
       const item = stage.item;
       const report = context.reporter;
@@ -362,7 +378,14 @@ export const presentationMachine = setup({
           break;
         case "website":
         case "youtube":
-          report.evidence("website-loaded", item.id);
+          // A frame load alone proves nothing: the host says when it saw
+          // the navigation itself succeed.
+          report.evidence(
+            event.type === "SURFACE_READY" && event.unverifiable === true
+              ? "website-unverifiable"
+              : "website-loaded",
+            item.id,
+          );
           alive("website-alive");
           break;
         case "video":
@@ -372,7 +395,7 @@ export const presentationMachine = setup({
     /** Ask the arbiter what a completion signal means for this occurrence. */
     finish: enqueueActions(({ context, event, enqueue, self }) => {
       const source = completionSource(event);
-      if (!source || !context.stage) return;
+      if (!source || !context.stage || context.held) return;
       // A duration timer never completes an occurrence before it has been on
       // screen for the dwell floor. A zero or one-millisecond duration would
       // otherwise advance, remount the same item and repeat as fast as the
@@ -459,7 +482,7 @@ export const presentationMachine = setup({
       const exhausted = skips >= context.items.length;
       enqueue(() => {
         reporter.evidence("widget-empty", stage.item.id);
-        timers.after(exhausted ? EMPTY_LAP_PAUSE_MS : 0, () =>
+        timers.after(exhausted && !context.once ? EMPTY_LAP_PAUSE_MS : 0, () =>
           self.send({ type: "EMPTY_SKIP_DUE", mount: stage.mount, exhausted }),
         );
       });
@@ -493,10 +516,12 @@ export const presentationMachine = setup({
         "website failed: " + event.reason,
       );
     },
-    websiteRecovered: ({ context }) => {
+    websiteRecovered: ({ context, event }) => {
       context.reporter.websiteRecovered();
       context.reporter.evidence(
-        "website-loaded",
+        event.type === "WEBSITE_RECOVERED" && event.unverifiable === true
+          ? "website-unverifiable"
+          : "website-loaded",
         currentItem(context)?.id ?? null,
       );
     },
@@ -527,6 +552,8 @@ export const presentationMachine = setup({
       previousItemId: input.previousItemId,
       stage: null,
       sharedBoundary: false,
+      once: input.once === true,
+      held: input.held === true,
       completion: new ItemCompletion(authority, false),
       timers: new TimerGroup(input.clock),
       clock: input.clock,
@@ -536,6 +563,7 @@ export const presentationMachine = setup({
   initial: "start",
   on: {
     STOP: { target: ".stopped" },
+    HOLD: { actions: "hold" },
     // A retry command re-mounts the current occurrence from scratch.
     RETRY: { guard: "hasStage", target: ".routing", reenter: true },
     // A grouped screen cannot skip on its own: the shared timeline would snap
@@ -555,6 +583,8 @@ export const presentationMachine = setup({
       always: [{ guard: "noItems", target: "empty" }, { target: "routing" }],
     },
     empty: {},
+    /** Every item of a presentation that plays one time has ended. */
+    completed: { entry: "stopTimers" },
     stopped: {
       type: "final",
       entry: "stopTimers",
@@ -642,22 +672,20 @@ export const presentationMachine = setup({
     advancing: {
       entry: ["reportTransition", "scheduleAdvance"],
       on: {
-        ADVANCE_DUE: {
-          guard: "isCurrent",
-          target: "routing",
-          actions: "nextIndex",
-        },
+        ADVANCE_DUE: [
+          { guard: and(["isCurrent", "lapDone"]), target: "completed" },
+          { guard: "isCurrent", target: "routing", actions: "nextIndex" },
+        ],
       },
     },
     failed: {
       entry: ["recordFailure", "scheduleBackoff"],
       on: {
         SURFACE_FAILED: { guard: "isCurrent", target: "failed", reenter: true },
-        BACKOFF_DUE: {
-          guard: "isCurrent",
-          target: "routing",
-          actions: "nextIndex",
-        },
+        BACKOFF_DUE: [
+          { guard: and(["isCurrent", "lapDone"]), target: "completed" },
+          { guard: "isCurrent", target: "routing", actions: "nextIndex" },
+        ],
       },
     },
     skipping: {

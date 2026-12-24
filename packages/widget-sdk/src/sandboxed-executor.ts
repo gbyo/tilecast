@@ -30,11 +30,14 @@ import {
   createBridgeNonce,
   parseFrameHello,
   parseFrameReport,
+  parseFrameVisitorMessage,
   SANDBOX_BRIDGE_PROTOCOL,
   SANDBOX_FRAME_TOKENS,
+  SANDBOX_INPUT_PROTOCOL,
   snapshotDeclaredResources,
   type DeclaredWidgetInputs,
   type ParentToFrameMessage,
+  type SandboxBridgeProtocol,
   type SandboxSnapshot,
 } from "./sandbox-bridge.ts";
 import { DEFAULT_READY_TIMEOUT_MS, type WidgetMountState } from "./mount.ts";
@@ -48,6 +51,12 @@ import {
   WIDGET_ERROR_EVENT,
   WIDGET_READY_EVENT,
 } from "./events.ts";
+import {
+  WIDGET_ACTION_EVENT,
+  WIDGET_TEXT_REQUEST_EVENT,
+  WIDGET_VIEW_EVENT,
+  type WidgetInput,
+} from "./input.ts";
 
 /**
  * How the frame document reaches the iframe.
@@ -113,6 +122,14 @@ export interface SandboxedWidgetRequest extends WidgetExecutionRequest {
    * verified store. Other embeddings fail closed with `response`.
    */
   readonly frameSandbox?: "attribute" | "response";
+  /**
+   * Resolves one granted media URI to its bytes in the parent. Hosts set
+   * it when an opaque frame cannot load their media route itself; the
+   * frame then receives a Blob per grant and loads an object URL it mints
+   * in its own document. A grant that does not resolve is withheld, so
+   * the Widget sees missing media rather than an unloadable URI.
+   */
+  readonly mediaBlob?: (uri: string) => Promise<Blob | null>;
 }
 
 export interface SandboxedWidgetExecutorOptions {
@@ -163,9 +180,9 @@ export const SANDBOX_FRAME_META_POLICY =
   "default-src 'none'; " +
   "script-src 'unsafe-inline'; " +
   "style-src 'unsafe-inline'; " +
-  "img-src data: https: http: tcmedia:; " +
-  "media-src data: https: http: tcmedia:; " +
-  "font-src data: https: http: tcmedia:; " +
+  "img-src data: blob: https: http: tcmedia:; " +
+  "media-src data: blob: https: http: tcmedia:; " +
+  "font-src data: blob: https: http: tcmedia:; " +
   "connect-src 'none'; worker-src 'none'; object-src 'none'; " +
   "base-uri 'none'; form-action 'none';";
 
@@ -200,13 +217,19 @@ export function escapeInlineScript(javaScript: string): string {
 export function sandboxFrameBootstrap(interpolatedToken = ""): string {
   return `(function () {
   "use strict";
-  var PROTOCOL = ${JSON.stringify(SANDBOX_BRIDGE_PROTOCOL)};
+  var HELLO_PROTOCOL = ${JSON.stringify(SANDBOX_BRIDGE_PROTOCOL)};
+  var INPUT_PROTOCOL = ${JSON.stringify(SANDBOX_INPUT_PROTOCOL)};
+  var ACTION_EVENT = ${JSON.stringify(WIDGET_ACTION_EVENT)};
+  var VIEW_EVENT = ${JSON.stringify(WIDGET_VIEW_EVENT)};
+  var TEXT_REQUEST_EVENT = ${JSON.stringify(WIDGET_TEXT_REQUEST_EVENT)};
   var READY_EVENT = ${JSON.stringify(WIDGET_READY_EVENT)};
   var EMPTY_EVENT = ${JSON.stringify(WIDGET_EMPTY_EVENT)};
   var ERROR_EVENT = ${JSON.stringify(WIDGET_ERROR_EVENT)};
   var DEFINITION_GLOBAL = ${JSON.stringify(SANDBOX_DEFINITION_GLOBAL)};
   var INTERPOLATED_TOKEN = ${JSON.stringify(interpolatedToken)};
   var REVISION_KEY = "tilecast.widget.inputRevision";
+  // The parent chooses it with the init.
+  var protocol = null;
   var nonce = null;
   var port = null;
   var revision = 0;
@@ -227,7 +250,17 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
 
   function post(state) {
     if (port === null || nonce === null || disposed) return;
-    port.postMessage({ protocol: PROTOCOL, nonce: nonce, revision: revision, state: state });
+    port.postMessage({ protocol: protocol, nonce: nonce, revision: revision, state: state });
+  }
+  // What a visitor did. The parent parses it, and decides what it does.
+  function relay(name, kind) {
+    element.addEventListener(name, function (event) {
+      event.stopPropagation();
+      if (!frameContext.interaction || port === null || disposed) return;
+      var message = { protocol: protocol, nonce: nonce, revision: revision };
+      message[kind] = event.detail;
+      try { port.postMessage(message); } catch (err) {}
+    });
   }
   function fail(code) { post({ state: "error", code: code }); }
 
@@ -266,7 +299,7 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
   }
 
   function toContext(context) {
-    return {
+    var result = {
       clock: frameClock(context),
       locale: context.locale,
       timeZone: context.timeZone,
@@ -275,11 +308,44 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       motion: { reduced: context.reducedMotion },
       mode: context.mode
     };
+    if (context.interaction) result.interaction = context.interaction;
+    return result;
+  }
+
+  var objectUrls = [];
+  function releaseObjectUrls(urls) {
+    for (var i = 0; i < urls.length; i++) {
+      try { URL.revokeObjectURL(urls[i]); } catch (err) {}
+    }
+  }
+  // A transferred Blob becomes an object URL of this document: it loads
+  // without any network source. The previous input's URLs are released
+  // after the next input has had time to replace them.
+  function grantedMedia(list) {
+    var previous = objectUrls;
+    objectUrls = [];
+    var grants = [];
+    for (var i = 0; i < list.length; i++) {
+      var grant = list[i];
+      if (!grant) continue;
+      var uri = grant.uri;
+      if (typeof Blob !== "undefined" && grant.blob instanceof Blob) {
+        try {
+          uri = URL.createObjectURL(grant.blob);
+          objectUrls.push(uri);
+        } catch (err) {
+          continue;
+        }
+      }
+      grants.push({ assetId: grant.assetId, variantId: grant.variantId, uri: uri });
+    }
+    if (previous.length) setTimeout(function () { releaseObjectUrls(previous); }, 10000);
+    return grants;
   }
 
   function toResources(snapshot) {
     var documents = snapshot.documents || {};
-    var grants = snapshot.media || [];
+    var grants = grantedMedia(snapshot.media || []);
     function has(map, key) {
       return Object.prototype.hasOwnProperty.call(map, key);
     }
@@ -398,6 +464,9 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       if (eventRevision(event) !== revision) return;
       post({ state: "error", code: event.detail && event.detail.code });
     });
+    relay(ACTION_EVENT, "action");
+    relay(VIEW_EVENT, "view");
+    relay(TEXT_REQUEST_EVENT, "textRequest");
     assignRevision(revision);
     if (!applyInputs(snapshot.component, snapshot.component.version)) return;
     document.body.appendChild(element);
@@ -405,7 +474,7 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
 
   function onPortMessage(event) {
     var message = event.data;
-    if (!message || message.protocol !== PROTOCOL) return;
+    if (!message || message.protocol !== protocol) return;
     if (message.nonce !== nonce) return;
     if (disposed) return;
     if (message.kind === "update") {
@@ -422,8 +491,14 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       } catch (err) {
         fail("frame_error");
       }
+    } else if (message.kind === "input") {
+      if (element && frameContext.interaction && typeof element.receiveInput === "function") {
+        element.receiveInput(message.input);
+      }
     } else if (message.kind === "dispose") {
       disposed = true;
+      releaseObjectUrls(objectUrls);
+      objectUrls = [];
       if (element && element.parentNode) element.parentNode.removeChild(element);
       element = null;
     }
@@ -433,13 +508,15 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
   // that transfers the port. Everything after it travels the port.
   window.addEventListener("message", function (event) {
     var message = event.data;
-    if (!message || message.protocol !== PROTOCOL) return;
+    if (!message) return;
+    if (message.protocol !== HELLO_PROTOCOL && message.protocol !== INPUT_PROTOCOL) return;
     if (message.kind !== "init") return;
     if (nonce !== null) return;
     if (typeof message.nonce !== "string" || message.nonce === "") return;
     if (!validRevision(message.revision)) return;
     var framePort = event.ports && event.ports[0];
     if (!framePort) return;
+    protocol = message.protocol;
     nonce = message.nonce;
     revision = message.revision;
     port = framePort;
@@ -450,7 +527,7 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       fail("frame_error");
     }
   });
-  window.parent.postMessage({ protocol: PROTOCOL, kind: "frame-hello", helloToken: HELLO_TOKEN }, "*");
+  window.parent.postMessage({ protocol: HELLO_PROTOCOL, kind: "frame-hello", helloToken: HELLO_TOKEN, supports: [INPUT_PROTOCOL] }, "*");
 })();`;
 }
 
@@ -504,6 +581,7 @@ export function snapshotSandboxContext(
     },
     reducedMotion: context.motion.reduced,
     mode: context.mode,
+    ...(context.interaction && { interaction: context.interaction }),
   };
 }
 
@@ -554,10 +632,15 @@ class SandboxedWidgetExecution implements WidgetExecution {
   private revision = 0;
   private hosted = false;
   private handshake = false;
+  /** What the parent and this frame speak, from the hello of the frame. */
+  private protocol: SandboxBridgeProtocol = SANDBOX_BRIDGE_PROTOCOL;
   private loadCount = 0;
   private channel: MessageChannel | null = null;
   private timer: { cancel(): void } | null = null;
   private disposed = false;
+  /** Resolved media bytes by granted URI, when the host sets `mediaBlob`. */
+  private readonly blobs = new Map<string, Blob>();
+  private media: Promise<void> = Promise.resolve();
   private readonly onMessage: (event: MessageEvent) => void;
   private readonly onPortMessage: (event: MessageEvent) => void;
   private readonly container: HTMLElement;
@@ -575,6 +658,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
     this.onPortMessage = (event: MessageEvent) => this.handlePortMessage(event);
     window.addEventListener("message", this.onMessage);
     this.report({ state: "pending" });
+    this.media = this.prepareMedia();
     this.attach();
   }
 
@@ -607,6 +691,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
       // never settle. A remount re-handshakes a fresh document.
       return;
     }
+    this.media = this.prepareMedia();
     if (identityChanged || this.iframe === null) {
       this.detach();
       this.report({ state: "pending" });
@@ -617,13 +702,65 @@ class SandboxedWidgetExecution implements WidgetExecution {
     // snapshot, and reports for any older revision are dropped.
     this.revision += 1;
     this.report({ state: "pending" });
-    try {
-      this.post("update", this.snapshot(request));
-    } catch {
-      this.settle({ state: "error", code: "frame_error" });
-      return;
-    }
+    const revision = this.revision;
+    const send = () => {
+      // A later update supersedes this one and sends its own snapshot.
+      if (this.disposed || revision !== this.revision) return;
+      try {
+        this.post("update", { snapshot: this.snapshot(this.request) });
+      } catch {
+        this.settle({ state: "error", code: "frame_error" });
+      }
+    };
+    if (this.request.mediaBlob) void this.media.then(send);
+    else send();
     this.armTimeout();
+  }
+
+  /**
+   * Resolves every declared media grant to its bytes through the host's
+   * `mediaBlob`. Bytes stay cached by URI for the life of the placement;
+   * grants that are no longer declared are dropped.
+   */
+  private prepareMedia(): Promise<void> {
+    const resolve = this.request.mediaBlob;
+    if (!resolve) {
+      this.blobs.clear();
+      return Promise.resolve();
+    }
+    const uris = new Set(
+      snapshotDeclaredResources(
+        this.request.resources,
+        this.request.declared,
+      ).media.map((grant) => grant.uri),
+    );
+    for (const uri of [...this.blobs.keys()])
+      if (!uris.has(uri)) this.blobs.delete(uri);
+    return Promise.all(
+      [...uris]
+        .filter((uri) => !this.blobs.has(uri))
+        .map((uri) =>
+          resolve(uri).then(
+            (blob) => {
+              if (blob instanceof Blob) this.blobs.set(uri, blob);
+            },
+            () => undefined,
+          ),
+        ),
+    ).then(() => undefined);
+  }
+
+  /** Protocol 1 has no input, so an older frame stays display-only. */
+  input(input: WidgetInput): void {
+    if (this.disposed || !this.interactive) return;
+    this.post("input", { input });
+  }
+
+  private get interactive(): boolean {
+    return (
+      this.protocol === SANDBOX_INPUT_PROTOCOL &&
+      this.request.context.interaction !== undefined
+    );
   }
 
   dispose(): void {
@@ -652,8 +789,17 @@ class SandboxedWidgetExecution implements WidgetExecution {
         config: request.component.config,
       },
       documents,
-      media,
-      context: snapshotSandboxContext(request.context),
+      media: request.mediaBlob
+        ? media.flatMap((grant) => {
+            const blob = this.blobs.get(grant.uri);
+            return blob ? [{ ...grant, blob }] : [];
+          })
+        : media,
+      context: snapshotSandboxContext(
+        this.interactive
+          ? request.context
+          : { ...request.context, interaction: undefined },
+      ),
     };
   }
 
@@ -694,6 +840,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
     this.revision = 1;
     this.hosted = hosted;
     this.handshake = false;
+    this.protocol = SANDBOX_BRIDGE_PROTOCOL;
     this.loadCount = 0;
     if (hosted) {
       try {
@@ -715,6 +862,9 @@ class SandboxedWidgetExecution implements WidgetExecution {
     }
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.setAttribute("title", "External widget");
+    // The host has the pointer and the keys. A frame gets only messages.
+    frame.inert = true;
+    frame.addEventListener("focus", () => frame.blur());
     frame.style.width = "100%";
     frame.style.height = "100%";
     frame.style.border = "0";
@@ -819,7 +969,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
 
   private post(
     kind: ParentToFrameMessage["kind"],
-    snapshot?: SandboxSnapshot,
+    body: Pick<ParentToFrameMessage, "snapshot" | "input"> = {},
   ): void {
     const channel = this.channel;
     // Before the handshake there is no document to address: the init
@@ -827,11 +977,11 @@ class SandboxedWidgetExecution implements WidgetExecution {
     // for it instead of racing the navigation.
     if (channel === null || !this.handshake) return;
     const message: ParentToFrameMessage = {
-      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      protocol: this.protocol,
       nonce: this.nonce,
       kind,
       revision: this.revision,
-      ...(snapshot === undefined ? {} : { snapshot }),
+      ...body,
     };
     assertBridgeMessageSize(message);
     channel.port1.postMessage(message);
@@ -854,8 +1004,27 @@ class SandboxedWidgetExecution implements WidgetExecution {
     if (hello === null) return;
     if (hello.helloToken !== this.helloToken) return;
     this.handshake = true;
+    this.protocol = hello.offers;
+    const source = event.source;
+    const channel = this.channel;
+    if (!this.request.mediaBlob) {
+      this.sendInit(source, channel);
+      return;
+    }
+    // The init carries the resolved bytes; nothing else may claim this
+    // attach meanwhile, because the handshake is already spent.
+    void this.media.then(() => {
+      if (this.disposed || this.channel !== channel) return;
+      this.sendInit(source, channel);
+    });
+  }
+
+  private sendInit(
+    source: MessageEventSource,
+    channel: MessageChannel | null,
+  ): void {
     const message: ParentToFrameMessage = {
-      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      protocol: this.protocol,
       nonce: this.nonce,
       kind: "init",
       revision: this.revision,
@@ -869,7 +1038,6 @@ class SandboxedWidgetExecution implements WidgetExecution {
       this.settle({ state: "error", code: "frame_error" });
       return;
     }
-    const channel = this.channel;
     if (channel === null) {
       this.settle({ state: "error", code: "frame_error" });
       return;
@@ -878,14 +1046,26 @@ class SandboxedWidgetExecution implements WidgetExecution {
     // delivers to an opaque target with "*": the hello checks above
     // already authenticated this single-shot transfer, and every later
     // message travels the transferred port instead.
-    event.source.postMessage(message, "*", [channel.port2]);
+    (source as Window).postMessage(message, "*", [channel.port2]);
   }
 
   private handlePortMessage(event: MessageEvent): void {
     if (this.disposed || this.channel === null || !this.handshake) return;
-    const report = parseFrameReport(event.data, this.nonce, this.revision);
-    if (report === null) return;
-    this.settle(report.state);
+    const { data } = event;
+    const report = parseFrameReport(
+      data,
+      this.nonce,
+      this.revision,
+      this.protocol,
+    );
+    if (report !== null) return this.settle(report.state);
+    if (!this.interactive) return;
+    const sent = parseFrameVisitorMessage(data, this.nonce, this.revision);
+    if (sent === null) return;
+    if ("action" in sent) this.request.onAction?.(sent.action);
+    else if ("view" in sent) this.request.onView?.(sent.view);
+    else if (this.request.context.interaction?.textInput)
+      this.request.onTextRequest?.(sent.textRequest);
   }
 
   private armTimeout(): void {

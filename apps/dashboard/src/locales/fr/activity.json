@@ -21,6 +21,7 @@
     "tabs": {
       "overview": "Aperçu",
       "proof": "Preuve de jeu",
+      "visitors": "Visiteurs",
       "incidents": "Incidents",
       "contentHealth": "Santé du contenu",
       "events": "Événements d’écran",
@@ -102,6 +103,8 @@
         "renderer_failure": "Échec du moteur de rendu",
         "decoder_failure": "Panne du décodeur",
         "manual_skip": "Saut manuel",
+        "empty_content": "Rien à afficher",
+        "visitor_navigation": "Un visiteur a ouvert une page",
         "recovery_action": "Action de récupération",
         "bounded_timeout": "Délai d'attente limité",
         "unknown": "Inconnu"
@@ -458,6 +461,8 @@
     },
     "openDetails": "Ouvrir les détails",
     "inProgress": "En cours",
+    "unverified": "Non vérifié",
+    "unverifiedDescription": "Le lecteur a tenté d’afficher ce contenu, sans pouvoir confirmer qu’il s’est affiché.",
     "openRecordDetails": "Ouvrir les détails de la lecture de {{screen}}",
     "emptyFilteredTitle": "Aucune lecture ne correspond aux filtres actuels",
     "emptyNoneTitle": "Aucune lecture confirmée trouvée",
@@ -492,6 +497,24 @@
     },
     "confirmedRecords_many": "Enregistrements confirmés {{count}}",
     "failures_many": "Échecs de {{count}}"
+  },
+  "visitors": {
+    "emptyTitle": "Aucune session de visiteur",
+    "empty": "Une session commence quand quelqu’un touche un écran dont le contenu a des actions tactiles.",
+    "title": "Sessions de visiteurs",
+    "description": "Une session commence au premier toucher et se termine quand l’écran revient au début. Ce n’est pas une personne : une même personne peut en commencer plusieurs.",
+    "sessions": "Sessions",
+    "averageDuration": "Durée moyenne",
+    "averagePages": "Pages par session",
+    "actions": "Actions tactiles",
+    "topActions": "Actions tactiles les plus utilisées",
+    "action": "Action",
+    "layout": "Mise en page",
+    "uses": "Utilisations",
+    "removedAction": "N’est plus dans la mise en page",
+    "deletedLayout": "Mise en page supprimée",
+    "screens": "Écrans",
+    "screen": "Écran"
   },
   "events": {
     "title": "Événements d’écran",
@@ -864,6 +887,9 @@
     "pairDetail_many": "Demandes d'association {{count}} en attente"
   },
   "firstRun": {
+    "checkDisplay": "Vérifiez l’écran et ouvrez sa fiche pour consulter le diagnostic.",
+    "waiting": "En attente de la confirmation de lecture par ce lecteur.",
+    "readiness": "Vérifier le démarrage, les sauvegardes et la récupération",
     "title": "Bien démarrer avec Tilecast",
     "description": "Connectez votre premier écran et lancez la lecture de contenu.",
     "dismiss": "Masquer le guide de configuration",
