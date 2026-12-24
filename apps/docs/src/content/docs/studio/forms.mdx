@@ -15,7 +15,7 @@ Form data does not appear in the normal external **Data Sources** library.
 2. Pick **Blank form**, or a template for an announcement, event, shout-out, or photo.
 3. Select a question to edit it in place, or select **Add question** to choose a type and add one.
 4. Select **Preview** to try the form as a submitter sees it.
-5. Select **Publish** to open the form for submissions.
+5. Select **Publish**, then choose who can submit. Studio shows the link and QR code to share.
 
 Studio saves your edits as you make them. A new form is saved when you make the first change, or when you publish it. Submitters see nothing until you publish, and later edits stay private until you publish again.
 
@@ -25,16 +25,41 @@ To reorder questions, drag a question by its handle or use **Move** in its **…
 
 To copy or remove a form, open the **…** menu next to it and select **Duplicate** or **Delete form**. A copy has the same questions, review steps, and Views, but no responses. You cannot delete a form that a Widget or Layout uses.
 
+## Choose who can submit
+
+You choose this when you first publish a form. To change it later, open the form's **Settings** tab.
+
+- **Everyone with an account**: anyone who can sign in to Tilecast can submit.
+- **Only people you add**: add each person under **People**.
+
+After you publish, **Copy link** and **QR code** give people the address of the form. They sign in to Tilecast there before they submit.
+
+## Add people
+
+Under **People** on the **Settings** tab, select **Add person**, then choose the person and their role:
+
+| Role          | What they can do                                   |
+| ------------- | -------------------------------------------------- |
+| **Submitter** | Submit responses and follow their own.             |
+| **Reader**    | Read every response.                               |
+| **Reviewer**  | Submit and review responses, but not approve them. |
+| **Approver**  | Submit, review, and approve responses.             |
+| **Manager**   | Do everything, including change the form.          |
+
+The person who created the form and every Owner are always managers. To take away access, open the **…** menu next to a person and select **Remove access**. If everyone with an account can submit, that person still can.
+
+**Custom access** means a person has a combination that matches no role. It stays as it is until you pick a role.
+
 ## Choose how responses are reviewed
 
-A form's **Settings** tab decides what happens after someone submits it:
+The **Settings** tab also decides what happens after someone submits it:
 
 - **Someone approves each response**: a response is ready to use after a reviewer approves it. **Reviewers can request changes** lets a reviewer send a response back to its submitter with a note.
 - **No review needed**: a response is ready to use as soon as it is submitted. Responses that already wait for review still need a decision.
 
 A response that is ready to use shows only where you add the form's View to a Widget or Layout.
 
-A change applies at once. Under **People**, choose who can submit, review, approve, and manage the form.
+A change applies at once.
 
 :::caution
 If everyone with an account can submit to the form, **No review needed** lets any of them add content to the Widgets and Layouts that use it.

@@ -7,22 +7,23 @@
       "contributor": "贡献者",
       "viewer": "查看者"
     },
+    "loading": "正在加载访问权限…",
+    "loadError": "无法加载访问权限",
+    "changeFailed": "更改访问权限失败",
+    "managerCreator": "管理者（创建者）",
+    "managerOwner": "管理者（所有者）",
     "capabilities": {
       "manage": {
-        "label": "管理",
-        "implies": "完全控制 — 包含以下所有权限。"
+        "label": "管理"
       },
       "approve": {
-        "label": "批准",
-        "implies": "批准或拒绝 — 包含审核和查看全部。"
+        "label": "批准"
       },
       "review": {
-        "label": "审核",
-        "implies": "要求修改 — 包含查看全部。"
+        "label": "审核"
       },
       "viewAll": {
-        "label": "查看所有回复",
-        "implies": "包含查看自己的回复。"
+        "label": "查看所有回复"
       },
       "viewOwn": {
         "label": "查看自己的回复"
@@ -31,34 +32,11 @@
         "label": "提交回复"
       }
     },
-    "loading": "正在加载访问权限…",
-    "loadError": "无法加载访问权限",
-    "loadRetry": "请重试。",
-    "updateError": "无法更新访问权限。",
-    "changeFailed": "更改访问权限失败",
-    "table": {
-      "user": "用户",
-      "globalRole": "全局角色",
-      "access": "访问权限",
-      "actions": "操作"
-    },
-    "managerCreator": "管理者（创建者）",
-    "managerOwner": "管理者（所有者）",
-    "alwaysManager": "始终为管理者",
-    "editAccess": "编辑访问权限",
     "grant": {
-      "title": "授予访问权限",
-      "findUser": "查找用户",
-      "searchPlaceholder": "搜索用户",
-      "searchHint": "按名称或用户名搜索。",
-      "grantingTo": "正在授予访问权限给",
       "searching": "正在搜索…",
       "noMatch": "没有匹配的用户",
-      "noMatchHint": "尝试其他搜索。",
       "searchError": "用户搜索失败"
-    },
-    "includedByBroader": "包含在更广泛的权限中。",
-    "saveAccess": "保存访问权限"
+    }
   },
   "builder": {
     "actions": {
@@ -134,10 +112,13 @@
     "retrySave": "重试",
     "publish": "发布",
     "publishTitle": "发布此表单？",
-    "publishBody": "发布后，有访问权限的人即可提交。您可以在“访问权限”标签页中选择他们。",
     "publishAgainTitle": "发布更改？",
     "publishAgainBody": "提交者将看到新版本。已有的回复不会改变。",
-    "publishFallback": "无法发布表单"
+    "publishFallback": "无法发布表单",
+    "publishedTitle": "表单已发布",
+    "publishedEveryone": "分享此链接。任何拥有 Tilecast 账户的人都可以登录并提交。",
+    "publishedChosen": "将此链接分享给您在“设置”中添加的人员。",
+    "addPeople": "添加人员"
   },
   "fieldEditor": {
     "options": "选项",
@@ -651,6 +632,25 @@
     }
   },
   "settings": {
+    "submit": {
+      "title": "谁可以提交",
+      "description": "人员需登录 Tilecast 才能提交此表单。",
+      "everyone": "所有拥有账户的人",
+      "everyoneHint": "任何可以登录的人都可以提交。",
+      "chosen": "仅限您添加的人员",
+      "chosenHint": "在“设置”的“人员”下添加。",
+      "saved": "提交设置已保存。",
+      "error": "提交设置未保存",
+      "confirmTitle": "允许所有人提交？",
+      "confirmAction": "允许所有人提交",
+      "noReview": "此表单无需审核，因此新回复会立即可供使用。",
+      "link": "表单链接",
+      "copy": "复制链接",
+      "qr": "二维码",
+      "qrTitle": "扫码打开表单",
+      "qrFailed": "无法生成二维码。请使用链接。",
+      "unpublished": "发布表单后即可获取链接。"
+    },
     "review": {
       "title": "审核",
       "description": "有人提交此表单后会发生什么。",
@@ -678,7 +678,32 @@
     },
     "people": {
       "title": "人员",
-      "description": "谁可以提交、审核和管理此表单。"
+      "description": "谁可以提交、审核和管理此表单。",
+      "add": "添加人员",
+      "addTitle": "添加一位人员",
+      "addBody": "此人需要有 Tilecast 账户。",
+      "addAction": "添加",
+      "addError": "未添加人员",
+      "person": "人员",
+      "search": "按姓名或用户名搜索",
+      "role": "角色",
+      "roleFor": "{{name}} 的角色",
+      "custom": "自定义访问权限",
+      "remove": "移除访问权限",
+      "added": "已添加 {{name}}。",
+      "removed": "已移除 {{name}}。",
+      "roles": {
+        "manager": "管理者",
+        "managerHint": "可以执行所有操作，包括更改表单。",
+        "approver": "批准者",
+        "approverHint": "可以提交、审核和批准回复。",
+        "reviewer": "审核者",
+        "reviewerHint": "可以提交和审核回复，但不能批准。",
+        "reader": "阅读者",
+        "readerHint": "可以阅读所有回复。",
+        "submitter": "提交者",
+        "submitterHint": "可以提交回复并查看自己的回复。"
+      }
     },
     "steps": {
       "title": "自定义步骤",

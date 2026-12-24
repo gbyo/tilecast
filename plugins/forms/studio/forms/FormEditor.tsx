@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
@@ -13,26 +12,21 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@tilecast/studio/ui/alert";
 import { Badge } from "@tilecast/studio/ui/badge";
 import { Button } from "@tilecast/studio/ui/button";
-import { formsApi } from "../api";
 import en from "../locales/en.json";
 import type { FormDataSource, FormSchema, FormView } from "../types";
 import { FormCanvas } from "./FormCanvas";
 import {
   DeleteFormDialog,
   DuplicateFormDialog,
-  FormDialogFrame,
   RenameFormDialog,
   type FormDialog,
 } from "./FormDialogs";
 import { FormPreviewDialog } from "./FormPreviewDialog";
 import { FormTabs } from "./FormTabs";
 import { isPresentationControl, publishedOutputKeys } from "./formSchema";
+import { PublishDialog } from "./PublishDialog";
 import { toSchema } from "./questionModel";
-import {
-  formQueryKey,
-  useFormDraft,
-  type FormDraftController,
-} from "./useFormDraft";
+import { useFormDraft, type FormDraftController } from "./useFormDraft";
 
 /** A form its manager edits. Without `form`, a new one that is not saved. */
 export function FormEditor({
@@ -275,6 +269,7 @@ function EditorHeader({
         onClose={close}
       />
       <PublishDialog
+        key={`publish-${dialogRun}`}
         form={form}
         csrf={csrf}
         flush={controller.flush}
@@ -323,59 +318,5 @@ function EditorHeader({
         </>
       )}
     </header>
-  );
-}
-
-function PublishDialog({
-  form,
-  csrf,
-  flush,
-  open,
-  onClose,
-}: {
-  form?: FormDataSource;
-  csrf: string;
-  flush: () => Promise<FormDataSource>;
-  open: boolean;
-  onClose: () => void;
-}) {
-  const { t } = usePluginTranslation("forms", en);
-  const queryClient = useQueryClient();
-  const publish = useMutation({
-    mutationFn: async () => {
-      const saved = await flush();
-      const revision = await formsApi.publishForm(saved.id, csrf);
-      return { id: saved.id, revision };
-    },
-    onSuccess: ({ id, revision }) => {
-      queryClient.setQueryData<FormDataSource>(
-        formQueryKey(id),
-        (current) => current && { ...current, publishedRevision: revision },
-      );
-      void queryClient.invalidateQueries({ queryKey: formQueryKey(id) });
-      void queryClient.invalidateQueries({ queryKey: ["forms"] });
-      void queryClient.invalidateQueries({ queryKey: ["data-source", id] });
-      toast.add({ title: t("toasts.published"), type: "success" });
-      onClose();
-    },
-  });
-  const again = Boolean(form?.publishedRevision);
-  return (
-    <FormDialogFrame
-      open={open}
-      onClose={() => {
-        publish.reset();
-        onClose();
-      }}
-      title={t(again ? "builder.publishAgainTitle" : "builder.publishTitle")}
-      description={t(
-        again ? "builder.publishAgainBody" : "builder.publishBody",
-      )}
-      action={t("builder.publish")}
-      errorTitle={t("builder.publishFallback")}
-      error={publish.error}
-      pending={publish.isPending}
-      onSubmit={() => publish.mutate()}
-    />
   );
 }

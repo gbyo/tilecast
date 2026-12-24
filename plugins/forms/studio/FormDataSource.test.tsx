@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -194,7 +194,7 @@ describe("Form Data Source Studio", () => {
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
 
-  it("names a global role in the access table by its label, not its identifier", async () => {
+  it("names an account role by its label, not its identifier", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
     vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([
       {
@@ -209,9 +209,7 @@ describe("Form Data Source Studio", () => {
     ]);
     renderAt("/plugins/forms/f1?tab=settings", "owner");
 
-    const table = await screen.findByRole("table");
-    expect(within(table).getByText("Editor")).toBeInTheDocument();
-    expect(within(table).queryByText("editor")).toBeNull();
+    expect(await screen.findByText("@zoe · Editor")).toBeInTheDocument();
   });
 
   it("shows a search error instead of no-match when the directory fails", async () => {
@@ -221,7 +219,8 @@ describe("Form Data Source Studio", () => {
     const user = userEvent.setup();
     renderAt("/plugins/forms/f1?tab=settings", "owner");
 
-    await user.type(await screen.findByLabelText("Find a user"), "zoe");
+    await user.click(await screen.findByRole("button", { name: "Add person" }));
+    await user.type(await screen.findByLabelText("Person"), "zoe");
     expect(await screen.findByText("User search failed")).toBeInTheDocument();
     expect(screen.queryByText("No matching users")).not.toBeInTheDocument();
   });

@@ -7,22 +7,23 @@
       "contributor": "Colaborador",
       "viewer": "Visor"
     },
+    "loading": "Cargando acceso…",
+    "loadError": "No se pudo cargar el acceso",
+    "changeFailed": "No se pudo cambiar el acceso",
+    "managerCreator": "Gestor (creador)",
+    "managerOwner": "Gestor (propietario)",
     "capabilities": {
       "manage": {
-        "label": "Gestionar",
-        "implies": "Control total: incluye todas las capacidades siguientes."
+        "label": "Gestionar"
       },
       "approve": {
-        "label": "Aprobar",
-        "implies": "Aprueba o rechaza: incluye Revisar y Ver todas."
+        "label": "Aprobar"
       },
       "review": {
-        "label": "Revisar",
-        "implies": "Solicita cambios: incluye Ver todas."
+        "label": "Revisar"
       },
       "viewAll": {
-        "label": "Ver todas las respuestas",
-        "implies": "Incluye Ver propias."
+        "label": "Ver todas las respuestas"
       },
       "viewOwn": {
         "label": "Ver respuestas propias"
@@ -31,34 +32,11 @@
         "label": "Enviar respuestas"
       }
     },
-    "loading": "Cargando acceso…",
-    "loadError": "No se pudo cargar el acceso",
-    "loadRetry": "Inténtalo de nuevo.",
-    "updateError": "No se pudo actualizar el acceso.",
-    "changeFailed": "No se pudo cambiar el acceso",
-    "table": {
-      "user": "Usuario",
-      "globalRole": "Rol global",
-      "access": "Acceso",
-      "actions": "Acciones"
-    },
-    "managerCreator": "Gestor (creador)",
-    "managerOwner": "Gestor (propietario)",
-    "alwaysManager": "Siempre es gestor",
-    "editAccess": "Editar acceso",
     "grant": {
-      "title": "Conceder acceso",
-      "findUser": "Buscar un usuario",
-      "searchPlaceholder": "Buscar usuarios",
-      "searchHint": "Busca por nombre o nombre de usuario.",
-      "grantingTo": "Concediendo acceso a",
       "searching": "Buscando…",
       "noMatch": "Sin usuarios coincidentes",
-      "noMatchHint": "Prueba con otra búsqueda.",
       "searchError": "Falló la búsqueda de usuarios"
-    },
-    "includedByBroader": "Incluido por una capacidad más amplia.",
-    "saveAccess": "Guardar acceso"
+    }
   },
   "builder": {
     "actions": {
@@ -134,10 +112,13 @@
     "retrySave": "Reintentar",
     "publish": "Publicar",
     "publishTitle": "¿Publicar este formulario?",
-    "publishBody": "Las personas con acceso podrán enviarlo. Las eliges en la pestaña Acceso.",
     "publishAgainTitle": "¿Publicar los cambios?",
     "publishAgainBody": "Quienes responden verán la versión nueva. Las respuestas que ya tienes no cambian.",
-    "publishFallback": "No se pudo publicar el formulario"
+    "publishFallback": "No se pudo publicar el formulario",
+    "publishedTitle": "Formulario publicado",
+    "publishedEveryone": "Comparte este enlace. Cualquiera con una cuenta de Tilecast puede iniciar sesión y enviar.",
+    "publishedChosen": "Comparte este enlace con las personas que añadas en Ajustes.",
+    "addPeople": "Añadir personas"
   },
   "fieldEditor": {
     "options": "Opciones",
@@ -669,6 +650,25 @@
     }
   },
   "settings": {
+    "submit": {
+      "title": "Quién puede enviar",
+      "description": "Las personas inician sesión en Tilecast para enviar este formulario.",
+      "everyone": "Todas las personas con una cuenta",
+      "everyoneHint": "Cualquiera que pueda iniciar sesión puede enviar.",
+      "chosen": "Solo las personas que añadas",
+      "chosenHint": "Añádelas en Personas, dentro de Ajustes.",
+      "saved": "Ajustes de envío guardados.",
+      "error": "Ajustes de envío no guardados",
+      "confirmTitle": "¿Permitir que todos envíen?",
+      "confirmAction": "Permitir a todos",
+      "noReview": "Este formulario no tiene revisión, así que las respuestas nuevas están listas para usar al momento.",
+      "link": "Enlace al formulario",
+      "copy": "Copiar enlace",
+      "qr": "Código QR",
+      "qrTitle": "Escanea para abrir el formulario",
+      "qrFailed": "No se pudo crear el código QR. Usa el enlace.",
+      "unpublished": "Publica el formulario para obtener su enlace."
+    },
     "review": {
       "title": "Revisión",
       "description": "Qué ocurre cuando alguien envía este formulario.",
@@ -704,7 +704,32 @@
     },
     "people": {
       "title": "Personas",
-      "description": "Quién puede enviar, revisar y gestionar este formulario."
+      "description": "Quién puede enviar, revisar y gestionar este formulario.",
+      "add": "Añadir persona",
+      "addTitle": "Añadir una persona",
+      "addBody": "Necesita una cuenta de Tilecast.",
+      "addAction": "Añadir",
+      "addError": "Persona no añadida",
+      "person": "Persona",
+      "search": "Buscar por nombre o usuario",
+      "role": "Rol",
+      "roleFor": "Rol de {{name}}",
+      "custom": "Acceso personalizado",
+      "remove": "Quitar acceso",
+      "added": "Se añadió a {{name}}.",
+      "removed": "Se quitó a {{name}}.",
+      "roles": {
+        "manager": "Gestor",
+        "managerHint": "Puede hacerlo todo, incluso cambiar el formulario.",
+        "approver": "Aprobador",
+        "approverHint": "Puede enviar, revisar y aprobar respuestas.",
+        "reviewer": "Revisor",
+        "reviewerHint": "Puede enviar y revisar respuestas, pero no aprobarlas.",
+        "reader": "Lector",
+        "readerHint": "Puede leer todas las respuestas.",
+        "submitter": "Remitente",
+        "submitterHint": "Puede enviar respuestas y seguir las suyas."
+      }
     },
     "steps": {
       "title": "Personalizar pasos",

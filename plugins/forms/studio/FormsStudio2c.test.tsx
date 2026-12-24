@@ -368,7 +368,7 @@ describe("Outputs tab", () => {
 });
 
 describe("People", () => {
-  it("locks the creator and replaces a user's grants", async () => {
+  it("locks the creator and gives a person one role", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
     vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([
       {
@@ -405,17 +405,20 @@ describe("People", () => {
     const user = userEvent.setup();
     renderPage("/plugins/forms/f1?tab=settings");
 
-    // The creator is an unremovable manager (no Edit control).
+    // The creator and Owners are always managers, so they have no role to pick.
     expect(await screen.findByText("Manager (creator)")).toBeInTheDocument();
     expect(screen.getByText("Manager (Owner)")).toBeInTheDocument();
-    // Edit Alice's access and save. The checkbox query uses the checkbox
-    // role so Base UI's hidden mirror input is not matched as well.
-    await user.click(screen.getByRole("button", { name: "Edit access" }));
-    await user.click(await screen.findByRole("checkbox", { name: "Review" }));
-    await user.click(screen.getByRole("button", { name: "Save access" }));
+    expect(screen.queryByLabelText("Role for Mia")).not.toBeInTheDocument();
+
+    // Access that matches no role is named, not guessed.
+    const role = screen.getByRole("combobox", { name: "Role for Alice" });
+    expect(role).toHaveTextContent("Custom access");
+    expect(screen.getByText("View own responses")).toBeInTheDocument();
+    await user.click(role);
+    await user.click(await screen.findByRole("option", { name: "Reviewer" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(replace.mock.calls[0]![1]).toBe("u2");
-    expect(replace.mock.calls[0]![2]).toContain("review");
+    expect(replace.mock.calls[0]![2]).toEqual(["review", "submit"]);
   });
 });
