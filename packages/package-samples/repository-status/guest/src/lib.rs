@@ -319,7 +319,8 @@ mod tests {
 
     #[test]
     fn repeated_repositories_are_fetched_once() {
-        let selected = selected_repositories(["example/signs", "example/news", "Example/Signs", "bad", "example/signs"]);
+        let selected =
+            selected_repositories(["example/signs", "example/news", "Example/Signs", "bad", "example/signs"]);
         assert_eq!(selected, ["example/signs", "example/news"]);
         let many: Vec<String> = (0..MAX_REPOSITORIES + 2).map(|index| format!("example/r{index}")).collect();
         assert_eq!(selected_repositories(many.iter().map(String::as_str)).len(), MAX_REPOSITORIES);

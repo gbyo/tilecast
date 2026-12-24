@@ -115,3 +115,39 @@ describe("price list", () => {
     expect(priceListAccent(TILECAST_DISPLAY_THEME, "#fff8ec")).toBe("#a5431c");
   });
 });
+
+describe("a menu that a visitor can scroll", () => {
+  const long: PriceList = {
+    heading: "Menu",
+    sections: [
+      {
+        title: "Dishes",
+        items: Array.from({ length: 60 }, (_, index) => ({
+          title: `Dish number ${index}`,
+          price: "$9.50",
+        })),
+      },
+    ],
+  };
+  const size = { width: 1920, height: 1080 };
+
+  it("keeps its type size and every item", () => {
+    const fixed = planPriceList(long, size);
+    const touch = planPriceList({ ...long, scrolls: true }, size);
+    expect(fixed.scrolls).toBe(false);
+    expect(touch.scrolls).toBe(true);
+    expect(touch.fontPx).toBeGreaterThan(fixed.fontPx);
+    expect(
+      touch.columns.flat().flatMap((section) => section.items),
+    ).toHaveLength(60);
+  });
+
+  it("fits a short menu without scrolling", () => {
+    const short = {
+      ...long,
+      scrolls: true,
+      sections: [{ title: "", items: long.sections[0]!.items.slice(0, 6) }],
+    };
+    expect(planPriceList(short, size).scrolls).toBe(false);
+  });
+});

@@ -231,7 +231,44 @@ type WidgetResolution<Data> =
 
 `defineWidget()` copies and freezes the definition. It does not throw and does not register anything globally, because a throw while the runtime bundle loads would stop the display. Discovery validates each definition with `definitionProblem()` and leaves out a Widget that fails, with a diagnostic; the host tests fail on any diagnostic.
 
+A component can declare what a visitor can do in it. The declaration is `component.interaction` in `tilecast.widget.json`:
+
+```json
+"interaction": {
+  "input": ["select", "scroll"],
+  "events": [
+    { "name": "select", "label": "A row is selected", "recordSource": "dataSourceId" }
+  ]
+}
+```
+
+`input` lists `select`, `scroll`, or `text`. Each event has a name and the label that Studio shows. `recordSource` names one of `dataSourceFields` when the event selects a record of that Data Source. The event can then open a details page. A component without the declaration is display-only. The declaration does not change the component version. See [ADR: Interactive presentations](adr/interactive-presentations.md).
+
 The element receives four typed properties: `config`, `data` (null unless the resolution is ready), `empty` (the empty reason, or null) and `context`. The mount assigns them as object properties, never as attributes.
+
+### 4.1 Visitor input
+
+The host owns each pointer and key event. It sends the Widget these messages through the optional element method `receiveInput(input)`: `press`, `release`, `tap`, `scroll`, `focus`, `activate`, and `text`. Points and distances are CSS pixels in the box of the Widget. `WidgetInput` in `packages/widget-sdk/src/input.ts` is the type.
+
+`TilecastWidgetElement` from `@tilecast/widget-kit` handles the messages. A Widget only marks its content:
+
+- `data-tc-item="<record id>"` on each item that a visitor can select.
+- `data-tc-scroller` on the one element that scrolls.
+- `data-tc-cover` on each element that stays over the items while they scroll, for example a sticky header. A tap on it does not select the item behind it.
+- `data-tc-rows` on that element when its items are full-width rows. The selected look then gets space around the text.
+- `data-tc-control` on a control of the Widget, for example a filter. It receives a click.
+
+The host element has `data-interactive` when a visitor can use the Widget, and `data-selectable` when `select` does something. Use these attributes in CSS for the interactive appearance: items keep a readable size, and the content scrolls. A display-only Widget must keep its appearance.
+
+`announceAction(element, event, recordId?)` sends a declared event. The host accepts one event for each `tap` or `activate`, for one second. The placement decides the result. The Widget does not know it.
+
+`announceView(element, view)` gives the host the position of the visitor. The host keeps it in memory for the session and returns it as `context.interaction.view` when the visitor comes back to the page. The view can contain the text of a search. It stays in the memory of the Runtime and ends with the session.
+
+A Widget with `text` in its input can have a search field. Show the field only when `this.textInput` is true: the Runtime has no keyboard for a language that needs an input method, such as Bengali, Hindi, or Chinese. Mark the field with `data-tc-control` and call `requestText(field, value, label)` from its click. The Runtime opens its keyboard on the other half of the screen. `receiveText(value, done)` gets all the text after each key. `searchFilter(query)` from `@tilecast/widget-kit` compares records without case, accents, and punctuation. Never put the text in a log, a URL, or an event.
+
+A Widget from a package gets the same input. The host sends it to the frame, and the base class of the kit handles it in the same way. The manifest and the code of the Widget do not change.
+
+In a test, `mountForTest()` accepts `interaction`, and returns `actions` and `view()`. A fixture can have `context.interaction` to show the interactive appearance.
 
 A Player reports the newest component version it renders. The registry therefore gives version N of a definition to any presentation compiled for a version from 1 to N.
 
@@ -246,6 +283,13 @@ interface WidgetContext {
   readonly theme: WidgetTheme;
   readonly motion: { readonly reduced: boolean };
   readonly mode: "playback" | "preview";
+  readonly interaction?: WidgetInteraction; // absent = display-only
+}
+
+interface WidgetInteraction {
+  readonly events: readonly string[]; // declared events that do something
+  readonly view?: unknown; // the last view from announceView()
+  readonly textInput?: boolean; // the host has a keyboard
 }
 
 interface WidgetClock {

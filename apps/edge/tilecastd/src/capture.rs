@@ -25,8 +25,7 @@ impl CaptureBroker {
             .0
             .capture(uuid::Uuid::new_v4(), max_width, max_height, max_bytes, |request| async move {
                 let engine = context.presentation.lock().await;
-                let current = engine.current().ok_or(CaptureError::NothingShown)?;
-                current.renderer_metadata.capture_state.check(false)?;
+                engine.capture_state().ok_or(CaptureError::NothingShown)?.check(false)?;
                 if !engine.request_preview(request.request_id, request.max_width, request.max_height, request.max_bytes)
                 {
                     return Err(CaptureError::RendererNotReady);
@@ -37,7 +36,7 @@ impl CaptureBroker {
         // The screen can change to setup, pairing, or safe mode while the
         // renderer produces the frame. Check again before the pixels leave
         // this function so no caller can upload a protected surface.
-        let state = context.presentation.lock().await.current().map(|active| active.renderer_metadata.capture_state);
+        let state = context.presentation.lock().await.capture_state();
         recheck_after_capture(state, frame)
     }
 }
@@ -82,9 +81,13 @@ mod tests {
     #[test]
     fn a_frame_is_discarded_when_the_screen_became_protected_during_capture() {
         assert!(recheck_after_capture(Some(CaptureState::Presentation), frame()).is_ok());
-        for protected in
-            [CaptureState::Setup, CaptureState::Pairing, CaptureState::SafeMode, CaptureState::ExternalPresentation]
-        {
+        for protected in [
+            CaptureState::Setup,
+            CaptureState::Pairing,
+            CaptureState::SafeMode,
+            CaptureState::ExternalPresentation,
+            CaptureState::PrivateInput,
+        ] {
             assert_eq!(recheck_after_capture(Some(protected), frame()), Err(CaptureError::ProtectedState));
         }
         assert_eq!(recheck_after_capture(Some(CaptureState::NothingShown), frame()), Err(CaptureError::NothingShown));

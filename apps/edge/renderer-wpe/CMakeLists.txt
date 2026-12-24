@@ -66,6 +66,17 @@ add_library(tilecast-live-profiles STATIC src/live-profiles.c)
 target_link_libraries(tilecast-live-profiles PUBLIC PkgConfig::GIO)
 target_include_directories(tilecast-live-profiles PUBLIC src)
 
+# Web process termination policy: reload backoff and the remote web frame
+# fallback (GLib only, so tests/test_crash_policy.c runs anywhere).
+add_library(tilecast-crash-policy STATIC src/crash-policy.c)
+target_link_libraries(tilecast-crash-policy PUBLIC PkgConfig::GIO)
+target_include_directories(tilecast-crash-policy PUBLIC src)
+
+# Which helper replies belong to which surface (remote-web.c); GLib only.
+add_library(tilecast-rw-replies STATIC src/rw-replies.c)
+target_link_libraries(tilecast-rw-replies PUBLIC PkgConfig::GIO)
+target_include_directories(tilecast-rw-replies PUBLIC src)
+
 add_executable(tilecast-renderer-wpe
   src/main.c
   src/desktop-session.c
@@ -83,7 +94,7 @@ add_executable(tilecast-renderer-wpe
   src/wayland-presentation.c
   "${PRESENTATION_TIME_H}" "${PRESENTATION_TIME_C}")
 target_include_directories(tilecast-renderer-wpe PRIVATE ../desktop-session "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(tilecast-renderer-wpe PRIVATE tilecast-live-profiles tilecast-preview-pixels tilecast-media-client tilecast-rw-protocol tilecast-rw-channel PkgConfig::WPE PkgConfig::JSONGLIB PkgConfig::GIO PkgConfig::GST PkgConfig::DRM PkgConfig::WAYLAND m)
+target_link_libraries(tilecast-renderer-wpe PRIVATE tilecast-crash-policy tilecast-rw-replies tilecast-live-profiles tilecast-preview-pixels tilecast-media-client tilecast-rw-protocol tilecast-rw-channel PkgConfig::WPE PkgConfig::JSONGLIB PkgConfig::GIO PkgConfig::GST PkgConfig::DRM PkgConfig::WAYLAND m)
 
 # GStreamer source for tcmedia:// loaded into the web process (see
 # src/gst-tcmedia.c). Installed to lib/gstreamer-1.0 of the Edge release.
@@ -106,6 +117,14 @@ add_test(NAME preview-pixels COMMAND test-preview-pixels)
 add_executable(test-live-profiles tests/test_live_profiles.c)
 target_link_libraries(test-live-profiles PRIVATE tilecast-live-profiles)
 add_test(NAME live-profiles COMMAND test-live-profiles)
+
+add_executable(test-crash-policy tests/test_crash_policy.c)
+target_link_libraries(test-crash-policy PRIVATE tilecast-crash-policy)
+add_test(NAME crash-policy COMMAND test-crash-policy)
+
+add_executable(test-rw-replies tests/test_rw_replies.c)
+target_link_libraries(test-rw-replies PRIVATE tilecast-rw-replies)
+add_test(NAME rw-replies COMMAND test-rw-replies)
 
 add_executable(test-motion-setting tests/test_motion_setting.c)
 target_include_directories(test-motion-setting PRIVATE src)

@@ -65,8 +65,8 @@ pub use display::{
 pub use live_outbox::{LiveOutbox, MAX_QUEUED_BYTES, MAX_QUEUED_CHUNKS, Offer, OutboxItem};
 pub use live_stream::{Degradation, LiveFrame, LiveStreamApi, LiveStreamHost, drive_live_stream};
 pub use manifest_compatibility::{
-    CompatibilityProfiles, MAX_SPAN_EDGE, ManifestIncompatibility, is_retired_plugin, manifest_incompatibilities,
-    manifest_playlists, span_viewport, widget_capability_requirement,
+    CompatibilityProfiles, MAX_SPAN_EDGE, ManifestIncompatibility, attract_start_layout, is_retired_plugin,
+    manifest_incompatibilities, manifest_playlists, span_viewport, widget_capability_requirement,
 };
 pub use manifest_content::{
     MANIFEST_PIN_PREFIX, ManifestOriginSources, ManifestPreparationError, ManifestSourcePlan, PreparedContent,
@@ -103,9 +103,10 @@ pub use network_assignment::{
     obsolete_profiles as obsolete_network_profiles, parse_assignment as parse_network_assignment,
 };
 pub use offline_activation::{
-    ACTIVATION_TRIAL_TIMEOUT_MS, ActivationGate, OfflineActivationCoordinator, OfflineManifestState, TrialDecision,
-    TrialEvidence, TrialFailure, activation_gate, activation_grace_ms, overrides_activation_gate,
-    should_activate_pending, trial_retry_delay_ms,
+    ACTIVATION_TRIAL_TIMEOUT_MS, ActivationGate, ActiveInteraction, INTERACTION_CAPABILITIES, InteractionSession,
+    OfflineActivationCoordinator, OfflineManifestState, TrialDecision, TrialEvidence, TrialFailure, activation_gate,
+    activation_grace_ms, interaction_holds_change, overrides_activation_gate, should_activate_pending,
+    trial_retry_delay_ms,
 };
 pub use offline_driver::{
     ActivationSource, ActivationTime, OfflineActivationHost, OfflineActivationSignals, OfflineCurrent,
@@ -135,7 +136,7 @@ pub use renderer_commands::{
     RendererCommandBroker, RendererCommandError, SemanticRendererCommandResult, StartupWebsiteClear,
     WEBSITE_DATA_CLEAR_TIMEOUT,
 };
-pub use renderer_coordinator::{RecoveryCause, RecoverySnapshot, RendererCoordinator, RendererDispatch};
+pub use renderer_coordinator::{RecoveryCause, RecoverySnapshot, RendererCoordinator, RendererDispatch, StallEnd};
 pub use renderer_document::{
     ContentRef as VerifiedContentRef, FrameRef as VerifiedFrameRef, MAX_RENDERER_REQUIREMENTS, PreparedActivationError,
     RendererMetadata, StreamSource,
@@ -149,7 +150,10 @@ pub use renderer_profile::{
     RendererRequirement, RendererSupport, WEB_REMOTE_CAPABILITY,
 };
 pub use renderer_resources::{ObjectBinding, ResourceError, RuntimePayload};
-pub use renderer_tracking::{RendererProgressDecision, RendererTracker, SemanticRendererProgress};
+pub use renderer_tracking::{
+    InteractionDecision, InteractionEndReason, InteractionReport, InteractionState, MAX_VISIT_ACTIONS,
+    RendererProgressDecision, RendererTracker, SemanticRendererProgress, Visit, VisitAction,
+};
 pub use schedule::{
     DisplayPolicy, ScheduleError, Selection, Source, resolve, resolve_display_policy, validate_schedules,
 };

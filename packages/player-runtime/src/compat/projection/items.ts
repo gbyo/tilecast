@@ -92,7 +92,7 @@ export function projectManifestItems(
         widget: { widgetAssetId: item.assetId },
       });
     } else if (item.assetType === "website") {
-      const website = manifest.websites.find(
+      const website = manifest.websites?.find(
         (website) => website.assetId === item.assetId,
       );
       if (!website) continue;

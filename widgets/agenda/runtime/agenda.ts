@@ -494,6 +494,8 @@ export interface AgendaPlanInput {
   readonly grouped: boolean;
   /** Whether any event has a second line. */
   readonly detail: boolean;
+  /** The least height of a row that a visitor can select. */
+  readonly touch?: number;
 }
 
 export interface AgendaPlan {
@@ -527,32 +529,32 @@ export function planAgenda(input: AgendaPlanInput): AgendaPlan | null {
   const small = Math.min(width, height);
   const gutter = clamp(small * 0.06, 8, 120);
   const heading = input.heading ? agendaHeadingSize(width, height) * 1.75 : 0;
-  const room = height - gutter * 2 - heading;
   const rail = input.grouped && isWide(width, height);
   const lines =
     LINE_HEIGHT + (input.detail || rail ? DETAIL_HEIGHT : 0) + ROW_PAD * 2;
   const dayLines = input.grouped && !rail ? LINE_HEIGHT + ROW_PAD : 0;
   const count = days.reduce((sum, events) => sum + events, 0);
-  const floor = Math.max(12, small * 0.034);
+  // The rules between rows take a little of the height.
+  const room = height - gutter * 2 - heading - count * 2;
+  const touch = input.touch ?? 0;
+  const floor = Math.max(12, small * 0.034, touch / lines);
   const widest = width * (rail ? 0.038 : 0.05);
   const line = clamp(
     room / (count * lines + days.length * dayLines),
     Math.min(floor, widest),
     widest,
   );
+  const row = Math.max(lines * line, touch);
   let used = 0;
   let shown = 0;
   let shownDays = 0;
   for (const events of days) {
-    if (used + (dayLines + lines) * line > room + 1) break;
+    if (used + dayLines * line + row > room + 1) break;
     used += dayLines * line;
     shownDays += 1;
-    const fit = Math.min(
-      events,
-      Math.floor((room + 1 - used) / (lines * line)),
-    );
+    const fit = Math.min(events, Math.floor((room + 1 - used) / row));
     shown += fit;
-    used += fit * lines * line;
+    used += fit * row;
     if (fit < events) break;
   }
   shown = Math.max(shown, 1);
@@ -561,7 +563,8 @@ export function planAgenda(input: AgendaPlanInput): AgendaPlan | null {
     Math.max(room - used, 0) / (shown * 2 + (dayLines ? shownDays : 0));
   return {
     line,
-    pad: line * ROW_PAD + Math.min(spare, line * 0.4),
+    pad:
+      line * ROW_PAD + (row - lines * line) / 2 + Math.min(spare, line * 0.4),
     rail,
     shown,
   };
@@ -863,6 +866,20 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
           font-size: clamp(16px, min(12cqh, 9cqw), 80px);
         }
       }
+
+      :host([data-interactive]) :is(.heading, .schedule-heading) {
+        flex: none;
+      }
+      /* A visitor selects a whole row, so the row is a box of its own. */
+      :host([data-interactive]) .event {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: 5.6em minmax(0, 1fr) max-content;
+        grid-template-columns: subgrid;
+      }
+      :host([data-interactive]) .days[data-rail] .event {
+        grid-column: 2 / -1;
+      }
     `,
   ];
 
@@ -988,8 +1005,10 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       days: group(rows.map((row) => row.event)).map((day) => day.events.length),
       grouped,
       detail,
+      touch: this.offers("select") ? 56 : 0,
     });
-    const shown = plan ? rows.slice(0, plan.shown) : rows;
+    // A visitor can scroll to the events that do not fit.
+    const shown = plan && !this.interactive ? rows.slice(0, plan.shown) : rows;
     const rowOf = new Map(shown.map((row) => [row.event, row]));
     return html`<div class="agenda" data-style=${this.config.style}>
       ${
@@ -999,6 +1018,8 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       }
       <div
         class="days"
+        data-tc-scroller
+        data-tc-rows
         ?data-rail=${plan?.rail ?? false}
         ?data-flat=${!grouped}
         style=${cssProps({
@@ -1039,7 +1060,11 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
                 const row = rowOf.get(event);
                 if (!row) return nothing;
                 const now = isNow(event, nowMs, timeZone);
-                return html`<div class="event" ?data-now=${now}>
+                return html`<div
+                  class="event"
+                  data-tc-item=${event.id}
+                  ?data-now=${now}
+                >
                   <div class="time">
                     ${
                       event.allDay
@@ -1124,7 +1149,7 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       ${this.config.heading ? html`<div class="schedule-heading">${this.config.heading}</div>` : nothing}
       ${
         featured
-          ? html`<section class="schedule-feature">
+          ? html`<section class="schedule-feature" data-tc-item=${featured.id}>
               <div class="schedule-label">
                 ${current ? this.config.nowLabel : this.config.nextLabel}
               </div>
@@ -1143,10 +1168,17 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
                     </div>`
                   : nothing
               }
-              <div class="schedule-following-list">
+              <div
+                class="schedule-following-list"
+                data-tc-scroller
+                data-tc-rows
+              >
                 ${following.map(
                   (event) =>
-                    html`<article class="schedule-following-row">
+                    html`<article
+                      class="schedule-following-row"
+                      data-tc-item=${event.id}
+                    >
                       ${!data.sourceOrderFallback && !event.allDay ? html`<div class="schedule-following-time">${formatTime(event.startMs, { locale: this.context.locale, timeZone, hourCycle })}</div>` : nothing}
                       <div class="schedule-following-title">
                         ${this.titleFor(event, data)}
@@ -1180,7 +1212,7 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       ${this.config.heading ? html`<div class="schedule-heading">${this.config.heading}</div>` : nothing}
       ${
         featured
-          ? html`<section class="schedule-feature">
+          ? html`<section class="schedule-feature" data-tc-item=${featured.id}>
               <div class="schedule-label">
                 ${current ? this.config.nowLabel : this.config.nextLabel}
               </div>
@@ -1192,11 +1224,12 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       }
       ${
         this.config.showUpcomingTimeline && upcoming.length > 0
-          ? html`<div class="schedule-timeline">
+          ? html`<div class="schedule-timeline" data-tc-scroller>
               ${upcoming.map(
                 (event) =>
                   html`<article
                     class="schedule-card"
+                    data-tc-item=${event.id}
                     style=${cssProps({
                       "background-color":
                         this.config.cardBackground || undefined,

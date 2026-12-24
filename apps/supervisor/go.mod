@@ -1,6 +1,6 @@
 module github.com/tilecast/tilecast/apps/supervisor
 
-go 1.27.0
+go 1.27.3
 
 require (
 	github.com/compose-spec/compose-go/v2 v2.17.0

@@ -14,6 +14,8 @@ import type { WidgetSize } from "./controllers/geometry.ts";
 import { cssProps } from "./css-props.ts";
 
 export interface PriceListItem {
+  /** The record a visitor selects with the item. */
+  readonly id?: string;
   readonly title: string;
   readonly description?: string;
   readonly price?: string;
@@ -42,6 +44,8 @@ export interface PriceList {
   readonly compact?: boolean;
   /** Dots from each title to its price. */
   readonly leaders?: boolean;
+  /** A visitor can scroll the list, so a long menu keeps its type size. */
+  readonly scrolls?: boolean;
 }
 
 export const MAX_PRICE_LIST_PHOTOS = 3;
@@ -68,6 +72,8 @@ const SECTION_NAME = 1.5;
 const SECTION_GAP = 0.8;
 const COLUMN_GAP = 2.4;
 const MAX_COLUMNS = 4;
+/** The least height of a row in a list that a visitor can use. */
+const TOUCH_ROW_PX = 56;
 /** A smaller description cannot be read on a screen. */
 const MINIMUM_DESCRIPTION_PX = 9.5;
 
@@ -152,6 +158,8 @@ export interface PriceListPlan {
   readonly bare: boolean;
   readonly photos: "none" | "side" | "top";
   readonly fontPx: number;
+  /** The list is longer than its box, and the visitor scrolls it. */
+  readonly scrolls: boolean;
 }
 
 /** The columns at which the whole menu gets the largest type in the box. */
@@ -207,7 +215,25 @@ export function planPriceList(
   const descriptions =
     described && (width === 0 || plan.fontPx * 0.66 >= MINIMUM_DESCRIPTION_PX);
   if (described && !descriptions) plan = best(false);
+  const rowHeight = list.compact ? COMPACT_ROW : ROW;
+  const scrolls =
+    list.scrolls === true &&
+    width > 0 &&
+    sections.length > 0 &&
+    plan.fontPx < Math.max(short * 0.034, TOUCH_ROW_PX / rowHeight);
+  if (scrolls) {
+    const fontPx = Math.max(14, short * 0.04);
+    const count = areaWidth > (2 * measure + COLUMN_GAP) * fontPx ? 2 : 1;
+    const row = (item: PriceListItem) =>
+      Math.max(
+        TOUCH_ROW_PX / fontPx,
+        rowHeight + (described && item.description ? DESCRIPTION : 0),
+      );
+    const { columns } = balance(blocksOf(sections, row, true), count);
+    plan = { score: 0, fontPx, columns };
+  }
   return {
+    scrolls,
     columns: plan.columns.map((blocks) => {
       const parts: { title: string; items: PriceListItem[] }[] = [];
       let last: PriceListSection | null = null;
@@ -222,7 +248,7 @@ export function planPriceList(
       }
       return parts;
     }),
-    descriptions,
+    descriptions: scrolls ? described : descriptions,
     bare,
     photos,
     fontPx: Math.max(9, plan.fontPx),
@@ -247,7 +273,13 @@ export function priceList(list: PriceList, size: WidgetSize): TemplateResult {
       <div class="price-area">
         <div
           class="price-list"
-          style=${cssProps({ "--type": `${plan.fontPx.toFixed(2)}px` })}
+          data-tc-scroller=${list.scrolls ? "" : nothing}
+          data-tc-rows=${list.scrolls ? "" : nothing}
+          ?data-scrolls=${plan.scrolls}
+          style=${cssProps({
+            "--type": `${plan.fontPx.toFixed(2)}px`,
+            "--tc-fit": plan.scrolls ? "1" : null,
+          })}
         >
           ${plan.columns.map(
             (sections) =>
@@ -294,7 +326,10 @@ export function priceList(list: PriceList, size: WidgetSize): TemplateResult {
 }
 
 function renderItem(item: PriceListItem, description: boolean): TemplateResult {
-  return html`<li class=${item.unavailable ? "item unavailable" : "item"}>
+  return html`<li
+    class=${item.unavailable ? "item unavailable" : "item"}
+    data-tc-item=${item.id ?? nothing}
+  >
     <div class="line">
       <span class="title">${item.title}</span>
       ${
@@ -389,6 +424,12 @@ export const priceListStyles = css`
   }
   .item {
     padding: 0.3em 0;
+  }
+  :host([data-selectable]) .item[data-tc-item] {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
   .price-board[data-compact] .item {
     padding: 0.14em 0;

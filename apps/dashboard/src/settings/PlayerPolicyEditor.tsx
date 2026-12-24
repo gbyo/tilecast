@@ -36,6 +36,7 @@ type PolicyGroupTitleKey =
   | "policies.groups.playback.title"
   | "policies.groups.storage.title"
   | "policies.groups.sync.title"
+  | "policies.groups.interaction.title"
   | "policies.groups.websites.title"
   | "policies.groups.reliability.title"
   | "policies.groups.power.title"
@@ -45,6 +46,7 @@ type PolicyGroupDescriptionKey =
   | "policies.groups.playback.description"
   | "policies.groups.storage.description"
   | "policies.groups.sync.description"
+  | "policies.groups.interaction.description"
   | "policies.groups.websites.description"
   | "policies.groups.reliability.description"
   | "policies.groups.power.description"
@@ -54,6 +56,10 @@ type PolicyGroupDescriptionKey =
 // Group headings hold translation keys, never rendered text. The titleKey
 // doubles as the stable identifier for expansion state.
 const dedicatedPolicyKeys = new Set(["edge.airplay.beta_enabled"]);
+
+// The screens of a Display Group play in sync and never take visitor input, so
+// the Server refuses this key for a group.
+const screenOnlyKeys = new Set(["player.interaction.enabled"]);
 
 const policyGroups: {
   titleKey: PolicyGroupTitleKey;
@@ -74,6 +80,11 @@ const policyGroups: {
     titleKey: "policies.groups.sync.title",
     descriptionKey: "policies.groups.sync.description",
     prefixes: ["player.sync.", "player.identify."],
+  },
+  {
+    titleKey: "policies.groups.interaction.title",
+    descriptionKey: "policies.groups.interaction.description",
+    prefixes: ["player.interaction."],
   },
   {
     titleKey: "policies.groups.websites.title",
@@ -240,7 +251,9 @@ export function PlayerPolicyEditor({
     },
   });
   const definitions = (settings.data?.definitions ?? []).filter(
-    (definition) => definition.scope === "policy",
+    (definition) =>
+      definition.scope === "policy" &&
+      !(target === "group" && screenOnlyKeys.has(definition.key)),
   );
   const normalizedSearch = search.trim().toLowerCase();
   const grouped = useMemo(

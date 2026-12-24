@@ -704,6 +704,8 @@ func (s *server) previewDataSource(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Configuration json.RawMessage `json:"configuration"`
 		PreviewDate   string          `json:"previewDate"`
+		// The saved Source these edits belong to, so an uploaded CSV need not be sent again.
+		DataSourceID *uuid.UUID `json:"dataSourceId"`
 	}
 	if err := s.decodeDataSourceJSON(w, r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
@@ -785,7 +787,13 @@ func (s *server) previewDataSource(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "data_source_provider_not_found", "The requested Data Source provider was not found.")
 		return
 	}
-	preview, err := s.media.StructuredPreview(r.Context(), provider, body.Configuration, body.PreviewDate)
+	var preview media.StructuredPreview
+	var err error
+	if body.DataSourceID != nil {
+		preview, err = s.media.StructuredPreviewOfSaved(r.Context(), *body.DataSourceID, provider, body.Configuration, body.PreviewDate)
+	} else {
+		preview, err = s.media.StructuredPreview(r.Context(), provider, body.Configuration, body.PreviewDate)
+	}
 	if err != nil {
 		s.writeMediaError(w, r, err)
 		return

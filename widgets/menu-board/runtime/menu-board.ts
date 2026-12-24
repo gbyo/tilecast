@@ -209,7 +209,10 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
 
   private readonly geometry = new GeometryController(this);
   private readonly fitting = new FitController(this, {
-    target: () => this.renderRoot.querySelector<HTMLElement>(".price-list"),
+    target: () =>
+      this.renderRoot.querySelector<HTMLElement>(
+        ".price-list:not([data-scrolls])",
+      ),
     minimum: 0.15,
   });
 
@@ -245,6 +248,7 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
         heading: config.heading,
         compact: config.density === "compact",
         leaders: config.showDividers,
+        scrolls: this.interactive,
         sections: groupMenuSections(
           data.items,
           data.fields,
@@ -254,6 +258,7 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
           title: section.category,
           items: section.items
             .map((item) => ({
+              id: item.id,
               title: cell(item, config.titleField),
               description: cell(item, config.descriptionField),
               price: cell(item, config.priceField),

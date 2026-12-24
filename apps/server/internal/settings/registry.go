@@ -105,6 +105,7 @@ var definitions = []Definition{
 	{Key: "player.website.timeout_seconds", Category: "websites", Type: "int", Default: 20.0, Min: number(1), Max: number(120), Scope: ScopePolicy, Title: "Website timeout", Immediate: true},
 	{Key: "player.website.cookie_policy", Category: "websites", Type: "enum", Default: "first_party", Allowed: []string{"disabled", "first_party", "first_and_third_party"}, Scope: ScopePolicy, Title: "Website cookie policy"},
 	{Key: "player.website.clear_on_restart", Category: "websites", Type: "bool", Default: false, Scope: ScopePolicy, Title: "Clear website data on restart"},
+	{Key: VisitorInputKey, Category: "playback", Type: "bool", Default: true, Scope: ScopePolicy, Title: "Touch and visitor input", Description: "Visitors can use the tap actions of a Layout. Screens in a Display Group never take input.", Immediate: true},
 	{Key: "player.identify.show_location", Category: "playback", Type: "bool", Default: true, Scope: ScopePolicy, Title: "Show location when identifying"},
 	{Key: "player.update.channel", Category: "playback", Type: "enum", Default: "stable", Allowed: []string{"stable", "beta"}, Scope: ScopePolicy, Title: "Player update channel", Description: "Stable is the hardened default. Beta releases still require an explicit deployment."},
 	{Key: "reliability.mode", Category: "reliability", Type: "enum", Default: "standard", Allowed: []string{"standard", "managed_kiosk"}, Scope: ScopePolicy, Title: "Reliability mode", Description: "Managed Kiosk becomes effective only when Android confirms device-policy capability."},

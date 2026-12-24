@@ -19,8 +19,17 @@ void tc_remote_web_start (TcHost *host);
 void tc_remote_web_stop (TcHost *host);
 gboolean tc_remote_web_available (TcHost *host);
 gboolean tc_remote_web_accelerated (TcHost *host);
-/* Why remote web is not available, as a stable token, or NULL. */
+/* Why remote web is not available, or why it runs with software frames, as
+ * a stable token; NULL when neither applies. */
 const char *tc_remote_web_reason (TcHost *host);
+/* TRUE while the runtime shows at least one surface that receives GPU
+ * (DMA-BUF) frames. */
+gboolean tc_remote_web_gpu_frames_live (TcHost *host);
+/* The crash policy asks for the remote web frame fallback (crash-policy.h):
+ * software frames from now on, kept in the fallback file so a restart keeps
+ * them. One-way for the life of the process. FALSE when the operator set
+ * TILECAST_REMOTE_WEB_FRAMES=gpu, or the fallback is already in force. */
+gboolean tc_remote_web_frame_fallback (TcHost *host);
 
 /* runtime → host */
 void tc_remote_web_create (TcHost *host, JsonObject *message, WebKitScriptMessageReply *reply);

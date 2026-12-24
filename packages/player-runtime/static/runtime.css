@@ -372,6 +372,30 @@ body {
 #identify.visible {
   display: block;
 }
+/* The touch test of the identify overlay (src/views/touch-marks.ts). */
+#touch-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  display: none;
+  overflow: hidden;
+  touch-action: none;
+}
+#touch-marks.visible {
+  display: block;
+}
+.touch-mark {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  box-sizing: border-box;
+  border: 6px solid #fff;
+  border-radius: 50%;
+  outline: 4px solid #000;
+  background: rgba(20, 20, 20, 0.4);
+  pointer-events: none;
+}
 @keyframes tc-marquee-left {
   from {
     transform: translateX(0);

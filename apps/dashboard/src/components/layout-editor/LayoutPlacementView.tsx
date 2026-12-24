@@ -7,7 +7,10 @@ import {
   assetPreviewStyle,
 } from "./WidgetLivePreview";
 import type { LayoutCaptureCoordinator } from "./layoutCaptureReadiness";
+import { BoundText } from "./BoundText";
+import type { PreviewSources } from "./layoutPreviewData";
 import type { PlaylistZoneIssue } from "./playlistZoneIssues";
+import type { SelectedRecord } from "../../content/selectedRecord";
 import {
   Group,
   Image as ImageIcon,
@@ -36,7 +39,8 @@ export function LayoutPlacementView({
   playlist,
   zoneIssue,
   assetsById,
-  previewValues,
+  sources,
+  record,
   playbackPreview = false,
   paused,
   muted,
@@ -56,7 +60,10 @@ export function LayoutPlacementView({
    */
   zoneIssue?: PlaylistZoneIssue;
   assetsById?: Map<string, Asset>;
-  previewValues?: Record<string, Record<string, string>>;
+  /** The data that bound texts show. Without it they show their field. */
+  sources?: PreviewSources;
+  /** The item that a details page shows. */
+  record?: SelectedRecord;
   playbackPreview?: boolean;
   paused?: boolean;
   muted?: boolean;
@@ -172,6 +179,7 @@ export function LayoutPlacementView({
             asset={content}
             item={item}
             previewDate={previewDate}
+            record={item.record === "selected" ? record : undefined}
             captureTracking={
               captureCoordinator
                 ? { coordinator: captureCoordinator, zoneId: item.id }
@@ -211,21 +219,16 @@ export function LayoutPlacementView({
             overflow: "hidden",
           }}
         >
-          {primitive.binding
-            ? (() => {
-                const binding = primitive.binding;
-                const value =
-                  previewValues?.[binding.dataSourceId]?.[binding.field];
-                return value
-                  ? (binding.prefix ?? "") + value + (binding.suffix ?? "")
-                  : binding.fallbackText ||
-                      (binding.prefix ?? "") +
-                        "{{" +
-                        binding.field +
-                        "}}" +
-                        (binding.suffix ?? "");
-              })()
-            : primitive.text}
+          {primitive.binding ? (
+            <BoundText
+              binding={primitive.binding}
+              source={sources?.[primitive.binding.dataSourceId]}
+              record={record}
+              previewDate={previewDate}
+            />
+          ) : (
+            primitive.text
+          )}
         </div>
       ) : primitive?.kind === "circle" ? (
         <div

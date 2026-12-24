@@ -470,6 +470,18 @@ describe("planAgenda", () => {
     }
   });
 
+  it("keeps rows that a visitor can select tall enough for a finger", () => {
+    const plan = planAgenda({
+      ...box,
+      width: 420,
+      height: 260,
+      days: [6],
+      touch: 56,
+    });
+    if (!plan) throw new Error("no plan");
+    expect(plan.line * (1.2 + 0.89) + plan.pad * 2).toBeGreaterThanOrEqual(56);
+  });
+
   it("waits for the box to be measured", () => {
     expect(planAgenda({ ...box, width: 0, height: 0, days: [1] })).toBeNull();
   });
