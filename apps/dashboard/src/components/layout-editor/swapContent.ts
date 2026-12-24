@@ -27,6 +27,8 @@ export function swapContent(
     else delete item[key];
   }
   if (next.playback) item.playback = { ...next.playback, ...item.playback };
+  // The crop was made for the picture that was here.
+  delete item.playback?.crop;
   if (providers.before === providers.after) return;
   // These belong to the Widget that was here.
   delete item.widgetInput;

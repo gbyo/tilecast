@@ -39,6 +39,7 @@
     "noUncheckedIndexedAccess": true
   },
   "include": [
+    "scripts/template-previews",
     "src",
     "../../plugins/*/studio",
     "../../packages/ui/src",

@@ -233,7 +233,7 @@ func TestLinkedPageChangesRefreshTheScreen(t *testing.T) {
 	// The dead link does not block an unrelated edit, a copy, or a new
 	// publication. A new link to the deleted page is refused.
 	f.publish(t, floor, pageDocument(opens("layout", room), opens("layout", home)))
-	if _, err = f.layouts.Duplicate(f.ctx, floor, f.user); err != nil {
+	if _, err = f.layouts.Duplicate(f.ctx, floor, f.user, layouts.Copy{}); err != nil {
 		t.Fatal(err)
 	}
 	current, err := f.layouts.Get(f.ctx, home)
@@ -646,7 +646,7 @@ func TestAssignmentSaysWhyTouchDoesNotWork(t *testing.T) {
 	expect(limitationTurnedOff)
 
 	// The lists mark the content that visitors can use.
-	list, err := f.layouts.List(f.ctx, "", 1, 10)
+	list, err := f.layouts.List(f.ctx, "", false, 1, 10)
 	if err != nil {
 		t.Fatal(err)
 	}

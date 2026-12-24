@@ -3078,7 +3078,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token. */
+    /** @description Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token. */
     post: operations["importGoogleFont"];
     delete?: never;
     options?: never;
@@ -5121,7 +5121,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Duplicate layout. Requires an authenticated dashboard user. */
+    /** @description Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template. */
     post: operations["duplicateLayout"];
     delete?: never;
     options?: never;
@@ -14030,6 +14030,13 @@ export interface components {
       /** @enum {string} */
       fallback?: "hide" | "background" | "previous";
       cornerRadius?: number;
+      crop?: components["schemas"]["LayoutCrop"];
+    };
+    /** @description The part of a picture or video that shows. Only media with the fit cover. The point stays in place in the box and in the picture. */
+    LayoutCrop: {
+      x: number;
+      y: number;
+      zoom: number;
     };
     /**
      * @deprecated
@@ -14188,6 +14195,8 @@ export interface components {
       orientation: "landscape" | "portrait" | "custom";
       canvasWidth: number;
       canvasHeight: number;
+      /** @description A template is a Layout to copy. It cannot be published. */
+      isTemplate: boolean;
       draft: components["schemas"]["LayoutDocument"];
       /** Format: int64 */
       draftRevision: number;
@@ -14217,6 +14226,8 @@ export interface components {
       orientation: "landscape" | "portrait" | "custom";
       canvasWidth: number;
       canvasHeight: number;
+      /** @description A template is a Layout to copy. It cannot be published. */
+      isTemplate: boolean;
       /** Format: int64 */
       draftRevision: number;
       /** Format: uuid */
@@ -33667,6 +33678,8 @@ export interface operations {
     parameters: {
       query?: {
         search?: string;
+        /** @description With true, the list contains the templates that people saved. The list contains no templates without it. */
+        templates?: boolean;
         page?: number;
         pageSize?: number;
       };
@@ -34038,7 +34051,15 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": {
+          name?: string;
+          /** @description Whether the copy is a template. Without it, the copy is the same kind as the original. */
+          template?: boolean;
+        };
+      };
+    };
     responses: {
       /** @description Independent Layout draft created */
       201: {

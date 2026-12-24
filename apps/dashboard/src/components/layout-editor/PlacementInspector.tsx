@@ -10,6 +10,7 @@ import {
   AppWindow,
   ArrowDown,
   ArrowUp,
+  Crop,
   Database,
   Eye,
   Group,
@@ -204,6 +205,7 @@ export function PlacementInspector({
   canGroup,
   rotate,
   replaceContent,
+  crop,
   playEntrances,
   staggerEntrances,
   sameKind = true,
@@ -244,6 +246,8 @@ export function PlacementInspector({
   rotate: (degrees: number) => void;
   /** Chooses other content for the layer. Set for media, Widgets and playlists. */
   replaceContent?: () => void;
+  /** Crops the picture on the canvas. */
+  crop?: () => void;
   playEntrances: () => void;
   /** Set when several layers are selected. */
   staggerEntrances?: () => void;
@@ -393,7 +397,17 @@ export function PlacementInspector({
       )}
       {sameKind && item.type === "asset" && (
         <KindSettings label={t("inspector.assetTitle")}>
-          {replaceButton}
+          {(replaceButton || crop) && (
+            <div className="grid grid-cols-2 gap-2">
+              {replaceButton}
+              {crop && (
+                <Button type="button" variant="outline" onClick={crop}>
+                  <Crop size={16} aria-hidden="true" />
+                  {t("crop.action")}
+                </Button>
+              )}
+            </div>
+          )}
           <InspectorSelect
             id="asset-fit"
             label={t("inspector.fitLabel")}
@@ -405,6 +419,7 @@ export function PlacementInspector({
                   ...target.playback,
                   fit: next as "contain" | "cover" | "stretch",
                 };
+                if (next !== "cover") delete target.playback.crop;
               })
             }
           />

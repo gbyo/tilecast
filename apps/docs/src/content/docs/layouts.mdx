@@ -24,7 +24,7 @@ import { Steps } from "@astrojs/starlight/components";
 <Steps>
 
 1. Open **Presentations** > **Layouts**, then select **Create layout**.
-2. Enter a name, choose a canvas size such as **Full HD landscape**, **Full HD portrait**, **4K landscape**, or **4K portrait**, and select **Blank canvas** or **Announcement** as the starting point.
+2. Enter a name, choose a canvas size such as **Full HD landscape**, **Full HD portrait**, **4K landscape**, or **4K portrait**, and select **Blank canvas** or **Announcement** as the starting point. To begin with a finished design instead, see [Start from a template](#start-from-a-template).
 3. Select **+** in the tool dock at the top left of the canvas, or press `A` or `/`. Choose **Media…**, **Widget…**, or **Playlist…** to open a chooser, or pick a recent item to place it right away. You can also drag a recent item onto the canvas. The Add menu also has **Text**, **Rectangle**, **Circle**, and **Line** tools: choose one, then click or drag on the canvas to draw. Press `Esc` to cancel a tool. Use **Layers** in the dock to list layers, and **Layout settings** for the canvas.
 4. Arrange and resize layers on the canvas. Select a layer to edit it in the inspector card at the top right. Its name is at the top, where you can change it, and its main settings come next. Open **Appearance**, **Animation**, **Spacing & fit**, or **When tapped** for the rest. A toolbar above the selection has quick actions for centering, bring to front, duplicate, lock, and delete. See [Arrange layers on the canvas](#arrange-layers-on-the-canvas).
 5. Select **Preview** to check the current Layout, then select **Publish** or **Submit for review**.
@@ -91,6 +91,18 @@ child is working.
 
 If a Widget reports an error after it first renders, the Player reports a failure for that zone and keeps the Layout active so its other content can continue.
 
+## Start from a template
+
+Select **Templates** in the Layout library to see finished designs: welcome signs, menus, price lists, event posters, notices, directories, timetables, job openings, and more. Search by name or by the text on the sign, or filter by category and orientation. About half of the designs also have a portrait version.
+
+Select a template, enter a name, and select **Create layout**. Studio makes a new draft and opens it. Every part is an ordinary layer, so you can change the text, colors, photos, and fonts, and the template stays as it is. The sample text is in English.
+
+Most designs use Google Fonts. Studio adds the ones you don't have to your [font library](../administration/fonts/), and adds the template's photo to your Media library. You don't need permission to manage fonts for this. If the Server can't reach the font catalog, the text uses Inter and Studio tells you which fonts are missing. An administrator can [upload them](../administration/fonts/#upload-your-own-fonts); a new Layout from the template then uses them.
+
+### Save your own templates
+
+To reuse one of your Layouts, choose **Save as template** from its menu in the library, or from the **File** menu in the editor. Studio saves a copy under **Your templates**. Open the menu of a saved template to use, edit, rename, or delete it. You can't publish a template or assign it to a screen. Select **Use template** to make a Layout from it. Layouts you already made from a template don't change when you edit or delete it.
+
 ## Arrange layers on the canvas
 
 Drag a layer to move it, or drag one of its sides or corners to resize it. Hold `Shift` while you drag a corner to keep the layer's proportions. With **Snap** on, a layer lines up with the edges and centers of other layers, the canvas, and the safe area when it is shown. It also matches the spacing between neighboring layers. Pink lines show what it lined up with. Hold `Ctrl` or `⌘` while you drag to place a layer without snapping.
@@ -104,6 +116,16 @@ In **Layers**, the top row is in front. Drag a row by its handle to change the o
 ### Rotate a layer
 
 Drag the round handle above a selected layer to rotate text, a shape, an image, or a video. Hold `Shift` for steps of 15 degrees. **Rotation** in the inspector takes an exact angle. The center of a rotated layer stays on the canvas, so sideways text can run along an edge. Widgets, playlist zones, and groups don't rotate.
+
+### Crop an image or video
+
+Double-click an image or a video, or select it and choose **Crop** or press `Enter`. The whole picture appears around the frame:
+
+- Drag the picture to choose the part that shows.
+- Drag a side or a corner of the frame to cut the picture.
+- Use the **Zoom** slider to make the picture larger, or **Reset** to start again.
+
+Select **Done**, click outside the picture, or press `Enter` to keep the crop. Press `Esc` to leave it as it was. The file in the Media library doesn't change, so you can adjust the crop later. An older Player shows the center of the picture.
 
 ### Replace the content of a layer
 

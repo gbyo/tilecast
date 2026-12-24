@@ -304,6 +304,128 @@ p {
   content: "";
 }
 
+/* The frame of a crop. Its corners are brackets, so they differ from the round
+   handles that scale the whole picture. */
+.layout-crop-frame {
+  --tc-crop: calc(28px / var(--tc-zoom, 1));
+  --tc-crop-line: calc(4px / var(--tc-zoom, 1));
+
+  position: absolute;
+  pointer-events: none;
+  outline: calc(1px / var(--tc-zoom, 1)) solid #fff;
+}
+
+.layout-crop-handle {
+  position: absolute;
+  display: grid;
+  width: var(--tc-crop);
+  height: var(--tc-crop);
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.layout-crop-handle::after {
+  box-sizing: border-box;
+  width: calc(18px / var(--tc-zoom, 1));
+  height: calc(18px / var(--tc-zoom, 1));
+  border: 0 solid #fff;
+  filter: drop-shadow(0 0 calc(1px / var(--tc-zoom, 1)) rgb(0 0 0 / 80%));
+  content: "";
+}
+
+.layout-crop-handle[data-handle^="n"] {
+  top: calc(var(--tc-crop) / -2);
+}
+
+.layout-crop-handle[data-handle^="s"] {
+  bottom: calc(var(--tc-crop) / -2);
+}
+
+.layout-crop-handle[data-handle$="w"] {
+  left: calc(var(--tc-crop) / -2);
+}
+
+.layout-crop-handle[data-handle$="e"] {
+  right: calc(var(--tc-crop) / -2);
+}
+
+.layout-crop-handle[data-handle="n"],
+.layout-crop-handle[data-handle="s"] {
+  left: calc(50% - var(--tc-crop) / 2);
+  cursor: ns-resize;
+}
+
+.layout-crop-handle[data-handle="e"],
+.layout-crop-handle[data-handle="w"] {
+  top: calc(50% - var(--tc-crop) / 2);
+  cursor: ew-resize;
+}
+
+.layout-crop-handle[data-handle="nw"],
+.layout-crop-handle[data-handle="se"] {
+  cursor: nwse-resize;
+}
+
+.layout-crop-handle[data-handle="ne"],
+.layout-crop-handle[data-handle="sw"] {
+  cursor: nesw-resize;
+}
+
+.layout-crop-handle[data-handle^="n"]::after {
+  align-self: center;
+  border-top-width: var(--tc-crop-line);
+}
+
+.layout-crop-handle[data-handle^="s"]::after {
+  border-bottom-width: var(--tc-crop-line);
+}
+
+.layout-crop-handle[data-handle$="w"]::after {
+  border-left-width: var(--tc-crop-line);
+}
+
+.layout-crop-handle[data-handle$="e"]::after {
+  border-right-width: var(--tc-crop-line);
+}
+
+/* The line of a bracket lies on the frame, not in the middle of the handle. */
+.layout-crop-handle[data-handle^="n"]::after {
+  margin-top: calc(18px / var(--tc-zoom, 1) - var(--tc-crop-line));
+}
+
+.layout-crop-handle[data-handle^="s"]::after {
+  margin-bottom: calc(18px / var(--tc-zoom, 1) - var(--tc-crop-line));
+}
+
+.layout-crop-handle[data-handle$="w"]::after {
+  margin-left: calc(18px / var(--tc-zoom, 1) - var(--tc-crop-line));
+}
+
+.layout-crop-handle[data-handle$="e"]::after {
+  margin-right: calc(18px / var(--tc-zoom, 1) - var(--tc-crop-line));
+}
+
+.layout-crop-thirds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 45%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 45%) 1px, transparent 1px);
+  background-position:
+    calc(100% / 3) 0,
+    0 calc(100% / 3);
+  background-size:
+    calc(100% / 3) 100%,
+    100% calc(100% / 3);
+  opacity: 0;
+}
+
+[data-canvas-crop]:active .layout-crop-thirds {
+  opacity: 1;
+}
+
 .layout-rotate-handle {
   --tc-rotate: calc(28px / var(--tc-zoom, 1));
 

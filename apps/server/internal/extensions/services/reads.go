@@ -180,7 +180,7 @@ func (d *Dispatcher) layoutsList(ctx context.Context, call Call) (any, *Denial, 
 	if failure := decode(call.Input, &input); failure != nil {
 		return nil, nil, failure
 	}
-	result, err := d.deps.Layouts.List(ctx, input.Search, input.Page, input.PageSize)
+	result, err := d.deps.Layouts.List(ctx, input.Search, false, input.Page, input.PageSize)
 	if err != nil {
 		return nil, nil, unavailable(err)
 	}

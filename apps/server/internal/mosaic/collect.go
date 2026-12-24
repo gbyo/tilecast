@@ -823,7 +823,7 @@ func (c *collector) serverReliability(ctx context.Context, report *Report, windo
 func (c *collector) features(ctx context.Context, report *Report, window Window) error {
 	var layouts, playlists, campaigns, spanGroups, locations, networks, customRoles, users, webhooks, tokens, policies, fonts int64
 	err := c.db.QueryRow(ctx, `SELECT
-		(SELECT count(*) FROM layouts WHERE deleted_at IS NULL),
+		(SELECT count(*) FROM layouts WHERE deleted_at IS NULL AND NOT is_template),
 		(SELECT count(*) FROM playlists WHERE deleted_at IS NULL AND NOT system_managed),
 		(SELECT count(*) FROM campaigns WHERE archived_at IS NULL),
 		(SELECT count(*) FROM screen_groups WHERE deleted_at IS NULL AND display_mode = 'span'),

@@ -1054,5 +1054,11 @@
     "file": "00180_data_source_images.sql",
     "owner": "core",
     "sha256": "844615f1e52f717135d174e989b1106c9c40ad57bcd0818c2a1be956233e45b7"
+  },
+  {
+    "version": 181,
+    "file": "00181_layout_templates.sql",
+    "owner": "core",
+    "sha256": "9fb74be6d26b02268337cead57250d26ab7c4d34dc091b157c36c0fbc19a2b9b"
   }
 ]

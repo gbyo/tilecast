@@ -64,6 +64,8 @@ export function initial(now = new Date()): State {
       thumbnailUrl: i.thumbnailUrl,
     }));
   }
+  // The exported content is older than saved templates.
+  for (const layout of data.layouts) layout.isTemplate ??= false;
   return {
     ...data,
     published: structuredClone(data.playlists),

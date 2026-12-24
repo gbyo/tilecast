@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -67,6 +68,7 @@ func TestLayoutDraftPublishAndRestoreLifecycle(t *testing.T) {
 	if err = service.StorePreviewImage(ctx, layout.ID, owner.User.ID, layout.DraftRevision, jpegPreview(t, 960, 540)); err != nil {
 		t.Fatal(err)
 	}
+	assertTemplates(t, service, owner.User.ID, layout.ID)
 	// A repeated request receives the Layout of the first one.
 	if again, repeatErr := service.CreateWithID(ctx, layout.ID, owner.User.ID, "Lobby board", "", "landscape", 1920, 1080); repeatErr != nil || again.ID != layout.ID || !again.CreatedAt.Equal(layout.CreatedAt) {
 		t.Fatalf("repeated creation = %#v err=%v", again, repeatErr)
@@ -74,7 +76,7 @@ func TestLayoutDraftPublishAndRestoreLifecycle(t *testing.T) {
 	if _, err = service.CreateWithID(ctx, layout.ID, uuid.New(), "Lobby board", "", "landscape", 1920, 1080); !errors.Is(err, ErrIDInUse) {
 		t.Fatalf("creation with the ID of another user's Layout: %v", err)
 	}
-	listed, err := service.List(ctx, "Lobby", 1, 10)
+	listed, err := service.List(ctx, "Lobby", false, 1, 10)
 	if err != nil || len(listed.Items) != 1 || listed.Items[0].PreviewImageURL == "" {
 		t.Fatalf("listed Layout preview: %#v err=%v", listed, err)
 	}
@@ -114,7 +116,7 @@ func TestLayoutDraftPublishAndRestoreLifecycle(t *testing.T) {
 	if published.Revision != 1 || published.DocumentSHA256 == "" {
 		t.Fatalf("published=%#v", published)
 	}
-	listed, err = service.List(ctx, "Lobby", 1, 10)
+	listed, err = service.List(ctx, "Lobby", false, 1, 10)
 	if err != nil || len(listed.Items) != 1 || listed.Items[0].HasUnpublishedChanges {
 		t.Fatalf("published Layout was reported as having unpublished changes: %#v err=%v", listed, err)
 	}
@@ -126,7 +128,7 @@ func TestLayoutDraftPublishAndRestoreLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	listed, err = service.List(ctx, "Lobby", 1, 10)
+	listed, err = service.List(ctx, "Lobby", false, 1, 10)
 	if err != nil || len(listed.Items) != 1 || !listed.Items[0].HasUnpublishedChanges {
 		t.Fatalf("changed Layout was not reported as having unpublished changes: %#v err=%v", listed, err)
 	}
@@ -467,5 +469,56 @@ func TestLayoutYouTubePlacementRules(t *testing.T) {
 	zone.Placements = append(zone.Placements, sized.Placements[len(sized.Placements)-1])
 	if err = ValidatePlaybackLimits(ctx, pool, zone, contentdefs.MustLoad()); err == nil || !strings.Contains(err.Error(), "only one visible youtube") {
 		t.Fatalf("simultaneous placement and zone accepted: %v", err)
+	}
+}
+
+// A template is a copy that lists and publication leave alone.
+func assertTemplates(t *testing.T, service *Service, user, layoutID uuid.UUID) {
+	t.Helper()
+	ctx := context.Background()
+	yes, no := true, false
+	template, err := service.Duplicate(ctx, layoutID, user, Copy{Name: "Lobby template", Template: &yes})
+	if err != nil || !template.IsTemplate || template.Name != "Lobby template" || template.PreviewImageURL == "" {
+		t.Fatalf("template = %#v err=%v", template, err)
+	}
+	if again, err := service.Duplicate(ctx, template.ID, user, Copy{}); err != nil || !again.IsTemplate || again.Name != "Lobby template copy" {
+		t.Fatalf("copy of a template = %#v err=%v", again, err)
+	} else if err = service.Delete(ctx, again.ID, user); err != nil {
+		t.Fatal(err)
+	}
+	names := func(items []Summary) (names []string) {
+		for _, item := range items {
+			names = append(names, item.Name)
+		}
+		return names
+	}
+	saved, err := service.List(ctx, "", true, 1, 10)
+	if err != nil || saved.Total != 1 || !slices.Equal(names(saved.Items), []string{"Lobby template"}) || !saved.Items[0].IsTemplate {
+		t.Fatalf("templates = %#v err=%v", saved, err)
+	}
+	listed, err := service.List(ctx, "", false, 1, 10)
+	if err != nil || listed.Total != 1 || !slices.Equal(names(listed.Items), []string{"Lobby board"}) {
+		t.Fatalf("Layouts beside a template = %#v err=%v", listed, err)
+	}
+	if first, err := service.ListPublishedFirst(ctx, "", 10); err != nil || !slices.Equal(names(first), []string{"Lobby board"}) {
+		t.Fatalf("operations list = %v err=%v", names(first), err)
+	}
+	if after, err := service.ListAfter(ctx, "", nil, 10); err != nil || !slices.Equal(names(after), []string{"Lobby board"}) {
+		t.Fatalf("list after = %v err=%v", names(after), err)
+	}
+	if _, err = service.Publish(ctx, template.ID, user, template.DraftRevision); !errors.Is(err, ErrTemplate) {
+		t.Fatalf("publication of a template: %v", err)
+	}
+	board, err := service.Duplicate(ctx, template.ID, user, Copy{Name: "Front desk", Template: &no})
+	if err != nil || board.IsTemplate {
+		t.Fatalf("Layout from a template = %#v err=%v", board, err)
+	}
+	if _, err = service.Publish(ctx, board.ID, user, board.DraftRevision); err != nil {
+		t.Fatalf("publication of a Layout from a template: %v", err)
+	}
+	for _, id := range []uuid.UUID{board.ID, template.ID} {
+		if err = service.Delete(ctx, id, user); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

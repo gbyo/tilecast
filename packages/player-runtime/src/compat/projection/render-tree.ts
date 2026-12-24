@@ -12,6 +12,7 @@
  * Node without a DOM.
  */
 import type { RuntimeWidgetComponentPayload } from "../../host/contract";
+import type { LayoutCrop } from "../../views/layout-effects";
 
 import type {
   RuntimeInteractionLimitsV1,
@@ -161,7 +162,7 @@ export interface LayoutZone {
   /** Exactly one of the following is set. */
   render?: RenderNode; // widget or primitive
   component?: RuntimeWidgetComponentPayload; // first-class Widget
-  image?: { src: string; fit: string }; // asset placement
+  image?: { src: string; fit: string; crop?: LayoutCrop }; // asset placement
   playlistItems?: LayoutPlaylistItem[]; // playlistZone: rotates locally
   /** A web or YouTube Widget placement, shown by the host's remote web surface. */
   remoteWeb?: RuntimeRemoteWebSpecV1;

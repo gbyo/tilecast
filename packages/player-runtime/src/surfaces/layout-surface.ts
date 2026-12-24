@@ -35,7 +35,7 @@ import {
   screenLength,
   type LayoutPrimitiveView,
 } from "./layout-primitive-view";
-import { placementEffectCss } from "../views/layout-effects";
+import { cropCss, placementEffectCss } from "../views/layout-effects";
 import {
   prepareEntrances,
   type EntranceTarget,
@@ -374,6 +374,7 @@ export class LayoutSurface implements MediaSurface {
       img.style.width = "100%";
       img.style.height = "100%";
       img.style.objectFit = objectFit(zone.image.fit);
+      Object.assign(img.style, cropCss(zone.image.crop));
       // On load, not on append: an image that never decodes is not evidence
       // that anything appeared in the zone.
       img.onload = rendered;
@@ -692,7 +693,9 @@ export class LayoutSurface implements MediaSurface {
       element.style.inset = "0";
       element.style.width = "100%";
       element.style.height = "100%";
-      element.style.borderRadius = screenLength(entry.radius ?? 0);
+      // The zone clips a zoomed picture and rounds its corners.
+      if (media?.crop) Object.assign(element.style, cropCss(media.crop));
+      else element.style.borderRadius = screenLength(entry.radius ?? 0);
       // Staged transparent until show() fades it in (or cuts to it). Media
       // stays visible while staged: an engine need not present a hidden
       // video's frames, and the first-frame wait needs one. Other content is
