@@ -30,7 +30,6 @@ import {
 export type FieldLock = {
   keyLocked: boolean;
   controlLocked: boolean;
-  deleteLocked: boolean;
 };
 
 export function FormFieldEditor({

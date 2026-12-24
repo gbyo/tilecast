@@ -523,7 +523,7 @@
     "summarySubmitterTitle": "提交者标题",
     "summaryGuidance": "提交者指导",
     "starterTitle": "包含一个初始字段",
-    "starterBody": "您的表单以必填的“{{starterLabel}}”字段开始，并立即发布。您可以在构建器中添加字段并发布新版本。创建后，可在构建器的访问权限和工作流选项卡中配置谁可以提交及审核规则。",
+    "starterBody": "您的表单以必填的“{{starterLabel}}”字段开始，在您发布之前一直是草稿。请在构建器中添加字段，然后发布表单以开始接收提交。创建后，可在构建器的访问权限和工作流选项卡中配置谁可以提交及审核规则。",
     "createButton": "创建表单",
     "backToQuestions": "返回问题",
     "backHint": "返回引导式创建，答案不会丢失。",

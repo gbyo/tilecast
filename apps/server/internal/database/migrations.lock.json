@@ -1018,5 +1018,11 @@
     "file": "00173_activity_retention_indexes.sql",
     "owner": "core",
     "sha256": "0dee9418ece9e951cccbed0994fc0c16c48cc3ebf75e657038f51c5d2bf984e4"
+  },
+  {
+    "version": 175,
+    "file": "00175_open_submission.sql",
+    "owner": "forms",
+    "sha256": "a11314c091781951eeabdd9c36a280c5dcca126c993aa57841f63b07c8ac654f"
   }
 ]

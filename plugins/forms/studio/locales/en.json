@@ -597,7 +597,7 @@
     "summarySubmitterTitle": "Submitter title",
     "summaryGuidance": "Submitter guidance",
     "starterTitle": "A starter field is included",
-    "starterBody": "Your form starts with a required “{{starterLabel}}” field and is published immediately. You can add fields and publish new revisions from the builder. Who may submit and the review rules are configured in the builder’s Access and Workflow tabs after creation.",
+    "starterBody": "Your form starts with a required “{{starterLabel}}” field and stays a draft until you publish it. Add your fields in the builder, then publish the form to open it for submissions. Who may submit and the review rules are configured in the builder’s Access and Workflow tabs after creation.",
     "createButton": "Create form",
     "backToQuestions": "Back to questions",
     "backHint": "Returns to guided creation without losing your answers.",

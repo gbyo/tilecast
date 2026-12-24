@@ -15,7 +15,7 @@ function Harness({ initial }: { initial: FormField }) {
     <FormFieldEditor
       field={field}
       allKeys={[field.key]}
-      lock={{ keyLocked: false, controlLocked: false, deleteLocked: false }}
+      lock={{ keyLocked: false, controlLocked: false }}
       readOnly={false}
       onChange={setField}
     />

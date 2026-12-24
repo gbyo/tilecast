@@ -199,7 +199,7 @@ export function FormBuilder({
     run: () => void;
   };
 
-  const fieldActions = (index: number, field: FormField): FieldAction[] => {
+  const fieldActions = (index: number): FieldAction[] => {
     const last = draft.fields.length - 1;
     return [
       {
@@ -238,7 +238,7 @@ export function FormBuilder({
         key: "delete",
         label: t("builder.actions.deleteField"),
         icon: "delete",
-        disabled: lockFor(field).deleteLocked,
+        disabled: false,
         danger: true,
         run: () => removeField(index),
       },
@@ -267,7 +267,7 @@ export function FormBuilder({
     const name = field.label || field.key;
     const rowLabel = t("builder.row.editField", { name });
     const menuLabel = t("builder.row.actionsFor", { name });
-    const commands = readOnly ? [] : fieldActions(index, field);
+    const commands = readOnly ? [] : fieldActions(index);
     const command = (action: FieldAction): StudioAction => ({
       id: action.key,
       label: action.label,
@@ -416,7 +416,6 @@ export function FormBuilder({
     return {
       keyLocked: published,
       controlLocked: published,
-      deleteLocked: published,
     };
   };
 

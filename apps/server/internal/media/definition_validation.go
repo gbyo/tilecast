@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/packages/config-schema/go/configschema"
 	currencydata "golang.org/x/text/currency"
@@ -59,7 +60,13 @@ func (normalizer definitionConfigNormalizer) Normalize(ctx context.Context, raw 
 }
 
 func (normalizer definitionConfigNormalizer) validateDataSourceFieldSelections(ctx context.Context, fields []contentdefs.FieldDefinition, values map[string]any) error {
-	validator := dataSourceSelectionValidator{normalizer: normalizer, root: values, cache: map[string]map[string]string{}, rootSources: rootDataSources(fields)}
+	return normalizer.service.checkDataSourceFields(ctx, nil, fields, values)
+}
+
+// checkDataSourceFields reads the output schemas through tx, or through the
+// pool when tx is nil, so a save can repeat the check inside its transaction.
+func (s *Service) checkDataSourceFields(ctx context.Context, tx pgx.Tx, fields []contentdefs.FieldDefinition, values map[string]any) error {
+	validator := dataSourceSelectionValidator{service: s, tx: tx, root: values, cache: map[string]map[string]string{}, rootSources: rootDataSources(fields)}
 	return validator.walk(ctx, fields, values, "")
 }
 
@@ -88,7 +95,8 @@ func rootDataSources(fields []contentdefs.FieldDefinition) []string {
 // relationship ambiguous the check fails closed rather than validating
 // against the wrong source. Field schemas resolve once per Data Source ID.
 type dataSourceSelectionValidator struct {
-	normalizer  definitionConfigNormalizer
+	service     *Service
+	tx          pgx.Tx
 	root        map[string]any
 	cache       map[string]map[string]string
 	rootSources []string
@@ -209,14 +217,18 @@ func (validator *dataSourceSelectionValidator) fieldTypes(ctx context.Context, r
 	}
 	var provider string
 	var configuration json.RawMessage
-	if err = validator.normalizer.service.db.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); err != nil {
+	var rows RowQuerier = validator.service.db
+	if validator.tx != nil {
+		rows = validator.tx
+	}
+	if err = rows.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); err != nil {
 		return nil, errors.New("Data Source is unavailable")
 	}
-	if _, _, ok := validator.normalizer.service.dataSourceOutput(provider, configuration); !ok {
+	if _, _, ok := validator.service.dataSourceOutput(provider, configuration); !ok {
 		return nil, errors.New("Data Source provider is unknown")
 	}
 	types := map[string]string{}
-	for _, output := range validator.normalizer.service.availableDataSourceFields(provider, configuration) {
+	for _, output := range validator.service.availableDataSourceFields(provider, configuration) {
 		types[output.Key] = output.Type
 	}
 	validator.cache[rawID] = types

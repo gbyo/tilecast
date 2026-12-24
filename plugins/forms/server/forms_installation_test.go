@@ -15,7 +15,7 @@ import (
 // restore or manual edit can.
 func TestFormsRequireInstallation(t *testing.T) {
 	e := setupForms(t)
-	form, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Expiring", DraftSchema: announcementSchema()})
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Expiring", DraftSchema: announcementSchema()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestFormsRequireInstallation(t *testing.T) {
 	if _, err = e.pool.Exec(e.ctx, `DELETE FROM plugin_installations WHERE plugin_id='forms'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Another", DraftSchema: announcementSchema()}); !errors.Is(err, plugin.ErrNotInstalled) {
+	if _, err = e.createPublishedForm(e.owner, formserver.FormInput{Name: "Another", DraftSchema: announcementSchema()}); !errors.Is(err, plugin.ErrNotInstalled) {
 		t.Fatalf("create form without installation err = %v", err)
 	}
 	e.forceDue(t, form.ID)

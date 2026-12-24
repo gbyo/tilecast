@@ -333,6 +333,16 @@ identity; the host stamps it. Core owns the `data_sources` row mechanics,
 the cached projection storage, usage accounting, and manifest invalidation;
 the plugin owns its domain tables and projection content.
 
+Three methods protect content that uses a row. `ConfigurationInTx` locks the
+row, so two flows that rewrite one configuration run in sequence.
+`FieldUsageInTx` names the Widgets and Layouts that use one output field,
+also inside a Website address. Give it the datasets that lose the field, with
+`""` for the first one, or nil for all of them. Call it before you remove the
+field from the output. `DeleteInTx`
+soft-deletes the row, or returns a `*plugin.DataSourceInUseError` with the
+names of the Widgets and Layouts that use it. Run the function that it
+returns after the commit. The plugin keeps or removes its own domain rows.
+
 ### Screen access
 
 `Host.ScreenAccess` decides what a Studio operator may target. A plugin

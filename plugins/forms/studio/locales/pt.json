@@ -602,7 +602,7 @@
     "summarySubmitterTitle": "Título do remetente",
     "summaryGuidance": "Orientação do remetente",
     "starterTitle": "Um campo inicial está incluído",
-    "starterBody": "Seu formulário começa com um campo obrigatório “{{starterLabel}}” e é publicado imediatamente. Você pode adicionar campos e publicar novas revisões do construtor. Quem pode enviar e as regras de revisão são configuradas nas abas Acesso e Fluxo de Trabalho do construtor após a criação.",
+    "starterBody": "Seu formulário começa com um campo obrigatório “{{starterLabel}}” e permanece um rascunho até você publicá-lo. Adicione os campos no construtor e publique o formulário para receber envios. Quem pode enviar e as regras de revisão são configuradas nas abas Acesso e Fluxo de Trabalho do construtor após a criação.",
     "createButton": "Criar formulário",
     "backToQuestions": "Voltar às perguntas",
     "backHint": "Retorna à criação guiada sem perder suas respostas.",

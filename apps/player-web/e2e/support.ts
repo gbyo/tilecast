@@ -677,7 +677,13 @@ export async function eventually<T>(
 
 /** Ends the Host's wait so its next cycle starts now. */
 export function nudge(page: Page): Promise<void> {
-  return page.evaluate(() => void dispatchEvent(new Event("online")));
+  return page
+    .evaluate(() => void dispatchEvent(new Event("online")))
+    .catch((error: unknown) => {
+      // A restart command reloads the page while the test is still polling.
+      if (!String(error).includes("Execution context was destroyed"))
+        throw error;
+    });
 }
 
 /** A solid-color playlist of images, each shown for `seconds`. */

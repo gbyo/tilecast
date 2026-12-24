@@ -236,6 +236,25 @@ describe("Form Data Source Studio", () => {
     expect(await screen.findByText("Screens page")).toBeInTheDocument();
   });
 
+  it("lets a manager remove a published field", async () => {
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
+    const updateDraft = vi
+      .spyOn(formsApi, "updateFormDraft")
+      .mockResolvedValue(formDetail(["manage"]));
+    const user = userEvent.setup();
+    renderAt("/plugins/forms/f1?tab=form", "owner");
+
+    await user.click(await screen.findByRole("button", { name: /actions/i }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: /Delete field/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(updateDraft).toHaveBeenCalled());
+    expect(JSON.stringify(updateDraft.mock.calls[0])).not.toContain(
+      '"key":"title"',
+    );
+  });
+
   it("disables Publish when the draft matches the published revision", async () => {
     const identicalSchema = {
       title: "Announcement",

@@ -233,6 +233,9 @@ func (s dataSourceService) ConfigurationInTx(ctx context.Context, tx pgx.Tx, id 
 	if s.provider == "" {
 		return nil, s.errNoDataSourceProvider()
 	}
+	if err := s.lockInTx(ctx, tx, id); err != nil {
+		return nil, err
+	}
 	return configurationIn(ctx, tx, id, s.provider)
 }
 
@@ -376,6 +379,74 @@ func (s dataSourceService) Usage(ctx context.Context, id uuid.UUID, dataset stri
 	}
 	usage.Widgets = len(usage.Names)
 	return usage, nil
+}
+
+// lockInTx locks one live row of the bound provider for the rest of the
+// transaction. A Widget or Layout save that names the row holds a share lock
+// until it commits, so a usage read after this lock sees that save.
+func (s dataSourceService) lockInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	if s.provider == "" {
+		return s.errNoDataSourceProvider()
+	}
+	var locked bool
+	err := tx.QueryRow(ctx, `SELECT TRUE FROM data_sources WHERE id=$1 AND provider=$2 AND deleted_at IS NULL FOR NO KEY UPDATE`, id, s.provider).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return plugin.ErrNotFound
+	}
+	return err
+}
+
+func (s dataSourceService) FieldUsageInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, datasets []string, field string) ([]string, error) {
+	if err := s.lockInTx(ctx, tx, id); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT used_by FROM (
+		SELECT 'widget '||a.name AS used_by FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
+		  WHERE jsonb_path_exists(w.configuration,'$.** ? (@ == $id)',jsonb_build_object('id',$1::text))
+		    AND (jsonb_path_exists(w.configuration,'$.** ? (@ == $field)',jsonb_build_object('field',$2::text))
+		      OR strpos(w.configuration::text,'{data.'||$2::text||'}')>0 OR strpos(w.configuration::text,'{data.'||$2::text||':')>0)
+		    AND ($3::text[] IS NULL OR COALESCE(w.configuration->>'dataset','')=ANY($3::text[]))
+		UNION
+		SELECT 'Layout '||l.name FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id
+		  WHERE l.deleted_at IS NULL AND ($3::text[] IS NULL OR ''=ANY($3::text[])) AND (
+		    jsonb_path_exists(l.draft_document,'$.** ? (@.dataSourceId == $id && @.field == $field)',jsonb_build_object('id',$1::text,'field',$2::text))
+		    OR jsonb_path_exists(r.document,'$.** ? (@.dataSourceId == $id && @.field == $field)',jsonb_build_object('id',$1::text,'field',$2::text)))
+		) consumers ORDER BY lower(used_by)`, id.String(), field, datasets)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+func (s dataSourceService) DeleteInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (plugin.AfterCommit, error) {
+	if err := s.lockInTx(ctx, tx, id); err != nil {
+		return nil, err
+	}
+	// The same consumers block the core Data Source deletion, including a
+	// Layout that names the source only in an older revision.
+	rows, err := tx.Query(ctx, `SELECT used_by FROM (
+		SELECT 'widget '||a.name AS used_by FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
+		  WHERE w.managed_data_source_id=$1 OR jsonb_path_exists(w.configuration,'$.** ? (@ == $id)',jsonb_build_object('id',$1::text))
+		UNION
+		SELECT 'Layout '||l.name FROM layouts l WHERE l.deleted_at IS NULL AND (
+		  EXISTS(SELECT 1 FROM layout_draft_dependencies d WHERE d.layout_id=l.id AND d.dependency_type='data_source' AND d.dependency_id=$1)
+		  OR EXISTS(SELECT 1 FROM layout_revisions r JOIN layout_revision_dependencies d ON d.revision_id=r.id
+		    WHERE r.layout_id=l.id AND d.dependency_type='data_source' AND d.dependency_id=$1))
+		) consumers ORDER BY lower(used_by)`, id)
+	if err != nil {
+		return nil, err
+	}
+	usedBy, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	if len(usedBy) > 0 {
+		return nil, &plugin.DataSourceInUseError{UsedBy: usedBy}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE data_sources SET deleted_at=now(),updated_at=now() WHERE id=$1`, id); err != nil {
+		return nil, err
+	}
+	return s.InvalidateDataSourceInTx(ctx, tx, id, "data_source.deleted")
 }
 
 func (s dataSourceService) CountLive(ctx context.Context) (int, error) {

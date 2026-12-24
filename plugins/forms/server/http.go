@@ -24,16 +24,21 @@ const maxAttachmentRequestBytes = 40 << 20
 // the form's own grant lattice.
 const createFormCapability = "datasource.manage"
 
+var errCannotCreate = &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role", Message: "Your role does not allow creating forms."}
+
 // Routes declares every Forms route. All routes take AccessSession: any
 // enrolled dashboard session may reach them, mutations carry the host CSRF
 // check, and per-form capabilities are enforced inside each handler (grants
-// depend on the {id} path param). Creating a form additionally requires the
-// Data Source management capability, checked explicitly in the handler.
+// depend on the {id} path param). Creating or duplicating a form additionally
+// requires the Data Source management capability, checked in the handler.
 func (s *Service) Routes(router plugin.Router) {
 	router.Handle(http.MethodPost, "/forms", plugin.AccessSession, s.createForm)
 	router.Handle(http.MethodGet, "/forms", plugin.AccessSession, s.listForms)
 	router.Handle(http.MethodGet, "/data-sources/{id}/form", plugin.AccessSession, s.getForm)
 	router.Handle(http.MethodPatch, "/data-sources/{id}/form", plugin.AccessSession, s.updateFormMetadata)
+	router.Handle(http.MethodDelete, "/data-sources/{id}/form", plugin.AccessSession, s.deleteForm)
+	router.Handle(http.MethodPost, "/data-sources/{id}/form/duplicate", plugin.AccessSession, s.duplicateForm)
+	router.Handle(http.MethodPut, "/data-sources/{id}/form/audience", plugin.AccessSession, s.updateFormAudience)
 	router.Handle(http.MethodPatch, "/data-sources/{id}/form/draft", plugin.AccessSession, s.updateFormDraft)
 	router.Handle(http.MethodPost, "/data-sources/{id}/form/publish", plugin.AccessSession, s.publishForm)
 	router.Handle(http.MethodPut, "/data-sources/{id}/form/workflow", plugin.AccessSession, s.configureFormWorkflow)
@@ -115,7 +120,7 @@ type createFormRequest struct {
 
 func (s *Service) createForm(w http.ResponseWriter, r *http.Request) error {
 	if !principal(r).Can(createFormCapability) {
-		return &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role", Message: "Your role does not allow creating forms."}
+		return errCannotCreate
 	}
 	var body createFormRequest
 	if err := plugin.DecodeJSON(w, r, &body); err != nil {
@@ -177,6 +182,67 @@ func (s *Service) updateFormMetadata(w http.ResponseWriter, r *http.Request) err
 		return err
 	}
 	form, err := s.UpdateMetadata(r.Context(), id, userID, MetadataInput{Name: body.Name, Description: body.Description})
+	if err != nil {
+		return s.formError(err)
+	}
+	plugin.WriteData(w, http.StatusOK, form)
+	return nil
+}
+
+func (s *Service) deleteForm(w http.ResponseWriter, r *http.Request) error {
+	id, userID, err := s.authorize(r, CapManage)
+	if err != nil {
+		return err
+	}
+	if err := s.DeleteForm(r.Context(), id, userID); err != nil {
+		return s.formError(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+type duplicateRequest struct {
+	Name string `json:"name"`
+}
+
+func (s *Service) duplicateForm(w http.ResponseWriter, r *http.Request) error {
+	id, userID, err := s.authorize(r, CapManage)
+	if err != nil {
+		return err
+	}
+	if !principal(r).Can(createFormCapability) {
+		return errCannotCreate
+	}
+	var body duplicateRequest
+	if err := plugin.DecodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	form, err := s.DuplicateForm(r.Context(), id, userID, body.Name)
+	if err != nil {
+		return s.formError(err)
+	}
+	plugin.WriteData(w, http.StatusCreated, form)
+	return nil
+}
+
+type audienceRequest struct {
+	// A pointer, so a body without the field is refused instead of closing the form.
+	EveryoneCanSubmit *bool `json:"everyoneCanSubmit"`
+}
+
+func (s *Service) updateFormAudience(w http.ResponseWriter, r *http.Request) error {
+	id, userID, err := s.authorize(r, CapManage)
+	if err != nil {
+		return err
+	}
+	var body audienceRequest
+	if err := plugin.DecodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if body.EveryoneCanSubmit == nil {
+		return &plugin.APIError{Status: http.StatusUnprocessableEntity, Code: "validation_failed", Message: "everyoneCanSubmit is required."}
+	}
+	form, err := s.SetEveryoneCanSubmit(r.Context(), id, userID, *body.EveryoneCanSubmit)
 	if err != nil {
 		return s.formError(err)
 	}

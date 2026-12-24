@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,7 +31,7 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 	if err != nil {
 		return err
 	}
-	fieldTypes, fieldLabels, err := s.outputFieldMaps(ctx, tx, formID)
+	specs, err := s.publishedOutputFields(ctx, tx, formID)
 	if err != nil {
 		return err
 	}
@@ -49,7 +50,7 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 
 	payload := plugin.TypedDatasetPayload{Datasets: []plugin.TypedDataset{}}
 	for _, view := range views {
-		dataset, err := s.projectView(ctx, tx, formID, view, fieldTypes, fieldLabels, now, noteBoundary)
+		dataset, err := s.projectView(ctx, tx, formID, view, specs, now, noteBoundary)
 		if err != nil {
 			return err
 		}
@@ -85,41 +86,47 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 	return nil
 }
 
-// outputFieldMaps returns the key→type and key→label maps for a form's output fields, derived from
-// its published revision (empty when nothing is published yet).
-func (s *Service) outputFieldMaps(ctx context.Context, q rowQuerier, formID uuid.UUID) (map[string]string, map[string]string, error) {
-	fieldTypes := map[string]string{}
-	fieldLabels := map[string]string{}
+// publishedOutputFields lists a form's output fields in form order, derived from its published
+// revision. A form without one has no output fields.
+func (s *Service) publishedOutputFields(ctx context.Context, q rowQuerier, formID uuid.UUID) ([]FormFieldSpec, error) {
 	revision, err := s.loadPublishedRevision(ctx, q, formID)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
 	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return fieldTypes, fieldLabels, nil
+		return nil, err
+	}
+	return outputFieldSpecs(revision.Schema), nil
+}
+
+// viewOutputKeys resolves the fields a view's dataset carries. A selected field that the form has not
+// published yet is left out. An automatic view takes the form's
+// own fields first, then the synthetic record fields, up to the most one dataset can carry.
+func viewOutputKeys(view View, specs []FormFieldSpec) []string {
+	available := specKeys(specs)
+	if len(view.OutputFields) == 0 {
+		return available[:min(len(available), maxViewOutputFields)]
+	}
+	keys := make([]string, 0, len(view.OutputFields))
+	for _, key := range view.OutputFields {
+		if slices.Contains(available, key) {
+			keys = append(keys, key)
 		}
-		return nil, nil, err
 	}
-	for _, spec := range outputFieldSpecs(revision.Schema) {
-		fieldTypes[spec.Key] = spec.Type
-		fieldLabels[spec.Key] = spec.Label
-	}
-	return fieldTypes, fieldLabels, nil
+	return keys
 }
 
 // projectView builds one typed dataset for a saved view. noteBoundary is called with every future
 // display/expiry timestamp among candidate records so the caller can schedule the next rebuild.
-func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUID, view View, fieldTypes, fieldLabels map[string]string, now time.Time, noteBoundary func(*time.Time)) (plugin.TypedDataset, error) {
+func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUID, view View, specs []FormFieldSpec, now time.Time, noteBoundary func(*time.Time)) (plugin.TypedDataset, error) {
 	dataset := plugin.TypedDataset{ID: view.Key, Kind: "records", Records: []plugin.TypedRecord{}, Fields: []plugin.DataSourceField{}}
-	outputFields := view.OutputFields
-	if len(outputFields) == 0 {
-		// Default to every available field, in a stable order.
-		keys := make([]string, 0, len(fieldTypes))
-		for key := range fieldTypes {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		outputFields = keys
+	outputFields := viewOutputKeys(view, specs)
+	byKey := make(map[string]FormFieldSpec, len(specs))
+	for _, spec := range specs {
+		byKey[spec.Key] = spec
 	}
 	for _, key := range outputFields {
-		dataset.Fields = append(dataset.Fields, plugin.DataSourceField{Key: key, Label: fieldLabels[key], Type: fieldTypes[key]})
+		dataset.Fields = append(dataset.Fields, plugin.DataSourceField{Key: key, Label: byKey[key].Label, Type: byKey[key].Type})
 	}
 
 	// Candidate records: in the view's included states AND output-eligible. This is the safety

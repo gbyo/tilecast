@@ -602,7 +602,7 @@
     "summarySubmitterTitle": "Título para remitentes",
     "summaryGuidance": "Orientación para remitentes",
     "starterTitle": "Se incluye un campo inicial",
-    "starterBody": "Tu formulario empieza con un campo obligatorio «{{starterLabel}}» y se publica de inmediato. Puedes añadir campos y publicar nuevas revisiones desde el editor. Quién puede enviar y las reglas de revisión se configuran en las pestañas Acceso y Flujo de trabajo del editor tras la creación.",
+    "starterBody": "Tu formulario empieza con un campo obligatorio «{{starterLabel}}» y sigue siendo un borrador hasta que lo publiques. Añade los campos en el editor y publica el formulario para empezar a recibir envíos. Quién puede enviar y las reglas de revisión se configuran en las pestañas Acceso y Flujo de trabajo del editor tras la creación.",
     "createButton": "Crear formulario",
     "backToQuestions": "Volver a las preguntas",
     "backHint": "Vuelve a la creación guiada sin perder tus respuestas.",

@@ -7641,10 +7641,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation. */
+    /** @description Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created, hold a grant on, or that are published and open to every account. Backs the Forms portal and operator navigation. */
     get: operations["listForms"];
     put?: never;
-    /** @description Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role. */
+    /** @description Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role. */
     post: operations["createForm"];
     delete?: never;
     options?: never;
@@ -7663,11 +7663,46 @@ export interface paths {
     get: operations["getForm"];
     put?: never;
     post?: never;
-    delete?: never;
+    /** @description Soft-deletes a form. Its submissions leave every list, inbox, and output, and stay in the database. A form that a Widget or Layout uses is refused, and the error names them. Requires the manage capability. */
+    delete: operations["deleteForm"];
     options?: never;
     head?: never;
     /** @description Updates only the parent Data Source name and description. An omitted description preserves the stored value; provider and configuration cannot be changed here. Requires the manage capability. */
     patch: operations["updateFormMetadata"];
+    trace?: never;
+  };
+  "/api/v1/data-sources/{id}/form/duplicate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role. */
+    post: operations["duplicateForm"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/data-sources/{id}/form/audience": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability. */
+    put: operations["updateFormAudience"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/data-sources/{id}/form/draft": {
@@ -7696,7 +7731,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Snapshots the current draft into a new immutable revision after conservative compatibility checks (a previously published output field cannot be removed or change its output type). Existing submissions remain tied to their original revisions. Requires the manage capability. */
+    /** @description Snapshots the current draft into a new immutable revision after compatibility checks. A field that a Widget, a Layout, or a saved view uses cannot be removed, and a field key cannot take another output type than an earlier revision gave it. Saved views without selected output fields include new fields. Existing submissions remain tied to their original revisions. Requires the manage capability. */
     post: operations["publishForm"];
     delete?: never;
     options?: never;
@@ -7731,7 +7766,7 @@ export interface paths {
     /** @description Returns a filtered, paginated page of a form's records. Callers with view_all, review, approve, or manage see every record; a submitter without those sees only their own submissions. `mine=true` scopes the page to the caller's own submissions even for privileged callers (the Forms portal's "your submissions"). Supports states, search, sort, mine, page, and pageSize query parameters. */
     get: operations["listFormRecords"];
     put?: never;
-    /** @description Creates a draft submission bound to the form's current published revision. Requires the submit capability. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets). */
+    /** @description Creates a draft submission bound to the form's current published revision. Requires the submit capability. Without displayTitle, the title comes from the first short text answer, else the first long text, else the first single choice. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets). */
     post: operations["createFormRecord"];
     delete?: never;
     options?: never;
@@ -7754,7 +7789,7 @@ export interface paths {
     delete: operations["deleteFormRecord"];
     options?: never;
     head?: never;
-    /** @description Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state. */
+    /** @description Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. An omitted or unchanged displayTitle follows the answers unless a person wrote the stored title; null or an empty value returns to the derived title. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state. */
     patch: operations["updateFormRecord"];
     trace?: never;
   };
@@ -7869,7 +7904,7 @@ export interface paths {
     };
     /** @description Returns the saved views of a Form Data Source as stored on the form, with per-view inclusion states, filters, sort, and output fields. Requires the view_all capability. */
     get: operations["listFormViews"];
-    /** @description Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF. */
+    /** @description Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF. */
     put: operations["upsertFormView"];
     post?: never;
     delete?: never;
@@ -39999,7 +40034,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Form Data Source created with its first published revision */
+      /** @description Form Data Source created as an unpublished draft */
       201: {
         headers: {
           [name: string]: unknown;
@@ -40049,6 +40084,47 @@ export interface operations {
       };
     };
   };
+  deleteForm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Form deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Manage capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Form not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A Widget or Layout uses the form */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   updateFormMetadata: {
     parameters: {
       query?: never;
@@ -40082,6 +40158,86 @@ export interface operations {
         content?: never;
       };
       /** @description Name or description rejected */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  duplicateForm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          name: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Form detail of the new draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Manage capability and the editor+ global role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Name rejected */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateFormAudience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          everyoneCanSubmit: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Refreshed Form detail */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Manage capability required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description everyoneCanSubmit is missing */
       422: {
         headers: {
           [name: string]: unknown;

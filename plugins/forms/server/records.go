@@ -173,10 +173,7 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 	}
 	encoded, _ := json.Marshal(values)
 	recordID := uuid.New()
-	displayTitle := ""
-	if in.DisplayTitle.Set && in.DisplayTitle.Value != nil {
-		displayTitle = strings.TrimSpace(*in.DisplayTitle.Value)
-	}
+	displayTitle, titleByPerson := recordTitle(in.DisplayTitle, "", false, deriveTitle(revision.Schema, values))
 	priority := 0
 	if in.Priority.Set && in.Priority.Value != nil {
 		priority = *in.Priority.Value
@@ -194,9 +191,9 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	submitterName := s.userNameInTx(ctx, tx, actor)
-	if _, err := tx.Exec(ctx, `INSERT INTO form_records(id,data_source_id,revision_id,state_key,values,submitted_by,submitter_name,display_title,priority,display_at,expires_at,eligible,version)
-		VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,FALSE,1)`,
-		recordID, formID, revision.ID, initialState, string(encoded), actor, submitterName, displayTitle, priority, displayAt, expiresAt); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO form_records(id,data_source_id,revision_id,state_key,values,submitted_by,submitter_name,display_title,title_by_person,priority,display_at,expires_at,eligible,version)
+		VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,FALSE,1)`,
+		recordID, formID, revision.ID, initialState, string(encoded), actor, submitterName, displayTitle, titleByPerson, priority, displayAt, expiresAt); err != nil {
 		return Record{}, err
 	}
 	if err := insertEvent(ctx, tx, recordID, formID, "created", "", initialState, actor, submitterName, ""); err != nil {
@@ -223,7 +220,9 @@ func (s *Service) UpdateRecord(ctx context.Context, formID, recordID, actor uuid
 	var version int
 	var eligible bool
 	var existingRaw []byte
-	err = tx.QueryRow(ctx, `SELECT revision_id,version,eligible,values FROM form_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, recordID).Scan(&revisionID, &version, &eligible, &existingRaw)
+	var storedTitle string
+	var titleByPerson bool
+	err = tx.QueryRow(ctx, `SELECT revision_id,version,eligible,values,display_title,title_by_person FROM form_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, recordID).Scan(&revisionID, &version, &eligible, &existingRaw, &storedTitle, &titleByPerson)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Record{}, ErrNotFound
 	}
@@ -259,13 +258,9 @@ func (s *Service) UpdateRecord(ctx context.Context, formID, recordID, actor uuid
 		args = append(args, val)
 		sets = append(sets, fmt.Sprintf("%s=$%d", col, len(args)))
 	}
-	if in.DisplayTitle.Set {
-		if in.DisplayTitle.Value == nil {
-			sets = append(sets, "display_title=''")
-		} else {
-			addSet("display_title", strings.TrimSpace(*in.DisplayTitle.Value))
-		}
-	}
+	title, byPerson := recordTitle(in.DisplayTitle, storedTitle, titleByPerson, deriveTitle(schema, values))
+	addSet("display_title", title)
+	addSet("title_by_person", byPerson)
 	if in.Priority.Set {
 		if in.Priority.Value == nil {
 			sets = append(sets, "priority=0")

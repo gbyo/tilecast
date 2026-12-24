@@ -75,8 +75,8 @@ const QUESTIONS: CreateQuestion[] = [
 const EMPTY = { name: "", description: "", formTitle: "", formDescription: "" };
 
 // CreateFormDataSourcePage guides creation through purpose and display
-// questions, then a review step, before creating the Form (which the server
-// publishes as its first revision) and navigating to the new form's builder.
+// questions, then a review step, before creating the Form (an unpublished
+// draft) and navigating to the new form's builder.
 // Only the create endpoint's own fields are asked here: who may submit and
 // the review rules are configured in the builder's Access and Workflow tabs
 // after creation, so the guided flow never collects answers it cannot send.
