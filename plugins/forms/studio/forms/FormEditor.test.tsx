@@ -265,6 +265,31 @@ describe("creating a form", () => {
     );
   });
 
+  it("restricts the form again when the first try to publish failed", async () => {
+    const server = serve();
+    server.publish.mockRejectedValueOnce(
+      new ApiError("The Server is busy.", 503, "unavailable"),
+    );
+    const { user } = open();
+    await user.click(await screen.findByRole("button", { name: "Publish" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(
+      dialog.getByRole("radio", { name: "Everyone with an account" }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Publish" }));
+    await dialog.findByText("The Server is busy.");
+    await user.click(
+      dialog.getByRole("radio", { name: "Only people you add" }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Publish" }));
+
+    await screen.findByLabelText("Link to the form");
+    expect(server.audience.mock.calls.map((call) => call[1])).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   it("does not ask about access again for new questions", async () => {
     serve(
       formWith({ publishedRevision: publishedAs({ ...signup, fields: [] }) }),
