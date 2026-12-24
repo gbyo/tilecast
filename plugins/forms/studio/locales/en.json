@@ -238,7 +238,13 @@
     "usedByWidgets_one": "Used by {{count}} widget",
     "usedByWidgets_other": "Used by {{count}} widgets",
     "referencedBy": "Referenced by: {{names}}",
-    "noRecords": "No records match this view yet."
+    "noRecords": "No records match this view yet.",
+    "resultsTitle": "Results",
+    "resultsHint": "To show these totals, choose them in a Chart Widget.",
+    "resultsOf": "Results of {{question}}",
+    "choice": "Choice",
+    "responses": "Responses",
+    "percent": "Percent"
   },
   "review": {
     "loading": "Loading submission…",
@@ -322,7 +328,7 @@
     "viewInUse": "View in use",
     "deleteFallback": "Could not delete the view.",
     "noViews": "No saved views",
-    "noViewsHint": "Create a view to publish a named dataset for Widgets.",
+    "noViewsHint": "Create a view to give Widgets the responses. Without one, they get only the results of choice questions.",
     "tableName": "Name",
     "tableKey": "Dataset key",
     "tableStates": "States",
@@ -585,6 +591,13 @@
     },
     "fields": {
       "photo": "Photo"
+    },
+    "poll": {
+      "name": "Poll",
+      "description": "One question, no review, one response per person.",
+      "question": "Do you agree?",
+      "yes": "Yes",
+      "no": "No"
     }
   },
   "actions": {
@@ -658,7 +671,9 @@
       "qr": "QR code",
       "qrTitle": "Scan to open the form",
       "qrFailed": "The QR code could not be made. Use the link instead.",
-      "unpublished": "Publish the form to get its link."
+      "unpublished": "Publish the form to get its link.",
+      "once": "One response per person",
+      "onceHint": "A person who has a response can open it, but cannot start another one. Delete it to let them respond again."
     },
     "review": {
       "title": "Review",

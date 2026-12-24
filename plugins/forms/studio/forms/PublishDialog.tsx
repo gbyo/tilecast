@@ -50,7 +50,7 @@ export function PublishDialog({
       if (!again && Boolean(saved.everyoneCanSubmit) !== everyone) {
         const { everyoneCanSubmit } = await formsApi.updateFormAudience(
           saved.id,
-          everyone,
+          { everyoneCanSubmit: everyone },
           csrf,
         );
         saved = { ...saved, everyoneCanSubmit };

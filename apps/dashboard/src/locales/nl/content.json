@@ -978,7 +978,9 @@
         "custom": "Aangepast",
         "chooseSourceFirst": "Kies eerst gegevens",
         "noFieldMatch": "Geen overeenkomende velden.",
-        "shared": "De plug-in publiceert deze gegevens. Elke widget die ze gebruikt, toont dezelfde records; de andere instellingen gelden alleen voor deze widget."
+        "shared": "De plug-in publiceert deze gegevens. Elke widget die ze gebruikt, toont dezelfde records; de andere instellingen gelden alleen voor deze widget.",
+        "firstDataset": "De eerste ({{name}})",
+        "missingDataset": "{{name}} (niet meer beschikbaar)"
       },
       "media": {
         "none": "Geen geselecteerd",

@@ -6,9 +6,11 @@ import {
   baselineY,
   computeDomain,
   formatTick,
+  labelRoom,
   niceTicks,
   scaleY,
   seriesPaths,
+  styleDomain,
   barRects,
 } from "./chart-model.ts";
 import {
@@ -127,6 +129,27 @@ describe("Chart domain correctness", () => {
   it("expands an all-equal domain symmetrically", () => {
     expect(computeDomain([7, 7], null, null)).toEqual({ min: 0, max: 14 });
     expect(computeDomain([-4, -4], null, null)).toEqual({ min: -8, max: 0 });
+  });
+
+  it.each([
+    ["positive", [3, 9], null, null, [0, 9]],
+    ["negative", [-9, -3], null, null, [-9, 0]],
+    ["all zero", [0, 0], null, null, [0, 1]],
+    ["an explicit minimum", [40, 65], 30, null, [30, 65]],
+    ["an explicit maximum", [0.3, 0.7], null, 1, [0, 1]],
+  ] as const)(
+    "starts bars at zero: %s",
+    (_label, values, minimum, maximum, [min, max]) => {
+      expect(styleDomain("bar", values, minimum, maximum)).toEqual({
+        min,
+        max,
+      });
+    },
+  );
+
+  it("gives the labels of a few bars more room", () => {
+    expect(labelRoom(2)).toBeGreaterThan(25);
+    expect(labelRoom(6)).toBe(10);
   });
 
   it("baselines bars at zero inside the domain and at the edge outside", () => {
@@ -263,9 +286,19 @@ describe("Chart data resolution", () => {
       data: {
         style: "bar",
         series: [{ label: "Sales", points: [40, 65, 52] }],
-        domain: { min: 40, max: 65 },
+        // Bars start at zero, so their lengths compare.
+        domain: { min: 0, max: 65 },
       },
     });
+  });
+
+  it("keeps the range of the data for lines", () => {
+    expect(
+      resolveChartData(
+        { ...base, style: "line" },
+        fixtureResources({ documents: recordsDocument(records) }),
+      ),
+    ).toMatchObject({ data: { domain: { min: 40, max: 65 } } });
   });
 
   it("reads a time-series single value into the first series", () => {

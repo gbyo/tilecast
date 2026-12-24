@@ -22,9 +22,10 @@ import {
   FieldTitle,
 } from "@tilecast/studio/ui/field";
 import { RadioGroup, RadioGroupItem } from "@tilecast/studio/ui/radio-group";
+import { Switch } from "@tilecast/studio/ui/switch";
 import { formsApi } from "../api";
 import en from "../locales/en.json";
-import type { FormDataSource } from "../types";
+import type { FormAudienceInput, FormDataSource } from "../types";
 import { FormLink } from "./FormLink";
 import { useWorkflowSaved } from "./ReviewSettings";
 import { submitsToScreens } from "./workflowModel";
@@ -71,7 +72,7 @@ export function AudienceChoice({
   );
 }
 
-/** Who can submit the form and where they do it. A change applies at once. */
+/** Who can submit the form, how often, and where. A change applies at once. */
 export function SubmitSettings({
   form,
   csrf,
@@ -84,16 +85,19 @@ export function SubmitSettings({
   const { confirm, dialog } = useConfirm();
   const saved = useWorkflowSaved();
   const save = useMutation({
-    mutationFn: (everyone: boolean) =>
-      formsApi.updateFormAudience(form.id, everyone, csrf),
+    mutationFn: (input: FormAudienceInput) =>
+      formsApi.updateFormAudience(form.id, input, csrf),
     onSuccess: (updated) => {
       saved(updated);
       toast.add({ title: t("settings.submit.saved"), type: "success" });
     },
   });
 
-  const change = async (everyone: boolean) => {
-    if (everyone && submitsToScreens(form.workflow)) {
+  // While a change saves, the controls show what was chosen.
+  const shown = { ...form, ...(save.isPending ? save.variables : {}) };
+
+  const change = async (everyoneCanSubmit: boolean) => {
+    if (everyoneCanSubmit && submitsToScreens(form.workflow)) {
       const ok = await confirm({
         title: t("settings.submit.confirmTitle"),
         body: t("settings.submit.noReview"),
@@ -101,7 +105,7 @@ export function SubmitSettings({
       });
       if (!ok) return;
     }
-    save.mutate(everyone);
+    save.mutate({ everyoneCanSubmit });
   };
 
   return (
@@ -121,12 +125,29 @@ export function SubmitSettings({
         )}
         <AudienceChoice
           labelledBy={`${id}-title`}
-          everyone={
-            save.isPending ? save.variables : Boolean(form.everyoneCanSubmit)
-          }
+          everyone={Boolean(shown.everyoneCanSubmit)}
           disabled={save.isPending}
           onChange={(everyone) => void change(everyone)}
         />
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor={`${id}-once`}>
+              {t("settings.submit.once")}
+            </FieldLabel>
+            <FieldDescription id={`${id}-once-hint`}>
+              {t("settings.submit.onceHint")}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id={`${id}-once`}
+            aria-describedby={`${id}-once-hint`}
+            checked={Boolean(shown.oneResponsePerPerson)}
+            disabled={save.isPending}
+            onCheckedChange={(oneResponsePerPerson) =>
+              save.mutate({ oneResponsePerPerson })
+            }
+          />
+        </Field>
         {form.publishedRevision ? (
           <FormLink formId={form.id} withQr />
         ) : (

@@ -1009,7 +1009,9 @@
         "chooseSourceFirst": "Choisissez d'abord les données",
         "noFieldMatch": "Aucun champ correspondant.",
         "compatible_many": "Sources compatibles {{count}}",
-        "shared": "Le plugin publie ces données. Tous les widgets qui les utilisent affichent les mêmes enregistrements ; les autres réglages ne concernent que ce widget."
+        "shared": "Le plugin publie ces données. Tous les widgets qui les utilisent affichent les mêmes enregistrements ; les autres réglages ne concernent que ce widget.",
+        "firstDataset": "Le premier ({{name}})",
+        "missingDataset": "{{name}} (n’est plus disponible)"
       },
       "media": {
         "none": "Aucun sélectionné",

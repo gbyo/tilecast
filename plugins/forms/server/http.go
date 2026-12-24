@@ -78,6 +78,8 @@ func (s *Service) formError(err error) error {
 		return &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_access", Message: "You do not have access to this form."}
 	case errors.Is(err, ErrConflict):
 		return &plugin.APIError{Status: http.StatusConflict, Code: "conflict", Message: "The record was modified by someone else. Reload and try again."}
+	case errors.Is(err, ErrAlreadyResponded):
+		return &plugin.APIError{Status: http.StatusConflict, Code: "already_responded", Message: "You already responded to this form."}
 	case errors.Is(err, ErrInUse):
 		return &plugin.APIError{Status: http.StatusConflict, Code: "resource_in_use", Message: strings.TrimPrefix(err.Error(), "form resource is in use: ")}
 	case errors.Is(err, ErrValidation):
@@ -116,6 +118,7 @@ type createFormRequest struct {
 	Name        string     `json:"name"`
 	Description string     `json:"description"`
 	DraftSchema FormSchema `json:"draftSchema"`
+	Preset      string     `json:"preset"`
 }
 
 func (s *Service) createForm(w http.ResponseWriter, r *http.Request) error {
@@ -126,7 +129,7 @@ func (s *Service) createForm(w http.ResponseWriter, r *http.Request) error {
 	if err := plugin.DecodeJSON(w, r, &body); err != nil {
 		return err
 	}
-	form, err := s.CreateForm(r.Context(), principal(r).UserID, FormInput{Name: body.Name, Description: body.Description, DraftSchema: body.DraftSchema})
+	form, err := s.CreateForm(r.Context(), principal(r).UserID, FormInput{Name: body.Name, Description: body.Description, DraftSchema: body.DraftSchema, Preset: body.Preset})
 	if err != nil {
 		return s.formError(err)
 	}
@@ -226,8 +229,9 @@ func (s *Service) duplicateForm(w http.ResponseWriter, r *http.Request) error {
 }
 
 type audienceRequest struct {
-	// A pointer, so a body without the field is refused instead of closing the form.
-	EveryoneCanSubmit *bool `json:"everyoneCanSubmit"`
+	// Pointers, so a setting that the body leaves out does not change.
+	EveryoneCanSubmit    *bool `json:"everyoneCanSubmit"`
+	OneResponsePerPerson *bool `json:"oneResponsePerPerson"`
 }
 
 func (s *Service) updateFormAudience(w http.ResponseWriter, r *http.Request) error {
@@ -239,10 +243,7 @@ func (s *Service) updateFormAudience(w http.ResponseWriter, r *http.Request) err
 	if err := plugin.DecodeJSON(w, r, &body); err != nil {
 		return err
 	}
-	if body.EveryoneCanSubmit == nil {
-		return &plugin.APIError{Status: http.StatusUnprocessableEntity, Code: "validation_failed", Message: "everyoneCanSubmit is required."}
-	}
-	form, err := s.SetEveryoneCanSubmit(r.Context(), id, userID, *body.EveryoneCanSubmit)
+	form, err := s.UpdateAudience(r.Context(), id, userID, AudienceInput(body))
 	if err != nil {
 		return s.formError(err)
 	}

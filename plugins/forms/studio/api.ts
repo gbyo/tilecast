@@ -8,6 +8,7 @@ import type {
   CreateFormInput,
   FormAccessEntry,
   FormApprovalPage,
+  FormAudienceInput,
   FormDataSource,
   FormSummary,
   FormDirectoryUser,
@@ -225,16 +226,16 @@ export const formsApi = {
     attachmentId: string,
   ) =>
     `/api/v1/data-sources/${id}/records/${recordId}/attachments/${attachmentId}/content`,
-  // Opens the published form to every account, or closes it again.
+  // Who can respond to the published form, and how often.
   updateFormAudience: (
     id: string,
-    everyoneCanSubmit: boolean,
+    input: FormAudienceInput,
     csrfToken: string,
   ) =>
     studioRequest<FormDataSource>(`/data-sources/${id}/form/audience`, {
       method: "PUT",
       headers: { "X-CSRF-Token": csrfToken },
-      body: JSON.stringify({ everyoneCanSubmit }),
+      body: JSON.stringify(input),
     }),
   // Workflow, views, outputs, and access (Studio 2C).
   configureFormWorkflow: (

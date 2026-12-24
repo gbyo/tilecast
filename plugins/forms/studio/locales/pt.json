@@ -240,7 +240,13 @@
     "referencedBy": "Referenciado por: {{names}}",
     "noRecords": "Nenhum registro corresponde a esta visualização ainda.",
     "recordCount_many": "Registros {{count}}",
-    "usedByWidgets_many": "Usado por widgets {{count}}"
+    "usedByWidgets_many": "Usado por widgets {{count}}",
+    "resultsTitle": "Resultados",
+    "resultsHint": "Para mostrar estes totais, escolha-os em um Widget de gráfico.",
+    "resultsOf": "Resultados de {{question}}",
+    "choice": "Opção",
+    "responses": "Respostas",
+    "percent": "Porcentagem"
   },
   "review": {
     "loading": "Carregando envio…",
@@ -325,7 +331,7 @@
     "viewInUse": "Ver em uso",
     "deleteFallback": "Não foi possível excluir a visualização.",
     "noViews": "Nenhuma visualização salva",
-    "noViewsHint": "Crie uma visualização para publicar um conjunto de dados nomeado para Widgets.",
+    "noViewsHint": "Crie uma visualização para fornecer as respostas aos Widgets. Sem ela, eles recebem apenas os resultados das perguntas de escolha.",
     "tableName": "Nome",
     "tableKey": "Chave do conjunto de dados",
     "tableStates": "Estados",
@@ -589,6 +595,13 @@
     },
     "fields": {
       "photo": "Foto"
+    },
+    "poll": {
+      "name": "Enquete",
+      "description": "Uma pergunta, sem revisão, uma resposta por pessoa.",
+      "question": "Você concorda?",
+      "yes": "Sim",
+      "no": "Não"
     }
   },
   "actions": {
@@ -667,7 +680,9 @@
       "qr": "Código QR",
       "qrTitle": "Escaneie para abrir o formulário",
       "qrFailed": "Não foi possível criar o código QR. Use o link.",
-      "unpublished": "Publique o formulário para obter o link."
+      "unpublished": "Publique o formulário para obter o link.",
+      "once": "Uma resposta por pessoa",
+      "onceHint": "Quem já tem uma resposta pode abri-la, mas não iniciar outra. Exclua-a para permitir que a pessoa responda de novo."
     },
     "review": {
       "title": "Revisão",

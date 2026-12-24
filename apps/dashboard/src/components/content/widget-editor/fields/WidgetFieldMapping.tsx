@@ -28,6 +28,7 @@ import {
   type InspectorFieldProps,
 } from "./fieldContext";
 import {
+  mappingDataset,
   mappingSourceId,
   suggestedSourceField,
   useSourceFields,
@@ -42,7 +43,7 @@ export function WidgetFieldMapping(props: InspectorFieldProps) {
   const error = errorFor(path);
   const aria = controlAria(path, field, error);
   const sourceId = mappingSourceId(props);
-  const sourceFields = useSourceFields(sourceId);
+  const sourceFields = useSourceFields(sourceId, mappingDataset(props));
   const options = useMemo(() => {
     const accepted = new Set(field.dataSourceFieldTypes);
     return (sourceFields.data ?? [])

@@ -21,6 +21,7 @@ import {
 import { Spinner } from "@tilecast/studio/ui/spinner";
 import { toast } from "@tilecast/studio/ui/toast";
 import { formToneBadgeProps } from "./formBadge";
+import { ResultsCard } from "./ResultsCard";
 import {
   apiErrorMessage,
   useFormatLocale,
@@ -138,7 +139,7 @@ export function OutputsPanel({
         </Alert>
       )}
 
-      {data.views.length === 0 ? (
+      {data.views.length === 0 && data.results.length === 0 ? (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>{t("outputs.noViews")}</EmptyTitle>
@@ -147,6 +148,21 @@ export function OutputsPanel({
         </Empty>
       ) : (
         data.views.map((view) => <OutputViewCard key={view.key} view={view} />)
+      )}
+      {data.results.length > 0 && (
+        <section className="grid gap-3" aria-label={t("outputs.resultsTitle")}>
+          <header className="grid gap-0.5">
+            <h3 className="text-base font-semibold">
+              {t("outputs.resultsTitle")}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {t("outputs.resultsHint")}
+            </p>
+          </header>
+          {data.results.map((result) => (
+            <ResultsCard key={result.key} result={result} />
+          ))}
+        </section>
       )}
     </div>
   );

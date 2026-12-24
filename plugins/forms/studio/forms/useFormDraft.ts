@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage, toast, usePluginTranslation } from "@tilecast/studio";
 import { formsApi } from "../api";
 import en from "../locales/en.json";
-import type { FormDataSource, FormSchema } from "../types";
+import type { FormDataSource, FormPreset, FormSchema } from "../types";
 import { schemaText, type FormsT } from "./formSchema";
 import {
   metadataOf,
@@ -38,11 +38,14 @@ export type FormDraftController = ReturnType<typeof useFormDraft>;
 export function useFormDraft({
   form,
   starter,
+  preset,
   csrf,
   onCreated,
 }: {
   form?: FormDataSource;
   starter: FormSchema;
+  /** The settings a new form starts with. */
+  preset?: FormPreset;
   csrf: string;
   onCreated?: (form: FormDataSource) => void;
 }) {
@@ -109,7 +112,7 @@ export function useFormDraft({
       let next: FormDataSource;
       if (!current) {
         next = await formsApi.createForm(
-          { name, description, draftSchema: schema },
+          { name, description, draftSchema: schema, preset },
           csrf,
         );
       } else {
@@ -162,7 +165,7 @@ export function useFormDraft({
     } finally {
       setSaving(false);
     }
-  }, [csrf, onCreated, queryClient, storeForm, t]);
+  }, [csrf, onCreated, queryClient, storeForm, t, preset]);
 
   /** Saves the latest edits, creating the form if it is new. One at a time. */
   const flush = useCallback(async (): Promise<FormDataSource> => {

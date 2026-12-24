@@ -148,6 +148,17 @@ export function authoringUiProblem(
   ) {
     return `${where} has a non-boolean type-fallback flag`;
   }
+  if (record["datasetOf"] !== undefined) {
+    if (control !== "text") {
+      return `${where} names a dataset but is not a text control`;
+    }
+    if (
+      typeof record["datasetOf"] !== "string" ||
+      (fieldKeys && !fieldKeys.has(record["datasetOf"]))
+    ) {
+      return `${where} names a dataset of an unknown data_source control`;
+    }
+  }
   if (record["needs"] !== undefined) {
     const needs = record["needs"];
     if (control !== "data_source") {

@@ -156,6 +156,11 @@ export interface ConfigFieldUi {
    * The stored value and its bounds stay in seconds.
    */
   inputUnit?: "minutes";
+  /**
+   * On a `text` control that names a dataset: the key of the `data_source`
+   * control whose datasets Studio offers.
+   */
+  datasetOf?: string;
 }
 
 /** The personal-data declaration of one plugin field. */

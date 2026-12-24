@@ -229,7 +229,8 @@ resource so ordinary Widget and Layout projection can consume approved views.
 The plugin owns immutable published revisions, submissions, record history and
 comments, saved views, per-form grants, and image attachments. It projects
 approved output into `data_source_refresh_states.cached_payload` and invalidates
-affected manifests through the normal Data Source path. The Player therefore
+affected manifests through the normal Data Source path. Each saved view and the
+results of each choice question are one dataset. The Player therefore
 needs no Forms-specific renderer or protocol.
 
 Published revisions remain immutable. The Server enforces per-form grants.

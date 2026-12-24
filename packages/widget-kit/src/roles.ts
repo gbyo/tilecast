@@ -59,11 +59,15 @@ export const STATUS_FIELD_ROLES = [
   "expires_at",
 ] as const;
 
+/** Totals: the text that names a value, and the number to plot. */
+export const TOTALS_FIELD_ROLES = ["label", "value"] as const;
+
 export type SemanticFieldRole =
   | (typeof MENU_FIELD_ROLES)[number]
   | (typeof AGENDA_FIELD_ROLES)[number]
   | (typeof FEED_FIELD_ROLES)[number]
-  | (typeof STATUS_FIELD_ROLES)[number];
+  | (typeof STATUS_FIELD_ROLES)[number]
+  | (typeof TOTALS_FIELD_ROLES)[number];
 
 /** The field shape mapping needs: a key, a type, an optional role. */
 export interface MappableField {

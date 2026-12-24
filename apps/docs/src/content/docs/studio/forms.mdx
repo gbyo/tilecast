@@ -12,7 +12,7 @@ Form data does not appear in the normal external **Data Sources** library.
 ## Create a form
 
 1. In **Plugins** > **Forms**, select **New form**.
-2. Pick **Blank form**, or a template for an announcement, event, shout-out, or photo.
+2. Pick **Blank form**, or a template for an announcement, event, shout-out, photo, or poll.
 3. Select a question to edit it in place, or select **Add question** to choose a type and add one.
 4. Select **Preview** to try the form as a submitter sees it.
 5. Select **Publish**, then choose who can submit. Studio shows the link and QR code to share.
@@ -31,6 +31,8 @@ You choose this when you first publish a form. To change it later, open the form
 
 - **Everyone with an account**: anyone who can sign in to Tilecast can submit.
 - **Only people you add**: add each person under **People**.
+
+Turn on **One response per person** to stop someone from responding twice. A person who has a response, or a saved draft, can open it but cannot start another one. If a manager deletes the response, that person can respond again. Responses that people already sent stay.
 
 After you publish, **Copy link** and **QR code** give people the address of the form. They sign in to Tilecast there before they submit.
 
@@ -57,7 +59,7 @@ The **Settings** tab also decides what happens after someone submits it:
 - **Someone approves each response**: a response is ready to use after a reviewer approves it. **Reviewers can request changes** lets a reviewer send a response back to its submitter with a note.
 - **No review needed**: a response is ready to use as soon as it is submitted. Responses that already wait for review still need a decision.
 
-A response that is ready to use shows only where you add the form's View to a Widget or Layout.
+A response that is ready to use shows only where you add the form's View or results to a Widget or Layout.
 
 A change applies at once.
 
@@ -111,5 +113,19 @@ A Widget uses the first View in the list unless its settings name another one. A
 A photo that someone submits is private. Screens can get it only while a View includes its response. To show photos in a Cards Widget, choose the photo question as the image field.
 
 Approved records can then feed Widgets and Layouts like other structured data in Tilecast.
+
+## Show the results of a poll
+
+Tilecast counts the answers to every single choice, multiple choice, and yes/no question. The **Outputs** tab shows how many responses picked each choice, and the percentage.
+
+1. Create a form from the **Poll** template, change its question and choices, and publish it. The template has no review and takes one response per person.
+2. Create a [Chart](../widgets/#chart-values-and-axes) Widget and choose the form as its data.
+3. If the form also has Views, pick **Results** with the name of the question under **Dataset**.
+
+Only responses that are ready to use count, inside their **Display from** and **Expires at** dates. A choice that nobody picked shows 0. The percentage is the share of the people who answered the question, so a multiple choice question can total more than 100%.
+
+The Poll template has no Views, so screens get only the totals. They never get names or individual answers. Add a View if you also want to show the responses.
+
+A form can give Widgets up to 16 Views and results together. Views come first.
 
 See [Form approvals](../forms-approvals/) for the review workflow.
