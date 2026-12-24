@@ -1,16 +1,20 @@
 import { useEffect, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router";
-import { usePluginTranslation } from "@tilecast/studio";
+import { useFormatLocale, usePluginTranslation } from "@tilecast/studio";
+import { Badge } from "@tilecast/studio/ui/badge";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@tilecast/studio/ui/tabs";
+import { formsApi } from "../api";
 import en from "../locales/en.json";
 import type { FormDataSource } from "../types";
 import { AccessPanel } from "./AccessPanel";
-import { canManageForm, canViewResponses } from "./capabilities";
+import { canManageForm, canReviewForm, canViewResponses } from "./capabilities";
+import { reviewStates } from "./formStatus";
 import { OutputsPanel } from "./OutputsPanel";
 import { ResponsesTab } from "./ResponsesTab";
 import { ViewsEditor } from "./ViewsEditor";
@@ -87,10 +91,9 @@ export function FormTabs({
     tabParam,
   ]);
 
-  const openTab = (tab: TabValue, record?: string | null) => {
+  const openTab = (tab: TabValue) => {
     if (!form) return;
     const next = new URLSearchParams({ tab });
-    if (record) next.set("record", record);
     // The page that created this form has no other tabs of its own.
     void navigate(`/plugins/forms/${form.id}?${next}`, { replace: true });
   };
@@ -99,7 +102,7 @@ export function FormTabs({
     <Tabs
       value={activeTab}
       onValueChange={(value) => openTab(value as TabValue)}
-      className="grid min-w-0 gap-4"
+      className="grow gap-4"
     >
       <TabsList
         variant="line"
@@ -114,19 +117,23 @@ export function FormTabs({
             className="flex-none"
           >
             {t(TAB_LABELS[tab])}
+            {tab === "responses" && form && <ToReviewCount form={form} />}
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value={activeTab} className="grid min-w-0 gap-4">
+      <TabsContent
+        value={activeTab}
+        // Responses fill the window. The other tabs are as tall as they are.
+        className={
+          activeTab === "responses"
+            ? "flex flex-col"
+            : "grid content-start gap-4"
+        }
+      >
         {!form || activeTab === "form" ? (
           questions
         ) : activeTab === "responses" ? (
-          <ResponsesTab
-            form={form}
-            csrf={csrf}
-            selectedRecordId={recordParam}
-            onSelectRecord={(record) => openTab("responses", record)}
-          />
+          <ResponsesTab form={form} csrf={csrf} />
         ) : activeTab === "workflow" ? (
           <WorkflowEditor form={form} csrf={csrf} />
         ) : activeTab === "views" ? (
@@ -138,5 +145,26 @@ export function FormTabs({
         )}
       </TabsContent>
     </Tabs>
+  );
+}
+
+/** How many responses wait for the caller. Nothing while there are none. */
+function ToReviewCount({ form }: { form: FormDataSource }) {
+  const { t } = usePluginTranslation("forms", en);
+  const locale = useFormatLocale();
+  const states = reviewStates(form.workflow);
+  const { data } = useQuery({
+    queryKey: ["form-records", form.id, "to-review"],
+    queryFn: () => formsApi.listFormRecords(form.id, { states, pageSize: 1 }),
+    enabled: states.length > 0 && canReviewForm(form.grantedCapabilities),
+  });
+  if (!data?.total) return null;
+  return (
+    <Badge
+      variant="secondary"
+      aria-label={t("responses.toReviewCount", { count: data.total })}
+    >
+      {data.total.toLocaleString(locale)}
+    </Badge>
   );
 }

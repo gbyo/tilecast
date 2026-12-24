@@ -13845,7 +13845,7 @@ paths:
       responses:
         "200":
           {
-            description: "Paginated record page (items, total, page, pageSize)",
+            description: "Paginated record page (items, total, page, pageSize, stateCounts). stateCounts maps each state key to its number of records for the caller and the search, whatever the states filter.",
           }
         "403": { description: No visibility into this form's records }
     post:

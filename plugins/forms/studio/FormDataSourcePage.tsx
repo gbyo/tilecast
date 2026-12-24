@@ -45,7 +45,7 @@ export function FormDataSourcePage() {
   return (
     <section
       key={detail.id}
-      className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6 sm:px-6"
+      className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6"
     >
       <header className="grid gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{detail.name}</h1>

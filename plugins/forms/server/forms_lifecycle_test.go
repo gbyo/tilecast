@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -576,5 +577,44 @@ func TestUpgradeTitlesOlderSubmissions(t *testing.T) {
 	var due bool
 	if err := harness.Pool.QueryRow(harness.Ctx, `SELECT next_refresh_at<=now() FROM data_source_refresh_states WHERE data_source_id=$1`, formID).Scan(&due); err != nil || !due {
 		t.Errorf("the new titles are not published: due %v, %v", due, err)
+	}
+}
+
+func TestRecordListCountsEachState(t *testing.T) {
+	e := setupForms(t)
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Counts", DraftSchema: announcementSchema()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.service.SetEveryoneCanSubmit(e.ctx, form.ID, e.owner, true); err != nil {
+		t.Fatal(err)
+	}
+	e.submitAndApprove(t, form.ID, map[string]any{"title": "Winter concert", "body": "Doors at 6"})
+	for _, title := range []string{"Winter play", "Book fair"} {
+		if _, err := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": title}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ana := e.insertUser(t, "Ana", "ana", "viewer")
+
+	for _, tc := range []struct {
+		name   string
+		viewer uuid.UUID
+		filter formserver.RecordFilter
+		total  int
+		counts map[string]int
+	}{
+		{"every record", e.owner, formserver.RecordFilter{}, 3, map[string]int{"approved": 1, "draft": 2}},
+		{"a state filter keeps the other counts", e.owner, formserver.RecordFilter{States: []string{"approved"}}, 1, map[string]int{"approved": 1, "draft": 2}},
+		{"a search narrows the counts", e.owner, formserver.RecordFilter{Search: "winter", States: []string{"draft"}}, 1, map[string]int{"approved": 1, "draft": 1}},
+		{"a submitter counts only their own", ana, formserver.RecordFilter{}, 0, map[string]int{}},
+	} {
+		page, err := e.service.ListRecords(e.ctx, form.ID, tc.viewer, tc.filter)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if page.Total != tc.total || len(page.Items) != tc.total || !maps.Equal(page.StateCounts, tc.counts) {
+			t.Fatalf("%s: total %d, %d items, counts %v; want %d and %v", tc.name, page.Total, len(page.Items), page.StateCounts, tc.total, tc.counts)
+		}
 	}
 }
