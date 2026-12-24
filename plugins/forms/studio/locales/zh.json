@@ -759,6 +759,7 @@
       "useStandard": "使用标准步骤",
       "problems": {
         "noName": "请输入名称。",
+        "noSubmit": "请为提交者添加按钮，以便其编辑并发送回复。",
         "noButtonName": "请为每个按钮输入名称。",
         "sameTarget": "两个按钮指向同一状态。",
         "noScreens": "请至少在“可供使用”中添加一个状态。"

@@ -789,6 +789,7 @@
       "useStandard": "Utiliser les étapes standard",
       "problems": {
         "noName": "Saisissez un nom.",
+        "noSubmit": "Ajoutez un bouton pour l’auteur, afin qu’il puisse modifier et envoyer la réponse.",
         "noButtonName": "Saisissez un nom pour chaque bouton.",
         "sameTarget": "Deux boutons mènent au même statut.",
         "noScreens": "Ajoutez au moins un statut à « Prête à l’emploi »."
