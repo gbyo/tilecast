@@ -4,7 +4,7 @@
 Xcode extracts every localizable literal into .stringsdata files during a
 build. This compares those keys with each target's catalogs and requires a
 translation for every shipped language, mirroring Studio's locale parity
-test. The iOS app, the Watch app, and both widget extensions are checked.
+test. The iOS app, Watch app, both widget extensions and Share Extension are checked.
 Usage: check-localization.py <DerivedData path>
 """
 import glob
@@ -19,6 +19,7 @@ TARGETS = {
     "TilecastWatch": {"Localizable": "TilecastWatch/Resources/Localizable.xcstrings"},
     "TilecastWatchWidgets": {"Localizable": "TilecastWatchWidgets/Localizable.xcstrings"},
     "TilecastWidgets": {"Localizable": "TilecastWidgets/Localizable.xcstrings"},
+    "TilecastShare": {"Localizable": "TilecastShare/Localizable.xcstrings"},
 }
 
 

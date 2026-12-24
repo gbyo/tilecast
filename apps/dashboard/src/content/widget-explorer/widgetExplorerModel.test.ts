@@ -119,7 +119,7 @@ describe("connectedConfiguration", () => {
       { key: "author", label: "Author", type: "text" },
     ]);
     expect(
-      connectedConfiguration(definition, widgetAuthoring(definition), {
+      connectedConfiguration(definition, widgetAuthoring(definition, catalog), {
         id: "sayings",
         name: "Sayings",
         ...sayings,
