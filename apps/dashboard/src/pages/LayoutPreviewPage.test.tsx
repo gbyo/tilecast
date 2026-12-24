@@ -339,3 +339,68 @@ it("adds nothing to a Layout without actions", async () => {
   await pass(60_000);
   expect(screen.queryByText("Are you still there?")).toBeNull();
 });
+
+it("leaves out a group whose value is empty, as a Player does", async () => {
+  mocks.previewSavedDataSource.mockResolvedValue({
+    fields: [{ key: "title", label: "title", type: "text" }],
+    records: [],
+  });
+  const text = (id: string, groupId?: string): LayoutPlacement => {
+    const layer = card(id, { action: "home" });
+    delete layer.interaction;
+    return { ...layer, groupId, primitive: { kind: "text", text: id } };
+  };
+  const group = (id: string, empty: boolean): LayoutPlacement => ({
+    ...text(id),
+    primitive: {
+      kind: "group",
+      ...(empty && {
+        binding: { dataSourceId: "s", field: "title", hideWhenEmpty: true },
+      }),
+    },
+  });
+  mocks.layout.mockResolvedValue(
+    layout(
+      "a",
+      1,
+      group("empty-group", true),
+      text("hidden", "empty-group"),
+      group("other-group", false),
+      text("shown", "other-group"),
+    ),
+  );
+  await open("a");
+  expect(screen.getByText("shown")).toBeVisible();
+  expect(screen.queryByText("hidden")).toBeNull();
+  expect(screen.queryByText("other-group")).toBeNull();
+});
+
+it("leaves no control where a screen hides a group", async () => {
+  mocks.previewSavedDataSource.mockResolvedValue({
+    fields: [{ key: "title", label: "Title", type: "text" }],
+    records: [{ id: "r1", values: { title: "" } }],
+  });
+  const member: LayoutPlacement = {
+    ...card("Hidden", { action: "home" }),
+    groupId: "g",
+  };
+  const group: LayoutPlacement = {
+    ...card("g", { action: "home" }),
+    interaction: undefined,
+    primitive: {
+      kind: "group",
+      binding: { dataSourceId: "s", field: "title", hideWhenEmpty: true },
+    },
+  };
+  const page = layout(
+    "grouped",
+    1,
+    group,
+    member,
+    card("Shown", { action: "open_layout", layoutId: "room" }),
+  );
+  mocks.layout.mockResolvedValue(page);
+  await open("grouped");
+  expect(screen.getByRole("button", { name: "Shown" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Hidden" })).toBeNull();
+});

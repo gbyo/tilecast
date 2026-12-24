@@ -13,6 +13,7 @@ import { LayoutPlacementView } from "./LayoutPlacementView";
 import { canvasUnit } from "./layoutPrimitiveStyle";
 import { playEntrances } from "./layoutEntrances";
 import type { LayoutPreviewData } from "./layoutPreviewData";
+import { useHiddenGroups } from "./useHiddenGroups";
 
 /** The live Layout canvas shared by the standalone and playlist previews. */
 export function LayoutPreviewCanvas({
@@ -69,6 +70,7 @@ export function LayoutPreviewCanvas({
     () => (dataSourceId ? { dataSourceId, recordId } : undefined),
     [dataSourceId, recordId],
   );
+  const hidden = useHiddenGroups(document, data, previewDate, recordId);
   return (
     <div
       ref={frame}
@@ -91,7 +93,12 @@ export function LayoutPreviewCanvas({
             alt=""
           />
         )}
-      {[...placements]
+      {placements
+        // A Player draws the members of a group, not the group.
+        .filter(
+          ({ groupId, primitive }) =>
+            primitive?.kind !== "group" && !(groupId && hidden.has(groupId)),
+        )
         .sort((a, b) => a.layer - b.layer)
         .map((item) => (
           <LayoutPlacementView

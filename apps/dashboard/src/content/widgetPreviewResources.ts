@@ -231,6 +231,12 @@ function isCalendarPreview(
   );
 }
 
+/** The day of an event in the time zone of its calendar (YYYY-MM-DD). */
+const calendarDay = (start: string, timeZone: string) =>
+  Number.isNaN(Date.parse(start))
+    ? ""
+    : new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(start));
+
 /** Named datasets as the Player receives them; null for an unknown kind. */
 function typedDatasets(
   sources: TypedDatasetPayload["datasets"],
@@ -315,41 +321,60 @@ export function previewToDataDocument(
     };
   }
   if (isCalendarPreview(preview)) {
-    const data = preview.configuration.data;
+    const { data, fields: shown, timezone } = preview.configuration;
+    // The names that the Server gives the fields in a Player manifest.
+    const known: DataSourceField[] = [
+      // i18n-ignore: Data Document field metadata
+      { key: "title", label: "Title", type: "text", role: "title" },
+      {
+        key: "startTime",
+        // i18n-ignore: Data Document field metadata
+        label: "Start time",
+        type: "datetime",
+        role: "start",
+      },
+      // i18n-ignore: Data Document field metadata
+      { key: "endTime", label: "End time", type: "datetime", role: "end" },
+      // i18n-ignore: Data Document field metadata
+      { key: "date", label: "Date", type: "date" },
+      // i18n-ignore: Data Document field metadata
+      { key: "location", label: "Location", type: "text", role: "location" },
+      // i18n-ignore: Data Document field metadata
+      { key: "descriptionExcerpt", label: "Description", type: "text" },
+    ];
+    // A field that is turned off leaves the list to choose from. Its value
+    // stays, as in a manifest, for a Widget that already shows it.
+    const fields = known.filter(
+      ({ key }) => shown?.[key as keyof typeof shown] !== false,
+    );
     return {
       schemaVersion: 1,
       datasets: [
         {
           id: "events",
           kind: "records",
-          fields: widgetFields([
-            // i18n-ignore: Data Document field metadata, not Studio chrome.
-            { key: "title", label: "Title", type: "text", role: "title" },
-            // i18n-ignore: Data Document field metadata, not Studio chrome.
-            { key: "start", label: "Start", type: "datetime", role: "start" },
-            // i18n-ignore: Data Document field metadata, not Studio chrome.
-            { key: "end", label: "End", type: "datetime", role: "end" },
-            // i18n-ignore: Data Document field metadata, not Studio chrome.
-            {
-              key: "location",
-              label: "Location",
-              type: "text",
-              role: "location",
-            },
-          ]),
+          fields: widgetFields(fields),
           records: data.events.map((event) => ({
             id: event.id,
             values: {
-              title: { kind: "text", text: event.title },
+              // Widgets saved with the earlier names of these fields.
               start: { kind: "datetime", datetime: event.start },
               end: { kind: "datetime", datetime: event.end },
-              ...(event.location
-                ? { location: { kind: "text", text: event.location } }
-                : null),
+              ...recordValues(
+                {
+                  title: event.title,
+                  startTime: event.start,
+                  endTime: event.end,
+                  date: calendarDay(event.start, timezone),
+                  location: event.location ?? "",
+                  descriptionExcerpt: event.descriptionExcerpt ?? "",
+                },
+                known,
+              ),
             },
           })),
           cache: widgetCache(data),
-          timezone: preview.configuration.timezone,
+          timezone,
         },
       ],
     };

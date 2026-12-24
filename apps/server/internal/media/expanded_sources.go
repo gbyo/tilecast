@@ -534,9 +534,18 @@ func formatWeatherRatio(percent float64) string {
 	return strconv.FormatFloat(math.Round(percent*100)/10000, 'f', -1, 64)
 }
 
+// weatherWords splits a MET Norway symbol code, which has no spaces. The codes
+// for light sleet showers and light snow showers with thunder have a double s.
+var weatherWords = strings.NewReplacer(
+	"clearsky", "Clear Sky", "partlycloudy", "Partly Cloudy", "cloudy", "Cloudy", "fair", "Fair", "fog", "Fog",
+	"lightssleet", "Light Sleet", "lightssnow", "Light Snow", "light", "Light ", "heavy", "Heavy ",
+	"rain", "Rain", "sleet", "Sleet", "snow", "Snow", "showers", " Showers", "andthunder", " and Thunder",
+)
+
+// weatherConditionLabel names a symbol code such as "heavyrainshowers_night".
 func weatherConditionLabel(code string) string {
-	code = strings.TrimSuffix(strings.TrimSuffix(code, "_day"), "_night")
-	return strings.Title(strings.ReplaceAll(code, "_", " ")) //nolint:staticcheck
+	code, _, _ = strings.Cut(code, "_")
+	return weatherWords.Replace(code)
 }
 
 func manualPlayerData(c ManualSourceConfig) TypedRecordData {
