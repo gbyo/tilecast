@@ -11,6 +11,7 @@ import {
   type Schema,
 } from "./model";
 import { fleet, selected } from "./fleet";
+import { addTemplateFont } from "./fonts";
 import { presentations } from "./presentations";
 import { schedules } from "./schedules";
 import { media, thumbnail } from "./media";
@@ -106,7 +107,7 @@ function route(c: Context) {
           total: s.locations.length,
         });
       case "fonts/":
-        return ok({ items: seed.fonts, total: seed.fonts.length });
+        return ok({ items: s.fonts, total: s.fonts.length });
       case "provider-catalog/":
         return ok(seed.catalog);
       case "content-definitions/":
@@ -139,8 +140,10 @@ function route(c: Context) {
   if (["screens", "screen-groups", "presentation-overrides"].includes(domain))
     return fleet(c);
   if (domain === "schedules") return schedules(c);
+  if (domain === "fonts" && method === "POST" && id === "google" && !action)
+    return addTemplateFont(c);
   if (domain === "fonts" && method === "GET" && action === "faces") {
-    const font = seed.fonts.find(
+    const font = s.fonts.find(
       (f) =>
         f.id === id &&
         f.faces.some(
