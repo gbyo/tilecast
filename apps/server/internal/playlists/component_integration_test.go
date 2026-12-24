@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -311,7 +312,8 @@ func TestClockComponentInLayoutZone(t *testing.T) {
 
 // TestCardsDataSourceAssetGetsAnExactVerifiedMediaGrant follows an asset
 // value from a persisted Form Data Source cache through Data Document and
-// component manifest projection. Invalid and private records stay ungranted.
+// component manifest projection. Invalid records and private images without a
+// grant through this source stay ungranted.
 func TestCardsDataSourceAssetGetsAnExactVerifiedMediaGrant(t *testing.T) {
 	f := setupCapabilityFixture(t)
 	if err := f.media.SetDataSourceProviders(formsserver.NewService()); err != nil {
@@ -332,6 +334,15 @@ func TestCardsDataSourceAssetGetsAnExactVerifiedMediaGrant(t *testing.T) {
 		t.Fatalf("insert private image variant: %v", err)
 	}
 
+	// The projection of the source names this private image, so it has a grant.
+	shownAssetID, shownVariantID := uuid.New(), uuid.New()
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO assets(id,organization_id,name,type,original_filename,detected_mime_type,sha256,original_size,width,height,processing_status,origin,owning_plugin,created_by)VALUES($1,$2,'Approved form image','image','approved.png','image/png',$3,100,800,600,'ready','form_attachment','forms',$4)`, shownAssetID, f.org, make([]byte, 32), f.user); err != nil {
+		t.Fatalf("insert approved image: %v", err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO asset_variants(id,asset_id,kind,storage_provider,storage_key,mime_type,file_size,sha256,width,height,player_compatible)VALUES($1,$2,'playback','local',$3,'image/png',100,$4,800,600,TRUE)`, shownVariantID, shownAssetID, "private/"+shownAssetID.String(), make([]byte, 32)); err != nil {
+		t.Fatalf("insert approved image variant: %v", err)
+	}
+
 	sourceID := uuid.New()
 	sourceConfig := json.RawMessage(`{"fields":[{"key":"title","label":"Title","type":"text"},{"key":"cover","label":"Cover","type":"asset"}],"views":[{"key":"published","name":"Published","fields":["title","cover"]}]}`)
 	if _, err := f.pool.Exec(f.ctx, `INSERT INTO data_sources(id,organization_id,name,provider,configuration,created_by)VALUES($1,$2,'Published submissions','form',$3::jsonb,$4)`, sourceID, f.org, sourceConfig, f.user); err != nil {
@@ -344,13 +355,25 @@ func TestCardsDataSourceAssetGetsAnExactVerifiedMediaGrant(t *testing.T) {
 			map[string]any{"id": uuid.NewString(), "values": map[string]string{"title": "Library event", "cover": assetID.String()}},
 			map[string]any{"id": uuid.NewString(), "values": map[string]string{"title": "Malformed", "cover": "not-a-uuid"}},
 			map[string]any{"id": uuid.NewString(), "values": map[string]string{"title": "Private", "cover": privateAssetID.String()}},
+			map[string]any{"id": uuid.NewString(), "values": map[string]string{"title": "Approved", "cover": shownAssetID.String()}},
 		},
 	}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.pool.Exec(f.ctx, `INSERT INTO data_source_refresh_states(data_source_id,cached_payload,cache_expires_at,parse_status,available_item_count)VALUES($1,$2::jsonb,$3,'ok',3)`, sourceID, payload, time.Now().Add(time.Hour)); err != nil {
+	if _, err = f.pool.Exec(f.ctx, `INSERT INTO data_source_refresh_states(data_source_id,cached_payload,cache_expires_at,parse_status,available_item_count)VALUES($1,$2::jsonb,$3,'ok',4)`, sourceID, payload, time.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("insert Form Data Source projection: %v", err)
+	}
+	if _, err = f.pool.Exec(f.ctx, `INSERT INTO data_source_private_assets(data_source_id,asset_id)VALUES($1,$2)`, sourceID, shownAssetID); err != nil {
+		t.Fatalf("insert image grant: %v", err)
+	}
+	// A grant through another source does not count for this one.
+	otherSourceID := uuid.New()
+	if _, err = f.pool.Exec(f.ctx, `INSERT INTO data_sources(id,organization_id,name,provider,configuration,created_by)VALUES($1,$2,'Other','form','{}',$3)`, otherSourceID, f.org, f.user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.pool.Exec(f.ctx, `INSERT INTO data_source_private_assets(data_source_id,asset_id)VALUES($1,$2)`, otherSourceID, privateAssetID); err != nil {
+		t.Fatal(err)
 	}
 
 	configuration, _ := json.Marshal(map[string]any{
@@ -391,10 +414,13 @@ func TestCardsDataSourceAssetGetsAnExactVerifiedMediaGrant(t *testing.T) {
 	if cover.Kind != "asset" || cover.AssetID == nil || *cover.AssetID != assetID.String() {
 		t.Fatalf("Data Document cover = %+v", cover)
 	}
-	if len(component.Media) != 1 || component.Media[0] != (ComponentMediaRef{AssetID: assetID.String(), VariantID: variantID.String()}) {
+	if !slices.Equal(component.Media, []ComponentMediaRef{
+		{AssetID: assetID.String(), VariantID: variantID.String()},
+		{AssetID: shownAssetID.String(), VariantID: shownVariantID.String()},
+	}) {
 		t.Fatalf("component media grant = %+v", component.Media)
 	}
-	if len(manifest.Assets) != 1 || manifest.Assets[0].AssetID != assetID || manifest.Assets[0].VariantID != variantID {
+	if len(manifest.Assets) != 2 || manifest.Assets[0].VariantID != variantID || manifest.Assets[1].VariantID != shownVariantID {
 		t.Fatalf("manifest assets = %+v", manifest.Assets)
 	}
 }

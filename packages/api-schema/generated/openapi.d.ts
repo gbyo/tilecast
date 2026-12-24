@@ -7904,7 +7904,7 @@ export interface paths {
     };
     /** @description Returns the saved views of a Form Data Source as stored on the form, with per-view inclusion states, filters, sort, and output fields. Requires the view_all capability. */
     get: operations["listFormViews"];
-    /** @description Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF. */
+    /** @description Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF. */
     put: operations["upsertFormView"];
     post?: never;
     delete?: never;

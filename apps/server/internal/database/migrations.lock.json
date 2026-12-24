@@ -1030,5 +1030,17 @@
     "file": "00176_republish_dated_responses.sql",
     "owner": "forms",
     "sha256": "012ae3c788c11bcdc5fe2cd282953ce8aa914bdde7762082b93b46767ec988c9"
+  },
+  {
+    "version": 177,
+    "file": "00177_data_source_private_assets.sql",
+    "owner": "core",
+    "sha256": "3a276e9f1f4f718ee75186b715194357d9d255605a9bffe9beb9fb099e0aabfa"
+  },
+  {
+    "version": 178,
+    "file": "00178_republish_photos.sql",
+    "owner": "forms",
+    "sha256": "7f70aae2a9500e25e10c4ee1594e410b016db738013c8e13fcef223a6b3df2c8"
   }
 ]

@@ -169,6 +169,9 @@ func (s dataSourceService) CreateInTx(ctx context.Context, tx pgx.Tx, input plug
 			VALUES($1,`+nextRefresh+`,now(),now(),'manual','success',$3,FALSE,now(),now()+interval '100 years',$2::jsonb)`, args...); err != nil {
 			return plugin.DataSourceRecord{}, err
 		}
+		if err := s.grantPrivateAssetsInTx(ctx, tx, id, seed.Payload); err != nil {
+			return plugin.DataSourceRecord{}, err
+		}
 	} else if _, err := tx.Exec(ctx, `INSERT INTO data_source_refresh_states(data_source_id) VALUES($1)`, id); err != nil {
 		return plugin.DataSourceRecord{}, err
 	}
@@ -310,10 +313,41 @@ func (s dataSourceService) WriteProjectionInTx(ctx context.Context, tx pgx.Tx, i
 	}
 	if tag.RowsAffected() == 0 {
 		// Seed the refresh row if it is somehow missing so the source still projects.
-		_, err = tx.Exec(ctx, `INSERT INTO data_source_refresh_states(data_source_id,next_refresh_at,last_attempt_at,last_success_at,http_result_category,parse_status,available_item_count,using_cached_data,cache_updated_at,cache_expires_at,cached_payload)
+		if _, err = tx.Exec(ctx, `INSERT INTO data_source_refresh_states(data_source_id,next_refresh_at,last_attempt_at,last_success_at,http_result_category,parse_status,available_item_count,using_cached_data,cache_updated_at,cache_expires_at,cached_payload)
 			VALUES($1,now()+interval '100 years',now(),now(),'manual','success',$2,FALSE,now(),now()+interval '100 years',$3::jsonb)
-			ON CONFLICT(data_source_id) DO NOTHING`, id, write.DatasetCount, string(encoded))
+			ON CONFLICT(data_source_id) DO NOTHING`, id, write.DatasetCount, string(encoded)); err != nil {
+			return err
+		}
 	}
+	return s.grantPrivateAssetsInTx(ctx, tx, id, write.Payload)
+}
+
+// grantPrivateAssetsInTx makes the private images that the payload names the
+// only ones a Player may get through this Data Source. It runs with the
+// projection write, so a grant ends in the transaction that drops the record.
+// An image of another plugin, a library asset, and a UUID in a field of any
+// other type get no grant.
+func (s dataSourceService) grantPrivateAssetsInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, payload plugin.TypedDatasetPayload) error {
+	assets := []uuid.UUID{}
+	for _, dataset := range payload.Datasets {
+		for _, field := range dataset.Fields {
+			if field.Type != "asset" {
+				continue
+			}
+			for _, record := range dataset.Records {
+				if asset, err := uuid.Parse(record.Values[field.Key]); err == nil {
+					assets = append(assets, asset)
+				}
+			}
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM data_source_private_assets WHERE data_source_id=$1 AND asset_id<>ALL($2)`, id, assets); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO data_source_private_assets(data_source_id,asset_id)
+		SELECT $1,a.id FROM assets a
+		WHERE a.id=ANY($2) AND a.origin='form_attachment' AND a.owning_plugin=$3 AND a.deleted_at IS NULL
+		ON CONFLICT DO NOTHING`, id, assets, s.pluginID)
 	return err
 }
 
