@@ -68,11 +68,13 @@ self.addEventListener("fetch", event => {
     }))
   }
 })
+// The one outside address: the fonts that Layout templates use.
+const isTemplateFont = request => request.method === "GET" && request.url.startsWith("https://cdn.jsdelivr.net/fontsource/fonts/") && !request.url.includes("?")
 const staticFetch = self.fetch.bind(self)
 self.fetch = (input, init) => {
   const request = new Request(input, init)
-  if (!isStaticRequest(request)) return Promise.resolve(Response.error())
-  return staticFetch(request, { credentials: "omit", redirect: "error" })
+  if (!isStaticRequest(request) && !isTemplateFont(request)) return Promise.resolve(Response.error())
+  return staticFetch(request, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" })
 }
 ` +
     worker +

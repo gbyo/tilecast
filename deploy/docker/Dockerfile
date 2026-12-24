@@ -35,6 +35,10 @@ COPY packages/player-runtime packages/player-runtime
 COPY packages/manifest-schema/data-document-value-fixtures.json packages/manifest-schema/data-document-value-fixtures.json
 # Studio's phone setup tests type-check against the shared HPKE fixture.
 COPY packages/player-contracts/fixtures/phone-setup-envelope.json packages/player-contracts/fixtures/phone-setup-envelope.json
+# Studio's template tests type-check against the Layout schema and the Server's
+# font list.
+COPY packages/layout-schema/schema-v2.json packages/layout-schema/schema-v2.json
+COPY apps/server/internal/fonts/template_families.json apps/server/internal/fonts/template_families.json
 # Studio imports the committed generated contract types
 # (@tilecast/api-schema/generated/openapi). They are copied, not regenerated,
 # so the image builds exactly the contract `make generated-check` pins.

@@ -1,4 +1,5 @@
 import { backend } from "./backend";
+import { fontCdn } from "./fonts";
 import { openStore, preferences } from "./storage";
 
 async function start() {
@@ -23,6 +24,13 @@ async function start() {
         if (request.method === "GET" && target.pathname.startsWith(scope))
           return passthrough();
       }
+      // Template fonts come straight from the mirror.
+      if (
+        request.method === "GET" &&
+        request.url.startsWith(fontCdn) &&
+        !target.search
+      )
+        return passthrough();
       return Response.error();
     }),
   );
