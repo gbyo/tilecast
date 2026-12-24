@@ -19,10 +19,11 @@ struct SharedMediaSource: MediaIntakeSource {
 
     func materialize(into directory: URL, staging: MediaStaging) async throws -> MediaIntakeFile {
         try Task.checkCancellation()
-        let file = try await FileImportSource(url: url).materialize(into: directory, staging: staging)
-        // Once staged, the existing durable intake owns the copy.
+        return try await FileImportSource(url: url).materialize(into: directory, staging: staging)
+    }
+
+    func staged() {
         try? FileManager.default.removeItem(at: url)
-        return file
     }
 }
 
