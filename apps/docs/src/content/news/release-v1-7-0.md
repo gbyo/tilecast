@@ -37,6 +37,7 @@ Marketplace Widgets and external Plugin surfaces now play on every Player in a s
 - Guided setup on a new installation takes you from the network to a chosen screen that reports playback of its first content.
 - On Tilecast Managed, **Automatic Cloudflare setup** creates the tunnel, its route and the DNS record with a temporary Cloudflare API token.
 - The Media library, Playlists and Activity pages have a new design, and Studio's list pages now work the same way. Every Studio page has a better layout on phones.
+- **Search Tilecast** finds screens, media, playlists, Layouts and schedules by name. The top bar stays in view as you scroll, and you can make the sidebar compact or hide it.
 - The Data Source editor shows your data beside its settings, and a **Manual Table** accepts rows pasted from a spreadsheet.
 - A screen's page shows its active Quick Present session, and you can end it there.
 - Studio pages have their own browser tab titles, and the favicon works on light and dark tab bars.

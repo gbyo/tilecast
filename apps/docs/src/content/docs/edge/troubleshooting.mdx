@@ -60,7 +60,7 @@ This interrupts playback briefly. If the crash recurs, leave automatic fallback 
 
 Edge is connected, but its renderer can't open the graphics device. Run `sudo journalctl -u tilecast-renderer.service -n 40` on the Player. If it reports that it can't become DRM master, run `sudo fuser -v /dev/dri/card*` to look for another process using the device.
 
-Edge 1.6.1 repairs the recorded display manager mask on already accepted
+Edge 1.7.0 repairs the recorded display manager mask on already accepted
 dedicated DRM installations when the renderer starts. This can recover a
 screen whose older migration left LightDM unmasked and a system package
 update re-enabled it. Check the repair with
