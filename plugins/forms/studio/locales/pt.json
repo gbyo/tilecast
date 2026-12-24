@@ -789,6 +789,7 @@
       "useStandard": "Usar as etapas padrão",
       "problems": {
         "noName": "Insira um nome.",
+        "noSubmit": "Adicione um botão para quem enviou, para que possa editar e enviar a resposta.",
         "noButtonName": "Insira um nome para cada botão.",
         "sameTarget": "Dois botões levam ao mesmo status.",
         "noScreens": "Adicione pelo menos um status a “Pronta para uso”."

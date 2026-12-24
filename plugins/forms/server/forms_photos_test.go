@@ -171,7 +171,7 @@ func TestNewViewGoesAfterTheOthers(t *testing.T) {
 // so the upgrade makes those forms due.
 func TestUpgradePublishesExistingPhotosAgain(t *testing.T) {
 	withPhoto, plain := uuid.New(), uuid.New()
-	h := pluginharness.New(t, newTestPlugin(t, formserver.NewService()), pluginharness.UpgradeFrom(175, func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
+	h := pluginharness.New(t, newTestPlugin(t, formserver.NewService()), pluginharness.UpgradeFrom(177, func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
 		org, owner, asset, record := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 		exec := func(sql string, args ...any) {
 			t.Helper()

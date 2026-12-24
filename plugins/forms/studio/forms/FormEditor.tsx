@@ -51,6 +51,8 @@ export function FormEditor({
 
   return (
     <section className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6">
+      {/* The draft can fail to save while another tab is open. */}
+      {controller.stuck && <LeaveGuard isDiscarded={controller.isDiscarded} />}
       <EditorHeader
         form={form}
         csrf={csrf}
@@ -62,10 +64,6 @@ export function FormEditor({
         csrf={csrf}
         questions={
           <>
-            <LeaveGuard
-              stuck={controller.stuck}
-              isDiscarded={controller.isDiscarded}
-            />
             {controller.error && (
               <Alert variant="destructive">
                 <AlertTitle>{t("builder.draftError")}</AlertTitle>
@@ -120,20 +118,18 @@ function valuesOfViews(views: FormView[]): Map<string, Set<string>> {
   return values;
 }
 
-/** Asks before leaving with edits that cannot be saved as they are. */
-function LeaveGuard({
-  stuck,
-  isDiscarded,
-}: {
-  stuck: boolean;
-  isDiscarded: () => boolean;
-}) {
+/**
+ * Asks before leaving the form with edits that cannot be saved as they are.
+ * They stay when the author only opens another tab.
+ */
+function LeaveGuard({ isDiscarded }: { isDiscarded: () => boolean }) {
   const { t } = usePluginTranslation("forms", en);
   return useNavigationWarning({
-    dirty: stuck,
+    dirty: true,
     title: t("builder.leave.title"),
     body: t("builder.leave.body"),
-    shouldBlock: () => !isDiscarded(),
+    shouldBlock: (current, next) =>
+      !isDiscarded() && current.pathname !== next.pathname,
   });
 }
 

@@ -157,9 +157,10 @@ export function ApprovalsPage() {
             </Empty>
           )
         }
-        renderReview={(id) => (
+        renderReview={(id, keepOpen) => (
           <InboxReview
             key={id}
+            onEdit={keepOpen}
             formId={formOf[id] ?? params.get("form")}
             recordId={id}
             previousDecision={queue.previousDecision(id)}
@@ -178,6 +179,7 @@ function InboxReview({
   formId: string | null;
   recordId: string;
   previousDecision?: string;
+  onEdit: () => void;
   onDecided: OnDecided;
 }) {
   const { t } = usePluginTranslation("forms", en);

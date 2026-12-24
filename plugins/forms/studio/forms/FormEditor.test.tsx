@@ -265,6 +265,31 @@ describe("creating a form", () => {
     );
   });
 
+  it("restricts the form again when the first try to publish failed", async () => {
+    const server = serve();
+    server.publish.mockRejectedValueOnce(
+      new ApiError("The Server is busy.", 503, "unavailable"),
+    );
+    const { user } = open();
+    await user.click(await screen.findByRole("button", { name: "Publish" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(
+      dialog.getByRole("radio", { name: "Everyone with an account" }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Publish" }));
+    await dialog.findByText("The Server is busy.");
+    await user.click(
+      dialog.getByRole("radio", { name: "Only people you add" }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Publish" }));
+
+    await screen.findByLabelText("Link to the form");
+    expect(server.audience.mock.calls.map((call) => call[1])).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   it("does not ask about access again for new questions", async () => {
     serve(
       formWith({ publishedRevision: publishedAs({ ...signup, fields: [] }) }),
@@ -433,6 +458,32 @@ describe("saving", () => {
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("Saved"),
     );
+  });
+
+  it("asks before leaving from another tab after a save failed", async () => {
+    const server = serve();
+    server.draft.mockRejectedValue(
+      new ApiError("The Server is busy.", 503, "unavailable"),
+    );
+    const { router, user } = open();
+    await user.type(await screen.findByLabelText("Form title"), "!");
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await waitFor(
+      () => expect(screen.getByRole("status")).toHaveTextContent("Not saved"),
+      { timeout: 3000 },
+    );
+
+    await user.click(screen.getByRole("link", { name: "Elsewhere" }));
+    await screen.findByText("Leave without saving?");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // The tab has a guard of its own, which must not answer for this one.
+    act(() => void router.navigate("/elsewhere"));
+    await screen.findByText("Leave without saving?");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(address()).toContain("/plugins/forms/form-1");
+
+    await user.click(screen.getByRole("tab", { name: "Questions" }));
+    expect(await screen.findByLabelText("Form title")).toHaveValue("Signup!");
   });
 
   it("warns before the browser closes with an edit that is not saved", async () => {

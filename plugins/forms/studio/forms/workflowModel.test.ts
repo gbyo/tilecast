@@ -313,6 +313,18 @@ describe("checks", () => {
     ]);
   });
 
+  it("stops a save that returns responses the submitter cannot send", () => {
+    const steps = toSteps(standard);
+    const { uid } = byName(steps, "Approved");
+    const moved = moveToGroup(steps, uid, "submitter");
+    expect(stepProblems(moved).get(uid)).toEqual([{ kind: "noSubmit" }]);
+    const [button] = byName(moved, "Approved").buttons;
+    const given = update(moved, uid, {
+      buttons: [{ ...button!, who: "submit" }],
+    });
+    expect(stepProblems(given).size).toBe(0);
+  });
+
   it("points out a new status that leads nowhere and shows nowhere", () => {
     const review = addStatus(toSteps(standard), "review");
     expect(
@@ -348,6 +360,13 @@ describe("checks", () => {
       buttons: [{ ...draft.buttons[0]!, to: byName(steps, "Approved").uid }],
     });
     expect(stepEffects(standard, direct)).toEqual([{ kind: "unreviewed" }]);
+    const returned = byName(steps, "Changes requested");
+    const resubmitted = update(steps, returned.uid, {
+      buttons: [{ ...returned.buttons[0]!, to: byName(steps, "Approved").uid }],
+    });
+    expect(stepEffects(standard, resubmitted)).toEqual([
+      { kind: "unreviewed" },
+    ]);
   });
 });
 

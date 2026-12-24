@@ -2,6 +2,7 @@ package media
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -185,7 +186,10 @@ func TestVideoPosterSourceFallsBackToPlaybackVariant(t *testing.T) {
 	}
 }
 
-type recordingInvalidator struct{ sources []uuid.UUID }
+type recordingInvalidator struct {
+	sources []uuid.UUID
+	err     error
+}
 
 func (r *recordingInvalidator) AssetChanged(context.Context, uuid.UUID, string) error { return nil }
 func (r *recordingInvalidator) TagAssignmentsChanged(context.Context, []uuid.UUID, string) error {
@@ -193,7 +197,7 @@ func (r *recordingInvalidator) TagAssignmentsChanged(context.Context, []uuid.UUI
 }
 func (r *recordingInvalidator) DataSourceChanged(_ context.Context, id uuid.UUID, _ string) error {
 	r.sources = append(r.sources, id)
-	return nil
+	return r.err
 }
 
 // A record can name a private image before its processing ends. The screens that
@@ -242,5 +246,20 @@ func TestReadyPrivateImageInvalidatesItsDataSources(t *testing.T) {
 	}
 	if err = worker.markReadyIfComplete(ctx, shown); err != nil || len(invalidator.sources) != 1 || invalidator.sources[0] != source {
 		t.Fatalf("a ready image invalidated %v (%v)", invalidator.sources, err)
+	}
+	// The image stays ready when the job's last attempt could not tell the screens.
+	invalidator.err = errors.New("no connection")
+	last := job{ID: uuid.New(), AssetID: &shown, Attempts: 3, MaxAttempts: 3}
+	if _, err = pool.Exec(ctx, `INSERT INTO media_jobs(id,asset_id,kind,status,attempts,max_attempts,locked_at,locked_by) VALUES($1,$2,'generate_image_thumbnail','running',3,3,now(),$3)`, last.ID, shown, worker.id); err != nil {
+		t.Fatal(err)
+	}
+	cause := worker.markReadyIfComplete(ctx, shown)
+	if cause == nil {
+		t.Fatal("a screen that was not told must fail the attempt")
+	}
+	worker.fail(ctx, last, cause)
+	var jobStatus, status string
+	if err = pool.QueryRow(ctx, `SELECT j.status,a.processing_status FROM media_jobs j JOIN assets a ON a.id=j.asset_id WHERE j.id=$1`, last.ID).Scan(&jobStatus, &status); err != nil || jobStatus != "failed" || status != "ready" {
+		t.Fatalf("job %s, image %s (%v)", jobStatus, status, err)
 	}
 }

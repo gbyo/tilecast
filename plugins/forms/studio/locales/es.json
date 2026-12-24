@@ -789,6 +789,7 @@
       "useStandard": "Usar los pasos estándar",
       "problems": {
         "noName": "Escribe un nombre.",
+        "noSubmit": "Añade un botón para quien envía, para que pueda editar y enviar la respuesta.",
         "noButtonName": "Escribe un nombre para cada botón.",
         "sameTarget": "Dos botones llevan al mismo estado.",
         "noScreens": "Añade al menos un estado a «Lista para usar»."
