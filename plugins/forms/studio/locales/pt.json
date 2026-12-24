@@ -397,86 +397,6 @@
     "copyName": "{{name}} (cópia)",
     "previewCount_many": "Registros {{count}}"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "Enviar"
-      },
-      "review": {
-        "label": "Revisão"
-      },
-      "approve": {
-        "label": "Aprovar"
-      },
-      "manage": {
-        "label": "Gerenciar"
-      },
-      "viewAll": {
-        "label": "Ver tudo"
-      },
-      "viewOwn": {
-        "label": "Ver próprio"
-      }
-    },
-    "leaveTitle": "Sair sem salvar?",
-    "leaveBody": "O fluxo de trabalho tem alterações não salvas.",
-    "notSaved": "Fluxo de trabalho não salvo",
-    "saveFallback": "Não foi possível salvar o fluxo de trabalho.",
-    "fixBefore": "Corrija-os antes de salvar",
-    "statesSection": "Estados",
-    "statesTitle": "Estados",
-    "addState": "Adicionar estado",
-    "stateLabel": "Etiqueta",
-    "stateKey": "Chave",
-    "lockedHint": "Em uso - bloqueado",
-    "keyHint": "Minúsculas, estável",
-    "stateRecords_one": "Registro {{count}}",
-    "stateRecords_other": "Registros {{count}}",
-    "initialOption": "Inicial",
-    "eligibleOption": "Elegível para saída",
-    "terminalOption": "Terminais",
-    "moveUp": "Mova {{label}} para cima",
-    "moveDown": "Mova {{label}} para baixo",
-    "deleteState": "Excluir {{label}}",
-    "deleteLockedTitle": "Referenciado por registros",
-    "deleteTitle": "Excluir estado",
-    "newStateLabel": "Novo estado",
-    "transitionsSection": "Transições",
-    "transitionsTitle": "Transições",
-    "addTransition": "Adicionar transição",
-    "colFrom": "De",
-    "colTo": "Para",
-    "colLabel": "Etiqueta",
-    "colCapability": "Capacidade necessária",
-    "fromStateLabel": "Do estado",
-    "toStateLabel": "Para declarar",
-    "capabilityLabel": "Capacidade necessária",
-    "moveTransitionUp": "Mover a transição para cima",
-    "moveTransitionDown": "Mover a transição para baixo",
-    "removeTransition": "Remover transição {{label}}",
-    "newTransitionLabel": "Nova transição",
-    "impactTitle": "Esta alteração afeta os caminhos de saída ou envio",
-    "reviewAgain": "Revise novamente",
-    "saveAnyway": "Salve mesmo assim",
-    "saveWorkflow": "Salvar fluxo de trabalho",
-    "validation": {
-      "noStates": "Adicione pelo menos um estado.",
-      "invalidStateKey": "A chave de estado \"{{key}}\" é inválida (letras minúsculas, dígitos, sublinhados).",
-      "emptyKey": "(vazio)",
-      "duplicateStateKey": "Chave de estado duplicada \"{{key}}\".",
-      "stateNeedsLabel": "Cada estado precisa de um rótulo.",
-      "exactlyOneInitial": "Exatamente um estado deve ser o estado inicial.",
-      "needEligible": "Pelo menos um estado deve ser elegível para saída.",
-      "badReference": "Cada transição deve fazer referência aos estados existentes.",
-      "duplicateTransition": "Transição duplicada {{from}} → {{to}}."
-    },
-    "warnings": {
-      "lostEligible": "O estado \"{{key}}\" não é mais elegível para saída; seus registros deixarão sinalização.",
-      "gainedEligible": "O estado \"{{key}}\" agora é elegível para saída; seus registros podem aparecer na sinalização.",
-      "submissionPaths": "Caminhos de envio alterados; isso afeta o modo como os remetentes movem os registros."
-    },
-    "stateRecords_many": "Registros {{count}}"
-  },
   "validation": {
     "imageRequired": "{{label}} requer uma imagem.",
     "required": "{{label}} é obrigatório.",
@@ -530,10 +450,9 @@
     "tabs": {
       "responses": "Respostas",
       "form": "Perguntas",
-      "workflow": "Fluxo de trabalho",
       "views": "Visualizações",
       "outputs": "Resultados",
-      "access": "Acesso"
+      "settings": "Configurações"
     },
     "loading": "Carregando formulário…",
     "unavailable": "Formulário indisponível",
@@ -622,7 +541,8 @@
       "submissionsPages": "Suas páginas de envios",
       "pagination": "Página {{page}} de {{totalPages}} · {{total}} total",
       "updatedAt": "{{date}} atualizado",
-      "untitled": "Envio sem título"
+      "untitled": "Envio sem título",
+      "sentLiveBody": "Seu envio foi aceito. Você pode acompanhar o status abaixo."
     },
     "submission": {
       "loading": "Carregando…",
@@ -656,8 +576,7 @@
     "submissionUpdated": "Envio atualizado.",
     "attachmentUploaded": "Anexo carregado.",
     "attachmentRemoved": "Anexo removido.",
-    "viewSaved": "Visualização de formulário salva.",
-    "workflowSaved": "Fluxo de trabalho do formulário salvo."
+    "viewSaved": "Visualização de formulário salva."
   },
   "templates": {
     "blank": {
@@ -747,6 +666,144 @@
       "from": "De",
       "status": "Status",
       "received": "Recebida"
+    }
+  },
+  "settings": {
+    "review": {
+      "title": "Revisão",
+      "description": "O que acontece depois que alguém envia este formulário.",
+      "approval": "Alguém aprova cada resposta",
+      "approvalHint": "Uma resposta fica pronta para uso depois que um revisor a aprova.",
+      "direct": "Sem revisão",
+      "directHint": "Uma resposta fica pronta para uso assim que é enviada.",
+      "requestChanges": "Os revisores podem solicitar alterações",
+      "requestChangesHint": "Devolve a resposta a quem a enviou, com uma observação.",
+      "requestChangesLabel": "Solicitar alterações",
+      "approvers_one": "{{count}} pessoa pode aprovar",
+      "approvers_many": "{{count}} de pessoas podem aprovar",
+      "approvers_other": "{{count}} pessoas podem aprovar",
+      "others_one": "mais {{count}}",
+      "others_many": "mais {{count}} de pessoas",
+      "others_other": "mais {{count}}",
+      "waiting_one": "{{count}} resposta ainda aguarda uma decisão.",
+      "waiting_many": "{{count}} de respostas ainda aguardam uma decisão.",
+      "waiting_other": "{{count}} respostas ainda aguardam uma decisão.",
+      "openWaiting": "Abrir respostas",
+      "custom": "Este formulário tem etapas próprias",
+      "path": "Etapas até uma resposta ficar pronta para uso",
+      "customize": "Personalizar etapas",
+      "saved": "Configurações de revisão salvas.",
+      "error": "Configurações de revisão não salvas",
+      "directTitle": "Desativar a revisão?",
+      "directBody": "As novas respostas ficam prontas para uso sem revisão.",
+      "directEveryone": "Todas as pessoas com uma conta podem enviar este formulário.",
+      "directWaiting_one": "{{count}} resposta que já aguarda ainda precisa de uma decisão.",
+      "directWaiting_many": "{{count}} de respostas que já aguardam ainda precisam de uma decisão.",
+      "directWaiting_other": "{{count}} respostas que já aguardam ainda precisam de uma decisão.",
+      "directAction": "Desativar revisão"
+    },
+    "people": {
+      "title": "Pessoas",
+      "description": "Quem pode enviar, revisar e gerenciar este formulário."
+    },
+    "steps": {
+      "title": "Personalizar etapas",
+      "description": "Uma resposta tem um status por vez. Os botões a levam ao próximo.",
+      "groups": {
+        "submitter": "Com quem enviou",
+        "submitterHint": "Quem enviou pode editar a resposta.",
+        "review": "Aguardando revisão",
+        "reviewHint": "A resposta fica em Aprovações até que alguém decida.",
+        "screens": "Pronta para uso",
+        "screensHint": "Widgets e layouts podem mostrar a resposta entre as datas dela.",
+        "closed": "Encerrada",
+        "closedHint": "Widgets e layouts não podem mostrar a resposta."
+      },
+      "who": {
+        "submit": "Quem enviou",
+        "review": "Qualquer revisor",
+        "approve": "Aprovadores",
+        "manage": "Gerentes",
+        "viewAll": "Pessoas que podem ver todas as respostas",
+        "viewOwn": "Pessoas que podem ver as próprias respostas"
+      },
+      "addStatus": "Adicionar status",
+      "addStatusTo": "Adicionar status a {{group}}",
+      "edit": "Editar {{name}}",
+      "newStatus": "Novo status",
+      "name": "Nome do status",
+      "group": "Onde está a resposta",
+      "startsHere": "Começa aqui",
+      "responses_one": "{{count}} resposta",
+      "responses_many": "{{count}} de respostas",
+      "responses_other": "{{count}} respostas",
+      "actionsFor": "Ações para {{name}}",
+      "startHere": "Começar aqui",
+      "moveUp": "Mover para cima",
+      "moveDown": "Mover para baixo",
+      "delete": "Excluir status",
+      "done": "Concluir",
+      "buttons": "Botões",
+      "noButtons": "Nenhum botão",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "Adicionar botão",
+      "buttonName": "Nome do botão",
+      "buttonTo": "Vai para",
+      "buttonWho": "Quem pode usar",
+      "removeButton": "Remover botão",
+      "newButton": "Avançar",
+      "newSubmit": "Enviar",
+      "newApprove": "Aprovar",
+      "expiredHint": "Uma resposta vem para cá quando passa da data de término.",
+      "showInView": "Mostrar na visualização {{view}}",
+      "keepInitial": "As novas respostas começam aqui, por isso este status não pode ser excluído.",
+      "keepRecords_one": "{{count}} resposta tem este status, por isso ele não pode ser excluído.",
+      "keepRecords_many": "{{count}} de respostas têm este status, por isso ele não pode ser excluído.",
+      "keepRecords_other": "{{count}} respostas têm este status, por isso ele não pode ser excluído.",
+      "keepView": "Uma visualização usa este status ({{views}}), por isso ele não pode ser excluído.",
+      "useStandard": "Usar as etapas padrão",
+      "problems": {
+        "noName": "Insira um nome.",
+        "noButtonName": "Insira um nome para cada botão.",
+        "sameTarget": "Dois botões levam ao mesmo status.",
+        "noScreens": "Adicione pelo menos um status a “Pronta para uso”."
+      },
+      "warnings": {
+        "stuck": "As respostas param aqui. Adicione um botão para que avancem.",
+        "unreachable": "Nenhum botão leva a este status.",
+        "noView": "Nenhuma visualização mostra este status."
+      },
+      "unsaved": "Alterações não salvas",
+      "save": "Salvar etapas",
+      "saved": "Etapas salvas.",
+      "error": "Etapas não salvas",
+      "viewError": "Etapas salvas, mas não a visualização",
+      "viewErrorBody": "Adicione o novo status à visualização na guia Visualizações.",
+      "leaveTitle": "Sair sem salvar?",
+      "leaveBody": "Suas alterações nas etapas não foram salvas.",
+      "confirmTitle": "Salvar estas etapas?",
+      "confirmAction": "Salvar etapas",
+      "effects": {
+        "leaves_one": "{{count}} resposta em “{{status}}” deixa de estar pronta para uso.",
+        "leaves_many": "{{count}} de respostas em “{{status}}” deixam de estar prontas para uso.",
+        "leaves_other": "{{count}} respostas em “{{status}}” deixam de estar prontas para uso.",
+        "enters_one": "{{count}} resposta em “{{status}}” fica pronta para uso.",
+        "enters_many": "{{count}} de respostas em “{{status}}” ficam prontas para uso.",
+        "enters_other": "{{count}} respostas em “{{status}}” ficam prontas para uso."
+      },
+      "standard": {
+        "draft": "Rascunho",
+        "submitted": "Enviada",
+        "changesRequested": "Alterações solicitadas",
+        "approved": "Aprovada",
+        "rejected": "Rejeitada",
+        "expired": "Expirada",
+        "submit": "Enviar",
+        "resubmit": "Reenviar",
+        "approve": "Aprovar",
+        "reject": "Rejeitar",
+        "expire": "Expirar"
+      }
     }
   }
 }
