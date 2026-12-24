@@ -84,7 +84,11 @@ export function ReviewLayout({
   beside?: boolean;
   /** Replaces the list of rows, such as with a table. */
   children?: ReactNode;
-  renderReview: (id: string) => ReactNode;
+  /**
+   * `keepOpen` puts the response in the address, so it stays open when the
+   * list beside it changes.
+   */
+  renderReview: (id: string, keepOpen: () => void) => ReactNode;
 }) {
   const { t } = usePluginTranslation("forms", en);
   const navigate = useNavigate();
@@ -180,7 +184,9 @@ export function ReviewLayout({
           <ChevronDown aria-hidden="true" />
         </Button>
       </div>
-      {renderReview(id)}
+      {renderReview(id, () => {
+        if (!chosenId) open(id);
+      })}
     </>
   );
 
