@@ -7,6 +7,8 @@
  * queries on its own box, so a resize never has to rerender it.
  */
 
+import type { WidgetInteraction } from "./input.ts";
+
 export interface WidgetTimer {
   cancel(): void;
 }
@@ -113,6 +115,8 @@ export interface WidgetContext {
   };
   /** On a screen, or in a Studio or Storybook preview. */
   readonly mode: "playback" | "preview";
+  /** Present when a visitor can use this placement. Absent: display-only. */
+  readonly interaction?: WidgetInteraction;
 }
 
 /** A syntactically valid IANA zone this engine knows, or null. */

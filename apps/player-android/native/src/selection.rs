@@ -602,25 +602,40 @@ pub fn presentation_with(
         return Ok(finish(document, content, None, selection));
     }
     let mut content: Vec<ActivationContent> = content_by_digest.into_values().collect();
-    let projection = if needs_projection {
-        let (projection, projection_content) = projection(candidate, config)?;
+    // The runtime projects the start Layout itself, also for plain media.
+    let mut start_layout = player_core::attract_start_layout(&candidate.document, playlist);
+    let projected = if needs_projection {
+        Some(projection(candidate, config)?)
+    } else if start_layout.is_some() {
+        // The items do not need the projection, so they play without input
+        // when it cannot be made.
+        let projected = projection(candidate, config).ok();
+        if projected.is_none() {
+            start_layout = None;
+        }
+        projected
+    } else {
+        None
+    };
+    let projection = projected.map(|(projection, projection_content)| {
         for reference in projection_content {
             if !content.iter().any(|existing| existing.digest == reference.digest) {
                 content.push(reference);
             }
         }
-        Some(projection)
-    } else {
-        None
-    };
+        projection
+    });
     let timing = group_timing(candidate, &selection, &items, source_items);
-    let document = serde_json::json!({
+    let mut document = serde_json::json!({
         "state": "playing",
         "items": items,
         "takeover": selection.source == Source::Takeover,
         "generation": candidate.version.max(0) as u64,
         "synchronized": timing.is_some(),
     });
+    if let Some(start) = start_layout {
+        document["interaction"] = serde_json::json!({ "startLayoutId": start });
+    }
     let mut resolved = finish(document, content, projection, selection);
     resolved.timing = timing;
     Ok(resolved)
@@ -679,6 +694,7 @@ fn projection(
         "playlist",
         "directFallbackPlaylist",
         "playlists",
+        "websites",
         "widgets",
         "dataSources",
         "layouts",
@@ -711,6 +727,7 @@ fn projection(
     if !config.runtime.playback.context.is_empty() {
         context["playback"] = Value::Object(config.runtime.playback.context.clone());
     }
+    context["website"] = config.runtime.website.projection_context();
     Ok((context, content))
 }
 
@@ -966,6 +983,7 @@ impl OfflineActivationHost for SelectionHost {
             },
             accepted: engine.current_is_accepted(),
             evidence: engine.current_has_activation_evidence(),
+            interaction: engine.interaction(),
             playing: activation.presentation.get("state").and_then(Value::as_str) == Some("playing")
                 && activation
                     .presentation
@@ -1487,6 +1505,33 @@ mod tests {
             presentation_with(&candidate, 1_000, &AndroidPlayerConfig::default()).expect_err("span"),
             ManifestError::Incompatible(Incompatibility::SpanViewport)
         );
+    }
+
+    #[test]
+    fn an_attract_loop_names_its_start_layout_and_carries_the_projection() {
+        let mut value = manifest();
+        value["layouts"] = serde_json::json!([{"id": LAYOUT, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
+        value["playlist"]["interaction"] = serde_json::json!({"startLayoutId": LAYOUT});
+        let resolved = project(value, 1_000).expect("playing");
+        assert_eq!(resolved.document["interaction"]["startLayoutId"], LAYOUT);
+        assert!(resolved.projection.is_some());
+        let plain = project(manifest(), 1_000).expect("playing");
+        assert!(plain.document.get("interaction").is_none());
+        assert!(plain.projection.is_none());
+    }
+
+    #[test]
+    fn items_play_without_input_when_only_the_start_layout_needs_an_oversized_projection() {
+        let mut value = manifest();
+        value["layouts"] = serde_json::json!([{"id": LAYOUT, "document": {"schemaVersion": 2,
+            "canvas": {"width": 1920, "height": 1080}, "placements": []}}]);
+        value["playlist"]["interaction"] = serde_json::json!({"startLayoutId": LAYOUT});
+        value["dataSources"] = serde_json::json!([{"name": "x".repeat(MAX_PROJECTION_BYTES)}]);
+        let resolved = project(value, 1_000).expect("playing");
+        assert_eq!(resolved.document["state"], "playing");
+        assert!(resolved.document.get("interaction").is_none());
+        assert!(resolved.projection.is_none());
     }
 
     #[test]

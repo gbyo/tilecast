@@ -257,6 +257,10 @@ paths:
         is session completion, not scheduled-playback coverage.
       responses:
         { "200": { description: Aggregated proof-of-play session outcomes } }
+  /api/v1/activity/visitors:
+    get:
+      summary: Report visitor sessions and tap actions of interactive screens
+      responses: { "200": { description: Visitor sessions and actions } }
   /api/v1/activity/proof-of-play/export.csv:
     get:
       summary: Export proof of play as CSV

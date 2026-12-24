@@ -9,8 +9,13 @@ CREATE TABLE form_open_grants (
     PRIMARY KEY (data_source_id, capability)
 );
 
+-- A title that a person wrote stays when the answers change. Every title so far is one.
+ALTER TABLE form_records ADD COLUMN title_by_person BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE form_records SET title_by_person = TRUE WHERE btrim(display_title) <> '';
+
 -- Give submissions without a title the title the Server now derives from their answers: the first
 -- short text, else the first long text, else the label of the first single choice.
+WITH titled AS (
 UPDATE form_records record SET display_title = derived.title
 FROM (
     SELECT DISTINCT ON (candidate.id) candidate.id, candidate.title
@@ -36,7 +41,13 @@ FROM (
         CASE candidate.control WHEN 'short_text' THEN 0 WHEN 'long_text' THEN 1 ELSE 2 END,
         candidate.position
 ) derived
-WHERE record.id = derived.id;
+WHERE record.id = derived.id
+RETURNING record.data_source_id
+)
+-- Make their forms due, so the worker publishes the new titles.
+UPDATE data_source_refresh_states SET next_refresh_at = now()
+WHERE data_source_id IN (SELECT data_source_id FROM titled);
 
 -- +goose Down
+ALTER TABLE form_records DROP COLUMN title_by_person;
 DROP TABLE form_open_grants;

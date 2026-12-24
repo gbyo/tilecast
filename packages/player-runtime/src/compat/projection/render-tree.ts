@@ -13,7 +13,12 @@
  */
 import type { RuntimeWidgetComponentPayload } from "../../host/contract";
 
-import type { RuntimeRemoteWebSpecV1 } from "../../host/contract";
+import type {
+  RuntimeInteractionLimitsV1,
+  RuntimeRemoteWebSpecV1,
+  RuntimeZoneInteractionV1,
+  RuntimeZoneWidgetInputV1,
+} from "../../host/contract";
 
 export interface BoxStyle {
   /** Absolute placement (layout zones); omitted for flow children. */
@@ -147,12 +152,16 @@ export interface LayoutZone {
   playlistItems?: LayoutPlaylistItem[]; // playlistZone: rotates locally
   /** A web or YouTube Widget placement, shown by the host's remote web surface. */
   remoteWeb?: RuntimeRemoteWebSpecV1;
+  groupId?: string;
+  interaction?: RuntimeZoneInteractionV1;
+  widgetInput?: RuntimeZoneWidgetInputV1;
 }
 
 export type LayoutPlaylistItem =
   import("../../host/contract").RuntimeLayoutZonePlaylistItem;
 
 export interface LayoutRenderPayload {
+  interaction?: RuntimeInteractionLimitsV1;
   canvasWidth: number;
   canvasHeight: number;
   background: string;

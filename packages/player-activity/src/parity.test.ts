@@ -19,6 +19,7 @@ import {
   stopForState,
   type SessionItem,
   type SessionSelection,
+  type VisitReport,
 } from "./sessions";
 
 const FILE = resolve(__dirname, "../../api-schema/activity/player-parity.json");
@@ -32,6 +33,8 @@ interface Step {
   };
   renderer?: { kind: string; itemId: string | null };
   error?: { itemId: string | null; message: string };
+  visit?: VisitReport;
+  rendererLost?: boolean;
   advanceMs?: number;
   shutdown?: boolean;
 }
@@ -65,6 +68,7 @@ const FIELDS = [
   "manifestVersion",
   "failureCode",
   "failureMessage",
+  "metadata",
 ] as const;
 
 function normalize(events: ActivityEventInput[]): Record<string, unknown>[] {
@@ -138,6 +142,8 @@ function run(scenario: Scenario): Record<string, unknown>[] {
         ),
       );
     }
+    if (step.visit) sessions.reportVisit(step.visit);
+    if (step.rendererLost) sessions.finishVisit("renderer_failure");
     if (step.advanceMs) now += step.advanceMs;
     if (step.shutdown) sessions.shutdown("process_exit");
   }

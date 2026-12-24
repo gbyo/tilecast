@@ -33,6 +33,9 @@ export type TerminalReason =
   | "recovery_action"
   | "bounded_timeout"
   | "external_presentation"
+  | "visitor_navigation"
+  | "idle_timeout"
+  | "session_limit"
   | "unknown";
 
 export interface PresentationContext {
@@ -53,6 +56,28 @@ export interface ContentContext {
   playlistItemId?: string;
   layoutPlacementId?: string;
   expectedDurationMs?: number;
+}
+
+/**
+ * What a visitor session counted, from the latest Runtime report. It names tap
+ * actions of published Layouts, never a position, a time, or a person.
+ */
+export interface VisitSummary {
+  /** A linked page shows instead of the presented content. */
+  away: boolean;
+  pages: number;
+  actions: readonly {
+    layoutId: string;
+    placementId: string;
+    count: number;
+  }[];
+}
+
+/** The Runtime's session report, without what only the host needs. */
+export interface VisitReport extends VisitSummary {
+  sessionId: string;
+  /** Why the session ended. Absent while it is active. */
+  ended?: string;
 }
 
 type Emit = (event: ActivityEventInput) => void;
@@ -93,6 +118,8 @@ export class PlaybackSessionTracker {
         verified?: boolean;
       })
     | null = null;
+  private visit:
+    (OpenSession & { sessionId: string; summary: VisitSummary }) | null = null;
 
   constructor(
     private readonly emit: Emit,
@@ -115,6 +142,8 @@ export class PlaybackSessionTracker {
     replacedReason: TerminalReason = "manifest_replacement",
   ): void {
     if (this.root?.context.key === context.key) {
+      // The Runtime starts the content over, so the visitor session is over.
+      this.finishVisit(replacedReason);
       return;
     }
     this.stopPresentation(replacedReason);
@@ -150,6 +179,7 @@ export class PlaybackSessionTracker {
       return;
     }
     // A child cannot outlive its parent; it ends for the same reason.
+    this.finishVisit(reason);
     this.finishContent(result === "failed" ? "failed" : "partial", reason);
     this.root = null;
     this.emit({
@@ -231,6 +261,62 @@ export class PlaybackSessionTracker {
       scheduleId: this.root?.context.scheduleId,
       takeoverId: this.root?.context.takeoverId,
       manifestVersion: this.root?.context.manifestVersion,
+    });
+  }
+
+  /**
+   * A visitor session started, counted something, or ended. A linked page is
+   * not a play: while one shows, the content that the visitor left has no open
+   * session, and the renderer starts it again when the visitor returns.
+   */
+  reportVisit(report: VisitReport): void {
+    if (!this.root) return;
+    if (this.visit?.sessionId !== report.sessionId) {
+      this.finishVisit("unknown");
+      this.visit = {
+        id: this.uuid(),
+        startedMs: this.now(),
+        sessionId: report.sessionId,
+        summary: report,
+      };
+    }
+    this.visit.summary = report;
+    if (report.away) this.finishContent("partial", "visitor_navigation");
+    if (report.ended !== undefined)
+      this.finishVisit(visitTerminalReason(report.ended));
+  }
+
+  /** Records the open visitor session. Does nothing when none is open. */
+  finishVisit(reason: TerminalReason): void {
+    const { visit, root } = this;
+    if (!visit || !root) return;
+    this.visit = null;
+    this.emit({
+      eventType: "interaction.completed",
+      category: "playback",
+      severity: "info",
+      result: "completed",
+      activitySessionId: visit.id,
+      parentActivitySessionId: root.id,
+      sessionType: "interaction",
+      terminalReason: reason,
+      durationMs: this.elapsedMs(visit),
+      presentationType: root.context.presentationType,
+      presentationId: root.context.presentationId,
+      trigger: root.context.trigger,
+      scheduleId: root.context.scheduleId,
+      takeoverId: root.context.takeoverId,
+      manifestVersion: root.context.manifestVersion,
+      metadata: {
+        pages: visit.summary.pages,
+        actions: visit.summary.actions.map(
+          ({ layoutId, placementId, count }) => ({
+            layoutId,
+            placementId,
+            count,
+          }),
+        ),
+      },
     });
   }
 
@@ -365,6 +451,23 @@ export function replacementReasonFor(
   if (selection?.scheduleId) return "schedule_transition";
   if (selection?.source === "direct") return "direct_assignment_change";
   return "manifest_replacement";
+}
+
+/** The contract reason for the Runtime's reason that a visitor session ended. */
+export function visitTerminalReason(reason: string): TerminalReason {
+  switch (reason) {
+    case "idle_timeout":
+    case "session_limit":
+      return reason;
+    case "command":
+      return "manual_skip";
+    case "content_ended":
+      return "expected_item_boundary";
+    case "replaced":
+      return "manifest_replacement";
+    default:
+      return "unknown";
+  }
 }
 
 /** How a non-playing state ends the root session. */

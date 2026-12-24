@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
+	"github.com/tilecast/tilecast/apps/server/internal/ids"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 )
 
@@ -34,9 +35,17 @@ func (s *server) listLayouts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }
 func (s *server) createLayout(w http.ResponseWriter, r *http.Request) {
-	var body layoutDetailsRequest
+	var body struct {
+		// ID is optional. A client that sends one can repeat the request.
+		ID *uuid.UUID `json:"id"`
+		layoutDetailsRequest
+	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	if body.ID != nil && *body.ID == uuid.Nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "id must not be the nil UUID.")
 		return
 	}
 	principal, ok := principalOf(r)
@@ -45,7 +54,11 @@ func (s *server) createLayout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := principal.User
-	result, err := s.layouts.Create(r.Context(), user.ID, body.Name, body.Description, body.Orientation, body.CanvasWidth, body.CanvasHeight)
+	id := ids.New(r.Context())
+	if body.ID != nil {
+		id = *body.ID
+	}
+	result, err := s.layouts.CreateWithID(r.Context(), id, user.ID, body.Name, body.Description, body.Orientation, body.CanvasWidth, body.CanvasHeight)
 	if err != nil {
 		s.writeLayoutError(w, r, err)
 		return
@@ -64,6 +77,18 @@ func (s *server) getLayout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("ETag", layoutETag(result.DraftRevision))
+	writeJSON(w, http.StatusOK, map[string]any{"data": result})
+}
+func (s *server) getLayoutPages(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlUUID(w, r, "id")
+	if !ok {
+		return
+	}
+	result, err := s.layouts.PageMap(r.Context(), id)
+	if err != nil {
+		s.writeLayoutError(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": result})
 }
 func (s *server) updateLayout(w http.ResponseWriter, r *http.Request) {
@@ -312,15 +337,25 @@ func layoutETag(revision int64) string {
 }
 func (s *server) writeLayoutError(w http.ResponseWriter, r *http.Request, err error) {
 	var zone *layouts.PlaylistZoneUnsupportedError
+	var linkLimit *layouts.LinkLimitError
+	var detailsPage *layouts.DetailsPageInUseError
 	switch {
+	case errors.As(err, &detailsPage):
+		writeError(w, http.StatusConflict, "layout_details_page_in_use", detailsPage.Error())
 	case errors.As(err, &zone):
 		// The message names the Playlist and the offending items. It used to
 		// miss the substring match below and surface as a bare server error.
 		writeError(w, http.StatusUnprocessableEntity, "layout_playlist_zone_unsupported", zone.Error())
+	case errors.As(err, &linkLimit):
+		writeError(w, http.StatusUnprocessableEntity, "layout_link_limit", linkLimit.Error())
+	case errors.Is(err, layouts.ErrLinkTargetNotFound):
+		writeError(w, http.StatusNotFound, "layout_link_target_not_found", "An action opens a Layout or Playlist that does not exist.")
 	case errors.Is(err, approvals.ErrNotApproved):
 		writeError(w, http.StatusConflict, "content_not_approved", err.Error())
 	case errors.Is(err, layouts.ErrNotFound):
 		writeError(w, http.StatusNotFound, "layout_not_found", "The requested Layout was not found.")
+	case errors.Is(err, layouts.ErrIDInUse):
+		writeError(w, http.StatusConflict, "layout_id_in_use", "Another Layout already uses this ID.")
 	case errors.Is(err, layouts.ErrConflict):
 		writeError(w, http.StatusConflict, "layout_revision_conflict", "The Layout draft changed. Reload it before saving again.")
 	case errors.Is(err, layouts.ErrInUse):

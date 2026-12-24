@@ -1,11 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
-import type {
-  DataSourceDetail,
-  DataSourceProvider,
-  SavedDataSource,
-} from "../../api/types";
+import type { DataSourceProvider } from "../../api/types";
 import { GenericDataSourceEditor } from "../GenericDefinitionEditors";
 import { CalendarDataSourceEditor } from "./calendar";
 import { LiveDataSourceEditor, type LiveProvider } from "./live";
@@ -14,24 +10,12 @@ import { StructuredDataSourceEditor } from "./structured";
 import { WeatherDataSourceEditor } from "./weather";
 import { legacyDataSourceProviders } from "./shared";
 import type { StructuredProvider } from "./structured";
+import type { DataSourceEditorProps } from "./useDataSourceDraft";
 
 export function DataSourceEditor({
   provider,
-  dataSource,
-  csrf,
-  readOnly,
-  onClose,
-  onSaved,
-  page,
-}: {
-  provider: DataSourceProvider;
-  dataSource?: DataSourceDetail;
-  csrf: string;
-  readOnly?: boolean;
-  onClose: () => void;
-  onSaved: (dataSource: SavedDataSource) => void;
-  page?: boolean;
-}) {
+  ...props
+}: DataSourceEditorProps & { provider: DataSourceProvider }) {
   const definitions = useQuery({
     queryKey: ["content-definitions"],
     queryFn: api.contentDefinitions,
@@ -48,74 +32,22 @@ export function DataSourceEditor({
       <div className="table-loading">{t("dataSources.loading.definition")}</div>
     );
   if (definition && !definition.legacyEditor)
-    return (
-      <GenericDataSourceEditor
-        definition={definition}
-        dataSource={dataSource}
-        csrf={csrf}
-        readOnly={readOnly}
-        onClose={onClose}
-        onSaved={onSaved}
-      />
-    );
-  if (provider === "manual")
-    return (
-      <ManualDataSourceEditor
-        dataSource={dataSource}
-        csrf={csrf}
-        readOnly={readOnly}
-        onClose={onClose}
-        onSaved={onSaved}
-        page={page}
-      />
-    );
-  if (provider === "weather")
-    return (
-      <WeatherDataSourceEditor
-        dataSource={dataSource}
-        csrf={csrf}
-        readOnly={readOnly}
-        onClose={onClose}
-        onSaved={onSaved}
-        page={page}
-      />
-    );
-  if (provider === "calendar")
-    return (
-      <CalendarDataSourceEditor
-        dataSource={dataSource}
-        csrf={csrf}
-        readOnly={readOnly}
-        onClose={onClose}
-        onSaved={onSaved}
-        page={page}
-      />
-    );
+    return <GenericDataSourceEditor definition={definition} {...props} />;
+  if (provider === "manual") return <ManualDataSourceEditor {...props} />;
+  if (provider === "weather") return <WeatherDataSourceEditor {...props} />;
+  if (provider === "calendar") return <CalendarDataSourceEditor {...props} />;
   if (
     provider === "transit" ||
     provider === "cap_alerts" ||
     provider === "air_quality"
   )
     return (
-      <LiveDataSourceEditor
-        provider={provider as LiveProvider}
-        dataSource={dataSource}
-        csrf={csrf}
-        readOnly={readOnly}
-        onClose={onClose}
-        onSaved={onSaved}
-        page={page}
-      />
+      <LiveDataSourceEditor provider={provider as LiveProvider} {...props} />
     );
   return (
     <StructuredDataSourceEditor
       provider={provider as StructuredProvider}
-      dataSource={dataSource}
-      csrf={csrf}
-      readOnly={readOnly}
-      onClose={onClose}
-      onSaved={onSaved}
-      page={page}
+      {...props}
     />
   );
 }

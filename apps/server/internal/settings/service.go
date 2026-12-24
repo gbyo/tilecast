@@ -390,8 +390,8 @@ func (s *Service) GroupPolicy(ctx context.Context, id uuid.UUID) (PolicyDocument
 	return d, err
 }
 func (s *Service) PutGroupPolicy(ctx context.Context, user, id uuid.UUID, revision int64, priority int, values map[string]any) (PolicyDocument, error) {
-	if _, ok := values["edge.airplay.beta_enabled"]; ok {
-		return PolicyDocument{}, errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
+	if err := refuseScreenOnlyKeys(values); err != nil {
+		return PolicyDocument{}, err
 	}
 	if priority < -1000 || priority > 1000 {
 		return PolicyDocument{}, errors.New("invalid_setting_value: policy priority")
@@ -484,11 +484,12 @@ func (s *Service) PutScreenPolicy(ctx context.Context, user, id uuid.UUID, revis
 	if err := validatePolicyTarget(ctx, tx, id, false); err != nil {
 		return PolicyDocument{}, err
 	}
-	if revision == 0 {
-		err = tx.QueryRow(ctx, `INSERT INTO screen_player_policies(screen_id,policy,updated_by)VALUES($1,$2::jsonb,$3) ON CONFLICT DO NOTHING RETURNING revision`, id, string(raw), user).Scan(&revision)
-	} else {
-		err = tx.QueryRow(ctx, `UPDATE screen_player_policies SET policy=$2::jsonb,revision=revision+1,updated_by=$3,updated_at=now() WHERE screen_id=$1 AND revision=$4 RETURNING revision`, id, string(raw), user, revision).Scan(&revision)
-	}
+	manifests, err := writeScreenPolicy(ctx, tx, id, "screen.policy_changed", func() error {
+		if revision == 0 {
+			return tx.QueryRow(ctx, `INSERT INTO screen_player_policies(screen_id,policy,updated_by)VALUES($1,$2::jsonb,$3) ON CONFLICT DO NOTHING RETURNING revision`, id, string(raw), user).Scan(&revision)
+		}
+		return tx.QueryRow(ctx, `UPDATE screen_player_policies SET policy=$2::jsonb,revision=revision+1,updated_by=$3,updated_at=now() WHERE screen_id=$1 AND revision=$4 RETURNING revision`, id, string(raw), user, revision).Scan(&revision)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PolicyDocument{}, ErrRevisionConflict
 	}
@@ -504,6 +505,7 @@ func (s *Service) PutScreenPolicy(ctx context.Context, user, id uuid.UUID, revis
 		return PolicyDocument{}, err
 	}
 	s.notify(notes)
+	s.notifyManifests(manifests)
 	return s.ScreenPolicy(ctx, id)
 }
 func (s *Service) DeleteScreenPolicy(ctx context.Context, user, id uuid.UUID) error {
@@ -512,7 +514,10 @@ func (s *Service) DeleteScreenPolicy(ctx context.Context, user, id uuid.UUID) er
 		return err
 	}
 	defer tx.Rollback(ctx)
-	_, err = tx.Exec(ctx, `DELETE FROM screen_player_policies WHERE screen_id=$1`, id)
+	manifests, err := writeScreenPolicy(ctx, tx, id, "screen.policy_reset", func() error {
+		_, err := tx.Exec(ctx, `DELETE FROM screen_player_policies WHERE screen_id=$1`, id)
+		return err
+	})
 	if err != nil {
 		return err
 	}
@@ -523,6 +528,7 @@ func (s *Service) DeleteScreenPolicy(ctx context.Context, user, id uuid.UUID) er
 	s.audit(ctx, tx, user, "settings.screen_policy_reset", "screen", id, map[string]any{}, 0)
 	if err = tx.Commit(ctx); err == nil {
 		s.notify(notes)
+		s.notifyManifests(manifests)
 	}
 	return err
 }
@@ -766,6 +772,10 @@ func bumpOrganizationManifests(ctx context.Context, tx pgx.Tx, organization uuid
 		FROM screens s
 		WHERE s.id=ms.screen_id AND s.organization_id=$1
 		RETURNING ms.screen_id,ms.manifest_version`, organization, reason)
+	return scanManifestNotes(rows, err)
+}
+
+func scanManifestNotes(rows pgx.Rows, err error) ([]manifestNote, error) {
 	if err != nil {
 		return nil, err
 	}

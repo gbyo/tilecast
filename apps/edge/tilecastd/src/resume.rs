@@ -307,6 +307,7 @@ mod tests {
             generation: 1,
             synchronized: false,
             requires: Vec::new(),
+            interaction: None,
         }
     }
 

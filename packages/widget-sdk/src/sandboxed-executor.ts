@@ -30,11 +30,14 @@ import {
   createBridgeNonce,
   parseFrameHello,
   parseFrameReport,
+  parseFrameVisitorMessage,
   SANDBOX_BRIDGE_PROTOCOL,
   SANDBOX_FRAME_TOKENS,
+  SANDBOX_INPUT_PROTOCOL,
   snapshotDeclaredResources,
   type DeclaredWidgetInputs,
   type ParentToFrameMessage,
+  type SandboxBridgeProtocol,
   type SandboxSnapshot,
 } from "./sandbox-bridge.ts";
 import { DEFAULT_READY_TIMEOUT_MS, type WidgetMountState } from "./mount.ts";
@@ -48,6 +51,12 @@ import {
   WIDGET_ERROR_EVENT,
   WIDGET_READY_EVENT,
 } from "./events.ts";
+import {
+  WIDGET_ACTION_EVENT,
+  WIDGET_TEXT_REQUEST_EVENT,
+  WIDGET_VIEW_EVENT,
+  type WidgetInput,
+} from "./input.ts";
 
 /**
  * How the frame document reaches the iframe.
@@ -208,13 +217,19 @@ export function escapeInlineScript(javaScript: string): string {
 export function sandboxFrameBootstrap(interpolatedToken = ""): string {
   return `(function () {
   "use strict";
-  var PROTOCOL = ${JSON.stringify(SANDBOX_BRIDGE_PROTOCOL)};
+  var HELLO_PROTOCOL = ${JSON.stringify(SANDBOX_BRIDGE_PROTOCOL)};
+  var INPUT_PROTOCOL = ${JSON.stringify(SANDBOX_INPUT_PROTOCOL)};
+  var ACTION_EVENT = ${JSON.stringify(WIDGET_ACTION_EVENT)};
+  var VIEW_EVENT = ${JSON.stringify(WIDGET_VIEW_EVENT)};
+  var TEXT_REQUEST_EVENT = ${JSON.stringify(WIDGET_TEXT_REQUEST_EVENT)};
   var READY_EVENT = ${JSON.stringify(WIDGET_READY_EVENT)};
   var EMPTY_EVENT = ${JSON.stringify(WIDGET_EMPTY_EVENT)};
   var ERROR_EVENT = ${JSON.stringify(WIDGET_ERROR_EVENT)};
   var DEFINITION_GLOBAL = ${JSON.stringify(SANDBOX_DEFINITION_GLOBAL)};
   var INTERPOLATED_TOKEN = ${JSON.stringify(interpolatedToken)};
   var REVISION_KEY = "tilecast.widget.inputRevision";
+  // The parent chooses it with the init.
+  var protocol = null;
   var nonce = null;
   var port = null;
   var revision = 0;
@@ -235,7 +250,17 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
 
   function post(state) {
     if (port === null || nonce === null || disposed) return;
-    port.postMessage({ protocol: PROTOCOL, nonce: nonce, revision: revision, state: state });
+    port.postMessage({ protocol: protocol, nonce: nonce, revision: revision, state: state });
+  }
+  // What a visitor did. The parent parses it, and decides what it does.
+  function relay(name, kind) {
+    element.addEventListener(name, function (event) {
+      event.stopPropagation();
+      if (!frameContext.interaction || port === null || disposed) return;
+      var message = { protocol: protocol, nonce: nonce, revision: revision };
+      message[kind] = event.detail;
+      try { port.postMessage(message); } catch (err) {}
+    });
   }
   function fail(code) { post({ state: "error", code: code }); }
 
@@ -274,7 +299,7 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
   }
 
   function toContext(context) {
-    return {
+    var result = {
       clock: frameClock(context),
       locale: context.locale,
       timeZone: context.timeZone,
@@ -283,6 +308,8 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       motion: { reduced: context.reducedMotion },
       mode: context.mode
     };
+    if (context.interaction) result.interaction = context.interaction;
+    return result;
   }
 
   var objectUrls = [];
@@ -437,6 +464,9 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       if (eventRevision(event) !== revision) return;
       post({ state: "error", code: event.detail && event.detail.code });
     });
+    relay(ACTION_EVENT, "action");
+    relay(VIEW_EVENT, "view");
+    relay(TEXT_REQUEST_EVENT, "textRequest");
     assignRevision(revision);
     if (!applyInputs(snapshot.component, snapshot.component.version)) return;
     document.body.appendChild(element);
@@ -444,7 +474,7 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
 
   function onPortMessage(event) {
     var message = event.data;
-    if (!message || message.protocol !== PROTOCOL) return;
+    if (!message || message.protocol !== protocol) return;
     if (message.nonce !== nonce) return;
     if (disposed) return;
     if (message.kind === "update") {
@@ -461,6 +491,10 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       } catch (err) {
         fail("frame_error");
       }
+    } else if (message.kind === "input") {
+      if (element && frameContext.interaction && typeof element.receiveInput === "function") {
+        element.receiveInput(message.input);
+      }
     } else if (message.kind === "dispose") {
       disposed = true;
       releaseObjectUrls(objectUrls);
@@ -474,13 +508,15 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
   // that transfers the port. Everything after it travels the port.
   window.addEventListener("message", function (event) {
     var message = event.data;
-    if (!message || message.protocol !== PROTOCOL) return;
+    if (!message) return;
+    if (message.protocol !== HELLO_PROTOCOL && message.protocol !== INPUT_PROTOCOL) return;
     if (message.kind !== "init") return;
     if (nonce !== null) return;
     if (typeof message.nonce !== "string" || message.nonce === "") return;
     if (!validRevision(message.revision)) return;
     var framePort = event.ports && event.ports[0];
     if (!framePort) return;
+    protocol = message.protocol;
     nonce = message.nonce;
     revision = message.revision;
     port = framePort;
@@ -491,7 +527,7 @@ export function sandboxFrameBootstrap(interpolatedToken = ""): string {
       fail("frame_error");
     }
   });
-  window.parent.postMessage({ protocol: PROTOCOL, kind: "frame-hello", helloToken: HELLO_TOKEN }, "*");
+  window.parent.postMessage({ protocol: HELLO_PROTOCOL, kind: "frame-hello", helloToken: HELLO_TOKEN, supports: [INPUT_PROTOCOL] }, "*");
 })();`;
 }
 
@@ -545,6 +581,7 @@ export function snapshotSandboxContext(
     },
     reducedMotion: context.motion.reduced,
     mode: context.mode,
+    ...(context.interaction && { interaction: context.interaction }),
   };
 }
 
@@ -595,6 +632,8 @@ class SandboxedWidgetExecution implements WidgetExecution {
   private revision = 0;
   private hosted = false;
   private handshake = false;
+  /** What the parent and this frame speak, from the hello of the frame. */
+  private protocol: SandboxBridgeProtocol = SANDBOX_BRIDGE_PROTOCOL;
   private loadCount = 0;
   private channel: MessageChannel | null = null;
   private timer: { cancel(): void } | null = null;
@@ -668,7 +707,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
       // A later update supersedes this one and sends its own snapshot.
       if (this.disposed || revision !== this.revision) return;
       try {
-        this.post("update", this.snapshot(this.request));
+        this.post("update", { snapshot: this.snapshot(this.request) });
       } catch {
         this.settle({ state: "error", code: "frame_error" });
       }
@@ -711,6 +750,19 @@ class SandboxedWidgetExecution implements WidgetExecution {
     ).then(() => undefined);
   }
 
+  /** Protocol 1 has no input, so an older frame stays display-only. */
+  input(input: WidgetInput): void {
+    if (this.disposed || !this.interactive) return;
+    this.post("input", { input });
+  }
+
+  private get interactive(): boolean {
+    return (
+      this.protocol === SANDBOX_INPUT_PROTOCOL &&
+      this.request.context.interaction !== undefined
+    );
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -743,7 +795,11 @@ class SandboxedWidgetExecution implements WidgetExecution {
             return blob ? [{ ...grant, blob }] : [];
           })
         : media,
-      context: snapshotSandboxContext(request.context),
+      context: snapshotSandboxContext(
+        this.interactive
+          ? request.context
+          : { ...request.context, interaction: undefined },
+      ),
     };
   }
 
@@ -784,6 +840,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
     this.revision = 1;
     this.hosted = hosted;
     this.handshake = false;
+    this.protocol = SANDBOX_BRIDGE_PROTOCOL;
     this.loadCount = 0;
     if (hosted) {
       try {
@@ -805,6 +862,9 @@ class SandboxedWidgetExecution implements WidgetExecution {
     }
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.setAttribute("title", "External widget");
+    // The host has the pointer and the keys. A frame gets only messages.
+    frame.inert = true;
+    frame.addEventListener("focus", () => frame.blur());
     frame.style.width = "100%";
     frame.style.height = "100%";
     frame.style.border = "0";
@@ -909,7 +969,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
 
   private post(
     kind: ParentToFrameMessage["kind"],
-    snapshot?: SandboxSnapshot,
+    body: Pick<ParentToFrameMessage, "snapshot" | "input"> = {},
   ): void {
     const channel = this.channel;
     // Before the handshake there is no document to address: the init
@@ -917,11 +977,11 @@ class SandboxedWidgetExecution implements WidgetExecution {
     // for it instead of racing the navigation.
     if (channel === null || !this.handshake) return;
     const message: ParentToFrameMessage = {
-      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      protocol: this.protocol,
       nonce: this.nonce,
       kind,
       revision: this.revision,
-      ...(snapshot === undefined ? {} : { snapshot }),
+      ...body,
     };
     assertBridgeMessageSize(message);
     channel.port1.postMessage(message);
@@ -944,6 +1004,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
     if (hello === null) return;
     if (hello.helloToken !== this.helloToken) return;
     this.handshake = true;
+    this.protocol = hello.offers;
     const source = event.source;
     const channel = this.channel;
     if (!this.request.mediaBlob) {
@@ -963,7 +1024,7 @@ class SandboxedWidgetExecution implements WidgetExecution {
     channel: MessageChannel | null,
   ): void {
     const message: ParentToFrameMessage = {
-      protocol: SANDBOX_BRIDGE_PROTOCOL,
+      protocol: this.protocol,
       nonce: this.nonce,
       kind: "init",
       revision: this.revision,
@@ -990,9 +1051,21 @@ class SandboxedWidgetExecution implements WidgetExecution {
 
   private handlePortMessage(event: MessageEvent): void {
     if (this.disposed || this.channel === null || !this.handshake) return;
-    const report = parseFrameReport(event.data, this.nonce, this.revision);
-    if (report === null) return;
-    this.settle(report.state);
+    const { data } = event;
+    const report = parseFrameReport(
+      data,
+      this.nonce,
+      this.revision,
+      this.protocol,
+    );
+    if (report !== null) return this.settle(report.state);
+    if (!this.interactive) return;
+    const sent = parseFrameVisitorMessage(data, this.nonce, this.revision);
+    if (sent === null) return;
+    if ("action" in sent) this.request.onAction?.(sent.action);
+    else if ("view" in sent) this.request.onView?.(sent.view);
+    else if (this.request.context.interaction?.textInput)
+      this.request.onTextRequest?.(sent.textRequest);
   }
 
   private armTimeout(): void {

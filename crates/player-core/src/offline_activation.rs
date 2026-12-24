@@ -108,6 +108,45 @@ pub fn overrides_activation_gate(source: crate::Source) -> bool {
     matches!(source, crate::Source::Takeover | crate::Source::QuickPresent)
 }
 
+/// A visitor's interaction session on the current content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InteractionSession {
+    /// Measured by the host on its monotonic clock.
+    pub elapsed_ms: u64,
+    pub max_session_seconds: u64,
+}
+
+/// The visitor session the renderer reported for the current activation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActiveInteraction {
+    /// Counts the sessions of this process, so a change can tell the session
+    /// it waited for from the next one.
+    pub number: u64,
+    pub session: InteractionSession,
+}
+
+/// The declarative capabilities a Player reports when its renderer runs visitor
+/// sessions and its host holds content changes for them. A Widget takes its
+/// input inside the shared Runtime, so each such host has both.
+pub const INTERACTION_CAPABILITIES: &[(&str, u32)] = &[("interaction.session", 1), ("interaction.widget", 1)];
+
+/// Longest time a change can still wait for this session.
+pub(crate) fn interaction_hold_remaining_ms(session: InteractionSession) -> i64 {
+    let limit = session.max_session_seconds.clamp(60, 1_800) * 1_000;
+    i64::try_from(limit.saturating_sub(session.elapsed_ms)).unwrap_or(i64::MAX)
+}
+
+/// Whether an ordinary content change waits for a visitor. `urgent` is a
+/// Takeover, Quick Present, external presentation, disable, rest, an operator
+/// command, or the end of the content's validity. A change that already waited
+/// for one session does not wait for the next. The Presentation Model has the
+/// same rule as `interactionHoldsChange`.
+pub fn interaction_holds_change(session: Option<InteractionSession>, urgent: bool, already_waited: bool) -> bool {
+    session.is_some_and(|session| {
+        !urgent && !already_waited && session.elapsed_ms < session.max_session_seconds.clamp(60, 1_800) * 1_000
+    })
+}
+
 pub fn activation_grace_ms(document: &serde_json::Value) -> i64 {
     let seconds = document
         .get("activationGraceSeconds")

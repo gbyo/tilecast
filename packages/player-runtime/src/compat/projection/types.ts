@@ -80,6 +80,8 @@ export interface ManifestPlaylist {
   revision: number;
   name: string;
   items: ManifestItem[];
+  /** The Layout that the first touch opens. */
+  interaction?: { startLayoutId: string } | null;
 }
 
 export interface ManifestAsset {

@@ -40,6 +40,7 @@ const FIELDS: &[&str] = &[
     "manifestVersion",
     "failureCode",
     "failureMessage",
+    "metadata",
 ];
 
 #[derive(Deserialize)]
@@ -60,6 +61,9 @@ struct Step {
     present: Option<Present>,
     renderer: Option<Renderer>,
     error: Option<ErrorStep>,
+    visit: Option<Value>,
+    #[serde(default)]
+    renderer_lost: bool,
     advance_ms: Option<i64>,
     #[serde(default)]
     shutdown: bool,
@@ -194,6 +198,7 @@ fn activation(present: &Present) -> (ActivationSource, Option<PlaybackIdentity>,
                 generation: 1,
                 synchronized: false,
                 requires: vec![],
+                interaction: None,
             };
             (ActivationSource::ServerManifest, Some(identity), document)
         }
@@ -244,6 +249,23 @@ fn normalize(events: Vec<tilecastd::activity::Event>) -> Vec<Value> {
         .collect()
 }
 
+/// A corpus step in the shape of the Runtime's report.
+fn visitor(step: &Value) -> player_core::InteractionReport {
+    let mut report = step.clone();
+    match step.get("ended") {
+        Some(reason) => {
+            report["state"] = "ended".into();
+            report["reason"] = reason.clone();
+        }
+        None => {
+            report["state"] = "active".into();
+            report["maxSessionSeconds"] = 600.into();
+            report["privateInput"] = false.into();
+        }
+    }
+    player_core::InteractionReport::from_value(&report).unwrap()
+}
+
 fn run(scenario: &Scenario) -> Vec<Value> {
     let clocks = FakeClocks { mono: AtomicI64::new(0), next: AtomicU32::new(0) };
     let mut tracker = Tracker::default();
@@ -267,6 +289,12 @@ fn run(scenario: &Scenario) -> Vec<Value> {
         if let Some(error) = &step.error {
             let signal = Signal::PlaybackError { item_id: error.item_id.clone(), message: error.message.clone() };
             events.extend(tracker.apply(&signal, &clocks));
+        }
+        if let Some(visit) = &step.visit {
+            events.extend(tracker.apply(&Signal::Visitor(visitor(visit)), &clocks));
+        }
+        if step.renderer_lost {
+            events.extend(tracker.apply(&Signal::RendererLost, &clocks));
         }
         if let Some(ms) = step.advance_ms {
             clocks.mono.fetch_add(ms, Ordering::SeqCst);
