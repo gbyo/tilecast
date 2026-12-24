@@ -17,6 +17,7 @@ import {
   Studio,
   type RGB,
 } from "./support";
+import { SYNC_IGNORE_DRIFT_MS } from "../../../packages/player-runtime/src/engine/playback-policy.ts";
 
 test.describe.configure({ mode: "serial" });
 let studio: Studio;
@@ -329,7 +330,13 @@ test(
         const delta = Math.abs(a - b);
         return Math.min(delta, Math.abs(30_000 - delta));
       };
-      await expect.poll(skew, { timeout: 10_000 }).toBeLessThanOrEqual(250);
+      // Each panel is left alone while it is within the Runtime's ignore band
+      // of the shared timeline, so two settled panels can be twice that apart.
+      // Media time is read per frame, which adds up to one frame at 24 fps.
+      const settledSkewMs = 2 * SYNC_IGNORE_DRIFT_MS + 1_000 / 24;
+      await expect
+        .poll(skew, { timeout: 10_000 })
+        .toBeLessThanOrEqual(settledSkewMs);
       const samples = [];
       for (let i = 0; i < 24; i++) samples.push(await skew());
       samples.sort((a, b) => a - b);
@@ -337,7 +344,7 @@ test(
         p95: samples[22],
         maximum: samples[23],
       });
-      expect(samples[22]).toBeLessThanOrEqual(100);
+      expect(samples[22]).toBeLessThanOrEqual(settledSkewMs);
       const skip = await studio.command(left.screenId, "skip_current_item");
       await expect
         .poll(async () => {

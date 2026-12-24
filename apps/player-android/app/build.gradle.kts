@@ -115,7 +115,7 @@ dependencies {
     // The test APK runs against the app's coroutine classes on device. Match
     // the runtime and test libraries to avoid a runBlocking ABI mismatch.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion")
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
     // Lucide, the icon set Studio uses, as Android vector drawables
     // (lucide_ic_*). Release resource shrinking keeps only the icons in use.
     implementation("com.composables:icons-lucide-android:2.2.1")
