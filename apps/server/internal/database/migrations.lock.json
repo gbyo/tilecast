@@ -1014,6 +1014,12 @@
     "sha256": "0c460aed213d6ccdccb710d758cf28b20bc8632dfa9142da0f0d24f4b6d57ded"
   },
   {
+    "version": 173,
+    "file": "00173_activity_retention_indexes.sql",
+    "owner": "core",
+    "sha256": "0dee9418ece9e951cccbed0994fc0c16c48cc3ebf75e657038f51c5d2bf984e4"
+  },
+  {
     "version": 175,
     "file": "00175_open_submission.sql",
     "owner": "forms",
