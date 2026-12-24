@@ -1,6 +1,8 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Import": {"localizations":{"es":{"stringUnit":{"state":"translated","value":"Importar"}},"ru":{"stringUnit":{"state":"translated","value":"Импортировать"}}}},
+    "Shared Media": {"localizations":{"es":{"stringUnit":{"state":"translated","value":"Contenido compartido"}},"ru":{"stringUnit":{"state":"translated","value":"Общие медиафайлы"}}}},
     "Couldn’t Save Edited Copy": {
       "localizations": {
         "es": { "stringUnit": { "state": "translated", "value": "No se pudo guardar la copia editada" } },

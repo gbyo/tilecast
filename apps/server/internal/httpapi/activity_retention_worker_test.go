@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"testing"
+	"time"
 )
 
 func TestActivityRetentionRequestsCoalesce(t *testing.T) {
@@ -26,7 +27,19 @@ func TestActivityRetentionSkipsOverlappingSweep(t *testing.T) {
 	s := &server{}
 	s.activityRetentionMu.Lock()
 	defer s.activityRetentionMu.Unlock()
-	if retry := s.cleanupActivityBounded(context.Background(), 500); !retry {
+	if result := s.cleanupActivityBounded(context.Background(), 500); result != activitySweepFailed {
 		t.Fatal("overlapping sweep should request a later retry")
+	}
+}
+
+func TestActivityRetentionDelaysFailuresLongerThanABacklog(t *testing.T) {
+	for result, want := range map[activitySweep]time.Duration{
+		activitySweepDone:    activityRetentionInterval,
+		activitySweepBacklog: activityRetentionCooldown,
+		activitySweepFailed:  activityRetentionRetry,
+	} {
+		if next, _ := activityRetentionDelay(result); next != want {
+			t.Errorf("delay after %d = %s, want %s", result, next, want)
+		}
 	}
 }
