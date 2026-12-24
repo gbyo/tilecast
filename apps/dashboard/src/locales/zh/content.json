@@ -1392,13 +1392,9 @@
     "card": {
       "actionsFor": "{{name}} 的操作",
       "archive": "归档",
-      "archiveAsset": "归档 {{name}}",
       "duplicate": "复制",
-      "duplicateAsset": "复制 {{name}}",
       "editAsset": "编辑 {{name}}",
-      "layoutUsage_other": " · {{count}} 个布局",
       "openMenu": "打开",
-      "playlistUsage_other": "{{count}} 个播放列表",
       "restoreToLibrary": "恢复到库",
       "selectAsset": "选择 {{name}}",
       "selectItem": "选择",
@@ -1443,7 +1439,10 @@
       "organizationFailed": "无法更新资源整理信息。",
       "statusField": "状态",
       "tags": "标签",
-      "unfiled": "未归档"
+      "unfiled": "未归档",
+      "availability": "可用时间",
+      "fileInfo": "文件详情",
+      "uploaded": "上传时间"
     },
     "dialog": {
       "cannotUndo": "此操作无法撤销。"
@@ -1454,7 +1453,10 @@
       "chooseFiles": "选择文件",
       "dropHint": "将图片或视频拖到此处，或选择文件以开始创建库。",
       "libraryTitle": "尚无媒体",
-      "uploadRoles": "所有者、管理员或编辑者可以上传媒体。"
+      "uploadRoles": "所有者、管理员或编辑者可以上传媒体。",
+      "filteredTitle": "没有匹配的媒体",
+      "filteredDescription": "请尝试其他搜索，或清除筛选条件。",
+      "clearSearchAndFilters": "清除搜索和筛选条件"
     },
     "errors": {
       "archiveFailed": "无法归档资源。",
@@ -1473,6 +1475,16 @@
       "viewArchive": "归档",
       "viewLabel": "库视图",
       "viewLibrary": "库"
+    },
+    "list": {
+      "columns": {
+        "name": "名称",
+        "type": "类型",
+        "size": "大小",
+        "labels": "整理",
+        "updated": "更新时间",
+        "actions": "操作"
+      }
     },
     "manage": {
       "collectionsTitle": "集合",

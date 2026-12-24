@@ -140,10 +140,8 @@ describe("Media library paging", () => {
     renderPage();
 
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
-    const viewToggle = screen.getByRole("group", { name: "Library view" });
-    fireEvent.click(
-      within(viewToggle).getByRole("button", { name: "Archive" }),
-    );
+    const viewToggle = screen.getByRole("tablist", { name: "Library view" });
+    fireEvent.click(within(viewToggle).getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     expect(
       calls.mock.calls.some(([params]) => params.get("archived") === "true"),
@@ -206,10 +204,8 @@ describe("asset action failure feedback", () => {
     renderPage();
 
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
-    const viewToggle = screen.getByRole("group", { name: "Library view" });
-    fireEvent.click(
-      within(viewToggle).getByRole("button", { name: "Archive" }),
-    );
+    const viewToggle = screen.getByRole("tablist", { name: "Library view" });
+    fireEvent.click(within(viewToggle).getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Actions for Old-1" }));
     fireEvent.click(
@@ -240,8 +236,8 @@ describe("asset action failure feedback", () => {
 
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
     fireEvent.click(
-      within(screen.getByRole("group", { name: "Library view" })).getByRole(
-        "button",
+      within(screen.getByRole("tablist", { name: "Library view" })).getByRole(
+        "tab",
         { name: "Archive" },
       ),
     );
@@ -287,10 +283,8 @@ describe("asset action failure feedback", () => {
     renderPage();
 
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
-    const viewToggle = screen.getByRole("group", { name: "Library view" });
-    fireEvent.click(
-      within(viewToggle).getByRole("button", { name: "Archive" }),
-    );
+    const viewToggle = screen.getByRole("tablist", { name: "Library view" });
+    fireEvent.click(within(viewToggle).getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Old-1" }));
     fireEvent.click(screen.getByRole("button", { name: "More" }));
@@ -317,10 +311,8 @@ describe("asset action failure feedback", () => {
     renderPage();
 
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
-    const viewToggle = screen.getByRole("group", { name: "Library view" });
-    fireEvent.click(
-      within(viewToggle).getByRole("button", { name: "Archive" }),
-    );
+    const viewToggle = screen.getByRole("tablist", { name: "Library view" });
+    fireEvent.click(within(viewToggle).getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Actions for Old-1" }));
     fireEvent.click(
@@ -342,10 +334,8 @@ describe("asset action failure feedback", () => {
     renderPage();
 
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
-    const viewToggle = screen.getByRole("group", { name: "Library view" });
-    fireEvent.click(
-      within(viewToggle).getByRole("button", { name: "Archive" }),
-    );
+    const viewToggle = screen.getByRole("tablist", { name: "Library view" });
+    fireEvent.click(within(viewToggle).getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Old-1" }));
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
