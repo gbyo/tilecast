@@ -39,7 +39,10 @@ test("content-list", async ({ page }) => {
   await page.getByRole("button", { name: "List view", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.mouse.move(0, 0);
-  await snapshot(page, "content-list");
+  // Upload dates are the Server's real clock.
+  await snapshot(page, "content-list", [
+    page.getByRole("cell").filter({ hasText: /\d{4}, \d{1,2}:\d{2}/ }),
+  ]);
 });
 
 test("fleet-compact", async ({ page }) => {
