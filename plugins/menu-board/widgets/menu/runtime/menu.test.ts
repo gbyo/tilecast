@@ -9,7 +9,7 @@ import fixture from "../fixtures/default.json";
 import emptyMenu from "../fixtures/empty.json";
 import stale from "../fixtures/stale.json";
 import widget from "./index.ts";
-import { formatPrice, parseMenuConfig } from "./menu.ts";
+import { formatPrice, menuPhotos, parseMenuConfig } from "./menu.ts";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -57,7 +57,9 @@ describe("menu", () => {
     expect(root.querySelector("li.unavailable")?.textContent).toContain(
       "Sold out",
     );
-    expect(root.querySelectorAll("img")).toHaveLength(1);
+    expect(
+      [...root.querySelectorAll("figcaption")].map((node) => node.textContent),
+    ).toEqual(["Latte"]);
     expect(text).not.toContain("out of date");
     expect(test.states.at(-1)).toEqual({ state: "ready" });
     test.dispose();
@@ -91,6 +93,25 @@ describe("menu", () => {
     expect(text()).toContain("Prices may be out of date.");
     test.dispose();
   });
+  it("pictures three items, one of each section first, and none sold out", () => {
+    const item = (name: string, image: string | null, available = true) => ({
+      id: name,
+      name,
+      description: "",
+      price: 1,
+      currency: "USD",
+      available,
+      image,
+    });
+    const photos = menuPhotos([
+      { title: "A", items: [item("a1", "1"), item("a2", "2")] },
+      { title: "B", items: [item("b1", "3", false), item("b2", "4")] },
+      { title: "C", items: [item("c1", null)] },
+      { title: "D", items: [item("d1", "5")] },
+    ]);
+    expect(photos.map(({ caption }) => caption)).toEqual(["a1", "b2", "d1"]);
+  });
+
   it("reports an empty menu", async () => {
     const test = mount(emptyMenu);
     await settled(test);

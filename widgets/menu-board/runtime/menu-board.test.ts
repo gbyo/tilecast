@@ -26,6 +26,7 @@ const base: MenuBoardConfig = {
   showDividers: true,
   background: null,
   foreground: null,
+  accent: null,
 };
 
 function documentWith(
@@ -123,6 +124,7 @@ describe("Menu Board configuration", () => {
         showDividers: true,
         background: null,
         foreground: null,
+        accent: null,
       },
     });
   });

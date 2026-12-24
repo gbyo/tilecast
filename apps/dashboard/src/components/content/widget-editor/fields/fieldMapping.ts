@@ -24,7 +24,9 @@ export function suggestedSourceField(
   sourceFields: readonly DataSourceField[],
 ): string {
   const roles = field.ui?.semanticRole ? [field.ui.semanticRole] : [];
-  const legacyKeys = field.ui?.legacyKeys ?? [];
+  // A source that declares no roles, such as a plugin feed, often still names
+  // its field after one: "end", "location".
+  const legacyKeys = [...(field.ui?.legacyKeys ?? []), ...roles];
   return (
     suggestFieldMapping([...sourceFields], {
       [field.key]: {

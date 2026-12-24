@@ -13,6 +13,7 @@ import {
   formatAgendaCountdown,
   formatAgendaCountdownLabel,
   groupAgendaEvents,
+  planAgenda,
   isEnded,
   isNow,
   nowLabel,
@@ -426,6 +427,54 @@ describe("Agenda data resolution", () => {
   });
 });
 
+describe("planAgenda", () => {
+  const box = { heading: true, grouped: true, detail: true };
+  const landscape = { ...box, width: 1920, height: 1080 };
+
+  it("puts dates in their own column only when the box is wide", () => {
+    expect(planAgenda({ ...landscape, days: [1, 1] })?.rail).toBe(true);
+    expect(
+      planAgenda({ ...box, width: 1080, height: 1920, days: [1, 1] })?.rail,
+    ).toBe(false);
+  });
+
+  it("shrinks the type to show a full week", () => {
+    const few = planAgenda({ ...landscape, days: [1, 1] });
+    const week = planAgenda({ ...landscape, days: [1, 1, 1, 2, 1] });
+    expect(few?.shown).toBe(2);
+    expect(week?.shown).toBe(6);
+    expect(week?.line).toBeLessThan(few?.line ?? 0);
+  });
+
+  it("leaves out events that do not fit instead of shrinking past the floor", () => {
+    const plan = planAgenda({ ...landscape, days: [10, 10] });
+    expect(plan?.line).toBeCloseTo(1080 * 0.034);
+    expect(plan?.shown).toBeGreaterThan(5);
+    expect(plan?.shown).toBeLessThan(20);
+  });
+
+  it("never plans rows past the bottom of the box", () => {
+    for (const [width, height] of [
+      [1920, 1080],
+      [1080, 1920],
+      [480, 1080],
+      [420, 260],
+      [1920, 200],
+    ] as const) {
+      for (const days of [[1], [3, 2], [1, 1, 1, 2, 1], [12, 8]]) {
+        const plan = planAgenda({ ...box, width, height, days });
+        if (!plan) throw new Error("no plan");
+        const rows = plan.shown * (plan.line * (1.2 + 0.89) + plan.pad * 2);
+        if (plan.shown > 1) expect(rows).toBeLessThanOrEqual(height);
+      }
+    }
+  });
+
+  it("waits for the box to be measured", () => {
+    expect(planAgenda({ ...box, width: 0, height: 0, days: [1] })).toBeNull();
+  });
+});
+
 describe("Agenda element", () => {
   it("removes ended events, marks now and groups by day", async () => {
     const { text, root, test } = await render({}, documentWith([...records]));
@@ -435,6 +484,7 @@ describe("Agenda element", () => {
     );
     // The ended dawn event is gone; two days remain.
     expect(days).toHaveLength(2);
+    expect(text(".day-name .weekday")).toBe("today");
     const titles = [...root.querySelectorAll(".event .title")].map((node) =>
       node.textContent?.trim(),
     );

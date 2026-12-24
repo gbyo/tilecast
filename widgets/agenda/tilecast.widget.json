@@ -64,6 +64,7 @@
           "section": "data",
           "order": 4,
           "semanticRole": "end",
+          "typeFallback": false,
           "legacyKeys": ["endDateField"]
         }
       },
@@ -73,7 +74,12 @@
         "control": "data_source_field",
         "dataSourceFieldTypes": ["text"],
         "default": "",
-        "ui": { "section": "data", "order": 5, "semanticRole": "location" }
+        "ui": {
+          "section": "data",
+          "order": 5,
+          "semanticRole": "location",
+          "typeFallback": false
+        }
       },
       {
         "key": "descriptionField",
@@ -85,6 +91,7 @@
           "section": "data",
           "order": 6,
           "semanticRole": "description",
+          "typeFallback": false,
           "legacyKeys": ["secondaryField"]
         }
       },
@@ -99,6 +106,7 @@
           "section": "data",
           "order": 7,
           "semanticRole": "category",
+          "typeFallback": false,
           "legacyKeys": ["section"]
         }
       },
