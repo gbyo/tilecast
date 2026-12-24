@@ -58,8 +58,10 @@
     ],
     "presentationSchemas": [1, 2, 3],
     "widgetComponents": {
+      "widget.bellschedule.bell-schedule": 1,
       "widget.external-runtime": 2,
       "widget.menuboard.menu": 1,
+      "widget.nowserving.now-serving": 1,
       "widget.roomsign.room-sign": 1,
       "widget.tilecast.agenda": 1,
       "widget.tilecast.alert-banner": 1,
@@ -143,8 +145,10 @@
     ],
     "presentationSchemas": [1, 2, 3],
     "widgetComponents": {
+      "widget.bellschedule.bell-schedule": 1,
       "widget.external-runtime": 2,
       "widget.menuboard.menu": 1,
+      "widget.nowserving.now-serving": 1,
       "widget.roomsign.room-sign": 1,
       "widget.tilecast.agenda": 1,
       "widget.tilecast.alert-banner": 1,
@@ -228,8 +232,10 @@
     ],
     "presentationSchemas": [1, 2, 3],
     "widgetComponents": {
+      "widget.bellschedule.bell-schedule": 1,
       "widget.external-runtime": 2,
       "widget.menuboard.menu": 1,
+      "widget.nowserving.now-serving": 1,
       "widget.roomsign.room-sign": 1,
       "widget.tilecast.agenda": 1,
       "widget.tilecast.alert-banner": 1,

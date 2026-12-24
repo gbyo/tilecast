@@ -4,7 +4,7 @@
   "id": "room_sign",
   "definitionVersion": 1,
   "name": "Room Sign",
-  "description": "Show a meeting room's current and next meeting from Google Calendar.",
+  "description": "Show a meeting room's current and next meeting from Google Calendar or Microsoft 365.",
   "category": "Display",
   "icon": "calendar-clock",
   "maintainers": ["@gbyo"],
@@ -15,11 +15,15 @@
   "requirements": [
     {
       "kind": "network",
-      "label": "Google Calendar access",
-      "description": "The Tilecast server reaches Google over HTTPS, and TILECAST_PUBLIC_URL is an https address for the Google sign-in."
+      "label": "Calendar access",
+      "description": "The Tilecast server reaches Google or Microsoft over HTTPS, and TILECAST_PUBLIC_URL is an https address for the sign-in."
     }
   ],
-  "uses": ["Google Calendar (read only)", "Feeds", "Durable timers"],
+  "uses": [
+    "Google Calendar or Microsoft 365 (read only)",
+    "Feeds",
+    "Durable timers"
+  ],
   "server": {
     "entrypoint": "./plugin.go"
   },
@@ -56,6 +60,25 @@
           "prompt": "consent"
         }
       }
+    },
+    {
+      "id": "microsoft",
+      "title": "Microsoft 365",
+      "description": "Reads events of the room calendars the signed-in account can open. Tilecast never changes a calendar.",
+      "type": "oauth2",
+      "origins": ["https://graph.microsoft.com"],
+      "oauth": {
+        "authorizationEndpoint": "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize",
+        "tokenEndpoint": "https://login.microsoftonline.com/organizations/oauth2/v2.0/token",
+        "scopes": [
+          "offline_access",
+          "https://graph.microsoft.com/Calendars.Read.Shared"
+        ],
+        "tokenEndpointAuthMethod": "client_secret_post",
+        "authorizationParameters": {
+          "response_mode": "query"
+        }
+      }
     }
   ],
   "instances": [
@@ -74,18 +97,74 @@
       "schedule": "none",
       "fields": [
         {
+          "key": "provider",
+          "label": "Calendar service",
+          "control": "select",
+          "options": [
+            {
+              "value": "google",
+              "label": "Google Calendar"
+            },
+            {
+              "value": "microsoft",
+              "label": "Microsoft 365"
+            }
+          ],
+          "default": "google",
+          "ui": {
+            "order": 1
+          }
+        },
+        {
           "key": "connection",
           "label": "Google connection",
           "description": "The Google account that can read this room's calendar.",
           "control": "connection",
-          "connections": ["google"]
+          "connections": ["google"],
+          "ui": {
+            "visibleWhen": {
+              "key": "provider",
+              "equals": "google"
+            },
+            "order": 2
+          }
+        },
+        {
+          "key": "microsoftConnection",
+          "label": "Microsoft 365 connection",
+          "description": "The Microsoft account that can open this room's calendar.",
+          "control": "connection",
+          "connections": ["microsoft"],
+          "ui": {
+            "visibleWhen": {
+              "key": "provider",
+              "equals": "microsoft"
+            },
+            "order": 3
+          }
         },
         {
           "key": "calendarId",
-          "label": "Calendar ID",
-          "description": "The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.",
+          "label": "Room calendar",
+          "description": "The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.",
           "control": "text",
-          "maxLength": 254
+          "maxLength": 254,
+          "ui": {
+            "order": 4
+          }
+        },
+        {
+          "key": "timezone",
+          "label": "Time zone",
+          "description": "The room's time zone. It decides when an all-day meeting starts and ends.",
+          "control": "timezone",
+          "ui": {
+            "visibleWhen": {
+              "key": "provider",
+              "equals": "microsoft"
+            },
+            "order": 5
+          }
         },
         {
           "key": "lookAheadDays",
@@ -94,21 +173,30 @@
           "control": "integer",
           "minimum": 1,
           "maximum": 14,
-          "default": 2
+          "default": 2,
+          "ui": {
+            "order": 6
+          }
         },
         {
           "key": "showTitles",
           "label": "Show meeting titles",
           "description": "Off shows every meeting as Busy, for rooms where titles are private.",
           "control": "boolean",
-          "default": true
+          "default": true,
+          "ui": {
+            "order": 7
+          }
         },
         {
           "key": "sample",
           "label": "Show sample meetings",
-          "description": "Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.",
+          "description": "Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.",
           "control": "boolean",
-          "default": false
+          "default": false,
+          "ui": {
+            "order": 8
+          }
         }
       ]
     }

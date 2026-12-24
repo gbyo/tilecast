@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: Now Serving plugin API
+  version: "1"
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+# The host serves the queues beneath /api/v1/plugins/now-serving/queues, from
+# the manifest. These are the plugin's own routes.
+paths:
+  /api/v1/plugins/now-serving/overview:
+    get:
+      operationId: getNowServingOverview
+      summary: Every queue, its next number, and its latest calls
+      responses:
+        "200":
+          description: Queues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, total]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/NowServingOverview"
+                      total: { type: integer, minimum: 0 }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+  /api/v1/plugins/now-serving/queues/{id}/calls:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+    post:
+      operationId: callNowServingNumber
+      summary: Call the next number, or a number staff typed
+      description: >-
+        Needs the capability plugin.now_serving.call. The call is published at
+        once. A typed number does not move the queue.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                counter:
+                  type: string
+                  description: >-
+                    One of the counters of the queue. Empty for a queue
+                    without counters.
+                ticket:
+                  type: string
+                  maxLength: 12
+                  description: A number to call in place of the next one.
+      responses:
+        "200": { $ref: "#/components/responses/NowServingChanged" }
+        "400": { description: The counter or the number is not valid }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+        "404": { description: Queue not found }
+        "409": { description: The queue is off or too busy }
+  /api/v1/plugins/now-serving/queues/{id}/calls/{call}:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+      - $ref: "#/components/parameters/NowServingCallId"
+    delete:
+      operationId: undoNowServingCall
+      summary: Take a call back
+      description: >-
+        Needs the capability plugin.now_serving.call. The number is called
+        again next when no other counter has moved the queue on since.
+      responses:
+        "200": { $ref: "#/components/responses/NowServingChanged" }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+        "404": { description: Queue or call not found }
+        "409": { description: The queue is off or too busy }
+  /api/v1/plugins/now-serving/queues/{id}/calls/{call}/repeat:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+      - $ref: "#/components/parameters/NowServingCallId"
+    post:
+      operationId: repeatNowServingCall
+      summary: Call a number again at the same counter
+      responses:
+        "200": { $ref: "#/components/responses/NowServingChanged" }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+        "404": { description: Queue or call not found }
+        "409": { description: The queue is off or too busy }
+  /api/v1/plugins/now-serving/queues/{id}/next:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+    put:
+      operationId: setNowServingNext
+      summary: Set the number a queue calls next
+      description: Needs the capability plugin.now_serving.reset.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [number]
+              properties:
+                number: { type: integer, minimum: 0, maximum: 9999 }
+                clear:
+                  type: boolean
+                  description: True to remove the earlier calls from screens.
+      responses:
+        "200": { $ref: "#/components/responses/NowServingChanged" }
+        "400": { description: The number is outside the queue's range }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+        "404": { description: Queue not found }
+        "409": { description: The queue is off or too busy }
+components:
+  parameters:
+    NowServingQueueId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    NowServingCallId:
+      name: call
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    NowServingChanged:
+      description: Where the queue stands now
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: "#/components/schemas/NowServingOverview" }
+  schemas:
+    NowServingOverview:
+      type: object
+      required:
+        [
+          id,
+          name,
+          enabled,
+          counters,
+          next,
+          nextNumber,
+          firstNumber,
+          lastNumber,
+          calls,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        enabled: { type: boolean }
+        counters: { type: array, items: { type: string } }
+        next:
+          type: string
+          description: The next number as people see it, for example A048.
+        nextNumber: { type: integer }
+        firstNumber: { type: integer }
+        lastNumber: { type: integer }
+        calls:
+          type: array
+          description: The newest call first.
+          items: { $ref: "#/components/schemas/NowServingCall" }
+    NowServingCall:
+      type: object
+      required: [id, ticket, counter, calledAt]
+      properties:
+        id: { type: string, format: uuid }
+        ticket: { type: string }
+        counter: { type: string }
+        calledAt: { type: string, format: date-time }
+        number:
+          type: integer
+          description: The place in the queue. Absent for a typed number.

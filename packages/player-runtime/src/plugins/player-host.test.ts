@@ -182,6 +182,7 @@ describe("Plugin API v2 discovery", () => {
   it("discovers the bundled plugins without problems", () => {
     expect(playerDiscovery.problems).toEqual([]);
     expect(playerDiscovery.plugins.map((p) => p.declaration.id)).toEqual([
+      "bell_schedule",
       "countdown_bar",
       "emergency_alerts",
     ]);
@@ -672,8 +673,7 @@ describe("Player Plugin Host", () => {
     const states = p.host
       .describe()
       .plugins.filter(
-        (plugin) =>
-          plugin.id !== "countdown_bar" && plugin.id !== "emergency_alerts",
+        (plugin) => plugin.id.startsWith("broken_") || plugin.id === "good",
       )
       .map((plugin) => [plugin.id, plugin.status]);
     expect(states).toEqual([

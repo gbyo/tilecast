@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
+	bundled "github.com/tilecast/tilecast/plugins"
 )
 
 // TestPluginStoreAPI drives the normalized plugin store through the
@@ -75,8 +76,8 @@ func TestPluginStoreAPI(t *testing.T) {
 		}
 		data := body["data"].(map[string]any)
 		items := data["items"].([]any)
-		if len(items) != 5 {
-			t.Fatalf("store items = %d, want 5", len(items))
+		if want := len(bundled.Bundled()); len(items) != want {
+			t.Fatalf("store items = %d, want %d", len(items), want)
 		}
 		for _, raw := range items {
 			entry := raw.(map[string]any)

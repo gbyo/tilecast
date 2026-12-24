@@ -4,7 +4,8 @@
  *
  * - `data-tc-item="<record id>"` on what a visitor can select;
  * - `data-tc-control` on the Widget's own controls, which receive a click;
- * - `data-tc-scroller` on the one element that scrolls;
+ * - `data-tc-scroller` on the one element that scrolls. A Widget can move it,
+ *   for example to an item opened over the list;
  * - `data-tc-cover` on what stays over the items while they scroll.
  *
  * It resolves a point by geometry. The host draws its input layer above the
@@ -42,6 +43,7 @@ export class VisitorController implements ReactiveController {
   private focus: { id: string | null; element: HTMLElement } | null = null;
   private remembered: string | null = null;
   private restore: readonly [number, number] | null = null;
+  private scrolled: HTMLElement | null = null;
 
   constructor(
     private readonly host: ReactiveControllerHost & HTMLElement,
@@ -72,6 +74,10 @@ export class VisitorController implements ReactiveController {
       if (again) this.setFocus(again);
     }
     this.markEdges();
+    // Another element scrolls now, so the remembered position is its own.
+    const moved = this.scrolled !== null && this.scrolled !== scroller;
+    this.scrolled = scroller;
+    if (moved && scroller) this.changed();
   }
 
   private watchSize(watch: boolean): void {
@@ -219,6 +225,9 @@ export class VisitorController implements ReactiveController {
       move,
     );
     if (next) this.setFocus(next);
+    // A cover over the text it scrolls: the keys move the text.
+    else if (this.scroller && from.contains(this.scroller))
+      this.scrollPage(move);
   }
 
   private scrollPage(move: "up" | "down" | "left" | "right"): void {

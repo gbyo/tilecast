@@ -42,6 +42,25 @@ const widget = defineWidget<{ count: number }, null>({
   element: Rows,
 });
 
+class Cover extends Rows {
+  protected override renderContent() {
+    return html`
+      <div data-tc-control>
+        <div data-tc-scroller>About</div>
+      </div>
+    `;
+  }
+}
+
+const cover = defineWidget<{ count: number }, null>({
+  type: "test.cover",
+  version: 1,
+  tagName: "test-cover",
+  parseConfig: (value) => ({ ok: true, config: value as { count: number } }),
+  resolveData: () => ready(null),
+  element: Cover,
+});
+
 /** jsdom has no layout: a 300 px wide list, 180 px high, below a button. */
 function layOut(root: ShadowRoot) {
   const scroller = root.querySelector<HTMLElement>("[data-tc-scroller]")!;
@@ -218,6 +237,35 @@ describe("a Widget that a visitor can use", () => {
     const silent = await open({ events: [] });
     (silent.element as Rows).search("Ada");
     expect(silent.test.textRequests).toEqual([]);
+  });
+
+  it("moves the text of a focused cover with the keys", async () => {
+    const test = mountForTest(cover, {
+      config: { count: 0 },
+      context: createTestContext({ interaction: { events: [] } }),
+    });
+    const element = test.element as Cover;
+    await element.updateComplete;
+    const root = element.shadowRoot!;
+    const panel = root.querySelector<HTMLElement>("[data-tc-control]")!;
+    const text = root.querySelector<HTMLElement>("[data-tc-scroller]")!;
+    panel.getClientRects = () => [{}] as unknown as DOMRectList;
+    let top = 0;
+    Object.defineProperties(text, {
+      clientHeight: { value: 100 },
+      scrollTop: {
+        get: () => top,
+        set: (value: number) => {
+          top = value;
+        },
+      },
+    });
+    test.mount.input({ type: "focus", move: "enter" });
+    expect(panel.hasAttribute("data-tc-focused")).toBe(true);
+    test.mount.input({ type: "focus", move: "down" });
+    expect(top).toBe(60);
+    test.mount.input({ type: "focus", move: "up" });
+    expect(top).toBe(0);
   });
 
   it("observes its size only while a visitor can use it", async () => {

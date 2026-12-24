@@ -19,5 +19,10 @@ export const DefaultPortrait = story(standard, "portrait");
 export const DefaultStrip = story(standard, "strip");
 export const DefaultSidebar = story(standard, "sidebar");
 export const DefaultZone = story(standard, "zone");
+/** A visitor scrolls a menu that is longer than its box. */
+export const TouchZone = story(
+  { ...standard, context: { interaction: { events: ["select"] } } },
+  "zone",
+);
 export const EmptyZone = story(empty, "zone");
 export const NoSourceZone = story(noSource, "zone");

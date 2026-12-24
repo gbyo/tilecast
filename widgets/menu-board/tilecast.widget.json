@@ -120,8 +120,8 @@
       },
       {
         "key": "showDividers",
-        "label": "Dividers",
-        "description": "Draw a line between items.",
+        "label": "Price dots",
+        "description": "Draw a dotted line from each item to its price.",
         "control": "boolean",
         "default": true,
         "ui": { "section": "appearance", "order": 2 }
@@ -139,6 +139,14 @@
         "control": "color",
         "default": "",
         "ui": { "section": "appearance", "order": 4 }
+      },
+      {
+        "key": "accentColor",
+        "label": "Section color",
+        "description": "The color of section names. Empty uses a warm color that suits the background.",
+        "control": "color",
+        "default": "",
+        "ui": { "section": "appearance", "order": 5 }
       },
       {
         "key": "textScale",
@@ -170,7 +178,8 @@
     "density": "comfortable",
     "showDividers": true,
     "backgroundColor": "",
-    "foregroundColor": ""
+    "foregroundColor": "",
+    "accentColor": ""
   },
   "presentationSchemaVersion": 1,
   "requiredCapabilities": {
@@ -219,7 +228,8 @@
       },
       "showDividers": { "$config": "showDividers", "default": true },
       "background": { "$config": "backgroundColor", "default": "" },
-      "foreground": { "$config": "foregroundColor", "default": "" }
+      "foreground": { "$config": "foregroundColor", "default": "" },
+      "accent": { "$config": "accentColor", "default": "" }
     },
     "dataSourceFields": ["dataSourceId"],
     "empty": "skip-eligible",
