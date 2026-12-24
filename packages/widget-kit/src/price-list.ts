@@ -368,7 +368,7 @@ export function priceList(list: PriceList, size: WidgetSize): TemplateResult {
       <div class="price-area">
         <div
           class="price-list"
-          data-tc-scroller=${browse ? "" : nothing}
+          data-tc-scroller=${browse && !open ? "" : nothing}
           data-tc-rows=${browse ? "" : nothing}
           ?data-scrolls=${plan.scrolls}
           style=${cssProps({
@@ -436,7 +436,7 @@ function renderDetails(
     @click=${close}
   >
     ${item.image ? html`<img src=${item.image} alt="" />` : nothing}
-    <div class="details-text">
+    <div class="details-text" data-tc-scroller>
       ${category ? html`<div class="details-category">${category}</div>` : nothing}
       <div class="details-title">${item.title}</div>
       <div class="details-price">
@@ -670,12 +670,20 @@ export const priceListStyles = css`
   .details-text {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     gap: 2.4cqmin;
     padding: calc(var(--tc-gutter) * 1.4);
     overflow: hidden;
+  }
+  /* Centered while it fits. Text that is too long starts at the top, so a
+     visitor can scroll to all of it. */
+  .details-text > :first-child {
+    margin-top: auto;
+  }
+  .details-text > :last-child {
+    margin-bottom: auto;
   }
   .details-category {
     color: var(--tc-color-accent);
@@ -703,10 +711,7 @@ export const priceListStyles = css`
     color: var(--tc-color-fg-muted);
     font-size: clamp(14px, 3.6cqmin, 76px);
     line-height: 1.4;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 8;
-    overflow: hidden;
+    overflow-wrap: anywhere;
   }
   .details-close {
     position: absolute;
@@ -727,8 +732,8 @@ export const priceListStyles = css`
       width: 100%;
       height: 46cqh;
     }
-    .price-details[data-picture] .details-text {
-      justify-content: flex-start;
+    .price-details[data-picture] .details-text > :first-child {
+      margin-top: 0;
     }
     .price-details[data-picture] .details-close {
       padding: 0.6cqmin;

@@ -28,6 +28,9 @@ const (
 
 	tickKey      = "tick"
 	tickInterval = time.Hour
+	// refreshAfter republishes unchanged records, so Content Health, which
+	// waits two days, does not report a quiet queue as broken.
+	refreshAfter = 12 * time.Hour
 	queuesKey    = "queues"
 	basePath     = "/plugins/now-serving"
 )
@@ -190,10 +193,18 @@ func readJSON(ctx context.Context, services *plugin.Services, key string, out an
 	return raw, nil
 }
 
+// publication is what the last publication of a feed wrote. The revision
+// tells a digest that a slower, older publication stored after a newer one.
+type publication struct {
+	Digest   string    `json:"digest"`
+	Revision int64     `json:"revision"`
+	At       time.Time `json:"at"`
+}
+
 // publish brings one queue's feed up to date. It reads the feed revision
 // before the state, so of two counters that call at once the publication
 // with the older state loses and reads again. It writes nothing when the
-// records are the ones already published.
+// records are the ones recently published.
 func (p *Plugin) publish(ctx context.Context, services *plugin.Services, queue uuid.UUID) error {
 	var conflict error
 	for range 6 {
@@ -223,15 +234,15 @@ func (p *Plugin) publish(ctx context.Context, services *plugin.Services, queue u
 		sum := sha256.Sum256(encoded)
 		digest := hex.EncodeToString(sum[:])
 		if revision > 0 {
-			var published string
-			if _, err := readJSON(ctx, services, publishedKey(queue), &published); err != nil {
+			var last publication
+			if _, err := readJSON(ctx, services, publishedKey(queue), &last); err != nil {
 				return err
 			}
-			if published == digest {
+			if last.Revision == revision && last.Digest == digest && p.Now().Sub(last.At) < refreshAfter {
 				return nil
 			}
 		}
-		_, err = services.PublishFeed(ctx, plugin.FeedPublication{Feed: Feed, Instance: queue, Replaces: revision, Records: records})
+		published, err := services.PublishFeed(ctx, plugin.FeedPublication{Feed: Feed, Instance: queue, Replaces: revision, Records: records})
 		if errors.Is(err, plugin.ErrFeedConflict) {
 			conflict = err
 			continue
@@ -239,7 +250,7 @@ func (p *Plugin) publish(ctx context.Context, services *plugin.Services, queue u
 		if err != nil {
 			return err
 		}
-		stored, err := json.Marshal(digest)
+		stored, err := json.Marshal(publication{Digest: digest, Revision: published.Revision, At: p.Now()})
 		if err != nil {
 			return err
 		}
@@ -348,7 +359,7 @@ func (p *Plugin) call(w http.ResponseWriter, r *http.Request) error {
 			next.Number, next.Ticket = &number, config.ticket(number)
 			state.Next = config.following(number)
 		}
-		state.add(next)
+		state.add(next, config.Counters)
 		return nil
 	}, nil)
 }
@@ -359,7 +370,7 @@ func (p *Plugin) repeat(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return p.change(w, r, func(_ Config, state *State, now time.Time) error {
+	return p.change(w, r, func(config Config, state *State, now time.Time) error {
 		at := state.find(id)
 		if at < 0 {
 			return plugin.ErrNotFound
@@ -367,7 +378,7 @@ func (p *Plugin) repeat(w http.ResponseWriter, r *http.Request) error {
 		again := state.Calls[at]
 		again.At = now
 		state.Calls = slices.Delete(state.Calls, at, at+1)
-		state.add(again)
+		state.add(again, config.Counters)
 		return nil
 	}, nil)
 }

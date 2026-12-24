@@ -8,6 +8,7 @@
     "endField": "end",
     "kindField": "kind",
     "dayTypeField": "dayType",
+    "timeZoneField": "timezone",
     "countdown": "seconds",
     "showDay": true,
     "passingLabel": "Passing period",

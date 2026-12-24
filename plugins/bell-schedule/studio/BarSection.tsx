@@ -24,7 +24,7 @@ import type { BarDraft, DayTypeDraft } from "./model";
 import type { BarMode, BarWhen } from "./types";
 import en from "./locales/en.json";
 
-/** The countdown bar, and the screens that show it. */
+/** The schedule's screens, and the countdown bar they can show. */
 export function BarSection({
   bar,
   dayTypes,
@@ -83,76 +83,83 @@ export function BarSection({
           />
         </CardAction>
       </CardHeader>
-      {bar.enabled && (
-        <CardContent className="grid gap-5">
-          <BarExample bar={bar} dayTypes={dayTypes} />
+      <CardContent className="grid gap-5">
+        <div className="grid gap-2">
           <BarTargets
             bar={bar}
             error={problemAt("barTargets")}
             onChange={onChange}
           />
-          <div className="grid items-start gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="bar-when">{t("bar.when")}</FieldLabel>
-              <NativeSelect
-                id="bar-when"
-                className="w-full"
-                value={bar.when}
-                onChange={(event) =>
-                  onChange({ when: event.target.value as BarWhen })
-                }
-              >
-                <NativeSelectOption value="always">
-                  {t("bar.whenAlways")}
-                </NativeSelectOption>
-                <NativeSelectOption value="ending">
-                  {t("bar.whenEnding")}
-                </NativeSelectOption>
-              </NativeSelect>
-            </Field>
-            {bar.when === "ending" && number("minutes", t("bar.minutes"))}
-            <Field>
-              <FieldLabel htmlFor="bar-mode">{t("bar.mode")}</FieldLabel>
-              <NativeSelect
-                id="bar-mode"
-                className="w-full"
-                value={bar.mode}
-                onChange={(event) =>
-                  onChange({ mode: event.target.value as BarMode })
-                }
-              >
-                <NativeSelectOption value="overlay">
-                  {t("bar.modeOverlay")}
-                </NativeSelectOption>
-                <NativeSelectOption value="push">
-                  {t("bar.modePush")}
-                </NativeSelectOption>
-              </NativeSelect>
-            </Field>
-            {number("height", t("bar.height"))}
-            {number("warnMinutes", t("bar.warn"), t("bar.warnHint"))}
-          </div>
-          {problemAt("bar") && <FieldError>{problemAt("bar")}</FieldError>}
-          <Field orientation="horizontal">
-            <FieldLabel htmlFor="bar-next">{t("bar.next")}</FieldLabel>
-            <Switch
-              id="bar-next"
-              checked={bar.next}
-              onCheckedChange={(next) => onChange({ next })}
-            />
-          </Field>
-          <fieldset className="grid gap-3">
-            <legend className="mb-3 text-sm font-medium">
-              {t("bar.wording")}
-            </legend>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {words("endsText", t("bar.ends"))}
-              {words("startsText", t("bar.starts"))}
-              {bar.next && words("nextText", t("bar.nextWord"))}
+          <p className="text-xs text-muted-foreground">
+            {t("bar.screensHint")}
+          </p>
+        </div>
+        {bar.enabled && (
+          <>
+            <BarExample bar={bar} dayTypes={dayTypes} />
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="bar-when">{t("bar.when")}</FieldLabel>
+                <NativeSelect
+                  id="bar-when"
+                  className="w-full"
+                  value={bar.when}
+                  onChange={(event) =>
+                    onChange({ when: event.target.value as BarWhen })
+                  }
+                >
+                  <NativeSelectOption value="always">
+                    {t("bar.whenAlways")}
+                  </NativeSelectOption>
+                  <NativeSelectOption value="ending">
+                    {t("bar.whenEnding")}
+                  </NativeSelectOption>
+                </NativeSelect>
+              </Field>
+              {bar.when === "ending" && number("minutes", t("bar.minutes"))}
+              <Field>
+                <FieldLabel htmlFor="bar-mode">{t("bar.mode")}</FieldLabel>
+                <NativeSelect
+                  id="bar-mode"
+                  className="w-full"
+                  value={bar.mode}
+                  onChange={(event) =>
+                    onChange({ mode: event.target.value as BarMode })
+                  }
+                >
+                  <NativeSelectOption value="overlay">
+                    {t("bar.modeOverlay")}
+                  </NativeSelectOption>
+                  <NativeSelectOption value="push">
+                    {t("bar.modePush")}
+                  </NativeSelectOption>
+                </NativeSelect>
+              </Field>
+              {number("height", t("bar.height"))}
+              {number("warnMinutes", t("bar.warn"), t("bar.warnHint"))}
             </div>
-          </fieldset>
-        </CardContent>
-      )}
+            {problemAt("bar") && <FieldError>{problemAt("bar")}</FieldError>}
+            <Field orientation="horizontal">
+              <FieldLabel htmlFor="bar-next">{t("bar.next")}</FieldLabel>
+              <Switch
+                id="bar-next"
+                checked={bar.next}
+                onCheckedChange={(next) => onChange({ next })}
+              />
+            </Field>
+            <fieldset className="grid gap-3">
+              <legend className="mb-3 text-sm font-medium">
+                {t("bar.wording")}
+              </legend>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {words("endsText", t("bar.ends"))}
+                {words("startsText", t("bar.starts"))}
+                {bar.next && words("nextText", t("bar.nextWord"))}
+              </div>
+            </fieldset>
+          </>
+        )}
+      </CardContent>
     </Card>
   );
 }

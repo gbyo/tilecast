@@ -85,6 +85,18 @@
         }
       },
       {
+        "key": "timeZoneField",
+        "label": "Time zone field",
+        "description": "Times and days are read in the school's zone. Without one, they are read in the organization's zone.",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "timezone",
+        "ui": {
+          "section": "data",
+          "order": 7
+        }
+      },
+      {
         "key": "countdown",
         "label": "Time left",
         "control": "select",
@@ -198,6 +210,7 @@
     "endField": "end",
     "kindField": "kind",
     "dayTypeField": "dayType",
+    "timeZoneField": "timezone",
     "countdown": "seconds",
     "showDay": true,
     "passingLabel": "Passing period",
@@ -246,6 +259,10 @@
       "dayTypeField": {
         "$config": "dayTypeField",
         "default": "dayType"
+      },
+      "timeZoneField": {
+        "$config": "timeZoneField",
+        "default": "timezone"
       },
       "countdown": {
         "$config": "countdown",

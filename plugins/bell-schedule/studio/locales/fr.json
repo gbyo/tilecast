@@ -158,6 +158,7 @@
     "barNumbers": "Utilisez de 1 à 120 minutes avant une sonnerie, de 0 à 60 pour l’ambre et une hauteur de 40 à 320."
   },
   "bar": {
+    "screensHint": "La barre s'affiche sur ces écrans. Seules les personnes qui ont accès à tous ces écrans peuvent modifier une journée.",
     "title": "Barre de compte à rebours",
     "description": "Une barre en bas de l’écran, par-dessus le contenu en cours. Elle suit cet horaire, avec les retards, les sorties anticipées et les jours sans école.",
     "when": "L’afficher",

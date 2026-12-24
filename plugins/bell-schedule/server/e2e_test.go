@@ -211,3 +211,51 @@ func TestTheBarFollowsAStaffChange(t *testing.T) {
 		t.Fatal("a staff change must refresh the screens of the bar and no others")
 	}
 }
+
+func TestStaffChangeOnlyTheSchoolsTheyReach(t *testing.T) {
+	h, _, id := harness(t, time.Date(2026, 12, 16, 11, 0, 0, 0, time.UTC))
+	mine, theirs := h.Screen("Mine"), h.Screen("Theirs")
+	clerk := uuid.New()
+	for _, statement := range []struct {
+		query string
+		args  []any
+	}{
+		{`INSERT INTO users(id,name,username,password_hash,role,active) VALUES($1,'Clerk','clerk','unused','viewer',TRUE)`, []any{clerk}},
+		{`INSERT INTO user_screen_access(user_id,mode) VALUES($1,'restricted')`, []any{clerk}},
+		{`INSERT INTO user_screen_scopes(user_id,scope_type,scope_id) VALUES($1,'group',$2)`, []any{clerk, h.SyncGroup("Mine", mine)}},
+	} {
+		if _, err := h.Pool.Exec(h.Ctx, statement.query, statement.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	change := func() pluginharness.Response {
+		t.Helper()
+		return h.ServeWithCapabilities(clerk, []string{"plugins.use", "plugin.bell_schedule.change_day"}, http.MethodPut,
+			"/plugins/bell-schedule/schools/"+id+"/days/2026-12-16", `{"closed":true}`)
+	}
+	target := func(screen uuid.UUID, revision string) {
+		t.Helper()
+		body := strings.Replace(schoolBody, `"targetScope":"all","targetIds":[]`,
+			`"targetScope":"screens","targetIds":["`+screen.String()+`"],"expectedRevision":`+revision, 1)
+		if saved := h.Serve("owner", http.MethodPut, "/plugins/bell-schedule/schools/"+id, body); saved.Status != http.StatusOK {
+			t.Fatalf("save = %d %v", saved.Status, saved.Body)
+		}
+	}
+
+	// A schedule for every screen, then one for a screen out of reach.
+	if refused := change(); refused.Status != http.StatusForbidden || refused.ErrorCode() != "out_of_scope" {
+		t.Fatalf("an all-screens school = %d %v", refused.Status, refused.Body)
+	}
+	target(theirs, "1")
+	if refused := change(); refused.Status != http.StatusForbidden {
+		t.Fatalf("another school = %d %v", refused.Status, refused.Body)
+	}
+	if stored := h.KV("changes:" + id); stored != nil {
+		t.Fatalf("a refused change was stored: %s", stored)
+	}
+	// Their own school, without any right to assign screens.
+	target(mine, "2")
+	if changed := change(); changed.Status != http.StatusOK {
+		t.Fatalf("their school = %d %v", changed.Status, changed.Body)
+	}
+}

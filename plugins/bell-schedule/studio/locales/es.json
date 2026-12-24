@@ -158,6 +158,7 @@
     "barNumbers": "Usa de 1 a 120 minutos antes de un timbre, de 0 a 60 para el ámbar y una altura de 40 a 320."
   },
   "bar": {
+    "screensHint": "La barra se muestra en estas pantallas. Solo quienes pueden usar todas ellas pueden cambiar un día.",
     "title": "Barra de cuenta atrás",
     "description": "Una barra en la parte inferior de la pantalla, sobre lo que se esté reproduciendo. Sigue este horario, con retrasos, salidas anticipadas y días sin clases.",
     "when": "Mostrarla",

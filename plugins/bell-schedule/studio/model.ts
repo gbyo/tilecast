@@ -31,7 +31,10 @@ export interface CalendarDraft {
   label: string;
 }
 
-/** The countdown bar and the screens that show it. */
+/**
+ * The countdown bar, and the schedule's screens. The screens show the bar,
+ * and they decide who may change a day, so they stay while the bar is off.
+ */
 export interface BarDraft {
   enabled: boolean;
   targetScope: TargetScope;
@@ -147,7 +150,7 @@ const wordsOf = ({ endsText, startsText, nextText }: BarDraft) => ({
 
 export function bodyOf(draft: ScheduleDraft, expectedRevision?: number) {
   // Numbers are checked only while the bar is on, so a half-typed one in a
-  // switched-off bar goes back to its default.
+  // switched-off bar goes back to its default. The screens stay as chosen.
   const bar = draft.bar.enabled
     ? draft.bar
     : { ...defaultBar(), ...wordsOf(draft.bar) };
@@ -157,9 +160,8 @@ export function bodyOf(draft: ScheduleDraft, expectedRevision?: number) {
     name: draft.name.trim(),
     enabled: draft.enabled,
     timezone: draft.timezone,
-    // A schedule without a bar asks for no screens.
-    targetScope: bar.enabled ? bar.targetScope : "all",
-    targetIds: bar.enabled ? bar.targetIds : [],
+    targetScope: draft.bar.targetScope,
+    targetIds: draft.bar.targetIds,
     barEnabled: bar.enabled,
     barWhen: bar.when,
     barMinutes: bar.minutes,
@@ -255,9 +257,9 @@ export function problemsOf(draft: ScheduleDraft): Problem[] {
       problems.push({ at: "rotationDays", code: "rotationDays" });
   }
   const { bar } = draft;
+  if (bar.targetScope !== "all" && bar.targetIds.length === 0)
+    problems.push({ at: "barTargets", code: "barTargets" });
   if (bar.enabled) {
-    if (bar.targetScope !== "all" && bar.targetIds.length === 0)
-      problems.push({ at: "barTargets", code: "barTargets" });
     const within = (value: number, minimum: number, maximum: number) =>
       Number.isInteger(value) && value >= minimum && value <= maximum;
     if (

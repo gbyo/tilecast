@@ -169,6 +169,22 @@ describe("bell schedule", () => {
     ).toContain("Lunch");
     test.dispose();
   });
+  it("reads times in the school's zone, not the organization's", async () => {
+    const document = structuredClone(Object.values(fixture.documents)[0]!);
+    for (const record of document.datasets[0]!.records) {
+      (record.values as Record<string, unknown>)["timezone"] = {
+        text: "America/New_York",
+      };
+    }
+    const test = await mount({
+      ...fixture,
+      documents: { [fixture.configuration.dataSourceId]: document },
+    });
+    // 11:01Z is 06:01 in New York.
+    expect(test.read()).toContain("06:01");
+    expect(test.read()).not.toContain("11:01");
+    test.dispose();
+  });
   it("counts down to the next class between classes", async () => {
     const test = await mount(passing);
     expect(test.read()).toContain("Passing period");

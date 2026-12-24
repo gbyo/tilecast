@@ -157,6 +157,7 @@
     "barNumbers": "Gebruik 1 tot 120 minuten voor een bel, 0 tot 60 voor amber en een hoogte van 40 tot 320."
   },
   "bar": {
+    "screensHint": "De balk staat op deze schermen. Alleen wie ze allemaal mag gebruiken, kan een dag wijzigen.",
     "title": "Aftelbalk",
     "description": "Een balk onder aan het scherm, over wat er ook speelt. De balk volgt dit rooster, met latere starts, eerder uit en vrije dagen.",
     "when": "Tonen",

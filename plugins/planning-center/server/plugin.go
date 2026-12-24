@@ -138,9 +138,6 @@ func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
 			return err
 		}
 		for _, list := range lists {
-			if !list.Enabled {
-				continue
-			}
 			// Spread the lists: Planning Center allows 100 requests in 20
 			// seconds for one account.
 			if _, err := services.ScheduleTimer(ctx, syncKey(kind, list.ID), now.Add(time.Duration(index%60)*3*time.Second), nil); err != nil {
@@ -152,7 +149,8 @@ func (p *Plugin) tick(ctx context.Context, services *plugin.Services) error {
 	return nil
 }
 
-// syncList publishes one list. A Planning Center or connection failure waits
+// syncList publishes one list, or nothing for a list that is turned off, so
+// its screens clear. A Planning Center or connection failure waits
 // for the next tick: the last list stays, and the feed's staleness is the
 // signal in Content Health.
 func (p *Plugin) syncList(ctx context.Context, services *plugin.Services, kind string, list uuid.UUID) error {
@@ -160,7 +158,7 @@ func (p *Plugin) syncList(ctx context.Context, services *plugin.Services, kind s
 	if errors.Is(err, plugin.ErrInstanceNotFound) {
 		return nil
 	}
-	if err != nil || !instance.Enabled {
+	if err != nil {
 		return err
 	}
 	var config Config
@@ -173,6 +171,8 @@ func (p *Plugin) syncList(ctx context.Context, services *plugin.Services, kind s
 	now := p.Now()
 	var records []plugin.FeedRecord
 	switch {
+	case !instance.Enabled:
+		records = []plugin.FeedRecord{}
 	case config.Sample && kind == KindCalendar:
 		records = sampleEvents(now.In(sampleZone(sampleTimezone)))
 	case config.Sample:

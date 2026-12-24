@@ -262,7 +262,7 @@ func (c Config) records(days []Day) []plugin.FeedRecord {
 			end := time.Date(date.Year(), date.Month(), date.Day()+1, 0, 0, 0, 0, zone)
 			out = append(out, plugin.FeedRecord{ID: day.Date, Values: map[string]any{
 				"name": name, "kind": closedKind, "start": start.UTC().Format(time.RFC3339),
-				"end": end.UTC().Format(time.RFC3339), "dayType": "", "allDay": true,
+				"end": end.UTC().Format(time.RFC3339), "dayType": "", "allDay": true, "timezone": c.Timezone,
 			}})
 			continue
 		}
@@ -273,7 +273,7 @@ func (c Config) records(days []Day) []plugin.FeedRecord {
 		for index, period := range day.Periods {
 			out = append(out, plugin.FeedRecord{ID: fmt.Sprintf("%s-%02d", day.Date, index+1), Values: map[string]any{
 				"name": period.Name, "kind": period.Kind, "start": period.Start.Format(time.RFC3339),
-				"end": period.End.Format(time.RFC3339), "dayType": title, "allDay": false,
+				"end": period.End.Format(time.RFC3339), "dayType": title, "allDay": false, "timezone": c.Timezone,
 			}})
 		}
 	}

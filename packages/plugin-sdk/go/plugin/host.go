@@ -145,6 +145,12 @@ type ScreenTargets struct {
 type ScreenAccess interface {
 	AuthorizeTargetInTx(ctx context.Context, tx pgx.Tx, principal Principal, target Target) error
 	AuthorizeScreenTargetsInTx(ctx context.Context, tx pgx.Tx, principal Principal, targets ScreenTargets) error
+	// AuthorizeReachInTx judges screen access alone, by the same rule. It is
+	// for an action on what already plays on a stored target, such as
+	// changing one day of a schedule, which the route's own capability
+	// decides. It never replaces AuthorizeTargetInTx for a write that stores
+	// or changes a target, which also needs permission to assign screens.
+	AuthorizeReachInTx(ctx context.Context, tx pgx.Tx, principal Principal, target Target) error
 }
 
 // Fonts is the organization font library as a plugin uses it. A plugin

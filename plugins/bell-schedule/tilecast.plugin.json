@@ -454,6 +454,12 @@
           "key": "allDay",
           "label": "All day",
           "control": "boolean"
+        },
+        {
+          "key": "timezone",
+          "label": "Time zone",
+          "control": "text",
+          "maxLength": 64
         }
       ]
     }

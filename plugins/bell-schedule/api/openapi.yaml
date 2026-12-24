@@ -70,7 +70,10 @@ paths:
         "200": { $ref: "#/components/responses/BellScheduleDayChanged" }
         "400": { description: The day or the change is not valid }
         "401": { description: Not signed in }
-        "403": { description: The role does not allow this }
+        "403":
+          description: >-
+            The role does not allow this, or the schedule has screens outside
+            the account's screen access (out_of_scope)
         "404": { description: Schedule not found }
         "409": { description: Another change won the race. Try again }
     delete:
@@ -80,7 +83,10 @@ paths:
         "200": { $ref: "#/components/responses/BellScheduleDayChanged" }
         "400": { description: The day or the change is not valid }
         "401": { description: Not signed in }
-        "403": { description: The role does not allow this }
+        "403":
+          description: >-
+            The role does not allow this, or the schedule has screens outside
+            the account's screen access (out_of_scope)
         "404": { description: Schedule not found }
         "409": { description: Another change won the race. Try again }
 components:

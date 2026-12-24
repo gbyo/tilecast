@@ -226,3 +226,59 @@ func TestAccessAndRefusals(t *testing.T) {
 		t.Errorf("a call on a queue that is off = %d", got.Status)
 	}
 }
+
+func publishedAt(t *testing.T, h *pluginharness.Harness) time.Time {
+	t.Helper()
+	var at time.Time
+	if err := h.Pool.QueryRow(h.Ctx, `SELECT published_at FROM plugin_feed_datasets`).Scan(&at); err != nil {
+		t.Fatal(err)
+	}
+	return at
+}
+
+func TestAQuietQueueStaysFreshAndKeepsEachCounter(t *testing.T) {
+	h, clock, id := harness(t, time.Date(2026, 12, 16, 15, 0, 0, 0, time.UTC))
+	call := func(counter string) {
+		t.Helper()
+		clock.Advance(time.Second)
+		response := h.ServeWithCapabilities(h.OwnerID, clerk, http.MethodPost, queues+"/"+id+"/calls", `{"counter":"`+counter+`"}`)
+		if response.Status != http.StatusOK {
+			t.Fatalf("call = %d %v", response.Status, response.Body)
+		}
+	}
+	call("Window 2")
+	for range 35 {
+		call("Window 1")
+	}
+	// The latest 30, and the number Window 2 still serves.
+	got := tickets(t, h)
+	if len(got) != 31 || got[30] != "A01@Window 2" {
+		t.Fatalf("published %d: %v", len(got), got)
+	}
+
+	before := publishedAt(t, h)
+	clock.Advance(13 * time.Hour)
+	h.RunTimers()
+	if after := publishedAt(t, h); !after.After(before) {
+		t.Fatalf("an unchanged queue was last published at %s", after)
+	}
+}
+
+func TestAnUndoReachesScreensAfterASlowerPublication(t *testing.T) {
+	h, clock, id := harness(t, time.Date(2026, 12, 16, 15, 0, 0, 0, time.UTC))
+	path := queues + "/" + id + "/calls"
+	call := func() map[string]any {
+		t.Helper()
+		clock.Advance(time.Second)
+		return h.ServeWithCapabilities(h.OwnerID, clerk, http.MethodPost, path, `{"counter":"Window 1"}`).Data()
+	}
+	call()
+	slow := h.KV("published:" + id)
+	second := call()["calls"].([]any)[0].(map[string]any)["id"].(string)
+	// The publication of the first call stored its note after the second one.
+	if _, err := h.Pool.Exec(h.Ctx, `UPDATE plugin_kv SET value=$1 WHERE key=$2`, slow, "published:"+id); err != nil {
+		t.Fatal(err)
+	}
+	h.ServeWithCapabilities(h.OwnerID, clerk, http.MethodDelete, path+"/"+second, "")
+	same(t, tickets(t, h), "A01@Window 1")
+}

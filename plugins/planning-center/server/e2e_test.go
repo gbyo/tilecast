@@ -239,3 +239,24 @@ func TestSampleNeedsNoConnection(t *testing.T) {
 		t.Fatal("the sample read Planning Center")
 	}
 }
+
+func TestAListThatIsTurnedOffClears(t *testing.T) {
+	h, clock, _, connection := setup(t)
+	body := fmt.Sprintf(`{"name":"Lobby","enabled":true,"connection":%q,"daysAhead":30,"publicOnly":true,"sample":false}`, connection)
+	created := h.Serve("owner", http.MethodPost, "/plugins/planning-center/calendars", body)
+	if created.Status != http.StatusCreated {
+		t.Fatalf("create = %d %v", created.Status, created.Body)
+	}
+	run(h, clock, 3*time.Second)
+	if got := ids(t, h, "planning_center.events"); len(got) != 2 {
+		t.Fatalf("events = %v", got)
+	}
+	off := strings.Replace(body, `"enabled":true`, `"enabled":false,"expectedRevision":1`, 1)
+	if saved := h.Serve("owner", http.MethodPut, "/plugins/planning-center/calendars/"+created.Data()["id"].(string), off); saved.Status != http.StatusOK {
+		t.Fatalf("turn off = %d %v", saved.Status, saved.Body)
+	}
+	run(h, clock, 3*time.Second)
+	if got := ids(t, h, "planning_center.events"); len(got) != 0 {
+		t.Fatalf("events of a list that is off = %v", got)
+	}
+}

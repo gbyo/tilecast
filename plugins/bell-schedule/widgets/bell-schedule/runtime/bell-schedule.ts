@@ -49,6 +49,7 @@ export interface BellScheduleConfig {
   readonly endField: string;
   readonly kindField: string;
   readonly dayTypeField: string;
+  readonly timeZoneField: string;
   readonly countdown: CountdownStyle;
   readonly showDay: boolean;
   readonly passingLabel: string;
@@ -71,6 +72,8 @@ export interface BellPeriod {
 
 export interface BellScheduleData {
   readonly periods: readonly BellPeriod[];
+  /** The school's time zone, or null to read times in the Player's. */
+  readonly timeZone: string | null;
   readonly staleAtMs: number | null;
   readonly usingCachedData: boolean;
 }
@@ -102,6 +105,7 @@ export function parseBellScheduleConfig(
       endField: text(raw["endField"], "end", 80),
       kindField: text(raw["kindField"], "", 80),
       dayTypeField: text(raw["dayTypeField"], "", 80),
+      timeZoneField: text(raw["timeZoneField"], "timezone", 80),
       countdown: countdown as CountdownStyle,
       showDay,
       passingLabel: text(raw["passingLabel"], "Passing period", 40),
@@ -121,6 +125,16 @@ function instant(value: WidgetValue | undefined): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
+function zoneOf(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return value;
+  } catch {
+    return null;
+  }
+}
+
 export function resolveBellScheduleData(
   config: BellScheduleConfig,
   resources: WidgetResources,
@@ -131,10 +145,12 @@ export function resolveBellScheduleData(
   const dataset = firstRecordsDataset(document);
   if (!dataset) return failure("incompatible_source");
   const periods: BellPeriod[] = [];
+  let timeZone: string | null = null;
   for (const record of dataset.records ?? []) {
     const startMs = instant(record.values[config.startField]);
     const endMs = instant(record.values[config.endField]);
     if (startMs === null || endMs === null || endMs <= startMs) continue;
+    timeZone ??= zoneOf(record.values[config.timeZoneField]?.text ?? undefined);
     periods.push({
       id: record.id,
       name: boundText(record.values[config.nameField]?.text ?? "", 80),
@@ -151,6 +167,7 @@ export function resolveBellScheduleData(
     : Number.NaN;
   return ready({
     periods,
+    timeZone,
     staleAtMs: Number.isFinite(staleAt) ? staleAt : null,
     usingCachedData: dataset.cache.usingCachedData || dataset.cache.unavailable,
   });
@@ -586,10 +603,13 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
       this.data ? nextBell(this.data.periods, now) : null,
   });
 
+  /** The school's day and clock, wherever the organization is. */
+  private zone(): string {
+    return this.data?.timeZone ?? this.context.timeZone;
+  }
+
   private state(nowMs: number): BellState | null {
-    return this.data
-      ? bellState(this.data.periods, nowMs, this.context.timeZone)
-      : null;
+    return this.data ? bellState(this.data.periods, nowMs, this.zone()) : null;
   }
 
   private countsSeconds(): boolean {
@@ -631,7 +651,7 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
         : "locale";
     return formatTime(ms, {
       locale: this.context.locale,
-      timeZone: this.context.timeZone,
+      timeZone: this.zone(),
       hourCycle,
     });
   }
@@ -639,7 +659,7 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
   private weekday(ms: number): string {
     return formatDate(ms, {
       locale: this.context.locale,
-      timeZone: this.context.timeZone,
+      timeZone: this.zone(),
       style: "weekday",
     });
   }
@@ -713,8 +733,8 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
     if (!next || state.phase === "passing" || state.phase === "before")
       return html`<div></div>`;
     const today =
-      localDayKey(next.startMs, this.context.timeZone) ===
-      localDayKey(nowMs, this.context.timeZone);
+      localDayKey(next.startMs, this.zone()) ===
+      localDayKey(nowMs, this.zone());
     return html`<div class="next">
       <span class="word">${this.config.nextLabel}</span>
       ${

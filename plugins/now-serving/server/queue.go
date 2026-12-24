@@ -12,7 +12,8 @@ import (
 
 const (
 	dateLayout = "2006-01-02"
-	// keptCalls is how many calls a queue remembers, enough for a full board.
+	// keptCalls is how many recent calls a queue remembers, enough for a full
+	// board. The number a counter serves now is kept as well.
 	keptCalls = 30
 	// maxTicket is the longest number staff may type, for a pickup order or
 	// a ticket from another roll.
@@ -104,11 +105,19 @@ func (s State) current(config Config, now time.Time) State {
 	return s
 }
 
-func (s *State) add(call Call) {
-	s.Calls = append([]Call{call}, s.Calls...)
-	if len(s.Calls) > keptCalls {
-		s.Calls = s.Calls[:keptCalls]
+// add puts a call first and forgets the oldest ones. A counter that is
+// quiet while the others call keeps the number it serves.
+func (s *State) add(call Call, counters []string) {
+	calls := append([]Call{call}, s.Calls...)
+	kept, seen := calls[:0], map[string]bool{}
+	for index, each := range calls {
+		serving := !seen[each.Counter] && slices.Contains(counters, each.Counter)
+		seen[each.Counter] = true
+		if index < keptCalls || serving {
+			kept = append(kept, each)
+		}
 	}
+	s.Calls = kept
 }
 
 func (s State) find(id uuid.UUID) int {

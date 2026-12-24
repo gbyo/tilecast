@@ -235,6 +235,11 @@ describe("a menu that a visitor browses", () => {
     expect(box.querySelector(".price-details")?.textContent).toContain(
       "All about Pizza 1",
     );
+    // A long description scrolls, and the list below it stays where it is.
+    const scrollers = box.querySelectorAll("[data-tc-scroller]");
+    expect([...scrollers].map((element) => element.className)).toEqual([
+      "details-text",
+    ]);
     const controls = [...box.querySelectorAll("[data-tc-control]")];
     expect(controls).toHaveLength(1);
     (controls[0] as HTMLElement).click();

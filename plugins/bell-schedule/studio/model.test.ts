@@ -63,6 +63,19 @@ describe("draft", () => {
     ]);
     expect(body.expectedRevision).toBe(3);
   });
+  it("keeps the chosen screens while the bar is off", () => {
+    const draft = draftOf(school);
+    draft.bar = { ...draft.bar, targetScope: "screens", targetIds: ["scr1"] };
+    expect(bodyOf(draft)).toMatchObject({
+      barEnabled: false,
+      targetScope: "screens",
+      targetIds: ["scr1"],
+    });
+    draft.bar.targetIds = [];
+    expect(problemsOf(draft).map((problem) => problem.code)).toEqual([
+      "barTargets",
+    ]);
+  });
   it("reports what the Server would refuse", () => {
     const draft = draftOf(school);
     expect(problemsOf(draft)).toEqual([]);

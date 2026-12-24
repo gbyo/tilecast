@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
@@ -33,6 +34,9 @@ const (
 
 	tickKey      = "tick"
 	tickInterval = time.Hour
+	// refreshAfter republishes unchanged records, so Content Health, which
+	// waits two days, does not report a quiet schedule as broken.
+	refreshAfter = 12 * time.Hour
 	schoolsKey   = "schools"
 	basePath     = "/plugins/bell-schedule"
 )
@@ -182,10 +186,18 @@ func readJSON(ctx context.Context, services *plugin.Services, key string, out an
 	return nil
 }
 
+// publication is what the last publication of a feed wrote. The revision
+// tells a digest that a slower, older publication stored after a newer one.
+type publication struct {
+	Digest   string    `json:"digest"`
+	Revision int64     `json:"revision"`
+	At       time.Time `json:"at"`
+}
+
 // publish brings one schedule's feed up to date. It reads the feed revision
 // before the configuration and the changes, so a publication that raced a
 // newer one loses and reads again. Without force it writes nothing when the
-// records are the ones already published.
+// records are the ones recently published.
 func (p *Plugin) publish(ctx context.Context, services *plugin.Services, school uuid.UUID, force bool) error {
 	var conflict error
 	for range 4 {
@@ -218,16 +230,16 @@ func (p *Plugin) publish(ctx context.Context, services *plugin.Services, school 
 			return err
 		}
 		if !force && revision > 0 {
-			var published string
-			if err := readJSON(ctx, services, publishedKey(school), &published); err != nil {
+			var last publication
+			if err := readJSON(ctx, services, publishedKey(school), &last); err != nil {
 				return err
 			}
-			if published == digest {
+			if last.Revision == revision && last.Digest == digest && now.Sub(last.At) < refreshAfter {
 				return nil
 			}
 		}
 		until := now.AddDate(0, 0, publishedDays-1)
-		_, err = services.PublishFeed(ctx, plugin.FeedPublication{Feed: Feed, Instance: school, Replaces: revision, Records: records, ValidUntil: &until})
+		published, err := services.PublishFeed(ctx, plugin.FeedPublication{Feed: Feed, Instance: school, Replaces: revision, Records: records, ValidUntil: &until})
 		if errors.Is(err, plugin.ErrFeedConflict) {
 			conflict = err
 			continue
@@ -242,7 +254,7 @@ func (p *Plugin) publish(ctx context.Context, services *plugin.Services, school 
 				return err
 			}
 		}
-		encoded, err := json.Marshal(digest)
+		encoded, err := json.Marshal(publication{Digest: digest, Revision: published.Revision, At: now})
 		if err != nil {
 			return err
 		}
@@ -369,6 +381,19 @@ func (p *Plugin) clearDay(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
+// authorizeSchool refuses a person who cannot reach every screen of the
+// schedule. The route's capability says they may change a day; this says of
+// which school.
+func (p *Plugin) authorizeSchool(ctx context.Context, target *plugin.Target) error {
+	principal, ok := plugin.PrincipalFrom(ctx)
+	if !ok || target == nil || p.host.DB == nil || p.host.ScreenAccess == nil {
+		return plugin.ErrOutOfScope
+	}
+	return pgx.BeginFunc(ctx, p.host.DB, func(tx pgx.Tx) error {
+		return p.host.ScreenAccess.AuthorizeReachInTx(ctx, tx, principal, *target)
+	})
+}
+
 // writeChange applies one edit to the staff changes of a schedule with a
 // compare-and-set, so two people at two desks never lose each other's day,
 // then publishes at once.
@@ -384,6 +409,9 @@ func (p *Plugin) writeChange(w http.ResponseWriter, r *http.Request, action stri
 	}
 	instance, config, err := p.readSchool(ctx, services, id)
 	if err != nil {
+		return err
+	}
+	if err := p.authorizeSchool(ctx, instance.Target); err != nil {
 		return err
 	}
 	date := r.PathValue("date")

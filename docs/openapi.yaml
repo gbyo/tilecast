@@ -13363,7 +13363,7 @@ paths:
         "401":
           description: Not signed in
         "403":
-          description: The role does not allow this
+          description: The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope)
         "404":
           description: Schedule not found
         "409":
@@ -13379,7 +13379,7 @@ paths:
         "401":
           description: Not signed in
         "403":
-          description: The role does not allow this
+          description: The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope)
         "404":
           description: Schedule not found
         "409":

@@ -189,6 +189,22 @@ func (s *Service) hostFor(id string) plugin.Host {
 type screenAccessService struct{}
 
 func (screenAccessService) AuthorizeTargetInTx(ctx context.Context, tx pgx.Tx, principal plugin.Principal, target plugin.Target) error {
+	directory, err := directoryOf(target)
+	if err != nil {
+		return err
+	}
+	return decideDirectory(ctx, tx, principal, directory)
+}
+
+func (screenAccessService) AuthorizeReachInTx(ctx context.Context, tx pgx.Tx, principal plugin.Principal, target plugin.Target) error {
+	directory, err := directoryOf(target)
+	if err != nil {
+		return err
+	}
+	return scopeError(authz.New(tx).Tx(tx).DirectoryReach(ctx, actorOf(principal), directory))
+}
+
+func directoryOf(target plugin.Target) (authz.Directory, error) {
 	directory := authz.Directory{}
 	switch target.Scope {
 	case plugin.TargetAll:
@@ -200,9 +216,9 @@ func (screenAccessService) AuthorizeTargetInTx(ctx context.Context, tx pgx.Tx, p
 	case plugin.TargetLocations:
 		directory.LocationIDs = target.IDs
 	default:
-		return fmt.Errorf("%w: unknown target scope %q", plugin.ErrInvalid, target.Scope)
+		return directory, fmt.Errorf("%w: unknown target scope %q", plugin.ErrInvalid, target.Scope)
 	}
-	return decideDirectory(ctx, tx, principal, directory)
+	return directory, nil
 }
 
 func (screenAccessService) AuthorizeScreenTargetsInTx(ctx context.Context, tx pgx.Tx, principal plugin.Principal, targets plugin.ScreenTargets) error {
@@ -210,12 +226,18 @@ func (screenAccessService) AuthorizeScreenTargetsInTx(ctx context.Context, tx pg
 }
 
 func decideDirectory(ctx context.Context, tx pgx.Tx, principal plugin.Principal, directory authz.Directory) error {
+	return scopeError(authz.New(tx).Tx(tx).Directory(ctx, actorOf(principal), auth.CapScreenAssign, directory))
+}
+
+func actorOf(principal plugin.Principal) authz.Actor {
 	held := make([]auth.Capability, 0, len(principal.Capabilities))
 	for _, capability := range principal.Capabilities {
 		held = append(held, auth.Capability(capability))
 	}
-	actor := authz.ActorForRole(principal.UserID, principal.Role, auth.NewCapabilitySet(held...))
-	err := authz.New(tx).Tx(tx).Directory(ctx, actor, auth.CapScreenAssign, directory)
+	return authz.ActorForRole(principal.UserID, principal.Role, auth.NewCapabilitySet(held...))
+}
+
+func scopeError(err error) error {
 	switch {
 	case err == nil:
 		return nil

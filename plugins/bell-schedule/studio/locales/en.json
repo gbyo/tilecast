@@ -157,6 +157,7 @@
     "barNumbers": "Use 1 to 120 minutes before a bell, 0 to 60 for amber, and a height from 40 to 320."
   },
   "bar": {
+    "screensHint": "The bar shows on these screens. Only people who can use all of them can change a day.",
     "title": "Countdown bar",
     "description": "A bar along the bottom of a screen, over whatever plays. It follows this schedule, with delays, early release, and days off.",
     "when": "Show it",
