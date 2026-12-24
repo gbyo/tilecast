@@ -4,7 +4,11 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RuntimeSupportV1 } from "@tilecast/player-runtime/host-contract";
 import { PlayerAPI, serverUnreachable } from "./api";
-import { reconcileSelection, type ReconcileMemory } from "./reconcile";
+import {
+  reconcileSelection,
+  type ReconcileDependencies,
+  type ReconcileMemory,
+} from "./reconcile";
 import { openDatabase } from "./storage/database";
 import { IndexedObjects } from "./storage/index";
 import { activeGrant, loadActivation } from "./storage/activation";
@@ -246,10 +250,14 @@ async function setup(
     validUntilMs: null,
     clockOffsetMs: 0,
   };
-  const reconcile = (reanchor = false) =>
+  const reconcile = (
+    reanchor = false,
+    holdsChange?: ReconcileDependencies["holdsChange"],
+  ) =>
     reconcileSelection(
       {
         reanchor,
+        holdsChange,
         api: remote.api,
         database,
         files: memory.files,
@@ -691,6 +699,108 @@ describe("activation stability", () => {
     expect(first.plan.validUntil?.toISOString()).toBe(opens);
     clock.ms += 120_000;
     expect((await h.reconcile()).changed).toBe(true);
+  });
+});
+
+describe("a visitor on the screen", () => {
+  it("holds a selection change without a download, then applies it", async () => {
+    const h = await setup(PLAYLIST_A);
+    // The first activation has nothing to stay on, so nothing holds it.
+    expect((await h.reconcile(false, () => true)).changed).toBe(true);
+    h.remote.downloads.length = 0;
+    h.remote.select(PLAYLIST_B);
+    expect(await h.reconcile(false, () => true)).toMatchObject({
+      changed: false,
+      held: true,
+      plan: { selection: { contentId: PLAYLIST_B } },
+    });
+    expect(h.remote.downloads).toEqual([]);
+    expect((await loadActivation(h.database, "slot"))?.generation).toBe(1);
+    expect((await h.reconcile(false, () => false)).changed).toBe(true);
+    expect((await loadActivation(h.database, "slot"))?.generation).toBe(2);
+  });
+
+  it("does not hold a clock correction or expired media", async () => {
+    const h = await setup(PLAYLIST_A, {
+      1: { expiresAt: new Date(Date.now() + 60_000).toISOString() },
+    });
+    await h.reconcile();
+    h.remote.select(PLAYLIST_B);
+    expect((await h.reconcile(false, () => true)).changed).toBe(false);
+    clock.ms += 61_000;
+    expect((await h.reconcile(false, () => true)).changed).toBe(true);
+    h.remote.select(PLAYLIST_A);
+    expect((await h.reconcile(true, () => true)).changed).toBe(true);
+  });
+
+  it("does not hold the media of a linked Playlist whose item expired", async () => {
+    clock.ms = Date.now();
+    const change = new Date(clock.ms + 60_000).toISOString();
+    const menu = id(970);
+    const base = manifest(1);
+    const h = await setup(
+      PLAYLIST_A,
+      {},
+      {
+        ...base,
+        get serverTime() {
+          return new Date(clock.ms).toISOString();
+        },
+        layouts: [
+          {
+            id: menu,
+            document: {
+              schemaVersion: 2,
+              canvas: { width: 100, height: 100, backgroundColor: "#000000" },
+              placements: [
+                {
+                  id: "open",
+                  type: "primitive",
+                  x: 0,
+                  y: 0,
+                  width: 10,
+                  height: 10,
+                  layer: 0,
+                  opacity: 1,
+                  visible: true,
+                  primitive: { kind: "rectangle", fill: "#123456" },
+                  interaction: {
+                    label: "Open",
+                    on: {
+                      activate: {
+                        action: "open_playlist",
+                        playlistId: PLAYLIST_B,
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        ],
+        playlists: [
+          {
+            ...base.playlists[0]!,
+            items: [
+              { ...item(1), assetId: "", assetType: "layout", layoutId: menu },
+            ],
+          },
+          {
+            ...base.playlists[1]!,
+            items: [
+              { ...item(3), expiresAt: change },
+              { ...item(4), availableFrom: change },
+            ],
+          },
+        ],
+      },
+    );
+    await h.reconcile();
+    expect(h.remote.downloads).toHaveLength(1);
+    expect((await h.reconcile(false, () => true)).changed).toBe(false);
+    clock.ms += 61_000;
+    expect((await h.reconcile(false, () => true)).changed).toBe(true);
+    expect(h.remote.downloads).toHaveLength(2);
   });
 });
 

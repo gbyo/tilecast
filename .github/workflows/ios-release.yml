@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tilecast-xcode-cloud-${{ inputs.tag }
+  group: tilecast-xcode-cloud-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -41,9 +41,9 @@ jobs:
       - name: Verify published release source
         id: source
         env:
-          GH_TOKEN: ${{ github.token }
-          TAG: ${{ inputs.tag }
-          EXPECTED_SHA: ${{ inputs.expected_sha }
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
           python3 scripts/release/release_version.py tag "$TAG" >/dev/null
@@ -56,12 +56,12 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Dispatch or resume Apple build
         env:
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }
-          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }
-          ASC_API_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }
-          XCODE_CLOUD_WORKFLOW_ID: ${{ vars.XCODE_CLOUD_WORKFLOW_ID }
-          XCODE_CLOUD_REPOSITORY_ID: ${{ vars.XCODE_CLOUD_REPOSITORY_ID }
-          RELEASE_TAG: ${{ inputs.tag }
-          RELEASE_SHA: ${{ steps.source.outputs.sha }
-          RETRY_FAILED: ${{ inputs.retry_failed || false }
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }}
+          XCODE_CLOUD_WORKFLOW_ID: ${{ vars.XCODE_CLOUD_WORKFLOW_ID }}
+          XCODE_CLOUD_REPOSITORY_ID: ${{ vars.XCODE_CLOUD_REPOSITORY_ID }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_SHA: ${{ steps.source.outputs.sha }}
+          RETRY_FAILED: ${{ inputs.retry_failed || false }}
         run: node scripts/release/xcode-cloud.mjs

@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/editorial"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
@@ -28,6 +30,7 @@ type playlistSnapshot struct {
 	TagImageDurationMS int64                  `json:"tagImageDurationMs"`
 	Items              []playlistSnapshotItem `json:"items"`
 	TagIDs             []uuid.UUID            `json:"tagIds"`
+	StartLayoutID      *uuid.UUID             `json:"startLayoutId,omitempty"`
 }
 
 type playlistSnapshotItem struct {
@@ -64,8 +67,8 @@ func canonicalPlaylistSnapshot(document playlistSnapshot) ([]byte, string, error
 func ensureDraftTx(ctx context.Context, tx pgx.Tx, playlistID uuid.UUID) error {
 	var inserted uuid.UUID
 	err := tx.QueryRow(ctx, `
-		INSERT INTO playlist_drafts(playlist_id,revision,published_draft_revision,name,description,source_type,tag_match,tag_image_duration_ms,updated_by,updated_at)
-		SELECT id,revision,revision,name,description,source_type,tag_match,tag_image_duration_ms,created_by,updated_at
+		INSERT INTO playlist_drafts(playlist_id,revision,published_draft_revision,name,description,source_type,tag_match,tag_image_duration_ms,start_layout_id,updated_by,updated_at)
+		SELECT id,revision,revision,name,description,source_type,tag_match,tag_image_duration_ms,start_layout_id,created_by,updated_at
 		FROM playlists WHERE id=$1 AND deleted_at IS NULL
 		ON CONFLICT (playlist_id) DO NOTHING
 		RETURNING playlist_id`, playlistID).Scan(&inserted)
@@ -106,8 +109,8 @@ func snapshotDraftTx(ctx context.Context, tx pgx.Tx, playlistID uuid.UUID) (edit
 	var document playlistSnapshot
 	var snapshot editorial.Snapshot
 	var tagIDs []uuid.UUID
-	if err := tx.QueryRow(ctx, `SELECT d.revision,d.name,d.description,d.source_type,d.tag_match,d.tag_image_duration_ms,p.revision,r.id FROM playlist_drafts d JOIN playlists p ON p.id=d.playlist_id LEFT JOIN playlist_revisions r ON r.playlist_id=p.id AND r.revision=p.revision WHERE d.playlist_id=$1 AND p.deleted_at IS NULL`, playlistID).
-		Scan(&snapshot.WorkingRevision, &document.Name, &document.Description, &document.SourceType, &document.TagMatch, &document.TagImageDurationMS, &snapshot.PublishedRevision, &snapshot.PublishedRevisionID); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT d.revision,d.name,d.description,d.source_type,d.tag_match,d.tag_image_duration_ms,d.start_layout_id,p.revision,r.id FROM playlist_drafts d JOIN playlists p ON p.id=d.playlist_id LEFT JOIN playlist_revisions r ON r.playlist_id=p.id AND r.revision=p.revision WHERE d.playlist_id=$1 AND p.deleted_at IS NULL`, playlistID).
+		Scan(&snapshot.WorkingRevision, &document.Name, &document.Description, &document.SourceType, &document.TagMatch, &document.TagImageDurationMS, &document.StartLayoutID, &snapshot.PublishedRevision, &snapshot.PublishedRevisionID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return editorial.Snapshot{}, ErrNotFound
 		}
@@ -166,8 +169,9 @@ func (s *Service) GetDraft(ctx context.Context, id uuid.UUID) (Playlist, error) 
 	var rawName, description, sourceType, tagMatch string
 	var draftRevision, tagDuration int64
 	var publishedDraftRevision int64
-	if err = s.db.QueryRow(ctx, `SELECT d.name,d.description,d.source_type,d.tag_match,d.tag_image_duration_ms,d.revision,d.published_draft_revision,p.revision FROM playlist_drafts d JOIN playlists p ON p.id=d.playlist_id WHERE d.playlist_id=$1 AND p.deleted_at IS NULL`, id).
-		Scan(&rawName, &description, &sourceType, &tagMatch, &tagDuration, &draftRevision, &publishedDraftRevision, &p.PublishedRevision); err != nil {
+	var startLayoutID *uuid.UUID
+	if err = s.db.QueryRow(ctx, `SELECT d.name,d.description,d.source_type,d.tag_match,d.tag_image_duration_ms,d.revision,d.published_draft_revision,d.start_layout_id,p.revision FROM playlist_drafts d JOIN playlists p ON p.id=d.playlist_id WHERE d.playlist_id=$1 AND p.deleted_at IS NULL`, id).
+		Scan(&rawName, &description, &sourceType, &tagMatch, &tagDuration, &draftRevision, &publishedDraftRevision, &startLayoutID, &p.PublishedRevision); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return p, nil
 		}
@@ -182,6 +186,9 @@ func (s *Service) GetDraft(ctx context.Context, id uuid.UUID) (Playlist, error) 
 	p.Items = []Item{}
 	p.Warnings = []string{}
 	p.TagRule = nil
+	if err = s.readInteraction(ctx, &p, startLayoutID); err != nil {
+		return Playlist{}, err
+	}
 	if sourceType == "tag" {
 		p.TagRule = &TagRule{Match: tagMatch, ImageDurationMS: tagDuration, Tags: []PlaylistTag{}}
 		rows, queryErr := s.db.Query(ctx, `SELECT t.id,t.name,t.color FROM playlist_draft_tags pt JOIN content_tags t ON t.id=pt.tag_id WHERE pt.playlist_id=$1 ORDER BY lower(t.name),t.id`, id)
@@ -313,12 +320,25 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			return err
 		}
 	}
+	// A restored revision can name a Layout that became a details page.
+	if document.StartLayoutID != nil {
+		details, err := isDetailsPage(ctx, tx, *document.StartLayoutID)
+		if err != nil {
+			return err
+		}
+		if details {
+			return ErrDetailsPageAlone
+		}
+	}
 	return nil
 }
 
 func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, raw json.RawMessage, workingRevision int64, userID uuid.UUID) (editorial.Published, error) {
 	var document playlistSnapshot
 	if err := json.Unmarshal(raw, &document); err != nil {
+		return editorial.Published{}, err
+	}
+	if err := layoutgraph.LockPublication(ctx, tx); err != nil {
 		return editorial.Published{}, err
 	}
 	if err := s.ValidateSnapshotTx(ctx, tx, id, raw); err != nil {
@@ -371,7 +391,7 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 			return editorial.Published{}, err
 		}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE playlists SET name=$2,description=$3,source_type=$4,tag_match=$5,tag_image_duration_ms=$6,revision=$7,updated_at=now() WHERE id=$1`, id, document.Name, document.Description, document.SourceType, document.TagMatch, document.TagImageDurationMS, revision); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE playlists SET name=$2,description=$3,source_type=$4,tag_match=$5,tag_image_duration_ms=$6,revision=$7,start_layout_id=$8,updated_at=now() WHERE id=$1`, id, document.Name, document.Description, document.SourceType, document.TagMatch, document.TagImageDurationMS, revision, document.StartLayoutID); err != nil {
 		return editorial.Published{}, err
 	}
 	if err := snapshotRevision(ctx, tx, id, &userID); err != nil {
@@ -391,6 +411,9 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		if _, err := tx.Exec(ctx, `UPDATE playlist_drafts SET published_draft_revision=$2,updated_at=now() WHERE playlist_id=$1 AND revision=$2`, id, workingRevision); err != nil {
 			return editorial.Published{}, err
 		}
+	}
+	if err := layouts.CheckLinkLimitsTx(ctx, tx, layoutgraph.Page{Kind: layoutgraph.KindPlaylist, ID: id}); err != nil {
+		return editorial.Published{}, err
 	}
 	notifications, err := bumpAssigned(ctx, tx, id, "playlist.published")
 	if err != nil {
@@ -426,7 +449,7 @@ func (s *Service) RestoreDraftTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, r
 			return err
 		}
 	}
-	_, err := tx.Exec(ctx, `UPDATE playlist_drafts SET name=$2,description=$3,source_type=$4,tag_match=$5,tag_image_duration_ms=$6,revision=revision+1,updated_by=$7,updated_at=now() WHERE playlist_id=$1`, id, document.Name, document.Description, document.SourceType, document.TagMatch, document.TagImageDurationMS, userID)
+	_, err := tx.Exec(ctx, `UPDATE playlist_drafts SET name=$2,description=$3,source_type=$4,tag_match=$5,tag_image_duration_ms=$6,revision=revision+1,updated_by=$7,start_layout_id=$8,updated_at=now() WHERE playlist_id=$1`, id, document.Name, document.Description, document.SourceType, document.TagMatch, document.TagImageDurationMS, userID, document.StartLayoutID)
 	return err
 }
 

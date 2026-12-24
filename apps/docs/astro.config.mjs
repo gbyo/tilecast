@@ -210,6 +210,7 @@ export default defineConfig({
             { label: "Widgets & data", slug: "studio/widgets-and-data" },
             { label: "Playlists", slug: "playlists" },
             { label: "Layouts", slug: "layouts" },
+            { label: "Touch Layouts", slug: "studio/touch-layouts" },
             { label: "Schedules", slug: "schedules" },
             { label: "Campaigns", slug: "campaigns" },
             { label: "Review & forms", slug: "studio/review-and-forms" },

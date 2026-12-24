@@ -2,7 +2,13 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+} from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import type { DataSource, DataSourceDetail } from "../api/types";
@@ -54,30 +60,27 @@ function stubContributionCatalog() {
 
 function renderEditor(path: string) {
   stubContributionCatalog();
+  // The editor warns before unsaved work is lost, which needs a data router.
+  const router = createMemoryRouter(
+    [
+      { path: "/data-sources/new", element: <DataSourceEditorPage /> },
+      {
+        path: "/data-sources/new/:provider",
+        element: <DataSourceEditorPage />,
+      },
+      { path: "/data-sources/:id", element: <DataSourceEditorPage /> },
+      { path: "/plugins/forms/new", element: <div>Canonical creator</div> },
+      { path: "/plugins/forms/:id", element: <div>Canonical editor</div> },
+    ],
+    { initialEntries: [path] },
+  );
   render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/data-sources/new" element={<DataSourceEditorPage />} />
-          <Route
-            path="/data-sources/new/:provider"
-            element={<DataSourceEditorPage />}
-          />
-          <Route path="/data-sources/:id" element={<DataSourceEditorPage />} />
-          <Route
-            path="/plugins/forms/new"
-            element={<div>Canonical creator</div>}
-          />
-          <Route
-            path="/plugins/forms/:id"
-            element={<div>Canonical editor</div>}
-          />
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 }

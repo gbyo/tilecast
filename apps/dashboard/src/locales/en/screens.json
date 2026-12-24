@@ -412,7 +412,13 @@
     "precedenceTitle": "Selection precedence",
     "contentPathTitle": "Content path",
     "contentPathBody": "Presentations and data behind {{name}}.",
-    "inspectAnotherTime": "Inspect another time"
+    "inspectAnotherTime": "Inspect another time",
+    "touchOffTitle": "Visitors can’t use this content here",
+    "touchDisplayGroup": "The content has tap actions, but {{group}} plays it on every screen at the same time. Screens in a Display Group ignore touch.",
+    "touchTurnedOff": "The content has tap actions, but Touch and visitor input is turned off for this screen. Turn it on in the screen’s Settings.",
+    "touchPlayerUnsupported": "The content has tap actions, but the Player on this screen doesn’t support them. Update the Player.",
+    "touchLastUsed": "Visitors can touch this content. Last visit: {{at}}",
+    "touchNotUsed": "Visitors can touch this content. No visit is recorded yet. To test the touchscreen, use Identify screen."
   },
   "screenSchedule": {
     "title": "Schedule",
@@ -532,7 +538,8 @@
       "fallbackNoMatch": "No matching presentations",
       "fallbackHint": "Choose “No fallback presentation” to remove the assignment.",
       "discardWallTitle": "Discard unsaved wall changes?",
-      "discardWallBody": "Your Display Group wall configuration has changes that haven't been saved."
+      "discardWallBody": "Your Display Group wall configuration has changes that haven't been saved.",
+      "touchHint": "This content has tap actions. Screens in a Display Group ignore touch, so visitors only see the first page."
     },
     "createShort": "Create group",
     "updated": "Display Group updated.",

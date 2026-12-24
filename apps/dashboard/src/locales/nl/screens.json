@@ -412,7 +412,13 @@
     "precedenceTitle": "Voorrang bij selectie",
     "contentPathTitle": "Inhoudspad",
     "contentPathBody": "Presentaties en gegevens achter {{name}}.",
-    "inspectAnotherTime": "Andere keer inspecteren"
+    "inspectAnotherTime": "Andere keer inspecteren",
+    "touchOffTitle": "Bezoekers kunnen deze inhoud hier niet gebruiken",
+    "touchDisplayGroup": "De inhoud heeft tikacties, maar {{group}} speelt die op alle schermen tegelijk af. Schermen in een weergavegroep negeren aanraking.",
+    "touchTurnedOff": "De inhoud heeft tikacties, maar ‘Aanraking en bezoekersinvoer’ staat uit voor dit scherm. Zet dit aan in de instellingen van het scherm.",
+    "touchPlayerUnsupported": "De inhoud heeft tikacties, maar de Player op dit scherm ondersteunt ze niet. Werk de Player bij.",
+    "touchLastUsed": "Bezoekers kunnen deze inhoud aanraken. Laatste bezoek: {{at}}",
+    "touchNotUsed": "Bezoekers kunnen deze inhoud aanraken. Er is nog geen bezoek geregistreerd. Gebruik ‘Identificeer het scherm’ om het aanraakscherm te testen."
   },
   "screenSchedule": {
     "title": "Schema",
@@ -532,7 +538,8 @@
       "fallbackNoMatch": "Geen overeenkomende presentaties",
       "fallbackHint": "Kies “Geen fallback-presentatie” om de opdracht te verwijderen.",
       "discardWallTitle": "Niet-opgeslagen muurwijzigingen weggooien?",
-      "discardWallBody": "Uw Display Group-muurconfiguratie bevat wijzigingen die niet zijn opgeslagen."
+      "discardWallBody": "Uw Display Group-muurconfiguratie bevat wijzigingen die niet zijn opgeslagen.",
+      "touchHint": "Deze inhoud heeft tikacties. Schermen in een weergavegroep negeren aanraking, dus bezoekers zien alleen de eerste pagina."
     },
     "createShort": "Groep aanmaken",
     "updated": "Weergavegroep bijgewerkt.",

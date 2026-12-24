@@ -12,7 +12,8 @@
       "type": "array",
       "maxItems": 200,
       "items": { "$ref": "#/$defs/placement" }
-    }
+    },
+    "interaction": { "$ref": "#/$defs/documentInteraction" }
   },
   "$defs": {
     "canvas": {
@@ -69,8 +70,98 @@
         "playlistId": { "type": "string", "format": "uuid" },
         "overrides": { "type": "object", "maxProperties": 12 },
         "primitive": { "$ref": "#/$defs/primitive" },
-        "playback": { "$ref": "#/$defs/playback" }
+        "playback": { "$ref": "#/$defs/playback" },
+        "record": {
+          "const": "selected",
+          "description": "The Widget shows only the record that a visitor selected. The Layout is a details page."
+        },
+        "interaction": { "$ref": "#/$defs/placementInteraction" },
+        "widgetInput": { "$ref": "#/$defs/widgetInput" }
       }
+    },
+    "documentInteraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Session limits that this Layout supplies when it is the start page, and the corner of the way back that the Player draws.",
+      "properties": {
+        "idleSeconds": { "type": "integer", "minimum": 15, "maximum": 600 },
+        "warningSeconds": { "type": "integer", "minimum": 5, "maximum": 30 },
+        "maxSessionSeconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 1800
+        },
+        "wayBack": {
+          "enum": ["bottom_left", "bottom_right", "top_left", "top_right"]
+        },
+        "record": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Makes the Layout a details page, which shows one selected record of this Data Source. Only open_record opens it.",
+          "required": ["dataSourceId"],
+          "properties": {
+            "dataSourceId": { "type": "string", "format": "uuid" }
+          }
+        }
+      }
+    },
+    "placementInteraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The action that a visitor starts with this placement. The label is the accessible name.",
+      "required": ["label", "on"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "on": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["activate"],
+          "properties": { "activate": { "$ref": "#/$defs/action" } }
+        }
+      }
+    },
+    "widgetInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Lets a visitor use the Widget. A placement has interaction or widgetInput, not both. on maps the events that the Widget declares to actions. Only these events can use open_record.",
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "on": {
+          "type": "object",
+          "maxProperties": 8,
+          "propertyNames": { "pattern": "^(?!activate$)[a-z][a-z0-9_]{0,39}$" },
+          "additionalProperties": { "$ref": "#/$defs/action" }
+        }
+      }
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "layoutId"],
+          "properties": {
+            "action": { "enum": ["open_layout", "open_record"] },
+            "layoutId": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "playlistId"],
+          "properties": {
+            "action": { "const": "open_playlist" },
+            "playlistId": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action"],
+          "properties": { "action": { "enum": ["back", "home"] } }
+        }
+      ]
     },
     "primitive": {
       "type": "object",
@@ -126,6 +217,10 @@
             "integer",
             "currency"
           ]
+        },
+        "record": {
+          "const": "selected",
+          "description": "The text shows the record that a visitor selected. Without it, the text shows the first record."
         }
       }
     },

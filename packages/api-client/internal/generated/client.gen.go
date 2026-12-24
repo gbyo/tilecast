@@ -1209,6 +1209,27 @@ func (e ContentWidgetDefinitionRuntime) Valid() bool {
 	}
 }
 
+// Defines values for ContentWidgetInteractionInput.
+const (
+	ContentWidgetInteractionInputScroll ContentWidgetInteractionInput = "scroll"
+	ContentWidgetInteractionInputSelect ContentWidgetInteractionInput = "select"
+	ContentWidgetInteractionInputText   ContentWidgetInteractionInput = "text"
+)
+
+// Valid indicates whether the value is a known member of the ContentWidgetInteractionInput enum.
+func (e ContentWidgetInteractionInput) Valid() bool {
+	switch e {
+	case ContentWidgetInteractionInputScroll:
+		return true
+	case ContentWidgetInteractionInputSelect:
+		return true
+	case ContentWidgetInteractionInputText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DataSourceDateSelectionDateFormat.
 const (
 	DataSourceDateSelectionDateFormatAuto          DataSourceDateSelectionDateFormat = "auto"
@@ -2019,6 +2040,30 @@ func (e LayoutOrientation) Valid() bool {
 	}
 }
 
+// Defines values for LayoutActionAction.
+const (
+	LayoutActionActionBack         LayoutActionAction = "back"
+	LayoutActionActionHome         LayoutActionAction = "home"
+	LayoutActionActionOpenLayout   LayoutActionAction = "open_layout"
+	LayoutActionActionOpenPlaylist LayoutActionAction = "open_playlist"
+)
+
+// Valid indicates whether the value is a known member of the LayoutActionAction enum.
+func (e LayoutActionAction) Valid() bool {
+	switch e {
+	case LayoutActionActionBack:
+		return true
+	case LayoutActionActionHome:
+		return true
+	case LayoutActionActionOpenLayout:
+		return true
+	case LayoutActionActionOpenPlaylist:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LayoutCanvasOrientation.
 const (
 	LayoutCanvasOrientationCustom    LayoutCanvasOrientation = "custom"
@@ -2073,6 +2118,108 @@ const (
 func (e LayoutDocumentSchemaVersion) Valid() bool {
 	switch e {
 	case N2:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutInteractionWayBack.
+const (
+	BottomLeft  LayoutInteractionWayBack = "bottom_left"
+	BottomRight LayoutInteractionWayBack = "bottom_right"
+	TopLeft     LayoutInteractionWayBack = "top_left"
+	TopRight    LayoutInteractionWayBack = "top_right"
+)
+
+// Valid indicates whether the value is a known member of the LayoutInteractionWayBack enum.
+func (e LayoutInteractionWayBack) Valid() bool {
+	switch e {
+	case BottomLeft:
+		return true
+	case BottomRight:
+		return true
+	case TopLeft:
+		return true
+	case TopRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutMapPageState.
+const (
+	LayoutMapPageStateChanged     LayoutMapPageState = "changed"
+	LayoutMapPageStateDeleted     LayoutMapPageState = "deleted"
+	LayoutMapPageStatePublished   LayoutMapPageState = "published"
+	LayoutMapPageStateUnpublished LayoutMapPageState = "unpublished"
+)
+
+// Valid indicates whether the value is a known member of the LayoutMapPageState enum.
+func (e LayoutMapPageState) Valid() bool {
+	switch e {
+	case LayoutMapPageStateChanged:
+		return true
+	case LayoutMapPageStateDeleted:
+		return true
+	case LayoutMapPageStatePublished:
+		return true
+	case LayoutMapPageStateUnpublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutMapPageType.
+const (
+	LayoutMapPageTypeLayout   LayoutMapPageType = "layout"
+	LayoutMapPageTypePlaylist LayoutMapPageType = "playlist"
+)
+
+// Valid indicates whether the value is a known member of the LayoutMapPageType enum.
+func (e LayoutMapPageType) Valid() bool {
+	switch e {
+	case LayoutMapPageTypeLayout:
+		return true
+	case LayoutMapPageTypePlaylist:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutPageLinkAction.
+const (
+	LayoutPageLinkActionOpenLayout   LayoutPageLinkAction = "open_layout"
+	LayoutPageLinkActionOpenPlaylist LayoutPageLinkAction = "open_playlist"
+	LayoutPageLinkActionOpenRecord   LayoutPageLinkAction = "open_record"
+)
+
+// Valid indicates whether the value is a known member of the LayoutPageLinkAction enum.
+func (e LayoutPageLinkAction) Valid() bool {
+	switch e {
+	case LayoutPageLinkActionOpenLayout:
+		return true
+	case LayoutPageLinkActionOpenPlaylist:
+		return true
+	case LayoutPageLinkActionOpenRecord:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutPlacementRecord.
+const (
+	LayoutPlacementRecordSelected LayoutPlacementRecord = "selected"
+)
+
+// Valid indicates whether the value is a known member of the LayoutPlacementRecord enum.
+func (e LayoutPlacementRecord) Valid() bool {
+	switch e {
+	case LayoutPlacementRecordSelected:
 		return true
 	default:
 		return false
@@ -2373,6 +2520,21 @@ func (e LayoutPrimitiveBindingFormat) Valid() bool {
 	}
 }
 
+// Defines values for LayoutPrimitiveBindingRecord.
+const (
+	LayoutPrimitiveBindingRecordSelected LayoutPrimitiveBindingRecord = "selected"
+)
+
+// Valid indicates whether the value is a known member of the LayoutPrimitiveBindingRecord enum.
+func (e LayoutPrimitiveBindingRecord) Valid() bool {
+	switch e {
+	case LayoutPrimitiveBindingRecordSelected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LayoutSummaryOrientation.
 const (
 	LayoutSummaryOrientationCustom    LayoutSummaryOrientation = "custom"
@@ -2388,6 +2550,33 @@ func (e LayoutSummaryOrientation) Valid() bool {
 	case LayoutSummaryOrientationLandscape:
 		return true
 	case LayoutSummaryOrientationPortrait:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutWidgetActionAction.
+const (
+	LayoutWidgetActionActionBack         LayoutWidgetActionAction = "back"
+	LayoutWidgetActionActionHome         LayoutWidgetActionAction = "home"
+	LayoutWidgetActionActionOpenLayout   LayoutWidgetActionAction = "open_layout"
+	LayoutWidgetActionActionOpenPlaylist LayoutWidgetActionAction = "open_playlist"
+	LayoutWidgetActionActionOpenRecord   LayoutWidgetActionAction = "open_record"
+)
+
+// Valid indicates whether the value is a known member of the LayoutWidgetActionAction enum.
+func (e LayoutWidgetActionAction) Valid() bool {
+	switch e {
+	case LayoutWidgetActionActionBack:
+		return true
+	case LayoutWidgetActionActionHome:
+		return true
+	case LayoutWidgetActionActionOpenLayout:
+		return true
+	case LayoutWidgetActionActionOpenPlaylist:
+		return true
+	case LayoutWidgetActionActionOpenRecord:
 		return true
 	default:
 		return false
@@ -5625,6 +5814,7 @@ const (
 	ProofTerminalReasonEmptyContent           ProofTerminalReason = "empty_content"
 	ProofTerminalReasonExpectedItemBoundary   ProofTerminalReason = "expected_item_boundary"
 	ProofTerminalReasonHeartbeatGap           ProofTerminalReason = "heartbeat_gap"
+	ProofTerminalReasonIdleTimeout            ProofTerminalReason = "idle_timeout"
 	ProofTerminalReasonManifestReplacement    ProofTerminalReason = "manifest_replacement"
 	ProofTerminalReasonManualSkip             ProofTerminalReason = "manual_skip"
 	ProofTerminalReasonPlayerRestart          ProofTerminalReason = "player_restart"
@@ -5632,8 +5822,10 @@ const (
 	ProofTerminalReasonRecoveryAction         ProofTerminalReason = "recovery_action"
 	ProofTerminalReasonRendererFailure        ProofTerminalReason = "renderer_failure"
 	ProofTerminalReasonScheduleTransition     ProofTerminalReason = "schedule_transition"
+	ProofTerminalReasonSessionLimit           ProofTerminalReason = "session_limit"
 	ProofTerminalReasonTakeover               ProofTerminalReason = "takeover"
 	ProofTerminalReasonUnknown                ProofTerminalReason = "unknown"
+	ProofTerminalReasonVisitorNavigation      ProofTerminalReason = "visitor_navigation"
 )
 
 // Valid indicates whether the value is a known member of the ProofTerminalReason enum.
@@ -5653,6 +5845,8 @@ func (e ProofTerminalReason) Valid() bool {
 		return true
 	case ProofTerminalReasonHeartbeatGap:
 		return true
+	case ProofTerminalReasonIdleTimeout:
+		return true
 	case ProofTerminalReasonManifestReplacement:
 		return true
 	case ProofTerminalReasonManualSkip:
@@ -5667,9 +5861,13 @@ func (e ProofTerminalReason) Valid() bool {
 		return true
 	case ProofTerminalReasonScheduleTransition:
 		return true
+	case ProofTerminalReasonSessionLimit:
+		return true
 	case ProofTerminalReasonTakeover:
 		return true
 	case ProofTerminalReasonUnknown:
+		return true
+	case ProofTerminalReasonVisitorNavigation:
 		return true
 	default:
 		return false
@@ -5685,6 +5883,7 @@ const (
 	ProofTerminalReasonFilterEmptyContent           ProofTerminalReasonFilter = "empty_content"
 	ProofTerminalReasonFilterExpectedItemBoundary   ProofTerminalReasonFilter = "expected_item_boundary"
 	ProofTerminalReasonFilterHeartbeatGap           ProofTerminalReasonFilter = "heartbeat_gap"
+	ProofTerminalReasonFilterIdleTimeout            ProofTerminalReasonFilter = "idle_timeout"
 	ProofTerminalReasonFilterManifestReplacement    ProofTerminalReasonFilter = "manifest_replacement"
 	ProofTerminalReasonFilterManualSkip             ProofTerminalReasonFilter = "manual_skip"
 	ProofTerminalReasonFilterPlayerRestart          ProofTerminalReasonFilter = "player_restart"
@@ -5692,9 +5891,11 @@ const (
 	ProofTerminalReasonFilterRecoveryAction         ProofTerminalReasonFilter = "recovery_action"
 	ProofTerminalReasonFilterRendererFailure        ProofTerminalReasonFilter = "renderer_failure"
 	ProofTerminalReasonFilterScheduleTransition     ProofTerminalReasonFilter = "schedule_transition"
+	ProofTerminalReasonFilterSessionLimit           ProofTerminalReasonFilter = "session_limit"
 	ProofTerminalReasonFilterTakeover               ProofTerminalReasonFilter = "takeover"
 	ProofTerminalReasonFilterUnexpected             ProofTerminalReasonFilter = "unexpected"
 	ProofTerminalReasonFilterUnknown                ProofTerminalReasonFilter = "unknown"
+	ProofTerminalReasonFilterVisitorNavigation      ProofTerminalReasonFilter = "visitor_navigation"
 )
 
 // Valid indicates whether the value is a known member of the ProofTerminalReasonFilter enum.
@@ -5714,6 +5915,8 @@ func (e ProofTerminalReasonFilter) Valid() bool {
 		return true
 	case ProofTerminalReasonFilterHeartbeatGap:
 		return true
+	case ProofTerminalReasonFilterIdleTimeout:
+		return true
 	case ProofTerminalReasonFilterManifestReplacement:
 		return true
 	case ProofTerminalReasonFilterManualSkip:
@@ -5728,11 +5931,15 @@ func (e ProofTerminalReasonFilter) Valid() bool {
 		return true
 	case ProofTerminalReasonFilterScheduleTransition:
 		return true
+	case ProofTerminalReasonFilterSessionLimit:
+		return true
 	case ProofTerminalReasonFilterTakeover:
 		return true
 	case ProofTerminalReasonFilterUnexpected:
 		return true
 	case ProofTerminalReasonFilterUnknown:
+		return true
+	case ProofTerminalReasonFilterVisitorNavigation:
 		return true
 	default:
 		return false
@@ -6051,6 +6258,27 @@ func (e ScreenAccessMode) Valid() bool {
 	case ScreenAccessModeAll:
 		return true
 	case ScreenAccessModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScreenAssignmentInteractionLimitation.
+const (
+	DisplayGroup      ScreenAssignmentInteractionLimitation = "display_group"
+	PlayerUnsupported ScreenAssignmentInteractionLimitation = "player_unsupported"
+	TurnedOff         ScreenAssignmentInteractionLimitation = "turned_off"
+)
+
+// Valid indicates whether the value is a known member of the ScreenAssignmentInteractionLimitation enum.
+func (e ScreenAssignmentInteractionLimitation) Valid() bool {
+	switch e {
+	case DisplayGroup:
+		return true
+	case PlayerUnsupported:
+		return true
+	case TurnedOff:
 		return true
 	default:
 		return false
@@ -9558,9 +9786,12 @@ type ContentDefinitionComponent struct {
 	DataSourceFields *[]string                       `json:"dataSourceFields,omitempty"`
 	Empty            ContentDefinitionComponentEmpty `json:"empty"`
 	Entrypoint       string                          `json:"entrypoint"`
-	TagName          string                          `json:"tagName"`
-	Type             string                          `json:"type"`
-	Version          int                             `json:"version"`
+
+	// Interaction What a visitor can do in the Widget. A Widget without it is display-only.
+	Interaction *ContentWidgetInteraction `json:"interaction,omitempty"`
+	TagName     string                    `json:"tagName"`
+	Type        string                    `json:"type"`
+	Version     int                       `json:"version"`
 }
 
 // ContentDefinitionComponentEmpty defines model for ContentDefinitionComponent.Empty.
@@ -9974,6 +10205,21 @@ type ContentWidgetGalleryPreview struct {
 	Url   string `json:"url"`
 	Width int    `json:"width"`
 }
+
+// ContentWidgetInteraction What a visitor can do in the Widget. A Widget without it is display-only.
+type ContentWidgetInteraction struct {
+	Events *[]struct {
+		Label string `json:"label"`
+		Name  string `json:"name"`
+
+		// RecordSource The configuration key of the Data Source whose record the event selects.
+		RecordSource *string `json:"recordSource,omitempty"`
+	} `json:"events,omitempty"`
+	Input []ContentWidgetInteractionInput `json:"input"`
+}
+
+// ContentWidgetInteractionInput defines model for ContentWidgetInteraction.Input.
+type ContentWidgetInteractionInput string
 
 // CountdownBarInstance defines model for CountdownBarInstance.
 type CountdownBarInstance struct {
@@ -11131,6 +11377,16 @@ type Layout struct {
 // LayoutOrientation defines model for Layout.Orientation.
 type LayoutOrientation string
 
+// LayoutAction open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404.
+type LayoutAction struct {
+	Action     LayoutActionAction  `json:"action"`
+	LayoutId   *openapi_types.UUID `json:"layoutId,omitempty"`
+	PlaylistId *openapi_types.UUID `json:"playlistId,omitempty"`
+}
+
+// LayoutActionAction defines model for LayoutAction.Action.
+type LayoutActionAction string
+
 // LayoutCanvas defines model for LayoutCanvas.
 type LayoutCanvas struct {
 	BackgroundAssetId   *openapi_types.UUID     `json:"backgroundAssetId,omitempty"`
@@ -11156,8 +11412,11 @@ type LayoutDependencyType string
 
 // LayoutDocument defines model for LayoutDocument.
 type LayoutDocument struct {
-	Canvas     LayoutCanvas      `json:"canvas"`
-	Placements []LayoutPlacement `json:"placements"`
+	Canvas LayoutCanvas `json:"canvas"`
+
+	// Interaction Session limits that this Layout supplies when it is the start page. An absent value uses the Player default.
+	Interaction *LayoutInteraction `json:"interaction,omitempty"`
+	Placements  []LayoutPlacement  `json:"placements"`
 
 	// SchemaVersion Only schema version 2 is accepted.
 	SchemaVersion LayoutDocumentSchemaVersion `json:"schemaVersion"`
@@ -11165,6 +11424,24 @@ type LayoutDocument struct {
 
 // LayoutDocumentSchemaVersion Only schema version 2 is accepted.
 type LayoutDocumentSchemaVersion int
+
+// LayoutInteraction Session limits that this Layout supplies when it is the start page. An absent value uses the Player default.
+type LayoutInteraction struct {
+	IdleSeconds       *int `json:"idleSeconds,omitempty"`
+	MaxSessionSeconds *int `json:"maxSessionSeconds,omitempty"`
+
+	// Record Makes the Layout a details page, which shows one selected record of this Data Source. It opens only from a selected record. Publishing answers 409 while a screen, schedule, playlist, or campaign shows the Layout by itself.
+	Record *struct {
+		DataSourceId openapi_types.UUID `json:"dataSourceId"`
+	} `json:"record,omitempty"`
+	WarningSeconds *int `json:"warningSeconds,omitempty"`
+
+	// WayBack The corner of the Back and Home buttons that the Player draws on a page that has none. A page without a value uses the start page's.
+	WayBack *LayoutInteractionWayBack `json:"wayBack,omitempty"`
+}
+
+// LayoutInteractionWayBack The corner of the Back and Home buttons that the Player draws on a page that has none. A page without a value uses the start page's.
+type LayoutInteractionWayBack string
 
 // LayoutList defines model for LayoutList.
 type LayoutList struct {
@@ -11174,16 +11451,58 @@ type LayoutList struct {
 	Total    int             `json:"total"`
 }
 
+// LayoutMapPage defines model for LayoutMapPage.
+type LayoutMapPage struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Empty when the page was deleted.
+	Name       string           `json:"name"`
+	OpenedFrom []LayoutPageLink `json:"openedFrom"`
+
+	// RecordDataSourceId Set for a details page. Only open_record opens it.
+	RecordDataSourceId *openapi_types.UUID `json:"recordDataSourceId,omitempty"`
+
+	// State A Player opens only published content. A changed page has draft changes that are not published.
+	State LayoutMapPageState `json:"state"`
+	Type  LayoutMapPageType  `json:"type"`
+}
+
+// LayoutMapPageState A Player opens only published content. A changed page has draft changes that are not published.
+type LayoutMapPageState string
+
+// LayoutMapPageType defines model for LayoutMapPage.Type.
+type LayoutMapPageType string
+
+// LayoutPageLink defines model for LayoutPageLink.
+type LayoutPageLink struct {
+	Action   LayoutPageLinkAction `json:"action"`
+	Label    string               `json:"label"`
+	LayoutId openapi_types.UUID   `json:"layoutId"`
+}
+
+// LayoutPageLinkAction defines model for LayoutPageLink.Action.
+type LayoutPageLinkAction string
+
+// LayoutPageMap defines model for LayoutPageMap.
+type LayoutPageMap struct {
+	// Exceeded True when more pages are linked than one start page allows. Pages then holds the first ones.
+	Exceeded bool            `json:"exceeded"`
+	Pages    []LayoutMapPage `json:"pages"`
+}
+
 // LayoutPlacement defines model for LayoutPlacement.
 type LayoutPlacement struct {
 	AssetId *openapi_types.UUID `json:"assetId,omitempty"`
 	GroupId *openapi_types.UUID `json:"groupId,omitempty"`
 	Height  float32             `json:"height"`
 	Id      openapi_types.UUID  `json:"id"`
-	Layer   int                 `json:"layer"`
-	Locked  bool                `json:"locked"`
-	Name    string              `json:"name"`
-	Opacity float32             `json:"opacity"`
+
+	// Interaction The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it.
+	Interaction *LayoutPlacementInteraction `json:"interaction,omitempty"`
+	Layer       int                         `json:"layer"`
+	Locked      bool                        `json:"locked"`
+	Name        string                      `json:"name"`
+	Opacity     float32                     `json:"opacity"`
 
 	// Overrides Legacy Widget placement override bag. The listed values are accepted for saved-document compatibility but are ignored by Studio and Player.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -11191,17 +11510,36 @@ type LayoutPlacement struct {
 	Playback   *LayoutPlayback           `json:"playback,omitempty"`
 	PlaylistId *openapi_types.UUID       `json:"playlistId,omitempty"`
 	Primitive  *LayoutPrimitive          `json:"primitive,omitempty"`
-	Type       LayoutPlacementType       `json:"type"`
-	VariantId  *openapi_types.UUID       `json:"variantId,omitempty"`
-	Visible    bool                      `json:"visible"`
-	WidgetId   *openapi_types.UUID       `json:"widgetId,omitempty"`
-	Width      float32                   `json:"width"`
-	X          float32                   `json:"x"`
-	Y          float32                   `json:"y"`
+
+	// Record Shows only the selected record in the Widget. The Layout must be a details page.
+	Record    *LayoutPlacementRecord `json:"record,omitempty"`
+	Type      LayoutPlacementType    `json:"type"`
+	VariantId *openapi_types.UUID    `json:"variantId,omitempty"`
+	Visible   bool                   `json:"visible"`
+	WidgetId  *openapi_types.UUID    `json:"widgetId,omitempty"`
+
+	// WidgetInput Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it.
+	WidgetInput *LayoutWidgetInput `json:"widgetInput,omitempty"`
+	Width       float32            `json:"width"`
+	X           float32            `json:"x"`
+	Y           float32            `json:"y"`
 }
+
+// LayoutPlacementRecord Shows only the selected record in the Widget. The Layout must be a details page.
+type LayoutPlacementRecord string
 
 // LayoutPlacementType defines model for LayoutPlacement.Type.
 type LayoutPlacementType string
+
+// LayoutPlacementInteraction The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it.
+type LayoutPlacementInteraction struct {
+	// Label The accessible name of the control.
+	Label string `json:"label"`
+	On    struct {
+		// Activate open_layout requires layoutId. open_playlist requires playlistId. back and home have no target. A new link to a Layout or playlist that does not exist is refused with 404.
+		Activate LayoutAction `json:"activate"`
+	} `json:"on"`
+}
 
 // LayoutPlacementOverrides Legacy Widget placement override bag. The listed values are accepted for saved-document compatibility but are ignored by Studio and Player.
 //
@@ -11297,11 +11635,17 @@ type LayoutPrimitiveBinding struct {
 	Format        *LayoutPrimitiveBindingFormat `json:"format,omitempty"`
 	HideWhenEmpty *bool                         `json:"hideWhenEmpty,omitempty"`
 	Prefix        *string                       `json:"prefix,omitempty"`
-	Suffix        *string                       `json:"suffix,omitempty"`
+
+	// Record Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
+	Record *LayoutPrimitiveBindingRecord `json:"record,omitempty"`
+	Suffix *string                       `json:"suffix,omitempty"`
 }
 
 // LayoutPrimitiveBindingFormat defines model for LayoutPrimitiveBinding.Format.
 type LayoutPrimitiveBindingFormat string
+
+// LayoutPrimitiveBindingRecord Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
+type LayoutPrimitiveBindingRecord string
 
 // LayoutRevision defines model for LayoutRevision.
 type LayoutRevision struct {
@@ -11324,21 +11668,30 @@ type LayoutRevisionList struct {
 
 // LayoutSummary Compact Layout row returned by the Layout list. The editable draft, dependency list, and usage breakdown require the detail read.
 type LayoutSummary struct {
-	CanvasHeight          int                      `json:"canvasHeight"`
-	CanvasWidth           int                      `json:"canvasWidth"`
-	CreatedAt             time.Time                `json:"createdAt"`
-	Description           string                   `json:"description"`
-	DraftRevision         int64                    `json:"draftRevision"`
-	HasUnpublishedChanges bool                     `json:"hasUnpublishedChanges"`
-	Id                    openapi_types.UUID       `json:"id"`
+	CanvasHeight          int                `json:"canvasHeight"`
+	CanvasWidth           int                `json:"canvasWidth"`
+	CreatedAt             time.Time          `json:"createdAt"`
+	Description           string             `json:"description"`
+	DraftRevision         int64              `json:"draftRevision"`
+	HasUnpublishedChanges bool               `json:"hasUnpublishedChanges"`
+	Id                    openapi_types.UUID `json:"id"`
+
+	// Interactive True when visitors can open a page from the published revision, or use a Widget in it.
+	Interactive           *bool                    `json:"interactive,omitempty"`
 	Name                  string                   `json:"name"`
 	Orientation           LayoutSummaryOrientation `json:"orientation"`
 	PreviewCaptureVersion *int                     `json:"previewCaptureVersion,omitempty"`
 	PreviewImageUrl       *string                  `json:"previewImageUrl,omitempty"`
 	PublishedAt           *time.Time               `json:"publishedAt,omitempty"`
-	PublishedRevision     *int64                   `json:"publishedRevision,omitempty"`
-	PublishedRevisionId   *openapi_types.UUID      `json:"publishedRevisionId,omitempty"`
-	UpdatedAt             time.Time                `json:"updatedAt"`
+
+	// PublishedDetailsPage True when the published revision is a details page, which cannot play by itself. The draft can differ.
+	PublishedDetailsPage *bool               `json:"publishedDetailsPage,omitempty"`
+	PublishedRevision    *int64              `json:"publishedRevision,omitempty"`
+	PublishedRevisionId  *openapi_types.UUID `json:"publishedRevisionId,omitempty"`
+
+	// RecordDataSourceId Set when the draft is a details page.
+	RecordDataSourceId *openapi_types.UUID `json:"recordDataSourceId,omitempty"`
+	UpdatedAt          time.Time           `json:"updatedAt"`
 }
 
 // LayoutSummaryOrientation defines model for LayoutSummary.Orientation.
@@ -11347,14 +11700,39 @@ type LayoutSummaryOrientation string
 // LayoutUsage defines model for LayoutUsage.
 type LayoutUsage struct {
 	Campaigns []LayoutUsageItem `json:"campaigns"`
-	Schedules []LayoutUsageItem `json:"schedules"`
-	Screens   []LayoutUsageItem `json:"screens"`
+
+	// LinkedFrom Layouts with an action that opens this content. A link does not block deletion.
+	LinkedFrom []LayoutUsageItem `json:"linkedFrom"`
+	Schedules  []LayoutUsageItem `json:"schedules"`
+	Screens    []LayoutUsageItem `json:"screens"`
+
+	// StartPageOf Playlists whose first touch opens this Layout. This does not block deletion.
+	StartPageOf []LayoutUsageItem `json:"startPageOf"`
 }
 
 // LayoutUsageItem defines model for LayoutUsageItem.
 type LayoutUsageItem struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
+}
+
+// LayoutWidgetAction A LayoutAction, or open_record. open_record requires layoutId, and opens that details page for the record that the event selected.
+type LayoutWidgetAction struct {
+	Action     LayoutWidgetActionAction `json:"action"`
+	LayoutId   *openapi_types.UUID      `json:"layoutId,omitempty"`
+	PlaylistId *openapi_types.UUID      `json:"playlistId,omitempty"`
+}
+
+// LayoutWidgetActionAction defines model for LayoutWidgetAction.Action.
+type LayoutWidgetActionAction string
+
+// LayoutWidgetInput Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it.
+type LayoutWidgetInput struct {
+	// Label The accessible name of the Widget.
+	Label string `json:"label"`
+
+	// On Maps an event that the Widget declares to an action.
+	On *map[string]LayoutWidgetAction `json:"on,omitempty"`
 }
 
 // LiveStreamSession defines model for LiveStreamSession.
@@ -14344,10 +14722,16 @@ type Playlist struct {
 	DraftRevision         *int64                `json:"draftRevision,omitempty"`
 	HasUnpublishedChanges bool                  `json:"hasUnpublishedChanges"`
 	Id                    openapi_types.UUID    `json:"id"`
-	ItemCount             int                   `json:"itemCount"`
-	Items                 []PlaylistItem        `json:"items"`
-	LayoutUsage           []PlaylistLayoutUsage `json:"layoutUsage"`
-	Name                  string                `json:"name"`
+
+	// Interaction The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts.
+	Interaction *PlaylistInteraction `json:"interaction,omitempty"`
+
+	// Interactive True when visitors can open a page while the published playlist fills the screen. List rows only.
+	Interactive *bool                 `json:"interactive,omitempty"`
+	ItemCount   int                   `json:"itemCount"`
+	Items       []PlaylistItem        `json:"items"`
+	LayoutUsage []PlaylistLayoutUsage `json:"layoutUsage"`
+	Name        string                `json:"name"`
 
 	// PreviewItems Compact visual metadata returned by playlist list requests.
 	PreviewItems      *[]PlaylistPreviewItem `json:"previewItems,omitempty"`
@@ -14389,6 +14773,19 @@ type PlaylistBulkItemInput1 = interface{}
 type PlaylistDetailsInput struct {
 	Description *string `json:"description,omitempty"`
 	Name        string  `json:"name"`
+}
+
+// PlaylistInteraction The Layout that the first touch opens. Present on the detail read when the playlist has one. An empty name means that the Layout no longer exists, or that the caller cannot read Layouts.
+type PlaylistInteraction struct {
+	Published       bool               `json:"published"`
+	StartLayoutId   openapi_types.UUID `json:"startLayoutId"`
+	StartLayoutName string             `json:"startLayoutName"`
+}
+
+// PlaylistInteractionInput defines model for PlaylistInteractionInput.
+type PlaylistInteractionInput struct {
+	// StartLayoutId Null removes the start page.
+	StartLayoutId *openapi_types.UUID `json:"startLayoutId"`
 }
 
 // PlaylistItem defines model for PlaylistItem.
@@ -14555,8 +14952,11 @@ type PlaylistTagRuleInputMatch string
 // PlaylistUsage Screens, schedules, and campaigns that play a playlist. Populated on the detail read only, and shaped like the Layout usage read so one panel renders both.
 type PlaylistUsage struct {
 	Campaigns []PlaylistUsageItem `json:"campaigns"`
-	Schedules []PlaylistUsageItem `json:"schedules"`
-	Screens   []PlaylistUsageItem `json:"screens"`
+
+	// LinkedFrom Layouts with an action that opens this content. A link does not block deletion.
+	LinkedFrom []PlaylistUsageItem `json:"linkedFrom"`
+	Schedules  []PlaylistUsageItem `json:"schedules"`
+	Screens    []PlaylistUsageItem `json:"screens"`
 }
 
 // PlaylistUsageItem defines model for PlaylistUsageItem.
@@ -16265,6 +16665,18 @@ type ScreenAssignmentGroup struct {
 	Name string             `json:"name"`
 }
 
+// ScreenAssignmentInteraction Present when visitors can open a page from the assigned content.
+type ScreenAssignmentInteraction struct {
+	// LastSessionAt When a visitor last started to use the screen.
+	LastSessionAt *time.Time `json:"lastSessionAt,omitempty"`
+
+	// Limitation Why the screen shows the content as display-only. Absent when visitors can use it.
+	Limitation *ScreenAssignmentInteractionLimitation `json:"limitation,omitempty"`
+}
+
+// ScreenAssignmentInteractionLimitation Why the screen shows the content as display-only. Absent when visitors can use it.
+type ScreenAssignmentInteractionLimitation string
+
 // ScreenAssignmentSchedule defines model for ScreenAssignmentSchedule.
 type ScreenAssignmentSchedule struct {
 	Enabled          bool                                     `json:"enabled"`
@@ -16426,21 +16838,24 @@ type ScreenMapPositionSource string
 
 // ScreenPlaylistAssignment defines model for ScreenPlaylistAssignment.
 type ScreenPlaylistAssignment struct {
-	ActiveConfigRevision          *int64                                        `json:"activeConfigRevision,omitempty"`
-	ActiveTakeoverId              *openapi_types.UUID                           `json:"activeTakeoverId,omitempty"`
-	CacheLimitBytes               *int64                                        `json:"cacheLimitBytes,omitempty"`
-	CacheUsedBytes                *int64                                        `json:"cacheUsedBytes,omitempty"`
-	ClockSkewWarningSeconds       int                                           `json:"clockSkewWarningSeconds"`
-	ConfigurationError            *string                                       `json:"configurationError,omitempty"`
-	CurrentAssetId                *openapi_types.UUID                           `json:"currentAssetId,omitempty"`
-	CurrentItemId                 *openapi_types.UUID                           `json:"currentItemId,omitempty"`
-	CurrentPlaylistId             *openapi_types.UUID                           `json:"currentPlaylistId,omitempty"`
-	CurrentScheduleId             *openapi_types.UUID                           `json:"currentScheduleId,omitempty"`
-	CurrentWebsiteAssetId         *openapi_types.UUID                           `json:"currentWebsiteAssetId,omitempty"`
-	DeviceClockOffsetSeconds      *int64                                        `json:"deviceClockOffsetSeconds,omitempty"`
-	DownloadQueueCount            *int                                          `json:"downloadQueueCount,omitempty"`
-	DownloadedBytes               *int64                                        `json:"downloadedBytes,omitempty"`
-	Groups                        []ScreenAssignmentGroup                       `json:"groups"`
+	ActiveConfigRevision     *int64                  `json:"activeConfigRevision,omitempty"`
+	ActiveTakeoverId         *openapi_types.UUID     `json:"activeTakeoverId,omitempty"`
+	CacheLimitBytes          *int64                  `json:"cacheLimitBytes,omitempty"`
+	CacheUsedBytes           *int64                  `json:"cacheUsedBytes,omitempty"`
+	ClockSkewWarningSeconds  int                     `json:"clockSkewWarningSeconds"`
+	ConfigurationError       *string                 `json:"configurationError,omitempty"`
+	CurrentAssetId           *openapi_types.UUID     `json:"currentAssetId,omitempty"`
+	CurrentItemId            *openapi_types.UUID     `json:"currentItemId,omitempty"`
+	CurrentPlaylistId        *openapi_types.UUID     `json:"currentPlaylistId,omitempty"`
+	CurrentScheduleId        *openapi_types.UUID     `json:"currentScheduleId,omitempty"`
+	CurrentWebsiteAssetId    *openapi_types.UUID     `json:"currentWebsiteAssetId,omitempty"`
+	DeviceClockOffsetSeconds *int64                  `json:"deviceClockOffsetSeconds,omitempty"`
+	DownloadQueueCount       *int                    `json:"downloadQueueCount,omitempty"`
+	DownloadedBytes          *int64                  `json:"downloadedBytes,omitempty"`
+	Groups                   []ScreenAssignmentGroup `json:"groups"`
+
+	// Interaction Present when visitors can open a page from the assigned content.
+	Interaction                   *ScreenAssignmentInteraction                  `json:"interaction,omitempty"`
 	LastCommandCompletedAt        *time.Time                                    `json:"lastCommandCompletedAt,omitempty"`
 	LastCommandId                 *openapi_types.UUID                           `json:"lastCommandId,omitempty"`
 	LastCommandResult             *string                                       `json:"lastCommandResult,omitempty"`
@@ -17606,6 +18021,45 @@ type UserRole = string
 // VariantKind defines model for VariantKind.
 type VariantKind string
 
+// VisitorActionUse defines model for VisitorActionUse.
+type VisitorActionUse struct {
+	// Label What the published Layout calls the action now. Empty when the Layout does not have the action any more.
+	Label    string             `json:"label"`
+	LayoutId openapi_types.UUID `json:"layoutId"`
+
+	// LayoutName Empty when the Layout was deleted.
+	LayoutName  string             `json:"layoutName"`
+	PlacementId openapi_types.UUID `json:"placementId"`
+	Sessions    int64              `json:"sessions"`
+	Uses        int64              `json:"uses"`
+}
+
+// VisitorReport defines model for VisitorReport.
+type VisitorReport struct {
+	// Actions How often visitors used a tap action.
+	Actions           int64 `json:"actions"`
+	AverageDurationMs int64 `json:"averageDurationMs"`
+
+	// AveragePages Pages per session with one decimal, the start page included.
+	AveragePages float64 `json:"averagePages"`
+
+	// Screens At most 50 screens, most sessions first.
+	Screens  []VisitorScreenUse `json:"screens"`
+	Sessions int64              `json:"sessions"`
+
+	// TopActions At most 50 actions, most used first.
+	TopActions []VisitorActionUse `json:"topActions"`
+}
+
+// VisitorScreenUse defines model for VisitorScreenUse.
+type VisitorScreenUse struct {
+	Actions           int64              `json:"actions"`
+	AverageDurationMs int64              `json:"averageDurationMs"`
+	ScreenId          openapi_types.UUID `json:"screenId"`
+	ScreenName        string             `json:"screenName"`
+	Sessions          int64              `json:"sessions"`
+}
+
 // WatchDelegation defines model for WatchDelegation.
 type WatchDelegation struct {
 	// ClientId tilecast-watchos
@@ -18009,6 +18463,14 @@ type GetActivityUptimeParams struct {
 
 // GetActivityUptimeParamsWindow defines parameters for GetActivityUptime.
 type GetActivityUptimeParamsWindow string
+
+// GetVisitorReportParams defines parameters for GetVisitorReport.
+type GetVisitorReportParams struct {
+	From   *time.Time          `form:"from,omitempty" json:"from,omitempty"`
+	To     *time.Time          `form:"to,omitempty" json:"to,omitempty"`
+	Screen *openapi_types.UUID `form:"screen,omitempty" json:"screen,omitempty"`
+	Group  *openapi_types.UUID `form:"group,omitempty" json:"group,omitempty"`
+}
 
 // CreateAirplaySessionJSONBody defines parameters for CreateAirplaySession.
 type CreateAirplaySessionJSONBody struct {
@@ -18481,6 +18943,7 @@ type InspectDataSourceParamsProvider string
 // PreviewDataSourceJSONBody defines parameters for PreviewDataSource.
 type PreviewDataSourceJSONBody struct {
 	Configuration map[string]interface{} `json:"configuration"`
+	DataSourceId  *openapi_types.UUID    `json:"dataSourceId,omitempty"`
 	PreviewDate   *openapi_types.Date    `json:"previewDate,omitempty"`
 }
 
@@ -18603,11 +19066,14 @@ type ListLayoutsParams struct {
 
 // CreateLayoutJSONBody defines parameters for CreateLayout.
 type CreateLayoutJSONBody struct {
-	CanvasHeight int                             `json:"canvasHeight"`
-	CanvasWidth  int                             `json:"canvasWidth"`
-	Description  *string                         `json:"description,omitempty"`
-	Name         string                          `json:"name"`
-	Orientation  CreateLayoutJSONBodyOrientation `json:"orientation"`
+	CanvasHeight int     `json:"canvasHeight"`
+	CanvasWidth  int     `json:"canvasWidth"`
+	Description  *string `json:"description,omitempty"`
+
+	// Id Optional ID of the new Layout. A client that lost the answer can repeat the request with the same ID, and then receives the Layout that the first request created.
+	Id          *openapi_types.UUID             `json:"id,omitempty"`
+	Name        string                          `json:"name"`
+	Orientation CreateLayoutJSONBodyOrientation `json:"orientation"`
 }
 
 // CreateLayoutParams defines parameters for CreateLayout.
@@ -19121,6 +19587,12 @@ type UpdatePlaylistParams struct {
 
 // DuplicatePlaylistParams defines parameters for DuplicatePlaylist.
 type DuplicatePlaylistParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// SetPlaylistInteractionParams defines parameters for SetPlaylistInteraction.
+type SetPlaylistInteractionParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
@@ -20548,6 +21020,9 @@ type CreatePlaylistJSONRequestBody CreatePlaylistJSONBody
 // UpdatePlaylistJSONRequestBody defines body for UpdatePlaylist for application/json ContentType.
 type UpdatePlaylistJSONRequestBody = PlaylistDetailsInput
 
+// SetPlaylistInteractionJSONRequestBody defines body for SetPlaylistInteraction for application/json ContentType.
+type SetPlaylistInteractionJSONRequestBody = PlaylistInteractionInput
+
 // AddPlaylistItemJSONRequestBody defines body for AddPlaylistItem for application/json ContentType.
 type AddPlaylistItemJSONRequestBody = PlaylistItemInput
 
@@ -21939,6 +22414,11 @@ type ClientInterface interface {
 	// Requires an authenticated user with the read scope. Fleet uptime report with fleet totals, a bucketed series, and per-screen strips. window is one of 24h, 7d, or 30d and defaults to 24h; any other value fails with 422 uptime_window_invalid.
 	GetActivityUptime(ctx context.Context, params *GetActivityUptimeParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetVisitorReport performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+	//
+	// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+	GetVisitorReport(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateAirplaySessionWithBody performs a POST /api/v1/airplay/sessions (the `CreateAirplaySession` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -22787,13 +23267,13 @@ type ClientInterface interface {
 	// PreviewDataSourceWithBody performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	PreviewDataSourceWithBody(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PreviewDataSource performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	PreviewDataSource(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DemoState performs a GET /api/v1/demo (the `DemoState` operationId) request.
@@ -23075,6 +23555,11 @@ type ClientInterface interface {
 	//
 	// Duplicate layout. Requires an authenticated dashboard user.
 	DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLayoutPages performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+	//
+	// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+	GetLayoutPages(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetLayoutPreviewImage performs a GET /api/v1/layouts/{id}/preview-image (the `GetLayoutPreviewImage` operationId) request.
 	//
@@ -24027,6 +24512,18 @@ type ClientInterface interface {
 	//
 	// Duplicate a playlist. Requires a content author with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	DuplicatePlaylist(ctx context.Context, id ResourceID, params *DuplicatePlaylistParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPlaylistInteractionWithBody performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+	SetPlaylistInteractionWithBody(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPlaylistInteraction performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+	SetPlaylistInteraction(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AddPlaylistItemWithBody performs a POST /api/v1/playlists/{id}/items (the `AddPlaylistItem` operationId) request,
 	// with any type of body and a specified content type.
@@ -26550,6 +27047,21 @@ func (c *Client) GetActivityUptime(ctx context.Context, params *GetActivityUptim
 	return c.Client.Do(req)
 }
 
+// GetVisitorReport performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+//
+// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+func (c *Client) GetVisitorReport(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetVisitorReportRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CreateAirplaySessionWithBody performs a POST /api/v1/airplay/sessions (the `CreateAirplaySession` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -28928,7 +29440,7 @@ func (c *Client) InspectDataSource(ctx context.Context, provider InspectDataSour
 // PreviewDataSourceWithBody performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 func (c *Client) PreviewDataSourceWithBody(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewDataSourceRequestWithBody(c.Server, provider, contentType, body)
 	if err != nil {
@@ -28944,7 +29456,7 @@ func (c *Client) PreviewDataSourceWithBody(ctx context.Context, provider string,
 // PreviewDataSource performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 func (c *Client) PreviewDataSource(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewDataSourceRequest(c.Server, provider, body)
 	if err != nil {
@@ -29747,6 +30259,21 @@ func (c *Client) SaveLayoutDraft(ctx context.Context, id ResourceID, params *Sav
 // Duplicate layout. Requires an authenticated dashboard user.
 func (c *Client) DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDuplicateLayoutRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetLayoutPages performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+//
+// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+func (c *Client) GetLayoutPages(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLayoutPagesRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -32289,6 +32816,38 @@ func (c *Client) UpdatePlaylist(ctx context.Context, id ResourceID, params *Upda
 // Duplicate a playlist. Requires a content author with the write scope. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) DuplicatePlaylist(ctx context.Context, id ResourceID, params *DuplicatePlaylistParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDuplicatePlaylistRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPlaylistInteractionWithBody performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
+// with any type of body and a specified content type.
+//
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+func (c *Client) SetPlaylistInteractionWithBody(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPlaylistInteractionRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPlaylistInteraction performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+func (c *Client) SetPlaylistInteraction(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPlaylistInteractionRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -40065,6 +40624,96 @@ func NewGetActivityUptimeRequest(server string, params *GetActivityUptimeParams)
 	return req, nil
 }
 
+// NewGetVisitorReportRequest constructs an http.Request for the GetVisitorReport method
+func NewGetVisitorReportRequest(server string, params *GetVisitorReportParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/activity/visitors")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Screen != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "screen", *params.Screen, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Group != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group", *params.Group, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCreateAirplaySessionRequest calls the generic CreateAirplaySession builder with application/json body
 func NewCreateAirplaySessionRequest(server string, params *CreateAirplaySessionParams, body CreateAirplaySessionJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -47202,6 +47851,40 @@ func NewDuplicateLayoutRequest(server string, id ResourceID, params *DuplicateLa
 	return req, nil
 }
 
+// NewGetLayoutPagesRequest constructs an http.Request for the GetLayoutPages method
+func NewGetLayoutPagesRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/layouts/%s/pages", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetLayoutPreviewImageRequest constructs an http.Request for the GetLayoutPreviewImage method
 func NewGetLayoutPreviewImageRequest(server string, id ResourceID) (*http.Request, error) {
 	var err error
@@ -52348,6 +53031,68 @@ func NewDuplicatePlaylistRequest(server string, id ResourceID, params *Duplicate
 	if err != nil {
 		return nil, err
 	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewSetPlaylistInteractionRequest calls the generic SetPlaylistInteraction builder with application/json body
+func NewSetPlaylistInteractionRequest(server string, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetPlaylistInteractionRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewSetPlaylistInteractionRequestWithBody constructs an http.Request for the SetPlaylistInteraction method, with any body, and a specified content type
+func NewSetPlaylistInteractionRequestWithBody(server string, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/playlists/%s/interaction", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -64698,6 +65443,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetActivityUptimeWithResponse(ctx context.Context, params *GetActivityUptimeParams, reqEditors ...RequestEditorFn) (*GetActivityUptimeResponse, error)
 
+	// GetVisitorReportWithResponse performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+	//
+	// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetVisitorReportWithResponse(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*GetVisitorReportResponse, error)
+
 	// CreateAirplaySessionWithBodyWithResponse performs a POST /api/v1/airplay/sessions (the `CreateAirplaySession` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -65772,7 +66524,7 @@ type ClientWithResponsesInterface interface {
 	// PreviewDataSourceWithBodyWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PreviewDataSourceWithBodyWithResponse(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error)
@@ -65780,7 +66532,7 @@ type ClientWithResponsesInterface interface {
 	// PreviewDataSourceWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+	// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 	PreviewDataSourceWithResponse(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error)
 
 	// DemoStateWithResponse performs a GET /api/v1/demo (the `DemoState` operationId) request.
@@ -66148,6 +66900,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DuplicateLayoutWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error)
+
+	// GetLayoutPagesWithResponse performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+	//
+	// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetLayoutPagesWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetLayoutPagesResponse, error)
 
 	// GetLayoutPreviewImageWithResponse performs a GET /api/v1/layouts/{id}/preview-image (the `GetLayoutPreviewImage` operationId) request.
 	//
@@ -67324,6 +68083,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DuplicatePlaylistWithResponse(ctx context.Context, id ResourceID, params *DuplicatePlaylistParams, reqEditors ...RequestEditorFn) (*DuplicatePlaylistResponse, error)
+
+	// SetPlaylistInteractionWithBodyWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetPlaylistInteractionWithBodyWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error)
+
+	// SetPlaylistInteractionWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+	SetPlaylistInteractionWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error)
 
 	// AddPlaylistItemWithBodyWithResponse performs a POST /api/v1/playlists/{id}/items (the `AddPlaylistItem` operationId) request,
 	// with any type of body and a specified content type.
@@ -70825,6 +71598,51 @@ func (r GetActivityUptimeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetActivityUptimeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetVisitorReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data VisitorReport `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetVisitorReportResponse) GetJSON200() *struct {
+	Data VisitorReport `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetVisitorReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetVisitorReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetVisitorReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetVisitorReportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -77314,6 +78132,51 @@ func (r DuplicateLayoutResponse) ContentType() string {
 	return ""
 }
 
+type GetLayoutPagesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data LayoutPageMap `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLayoutPagesResponse) GetJSON200() *struct {
+	Data LayoutPageMap `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLayoutPagesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLayoutPagesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLayoutPagesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLayoutPagesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetLayoutPreviewImageResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -82408,6 +83271,51 @@ func (r DuplicatePlaylistResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DuplicatePlaylistResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetPlaylistInteractionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data Playlist `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetPlaylistInteractionResponse) GetJSON200() *struct {
+	Data Playlist `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetPlaylistInteractionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetPlaylistInteractionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetPlaylistInteractionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetPlaylistInteractionResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -94510,6 +95418,19 @@ func (c *ClientWithResponses) GetActivityUptimeWithResponse(ctx context.Context,
 	return ParseGetActivityUptimeResponse(rsp)
 }
 
+// GetVisitorReportWithResponse performs a GET /api/v1/activity/visitors (the `GetVisitorReport` operationId) request.
+//
+// Report how visitors used interactive screens. It counts sessions and actions, not people: one person can start many sessions, and several people can share one. Linked pages are not plays and are not in proof of play. Requires an authenticated dashboard user with the read scope.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetVisitorReportWithResponse(ctx context.Context, params *GetVisitorReportParams, reqEditors ...RequestEditorFn) (*GetVisitorReportResponse, error) {
+	rsp, err := c.GetVisitorReport(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetVisitorReportResponse(rsp)
+}
+
 // CreateAirplaySessionWithBodyWithResponse performs a POST /api/v1/airplay/sessions (the `CreateAirplaySession` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -96502,7 +97423,7 @@ func (c *ClientWithResponses) InspectDataSourceWithResponse(ctx context.Context,
 // PreviewDataSourceWithBodyWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PreviewDataSourceWithBodyWithResponse(ctx context.Context, provider string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error) {
@@ -96516,7 +97437,7 @@ func (c *ClientWithResponses) PreviewDataSourceWithBodyWithResponse(ctx context.
 // PreviewDataSourceWithResponse performs a POST /api/v1/data-sources/{provider}/preview (the `PreviewDataSource` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
+// Requires an authenticated dashboard session. Fetches and parses a candidate Data Source configuration under the safe fetch policy without saving raw data. A previewDate exercises date-aware selection. A dataSourceId names the saved feed, JSON, or CSV Data Source that the configuration edits, so an uploaded CSV that the edit does not replace is read from the stored copy. The provider is a built-in provider or a definition-backed one, and the response shape depends on it.
 func (c *ClientWithResponses) PreviewDataSourceWithResponse(ctx context.Context, provider string, body PreviewDataSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewDataSourceResponse, error) {
 	rsp, err := c.PreviewDataSource(ctx, provider, body, reqEditors...)
 	if err != nil {
@@ -97201,6 +98122,19 @@ func (c *ClientWithResponses) DuplicateLayoutWithResponse(ctx context.Context, i
 		return nil, err
 	}
 	return ParseDuplicateLayoutResponse(rsp)
+}
+
+// GetLayoutPagesWithResponse performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
+//
+// List the pages that visitors can reach from a Layout. The list follows the drafts, so it includes links that are not published. Requires layout.read.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetLayoutPagesWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetLayoutPagesResponse, error) {
+	rsp, err := c.GetLayoutPages(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLayoutPagesResponse(rsp)
 }
 
 // GetLayoutPreviewImageWithResponse performs a GET /api/v1/layouts/{id}/preview-image (the `GetLayoutPreviewImage` operationId) request.
@@ -99331,6 +100265,32 @@ func (c *ClientWithResponses) DuplicatePlaylistWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseDuplicatePlaylistResponse(rsp)
+}
+
+// SetPlaylistInteractionWithBodyWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request,
+// with any type of body and a specified content type.
+//
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetPlaylistInteractionWithBodyWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error) {
+	rsp, err := c.SetPlaylistInteractionWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPlaylistInteractionResponse(rsp)
+}
+
+// SetPlaylistInteractionWithResponse performs a PUT /api/v1/playlists/{id}/interaction (the `SetPlaylistInteraction` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Set or remove the start page of a playlist draft. The first touch on the playlist opens this Layout when the playlist fills the screen. Requires playlist.edit, and also layout.read to set a Layout.
+func (c *ClientWithResponses) SetPlaylistInteractionWithResponse(ctx context.Context, id ResourceID, params *SetPlaylistInteractionParams, body SetPlaylistInteractionJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPlaylistInteractionResponse, error) {
+	rsp, err := c.SetPlaylistInteraction(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPlaylistInteractionResponse(rsp)
 }
 
 // AddPlaylistItemWithBodyWithResponse performs a POST /api/v1/playlists/{id}/items (the `AddPlaylistItem` operationId) request,
@@ -104876,6 +105836,40 @@ func ParseGetActivityUptimeResponse(rsp *http.Response) (*GetActivityUptimeRespo
 	return response, nil
 }
 
+// ParseGetVisitorReportResponse parses an HTTP response from a GetVisitorReportWithResponse call
+func ParseGetVisitorReportResponse(rsp *http.Response) (*GetVisitorReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetVisitorReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data VisitorReport `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseCreateAirplaySessionResponse parses an HTTP response from a CreateAirplaySessionWithResponse call
 func ParseCreateAirplaySessionResponse(rsp *http.Response) (*CreateAirplaySessionResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -108886,6 +109880,9 @@ func ParseCreateLayoutResponse(rsp *http.Response) (*CreateLayoutResponse, error
 		}
 		response.JSON201 = &dest
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	case rsp.StatusCode == 422:
 		break // No content-type
 
@@ -109030,6 +110027,40 @@ func ParseDuplicateLayoutResponse(rsp *http.Response) (*DuplicateLayoutResponse,
 		response.JSON201 = &dest
 
 	case rsp.StatusCode == 401:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLayoutPagesResponse parses an HTTP response from a GetLayoutPagesWithResponse call
+func ParseGetLayoutPagesResponse(rsp *http.Response) (*GetLayoutPagesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLayoutPagesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data LayoutPageMap `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	}
@@ -112659,6 +113690,40 @@ func ParseDuplicatePlaylistResponse(rsp *http.Response) (*DuplicatePlaylistRespo
 		break // No content-type
 
 	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSetPlaylistInteractionResponse parses an HTTP response from a SetPlaylistInteractionWithResponse call
+func ParseSetPlaylistInteractionResponse(rsp *http.Response) (*SetPlaylistInteractionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetPlaylistInteractionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data Playlist `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	case rsp.StatusCode == 409:

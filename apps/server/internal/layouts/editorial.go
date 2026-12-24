@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/editorial"
+	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
@@ -47,15 +48,24 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 	if err := s.validatePlaybackLimitsTx(ctx, tx, document); err != nil {
 		return err
 	}
-	return s.validateStructuredBindingsTx(ctx, tx, document)
+	if err := s.validateStructuredBindingsTx(ctx, tx, document); err != nil {
+		return err
+	}
+	return s.validateWidgetInputTx(ctx, tx, document)
 }
 
 func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, raw json.RawMessage, _ int64, userID uuid.UUID) (editorial.Published, error) {
+	if err := layoutgraph.LockPublication(ctx, tx); err != nil {
+		return editorial.Published{}, err
+	}
 	if err := s.ValidateSnapshotTx(ctx, tx, id, raw); err != nil {
 		return editorial.Published{}, err
 	}
 	var document Document
 	if err := json.Unmarshal(raw, &document); err != nil {
+		return editorial.Published{}, err
+	}
+	if err := validateDetailsPageTx(ctx, tx, id, document); err != nil {
 		return editorial.Published{}, err
 	}
 	if err := s.gateManagedDependencies(ctx, tx, Dependencies(PlaybackDocument(document))); err != nil {
@@ -88,6 +98,9 @@ func (s *Service) PublishSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		}
 	}
 	if _, err = tx.Exec(ctx, `UPDATE layouts SET published_revision_id=$1,updated_by=$2,updated_at=now() WHERE id=$3`, revisionID, userID, id); err != nil {
+		return editorial.Published{}, err
+	}
+	if err = publishLinksTx(ctx, tx, id, revisionID, document); err != nil {
 		return editorial.Published{}, err
 	}
 	var changes []manifestchanges.Change
@@ -125,7 +138,10 @@ func (s *Service) RestoreDraftTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, r
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return s.replaceDraftDependencies(ctx, tx, id, deps)
+	if err = s.replaceDraftDependencies(ctx, tx, id, deps); err != nil {
+		return err
+	}
+	return replaceDraftLinksTx(ctx, tx, id, document)
 }
 
 func (s *Service) NotifyPublication(changes []manifestchanges.Change) {

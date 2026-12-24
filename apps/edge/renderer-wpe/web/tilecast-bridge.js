@@ -274,6 +274,11 @@
       // Plugin media is addressed by identity at tcmedia://variant/ and
       // authorized by the aliases in the current plugin state.
       variantMedia: true,
+      // The DRM platform delivers touch and pointer input to the document,
+      // and tilecastd holds an ordinary change while a visitor uses the
+      // screen. tilecastd reports the same capability; the two must change
+      // together.
+      interaction: true,
       // Edge shows the pulse logo outside active hours; other hosts omit this
       // and keep the Cast logo.
       outsideHoursLogo: "pulse",
@@ -331,6 +336,32 @@
       if (report.itemId != null) message.itemId = text(report.itemId, 160);
       post(message);
     },
+    interaction: Object.freeze({
+      reportSession(report) {
+        if (!report.activation || !sameActivation(report.activation, current))
+          return;
+        const message = {
+          type: "renderer.interaction_session",
+          activation: current,
+          sessionId: text(report.sessionId, 64),
+          state: report.state,
+          away: report.away === true,
+          pages: report.pages,
+          actions: report.actions.map((action) => ({
+            layoutId: text(action.layoutId, 36),
+            placementId: text(action.placementId, 36),
+            count: action.count,
+          })),
+        };
+        if (report.state === "active") {
+          message.maxSessionSeconds = report.maxSessionSeconds;
+          message.privateInput = report.privateInput === true;
+        } else {
+          message.reason = report.reason;
+        }
+        post(message);
+      },
+    }),
     // The whole remote web surface: closed, typed requests. Nothing here
     // reaches a remote page; the host rebuilds and validates each request.
     remoteWeb: Object.freeze({

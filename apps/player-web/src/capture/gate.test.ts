@@ -89,4 +89,23 @@ describe("capture gate", () => {
     gate.observe(playing);
     expect(gate.block()).toBe("protected_state");
   });
+
+  it("refuses while a visitor enters text, and voids work in progress", () => {
+    let now = 0;
+    const gate = new CaptureGate(() => now);
+    gate.observe(playing);
+    const { epoch } = gate;
+    gate.visitor(true);
+    expect(gate.block()).toBe("protected_state");
+    expect(gate.epoch).not.toBe(epoch);
+    gate.visitor(false);
+    expect(gate.block()).toBe("protected_state");
+    now += SETTLE_MS;
+    expect(gate.block()).toBeUndefined();
+    // Another presentation ends the session, and so the entry of text.
+    gate.visitor(true);
+    gate.observe(playing);
+    now += SETTLE_MS;
+    expect(gate.block()).toBeUndefined();
+  });
 });

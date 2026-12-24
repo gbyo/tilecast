@@ -25,6 +25,15 @@
       "types": "./dist/node/clock/synchronized.d.ts",
       "default": "./dist/node/clock/synchronized.js"
     },
+    "./interaction-text": {
+      "types": "./src/views/interaction-text.ts",
+      "default": "./src/views/interaction-text.ts"
+    },
+    "./visitor": {
+      "types": "./src/visitor.ts",
+      "default": "./src/visitor.ts"
+    },
+    "./interaction.css": "./static/interaction.css",
     "./widget-capabilities": {
       "types": "./dist/node/widgets/capabilities.gen.d.ts",
       "default": "./dist/node/widgets/capabilities.gen.js"
@@ -64,7 +73,7 @@
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "typescript": "~6.0.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.3",
     "vitest": "^5.0.2"
   }
 }

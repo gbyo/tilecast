@@ -144,6 +144,52 @@
           "type": "string",
           "enum": ["render", "skip-eligible"],
           "description": "render: an empty Widget shows its empty presentation. skip-eligible: a later release may skip it in unsynchronized playlists."
+        },
+        "interaction": {
+          "description": "What a visitor can do in the component. A component without it is display-only.",
+          "type": "object",
+          "properties": {
+            "input": {
+              "minItems": 1,
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["select", "scroll", "text"]
+              },
+              "description": "The input the component takes. scroll receives drags, select receives taps on its items, and text can ask for the on-screen keyboard."
+            },
+            "events": {
+              "description": "The events the component can send. The author of a Layout maps each one to an action.",
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "What Studio calls the event."
+                  },
+                  "recordSource": {
+                    "description": "The dataSourceFields key whose record the event selects. The event can then open a details page.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": ["name", "label"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["input"],
+          "additionalProperties": false
         }
       },
       "required": [

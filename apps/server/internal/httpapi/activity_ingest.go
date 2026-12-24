@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/activityreport"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
 	"github.com/tilecast/tilecast/apps/server/internal/mosaic"
 )
@@ -184,7 +186,10 @@ func normalizePlayerActivity(event *playerActivityEventInput, now time.Time) err
 	event.ActivitySessionID = safeActivityText(event.ActivitySessionID, 160)
 	event.ParentSessionID = safeActivityText(event.ParentSessionID, 160)
 	event.SessionType = strings.ToLower(strings.TrimSpace(event.SessionType))
-	if event.SessionType != "" && !isActivitySessionType(event.SessionType) {
+	// A visitor session has its own type and its own event, in both directions.
+	visitorSession := event.EventType == visitorSessionEvent
+	if visitorSession != (event.SessionType == activityreport.SessionTypeInteraction) ||
+		!visitorSession && event.SessionType != "" && !isActivitySessionType(event.SessionType) {
 		return errors.New("sessionType is invalid")
 	}
 	event.TerminalReason = canonicalActivityTerminalReason(strings.ToLower(strings.TrimSpace(event.TerminalReason)))
@@ -204,6 +209,9 @@ func normalizePlayerActivity(event *playerActivityEventInput, now time.Time) err
 		return errors.New("priority must be between 0 and 9")
 	}
 	event.Metadata = sanitizeActivityMap(event.Metadata, true)
+	if visitorSession {
+		normalizeVisitorSession(event)
+	}
 	// A Player that saw only a frame load marks the content it attempted.
 	// The value is closed: anything else is dropped rather than stored.
 	if evidence, present := event.Metadata["presentationEvidence"]; present && evidence != "unverifiable" {
@@ -248,9 +256,9 @@ func (s *server) insertPlayerActivityEvent(r *http.Request, tx pgx.Tx, screenID 
 	// Sequence is nullable for server-origin events and report APIs already model
 	// it as optional. Keep the Player's reported number in metadata so recovery is
 	// diagnosable while the UUID remains the authoritative idempotency key.
-	recoveryMetadata := make(map[string]any, len(event.Metadata)+2)
-	for key, value := range event.Metadata {
-		recoveryMetadata[key] = value
+	recoveryMetadata := maps.Clone(event.Metadata)
+	if recoveryMetadata == nil {
+		recoveryMetadata = map[string]any{}
 	}
 	recoveryMetadata["reportedSequence"] = event.Sequence
 	recoveryMetadata["sequenceCollision"] = true
@@ -317,6 +325,9 @@ func (s *server) derivePlayerActivity(r *http.Request, tx pgx.Tx, screenID uuid.
 			WHERE screen_id=$1 AND ended_at IS NULL AND started_at<=$2`, screenID, event.OccurredAt); err != nil {
 			return err
 		}
+	}
+	if event.EventType == visitorSessionEvent {
+		return recordVisitorSession(r, tx, screenID, event)
 	}
 	if isPlaybackStart(event.EventType) {
 		return startPlaybackSession(r, tx, screenID, event)
@@ -562,7 +573,7 @@ func activityCategory(eventType string) string {
 		return "connectivity"
 	case "manifest", "dependencies", "presentation":
 		return "manifest"
-	case "playlist", "playlist_item", "widget", "layout", "layout_zone_item", "media", "renderer", "decoder", "fallback", "playback", "data_widget", "content":
+	case "playlist", "playlist_item", "widget", "layout", "layout_zone_item", "media", "renderer", "decoder", "fallback", "playback", "data_widget", "content", "interaction":
 		return "playback"
 	case "schedule", "assignment":
 		return "scheduling"

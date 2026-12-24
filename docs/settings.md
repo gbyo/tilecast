@@ -92,6 +92,8 @@ Raw HDMI-CEC is not a supported Android player setting. Android Power Assist use
 
 The registry exposes only scheduling keys with a runtime effect. Scheduling defaults come from the typed schedule fields and the resolver's built-in precedence.
 
+The policy key `player.interaction.enabled` is a boolean and defaults to `true`. The Server resolves it for the screen, then the organization. It refuses the key in a Display Group policy with `setting_not_allowed_at_scope`, because the screens of a Display Group never take visitor input. The key is not part of the Player configuration. When the value is `false`, the Server sends a manifest without tap actions, linked pages, and Playlist start pages. A write that changes the value for a screen increments the manifest version of that screen. Other policy writes do not. See [ADR: Interactive presentations](adr/interactive-presentations.md).
+
 The policy key `edge.airplay.beta_enabled` defaults to `false` and is managed by the dedicated **AirPlay · Beta** card on an Edge screen's Settings page rather than the generic policy editor. The Server projects it as `features.airplayBetaEnabled`. Edge applies a new configuration revision immediately: enabling it allows single-screen AirPlay when the receiver dependencies are healthy, and disabling it ends an active AirPlay session. The setting does not enable Display Group AirPlay.
 
 ## Sign-in security
