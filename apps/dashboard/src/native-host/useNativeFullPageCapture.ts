@@ -241,14 +241,17 @@ export function useNativeFullPageCapture(
 
   // Notify the native exporter before restoring on a route change.
   // A second refusal for the active capture invalidates an earlier ready.
-  useLayoutEffect(() => () => {
-    const capture = active.current;
-    if (!capture) return;
-    void host.send("capture/prepared", {
-      captureId: capture.captureId,
-      outcome: "refused",
-      reason: "not-ready",
-    });
-    end.current(capture.captureId);
-  }, [host, pathname]);
+  useLayoutEffect(
+    () => () => {
+      const capture = active.current;
+      if (!capture) return;
+      void host.send("capture/prepared", {
+        captureId: capture.captureId,
+        outcome: "refused",
+        reason: "not-ready",
+      });
+      end.current(capture.captureId);
+    },
+    [host, pathname],
+  );
 }
