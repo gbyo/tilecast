@@ -41,7 +41,7 @@ export function MyAccountPage() {
     SECTIONS.find((section) => section.id === active) ?? SECTIONS[0];
 
   return (
-    <div className="mx-auto grid w-full min-w-0 max-w-[900px] gap-6">
+    <div className="mx-auto grid w-full min-w-0 max-w-5xl gap-6">
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-3 sm:items-end">
         <div className="grid min-w-0 gap-1">
           <h1 className="text-xl font-semibold tracking-tight">

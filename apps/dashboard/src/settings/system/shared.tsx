@@ -104,9 +104,11 @@ export function FactList({ facts }: { facts: Fact[] }) {
       {facts.map((fact) => (
         <div
           key={fact.label}
-          className="grid gap-1 py-3 sm:grid-cols-[minmax(10rem,14rem)_1fr] sm:gap-4"
+          className="grid gap-1 py-3 sm:grid-cols-[minmax(8rem,11rem)_1fr] sm:gap-4"
         >
-          <dt className="text-sm text-muted-foreground">{fact.label}</dt>
+          <dt className="min-w-0 wrap-anywhere text-sm text-muted-foreground">
+            {fact.label}
+          </dt>
           <dd className="grid min-w-0 gap-0.5 text-sm">
             <span className="wrap-anywhere font-medium">{fact.value}</span>
             {fact.hint ? (

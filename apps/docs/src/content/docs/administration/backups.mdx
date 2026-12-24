@@ -16,7 +16,7 @@ import { Steps } from "@astrojs/starlight/components";
 <Steps>
 
 1. Select **Create backup**. Tilecast queues the backup and shows its progress under **Recent backup activity**.
-2. When the archive appears under **Available backups**, select **Verify** before relying on it.
+2. When the archive appears under **Installation backups**, select **Verify** before relying on it.
 3. Select **Download** and copy the file to storage outside the Tilecast host.
 
 </Steps>
@@ -27,7 +27,7 @@ import { Steps } from "@astrojs/starlight/components";
   alt="Available backups showing a completed, verified installation archive with Verify, Download, and Restore controls."
 />
 
-The Studio panel restores archives already stored by this installation. Downloading an archive gives you an off-host copy; it doesn't add that file back to **Available backups**.
+The Studio panel restores archives already stored by this installation. Downloading an archive gives you an off-host copy; it doesn't add that file back to the list.
 
 :::caution
 An archive includes the full database, including each enrolled user's authenticator secret. Tilecast backup archives are ordinary tar archives; Tilecast does not encrypt the archive itself. Protect the file like credentials, and use encrypted storage or transport when your environment requires it. With Docker Compose, backups are stored under `/data/backups` in the `tilecast_data` volume; a copy on that volume won't protect you if its storage is lost.

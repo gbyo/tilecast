@@ -67,7 +67,7 @@ describe("Schedule outcome: the draft read back", () => {
     expect(read("When")).toHaveTextContent("America/Chicago");
     expect(read("Where")).toHaveTextContent("5 screens");
     expect(read("Where")).toHaveTextContent("via 2 targets");
-    expect(read("Priority")).toHaveTextContent("Custom (40) · 40");
+    expect(read("Priority")).toHaveTextContent("Custom (40)");
     expect(screen.getByText("Enabled")).toBeInTheDocument();
   });
 

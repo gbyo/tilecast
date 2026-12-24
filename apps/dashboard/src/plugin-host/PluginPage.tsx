@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
@@ -35,20 +34,18 @@ export function PluginPage({
   const chrome = useContext(PluginPageChromeContext);
   const plugin = catalog.data?.items.find((item) => item.id === pluginId);
   return (
-    <main className="grid gap-4">
+    <main className="grid grid-cols-1 gap-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid min-w-0 gap-1">
-          <Link
-            className={cn(
-              "inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground",
-              // The narrow page header has its own Back to Plugins.
-              !chrome && "max-md:hidden",
-            )}
-            to={chrome?.backTo ?? "/plugins"}
-          >
-            <ArrowLeft size={15} aria-hidden="true" />{" "}
-            {chrome?.backLabel ?? t("shared.backToPlugins")}
-          </Link>
+          {chrome && (
+            <Link
+              className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+              to={chrome.backTo ?? "/plugins"}
+            >
+              <ArrowLeft size={15} aria-hidden="true" />{" "}
+              {chrome.backLabel ?? t("shared.backToPlugins")}
+            </Link>
+          )}
           <h1 className="text-2xl font-semibold tracking-tight">
             {title ?? chrome?.name ?? plugin?.name}
           </h1>

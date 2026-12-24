@@ -2,12 +2,10 @@
   "campaigns": {
     "library": {
       "title": "अभियान",
-      "description": "सभी स्क्रीन और समूहों में अपरिवर्तनीय सामग्री रिलीज़ का समन्वय करें। एक रिलीज़ शेड्यूलर का पुन: उपयोग करता है और प्रकाशित होने तक जो लाइव है उसे कभी नहीं बदलता है।",
       "loadError": "अभियान लोड नहीं किये जा सके.",
       "createButton": "अभियान बनाएँ",
       "emptyTitle": "अभी तक कोई अभियान नहीं",
       "emptyBody": "एक समीक्षा की गई रिलीज़ में सामग्री और गंतव्यों के समन्वय के लिए एक अभियान बनाएं।",
-      "noDescription": "कोई विवरण नहीं",
       "blockCount_one": "{{count}} ब्लॉक",
       "blockCount_other": "{{count}} ब्लॉक",
       "destinationCount_one": "{{count}} गंतव्य",
@@ -17,21 +15,22 @@
       "createDescription": "अभियान को नाम दें; ब्लॉक और गंतव्य अगले आते हैं।",
       "nameLabel": "नाम",
       "creating": "बनाया जा रहा है...",
-      "createSubmit": "अभियान बनाएँ"
+      "createSubmit": "अभियान बनाएँ",
+      "count_one": "{{count}} अभियान",
+      "count_other": "{{count}} अभियान"
     },
     "editor": {
       "notFound": "अभियान नहीं मिला.",
-      "subtitle": "{{status}} · ड्राफ्ट {{revision}}। जब तक यह ड्राफ्ट सबमिट और प्रकाशित नहीं हो जाता तब तक परिवर्तन निजी रहते हैं।",
-      "preflightButton": "preflight",
+      "subtitle": "{{status}} · बदलाव प्रकाशित करने पर ही लाइव होते हैं।",
+      "preflightButton": "जाँचें",
       "saveDraft": "ड्राफ्ट सहेजें",
-      "submitPublish": "सबमिट/प्रकाशित करें",
+      "submitPublish": "प्रकाशित करें",
       "archiveButton": "पुरालेख",
       "archiveTitle": "पुरालेख {{name}}?",
       "archiveBody": "संग्रह करने से उसका शेड्यूल रुक जाता है. इसे असंपादित नहीं किया जा सकता है।",
       "archiveConfirm": "पुरालेख अभियान",
-      "publishedNotice": "अभियान प्रस्तुत या प्रकाशित किया गया था. सामग्री समीक्षा में सबमिशन स्थिति की समीक्षा करें.",
-      "draftTitle": "ड्राफ्ट परिभाषा",
-      "draftHint": "नीचे दिया गया प्रत्येक फ़ील्ड अगले अपरिवर्तनीय अभियान रिलीज़ का हिस्सा है।",
+      "publishedNotice": "अभियान जमा या प्रकाशित हो गया। उसकी स्थिति सामग्री समीक्षा में देखें।",
+      "draftTitle": "विवरण",
       "nameLabel": "नाम",
       "timezoneLabel": "समयक्षेत्र",
       "startLabel": "अभियान शुरू",
@@ -39,8 +38,8 @@
       "endLabel": "अभियान ख़त्म",
       "endTimeLabel": "अभियान समाप्ति समय",
       "descriptionLabel": "विवरण",
-      "blocksTitle": "सामग्री ब्लॉक",
-      "blocksHint": "जब उनकी रिलीज़ प्रकाशित होती है तो ब्लॉक सामान्य शेड्यूल बन जाते हैं।",
+      "blocksTitle": "सामग्री",
+      "blocksHint": "हर ब्लॉक अपने शेड्यूल पर एक प्लेलिस्ट या लेआउट चलाता है।",
       "scheduleTypes": {
         "oneTime": "निश्चित समय",
         "weekly": "साप्ताहिक खिड़की"
@@ -73,21 +72,21 @@
       "selectContent": "सामग्री का चयन करें",
       "addBlock": "ब्लॉक जोड़ें",
       "destinationsTitle": "गंतव्य",
-      "destinationsHint": "वे स्क्रीन या समूह चुनें जो यह रिलीज़ प्राप्त करते हैं।",
+      "destinationsHint": "वे स्क्रीन और समूह जो यह अभियान चलाते हैं।",
       "destinationTypeLabel": "गंतव्य प्रकार",
       "destinationLabel": "गंतव्य",
       "selectDestination": "गंतव्य चुनें",
       "addDestination": "गंतव्य जोड़ें",
-      "preflightTitle": "उड़ान से पहले",
-      "preflightHint": "किसी भी शेड्यूल में बदलाव करने से पहले प्रकाशन संदर्भित सामग्री, शेड्यूल विंडो और गंतव्य सदस्यता की जाँच करता है।",
+      "preflightTitle": "प्रकाशन जाँच",
+      "preflightHint": "कुछ भी बदलने से पहले सामग्री, समय और स्क्रीन जाँचता है।",
       "blockCount_one": "{{count}} ब्लॉक",
       "blockCount_other": "{{count}} ब्लॉक",
       "destinationCount_one": "{{count}} गंतव्य",
       "destinationCount_other": "{{count}} गंतव्य",
       "readySummary": "तैयार: {{blocks}} {{destinations}} तक पहुंच सकता है।",
       "notReady": "अभियान अभी प्रकाशित नहीं किया जा सकता.",
-      "releasesTitle": "रिलीज़ इतिहास",
-      "releasesHint": "रिलीज़ अपरिवर्तनीय हैं. किसी को पुनर्स्थापित करने से वह समीक्षा के लिए ड्राफ्ट में वापस आ जाता है; यह कभी भी इतिहास दोबारा नहीं लिखता।",
+      "releasesTitle": "रिलीज़",
+      "releasesHint": "बहाल करने पर रिलीज़ ड्राफ्ट में कॉपी होती है। प्रकाशित रिलीज़ नहीं बदलतीं।",
       "releaseTitle": "{{number}} रिलीज़ करें",
       "releaseMeta": "{{status}} · {{date}}",
       "notPublished": "प्रकाशित नहीं",
@@ -95,10 +94,50 @@
       "screenCount_other": "{{count}} स्क्रीन",
       "restoreDraft": "ड्राफ्ट में पुनर्स्थापित करें",
       "publicationsTitle": "प्रकाशन इतिहास",
-      "publicationsHint": "परिनियोजन इतिहास सुरक्षा ऑडिट लॉग से अलग है। पुनर्स्थापना एक ड्राफ्ट बनाता है; रोलबैक एक नई रिलीज़ बनाता है।",
+      "publicationsHint": "बहाल करने पर ड्राफ्ट में कॉपी होती है। रोल बैक करने पर नई रिलीज़ के रूप में फिर प्रकाशित होती है।",
       "publicationMeta": "{{method}} · {{date}} · {{screens}}",
       "restoreAsDraft": "ड्राफ्ट के रूप में पुनर्स्थापित करें",
-      "rollbackToRelease": "इस रिलीज़ पर वापस जाएँ"
+      "rollbackToRelease": "इस रिलीज़ पर वापस जाएँ",
+      "preflightUnsaved": "जाँचने के लिए ड्राफ्ट सहेजें।",
+      "addBlockTitle": "ब्लॉक जोड़ें",
+      "releasesEmpty": "अभी तक कुछ प्रकाशित नहीं हुआ।",
+      "issue": {
+        "error": "त्रुटि: {{message}}",
+        "warning": "चेतावनी: {{message}}"
+      }
+    },
+    "status": {
+      "draft": "ड्राफ्ट",
+      "scheduled": "शेड्यूल किया गया",
+      "live": "लाइव",
+      "ended": "समाप्त",
+      "archived": "संग्रहीत"
+    },
+    "releaseStatus": {
+      "in_review": "समीक्षा में",
+      "changes_requested": "बदलाव मांगे गए",
+      "approved": "स्वीकृत",
+      "scheduled": "शेड्यूल किया गया",
+      "published": "प्रकाशित",
+      "superseded": "बदल दिया गया",
+      "cancelled": "रद्द",
+      "publication_failed": "प्रकाशन विफल"
+    },
+    "method": {
+      "manual": "मैन्युअल प्रकाशन",
+      "automatic_after_approval": "स्वीकृति के बाद प्रकाशित",
+      "scheduled": "शेड्यूल के अनुसार प्रकाशित",
+      "rollback": "पिछले संस्करण पर लौटाया",
+      "migration": "माइग्रेट किया गया",
+      "backfill": "पुराने डेटा से जोड़ा गया"
+    },
+    "toast": {
+      "created": "अभियान बनाया गया।",
+      "saved": "ड्राफ्ट सहेजा गया।",
+      "published": "अभियान प्रकाशित हुआ।",
+      "restored": "ड्राफ्ट में बहाल किया गया।",
+      "rolledBack": "प्रकाशन वापस लिया गया।",
+      "archived": "अभियान संग्रहीत किया गया।"
     }
   },
   "quickPresent": {

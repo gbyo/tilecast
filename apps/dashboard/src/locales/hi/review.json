@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "सामग्री समीक्षा",
-    "description": "किसी प्लेलिस्ट या लेआउट को स्क्रीन पर जाने से पहले उसके वर्तमान संशोधन में अनुमोदित किया जाना चाहिए। स्वीकृत सामग्री का संपादन इसे यहां वापस भेजता है।",
-    "openInbox": "सबमिशन इनबॉक्स खोलें",
     "notRequiredNotice": "इस इंस्टॉलेशन पर अनुमोदन की आवश्यकता नहीं है, इसलिए यहां कुछ भी असाइनमेंट को अवरुद्ध नहीं करता है। एक मालिक या प्रशासक इसे <settingsLink>सेटिंग्स, सामग्री समीक्षा</settingsLink> के तहत चालू कर सकता है।",
     "filterLabel": "स्थिति की समीक्षा करें",
     "filterAll": "सब",
@@ -57,18 +55,21 @@
       "approved": "सामग्री स्वीकृत.",
       "sentBack": "सामग्री वापस भेज दी गई.",
       "decisionFailed": "निर्णय रिकार्ड नहीं किया जा सका."
-    }
+    },
+    "requiredHint": "स्वीकृत सामग्री संपादित करने पर वह फिर यहाँ आ जाती है।",
+    "screenCount_one": "{{count}} स्क्रीन",
+    "screenCount_other": "{{count}} स्क्रीन"
   },
   "submissions": {
-    "title": "सामग्री समीक्षा",
-    "description": "प्रत्येक सबमिशन एक समीक्षक द्वारा देखे गए सटीक ड्राफ्ट को फ्रीज कर देता है। प्रकाशन एक नया अपरिवर्तनीय रनटाइम संशोधन बनाता है; बाद में किए गए संपादन दोबारा सबमिट किए जाने तक निजी रहते हैं।",
-    "openLegacyQueue": "लीगेसी पुनरीक्षण कतार खोलें",
-    "policyNotice": "नीति: <strong>{{policy}}</strong>। स्व-अनुमोदन {{selfApproval}} है; अनुमोदित प्रस्तुतियाँ {{behavior}}।",
+    "title": "सबमिशन",
     "policy": {
-      "selfApprovalAllowed": "अनुमति",
-      "selfApprovalDisabled": "अक्षम",
-      "behaviorAuto": "स्वचालित रूप से प्रकाशित करें",
-      "behaviorManual": "किसी स्पष्ट प्रकाशन या शेड्यूल कार्रवाई की प्रतीक्षा करें"
+      "selfApprovalAllowed": "आप अपना काम स्वयं स्वीकृत कर सकते हैं।",
+      "selfApprovalDisabled": "आप अपना काम स्वयं स्वीकृत नहीं कर सकते।",
+      "behaviorAuto": "स्वीकृत आइटम अपने आप प्रकाशित होते हैं।",
+      "behaviorManual": "स्वीकृत आइटम किसी के प्रकाशित करने तक प्रतीक्षा करते हैं।",
+      "off": "स्वीकृति आवश्यक नहीं है।",
+      "contributors": "योगदानकर्ताओं के काम को स्वीकृति चाहिए।",
+      "everyone": "सभी बदलावों को स्वीकृति चाहिए।"
     },
     "filterLabel": "सबमिशन अवस्था",
     "filters": {
@@ -93,17 +94,16 @@
     "table": {
       "submission": "समर्पण",
       "status": "स्थिति",
-      "impact": "प्रभाव",
-      "reviewAction": "समीक्षा"
+      "reviewAction": "समीक्षा",
+      "screens": "स्क्रीन"
     },
     "loading": "सबमिशन लोड हो रहा है...",
     "loadErrorTitle": "सबमिशन लोड नहीं हो सका",
     "loadErrorDescription": "यदि समस्या बनी रहती है, तो पृष्ठ को पुनः लोड करने का प्रयास करें।",
     "emptyTitle": "कोई भी सबमिशन इस दृश्य से मेल नहीं खाता",
     "emptyDescription": "सामग्री को समीक्षा के लिए सबमिट करने के बाद सबमिशन यहां दिखाई देते हैं।",
-    "itemMeta": "ड्राफ्ट संशोधन {{revision}} · सबमिट किया गया {{submittedAt}}",
-    "itemMetaWithSubmitter": "ड्राफ्ट संशोधन {{revision}} · {{submitter}} द्वारा प्रस्तुत {{submittedAt}}",
-    "itemImpact": "प्रकाशित संशोधन {{published}} · {{locations}} स्थानों पर {{screens}} स्क्रीन",
+    "itemMeta": "{{type}} · ड्राफ्ट संशोधन {{revision}} · जमा {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · ड्राफ्ट संशोधन {{revision}} · {{submitter}} ने {{submittedAt}} को जमा किया",
     "detail": {
       "status": "स्थिति",
       "publishedRevision": "पुनरीक्षण प्रकाशित",
@@ -113,7 +113,7 @@
       "coverage": "{{screens}} स्क्रीन {{locations}} स्थानों पर",
       "newerDraft": "एक नया निजी ड्राफ्ट मौजूद है.",
       "reviewNote": "समीक्षा नोट: {{note}}",
-      "viewSnapshot": "सबमिट किया गया सटीक स्नैपशॉट देखें",
+      "viewSnapshot": "जमा किया गया डेटा देखें",
       "cancelSchedule": "शेड्यूल रद्द करें",
       "openContent": "सामग्री खोलें"
     },
@@ -149,6 +149,21 @@
       "publishFailed": "प्रकाशित नहीं हो सका.",
       "scheduleFailed": "शेड्यूल नहीं किया जा सका.",
       "cancelScheduleFailed": "शेड्यूल रद्द नहीं किया जा सका."
-    }
+    },
+    "contentType": {
+      "playlist": "प्लेलिस्ट",
+      "layout": "लेआउट",
+      "campaign": "अभियान"
+    },
+    "screenCount_one": "{{count}} स्क्रीन",
+    "screenCount_other": "{{count}} स्क्रीन",
+    "locationCount_one": "{{count}} स्थान",
+    "locationCount_other": "{{count}} स्थान",
+    "coverageSummary": "{{locations}} में {{screens}}"
+  },
+  "views": {
+    "label": "समीक्षा कतार",
+    "content": "प्लेलिस्ट और लेआउट",
+    "submissions": "सबमिशन"
   }
 }

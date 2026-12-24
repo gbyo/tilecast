@@ -7,6 +7,7 @@ import { api } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { Alert, AlertDescription } from "./ui/alert";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Skeleton } from "./ui/skeleton";
@@ -160,16 +161,13 @@ export function PlaylistRevisionsPanel({
             >
               <ItemContent>
                 <ItemTitle>
-                  {revision.isCurrent
-                    ? t("history.revisionCurrent", {
-                        revision: revision.revision,
-                      })
-                    : t("history.revision", { revision: revision.revision })}
+                  {t("history.revision", { revision: revision.revision })}
                 </ItemTitle>
                 <ItemDescription>
                   {t("history.revisionMeta", {
                     date: new Date(revision.createdAt).toLocaleString(
                       formatLocale,
+                      { dateStyle: "medium", timeStyle: "short" },
                     ),
                     items: t("count.items", { count: revision.itemCount }),
                   })}
@@ -195,7 +193,7 @@ export function PlaylistRevisionsPanel({
                     <History aria-hidden="true" /> {t("history.restore")}
                   </Button>
                 ) : revision.isCurrent ? (
-                  t("history.currentBadge")
+                  <Badge variant="secondary">{t("history.currentBadge")}</Badge>
                 ) : (
                   t("history.nothingToRestore")
                 )}

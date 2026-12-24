@@ -14,7 +14,6 @@ import type {
   Playlist,
   PlaylistPreviewItem,
 } from "../api/types";
-import "./PresentationPreview.css";
 
 type PreviewedPlaylist = Pick<
   Playlist,
@@ -172,37 +171,5 @@ function PreviewTile({
         </div>
       )}
     </div>
-  );
-}
-
-export function LayoutPreview({
-  layout,
-}: {
-  layout: Pick<LayoutSummary, "previewImageUrl" | "orientation">;
-}) {
-  const { t } = useTranslation("screens");
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [layout.previewImageUrl]);
-  return (
-    <span
-      className="layout-library-preview"
-      data-orientation={layout.orientation}
-    >
-      {!layout.previewImageUrl || failed ? (
-        <span className="layout-library-preview-fallback" aria-hidden="true">
-          <LayoutTemplate size={30} />
-          <strong>{t("preview.unavailable")}</strong>
-          <small>{t("preview.openLayoutHint")}</small>
-        </span>
-      ) : (
-        <img
-          className="layout-library-thumbnail"
-          src={layout.previewImageUrl}
-          alt=""
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
-      )}
-    </span>
   );
 }

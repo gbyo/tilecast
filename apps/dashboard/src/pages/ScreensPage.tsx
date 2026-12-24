@@ -3524,9 +3524,6 @@ export function ScreenDetailPage() {
                 <Card size="sm" className="min-w-0">
                   <CardHeader>
                     <CardTitle>{t("detail.factConnectionTitle")}</CardTitle>
-                    <CardDescription className="max-sm:col-span-full">
-                      {t("detail.overviewBody")}
-                    </CardDescription>
                     <CardAction className="max-sm:row-end-2">
                       <Button
                         variant="ghost"
@@ -3558,24 +3555,6 @@ export function ScreenDetailPage() {
                           t,
                           formatLocale,
                         )}
-                      />
-                      <OverviewFact
-                        label={t("detail.factPlayerUpdate")}
-                        value={
-                          screen.updateError
-                            ? t("shared.updateFailed")
-                            : (screen.updateState?.replaceAll("_", " ") ??
-                              t("detail.noDeployment"))
-                        }
-                      />
-                      <OverviewFact
-                        label={t("detail.factReliability")}
-                        value={
-                          reliability.data?.effectiveMode?.replaceAll(
-                            "_",
-                            " ",
-                          ) ?? t("shared.notReported")
-                        }
                       />
                       {!__PUBLIC_DEMO__ && (
                         <OverviewFact

@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "Content review",
-    "description": "A playlist or Layout must be approved at its current revision before it can go on a screen. Editing approved content sends it back here.",
-    "openInbox": "Open submission inbox",
     "notRequiredNotice": "Approval is not required on this installation, so nothing here blocks assignment. An Owner or Administrator can turn it on under <settingsLink>Settings, Content review</settingsLink>.",
     "filterLabel": "Review state",
     "filterAll": "All",
@@ -57,18 +55,21 @@
       "approved": "Content approved.",
       "sentBack": "Content sent back.",
       "decisionFailed": "Could not record the decision."
-    }
+    },
+    "requiredHint": "Editing approved content sends it back here.",
+    "screenCount_one": "{{count}} screen",
+    "screenCount_other": "{{count}} screens"
   },
   "submissions": {
-    "title": "Content review",
-    "description": "Every submission freezes the exact draft a reviewer saw. Publishing creates a new immutable runtime revision; later edits stay private until submitted again.",
-    "openLegacyQueue": "Open legacy revision queue",
-    "policyNotice": "Policy: <strong>{{policy}}</strong>. Self-approval is {{selfApproval}}; approved submissions {{behavior}}.",
+    "title": "Submissions",
     "policy": {
-      "selfApprovalAllowed": "allowed",
-      "selfApprovalDisabled": "disabled",
-      "behaviorAuto": "publish automatically",
-      "behaviorManual": "wait for an explicit publish or schedule action"
+      "selfApprovalAllowed": "You can approve your own work.",
+      "selfApprovalDisabled": "You cannot approve your own work.",
+      "behaviorAuto": "Approved items publish automatically.",
+      "behaviorManual": "Approved items wait until someone publishes them.",
+      "off": "Approval is not required.",
+      "contributors": "Work from contributors needs approval.",
+      "everyone": "All changes need approval."
     },
     "filterLabel": "Submission state",
     "filters": {
@@ -93,17 +94,16 @@
     "table": {
       "submission": "Submission",
       "status": "Status",
-      "impact": "Impact",
-      "reviewAction": "Review"
+      "reviewAction": "Review",
+      "screens": "Screens"
     },
     "loading": "Loading submissions…",
     "loadErrorTitle": "Could not load submissions",
     "loadErrorDescription": "If the problem continues, try reloading the page.",
     "emptyTitle": "No submissions match this view",
     "emptyDescription": "Submissions appear here once content is submitted for review.",
-    "itemMeta": "Draft revision {{revision}} · submitted {{submittedAt}}",
-    "itemMetaWithSubmitter": "Draft revision {{revision}} · submitted {{submittedAt}} by {{submitter}}",
-    "itemImpact": "Published revision {{published}} · {{screens}} screens across {{locations}} locations",
+    "itemMeta": "{{type}} · draft revision {{revision}} · submitted {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · draft revision {{revision}} · submitted {{submittedAt}} by {{submitter}}",
     "detail": {
       "status": "Status",
       "publishedRevision": "Published revision",
@@ -113,7 +113,7 @@
       "coverage": "{{screens}} screens across {{locations}} locations",
       "newerDraft": "A newer private draft exists.",
       "reviewNote": "Review note: {{note}}",
-      "viewSnapshot": "View exact submitted snapshot",
+      "viewSnapshot": "View submitted data",
       "cancelSchedule": "Cancel schedule",
       "openContent": "Open content"
     },
@@ -149,6 +149,21 @@
       "publishFailed": "Could not publish.",
       "scheduleFailed": "Could not schedule.",
       "cancelScheduleFailed": "Could not cancel the schedule."
-    }
+    },
+    "contentType": {
+      "playlist": "Playlist",
+      "layout": "Layout",
+      "campaign": "Campaign"
+    },
+    "screenCount_one": "{{count}} screen",
+    "screenCount_other": "{{count}} screens",
+    "locationCount_one": "{{count}} location",
+    "locationCount_other": "{{count}} locations",
+    "coverageSummary": "{{screens}} in {{locations}}"
+  },
+  "views": {
+    "label": "Review queue",
+    "content": "Playlists and layouts",
+    "submissions": "Submissions"
   }
 }

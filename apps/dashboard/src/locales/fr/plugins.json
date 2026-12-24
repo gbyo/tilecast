@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "Plugins",
-    "subtitle": "Ajoutez des fonctionnalités et des intégrations optionnelles Tilecast à cette installation.",
     "addAction": "Ajouter un plugin",
     "browseAction": "Parcourir les plugins",
     "loadError": "Les plugins n'ont pas pu être chargés.",
@@ -46,7 +45,10 @@
     "emptyTitle": "Aucun plugin installé",
     "emptyDescription": "Ajoutez uniquement les fonctionnalités facultatives dont cette installation Tilecast a besoin.",
     "openAction": "Ouvert",
-    "openLabel": "Ouvrir {{name}}"
+    "openLabel": "Ouvrir {{name}}",
+    "count_one": "{{count}} plugin installé",
+    "count_other": "{{count}} plugins installés",
+    "count_many": "{{count}} de plugins installés"
   },
   "status": {
     "attention": "Attention",
@@ -236,7 +238,8 @@
     "enabledLabel": "Activé",
     "enabledBadge": "Activé",
     "disabledBadge": "Désactivé",
-    "targetsSection": "Cibles"
+    "targetsSection": "Cibles",
+    "actionsFor": "Actions pour {{name}}"
   },
   "weekdays": {
     "sunday": {

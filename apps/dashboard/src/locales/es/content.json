@@ -322,7 +322,7 @@
     "dialog": {
       "addContent": "Agregar contenido",
       "chooseContent": "Elegir contenido",
-      "chooseDescription": "Selecciona contenido existente o sube multimedia. Las apps se gestionan en su propia biblioteca.",
+      "chooseDescription": "Elija de su biblioteca o suba multimedia.",
       "closePicker": "Cerrar el selector de contenido",
       "createWidget": "Crear widget"
     },
@@ -1206,6 +1206,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "Buscar tipos",
+      "noMatches": "Ningún tipo coincide con la búsqueda.",
+      "categories": {
+        "feeds": "Canales",
+        "structured": "Datos y tablas",
+        "information": "Información",
+        "live": "Información en directo"
+      },
       "backAll": "Todos los proveedores",
       "connectDescription": "Elige de dónde vienen los datos de este contenido. Permanecerás en este editor.",
       "createTitle": "Crear fuente de datos de {{label}}",
@@ -1322,8 +1330,7 @@
         "name": "Nombre",
         "provider": "Proveedor",
         "status": "Estado",
-        "updated": "Actualización",
-        "usedBy": "En uso por"
+        "updated": "Actualización"
       },
       "createButton": "Crear fuente de datos",
       "deleteDescription": "Los widgets que lean esta fuente de datos mostrarán su estado vacío. Esto no se puede deshacer.",
@@ -1337,11 +1344,21 @@
       "providerFilter": "Filtrar por proveedor de fuente de datos",
       "rowActions": "Acciones para {{name}}",
       "searchLabel": "Buscar fuentes de datos",
-      "sortLabel": "Ordenar por actualización",
-      "subtitle": "Conexiones reutilizables que obtienen, procesan y almacenan datos en caché.",
       "title": "Fuentes de datos",
-      "updatedButton": "Actualización",
-      "viewLink": "Ver"
+      "count_one": "{{count}} fuente de datos",
+      "count_many": "{{count}} fuentes de datos",
+      "count_other": "{{count}} fuentes de datos",
+      "createShort": "Crear",
+      "toolbarLabel": "Controles de la lista de fuentes de datos",
+      "filteredEmptyTitle": "No hay fuentes de datos que coincidan",
+      "filteredEmptyHint": "Prueba otra búsqueda u otro tipo.",
+      "clearFilters": "Borrar búsqueda y filtros",
+      "sort": {
+        "menuTitle": "Ordenar",
+        "updated": "Actualizadas recientemente",
+        "oldest": "Actualizadas hace más tiempo",
+        "buttonLabel": "Orden: {{value}}"
+      }
     },
     "live": {
       "aqiStandard": "Estándar AQI",

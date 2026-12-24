@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trans, useTranslation } from "react-i18next";
-import { Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { api } from "../api/client";
 import type { IntegrationScope, IntegrationToken } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
@@ -14,11 +14,14 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "../components/ui/empty";
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog";
+import { Empty, EmptyHeader, EmptyTitle } from "../components/ui/empty";
 import {
   Field,
   FieldContent,
@@ -149,6 +152,7 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
   const [expiresOn, setExpiresOn] = useState("");
   const [secret, setSecret] = useState<string>();
   const [notice, setNotice] = useState<string>();
+  const [createOpen, setCreateOpen] = useState(false);
 
   const refresh = () =>
     client.invalidateQueries({ queryKey: ["integration-tokens"] });
@@ -173,6 +177,7 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
       setName("");
       setSourceIds([]);
       setExpiresOn("");
+      setCreateOpen(false);
       void refresh();
     },
   });
@@ -205,344 +210,349 @@ export function IntegrationTokensPanel({ owner }: { owner: boolean }) {
     <>
       {confirmDialog}
       <div className="grid gap-4">
-        <section className="grid gap-3 rounded-xl border border-border p-4">
-          <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
-              {t("integrations.title")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("integrations.description")}
-            </p>
-          </header>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {!!tokens.data?.length &&
+              t("integrations.count", { count: tokens.data.length })}
+          </p>
+          <Button
+            type="button"
+            className="ml-auto"
+            onClick={() => {
+              // A secret on the page is shown once, so opening the form keeps
+              // it. The next created token replaces it.
+              create.reset();
+              setCreateOpen(true);
+            }}
+          >
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            {t("integrations.createAction")}
+          </Button>
+        </div>
+        {secret && (
+          <Alert role="status">
+            <AlertDescription className="grid gap-2">
+              <span>
+                <Trans
+                  i18nKey="integrations.secretNotice"
+                  ns="settings"
+                  components={{ strong: <strong /> }}
+                />
+              </span>
+              <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-3 font-mono text-xs break-all">
+                {secret}
+              </pre>
+              {notice}
+              <div>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setSecret(undefined);
+                    setNotice(undefined);
+                  }}
+                >
+                  {t("integrations.copied")}
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
-          {secret && (
-            <Alert role="status">
-              <AlertDescription className="grid gap-2">
-                <span>
-                  <Trans
-                    i18nKey="integrations.secretNotice"
-                    ns="settings"
-                    components={{ strong: <strong /> }}
-                  />
-                </span>
-                <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-3 font-mono text-xs break-all">
-                  {secret}
-                </pre>
-                {notice}
-                <div>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setSecret(undefined);
-                      setNotice(undefined);
-                    }}
-                  >
-                    {t("integrations.copied")}
-                  </Button>
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {tokens.isError && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t("integrations.tokensLoadError")}{" "}
-                {apiErrorMessage(tokens.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-          {tokens.isError && !tokens.data ? null : tokens.isLoading ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner aria-hidden="true" />
-              {t("integrations.loading")}
-            </p>
-          ) : !tokens.data?.length ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>{t("integrations.empty")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("integrations.emptyHint")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <ItemGroup className="gap-2">
-              {tokens.data.map((token) => (
-                <Item key={token.id} variant="outline">
-                  <ItemContent>
-                    <ItemTitle>{token.name}</ItemTitle>
-                    <div className="flex min-w-0 flex-wrap gap-1">
-                      {token.scopes.map((scope) => (
-                        <Badge
-                          key={scope}
-                          variant="secondary"
-                          className="h-auto max-w-full whitespace-normal wrap-anywhere"
-                        >
-                          {t(scopeTitles[scope])}
-                        </Badge>
-                      ))}
-                    </div>
-                    <ItemDescription className="flex flex-wrap items-center gap-2 max-sm:line-clamp-none">
-                      <Badge
-                        variant={
-                          status(token) === "integrations.status.active"
-                            ? "default"
-                            : "secondary"
-                        }
-                      >
-                        {t(status(token))}
-                      </Badge>
-                      {" · "}
-                      {token.lastUsedAt
+        {tokens.isError && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {t("integrations.tokensLoadError")}{" "}
+              {apiErrorMessage(tokens.error)}
+            </AlertDescription>
+          </Alert>
+        )}
+        {tokens.isError && !tokens.data ? null : tokens.isLoading ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Spinner aria-hidden="true" />
+            {t("integrations.loading")}
+          </p>
+        ) : !tokens.data?.length ? (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyTitle>{t("integrations.empty")}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ItemGroup className="gap-2">
+            {tokens.data.map((token) => (
+              <Item key={token.id} variant="outline">
+                <ItemContent>
+                  <ItemTitle>
+                    {token.name}
+                    {status(token) !== "integrations.status.active" && (
+                      <Badge variant="secondary">{t(status(token))}</Badge>
+                    )}
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none">
+                    {token.scopes
+                      .map((scope) => t(scopeTitles[scope]))
+                      .join(", ")}
+                  </ItemDescription>
+                  <ItemDescription className="line-clamp-none text-xs">
+                    {[
+                      token.lastUsedAt
                         ? t("integrations.lastUsed", {
                             date: new Date(token.lastUsedAt).toLocaleString(
                               locale,
                             ),
                           })
-                        : t("integrations.neverUsed")}
-                      {expiryNote(token, t, locale)
-                        ? ` · ${expiryNote(token, t, locale)}`
-                        : ""}
-                      {token.dataSourceIds.length > 0
-                        ? ` · ${t("integrations.limited", { count: token.dataSourceIds.length })}`
-                        : ""}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions className="max-sm:basis-full max-sm:justify-end">
-                    {!token.revokedAt && (
-                      <Button
-                        variant="destructive"
-                        onClick={() => revoke.mutate(token)}
-                        aria-label={t("integrations.revokeToken", {
-                          name: token.name,
-                        })}
-                      >
-                        <Trash2 size={15} aria-hidden="true" />{" "}
-                        {t("integrations.revoke")}
-                      </Button>
-                    )}
-                  </ItemActions>
-                </Item>
-              ))}
-            </ItemGroup>
-          )}
-          {revoke.error && !(revoke.error instanceof CancelledAction) && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {apiErrorMessage(revoke.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-        </section>
-
-        <section className="grid gap-4 rounded-xl border border-border p-4">
-          <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
-              {t("integrations.createTitle")}
-            </h3>
-          </header>
-          <form
-            className="grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSecret(undefined);
-              create.mutate();
-            }}
-          >
-            <Field className="gap-3 sm:grid sm:grid-cols-2 sm:items-start">
-              <FieldContent>
-                <FieldLabel htmlFor="token-name">
-                  {t("integrations.nameLabel")}
-                </FieldLabel>
-                <FieldDescription>
-                  {t("integrations.nameHint")}
-                </FieldDescription>
-              </FieldContent>
-              <Input
-                id="token-name"
-                value={name}
-                required
-                maxLength={120}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-
-            <FieldSet className="grid gap-2">
-              <FieldLegend variant="label" className="mb-2">
-                {t("integrations.capabilities")}
-              </FieldLegend>
-              <div className="grid content-start gap-2">
-                {allScopes.map((scope) => (
-                  <Field
-                    key={scope}
-                    orientation="horizontal"
-                    className="items-start"
-                  >
-                    <Checkbox
-                      id={"token-scope-" + scope}
-                      checked={selectedScopes.has(scope)}
-                      onCheckedChange={(checked) =>
-                        setScopes(
-                          checked === true
-                            ? [...scopes, scope]
-                            : scopes.filter((item) => item !== scope),
-                        )
-                      }
-                    />
-                    <FieldLabel
-                      htmlFor={"token-scope-" + scope}
-                      className="grid gap-0.5 font-normal"
+                        : t("integrations.neverUsed"),
+                      expiryNote(token, t, locale),
+                      token.dataSourceIds.length > 0 &&
+                        t("integrations.limited", {
+                          count: token.dataSourceIds.length,
+                        }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions className="max-sm:basis-full max-sm:justify-end">
+                  {!token.revokedAt && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => revoke.mutate(token)}
+                      aria-label={t("integrations.revokeToken", {
+                        name: token.name,
+                      })}
                     >
-                      {t(scopeTitles[scope])}
-                      <span className="text-xs text-muted-foreground">
-                        {t(scopeDescriptions[scope])}
-                      </span>
-                    </FieldLabel>
-                  </Field>
-                ))}
-              </div>
-            </FieldSet>
+                      <Trash2 size={15} aria-hidden="true" />{" "}
+                      {t("integrations.revoke")}
+                    </Button>
+                  )}
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+        )}
+        {revoke.error && !(revoke.error instanceof CancelledAction) && (
+          <Alert variant="destructive">
+            <AlertDescription>{apiErrorMessage(revoke.error)}</AlertDescription>
+          </Alert>
+        )}
+      </div>
 
-            <Field className="gap-3 sm:grid sm:grid-cols-2 sm:items-start">
-              <FieldContent>
-                <FieldLabel htmlFor="token-expires">
-                  {t("integrations.expiresLabel")}
-                </FieldLabel>
-                <FieldDescription>
-                  {t("integrations.expiresHint")}
-                </FieldDescription>
-              </FieldContent>
-              <DateInput
-                id="token-expires"
-                value={expiresOn}
-                // Today is the earliest useful choice: it expires tonight. The
-                // server refuses anything already past regardless.
-                min={localDate(new Date())}
-                onChange={setExpiresOn}
-              />
-            </Field>
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent scrollable className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("integrations.createTitle")}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <form
+              id="token-form"
+              className="grid gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                create.mutate();
+              }}
+            >
+              <Field>
+                <FieldContent>
+                  <FieldLabel htmlFor="token-name">
+                    {t("integrations.nameLabel")}
+                  </FieldLabel>
+                  <FieldDescription>
+                    {t("integrations.nameHint")}
+                  </FieldDescription>
+                </FieldContent>
+                <Input
+                  id="token-name"
+                  value={name}
+                  required
+                  maxLength={120}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </Field>
 
-            {scopes.includes("data_source:write") && (
               <FieldSet className="grid gap-2">
                 <FieldLegend variant="label" className="mb-2">
-                  {t("integrations.limitLabel")}
+                  {t("integrations.capabilities")}
                 </FieldLegend>
-                <FieldDescription>
-                  {t("integrations.limitHint")}
-                </FieldDescription>
-                {sources.isError && (
-                  <Alert variant="destructive">
-                    <AlertDescription>
-                      {t("integrations.sourcesLoadError")}{" "}
-                      {apiErrorMessage(sources.error)}
-                    </AlertDescription>
-                  </Alert>
-                )}
                 <div className="grid content-start gap-2">
-                  {sources.isError &&
-                  !sources.data ? null : sources.isLoading ? (
-                    <span className="text-xs text-muted-foreground">
-                      {t("integrations.loadingSources")}
-                    </span>
-                  ) : !sources.data?.items?.length ? (
-                    <span className="text-xs text-muted-foreground">
-                      {t("integrations.noSources")}
-                    </span>
-                  ) : (
-                    <>
-                      <Field className="gap-1">
-                        <FieldLabel htmlFor="token-source-search">
-                          {t("integrations.limitSearchLabel")}
-                        </FieldLabel>
-                        <InputGroup>
-                          <InputGroupAddon>
-                            <Search aria-hidden="true" />
-                          </InputGroupAddon>
-                          <InputGroupInput
-                            id="token-source-search"
-                            type="search"
-                            value={sourceSearch}
-                            onChange={(event) =>
-                              setSourceSearch(event.target.value)
-                            }
-                            placeholder={t(
-                              "integrations.limitSearchPlaceholder",
-                            )}
-                          />
-                        </InputGroup>
-                      </Field>
-                      <p className="text-xs text-muted-foreground">
-                        {t("integrations.limitSelected", {
-                          count: sourceIds.length,
-                        })}
-                      </p>
-                      <div
-                        className="grid max-h-64 content-start gap-2 overflow-y-auto"
-                        role="group"
-                        aria-label={t("integrations.limitLabel")}
+                  {allScopes.map((scope) => (
+                    <Field
+                      key={scope}
+                      orientation="horizontal"
+                      className="items-start"
+                    >
+                      <Checkbox
+                        id={"token-scope-" + scope}
+                        checked={selectedScopes.has(scope)}
+                        onCheckedChange={(checked) =>
+                          setScopes(
+                            checked === true
+                              ? [...scopes, scope]
+                              : scopes.filter((item) => item !== scope),
+                          )
+                        }
+                      />
+                      <FieldLabel
+                        htmlFor={"token-scope-" + scope}
+                        className="grid gap-0.5 font-normal"
                       >
-                        {matchingSources.map((source) => (
-                          <Field
-                            key={source.id}
-                            orientation="horizontal"
-                            className="items-center"
-                          >
-                            <Checkbox
-                              id={"token-source-" + source.id}
-                              checked={selectedSourceIds.has(source.id)}
-                              onCheckedChange={(checked) =>
-                                setSourceIds(
-                                  checked === true
-                                    ? [...sourceIds, source.id]
-                                    : sourceIds.filter(
-                                        (id) => id !== source.id,
-                                      ),
-                                )
-                              }
-                            />
-                            <FieldLabel
-                              htmlFor={"token-source-" + source.id}
-                              className="font-normal"
-                            >
-                              {source.name}
-                            </FieldLabel>
-                          </Field>
-                        ))}
-                        {!matchingSources.length && (
-                          <p className="text-sm text-muted-foreground">
-                            {t("integrations.limitNoMatch")}
-                          </p>
-                        )}
-                      </div>
-                    </>
-                  )}
+                        {t(scopeTitles[scope])}
+                        <span className="text-xs text-muted-foreground">
+                          {t(scopeDescriptions[scope])}
+                        </span>
+                      </FieldLabel>
+                    </Field>
+                  ))}
                 </div>
               </FieldSet>
-            )}
 
-            {create.error && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {apiErrorMessage(create.error)}
-                </AlertDescription>
-              </Alert>
-            )}
+              <Field>
+                <FieldContent>
+                  <FieldLabel htmlFor="token-expires">
+                    {t("integrations.expiresLabel")}
+                  </FieldLabel>
+                  <FieldDescription>
+                    {t("integrations.expiresHint")}
+                  </FieldDescription>
+                </FieldContent>
+                <DateInput
+                  id="token-expires"
+                  value={expiresOn}
+                  // Today is the earliest useful choice: it expires tonight. The
+                  // server refuses anything already past regardless.
+                  min={localDate(new Date())}
+                  onChange={setExpiresOn}
+                />
+              </Field>
 
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                variant="default"
-                type="submit"
-                disabled={create.isPending || scopes.length === 0}
-              >
-                {create.isPending
-                  ? t("integrations.creating")
-                  : t("integrations.createAction")}
-              </Button>
-            </div>
-          </form>
-        </section>
-      </div>
+              {scopes.includes("data_source:write") && (
+                <FieldSet className="grid gap-2">
+                  <FieldLegend variant="label" className="mb-2">
+                    {t("integrations.limitLabel")}
+                  </FieldLegend>
+                  <FieldDescription>
+                    {t("integrations.limitHint")}
+                  </FieldDescription>
+                  {sources.isError && (
+                    <Alert variant="destructive">
+                      <AlertDescription>
+                        {t("integrations.sourcesLoadError")}{" "}
+                        {apiErrorMessage(sources.error)}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="grid content-start gap-2">
+                    {sources.isError &&
+                    !sources.data ? null : sources.isLoading ? (
+                      <span className="text-xs text-muted-foreground">
+                        {t("integrations.loadingSources")}
+                      </span>
+                    ) : !sources.data?.items?.length ? (
+                      <span className="text-xs text-muted-foreground">
+                        {t("integrations.noSources")}
+                      </span>
+                    ) : (
+                      <>
+                        <Field className="gap-1">
+                          <FieldLabel htmlFor="token-source-search">
+                            {t("integrations.limitSearchLabel")}
+                          </FieldLabel>
+                          <InputGroup>
+                            <InputGroupAddon>
+                              <Search aria-hidden="true" />
+                            </InputGroupAddon>
+                            <InputGroupInput
+                              id="token-source-search"
+                              type="search"
+                              value={sourceSearch}
+                              onChange={(event) =>
+                                setSourceSearch(event.target.value)
+                              }
+                              placeholder={t(
+                                "integrations.limitSearchPlaceholder",
+                              )}
+                            />
+                          </InputGroup>
+                        </Field>
+                        <p className="text-xs text-muted-foreground">
+                          {t("integrations.limitSelected", {
+                            count: sourceIds.length,
+                          })}
+                        </p>
+                        <div
+                          className="grid max-h-64 content-start gap-2 overflow-y-auto"
+                          role="group"
+                          aria-label={t("integrations.limitLabel")}
+                        >
+                          {matchingSources.map((source) => (
+                            <Field
+                              key={source.id}
+                              orientation="horizontal"
+                              className="items-center"
+                            >
+                              <Checkbox
+                                id={"token-source-" + source.id}
+                                checked={selectedSourceIds.has(source.id)}
+                                onCheckedChange={(checked) =>
+                                  setSourceIds(
+                                    checked === true
+                                      ? [...sourceIds, source.id]
+                                      : sourceIds.filter(
+                                          (id) => id !== source.id,
+                                        ),
+                                  )
+                                }
+                              />
+                              <FieldLabel
+                                htmlFor={"token-source-" + source.id}
+                                className="font-normal"
+                              >
+                                {source.name}
+                              </FieldLabel>
+                            </Field>
+                          ))}
+                          {!matchingSources.length && (
+                            <p className="text-sm text-muted-foreground">
+                              {t("integrations.limitNoMatch")}
+                            </p>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </FieldSet>
+              )}
+
+              {create.error && (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {apiErrorMessage(create.error)}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </form>
+          </DialogBody>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCreateOpen(false)}
+            >
+              {t("common:actions.cancel")}
+            </Button>
+            <Button
+              type="submit"
+              form="token-form"
+              disabled={create.isPending || scopes.length === 0}
+            >
+              {create.isPending
+                ? t("integrations.creating")
+                : t("integrations.createAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

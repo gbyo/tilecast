@@ -87,6 +87,21 @@ export function cellText(
   return value.length > 60 ? `${value.slice(0, 59)}…` : value;
 }
 
+/** The fields that add something to the records table. */
+export function tableColumns(
+  records: PluginFeedRecord[],
+  fields: PluginFeedField[],
+): PluginFeedField[] {
+  return fields.filter((field) =>
+    records.some((record) => {
+      const value = cellText(record, field);
+      return (
+        hasOverride(record, field.key) || (value !== "" && value !== record.id)
+      );
+    }),
+  );
+}
+
 const feedStates = [
   "pending",
   "healthy",

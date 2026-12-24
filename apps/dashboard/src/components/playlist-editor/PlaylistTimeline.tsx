@@ -36,7 +36,6 @@ import {
   assetStatusLabel,
   formatItemDuration,
   itemHasTransitionOverride,
-  playlistDurationLabel,
   playlistItemSummary,
   type PlaylistDropEdge,
   type PlaylistTransition,
@@ -101,21 +100,13 @@ export function PlaylistTimeline({
       aria-labelledby="playlist-timeline-title"
       className="@container grid grid-cols-[minmax(0,1fr)] gap-2"
     >
-      <div className="sticky top-0 z-20 flex items-baseline justify-between gap-3 border-b bg-background pt-1 pb-2">
+      <div className="sticky top-0 z-20 border-b bg-background pt-1 pb-2">
         <h2
           id="playlist-timeline-title"
           className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {t("timeline.heading")}
         </h2>
-        {items.length > 0 && (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {t("count.items", { count: items.length })} ·{" "}
-            <span aria-label={t("timeline.totalDuration")}>
-              {playlistDurationLabel(items, t)}
-            </span>
-          </p>
-        )}
       </div>
 
       {items.length === 0 ? (

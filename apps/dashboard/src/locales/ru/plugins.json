@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "Плагины",
-    "subtitle": "Добавляйте в эту установку необязательные функции и интеграции Tilecast.",
     "addAction": "Добавить плагин",
     "browseAction": "Просмотреть плагины",
     "loadError": "Не удалось загрузить плагины.",
@@ -48,7 +47,11 @@
     "emptyTitle": "Плагины не установлены",
     "emptyDescription": "Добавляйте только те необязательные функции, которые нужны этой установке Tilecast.",
     "openAction": "Открыть",
-    "openLabel": "Открыть {{name}}"
+    "openLabel": "Открыть {{name}}",
+    "count_one": "Установлен {{count}} плагин",
+    "count_other": "Установлено {{count}} плагина",
+    "count_few": "Установлено {{count}} плагина",
+    "count_many": "Установлено {{count}} плагинов"
   },
   "status": {
     "attention": "Требует внимания",
@@ -239,7 +242,8 @@
     "enabledLabel": "Включено",
     "enabledBadge": "Включено",
     "disabledBadge": "Выключено",
-    "targetsSection": "Цели"
+    "targetsSection": "Цели",
+    "actionsFor": "Действия для {{name}}"
   },
   "weekdays": {
     "sunday": {

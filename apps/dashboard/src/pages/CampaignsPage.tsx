@@ -52,6 +52,14 @@ import {
   EmptyTitle,
 } from "../components/ui/empty";
 import { Field, FieldLabel } from "../components/ui/field";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "../components/ui/item";
 import { Input } from "../components/ui/input";
 import {
   Select,
@@ -131,6 +139,46 @@ const destinationTypeOptions = [
   { value: "group", labelKey: "campaigns.editor.destinationTypes.group" },
 ] as const;
 
+const campaignStatusKeys: Record<string, `campaigns.status.${string}`> = {
+  Draft: "campaigns.status.draft",
+  Scheduled: "campaigns.status.scheduled",
+  Live: "campaigns.status.live",
+  Ended: "campaigns.status.ended",
+  Archived: "campaigns.status.archived",
+};
+
+const releaseStatusKeys = {
+  in_review: "campaigns.releaseStatus.in_review",
+  changes_requested: "campaigns.releaseStatus.changes_requested",
+  approved: "campaigns.releaseStatus.approved",
+  scheduled: "campaigns.releaseStatus.scheduled",
+  published: "campaigns.releaseStatus.published",
+  superseded: "campaigns.releaseStatus.superseded",
+  cancelled: "campaigns.releaseStatus.cancelled",
+  publication_failed: "campaigns.releaseStatus.publication_failed",
+} as const;
+
+const methodKeys: Record<string, `campaigns.method.${string}`> = {
+  manual: "campaigns.method.manual",
+  automatic_after_approval: "campaigns.method.automatic_after_approval",
+  scheduled: "campaigns.method.scheduled",
+  rollback: "campaigns.method.rollback",
+  migration: "campaigns.method.migration",
+  backfill: "campaigns.method.backfill",
+};
+
+function campaignStatus(value: string, t: TFunction<"alerts">) {
+  const key = campaignStatusKeys[value];
+  return key ? t(key as "campaigns.status.draft") : value;
+}
+
+function formatDateTime(value: string, locale: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
+
 function optionLabel<T extends { value: string; label: string }>(
   options: readonly T[],
   value: string,
@@ -173,7 +221,10 @@ function CampaignLibrary() {
     mutationFn: () =>
       api.createCampaign({ name: name.trim(), timezone: "UTC" }, csrf),
     onSuccess: (campaign) => {
-      toast.add({ title: "Campaign created.", type: "success" });
+      toast.add({
+        title: t("campaigns.toast.created"),
+        type: "success",
+      });
       void navigate(`/campaigns/${campaign.id}`);
     },
   });
@@ -183,20 +234,31 @@ function CampaignLibrary() {
     create.reset();
   };
 
+  const campaigns = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = query.data?.pages[0]?.total ?? 0;
+
   return (
-    <section className="grid gap-4">
-      <PageHeader
-        title={t("campaigns.library.title")}
-        description={t("campaigns.library.description")}
-        actions={
-          canCreate ? (
-            <Button type="button" onClick={() => setCreating(true)}>
-              <Plus size={16} aria-hidden="true" />{" "}
-              {t("campaigns.library.createButton")}
-            </Button>
-          ) : undefined
-        }
-      />
+    <section className="grid w-full min-w-0 gap-4">
+      <h1 className="sr-only">{t("campaigns.library.title")}</h1>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        {query.data ? (
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {t("campaigns.library.count", { count: total })}
+          </p>
+        ) : query.isLoading ? (
+          <Skeleton className="h-5 w-24" />
+        ) : null}
+        {canCreate && (
+          <Button
+            type="button"
+            className="ms-auto"
+            onClick={() => setCreating(true)}
+          >
+            <Plus aria-hidden="true" />
+            {t("campaigns.library.createButton")}
+          </Button>
+        )}
+      </div>
       {query.isError && (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -214,13 +276,11 @@ function CampaignLibrary() {
         </Alert>
       )}
       {query.isLoading ? (
-        <div className="grid gap-2">
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
+        <div className="grid gap-2" aria-hidden="true">
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
         </div>
-      ) : query.isError && !query.data ? null : !(
-          query.data?.pages.flatMap((page) => page.items).length ?? 0
-        ) ? (
+      ) : query.isError && !query.data ? null : campaigns.length === 0 ? (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -233,22 +293,29 @@ function CampaignLibrary() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="grid gap-2">
-          {query.data?.pages
-            .flatMap((page) => page.items)
-            .map((campaign) => (
-              <Link
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-border p-3 hover:bg-muted"
-                to={`/campaigns/${campaign.id}`}
-                key={campaign.id}
-              >
-                <div className="grid min-w-0 gap-0.5">
-                  <strong className="truncate text-sm">{campaign.name}</strong>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {campaign.description ||
-                      t("campaigns.library.noDescription")}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
+        <ItemGroup
+          render={<ul />}
+          className="has-data-[size=sm]:gap-2"
+          data-density-surface="collection"
+        >
+          {campaigns.map((campaign) => (
+            <li key={campaign.id}>
+              <Item size="sm" variant="outline" className="relative">
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full">
+                    <Link
+                      to={`/campaigns/${campaign.id}`}
+                      className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+                    >
+                      {campaign.name}
+                    </Link>
+                  </ItemTitle>
+                  {campaign.description && (
+                    <ItemDescription className="line-clamp-1">
+                      {campaign.description}
+                    </ItemDescription>
+                  )}
+                  <ItemDescription className="text-xs tabular-nums">
                     {t("campaigns.library.listMeta", {
                       blocks: t("campaigns.library.blockCount", {
                         count: campaign.draft.blocks.length,
@@ -257,12 +324,17 @@ function CampaignLibrary() {
                         count: campaign.draft.destinations.length,
                       }),
                     })}
-                  </span>
-                </div>
-                <Badge variant="secondary">{campaign.status}</Badge>
-              </Link>
-            ))}
-        </div>
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Badge variant="secondary">
+                    {campaignStatus(campaign.status, t)}
+                  </Badge>
+                </ItemActions>
+              </Item>
+            </li>
+          ))}
+        </ItemGroup>
       )}
       {query.hasNextPage && (
         <div className="flex justify-center">
@@ -407,7 +479,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
     mutationFn: (snapshot: CampaignSnapshot) =>
       api.updateCampaignDraft(campaignId, savedDraft!.revision, snapshot, csrf),
     onSuccess: (campaign, submitted) => {
-      toast.add({ title: "Campaign draft saved.", type: "success" });
+      toast.add({ title: t("campaigns.toast.saved"), type: "success" });
       const snapshot = snapshotForEdit(campaign);
       setDraft((current) => (current === submitted ? snapshot : current));
       setSavedDraft({ snapshot, revision: campaign.draftRevision });
@@ -430,7 +502,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
     mutationFn: () =>
       api.publishCampaign(campaignId, savedDraft!.revision, csrf),
     onSuccess: () => {
-      toast.add({ title: "Campaign published.", type: "success" });
+      toast.add({ title: t("campaigns.toast.published"), type: "success" });
       void queryClient.invalidateQueries({
         queryKey: ["campaign", campaignId],
       });
@@ -448,7 +520,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       api.restoreCampaignRelease(campaignId, releaseId, csrf),
     onSuccess: (campaign) => {
       toast.add({
-        title: "Campaign release restored to draft.",
+        title: t("campaigns.toast.restored"),
         type: "success",
       });
       const snapshot = snapshotForEdit(campaign);
@@ -472,7 +544,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         csrf,
       ),
     onSuccess: async () => {
-      toast.add({ title: "Publication restored to draft.", type: "success" });
+      toast.add({ title: t("campaigns.toast.restored"), type: "success" });
       await queryClient.invalidateQueries({
         queryKey: ["campaign", campaignId],
         refetchType: "none",
@@ -495,7 +567,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
     mutationFn: (publicationId: string) =>
       api.rollbackPublication("campaign", campaignId, publicationId, csrf),
     onSuccess: () => {
-      toast.add({ title: "Publication rolled back.", type: "success" });
+      toast.add({ title: t("campaigns.toast.rolledBack"), type: "success" });
       void queryClient.invalidateQueries({
         queryKey: ["campaign", campaignId],
       });
@@ -511,7 +583,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
   const archive = useMutation({
     mutationFn: () => api.archiveCampaign(campaignId, csrf),
     onSuccess: () => {
-      toast.add({ title: "Campaign archived.", type: "success" });
+      toast.add({ title: t("campaigns.toast.archived"), type: "success" });
       void queryClient.invalidateQueries({ queryKey: ["campaigns"] });
       void navigate("/campaigns");
     },
@@ -644,8 +716,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
       <PageHeader
         title={campaign.name}
         description={t("campaigns.editor.subtitle", {
-          status: campaign.status,
-          revision: campaign.draftRevision,
+          status: campaignStatus(campaign.status, t),
         })}
         actions={
           <>
@@ -751,15 +822,13 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         rollback.error) && (
         <Alert variant="destructive">
           <AlertDescription>
-            {
-              (
-                save.error ||
+            {apiErrorMessage(
+              save.error ||
                 publish.error ||
                 restore.error ||
                 restorePublication.error ||
-                rollback.error
-              )?.message
-            }
+                rollback.error,
+            )}
           </AlertDescription>
         </Alert>
       )}
@@ -782,14 +851,9 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
         aria-busy={authoringBusy}
       >
         <section className="grid gap-3 rounded-xl border border-border p-4">
-          <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
-              {t("campaigns.editor.draftTitle")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("campaigns.editor.draftHint")}
-            </p>
-          </header>
+          <h2 className="text-base font-semibold">
+            {t("campaigns.editor.draftTitle")}
+          </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="campaign-name">
@@ -870,9 +934,9 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
 
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
+            <h2 className="text-base font-semibold">
               {t("campaigns.editor.blocksTitle")}
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               {t("campaigns.editor.blocksHint")}
             </p>
@@ -911,15 +975,24 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                     </CollapsibleTrigger>
                   )}
                 </div>
+                <span className="text-sm tabular-nums">
+                  {block.type === "one_time"
+                    ? `${formatDateTime(block.oneTimeStart ?? "", locale)} – ${formatDateTime(block.oneTimeEnd ?? "", locale)}`
+                    : [
+                        `${block.dailyStart ?? ""} – ${block.dailyEnd ?? ""}`,
+                        weekdayNames
+                          .filter((_, day) =>
+                            weekdaysByBlock.get(block.id)?.has(day),
+                          )
+                          .join(", "),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </span>
                 <span className="text-xs text-muted-foreground">
                   {optionLabel(contentTypeOptions, block.contentType)} ·{" "}
                   {optionLabel(scheduleTypeOptions, block.type)} ·{" "}
                   {block.timezone}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {block.type === "one_time"
-                    ? `${new Date(block.oneTimeStart ?? "").toLocaleString(locale)} – ${new Date(block.oneTimeEnd ?? "").toLocaleString(locale)}`
-                    : `${block.dailyStart ?? ""} – ${block.dailyEnd ?? ""}`}
                 </span>
                 {canEdit && (
                   <CollapsibleContent className="grid gap-4 pt-2 sm:grid-cols-2">
@@ -1165,7 +1238,10 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
             </Collapsible>
           ))}
           {canEdit && (
-            <div className="grid items-end gap-4 sm:grid-cols-3">
+            <div className="grid items-end gap-4 border-t border-border pt-3 sm:grid-cols-3">
+              <h3 className="text-sm font-medium sm:col-span-3">
+                {t("campaigns.editor.addBlockTitle")}
+              </h3>
               <Field>
                 <FieldLabel htmlFor="campaign-content-type">
                   {t("campaigns.editor.contentTypeLabel")}
@@ -1244,47 +1320,53 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
 
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
+            <h2 className="text-base font-semibold">
               {t("campaigns.editor.destinationsTitle")}
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               {t("campaigns.editor.destinationsHint")}
             </p>
           </header>
-          <div className="grid gap-2">
-            {draft.destinations.map((item) => (
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
-                key={`${item.type}:${item.id}`}
-              >
-                <span className="text-sm">
-                  {item.type} ·{" "}
-                  {destinationLabel(
-                    item,
-                    screens.data?.items ?? [],
-                    groups.data?.items ?? [],
+          {draft.destinations.length > 0 && (
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {draft.destinations.map((item) => (
+                <li
+                  className="flex items-center justify-between gap-3 px-3 py-2"
+                  key={`${item.type}:${item.id}`}
+                >
+                  <span className="grid min-w-0">
+                    <span className="truncate text-sm">
+                      {destinationLabel(
+                        item,
+                        screens.data?.items ?? [],
+                        groups.data?.items ?? [],
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {optionLabel(destinationTypeSelectOptions, item.type)}
+                    </span>
+                  </span>
+                  {canEdit && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          destinations: draft.destinations.filter(
+                            (candidate) => candidate !== item,
+                          ),
+                        })
+                      }
+                    >
+                      {t("campaigns.editor.removeButton")}
+                    </Button>
                   )}
-                </span>
-                {canEdit && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setDraft({
-                        ...draft,
-                        destinations: draft.destinations.filter(
-                          (candidate) => candidate !== item,
-                        ),
-                      })
-                    }
-                  >
-                    {t("campaigns.editor.removeButton")}
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
+                </li>
+              ))}
+            </ul>
+          )}
           {canEdit && (
             <div className="grid items-end gap-4 sm:grid-cols-3">
               <Field>
@@ -1388,13 +1470,18 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
 
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
+            <h2 className="text-base font-semibold">
               {t("campaigns.editor.preflightTitle")}
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               {t("campaigns.editor.preflightHint")}
             </p>
           </header>
+          {dirty && (
+            <p className="text-sm text-muted-foreground">
+              {t("campaigns.editor.preflightUnsaved")}
+            </p>
+          )}
           {!dirty && preflight.data && (
             <Alert variant={preflight.data.valid ? undefined : "destructive"}>
               <AlertDescription>
@@ -1412,7 +1499,12 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 </div>
                 {preflight.data.issues.map((issue) => (
                   <div key={`${issue.code}:${issue.message}`}>
-                    {issue.severity}: {issue.message}
+                    {t(
+                      issue.severity === "error"
+                        ? "campaigns.editor.issue.error"
+                        : "campaigns.editor.issue.warning",
+                      { message: issue.message },
+                    )}
                   </div>
                 ))}
               </AlertDescription>
@@ -1422,13 +1514,18 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
 
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
+            <h2 className="text-base font-semibold">
               {t("campaigns.editor.releasesTitle")}
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               {t("campaigns.editor.releasesHint")}
             </p>
           </header>
+          {releases.data?.items.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t("campaigns.editor.releasesEmpty")}
+            </p>
+          )}
           {releases.data?.items.map((release) => (
             <div
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
@@ -1442,9 +1539,11 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 </strong>
                 <span className="text-xs text-muted-foreground">
                   {t("campaigns.editor.releaseMeta", {
-                    status: release.status,
+                    status: releaseStatusKeys[release.status]
+                      ? t(releaseStatusKeys[release.status])
+                      : release.status,
                     date: release.publishedAt
-                      ? new Date(release.publishedAt).toLocaleString(locale)
+                      ? formatDateTime(release.publishedAt, locale)
                       : t("campaigns.editor.notPublished"),
                   })}
                 </span>
@@ -1473,13 +1572,18 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
 
         <section className="grid gap-3 rounded-xl border border-border p-4">
           <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
+            <h2 className="text-base font-semibold">
               {t("campaigns.editor.publicationsTitle")}
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               {t("campaigns.editor.publicationsHint")}
             </p>
           </header>
+          {history.data?.items.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t("campaigns.editor.releasesEmpty")}
+            </p>
+          )}
           {history.data?.items.map((publication) => (
             <div
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
@@ -1493,10 +1597,14 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
                 </strong>
                 <span className="text-xs text-muted-foreground">
                   {t("campaigns.editor.publicationMeta", {
-                    method: publication.method,
-                    date: new Date(publication.publishedAt).toLocaleString(
-                      locale,
-                    ),
+                    method: methodKeys[publication.method]
+                      ? t(
+                          methodKeys[
+                            publication.method
+                          ] as "campaigns.method.manual",
+                        )
+                      : publication.method,
+                    date: formatDateTime(publication.publishedAt, locale),
                     screens: t("campaigns.editor.screenCount", {
                       count: publication.affectedScreenCount,
                     }),

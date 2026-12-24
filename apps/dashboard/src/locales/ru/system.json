@@ -1201,7 +1201,9 @@
       "TILECAST_DATABASE_URL": "Связь базы данных",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Ключ Presentation Network",
       "TILECAST_SUPERVISOR_TOKEN": "Учётные данные Supervisor",
-      "TILECAST_SECRETS_KEY_FILE": "Файл ключей секретов плагинов"
+      "TILECAST_SECRETS_KEY_FILE": "Файл ключей секретов плагинов",
+      "TILECAST_LOCAL_PLAYER_URL": "Локальный адрес Player",
+      "TILECAST_MAINTENANCE_MODE": "Режим обслуживания"
     }
   },
   "email": {

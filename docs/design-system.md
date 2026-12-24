@@ -431,6 +431,12 @@ Editor, and Data Source editor are composed from the generated components by the
   region, and the inspector pane exists only while an item is selected.
   Playlist details use General, Content source, and Usage tabs; History stays
   a separate surface.
+- **List pages.** The header breadcrumb names the page, thus the page shows no
+  second title and no introduction. The first row has the number of items and
+  the primary action. The second row has the search, the filters, the sort
+  order, and the view switch. On a phone, the primary action is beside the
+  search. A page for one resource shows its name as the `h1`, one line of
+  facts, and its actions.
 - **Playlist library.** The grid uses `Card`. The list uses `Table` at desktop width
   and `Item` in a narrow workspace. A card shows the first item as the cover and
   the next items in a strip below it. Each tile is 16:9 and shows its item whole,

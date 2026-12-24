@@ -147,6 +147,7 @@ export function LocationsPanel({ canManage }: { canManage: boolean }) {
             onValueChange={setSearch}
             label={t("locations.searchLabel")}
             placeholder={t("locations.searchPlaceholder")}
+            className="max-w-none basis-44"
           />
           {canManage && (
             <Button variant="default" onClick={() => open("new")}>

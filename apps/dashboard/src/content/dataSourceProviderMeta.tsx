@@ -92,7 +92,12 @@ export function providerLabel(
     case "form":
       return t("dataSources.providerNames.form");
     default:
-      return provider.charAt(0).toUpperCase() + provider.slice(1);
+      // Provider IDs such as "menu_board.items" are not text for people.
+      return provider
+        .split(/[-_.\s]+/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
   }
 }
 

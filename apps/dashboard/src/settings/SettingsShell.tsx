@@ -67,7 +67,7 @@ export function SettingsShell({
       </SettingsWorkspace>
     );
   return (
-    <div className="mx-auto grid max-w-[1240px] grid-cols-[208px_minmax(0,1fr)] items-start gap-8 max-[1050px]:grid-cols-[190px_minmax(0,1fr)] max-[1050px]:gap-[22px] max-[850px]:grid-cols-1">
+    <div className="mx-auto grid max-w-[1240px] grid-cols-[228px_minmax(0,1fr)] items-start gap-8 max-[1050px]:grid-cols-[208px_minmax(0,1fr)] max-[1050px]:gap-[22px] max-[850px]:grid-cols-1">
       {/* A phone opens the section list as a page of its own, at /settings. */}
       <div className="min-w-0 max-[850px]:hidden min-[851px]:sticky min-[851px]:top-4">
         <nav
@@ -84,7 +84,7 @@ export function SettingsShell({
           <span className="row-span-2 grid size-[38px] place-items-center rounded-md bg-primary/10 text-primary max-sm:hidden">
             <details.icon size={20} aria-hidden="true" />
           </span>
-          <h1 className="text-[25px] sm:col-start-2 leading-[1.2] max-sm:text-2xl max-sm:font-semibold max-sm:tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight sm:col-start-2">
             {t(details.titleKey)}
           </h1>
           <p className="mt-1.5 max-w-[760px] sm:col-start-2 text-sm text-muted-foreground">
@@ -129,7 +129,7 @@ function SettingsWorkspace({
           <details.icon size={20} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-[25px] leading-[1.2] max-sm:text-2xl max-sm:font-semibold max-sm:tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {t(details.titleKey)}
           </h1>
           <p className="mt-1 max-w-[760px] text-sm text-muted-foreground">

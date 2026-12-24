@@ -84,7 +84,7 @@
       "cannotUndo": "This cannot be undone."
     },
     "empty": {
-      "archiveDescription": "Items you archive—or that reach their expiration—appear here and can be restored later.",
+      "archiveDescription": "Items you archive, and items that expire, appear here and can be restored.",
       "archiveTitle": "Archive is empty",
       "chooseFiles": "Choose files",
       "dropHint": "Drag images or videos here, or choose files to begin your library.",
@@ -314,7 +314,7 @@
     "dialog": {
       "addContent": "Add content",
       "chooseContent": "Choose content",
-      "chooseDescription": "Select existing content or upload media. Apps are managed in their own library.",
+      "chooseDescription": "Choose from your library or upload media.",
       "closePicker": "Close content picker",
       "createWidget": "Create widget"
     },
@@ -1174,6 +1174,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "Search types",
+      "noMatches": "No types match your search.",
+      "categories": {
+        "feeds": "Feeds",
+        "structured": "Data and tables",
+        "information": "Information",
+        "live": "Live information"
+      },
       "backAll": "All providers",
       "connectDescription": "Choose where this content’s data comes from. You will stay in this editor.",
       "createTitle": "Create {{label}} Data Source",
@@ -1287,8 +1295,7 @@
         "name": "Name",
         "provider": "Provider",
         "status": "Status",
-        "updated": "Updated",
-        "usedBy": "Used by"
+        "updated": "Updated"
       },
       "createButton": "Create Data Source",
       "deleteDescription": "Widgets reading this Data Source will show their empty state. This cannot be undone.",
@@ -1302,11 +1309,20 @@
       "providerFilter": "Filter by Data Source provider",
       "rowActions": "Actions for {{name}}",
       "searchLabel": "Search Data Sources",
-      "sortLabel": "Sort by updated",
-      "subtitle": "Reusable connections that fetch, parse, and cache data.",
       "title": "Data Sources",
-      "updatedButton": "Updated",
-      "viewLink": "View"
+      "count_one": "{{count}} data source",
+      "count_other": "{{count}} data sources",
+      "createShort": "Create",
+      "toolbarLabel": "Data source list controls",
+      "filteredEmptyTitle": "No matching Data Sources",
+      "filteredEmptyHint": "Try a different search or type.",
+      "clearFilters": "Clear search and filters",
+      "sort": {
+        "menuTitle": "Sort",
+        "updated": "Recently updated",
+        "oldest": "Least recently updated",
+        "buttonLabel": "Sort: {{value}}"
+      }
     },
     "live": {
       "aqiStandard": "AQI standard",

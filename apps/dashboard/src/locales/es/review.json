@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "Revisión de contenido",
-    "description": "Una lista de reproducción o un diseño debe aprobarse en su revisión actual antes de poder mostrarse en una pantalla. Editar contenido aprobado lo devuelve aquí.",
-    "openInbox": "Abrir bandeja de envíos",
     "notRequiredNotice": "La aprobación no es obligatoria en esta instalación, así que nada aquí bloquea la asignación. Una persona propietaria o administradora puede activarla en <settingsLink>Ajustes, Revisión de contenido</settingsLink>.",
     "filterLabel": "Estado de revisión",
     "filterAll": "Todo",
@@ -58,18 +56,22 @@
       "approved": "Contenido aprobado.",
       "sentBack": "Contenido devuelto.",
       "decisionFailed": "No se pudo registrar la decisión."
-    }
+    },
+    "requiredHint": "Al editar contenido aprobado, vuelve aquí.",
+    "screenCount_one": "{{count}} pantalla",
+    "screenCount_other": "{{count}} pantallas",
+    "screenCount_many": "{{count}} de pantallas"
   },
   "submissions": {
-    "title": "Revisión de contenido",
-    "description": "Cada envío congela el borrador exacto que vio la persona revisora. Publicar crea una nueva revisión de ejecución inmutable; los cambios posteriores permanecen privados hasta el próximo envío.",
-    "openLegacyQueue": "Abrir cola de revisiones anterior",
-    "policyNotice": "Política: <strong>{{policy}}</strong>. La autoaprobación está {{selfApproval}}; los envíos aprobados {{behavior}}.",
+    "title": "Envíos",
     "policy": {
-      "selfApprovalAllowed": "permitida",
-      "selfApprovalDisabled": "desactivada",
-      "behaviorAuto": "se publican automáticamente",
-      "behaviorManual": "esperan una acción explícita de publicación o programación"
+      "selfApprovalAllowed": "Puede aprobar su propio trabajo.",
+      "selfApprovalDisabled": "No puede aprobar su propio trabajo.",
+      "behaviorAuto": "Lo aprobado se publica automáticamente.",
+      "behaviorManual": "Lo aprobado espera hasta que alguien lo publique.",
+      "off": "No se requiere aprobación.",
+      "contributors": "El trabajo de los colaboradores necesita aprobación.",
+      "everyone": "Todos los cambios necesitan aprobación."
     },
     "filterLabel": "Estado del envío",
     "filters": {
@@ -94,17 +96,16 @@
     "table": {
       "submission": "Envío",
       "status": "Estado",
-      "impact": "Impacto",
-      "reviewAction": "Revisar"
+      "reviewAction": "Revisar",
+      "screens": "Pantallas"
     },
     "loading": "Cargando envíos…",
     "loadErrorTitle": "No se pudieron cargar los envíos",
     "loadErrorDescription": "Si el problema continúa, vuelve a cargar la página.",
     "emptyTitle": "Ningún envío coincide con esta vista",
     "emptyDescription": "Los envíos aparecen aquí una vez que el contenido se envía a revisión.",
-    "itemMeta": "Borrador de revisión {{revision}} · enviado {{submittedAt}}",
-    "itemMetaWithSubmitter": "Borrador de revisión {{revision}} · enviado {{submittedAt}} por {{submitter}}",
-    "itemImpact": "Revisión publicada {{published}} · pantallas: {{screens}} · ubicaciones: {{locations}}",
+    "itemMeta": "{{type}} · borrador revisión {{revision}} · enviado {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · borrador revisión {{revision}} · enviado {{submittedAt}} por {{submitter}}",
     "detail": {
       "status": "Estado",
       "publishedRevision": "Revisión publicada",
@@ -114,7 +115,7 @@
       "coverage": "pantallas: {{screens}} · ubicaciones: {{locations}}",
       "newerDraft": "Existe un borrador privado más reciente.",
       "reviewNote": "Nota de revisión: {{note}}",
-      "viewSnapshot": "Ver la instantánea enviada exacta",
+      "viewSnapshot": "Ver los datos enviados",
       "cancelSchedule": "Cancelar programación",
       "openContent": "Abrir contenido"
     },
@@ -150,6 +151,23 @@
       "publishFailed": "No se pudo publicar.",
       "scheduleFailed": "No se pudo programar.",
       "cancelScheduleFailed": "No se pudo cancelar la programación."
-    }
+    },
+    "contentType": {
+      "playlist": "Lista de reproducción",
+      "layout": "Diseño",
+      "campaign": "Campaña"
+    },
+    "screenCount_one": "{{count}} pantalla",
+    "screenCount_other": "{{count}} pantallas",
+    "screenCount_many": "{{count}} de pantallas",
+    "locationCount_one": "{{count}} ubicación",
+    "locationCount_other": "{{count}} ubicaciones",
+    "locationCount_many": "{{count}} de ubicaciones",
+    "coverageSummary": "{{screens}} en {{locations}}"
+  },
+  "views": {
+    "label": "Cola de revisión",
+    "content": "Listas y diseños",
+    "submissions": "Envíos"
   }
 }

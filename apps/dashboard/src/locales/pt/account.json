@@ -473,7 +473,6 @@
       "none": "Este papel não concede nada ainda."
     },
     "page": {
-      "intro": "Um papel é o que alguém pode fazer. As funções integradas são fixas; adicione o seu próprio para dar às pessoas exatamente o acesso que seu trabalho precisa.",
       "createAction": "Criar função",
       "loading": "Carregando funções…",
       "builtin": "Integrado",
@@ -486,12 +485,15 @@
       "capabilityCount_other": "Capacidades {{count}}",
       "viewAction": "Ver",
       "duplicateAction": "Duplicar",
-      "duplicateLabel": "Duplique {{name}} como uma nova função",
       "deleteTitle": "Excluir a função {{name}}?",
       "deleteBody": "Ninguém ocupa esse papel. A exclusão não pode ser desfeita.",
       "deleteInUse_one": "A pessoa {{count}} ainda mantém essa função. Mova-os primeiro para outra função.",
       "deleteInUse_many": "As pessoas {{count}} ainda ocupam esse papel. Mova-os primeiro para outra função.",
-      "deleteInUse_other": "As pessoas {{count}} ainda ocupam esse papel. Mova-os primeiro para outra função."
+      "deleteInUse_other": "As pessoas {{count}} ainda ocupam esse papel. Mova-os primeiro para outra função.",
+      "count_one": "{{count}} função",
+      "count_other": "{{count}} funções",
+      "actionsFor": "Ações para {{name}}",
+      "count_many": "{{count}} de funções"
     },
     "toasts": {
       "created": "Função criada.",

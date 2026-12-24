@@ -11,17 +11,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.asset-preview-unavailable {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  place-items: center;
-  padding: var(--tc-space-3);
-  color: var(--tc-text-secondary);
-  background: var(--tc-bg-subtle);
-  font: var(--tc-text-caption);
-}
-
 h1,
 h2,
 h3,

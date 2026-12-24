@@ -1212,7 +1212,6 @@
     "create": "Créer une sauvegarde",
     "lastSuccessful": "Dernière sauvegarde réussie :",
     "nextScheduled": "· Prochain rendez-vous : {{date}}",
-    "available": "Sauvegardes disponibles",
     "availableHint": "Vérifiez une archive avant de vous y fier ou de lancer une restauration.",
     "empty": "Aucune sauvegarde",
     "emptyHint": "Aucune sauvegarde n'a encore été créée.",
@@ -1235,14 +1234,11 @@
   },
   "integrations": {
     "ownerOnly": "Seul le Propriétaire peut gérer les jetons d'intégration.",
-    "title": "Jetons d'intégration",
-    "description": "Accordez les intégrations sélectionnées sans partager de mot de passe Studio.",
     "secretNotice": "<strong>Copier ce jeton maintenant.</strong> Affiché une fois.",
     "copied": "je l'ai copié",
     "loading": "Chargement des jetons…",
     "tokensLoadError": "Les données du jeton n'ont pas pu être chargées.",
     "empty": "Pas de jetons",
-    "emptyHint": "Aucun jeton d'intégration n'existe.",
     "revokeTitle": "Révoquer « {{name}} » ?",
     "revokeBody": "Tout ce qui l'utilise cesse de fonctionner immédiatement et un jeton révoqué ne peut pas être réactivé.",
     "revokeAction": "Révoquer",
@@ -1287,7 +1283,10 @@
     "createAction": "Créer un jeton",
     "created": "Jeton d'intégration créé.",
     "revoked": "Jeton d'intégration révoqué.",
-    "limited_many": "Limité aux sources de données {{count}}"
+    "limited_many": "Limité aux sources de données {{count}}",
+    "count_one": "{{count}} jeton",
+    "count_other": "{{count}} jetons",
+    "count_many": "{{count}} de jetons"
   },
   "locations": {
     "searchLabel": "Rechercher des emplacements",
@@ -1393,9 +1392,6 @@
       "deployments": "Déploiements",
       "releases": "Sorties",
       "workspaceViews": "Player mettre à jour les vues",
-      "fleetCount": "Écrans {{count}}",
-      "fleetCount_one": "Écran {{count}}",
-      "fleetCount_other": "Écrans {{count}}",
       "targetCount": "Écrans {{count}}",
       "targetCount_one": "Écran {{count}}",
       "targetCount_other": "Écrans {{count}}",
@@ -1481,7 +1477,6 @@
       "releaseNotes": "Notes de version",
       "noNotes": "Aucune note de version fournie.",
       "trustedKeyMissing": "Configurez la clé publique du manifeste de mise à jour fiable sur le serveur avant d'importer les versions.",
-      "fleetCount_many": "Écrans {{count}}",
       "targetCount_many": "Écrans {{count}}",
       "selectedCount_many": "Écrans {{count}} sélectionnés",
       "canarySummary_many": "Écrans canari {{count}}",
@@ -1915,12 +1910,10 @@
     "deleted": "Réseau de présentation supprimé.",
     "saveError": "Le réseau de présentation n'a pas pu être enregistré.",
     "manageOnly": "La gestion des réseaux de présentation nécessite la fonctionnalité Gérer les réseaux de présentation et l'accès à chaque écran.",
-    "title": "Wi-Fi temporaire pour présentation locale",
     "description": "Les réseaux de présentation permettent aux lecteurs Linux pris en charge de rejoindre le Wi-Fi uniquement lorsqu'une session AirPlay en a besoin. Ethernet reste le chemin normal pour le trafic Tilecast, les téléchargements et la diffusion des vidéos de groupe.",
     "credentialsUnavailable": "Les informations d'identification ne sont pas disponibles sur ce serveur.",
     "credentialsHint": "Configurez la clé de cryptage de Presentation Network avant d'enregistrer un réseau.",
     "loadError": "Impossible de charger les réseaux de présentation.",
-    "listTitle": "Réseaux de présentation",
     "listHint": "Les informations d'identification sont en écriture seule. La modification d'un réseau sans saisir de nouveaux identifiants conserve celui enregistré.",
     "add": "Ajouter un réseau",
     "loading": "Chargement des réseaux de présentation…",
@@ -2111,7 +2104,9 @@
       "applyAction": "Appliquer les paramètres importés",
       "imported": "Paramètres importés.",
       "noDocument": "Choisissez un fichier de paramètres avant de valider.",
-      "invalidDocument": "Ce fichier n'est pas une exportation de paramètres Tilecast."
+      "invalidDocument": "Ce fichier n'est pas une exportation de paramètres Tilecast.",
+      "chooseFile": "Choisir un fichier",
+      "noFile": "Aucun fichier choisi"
     }
   },
   "fonts": {

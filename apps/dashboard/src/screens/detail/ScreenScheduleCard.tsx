@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { CalendarClock } from "lucide-react";
 import type { PlaylistAssignment, Schedule } from "../../api/types";
-import { Button } from "../../components/ui/button";
+import { Button, buttonVariants } from "../../components/ui/button";
 import {
   Card,
   CardAction,
@@ -267,7 +267,7 @@ export function ScreenScheduleCard({
         <CardAction>
           <Link
             to="/schedules"
-            className="text-sm font-medium underline underline-offset-4"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             {t("screenSchedule.viewAll")}
           </Link>
@@ -350,21 +350,13 @@ export function ScreenScheduleCard({
                 </ItemGroup>
               </section>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                render={<Link to={`/schedules/new?screen=${screenId}`} />}
-              >
-                {t("screenSchedule.addSchedule")}
-              </Button>
-              <Link
-                to="/schedules"
-                className="text-sm font-medium underline underline-offset-4"
-              >
-                {t("screenSchedule.viewAll")}
-              </Link>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link to={`/schedules/new?screen=${screenId}`} />}
+            >
+              {t("screenSchedule.addSchedule")}
+            </Button>
           </>
         )}
         {displayControl.length > 0 && (

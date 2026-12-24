@@ -1193,7 +1193,9 @@
       "TILECAST_DATABASE_URL": "Database connection",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network key",
       "TILECAST_SUPERVISOR_TOKEN": "Supervisor credential",
-      "TILECAST_SECRETS_KEY_FILE": "Plugin secret key file"
+      "TILECAST_SECRETS_KEY_FILE": "Plugin secret key file",
+      "TILECAST_LOCAL_PLAYER_URL": "Local Player address",
+      "TILECAST_MAINTENANCE_MODE": "Maintenance mode"
     }
   },
   "email": {

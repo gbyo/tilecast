@@ -104,9 +104,15 @@ describe("Roles", () => {
     expect(
       within(custom).getByRole("button", { name: "Edit" }),
     ).toBeInTheDocument();
+    await userEvent.click(
+      within(custom).getByRole("button", {
+        name: "Actions for Classroom Media",
+      }),
+    );
     expect(
-      within(custom).getByRole("button", { name: "Delete" }),
+      await screen.findByRole("menuitem", { name: "Delete" }),
     ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
 
     const builtin = screen
       .getByText("Viewer")
@@ -117,9 +123,11 @@ describe("Roles", () => {
       within(builtin).getByRole("button", { name: "View" }),
     ).toBeInTheDocument();
     expect(within(builtin).queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(
-      within(builtin).queryByRole("button", { name: "Delete" }),
-    ).toBeNull();
+    await userEvent.click(
+      within(builtin).getByRole("button", { name: "Actions for Viewer" }),
+    );
+    await screen.findByRole("menuitem", { name: "Duplicate" });
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
   });
 
   it("offers role creation only to an account that manages roles", async () => {
@@ -127,7 +135,10 @@ describe("Roles", () => {
     renderPage();
     await screen.findByText("Classroom Media");
     expect(screen.queryByRole("button", { name: "Create role" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Duplicate/ })).toBeNull();
+    // Without role management a built-in row has no menu at all.
+    expect(
+      screen.queryByRole("button", { name: "Actions for Viewer" }),
+    ).toBeNull();
   });
 
   it("creates the Classroom Media role with only the Media capabilities it needs", async () => {
@@ -248,9 +259,18 @@ describe("Roles", () => {
       const custom = (await screen.findByText("Classroom Media")).closest(
         '[data-slot="item"]',
       ) as HTMLElement;
-      await userEvent.click(
-        within(custom).getByRole("button", { name: action }),
-      );
+      if (action.test("Duplicate")) {
+        await userEvent.click(
+          within(custom).getByRole("button", { name: /^Actions for/ }),
+        );
+        await userEvent.click(
+          await screen.findByRole("menuitem", { name: action }),
+        );
+      } else {
+        await userEvent.click(
+          within(custom).getByRole("button", { name: action }),
+        );
+      }
       return screen.findByRole("dialog");
     };
 
@@ -341,7 +361,12 @@ describe("Roles", () => {
       '[data-slot="item"]',
     ) as HTMLElement;
     await userEvent.click(
-      within(custom).getByRole("button", { name: "Delete" }),
+      within(custom).getByRole("button", {
+        name: "Actions for Classroom Media",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete" }),
     );
     expect(
       await screen.findByText(/2 people still hold this role/),

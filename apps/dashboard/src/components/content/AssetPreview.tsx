@@ -1,4 +1,4 @@
-import { FileImage, FileVideo } from "lucide-react";
+import { Blocks, FileImage, FileVideo } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Asset } from "../../api/types";
@@ -30,8 +30,12 @@ export function AssetPreview({ asset }: { asset: Asset }) {
   }
   if (asset.type === "widget")
     return (
-      <span className="asset-preview-unavailable">
-        {t("media.preview.unavailable")}
+      <span className="@container grid size-full place-content-center justify-items-center gap-1.5 bg-muted text-xs text-muted-foreground">
+        <Blocks className="size-5" aria-hidden="true" />
+        {/* A small thumbnail has room for the icon only. */}
+        <span className="hidden @[8rem]:block">
+          {t("media.preview.unavailable")}
+        </span>
       </span>
     );
   if (asset.type === "video") return <FileVideo size={28} />;

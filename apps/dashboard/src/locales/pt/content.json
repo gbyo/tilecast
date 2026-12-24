@@ -87,7 +87,7 @@
       "cannotUndo": "Isto não pode ser desfeito."
     },
     "empty": {
-      "archiveDescription": "Os itens que você arquiva — ou que expiram — aparecem aqui e podem ser restaurados posteriormente.",
+      "archiveDescription": "Os itens que você arquiva e os que expiram aparecem aqui e podem ser restaurados.",
       "archiveTitle": "O arquivo está vazio",
       "chooseFiles": "Escolha os arquivos",
       "dropHint": "Arraste imagens ou vídeos aqui ou escolha arquivos para iniciar sua biblioteca.",
@@ -322,7 +322,7 @@
     "dialog": {
       "addContent": "Adicionar conteúdo",
       "chooseContent": "Escolha o conteúdo",
-      "chooseDescription": "Selecione o conteúdo existente ou carregue a mídia. Os aplicativos são gerenciados em sua própria biblioteca.",
+      "chooseDescription": "Escolha na sua biblioteca ou envie mídia.",
       "closePicker": "Fechar seletor de conteúdo",
       "createWidget": "Criar widget"
     },
@@ -1206,6 +1206,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "Pesquisar tipos",
+      "noMatches": "Nenhum tipo corresponde à pesquisa.",
+      "categories": {
+        "feeds": "Feeds",
+        "structured": "Dados e tabelas",
+        "information": "Informação",
+        "live": "Informação em direto"
+      },
       "backAll": "Todos os provedores",
       "connectDescription": "Escolha de onde vêm os dados deste conteúdo. Você permanecerá neste editor.",
       "createTitle": "Criar fonte de dados {{label}}",
@@ -1322,8 +1330,7 @@
         "name": "Nome",
         "provider": "Provedor",
         "status": "Estado",
-        "updated": "Atualizado",
-        "usedBy": "Usado por"
+        "updated": "Atualizado"
       },
       "createButton": "Criar fonte de dados",
       "deleteDescription": "Widgets lendo esta fonte de dados mostrará seu estado vazio. Isto não pode ser desfeito.",
@@ -1337,11 +1344,21 @@
       "providerFilter": "Filtrar por provedor de fonte de dados",
       "rowActions": "Ações para {{name}}",
       "searchLabel": "Pesquisar fontes de dados",
-      "sortLabel": "Classificar por atualizado",
-      "subtitle": "Conexões reutilizáveis que buscam, analisam e armazenam dados em cache.",
       "title": "Fontes de dados",
-      "updatedButton": "Atualizado",
-      "viewLink": "Ver"
+      "count_one": "{{count}} fonte de dados",
+      "count_many": "{{count}} fontes de dados",
+      "count_other": "{{count}} fontes de dados",
+      "createShort": "Criar",
+      "toolbarLabel": "Controlos da lista de fontes de dados",
+      "filteredEmptyTitle": "Nenhuma fonte de dados corresponde",
+      "filteredEmptyHint": "Experimente outra pesquisa ou outro tipo.",
+      "clearFilters": "Limpar pesquisa e filtros",
+      "sort": {
+        "menuTitle": "Ordenar",
+        "updated": "Atualizadas recentemente",
+        "oldest": "Atualizadas há mais tempo",
+        "buttonLabel": "Ordenar: {{value}}"
+      }
     },
     "live": {
       "aqiStandard": "Padrão AQI",
