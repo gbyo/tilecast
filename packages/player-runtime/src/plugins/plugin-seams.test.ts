@@ -703,6 +703,8 @@ describe("no seam decides from a plugin identity or a platform", () => {
       "countdown_bar",
       "emergency_alerts",
       "forms",
+      "bell_schedule",
+      "bell-schedule",
       "countdown-bar",
       "emergency-alerts",
     ];

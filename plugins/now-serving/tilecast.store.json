@@ -1,0 +1,20 @@
+{
+  "publisher": {
+    "name": "Tilecast",
+    "url": "https://tilecast.org"
+  },
+  "longDescription": "Now Serving calls numbers from a counter and shows them on your screens. Staff open a page on any computer, tablet, or phone, choose their counter, and select the big button. The number and the counter fill the screen for a moment, then stay with the calls before them.\n\nUse it at a front office, a pharmacy, a deli, a service desk, or a pickup window. Each queue has its own letters, number range, and counters, so it matches the ticket roll you already have. Staff can call a number again, take a mistake back, or type any number, such as an order.\n\nGive the counter page to a role that can do nothing else in Tilecast. At midnight the queue starts over.",
+  "artwork": {
+    "icon": "./store/icon.webp",
+    "screenshots": [
+      {
+        "src": "./store/01-just-called.webp",
+        "alt": "The Now Serving Widget just after a call: A47 at Window 2 on a bright blue panel, with the six numbers called before it at the side."
+      },
+      {
+        "src": "./store/02-light.webp",
+        "alt": "The Now Serving Widget on a white background: A47 at Window 2, and the earlier numbers with their windows."
+      }
+    ]
+  }
+}

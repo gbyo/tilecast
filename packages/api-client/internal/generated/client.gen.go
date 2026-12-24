@@ -348,6 +348,57 @@ func (e BackupJobKind) Valid() bool {
 	}
 }
 
+// Defines values for BellScheduleDayPeriodsKind.
+const (
+	Activity BellScheduleDayPeriodsKind = "activity"
+	Break    BellScheduleDayPeriodsKind = "break"
+	Class    BellScheduleDayPeriodsKind = "class"
+	Lunch    BellScheduleDayPeriodsKind = "lunch"
+)
+
+// Valid indicates whether the value is a known member of the BellScheduleDayPeriodsKind enum.
+func (e BellScheduleDayPeriodsKind) Valid() bool {
+	switch e {
+	case Activity:
+		return true
+	case Break:
+		return true
+	case Class:
+		return true
+	case Lunch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BellScheduleDaySource.
+const (
+	BellScheduleDaySourceCalendar BellScheduleDaySource = "calendar"
+	BellScheduleDaySourceChange   BellScheduleDaySource = "change"
+	BellScheduleDaySourceNone     BellScheduleDaySource = "none"
+	BellScheduleDaySourceRotation BellScheduleDaySource = "rotation"
+	BellScheduleDaySourceWeekday  BellScheduleDaySource = "weekday"
+)
+
+// Valid indicates whether the value is a known member of the BellScheduleDaySource enum.
+func (e BellScheduleDaySource) Valid() bool {
+	switch e {
+	case BellScheduleDaySourceCalendar:
+		return true
+	case BellScheduleDaySourceChange:
+		return true
+	case BellScheduleDaySourceNone:
+		return true
+	case BellScheduleDaySourceRotation:
+		return true
+	case BellScheduleDaySourceWeekday:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BrowserPlayerStatusBrowserName.
 const (
 	BrowserPlayerStatusBrowserNameChrome   BrowserPlayerStatusBrowserName = "chrome"
@@ -9076,6 +9127,333 @@ type BackupWorkerStatus struct {
 	Status          string             `json:"status"`
 }
 
+// BellSchedule defines model for BellSchedule.
+type BellSchedule struct {
+	// BarEnabled Show a countdown bar on the selected screens
+	BarEnabled *bool `json:"barEnabled,omitempty"`
+
+	// BarEndsText Words before the time left
+	BarEndsText *string `json:"barEndsText,omitempty"`
+
+	// BarHeight Bar height (px)
+	BarHeight *int `json:"barHeight,omitempty"`
+
+	// BarMinutes Minutes before a bell
+	BarMinutes *int `json:"barMinutes,omitempty"`
+
+	// BarMode Mode
+	BarMode interface{} `json:"barMode,omitempty"`
+
+	// BarNext Show the next period
+	BarNext *bool `json:"barNext,omitempty"`
+
+	// BarNextText Word before the next period
+	BarNextText *string `json:"barNextText,omitempty"`
+
+	// BarStartsText Words before the time to the next period
+	BarStartsText *string `json:"barStartsText,omitempty"`
+
+	// BarWarnMinutes 0 keeps one color.
+	BarWarnMinutes *int `json:"barWarnMinutes,omitempty"`
+
+	// BarWhen When to show the bar
+	BarWhen interface{} `json:"barWhen,omitempty"`
+
+	// Calendar Holidays and days that use another day type.
+	Calendar *[]struct {
+		// DayType Empty for no school.
+		DayType *string `json:"dayType,omitempty"`
+
+		// End Empty for one day.
+		End *openapi_types.Date `json:"end,omitempty"`
+
+		// Label For example Winter break.
+		Label *string `json:"label,omitempty"`
+
+		// Start First day
+		Start *openapi_types.Date `json:"start,omitempty"`
+	} `json:"calendar,omitempty"`
+
+	// ClosedLabel Shown on a day without classes when the calendar gives no other name.
+	ClosedLabel *string   `json:"closedLabel,omitempty"`
+	CreatedAt   time.Time `json:"createdAt"`
+
+	// DayTypes The kinds of school day, for example Regular, Early release, and 2-hour delay.
+	DayTypes *[]struct {
+		// Name Name
+		Name *string `json:"name,omitempty"`
+
+		// Weekdays The days that normally use this day type.
+		Weekdays *[]int `json:"weekdays,omitempty"`
+	} `json:"dayTypes,omitempty"`
+	Enabled bool               `json:"enabled"`
+	Id      openapi_types.UUID `json:"id"`
+	Kind    interface{}        `json:"kind"`
+	Name    string             `json:"name"`
+
+	// Periods Periods
+	Periods *[]struct {
+		// DayType Day type
+		DayType *string `json:"dayType,omitempty"`
+
+		// End End
+		End *string `json:"end,omitempty"`
+
+		// Kind Kind
+		Kind interface{} `json:"kind,omitempty"`
+
+		// Name Name
+		Name *string `json:"name,omitempty"`
+
+		// Start Start
+		Start *string `json:"start,omitempty"`
+	} `json:"periods,omitempty"`
+	Revision int `json:"revision"`
+
+	// Rotation Day types that take turns on school days, in order, for example A day and B day.
+	Rotation *[]string `json:"rotation,omitempty"`
+
+	// RotationDays Rotation weekdays
+	RotationDays *[]int `json:"rotationDays,omitempty"`
+
+	// RotationStart A school day that uses the first rotating day type.
+	RotationStart *openapi_types.Date  `json:"rotationStart,omitempty"`
+	TargetIds     []openapi_types.UUID `json:"targetIds"`
+	TargetScope   interface{}          `json:"targetScope"`
+
+	// Timezone Bell times are local times in this zone.
+	Timezone  string    `json:"timezone"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// BellScheduleDay defines model for BellScheduleDay.
+type BellScheduleDay struct {
+	Closed  bool               `json:"closed"`
+	Date    openapi_types.Date `json:"date"`
+	DayType string             `json:"dayType"`
+	Label   string             `json:"label"`
+	Periods []struct {
+		End   time.Time                  `json:"end"`
+		Kind  BellScheduleDayPeriodsKind `json:"kind"`
+		Name  string                     `json:"name"`
+		Start time.Time                  `json:"start"`
+	} `json:"periods"`
+
+	// Source What decided the day.
+	Source BellScheduleDaySource `json:"source"`
+}
+
+// BellScheduleDayPeriodsKind defines model for BellScheduleDay.Periods.Kind.
+type BellScheduleDayPeriodsKind string
+
+// BellScheduleDaySource What decided the day.
+type BellScheduleDaySource string
+
+// BellScheduleInput defines model for BellScheduleInput.
+type BellScheduleInput struct {
+	// BarEnabled Show a countdown bar on the selected screens
+	BarEnabled *bool `json:"barEnabled,omitempty"`
+
+	// BarEndsText Words before the time left
+	BarEndsText *string `json:"barEndsText,omitempty"`
+
+	// BarHeight Bar height (px)
+	BarHeight *int `json:"barHeight,omitempty"`
+
+	// BarMinutes Minutes before a bell
+	BarMinutes *int `json:"barMinutes,omitempty"`
+
+	// BarMode Mode
+	BarMode interface{} `json:"barMode,omitempty"`
+
+	// BarNext Show the next period
+	BarNext *bool `json:"barNext,omitempty"`
+
+	// BarNextText Word before the next period
+	BarNextText *string `json:"barNextText,omitempty"`
+
+	// BarStartsText Words before the time to the next period
+	BarStartsText *string `json:"barStartsText,omitempty"`
+
+	// BarWarnMinutes 0 keeps one color.
+	BarWarnMinutes *int `json:"barWarnMinutes,omitempty"`
+
+	// BarWhen When to show the bar
+	BarWhen interface{} `json:"barWhen,omitempty"`
+
+	// Calendar Holidays and days that use another day type.
+	Calendar *[]struct {
+		// DayType Empty for no school.
+		DayType *string `json:"dayType,omitempty"`
+
+		// End Empty for one day.
+		End *openapi_types.Date `json:"end,omitempty"`
+
+		// Label For example Winter break.
+		Label *string `json:"label,omitempty"`
+
+		// Start First day
+		Start *openapi_types.Date `json:"start,omitempty"`
+	} `json:"calendar,omitempty"`
+
+	// ClosedLabel Shown on a day without classes when the calendar gives no other name.
+	ClosedLabel *string `json:"closedLabel,omitempty"`
+
+	// DayTypes The kinds of school day, for example Regular, Early release, and 2-hour delay.
+	DayTypes *[]struct {
+		// Name Name
+		Name *string `json:"name,omitempty"`
+
+		// Weekdays The days that normally use this day type.
+		Weekdays *[]int `json:"weekdays,omitempty"`
+	} `json:"dayTypes,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool  `json:"enabled,omitempty"`
+	Name    string `json:"name"`
+
+	// Periods Periods
+	Periods *[]struct {
+		// DayType Day type
+		DayType *string `json:"dayType,omitempty"`
+
+		// End End
+		End *string `json:"end,omitempty"`
+
+		// Kind Kind
+		Kind interface{} `json:"kind,omitempty"`
+
+		// Name Name
+		Name *string `json:"name,omitempty"`
+
+		// Start Start
+		Start *string `json:"start,omitempty"`
+	} `json:"periods,omitempty"`
+
+	// Rotation Day types that take turns on school days, in order, for example A day and B day.
+	Rotation *[]string `json:"rotation,omitempty"`
+
+	// RotationDays Rotation weekdays
+	RotationDays *[]int `json:"rotationDays,omitempty"`
+
+	// RotationStart A school day that uses the first rotating day type.
+	RotationStart *openapi_types.Date  `json:"rotationStart,omitempty"`
+	TargetIds     []openapi_types.UUID `json:"targetIds"`
+	TargetScope   interface{}          `json:"targetScope"`
+
+	// Timezone Bell times are local times in this zone.
+	Timezone string `json:"timezone"`
+}
+
+// BellScheduleOverview defines model for BellScheduleOverview.
+type BellScheduleOverview struct {
+	DayTypes []string           `json:"dayTypes"`
+	Days     []BellScheduleDay  `json:"days"`
+	Enabled  bool               `json:"enabled"`
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	Timezone string             `json:"timezone"`
+}
+
+// BellScheduleUpdate defines model for BellScheduleUpdate.
+type BellScheduleUpdate struct {
+	// BarEnabled Show a countdown bar on the selected screens
+	BarEnabled *bool `json:"barEnabled,omitempty"`
+
+	// BarEndsText Words before the time left
+	BarEndsText *string `json:"barEndsText,omitempty"`
+
+	// BarHeight Bar height (px)
+	BarHeight *int `json:"barHeight,omitempty"`
+
+	// BarMinutes Minutes before a bell
+	BarMinutes *int `json:"barMinutes,omitempty"`
+
+	// BarMode Mode
+	BarMode interface{} `json:"barMode,omitempty"`
+
+	// BarNext Show the next period
+	BarNext *bool `json:"barNext,omitempty"`
+
+	// BarNextText Word before the next period
+	BarNextText *string `json:"barNextText,omitempty"`
+
+	// BarStartsText Words before the time to the next period
+	BarStartsText *string `json:"barStartsText,omitempty"`
+
+	// BarWarnMinutes 0 keeps one color.
+	BarWarnMinutes *int `json:"barWarnMinutes,omitempty"`
+
+	// BarWhen When to show the bar
+	BarWhen interface{} `json:"barWhen,omitempty"`
+
+	// Calendar Holidays and days that use another day type.
+	Calendar *[]struct {
+		// DayType Empty for no school.
+		DayType *string `json:"dayType,omitempty"`
+
+		// End Empty for one day.
+		End *openapi_types.Date `json:"end,omitempty"`
+
+		// Label For example Winter break.
+		Label *string `json:"label,omitempty"`
+
+		// Start First day
+		Start *openapi_types.Date `json:"start,omitempty"`
+	} `json:"calendar,omitempty"`
+
+	// ClosedLabel Shown on a day without classes when the calendar gives no other name.
+	ClosedLabel *string `json:"closedLabel,omitempty"`
+
+	// DayTypes The kinds of school day, for example Regular, Early release, and 2-hour delay.
+	DayTypes *[]struct {
+		// Name Name
+		Name *string `json:"name,omitempty"`
+
+		// Weekdays The days that normally use this day type.
+		Weekdays *[]int `json:"weekdays,omitempty"`
+	} `json:"dayTypes,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int    `json:"expectedRevision"`
+	Name             string `json:"name"`
+
+	// Periods Periods
+	Periods *[]struct {
+		// DayType Day type
+		DayType *string `json:"dayType,omitempty"`
+
+		// End End
+		End *string `json:"end,omitempty"`
+
+		// Kind Kind
+		Kind interface{} `json:"kind,omitempty"`
+
+		// Name Name
+		Name *string `json:"name,omitempty"`
+
+		// Start Start
+		Start *string `json:"start,omitempty"`
+	} `json:"periods,omitempty"`
+
+	// Rotation Day types that take turns on school days, in order, for example A day and B day.
+	Rotation *[]string `json:"rotation,omitempty"`
+
+	// RotationDays Rotation weekdays
+	RotationDays *[]int `json:"rotationDays,omitempty"`
+
+	// RotationStart A school day that uses the first rotating day type.
+	RotationStart *openapi_types.Date  `json:"rotationStart,omitempty"`
+	TargetIds     []openapi_types.UUID `json:"targetIds"`
+	TargetScope   interface{}          `json:"targetScope"`
+
+	// Timezone Bell times are local times in this zone.
+	Timezone string `json:"timezone"`
+}
+
 // BrowserBindingLookupRequest defines model for BrowserBindingLookupRequest.
 type BrowserBindingLookupRequest struct {
 	Registration BrowserRegistration `json:"registration"`
@@ -13204,6 +13582,123 @@ type NotificationWebhookCreated struct {
 	Webhook       NotificationWebhook `json:"webhook"`
 }
 
+// NowServingCall defines model for NowServingCall.
+type NowServingCall struct {
+	CalledAt time.Time          `json:"calledAt"`
+	Counter  string             `json:"counter"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// Number The place in the queue. Absent for a typed number.
+	Number *int   `json:"number,omitempty"`
+	Ticket string `json:"ticket"`
+}
+
+// NowServingOverview defines model for NowServingOverview.
+type NowServingOverview struct {
+	// Calls The newest call first.
+	Calls       []NowServingCall   `json:"calls"`
+	Counters    []string           `json:"counters"`
+	Enabled     bool               `json:"enabled"`
+	FirstNumber int                `json:"firstNumber"`
+	Id          openapi_types.UUID `json:"id"`
+	LastNumber  int                `json:"lastNumber"`
+	Name        string             `json:"name"`
+
+	// Next The next number as people see it, for example A048.
+	Next       string `json:"next"`
+	NextNumber int    `json:"nextNumber"`
+}
+
+// NowServingQueue defines model for NowServingQueue.
+type NowServingQueue struct {
+	// Counters Where people go when their number is called, for example Window 1. Leave empty for one counter.
+	Counters  *[]string `json:"counters,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Digits Short numbers get zeros in front, so 7 shows as 007 with three digits.
+	Digits  *int `json:"digits,omitempty"`
+	Enabled bool `json:"enabled"`
+
+	// FirstNumber First number
+	FirstNumber *int               `json:"firstNumber,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
+	Kind        interface{}        `json:"kind"`
+
+	// LastNumber After this number the queue starts again at the first one. Match your ticket roll.
+	LastNumber *int   `json:"lastNumber,omitempty"`
+	Name       string `json:"name"`
+
+	// Prefix For example A, for tickets like A047. Leave empty for plain numbers.
+	Prefix *string `json:"prefix,omitempty"`
+
+	// ResetDaily At midnight the queue goes back to its first number and screens clear.
+	ResetDaily *bool `json:"resetDaily,omitempty"`
+	Revision   int   `json:"revision"`
+
+	// Timezone Decides when the day ends.
+	Timezone  string    `json:"timezone"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// NowServingQueueInput defines model for NowServingQueueInput.
+type NowServingQueueInput struct {
+	// Counters Where people go when their number is called, for example Window 1. Leave empty for one counter.
+	Counters *[]string `json:"counters,omitempty"`
+
+	// Digits Short numbers get zeros in front, so 7 shows as 007 with three digits.
+	Digits *int `json:"digits,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// FirstNumber First number
+	FirstNumber *int `json:"firstNumber,omitempty"`
+
+	// LastNumber After this number the queue starts again at the first one. Match your ticket roll.
+	LastNumber *int   `json:"lastNumber,omitempty"`
+	Name       string `json:"name"`
+
+	// Prefix For example A, for tickets like A047. Leave empty for plain numbers.
+	Prefix *string `json:"prefix,omitempty"`
+
+	// ResetDaily At midnight the queue goes back to its first number and screens clear.
+	ResetDaily *bool `json:"resetDaily,omitempty"`
+
+	// Timezone Decides when the day ends.
+	Timezone string `json:"timezone"`
+}
+
+// NowServingQueueUpdate defines model for NowServingQueueUpdate.
+type NowServingQueueUpdate struct {
+	// Counters Where people go when their number is called, for example Window 1. Leave empty for one counter.
+	Counters *[]string `json:"counters,omitempty"`
+
+	// Digits Short numbers get zeros in front, so 7 shows as 007 with three digits.
+	Digits *int `json:"digits,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int `json:"expectedRevision"`
+
+	// FirstNumber First number
+	FirstNumber *int `json:"firstNumber,omitempty"`
+
+	// LastNumber After this number the queue starts again at the first one. Match your ticket roll.
+	LastNumber *int   `json:"lastNumber,omitempty"`
+	Name       string `json:"name"`
+
+	// Prefix For example A, for tickets like A047. Leave empty for plain numbers.
+	Prefix *string `json:"prefix,omitempty"`
+
+	// ResetDaily At midnight the queue goes back to its first number and screens clear.
+	ResetDaily *bool `json:"resetDaily,omitempty"`
+
+	// Timezone Decides when the day ends.
+	Timezone string `json:"timezone"`
+}
+
 // NwsRule defines model for NwsRule.
 type NwsRule struct {
 	CreatedAt time.Time `json:"createdAt"`
@@ -14242,6 +14737,141 @@ type PersonalAccessTokenCreated struct {
 // PersonalAccessTokenList defines model for PersonalAccessTokenList.
 type PersonalAccessTokenList struct {
 	Pats []PersonalAccessToken `json:"pats"`
+}
+
+// PlanningCenterCalendar defines model for PlanningCenterCalendar.
+type PlanningCenterCalendar struct {
+	// Connection The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+	CreatedAt  time.Time           `json:"createdAt"`
+
+	// DaysAhead How many days of events to publish.
+	DaysAhead *int               `json:"daysAhead,omitempty"`
+	Enabled   bool               `json:"enabled"`
+	Id        openapi_types.UUID `json:"id"`
+	Kind      interface{}        `json:"kind"`
+	Name      string             `json:"name"`
+
+	// PublicOnly Keeps staff meetings and other internal events off your screens.
+	PublicOnly *bool `json:"publicOnly,omitempty"`
+	Revision   int   `json:"revision"`
+
+	// Sample Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+	Sample *bool `json:"sample,omitempty"`
+
+	// Tags Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.
+	Tags      *[]string `json:"tags,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// PlanningCenterCalendarInput defines model for PlanningCenterCalendarInput.
+type PlanningCenterCalendarInput struct {
+	// Connection The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// DaysAhead How many days of events to publish.
+	DaysAhead *int `json:"daysAhead,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool  `json:"enabled,omitempty"`
+	Name    string `json:"name"`
+
+	// PublicOnly Keeps staff meetings and other internal events off your screens.
+	PublicOnly *bool `json:"publicOnly,omitempty"`
+
+	// Sample Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+	Sample *bool `json:"sample,omitempty"`
+
+	// Tags Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.
+	Tags *[]string `json:"tags,omitempty"`
+}
+
+// PlanningCenterCalendarUpdate defines model for PlanningCenterCalendarUpdate.
+type PlanningCenterCalendarUpdate struct {
+	// Connection The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// DaysAhead How many days of events to publish.
+	DaysAhead *int `json:"daysAhead,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int    `json:"expectedRevision"`
+	Name             string `json:"name"`
+
+	// PublicOnly Keeps staff meetings and other internal events off your screens.
+	PublicOnly *bool `json:"publicOnly,omitempty"`
+
+	// Sample Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+	Sample *bool `json:"sample,omitempty"`
+
+	// Tags Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.
+	Tags *[]string `json:"tags,omitempty"`
+}
+
+// PlanningCenterServiceList defines model for PlanningCenterServiceList.
+type PlanningCenterServiceList struct {
+	// Connection The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+	CreatedAt  time.Time           `json:"createdAt"`
+
+	// DaysAhead How many days of services to publish.
+	DaysAhead *int               `json:"daysAhead,omitempty"`
+	Enabled   bool               `json:"enabled"`
+	Id        openapi_types.UUID `json:"id"`
+	Kind      interface{}        `json:"kind"`
+	Name      string             `json:"name"`
+	Revision  int                `json:"revision"`
+
+	// Sample Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+	Sample *bool `json:"sample,omitempty"`
+
+	// ServiceTypes Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.
+	ServiceTypes *[]string `json:"serviceTypes,omitempty"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+// PlanningCenterServiceListInput defines model for PlanningCenterServiceListInput.
+type PlanningCenterServiceListInput struct {
+	// Connection The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// DaysAhead How many days of services to publish.
+	DaysAhead *int `json:"daysAhead,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool  `json:"enabled,omitempty"`
+	Name    string `json:"name"`
+
+	// Sample Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+	Sample *bool `json:"sample,omitempty"`
+
+	// ServiceTypes Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.
+	ServiceTypes *[]string `json:"serviceTypes,omitempty"`
+}
+
+// PlanningCenterServiceListUpdate defines model for PlanningCenterServiceListUpdate.
+type PlanningCenterServiceListUpdate struct {
+	// Connection The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+	Connection *openapi_types.UUID `json:"connection,omitempty"`
+
+	// DaysAhead How many days of services to publish.
+	DaysAhead *int `json:"daysAhead,omitempty"`
+
+	// Enabled Defaults to true on create and keeps its value on update.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+	ExpectedRevision int    `json:"expectedRevision"`
+	Name             string `json:"name"`
+
+	// Sample Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+	Sample *bool `json:"sample,omitempty"`
+
+	// ServiceTypes Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.
+	ServiceTypes *[]string `json:"serviceTypes,omitempty"`
 }
 
 // PlaybackAgenda defines model for PlaybackAgenda.
@@ -16403,7 +17033,7 @@ type RoleRequest struct {
 
 // RoomSign defines model for RoomSign.
 type RoomSign struct {
-	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+	// CalendarId The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.
 	CalendarId *string `json:"calendarId,omitempty"`
 
 	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
@@ -16414,21 +17044,30 @@ type RoomSign struct {
 	Kind       interface{}         `json:"kind"`
 
 	// LookAheadDays How many days of meetings to publish.
-	LookAheadDays *int   `json:"lookAheadDays,omitempty"`
-	Name          string `json:"name"`
-	Revision      int    `json:"revision"`
+	LookAheadDays *int `json:"lookAheadDays,omitempty"`
 
-	// Sample Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+	// MicrosoftConnection The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+	MicrosoftConnection *openapi_types.UUID `json:"microsoftConnection,omitempty"`
+	Name                string              `json:"name"`
+
+	// Provider Calendar service
+	Provider interface{} `json:"provider,omitempty"`
+	Revision int         `json:"revision"`
+
+	// Sample Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
 	Sample *bool `json:"sample,omitempty"`
 
 	// ShowTitles Off shows every meeting as Busy, for rooms where titles are private.
-	ShowTitles *bool     `json:"showTitles,omitempty"`
-	UpdatedAt  time.Time `json:"updatedAt"`
+	ShowTitles *bool `json:"showTitles,omitempty"`
+
+	// Timezone The room's time zone. It decides when an all-day meeting starts and ends.
+	Timezone  *string   `json:"timezone,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // RoomSignInput defines model for RoomSignInput.
 type RoomSignInput struct {
-	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+	// CalendarId The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.
 	CalendarId *string `json:"calendarId,omitempty"`
 
 	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
@@ -16438,19 +17077,28 @@ type RoomSignInput struct {
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// LookAheadDays How many days of meetings to publish.
-	LookAheadDays *int   `json:"lookAheadDays,omitempty"`
-	Name          string `json:"name"`
+	LookAheadDays *int `json:"lookAheadDays,omitempty"`
 
-	// Sample Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+	// MicrosoftConnection The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+	MicrosoftConnection *openapi_types.UUID `json:"microsoftConnection,omitempty"`
+	Name                string              `json:"name"`
+
+	// Provider Calendar service
+	Provider interface{} `json:"provider,omitempty"`
+
+	// Sample Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
 	Sample *bool `json:"sample,omitempty"`
 
 	// ShowTitles Off shows every meeting as Busy, for rooms where titles are private.
 	ShowTitles *bool `json:"showTitles,omitempty"`
+
+	// Timezone The room's time zone. It decides when an all-day meeting starts and ends.
+	Timezone *string `json:"timezone,omitempty"`
 }
 
 // RoomSignUpdate defines model for RoomSignUpdate.
 type RoomSignUpdate struct {
-	// CalendarId The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+	// CalendarId The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.
 	CalendarId *string `json:"calendarId,omitempty"`
 
 	// Connection The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
@@ -16463,14 +17111,23 @@ type RoomSignUpdate struct {
 	ExpectedRevision int `json:"expectedRevision"`
 
 	// LookAheadDays How many days of meetings to publish.
-	LookAheadDays *int   `json:"lookAheadDays,omitempty"`
-	Name          string `json:"name"`
+	LookAheadDays *int `json:"lookAheadDays,omitempty"`
 
-	// Sample Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+	// MicrosoftConnection The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+	MicrosoftConnection *openapi_types.UUID `json:"microsoftConnection,omitempty"`
+	Name                string              `json:"name"`
+
+	// Provider Calendar service
+	Provider interface{} `json:"provider,omitempty"`
+
+	// Sample Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
 	Sample *bool `json:"sample,omitempty"`
 
 	// ShowTitles Off shows every meeting as Busy, for rooms where titles are private.
 	ShowTitles *bool `json:"showTitles,omitempty"`
+
+	// Timezone The room's time zone. It decides when an all-day meeting starts and ends.
+	Timezone *string `json:"timezone,omitempty"`
 }
 
 // Schedule defines model for Schedule.
@@ -18330,6 +18987,12 @@ type ConnectionOwnerID = string
 // MaintenanceAction defines model for MaintenanceAction.
 type MaintenanceAction string
 
+// NowServingCallId defines model for NowServingCallId.
+type NowServingCallId = openapi_types.UUID
+
+// NowServingQueueId defines model for NowServingQueueId.
+type NowServingQueueId = openapi_types.UUID
+
 // PackageID defines model for PackageID.
 type PackageID = string
 
@@ -18347,6 +19010,16 @@ type PluginWebhookID = string
 
 // ResourceID defines model for ResourceID.
 type ResourceID = openapi_types.UUID
+
+// BellScheduleDayChanged defines model for BellScheduleDayChanged.
+type BellScheduleDayChanged struct {
+	Data BellScheduleOverview `json:"data"`
+}
+
+// NowServingChanged defines model for NowServingChanged.
+type NowServingChanged struct {
+	Data NowServingOverview `json:"data"`
+}
 
 // ListAuditActivityParams defines parameters for ListAuditActivity.
 type ListAuditActivityParams struct {
@@ -19762,6 +20435,34 @@ type ResolveMarketplacePackageParams struct {
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
+// CreateBellScheduleParams defines parameters for CreateBellSchedule.
+type CreateBellScheduleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeleteBellScheduleParams defines parameters for DeleteBellSchedule.
+type DeleteBellScheduleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateBellScheduleParams defines parameters for UpdateBellSchedule.
+type UpdateBellScheduleParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// ChangeBellScheduleDayJSONBody defines parameters for ChangeBellScheduleDay.
+type ChangeBellScheduleDayJSONBody struct {
+	// Closed True for no school. Then dayType stays empty.
+	Closed  *bool   `json:"closed,omitempty"`
+	DayType *string `json:"dayType,omitempty"`
+
+	// Label The name of the day on screens, for example Snow day.
+	Label *string `json:"label,omitempty"`
+}
+
 // CreateCountdownBarInstanceParams defines parameters for CreateCountdownBarInstance.
 type CreateCountdownBarInstanceParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
@@ -19794,6 +20495,76 @@ type DeleteMenuBoardParams struct {
 
 // UpdateMenuBoardParams defines parameters for UpdateMenuBoard.
 type UpdateMenuBoardParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CreateNowServingQueueParams defines parameters for CreateNowServingQueue.
+type CreateNowServingQueueParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeleteNowServingQueueParams defines parameters for DeleteNowServingQueue.
+type DeleteNowServingQueueParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdateNowServingQueueParams defines parameters for UpdateNowServingQueue.
+type UpdateNowServingQueueParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CallNowServingNumberJSONBody defines parameters for CallNowServingNumber.
+type CallNowServingNumberJSONBody struct {
+	// Counter One of the counters of the queue. Empty for a queue without counters.
+	Counter *string `json:"counter,omitempty"`
+
+	// Ticket A number to call in place of the next one.
+	Ticket *string `json:"ticket,omitempty"`
+}
+
+// SetNowServingNextJSONBody defines parameters for SetNowServingNext.
+type SetNowServingNextJSONBody struct {
+	// Clear True to remove the earlier calls from screens.
+	Clear  *bool `json:"clear,omitempty"`
+	Number int   `json:"number"`
+}
+
+// CreatePlanningCenterCalendarParams defines parameters for CreatePlanningCenterCalendar.
+type CreatePlanningCenterCalendarParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeletePlanningCenterCalendarParams defines parameters for DeletePlanningCenterCalendar.
+type DeletePlanningCenterCalendarParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdatePlanningCenterCalendarParams defines parameters for UpdatePlanningCenterCalendar.
+type UpdatePlanningCenterCalendarParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// CreatePlanningCenterServiceListParams defines parameters for CreatePlanningCenterServiceList.
+type CreatePlanningCenterServiceListParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DeletePlanningCenterServiceListParams defines parameters for DeletePlanningCenterServiceList.
+type DeletePlanningCenterServiceListParams struct {
+	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// UpdatePlanningCenterServiceListParams defines parameters for UpdatePlanningCenterServiceList.
+type UpdatePlanningCenterServiceListParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
@@ -21135,6 +21906,15 @@ type ResolveGitHubRepositoryJSONRequestBody ResolveGitHubRepositoryJSONBody
 // InstallStorePackageJSONRequestBody defines body for InstallStorePackage for application/json ContentType.
 type InstallStorePackageJSONRequestBody InstallStorePackageJSONBody
 
+// CreateBellScheduleJSONRequestBody defines body for CreateBellSchedule for application/json ContentType.
+type CreateBellScheduleJSONRequestBody = BellScheduleInput
+
+// UpdateBellScheduleJSONRequestBody defines body for UpdateBellSchedule for application/json ContentType.
+type UpdateBellScheduleJSONRequestBody = BellScheduleUpdate
+
+// ChangeBellScheduleDayJSONRequestBody defines body for ChangeBellScheduleDay for application/json ContentType.
+type ChangeBellScheduleDayJSONRequestBody ChangeBellScheduleDayJSONBody
+
 // CreateCountdownBarInstanceJSONRequestBody defines body for CreateCountdownBarInstance for application/json ContentType.
 type CreateCountdownBarInstanceJSONRequestBody = CountdownBarInstanceInput
 
@@ -21146,6 +21926,30 @@ type CreateMenuBoardJSONRequestBody = MenuBoardInput
 
 // UpdateMenuBoardJSONRequestBody defines body for UpdateMenuBoard for application/json ContentType.
 type UpdateMenuBoardJSONRequestBody = MenuBoardUpdate
+
+// CreateNowServingQueueJSONRequestBody defines body for CreateNowServingQueue for application/json ContentType.
+type CreateNowServingQueueJSONRequestBody = NowServingQueueInput
+
+// UpdateNowServingQueueJSONRequestBody defines body for UpdateNowServingQueue for application/json ContentType.
+type UpdateNowServingQueueJSONRequestBody = NowServingQueueUpdate
+
+// CallNowServingNumberJSONRequestBody defines body for CallNowServingNumber for application/json ContentType.
+type CallNowServingNumberJSONRequestBody CallNowServingNumberJSONBody
+
+// SetNowServingNextJSONRequestBody defines body for SetNowServingNext for application/json ContentType.
+type SetNowServingNextJSONRequestBody SetNowServingNextJSONBody
+
+// CreatePlanningCenterCalendarJSONRequestBody defines body for CreatePlanningCenterCalendar for application/json ContentType.
+type CreatePlanningCenterCalendarJSONRequestBody = PlanningCenterCalendarInput
+
+// UpdatePlanningCenterCalendarJSONRequestBody defines body for UpdatePlanningCenterCalendar for application/json ContentType.
+type UpdatePlanningCenterCalendarJSONRequestBody = PlanningCenterCalendarUpdate
+
+// CreatePlanningCenterServiceListJSONRequestBody defines body for CreatePlanningCenterServiceList for application/json ContentType.
+type CreatePlanningCenterServiceListJSONRequestBody = PlanningCenterServiceListInput
+
+// UpdatePlanningCenterServiceListJSONRequestBody defines body for UpdatePlanningCenterServiceList for application/json ContentType.
+type UpdatePlanningCenterServiceListJSONRequestBody = PlanningCenterServiceListUpdate
 
 // CreateRoomSignJSONRequestBody defines body for CreateRoomSign for application/json ContentType.
 type CreateRoomSignJSONRequestBody = RoomSignInput
@@ -24788,6 +25592,73 @@ type ClientInterface interface {
 	// Every plugin the running release offers, joined with this installation's state. Readable by any signed-in account.
 	ListPlugins(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetBellScheduleOverview Every bell schedule with its next seven days
+	//
+	// Corresponds with GET /api/v1/plugins/bell-schedule/overview (the `GetBellScheduleOverview` operationId).
+	GetBellScheduleOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBellSchedules performs a GET /api/v1/plugins/bell-schedule/schools (the `ListBellSchedules` operationId) request.
+	//
+	// List schedules, strongest priority first.
+	ListBellSchedules(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateBellScheduleWithBody performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a schedule. Requires plugins.manage and screen access to its targets.
+	CreateBellScheduleWithBody(ctx context.Context, params *CreateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateBellSchedule performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create a schedule. Requires plugins.manage and screen access to its targets.
+	CreateBellSchedule(ctx context.Context, params *CreateBellScheduleParams, body CreateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteBellSchedule performs a DELETE /api/v1/plugins/bell-schedule/schools/{id} (the `DeleteBellSchedule` operationId) request.
+	//
+	// Delete a schedule and remove it from its screens.
+	DeleteBellSchedule(ctx context.Context, id ResourceID, params *DeleteBellScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetBellSchedule performs a GET /api/v1/plugins/bell-schedule/schools/{id} (the `GetBellSchedule` operationId) request.
+	//
+	// Get one schedule with its current revision, to send back as expectedRevision when updating it.
+	GetBellSchedule(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateBellScheduleWithBody performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateBellScheduleWithBody(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateBellSchedule performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateBellSchedule(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, body UpdateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestoreBellScheduleDay Remove the change of one day
+	//
+	// Corresponds with DELETE /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `RestoreBellScheduleDay` operationId).
+	RestoreBellScheduleDay(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeBellScheduleDayWithBody Give one day another day type, or close school for it
+	//
+	// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+	ChangeBellScheduleDayWithBody(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeBellScheduleDay Give one day another day type, or close school for it
+	//
+	// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+	ChangeBellScheduleDay(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, body ChangeBellScheduleDayJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListCountdownBarInstances performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 	//
 	// List countdown bars, strongest priority first.
@@ -24870,6 +25741,176 @@ type ClientInterface interface {
 	//
 	// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 	UpdateMenuBoard(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetNowServingOverview Every queue, its next number, and its latest calls
+	//
+	// Corresponds with GET /api/v1/plugins/now-serving/overview (the `GetNowServingOverview` operationId).
+	GetNowServingOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListNowServingQueues performs a GET /api/v1/plugins/now-serving/queues (the `ListNowServingQueues` operationId) request.
+	//
+	// List queues, strongest priority first.
+	ListNowServingQueues(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateNowServingQueueWithBody performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a queue. Requires plugins.manage and screen access to its targets.
+	CreateNowServingQueueWithBody(ctx context.Context, params *CreateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateNowServingQueue performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create a queue. Requires plugins.manage and screen access to its targets.
+	CreateNowServingQueue(ctx context.Context, params *CreateNowServingQueueParams, body CreateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteNowServingQueue performs a DELETE /api/v1/plugins/now-serving/queues/{id} (the `DeleteNowServingQueue` operationId) request.
+	//
+	// Delete a queue and remove it from its screens.
+	DeleteNowServingQueue(ctx context.Context, id ResourceID, params *DeleteNowServingQueueParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetNowServingQueue performs a GET /api/v1/plugins/now-serving/queues/{id} (the `GetNowServingQueue` operationId) request.
+	//
+	// Get one queue with its current revision, to send back as expectedRevision when updating it.
+	GetNowServingQueue(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNowServingQueueWithBody performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNowServingQueueWithBody(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateNowServingQueue performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNowServingQueue(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, body UpdateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CallNowServingNumberWithBody Call the next number, or a number staff typed
+	//
+	// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+	CallNowServingNumberWithBody(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CallNowServingNumber Call the next number, or a number staff typed
+	//
+	// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+	CallNowServingNumber(ctx context.Context, id NowServingQueueId, body CallNowServingNumberJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UndoNowServingCall Take a call back
+	//
+	// Needs the capability plugin.now_serving.call. The number is called again next when no other counter has moved the queue on since.
+	//
+	// Corresponds with DELETE /api/v1/plugins/now-serving/queues/{id}/calls/{call} (the `UndoNowServingCall` operationId).
+	UndoNowServingCall(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RepeatNowServingCall Call a number again at the same counter
+	//
+	// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls/{call}/repeat (the `RepeatNowServingCall` operationId).
+	RepeatNowServingCall(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetNowServingNextWithBody Set the number a queue calls next
+	//
+	// Needs the capability plugin.now_serving.reset.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+	SetNowServingNextWithBody(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetNowServingNext Set the number a queue calls next
+	//
+	// Needs the capability plugin.now_serving.reset.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+	SetNowServingNext(ctx context.Context, id NowServingQueueId, body SetNowServingNextJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPlanningCenterCalendars performs a GET /api/v1/plugins/planning-center/calendars (the `ListPlanningCenterCalendars` operationId) request.
+	//
+	// List event lists, strongest priority first.
+	ListPlanningCenterCalendars(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePlanningCenterCalendarWithBody performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a event list. Requires plugins.manage and screen access to its targets.
+	CreatePlanningCenterCalendarWithBody(ctx context.Context, params *CreatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePlanningCenterCalendar performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create a event list. Requires plugins.manage and screen access to its targets.
+	CreatePlanningCenterCalendar(ctx context.Context, params *CreatePlanningCenterCalendarParams, body CreatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeletePlanningCenterCalendar performs a DELETE /api/v1/plugins/planning-center/calendars/{id} (the `DeletePlanningCenterCalendar` operationId) request.
+	//
+	// Delete a event list and remove it from its screens.
+	DeletePlanningCenterCalendar(ctx context.Context, id ResourceID, params *DeletePlanningCenterCalendarParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPlanningCenterCalendar performs a GET /api/v1/plugins/planning-center/calendars/{id} (the `GetPlanningCenterCalendar` operationId) request.
+	//
+	// Get one event list with its current revision, to send back as expectedRevision when updating it.
+	GetPlanningCenterCalendar(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePlanningCenterCalendarWithBody performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdatePlanningCenterCalendarWithBody(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePlanningCenterCalendar performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdatePlanningCenterCalendar(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, body UpdatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPlanningCenterServiceLists performs a GET /api/v1/plugins/planning-center/services (the `ListPlanningCenterServiceLists` operationId) request.
+	//
+	// List service lists, strongest priority first.
+	ListPlanningCenterServiceLists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePlanningCenterServiceListWithBody performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a service list. Requires plugins.manage and screen access to its targets.
+	CreatePlanningCenterServiceListWithBody(ctx context.Context, params *CreatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePlanningCenterServiceList performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Create a service list. Requires plugins.manage and screen access to its targets.
+	CreatePlanningCenterServiceList(ctx context.Context, params *CreatePlanningCenterServiceListParams, body CreatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeletePlanningCenterServiceList performs a DELETE /api/v1/plugins/planning-center/services/{id} (the `DeletePlanningCenterServiceList` operationId) request.
+	//
+	// Delete a service list and remove it from its screens.
+	DeletePlanningCenterServiceList(ctx context.Context, id ResourceID, params *DeletePlanningCenterServiceListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPlanningCenterServiceList performs a GET /api/v1/plugins/planning-center/services/{id} (the `GetPlanningCenterServiceList` operationId) request.
+	//
+	// Get one service list with its current revision, to send back as expectedRevision when updating it.
+	GetPlanningCenterServiceList(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePlanningCenterServiceListWithBody performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdatePlanningCenterServiceListWithBody(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePlanningCenterServiceList performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdatePlanningCenterServiceList(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, body UpdatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListRoomSigns performs a GET /api/v1/plugins/room-sign/rooms (the `ListRoomSigns` operationId) request.
 	//
@@ -33460,6 +34501,183 @@ func (c *Client) ListPlugins(ctx context.Context, reqEditors ...RequestEditorFn)
 	return c.Client.Do(req)
 }
 
+// GetBellScheduleOverview Every bell schedule with its next seven days
+//
+// Corresponds with GET /api/v1/plugins/bell-schedule/overview (the `GetBellScheduleOverview` operationId).
+func (c *Client) GetBellScheduleOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBellScheduleOverviewRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListBellSchedules performs a GET /api/v1/plugins/bell-schedule/schools (the `ListBellSchedules` operationId) request.
+//
+// List schedules, strongest priority first.
+func (c *Client) ListBellSchedules(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBellSchedulesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateBellScheduleWithBody performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a schedule. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateBellScheduleWithBody(ctx context.Context, params *CreateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBellScheduleRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateBellSchedule performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create a schedule. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateBellSchedule(ctx context.Context, params *CreateBellScheduleParams, body CreateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBellScheduleRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteBellSchedule performs a DELETE /api/v1/plugins/bell-schedule/schools/{id} (the `DeleteBellSchedule` operationId) request.
+//
+// Delete a schedule and remove it from its screens.
+func (c *Client) DeleteBellSchedule(ctx context.Context, id ResourceID, params *DeleteBellScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteBellScheduleRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetBellSchedule performs a GET /api/v1/plugins/bell-schedule/schools/{id} (the `GetBellSchedule` operationId) request.
+//
+// Get one schedule with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetBellSchedule(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBellScheduleRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateBellScheduleWithBody performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateBellScheduleWithBody(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateBellScheduleRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateBellSchedule performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateBellSchedule(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, body UpdateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateBellScheduleRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RestoreBellScheduleDay Remove the change of one day
+//
+// Corresponds with DELETE /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `RestoreBellScheduleDay` operationId).
+func (c *Client) RestoreBellScheduleDay(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreBellScheduleDayRequest(c.Server, id, date)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ChangeBellScheduleDayWithBody Give one day another day type, or close school for it
+//
+// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+func (c *Client) ChangeBellScheduleDayWithBody(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeBellScheduleDayRequestWithBody(c.Server, id, date, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ChangeBellScheduleDay Give one day another day type, or close school for it
+//
+// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+func (c *Client) ChangeBellScheduleDay(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, body ChangeBellScheduleDayJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeBellScheduleDayRequest(c.Server, id, date, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListCountdownBarInstances performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 //
 // List countdown bars, strongest priority first.
@@ -33683,6 +34901,456 @@ func (c *Client) UpdateMenuBoardWithBody(ctx context.Context, id ResourceID, par
 // Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 func (c *Client) UpdateMenuBoard(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMenuBoardRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetNowServingOverview Every queue, its next number, and its latest calls
+//
+// Corresponds with GET /api/v1/plugins/now-serving/overview (the `GetNowServingOverview` operationId).
+func (c *Client) GetNowServingOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetNowServingOverviewRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListNowServingQueues performs a GET /api/v1/plugins/now-serving/queues (the `ListNowServingQueues` operationId) request.
+//
+// List queues, strongest priority first.
+func (c *Client) ListNowServingQueues(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListNowServingQueuesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateNowServingQueueWithBody performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a queue. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateNowServingQueueWithBody(ctx context.Context, params *CreateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateNowServingQueueRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateNowServingQueue performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create a queue. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreateNowServingQueue(ctx context.Context, params *CreateNowServingQueueParams, body CreateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateNowServingQueueRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteNowServingQueue performs a DELETE /api/v1/plugins/now-serving/queues/{id} (the `DeleteNowServingQueue` operationId) request.
+//
+// Delete a queue and remove it from its screens.
+func (c *Client) DeleteNowServingQueue(ctx context.Context, id ResourceID, params *DeleteNowServingQueueParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteNowServingQueueRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetNowServingQueue performs a GET /api/v1/plugins/now-serving/queues/{id} (the `GetNowServingQueue` operationId) request.
+//
+// Get one queue with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetNowServingQueue(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetNowServingQueueRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNowServingQueueWithBody performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateNowServingQueueWithBody(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNowServingQueueRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateNowServingQueue performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdateNowServingQueue(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, body UpdateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateNowServingQueueRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CallNowServingNumberWithBody Call the next number, or a number staff typed
+//
+// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+func (c *Client) CallNowServingNumberWithBody(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCallNowServingNumberRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CallNowServingNumber Call the next number, or a number staff typed
+//
+// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+func (c *Client) CallNowServingNumber(ctx context.Context, id NowServingQueueId, body CallNowServingNumberJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCallNowServingNumberRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UndoNowServingCall Take a call back
+//
+// Needs the capability plugin.now_serving.call. The number is called again next when no other counter has moved the queue on since.
+//
+// Corresponds with DELETE /api/v1/plugins/now-serving/queues/{id}/calls/{call} (the `UndoNowServingCall` operationId).
+func (c *Client) UndoNowServingCall(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUndoNowServingCallRequest(c.Server, id, call)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RepeatNowServingCall Call a number again at the same counter
+//
+// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls/{call}/repeat (the `RepeatNowServingCall` operationId).
+func (c *Client) RepeatNowServingCall(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRepeatNowServingCallRequest(c.Server, id, call)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetNowServingNextWithBody Set the number a queue calls next
+//
+// Needs the capability plugin.now_serving.reset.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+func (c *Client) SetNowServingNextWithBody(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetNowServingNextRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetNowServingNext Set the number a queue calls next
+//
+// Needs the capability plugin.now_serving.reset.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+func (c *Client) SetNowServingNext(ctx context.Context, id NowServingQueueId, body SetNowServingNextJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetNowServingNextRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPlanningCenterCalendars performs a GET /api/v1/plugins/planning-center/calendars (the `ListPlanningCenterCalendars` operationId) request.
+//
+// List event lists, strongest priority first.
+func (c *Client) ListPlanningCenterCalendars(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPlanningCenterCalendarsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePlanningCenterCalendarWithBody performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a event list. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreatePlanningCenterCalendarWithBody(ctx context.Context, params *CreatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlanningCenterCalendarRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePlanningCenterCalendar performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create a event list. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreatePlanningCenterCalendar(ctx context.Context, params *CreatePlanningCenterCalendarParams, body CreatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlanningCenterCalendarRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeletePlanningCenterCalendar performs a DELETE /api/v1/plugins/planning-center/calendars/{id} (the `DeletePlanningCenterCalendar` operationId) request.
+//
+// Delete a event list and remove it from its screens.
+func (c *Client) DeletePlanningCenterCalendar(ctx context.Context, id ResourceID, params *DeletePlanningCenterCalendarParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeletePlanningCenterCalendarRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPlanningCenterCalendar performs a GET /api/v1/plugins/planning-center/calendars/{id} (the `GetPlanningCenterCalendar` operationId) request.
+//
+// Get one event list with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetPlanningCenterCalendar(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPlanningCenterCalendarRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePlanningCenterCalendarWithBody performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdatePlanningCenterCalendarWithBody(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePlanningCenterCalendarRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePlanningCenterCalendar performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdatePlanningCenterCalendar(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, body UpdatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePlanningCenterCalendarRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPlanningCenterServiceLists performs a GET /api/v1/plugins/planning-center/services (the `ListPlanningCenterServiceLists` operationId) request.
+//
+// List service lists, strongest priority first.
+func (c *Client) ListPlanningCenterServiceLists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPlanningCenterServiceListsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePlanningCenterServiceListWithBody performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a service list. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreatePlanningCenterServiceListWithBody(ctx context.Context, params *CreatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlanningCenterServiceListRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePlanningCenterServiceList performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Create a service list. Requires plugins.manage and screen access to its targets.
+func (c *Client) CreatePlanningCenterServiceList(ctx context.Context, params *CreatePlanningCenterServiceListParams, body CreatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlanningCenterServiceListRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeletePlanningCenterServiceList performs a DELETE /api/v1/plugins/planning-center/services/{id} (the `DeletePlanningCenterServiceList` operationId) request.
+//
+// Delete a service list and remove it from its screens.
+func (c *Client) DeletePlanningCenterServiceList(ctx context.Context, id ResourceID, params *DeletePlanningCenterServiceListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeletePlanningCenterServiceListRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPlanningCenterServiceList performs a GET /api/v1/plugins/planning-center/services/{id} (the `GetPlanningCenterServiceList` operationId) request.
+//
+// Get one service list with its current revision, to send back as expectedRevision when updating it.
+func (c *Client) GetPlanningCenterServiceList(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPlanningCenterServiceListRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePlanningCenterServiceListWithBody performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdatePlanningCenterServiceListWithBody(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePlanningCenterServiceListRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePlanningCenterServiceList performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *Client) UpdatePlanningCenterServiceList(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, body UpdatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePlanningCenterServiceListRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -54317,6 +55985,355 @@ func NewListPluginsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetBellScheduleOverviewRequest constructs an http.Request for the GetBellScheduleOverview method
+func NewGetBellScheduleOverviewRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/overview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListBellSchedulesRequest constructs an http.Request for the ListBellSchedules method
+func NewListBellSchedulesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/schools")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateBellScheduleRequest calls the generic CreateBellSchedule builder with application/json body
+func NewCreateBellScheduleRequest(server string, params *CreateBellScheduleParams, body CreateBellScheduleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateBellScheduleRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateBellScheduleRequestWithBody constructs an http.Request for the CreateBellSchedule method, with any body, and a specified content type
+func NewCreateBellScheduleRequestWithBody(server string, params *CreateBellScheduleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/schools")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteBellScheduleRequest constructs an http.Request for the DeleteBellSchedule method
+func NewDeleteBellScheduleRequest(server string, id ResourceID, params *DeleteBellScheduleParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/schools/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetBellScheduleRequest constructs an http.Request for the GetBellSchedule method
+func NewGetBellScheduleRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/schools/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateBellScheduleRequest calls the generic UpdateBellSchedule builder with application/json body
+func NewUpdateBellScheduleRequest(server string, id ResourceID, params *UpdateBellScheduleParams, body UpdateBellScheduleJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateBellScheduleRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdateBellScheduleRequestWithBody constructs an http.Request for the UpdateBellSchedule method, with any body, and a specified content type
+func NewUpdateBellScheduleRequestWithBody(server string, id ResourceID, params *UpdateBellScheduleParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/schools/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewRestoreBellScheduleDayRequest constructs an http.Request for the RestoreBellScheduleDay method
+func NewRestoreBellScheduleDayRequest(server string, id openapi_types.UUID, date openapi_types.Date) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "date", date, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "date"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/schools/%s/days/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewChangeBellScheduleDayRequest calls the generic ChangeBellScheduleDay builder with application/json body
+func NewChangeBellScheduleDayRequest(server string, id openapi_types.UUID, date openapi_types.Date, body ChangeBellScheduleDayJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewChangeBellScheduleDayRequestWithBody(server, id, date, "application/json", bodyReader)
+}
+
+// NewChangeBellScheduleDayRequestWithBody constructs an http.Request for the ChangeBellScheduleDay method, with any body, and a specified content type
+func NewChangeBellScheduleDayRequestWithBody(server string, id openapi_types.UUID, date openapi_types.Date, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "date", date, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "date"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/bell-schedule/schools/%s/days/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListCountdownBarInstancesRequest constructs an http.Request for the ListCountdownBarInstances method
 func NewListCountdownBarInstancesRequest(server string) (*http.Request, error) {
 	var err error
@@ -54764,6 +56781,890 @@ func NewUpdateMenuBoardRequestWithBody(server string, id ResourceID, params *Upd
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/plugins/menu-board/menus/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetNowServingOverviewRequest constructs an http.Request for the GetNowServingOverview method
+func NewGetNowServingOverviewRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/overview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListNowServingQueuesRequest constructs an http.Request for the ListNowServingQueues method
+func NewListNowServingQueuesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateNowServingQueueRequest calls the generic CreateNowServingQueue builder with application/json body
+func NewCreateNowServingQueueRequest(server string, params *CreateNowServingQueueParams, body CreateNowServingQueueJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateNowServingQueueRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateNowServingQueueRequestWithBody constructs an http.Request for the CreateNowServingQueue method, with any body, and a specified content type
+func NewCreateNowServingQueueRequestWithBody(server string, params *CreateNowServingQueueParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteNowServingQueueRequest constructs an http.Request for the DeleteNowServingQueue method
+func NewDeleteNowServingQueueRequest(server string, id ResourceID, params *DeleteNowServingQueueParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetNowServingQueueRequest constructs an http.Request for the GetNowServingQueue method
+func NewGetNowServingQueueRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateNowServingQueueRequest calls the generic UpdateNowServingQueue builder with application/json body
+func NewUpdateNowServingQueueRequest(server string, id ResourceID, params *UpdateNowServingQueueParams, body UpdateNowServingQueueJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateNowServingQueueRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdateNowServingQueueRequestWithBody constructs an http.Request for the UpdateNowServingQueue method, with any body, and a specified content type
+func NewUpdateNowServingQueueRequestWithBody(server string, id ResourceID, params *UpdateNowServingQueueParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCallNowServingNumberRequest calls the generic CallNowServingNumber builder with application/json body
+func NewCallNowServingNumberRequest(server string, id NowServingQueueId, body CallNowServingNumberJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCallNowServingNumberRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCallNowServingNumberRequestWithBody constructs an http.Request for the CallNowServingNumber method, with any body, and a specified content type
+func NewCallNowServingNumberRequestWithBody(server string, id NowServingQueueId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues/%s/calls", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUndoNowServingCallRequest constructs an http.Request for the UndoNowServingCall method
+func NewUndoNowServingCallRequest(server string, id NowServingQueueId, call NowServingCallId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "call", call, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues/%s/calls/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRepeatNowServingCallRequest constructs an http.Request for the RepeatNowServingCall method
+func NewRepeatNowServingCallRequest(server string, id NowServingQueueId, call NowServingCallId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "call", call, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues/%s/calls/%s/repeat", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetNowServingNextRequest calls the generic SetNowServingNext builder with application/json body
+func NewSetNowServingNextRequest(server string, id NowServingQueueId, body SetNowServingNextJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetNowServingNextRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewSetNowServingNextRequestWithBody constructs an http.Request for the SetNowServingNext method, with any body, and a specified content type
+func NewSetNowServingNextRequestWithBody(server string, id NowServingQueueId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/now-serving/queues/%s/next", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListPlanningCenterCalendarsRequest constructs an http.Request for the ListPlanningCenterCalendars method
+func NewListPlanningCenterCalendarsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/calendars")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePlanningCenterCalendarRequest calls the generic CreatePlanningCenterCalendar builder with application/json body
+func NewCreatePlanningCenterCalendarRequest(server string, params *CreatePlanningCenterCalendarParams, body CreatePlanningCenterCalendarJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePlanningCenterCalendarRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreatePlanningCenterCalendarRequestWithBody constructs an http.Request for the CreatePlanningCenterCalendar method, with any body, and a specified content type
+func NewCreatePlanningCenterCalendarRequestWithBody(server string, params *CreatePlanningCenterCalendarParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/calendars")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeletePlanningCenterCalendarRequest constructs an http.Request for the DeletePlanningCenterCalendar method
+func NewDeletePlanningCenterCalendarRequest(server string, id ResourceID, params *DeletePlanningCenterCalendarParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/calendars/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetPlanningCenterCalendarRequest constructs an http.Request for the GetPlanningCenterCalendar method
+func NewGetPlanningCenterCalendarRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/calendars/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdatePlanningCenterCalendarRequest calls the generic UpdatePlanningCenterCalendar builder with application/json body
+func NewUpdatePlanningCenterCalendarRequest(server string, id ResourceID, params *UpdatePlanningCenterCalendarParams, body UpdatePlanningCenterCalendarJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdatePlanningCenterCalendarRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdatePlanningCenterCalendarRequestWithBody constructs an http.Request for the UpdatePlanningCenterCalendar method, with any body, and a specified content type
+func NewUpdatePlanningCenterCalendarRequestWithBody(server string, id ResourceID, params *UpdatePlanningCenterCalendarParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/calendars/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListPlanningCenterServiceListsRequest constructs an http.Request for the ListPlanningCenterServiceLists method
+func NewListPlanningCenterServiceListsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/services")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePlanningCenterServiceListRequest calls the generic CreatePlanningCenterServiceList builder with application/json body
+func NewCreatePlanningCenterServiceListRequest(server string, params *CreatePlanningCenterServiceListParams, body CreatePlanningCenterServiceListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePlanningCenterServiceListRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreatePlanningCenterServiceListRequestWithBody constructs an http.Request for the CreatePlanningCenterServiceList method, with any body, and a specified content type
+func NewCreatePlanningCenterServiceListRequestWithBody(server string, params *CreatePlanningCenterServiceListParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/services")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeletePlanningCenterServiceListRequest constructs an http.Request for the DeletePlanningCenterServiceList method
+func NewDeletePlanningCenterServiceListRequest(server string, id ResourceID, params *DeletePlanningCenterServiceListParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/services/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XCSRFToken != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", *params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-CSRF-Token", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewGetPlanningCenterServiceListRequest constructs an http.Request for the GetPlanningCenterServiceList method
+func NewGetPlanningCenterServiceListRequest(server string, id ResourceID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/services/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdatePlanningCenterServiceListRequest calls the generic UpdatePlanningCenterServiceList builder with application/json body
+func NewUpdatePlanningCenterServiceListRequest(server string, id ResourceID, params *UpdatePlanningCenterServiceListParams, body UpdatePlanningCenterServiceListJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdatePlanningCenterServiceListRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewUpdatePlanningCenterServiceListRequestWithBody constructs an http.Request for the UpdatePlanningCenterServiceList method, with any body, and a specified content type
+func NewUpdatePlanningCenterServiceListRequestWithBody(server string, id ResourceID, params *UpdatePlanningCenterServiceListParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/plugins/planning-center/services/%s", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -68639,6 +71540,87 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	ListPluginsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPluginsResponse, error)
 
+	// GetBellScheduleOverviewWithResponse Every bell schedule with its next seven days
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/plugins/bell-schedule/overview (the `GetBellScheduleOverview` operationId).
+	GetBellScheduleOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBellScheduleOverviewResponse, error)
+
+	// ListBellSchedulesWithResponse performs a GET /api/v1/plugins/bell-schedule/schools (the `ListBellSchedules` operationId) request.
+	//
+	// List schedules, strongest priority first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListBellSchedulesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListBellSchedulesResponse, error)
+
+	// CreateBellScheduleWithBodyWithResponse performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a schedule. Requires plugins.manage and screen access to its targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateBellScheduleWithBodyWithResponse(ctx context.Context, params *CreateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBellScheduleResponse, error)
+
+	// CreateBellScheduleWithResponse performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a schedule. Requires plugins.manage and screen access to its targets.
+	CreateBellScheduleWithResponse(ctx context.Context, params *CreateBellScheduleParams, body CreateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBellScheduleResponse, error)
+
+	// DeleteBellScheduleWithResponse performs a DELETE /api/v1/plugins/bell-schedule/schools/{id} (the `DeleteBellSchedule` operationId) request.
+	//
+	// Delete a schedule and remove it from its screens.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteBellScheduleWithResponse(ctx context.Context, id ResourceID, params *DeleteBellScheduleParams, reqEditors ...RequestEditorFn) (*DeleteBellScheduleResponse, error)
+
+	// GetBellScheduleWithResponse performs a GET /api/v1/plugins/bell-schedule/schools/{id} (the `GetBellSchedule` operationId) request.
+	//
+	// Get one schedule with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetBellScheduleWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetBellScheduleResponse, error)
+
+	// UpdateBellScheduleWithBodyWithResponse performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateBellScheduleWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateBellScheduleResponse, error)
+
+	// UpdateBellScheduleWithResponse performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateBellScheduleWithResponse(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, body UpdateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateBellScheduleResponse, error)
+
+	// RestoreBellScheduleDayWithResponse Remove the change of one day
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `RestoreBellScheduleDay` operationId).
+	RestoreBellScheduleDayWithResponse(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, reqEditors ...RequestEditorFn) (*RestoreBellScheduleDayResponse, error)
+
+	// ChangeBellScheduleDayWithBodyWithResponse Give one day another day type, or close school for it
+	//
+	// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+	ChangeBellScheduleDayWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeBellScheduleDayResponse, error)
+
+	// ChangeBellScheduleDayWithResponse Give one day another day type, or close school for it
+	//
+	// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+	ChangeBellScheduleDayWithResponse(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, body ChangeBellScheduleDayJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeBellScheduleDayResponse, error)
+
 	// ListCountdownBarInstancesWithResponse performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 	//
 	// List countdown bars, strongest priority first.
@@ -68743,6 +71725,212 @@ type ClientWithResponsesInterface interface {
 	//
 	// Replace a menu when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
 	UpdateMenuBoardWithResponse(ctx context.Context, id ResourceID, params *UpdateMenuBoardParams, body UpdateMenuBoardJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMenuBoardResponse, error)
+
+	// GetNowServingOverviewWithResponse Every queue, its next number, and its latest calls
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/plugins/now-serving/overview (the `GetNowServingOverview` operationId).
+	GetNowServingOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetNowServingOverviewResponse, error)
+
+	// ListNowServingQueuesWithResponse performs a GET /api/v1/plugins/now-serving/queues (the `ListNowServingQueues` operationId) request.
+	//
+	// List queues, strongest priority first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListNowServingQueuesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNowServingQueuesResponse, error)
+
+	// CreateNowServingQueueWithBodyWithResponse performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a queue. Requires plugins.manage and screen access to its targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreateNowServingQueueWithBodyWithResponse(ctx context.Context, params *CreateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateNowServingQueueResponse, error)
+
+	// CreateNowServingQueueWithResponse performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a queue. Requires plugins.manage and screen access to its targets.
+	CreateNowServingQueueWithResponse(ctx context.Context, params *CreateNowServingQueueParams, body CreateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateNowServingQueueResponse, error)
+
+	// DeleteNowServingQueueWithResponse performs a DELETE /api/v1/plugins/now-serving/queues/{id} (the `DeleteNowServingQueue` operationId) request.
+	//
+	// Delete a queue and remove it from its screens.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteNowServingQueueWithResponse(ctx context.Context, id ResourceID, params *DeleteNowServingQueueParams, reqEditors ...RequestEditorFn) (*DeleteNowServingQueueResponse, error)
+
+	// GetNowServingQueueWithResponse performs a GET /api/v1/plugins/now-serving/queues/{id} (the `GetNowServingQueue` operationId) request.
+	//
+	// Get one queue with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetNowServingQueueWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetNowServingQueueResponse, error)
+
+	// UpdateNowServingQueueWithBodyWithResponse performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdateNowServingQueueWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNowServingQueueResponse, error)
+
+	// UpdateNowServingQueueWithResponse performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdateNowServingQueueWithResponse(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, body UpdateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNowServingQueueResponse, error)
+
+	// CallNowServingNumberWithBodyWithResponse Call the next number, or a number staff typed
+	//
+	// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+	CallNowServingNumberWithBodyWithResponse(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CallNowServingNumberResponse, error)
+
+	// CallNowServingNumberWithResponse Call the next number, or a number staff typed
+	//
+	// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+	CallNowServingNumberWithResponse(ctx context.Context, id NowServingQueueId, body CallNowServingNumberJSONRequestBody, reqEditors ...RequestEditorFn) (*CallNowServingNumberResponse, error)
+
+	// UndoNowServingCallWithResponse Take a call back
+	//
+	// Needs the capability plugin.now_serving.call. The number is called again next when no other counter has moved the queue on since.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/plugins/now-serving/queues/{id}/calls/{call} (the `UndoNowServingCall` operationId).
+	UndoNowServingCallWithResponse(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*UndoNowServingCallResponse, error)
+
+	// RepeatNowServingCallWithResponse Call a number again at the same counter
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls/{call}/repeat (the `RepeatNowServingCall` operationId).
+	RepeatNowServingCallWithResponse(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*RepeatNowServingCallResponse, error)
+
+	// SetNowServingNextWithBodyWithResponse Set the number a queue calls next
+	//
+	// Needs the capability plugin.now_serving.reset.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+	SetNowServingNextWithBodyWithResponse(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetNowServingNextResponse, error)
+
+	// SetNowServingNextWithResponse Set the number a queue calls next
+	//
+	// Needs the capability plugin.now_serving.reset.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+	SetNowServingNextWithResponse(ctx context.Context, id NowServingQueueId, body SetNowServingNextJSONRequestBody, reqEditors ...RequestEditorFn) (*SetNowServingNextResponse, error)
+
+	// ListPlanningCenterCalendarsWithResponse performs a GET /api/v1/plugins/planning-center/calendars (the `ListPlanningCenterCalendars` operationId) request.
+	//
+	// List event lists, strongest priority first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPlanningCenterCalendarsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlanningCenterCalendarsResponse, error)
+
+	// CreatePlanningCenterCalendarWithBodyWithResponse performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a event list. Requires plugins.manage and screen access to its targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreatePlanningCenterCalendarWithBodyWithResponse(ctx context.Context, params *CreatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlanningCenterCalendarResponse, error)
+
+	// CreatePlanningCenterCalendarWithResponse performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a event list. Requires plugins.manage and screen access to its targets.
+	CreatePlanningCenterCalendarWithResponse(ctx context.Context, params *CreatePlanningCenterCalendarParams, body CreatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlanningCenterCalendarResponse, error)
+
+	// DeletePlanningCenterCalendarWithResponse performs a DELETE /api/v1/plugins/planning-center/calendars/{id} (the `DeletePlanningCenterCalendar` operationId) request.
+	//
+	// Delete a event list and remove it from its screens.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeletePlanningCenterCalendarWithResponse(ctx context.Context, id ResourceID, params *DeletePlanningCenterCalendarParams, reqEditors ...RequestEditorFn) (*DeletePlanningCenterCalendarResponse, error)
+
+	// GetPlanningCenterCalendarWithResponse performs a GET /api/v1/plugins/planning-center/calendars/{id} (the `GetPlanningCenterCalendar` operationId) request.
+	//
+	// Get one event list with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPlanningCenterCalendarWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlanningCenterCalendarResponse, error)
+
+	// UpdatePlanningCenterCalendarWithBodyWithResponse performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdatePlanningCenterCalendarWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterCalendarResponse, error)
+
+	// UpdatePlanningCenterCalendarWithResponse performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdatePlanningCenterCalendarWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, body UpdatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterCalendarResponse, error)
+
+	// ListPlanningCenterServiceListsWithResponse performs a GET /api/v1/plugins/planning-center/services (the `ListPlanningCenterServiceLists` operationId) request.
+	//
+	// List service lists, strongest priority first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListPlanningCenterServiceListsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlanningCenterServiceListsResponse, error)
+
+	// CreatePlanningCenterServiceListWithBodyWithResponse performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Create a service list. Requires plugins.manage and screen access to its targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	CreatePlanningCenterServiceListWithBodyWithResponse(ctx context.Context, params *CreatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlanningCenterServiceListResponse, error)
+
+	// CreatePlanningCenterServiceListWithResponse performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Create a service list. Requires plugins.manage and screen access to its targets.
+	CreatePlanningCenterServiceListWithResponse(ctx context.Context, params *CreatePlanningCenterServiceListParams, body CreatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlanningCenterServiceListResponse, error)
+
+	// DeletePlanningCenterServiceListWithResponse performs a DELETE /api/v1/plugins/planning-center/services/{id} (the `DeletePlanningCenterServiceList` operationId) request.
+	//
+	// Delete a service list and remove it from its screens.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeletePlanningCenterServiceListWithResponse(ctx context.Context, id ResourceID, params *DeletePlanningCenterServiceListParams, reqEditors ...RequestEditorFn) (*DeletePlanningCenterServiceListResponse, error)
+
+	// GetPlanningCenterServiceListWithResponse performs a GET /api/v1/plugins/planning-center/services/{id} (the `GetPlanningCenterServiceList` operationId) request.
+	//
+	// Get one service list with its current revision, to send back as expectedRevision when updating it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPlanningCenterServiceListWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlanningCenterServiceListResponse, error)
+
+	// UpdatePlanningCenterServiceListWithBodyWithResponse performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	UpdatePlanningCenterServiceListWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterServiceListResponse, error)
+
+	// UpdatePlanningCenterServiceListWithResponse performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+	UpdatePlanningCenterServiceListWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, body UpdatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterServiceListResponse, error)
 
 	// ListRoomSignsWithResponse performs a GET /api/v1/plugins/room-sign/rooms (the `ListRoomSigns` operationId) request.
 	//
@@ -84600,6 +87788,359 @@ func (r ListPluginsResponse) ContentType() string {
 	return ""
 }
 
+type GetBellScheduleOverviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []BellScheduleOverview `json:"items"`
+			Total int                    `json:"total"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetBellScheduleOverviewResponse) GetJSON200() *struct {
+	Data struct {
+		Items []BellScheduleOverview `json:"items"`
+		Total int                    `json:"total"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetBellScheduleOverviewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBellScheduleOverviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBellScheduleOverviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetBellScheduleOverviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListBellSchedulesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]BellSchedule `json:"items,omitempty"`
+			Total *int            `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListBellSchedulesResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]BellSchedule `json:"items,omitempty"`
+		Total *int            `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListBellSchedulesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBellSchedulesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBellSchedulesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListBellSchedulesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateBellScheduleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data BellSchedule `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateBellScheduleResponse) GetJSON201() *struct {
+	Data BellSchedule `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateBellScheduleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateBellScheduleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateBellScheduleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateBellScheduleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteBellScheduleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteBellScheduleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteBellScheduleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteBellScheduleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteBellScheduleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetBellScheduleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data BellSchedule `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetBellScheduleResponse) GetJSON200() *struct {
+	Data BellSchedule `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetBellScheduleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBellScheduleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBellScheduleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetBellScheduleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateBellScheduleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data BellSchedule `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateBellScheduleResponse) GetJSON200() *struct {
+	Data BellSchedule `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateBellScheduleResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateBellScheduleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateBellScheduleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateBellScheduleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RestoreBellScheduleDayResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *BellScheduleDayChanged
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RestoreBellScheduleDayResponse) GetJSON200() *BellScheduleDayChanged {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r RestoreBellScheduleDayResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RestoreBellScheduleDayResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RestoreBellScheduleDayResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RestoreBellScheduleDayResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ChangeBellScheduleDayResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *BellScheduleDayChanged
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ChangeBellScheduleDayResponse) GetJSON200() *BellScheduleDayChanged {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ChangeBellScheduleDayResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ChangeBellScheduleDayResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ChangeBellScheduleDayResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ChangeBellScheduleDayResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListCountdownBarInstancesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -85079,6 +88620,881 @@ func (r UpdateMenuBoardResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateMenuBoardResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetNowServingOverviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items []NowServingOverview `json:"items"`
+			Total int                  `json:"total"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetNowServingOverviewResponse) GetJSON200() *struct {
+	Data struct {
+		Items []NowServingOverview `json:"items"`
+		Total int                  `json:"total"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetNowServingOverviewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetNowServingOverviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetNowServingOverviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetNowServingOverviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListNowServingQueuesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]NowServingQueue `json:"items,omitempty"`
+			Total *int               `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListNowServingQueuesResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]NowServingQueue `json:"items,omitempty"`
+		Total *int               `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListNowServingQueuesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListNowServingQueuesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListNowServingQueuesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListNowServingQueuesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateNowServingQueueResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data NowServingQueue `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateNowServingQueueResponse) GetJSON201() *struct {
+	Data NowServingQueue `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateNowServingQueueResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateNowServingQueueResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateNowServingQueueResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateNowServingQueueResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteNowServingQueueResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteNowServingQueueResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteNowServingQueueResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteNowServingQueueResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteNowServingQueueResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetNowServingQueueResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data NowServingQueue `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetNowServingQueueResponse) GetJSON200() *struct {
+	Data NowServingQueue `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetNowServingQueueResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetNowServingQueueResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetNowServingQueueResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetNowServingQueueResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateNowServingQueueResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data NowServingQueue `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateNowServingQueueResponse) GetJSON200() *struct {
+	Data NowServingQueue `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateNowServingQueueResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateNowServingQueueResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateNowServingQueueResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateNowServingQueueResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CallNowServingNumberResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *NowServingChanged
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CallNowServingNumberResponse) GetJSON200() *NowServingChanged {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r CallNowServingNumberResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CallNowServingNumberResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CallNowServingNumberResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CallNowServingNumberResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UndoNowServingCallResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *NowServingChanged
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UndoNowServingCallResponse) GetJSON200() *NowServingChanged {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UndoNowServingCallResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UndoNowServingCallResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UndoNowServingCallResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UndoNowServingCallResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RepeatNowServingCallResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *NowServingChanged
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RepeatNowServingCallResponse) GetJSON200() *NowServingChanged {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r RepeatNowServingCallResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RepeatNowServingCallResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RepeatNowServingCallResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RepeatNowServingCallResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetNowServingNextResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *NowServingChanged
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetNowServingNextResponse) GetJSON200() *NowServingChanged {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r SetNowServingNextResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetNowServingNextResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetNowServingNextResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetNowServingNextResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPlanningCenterCalendarsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]PlanningCenterCalendar `json:"items,omitempty"`
+			Total *int                      `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPlanningCenterCalendarsResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]PlanningCenterCalendar `json:"items,omitempty"`
+		Total *int                      `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPlanningCenterCalendarsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPlanningCenterCalendarsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPlanningCenterCalendarsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPlanningCenterCalendarsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePlanningCenterCalendarResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data PlanningCenterCalendar `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePlanningCenterCalendarResponse) GetJSON201() *struct {
+	Data PlanningCenterCalendar `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePlanningCenterCalendarResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePlanningCenterCalendarResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePlanningCenterCalendarResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePlanningCenterCalendarResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeletePlanningCenterCalendarResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeletePlanningCenterCalendarResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeletePlanningCenterCalendarResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeletePlanningCenterCalendarResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeletePlanningCenterCalendarResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPlanningCenterCalendarResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PlanningCenterCalendar `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPlanningCenterCalendarResponse) GetJSON200() *struct {
+	Data PlanningCenterCalendar `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPlanningCenterCalendarResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPlanningCenterCalendarResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPlanningCenterCalendarResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPlanningCenterCalendarResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdatePlanningCenterCalendarResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PlanningCenterCalendar `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdatePlanningCenterCalendarResponse) GetJSON200() *struct {
+	Data PlanningCenterCalendar `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdatePlanningCenterCalendarResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdatePlanningCenterCalendarResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdatePlanningCenterCalendarResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdatePlanningCenterCalendarResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPlanningCenterServiceListsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Items *[]PlanningCenterServiceList `json:"items,omitempty"`
+			Total *int                         `json:"total,omitempty"`
+		} `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPlanningCenterServiceListsResponse) GetJSON200() *struct {
+	Data struct {
+		Items *[]PlanningCenterServiceList `json:"items,omitempty"`
+		Total *int                         `json:"total,omitempty"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPlanningCenterServiceListsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPlanningCenterServiceListsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPlanningCenterServiceListsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPlanningCenterServiceListsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePlanningCenterServiceListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		Data PlanningCenterServiceList `json:"data"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePlanningCenterServiceListResponse) GetJSON201() *struct {
+	Data PlanningCenterServiceList `json:"data"`
+} {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePlanningCenterServiceListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePlanningCenterServiceListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePlanningCenterServiceListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePlanningCenterServiceListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeletePlanningCenterServiceListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r DeletePlanningCenterServiceListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeletePlanningCenterServiceListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeletePlanningCenterServiceListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeletePlanningCenterServiceListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetPlanningCenterServiceListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PlanningCenterServiceList `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPlanningCenterServiceListResponse) GetJSON200() *struct {
+	Data PlanningCenterServiceList `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPlanningCenterServiceListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPlanningCenterServiceListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPlanningCenterServiceListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPlanningCenterServiceListResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdatePlanningCenterServiceListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data PlanningCenterServiceList `json:"data"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdatePlanningCenterServiceListResponse) GetJSON200() *struct {
+	Data PlanningCenterServiceList `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdatePlanningCenterServiceListResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdatePlanningCenterServiceListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdatePlanningCenterServiceListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdatePlanningCenterServiceListResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -101157,6 +105573,153 @@ func (c *ClientWithResponses) ListPluginsWithResponse(ctx context.Context, reqEd
 	return ParseListPluginsResponse(rsp)
 }
 
+// GetBellScheduleOverviewWithResponse Every bell schedule with its next seven days
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/plugins/bell-schedule/overview (the `GetBellScheduleOverview` operationId).
+func (c *ClientWithResponses) GetBellScheduleOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetBellScheduleOverviewResponse, error) {
+	rsp, err := c.GetBellScheduleOverview(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBellScheduleOverviewResponse(rsp)
+}
+
+// ListBellSchedulesWithResponse performs a GET /api/v1/plugins/bell-schedule/schools (the `ListBellSchedules` operationId) request.
+//
+// List schedules, strongest priority first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListBellSchedulesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListBellSchedulesResponse, error) {
+	rsp, err := c.ListBellSchedules(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBellSchedulesResponse(rsp)
+}
+
+// CreateBellScheduleWithBodyWithResponse performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a schedule. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateBellScheduleWithBodyWithResponse(ctx context.Context, params *CreateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBellScheduleResponse, error) {
+	rsp, err := c.CreateBellScheduleWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateBellScheduleResponse(rsp)
+}
+
+// CreateBellScheduleWithResponse performs a POST /api/v1/plugins/bell-schedule/schools (the `CreateBellSchedule` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a schedule. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreateBellScheduleWithResponse(ctx context.Context, params *CreateBellScheduleParams, body CreateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBellScheduleResponse, error) {
+	rsp, err := c.CreateBellSchedule(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateBellScheduleResponse(rsp)
+}
+
+// DeleteBellScheduleWithResponse performs a DELETE /api/v1/plugins/bell-schedule/schools/{id} (the `DeleteBellSchedule` operationId) request.
+//
+// Delete a schedule and remove it from its screens.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteBellScheduleWithResponse(ctx context.Context, id ResourceID, params *DeleteBellScheduleParams, reqEditors ...RequestEditorFn) (*DeleteBellScheduleResponse, error) {
+	rsp, err := c.DeleteBellSchedule(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteBellScheduleResponse(rsp)
+}
+
+// GetBellScheduleWithResponse performs a GET /api/v1/plugins/bell-schedule/schools/{id} (the `GetBellSchedule` operationId) request.
+//
+// Get one schedule with its current revision, to send back as expectedRevision when updating it.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetBellScheduleWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetBellScheduleResponse, error) {
+	rsp, err := c.GetBellSchedule(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBellScheduleResponse(rsp)
+}
+
+// UpdateBellScheduleWithBodyWithResponse performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateBellScheduleWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateBellScheduleResponse, error) {
+	rsp, err := c.UpdateBellScheduleWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateBellScheduleResponse(rsp)
+}
+
+// UpdateBellScheduleWithResponse performs a PUT /api/v1/plugins/bell-schedule/schools/{id} (the `UpdateBellSchedule` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdateBellScheduleWithResponse(ctx context.Context, id ResourceID, params *UpdateBellScheduleParams, body UpdateBellScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateBellScheduleResponse, error) {
+	rsp, err := c.UpdateBellSchedule(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateBellScheduleResponse(rsp)
+}
+
+// RestoreBellScheduleDayWithResponse Remove the change of one day
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `RestoreBellScheduleDay` operationId).
+func (c *ClientWithResponses) RestoreBellScheduleDayWithResponse(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, reqEditors ...RequestEditorFn) (*RestoreBellScheduleDayResponse, error) {
+	rsp, err := c.RestoreBellScheduleDay(ctx, id, date, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestoreBellScheduleDayResponse(rsp)
+}
+
+// ChangeBellScheduleDayWithBodyWithResponse Give one day another day type, or close school for it
+//
+// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+func (c *ClientWithResponses) ChangeBellScheduleDayWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeBellScheduleDayResponse, error) {
+	rsp, err := c.ChangeBellScheduleDayWithBody(ctx, id, date, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeBellScheduleDayResponse(rsp)
+}
+
+// ChangeBellScheduleDayWithResponse Give one day another day type, or close school for it
+//
+// Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/plugins/bell-schedule/schools/{id}/days/{date} (the `ChangeBellScheduleDay` operationId).
+func (c *ClientWithResponses) ChangeBellScheduleDayWithResponse(ctx context.Context, id openapi_types.UUID, date openapi_types.Date, body ChangeBellScheduleDayJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeBellScheduleDayResponse, error) {
+	rsp, err := c.ChangeBellScheduleDay(ctx, id, date, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeBellScheduleDayResponse(rsp)
+}
+
 // ListCountdownBarInstancesWithResponse performs a GET /api/v1/plugins/countdown-bar/instances (the `ListCountdownBarInstances` operationId) request.
 //
 // List countdown bars, strongest priority first.
@@ -101350,6 +105913,380 @@ func (c *ClientWithResponses) UpdateMenuBoardWithResponse(ctx context.Context, i
 		return nil, err
 	}
 	return ParseUpdateMenuBoardResponse(rsp)
+}
+
+// GetNowServingOverviewWithResponse Every queue, its next number, and its latest calls
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/plugins/now-serving/overview (the `GetNowServingOverview` operationId).
+func (c *ClientWithResponses) GetNowServingOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetNowServingOverviewResponse, error) {
+	rsp, err := c.GetNowServingOverview(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetNowServingOverviewResponse(rsp)
+}
+
+// ListNowServingQueuesWithResponse performs a GET /api/v1/plugins/now-serving/queues (the `ListNowServingQueues` operationId) request.
+//
+// List queues, strongest priority first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListNowServingQueuesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNowServingQueuesResponse, error) {
+	rsp, err := c.ListNowServingQueues(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListNowServingQueuesResponse(rsp)
+}
+
+// CreateNowServingQueueWithBodyWithResponse performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a queue. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreateNowServingQueueWithBodyWithResponse(ctx context.Context, params *CreateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateNowServingQueueResponse, error) {
+	rsp, err := c.CreateNowServingQueueWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateNowServingQueueResponse(rsp)
+}
+
+// CreateNowServingQueueWithResponse performs a POST /api/v1/plugins/now-serving/queues (the `CreateNowServingQueue` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a queue. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreateNowServingQueueWithResponse(ctx context.Context, params *CreateNowServingQueueParams, body CreateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateNowServingQueueResponse, error) {
+	rsp, err := c.CreateNowServingQueue(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateNowServingQueueResponse(rsp)
+}
+
+// DeleteNowServingQueueWithResponse performs a DELETE /api/v1/plugins/now-serving/queues/{id} (the `DeleteNowServingQueue` operationId) request.
+//
+// Delete a queue and remove it from its screens.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteNowServingQueueWithResponse(ctx context.Context, id ResourceID, params *DeleteNowServingQueueParams, reqEditors ...RequestEditorFn) (*DeleteNowServingQueueResponse, error) {
+	rsp, err := c.DeleteNowServingQueue(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteNowServingQueueResponse(rsp)
+}
+
+// GetNowServingQueueWithResponse performs a GET /api/v1/plugins/now-serving/queues/{id} (the `GetNowServingQueue` operationId) request.
+//
+// Get one queue with its current revision, to send back as expectedRevision when updating it.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetNowServingQueueWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetNowServingQueueResponse, error) {
+	rsp, err := c.GetNowServingQueue(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetNowServingQueueResponse(rsp)
+}
+
+// UpdateNowServingQueueWithBodyWithResponse performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdateNowServingQueueWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateNowServingQueueResponse, error) {
+	rsp, err := c.UpdateNowServingQueueWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateNowServingQueueResponse(rsp)
+}
+
+// UpdateNowServingQueueWithResponse performs a PUT /api/v1/plugins/now-serving/queues/{id} (the `UpdateNowServingQueue` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdateNowServingQueueWithResponse(ctx context.Context, id ResourceID, params *UpdateNowServingQueueParams, body UpdateNowServingQueueJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNowServingQueueResponse, error) {
+	rsp, err := c.UpdateNowServingQueue(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateNowServingQueueResponse(rsp)
+}
+
+// CallNowServingNumberWithBodyWithResponse Call the next number, or a number staff typed
+//
+// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+func (c *ClientWithResponses) CallNowServingNumberWithBodyWithResponse(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CallNowServingNumberResponse, error) {
+	rsp, err := c.CallNowServingNumberWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCallNowServingNumberResponse(rsp)
+}
+
+// CallNowServingNumberWithResponse Call the next number, or a number staff typed
+//
+// Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls (the `CallNowServingNumber` operationId).
+func (c *ClientWithResponses) CallNowServingNumberWithResponse(ctx context.Context, id NowServingQueueId, body CallNowServingNumberJSONRequestBody, reqEditors ...RequestEditorFn) (*CallNowServingNumberResponse, error) {
+	rsp, err := c.CallNowServingNumber(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCallNowServingNumberResponse(rsp)
+}
+
+// UndoNowServingCallWithResponse Take a call back
+//
+// Needs the capability plugin.now_serving.call. The number is called again next when no other counter has moved the queue on since.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/plugins/now-serving/queues/{id}/calls/{call} (the `UndoNowServingCall` operationId).
+func (c *ClientWithResponses) UndoNowServingCallWithResponse(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*UndoNowServingCallResponse, error) {
+	rsp, err := c.UndoNowServingCall(ctx, id, call, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUndoNowServingCallResponse(rsp)
+}
+
+// RepeatNowServingCallWithResponse Call a number again at the same counter
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/plugins/now-serving/queues/{id}/calls/{call}/repeat (the `RepeatNowServingCall` operationId).
+func (c *ClientWithResponses) RepeatNowServingCallWithResponse(ctx context.Context, id NowServingQueueId, call NowServingCallId, reqEditors ...RequestEditorFn) (*RepeatNowServingCallResponse, error) {
+	rsp, err := c.RepeatNowServingCall(ctx, id, call, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRepeatNowServingCallResponse(rsp)
+}
+
+// SetNowServingNextWithBodyWithResponse Set the number a queue calls next
+//
+// Needs the capability plugin.now_serving.reset.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+func (c *ClientWithResponses) SetNowServingNextWithBodyWithResponse(ctx context.Context, id NowServingQueueId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetNowServingNextResponse, error) {
+	rsp, err := c.SetNowServingNextWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetNowServingNextResponse(rsp)
+}
+
+// SetNowServingNextWithResponse Set the number a queue calls next
+//
+// Needs the capability plugin.now_serving.reset.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/plugins/now-serving/queues/{id}/next (the `SetNowServingNext` operationId).
+func (c *ClientWithResponses) SetNowServingNextWithResponse(ctx context.Context, id NowServingQueueId, body SetNowServingNextJSONRequestBody, reqEditors ...RequestEditorFn) (*SetNowServingNextResponse, error) {
+	rsp, err := c.SetNowServingNext(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetNowServingNextResponse(rsp)
+}
+
+// ListPlanningCenterCalendarsWithResponse performs a GET /api/v1/plugins/planning-center/calendars (the `ListPlanningCenterCalendars` operationId) request.
+//
+// List event lists, strongest priority first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPlanningCenterCalendarsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlanningCenterCalendarsResponse, error) {
+	rsp, err := c.ListPlanningCenterCalendars(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPlanningCenterCalendarsResponse(rsp)
+}
+
+// CreatePlanningCenterCalendarWithBodyWithResponse performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a event list. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreatePlanningCenterCalendarWithBodyWithResponse(ctx context.Context, params *CreatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlanningCenterCalendarResponse, error) {
+	rsp, err := c.CreatePlanningCenterCalendarWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlanningCenterCalendarResponse(rsp)
+}
+
+// CreatePlanningCenterCalendarWithResponse performs a POST /api/v1/plugins/planning-center/calendars (the `CreatePlanningCenterCalendar` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a event list. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreatePlanningCenterCalendarWithResponse(ctx context.Context, params *CreatePlanningCenterCalendarParams, body CreatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlanningCenterCalendarResponse, error) {
+	rsp, err := c.CreatePlanningCenterCalendar(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlanningCenterCalendarResponse(rsp)
+}
+
+// DeletePlanningCenterCalendarWithResponse performs a DELETE /api/v1/plugins/planning-center/calendars/{id} (the `DeletePlanningCenterCalendar` operationId) request.
+//
+// Delete a event list and remove it from its screens.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeletePlanningCenterCalendarWithResponse(ctx context.Context, id ResourceID, params *DeletePlanningCenterCalendarParams, reqEditors ...RequestEditorFn) (*DeletePlanningCenterCalendarResponse, error) {
+	rsp, err := c.DeletePlanningCenterCalendar(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeletePlanningCenterCalendarResponse(rsp)
+}
+
+// GetPlanningCenterCalendarWithResponse performs a GET /api/v1/plugins/planning-center/calendars/{id} (the `GetPlanningCenterCalendar` operationId) request.
+//
+// Get one event list with its current revision, to send back as expectedRevision when updating it.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPlanningCenterCalendarWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlanningCenterCalendarResponse, error) {
+	rsp, err := c.GetPlanningCenterCalendar(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPlanningCenterCalendarResponse(rsp)
+}
+
+// UpdatePlanningCenterCalendarWithBodyWithResponse performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdatePlanningCenterCalendarWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterCalendarResponse, error) {
+	rsp, err := c.UpdatePlanningCenterCalendarWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePlanningCenterCalendarResponse(rsp)
+}
+
+// UpdatePlanningCenterCalendarWithResponse performs a PUT /api/v1/plugins/planning-center/calendars/{id} (the `UpdatePlanningCenterCalendar` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdatePlanningCenterCalendarWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterCalendarParams, body UpdatePlanningCenterCalendarJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterCalendarResponse, error) {
+	rsp, err := c.UpdatePlanningCenterCalendar(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePlanningCenterCalendarResponse(rsp)
+}
+
+// ListPlanningCenterServiceListsWithResponse performs a GET /api/v1/plugins/planning-center/services (the `ListPlanningCenterServiceLists` operationId) request.
+//
+// List service lists, strongest priority first.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListPlanningCenterServiceListsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlanningCenterServiceListsResponse, error) {
+	rsp, err := c.ListPlanningCenterServiceLists(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPlanningCenterServiceListsResponse(rsp)
+}
+
+// CreatePlanningCenterServiceListWithBodyWithResponse performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request,
+// with any type of body and a specified content type.
+//
+// Create a service list. Requires plugins.manage and screen access to its targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CreatePlanningCenterServiceListWithBodyWithResponse(ctx context.Context, params *CreatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlanningCenterServiceListResponse, error) {
+	rsp, err := c.CreatePlanningCenterServiceListWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlanningCenterServiceListResponse(rsp)
+}
+
+// CreatePlanningCenterServiceListWithResponse performs a POST /api/v1/plugins/planning-center/services (the `CreatePlanningCenterServiceList` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Create a service list. Requires plugins.manage and screen access to its targets.
+func (c *ClientWithResponses) CreatePlanningCenterServiceListWithResponse(ctx context.Context, params *CreatePlanningCenterServiceListParams, body CreatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlanningCenterServiceListResponse, error) {
+	rsp, err := c.CreatePlanningCenterServiceList(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlanningCenterServiceListResponse(rsp)
+}
+
+// DeletePlanningCenterServiceListWithResponse performs a DELETE /api/v1/plugins/planning-center/services/{id} (the `DeletePlanningCenterServiceList` operationId) request.
+//
+// Delete a service list and remove it from its screens.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeletePlanningCenterServiceListWithResponse(ctx context.Context, id ResourceID, params *DeletePlanningCenterServiceListParams, reqEditors ...RequestEditorFn) (*DeletePlanningCenterServiceListResponse, error) {
+	rsp, err := c.DeletePlanningCenterServiceList(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeletePlanningCenterServiceListResponse(rsp)
+}
+
+// GetPlanningCenterServiceListWithResponse performs a GET /api/v1/plugins/planning-center/services/{id} (the `GetPlanningCenterServiceList` operationId) request.
+//
+// Get one service list with its current revision, to send back as expectedRevision when updating it.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPlanningCenterServiceListWithResponse(ctx context.Context, id ResourceID, reqEditors ...RequestEditorFn) (*GetPlanningCenterServiceListResponse, error) {
+	rsp, err := c.GetPlanningCenterServiceList(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPlanningCenterServiceListResponse(rsp)
+}
+
+// UpdatePlanningCenterServiceListWithBodyWithResponse performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request,
+// with any type of body and a specified content type.
+//
+// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) UpdatePlanningCenterServiceListWithBodyWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterServiceListResponse, error) {
+	rsp, err := c.UpdatePlanningCenterServiceListWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePlanningCenterServiceListResponse(rsp)
+}
+
+// UpdatePlanningCenterServiceListWithResponse performs a PUT /api/v1/plugins/planning-center/services/{id} (the `UpdatePlanningCenterServiceList` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+func (c *ClientWithResponses) UpdatePlanningCenterServiceListWithResponse(ctx context.Context, id ResourceID, params *UpdatePlanningCenterServiceListParams, body UpdatePlanningCenterServiceListJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePlanningCenterServiceListResponse, error) {
+	rsp, err := c.UpdatePlanningCenterServiceList(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePlanningCenterServiceListResponse(rsp)
 }
 
 // ListRoomSignsWithResponse performs a GET /api/v1/plugins/room-sign/rooms (the `ListRoomSigns` operationId) request.
@@ -114929,6 +119866,283 @@ func ParseListPluginsResponse(rsp *http.Response) (*ListPluginsResponse, error) 
 	return response, nil
 }
 
+// ParseGetBellScheduleOverviewResponse parses an HTTP response from a GetBellScheduleOverviewWithResponse call
+func ParseGetBellScheduleOverviewResponse(rsp *http.Response) (*GetBellScheduleOverviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBellScheduleOverviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []BellScheduleOverview `json:"items"`
+				Total int                    `json:"total"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListBellSchedulesResponse parses an HTTP response from a ListBellSchedulesWithResponse call
+func ParseListBellSchedulesResponse(rsp *http.Response) (*ListBellSchedulesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBellSchedulesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]BellSchedule `json:"items,omitempty"`
+				Total *int            `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateBellScheduleResponse parses an HTTP response from a CreateBellScheduleWithResponse call
+func ParseCreateBellScheduleResponse(rsp *http.Response) (*CreateBellScheduleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateBellScheduleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data BellSchedule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteBellScheduleResponse parses an HTTP response from a DeleteBellScheduleWithResponse call
+func ParseDeleteBellScheduleResponse(rsp *http.Response) (*DeleteBellScheduleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteBellScheduleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetBellScheduleResponse parses an HTTP response from a GetBellScheduleWithResponse call
+func ParseGetBellScheduleResponse(rsp *http.Response) (*GetBellScheduleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBellScheduleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data BellSchedule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateBellScheduleResponse parses an HTTP response from a UpdateBellScheduleWithResponse call
+func ParseUpdateBellScheduleResponse(rsp *http.Response) (*UpdateBellScheduleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateBellScheduleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data BellSchedule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRestoreBellScheduleDayResponse parses an HTTP response from a RestoreBellScheduleDayWithResponse call
+func ParseRestoreBellScheduleDayResponse(rsp *http.Response) (*RestoreBellScheduleDayResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RestoreBellScheduleDayResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BellScheduleDayChanged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseChangeBellScheduleDayResponse parses an HTTP response from a ChangeBellScheduleDayWithResponse call
+func ParseChangeBellScheduleDayResponse(rsp *http.Response) (*ChangeBellScheduleDayResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ChangeBellScheduleDayResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BellScheduleDayChanged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseListCountdownBarInstancesResponse parses an HTTP response from a ListCountdownBarInstancesWithResponse call
 func ParseListCountdownBarInstancesResponse(rsp *http.Response) (*ListCountdownBarInstancesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -115247,6 +120461,675 @@ func ParseUpdateMenuBoardResponse(rsp *http.Response) (*UpdateMenuBoardResponse,
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Data MenuBoard `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseGetNowServingOverviewResponse parses an HTTP response from a GetNowServingOverviewWithResponse call
+func ParseGetNowServingOverviewResponse(rsp *http.Response) (*GetNowServingOverviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetNowServingOverviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items []NowServingOverview `json:"items"`
+				Total int                  `json:"total"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListNowServingQueuesResponse parses an HTTP response from a ListNowServingQueuesWithResponse call
+func ParseListNowServingQueuesResponse(rsp *http.Response) (*ListNowServingQueuesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListNowServingQueuesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]NowServingQueue `json:"items,omitempty"`
+				Total *int               `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateNowServingQueueResponse parses an HTTP response from a CreateNowServingQueueWithResponse call
+func ParseCreateNowServingQueueResponse(rsp *http.Response) (*CreateNowServingQueueResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateNowServingQueueResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data NowServingQueue `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteNowServingQueueResponse parses an HTTP response from a DeleteNowServingQueueWithResponse call
+func ParseDeleteNowServingQueueResponse(rsp *http.Response) (*DeleteNowServingQueueResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteNowServingQueueResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetNowServingQueueResponse parses an HTTP response from a GetNowServingQueueWithResponse call
+func ParseGetNowServingQueueResponse(rsp *http.Response) (*GetNowServingQueueResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetNowServingQueueResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data NowServingQueue `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateNowServingQueueResponse parses an HTTP response from a UpdateNowServingQueueWithResponse call
+func ParseUpdateNowServingQueueResponse(rsp *http.Response) (*UpdateNowServingQueueResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateNowServingQueueResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data NowServingQueue `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseCallNowServingNumberResponse parses an HTTP response from a CallNowServingNumberWithResponse call
+func ParseCallNowServingNumberResponse(rsp *http.Response) (*CallNowServingNumberResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CallNowServingNumberResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NowServingChanged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUndoNowServingCallResponse parses an HTTP response from a UndoNowServingCallWithResponse call
+func ParseUndoNowServingCallResponse(rsp *http.Response) (*UndoNowServingCallResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UndoNowServingCallResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NowServingChanged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRepeatNowServingCallResponse parses an HTTP response from a RepeatNowServingCallWithResponse call
+func ParseRepeatNowServingCallResponse(rsp *http.Response) (*RepeatNowServingCallResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RepeatNowServingCallResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NowServingChanged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseSetNowServingNextResponse parses an HTTP response from a SetNowServingNextWithResponse call
+func ParseSetNowServingNextResponse(rsp *http.Response) (*SetNowServingNextResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetNowServingNextResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NowServingChanged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListPlanningCenterCalendarsResponse parses an HTTP response from a ListPlanningCenterCalendarsWithResponse call
+func ParseListPlanningCenterCalendarsResponse(rsp *http.Response) (*ListPlanningCenterCalendarsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPlanningCenterCalendarsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]PlanningCenterCalendar `json:"items,omitempty"`
+				Total *int                      `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePlanningCenterCalendarResponse parses an HTTP response from a CreatePlanningCenterCalendarWithResponse call
+func ParseCreatePlanningCenterCalendarResponse(rsp *http.Response) (*CreatePlanningCenterCalendarResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePlanningCenterCalendarResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data PlanningCenterCalendar `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeletePlanningCenterCalendarResponse parses an HTTP response from a DeletePlanningCenterCalendarWithResponse call
+func ParseDeletePlanningCenterCalendarResponse(rsp *http.Response) (*DeletePlanningCenterCalendarResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeletePlanningCenterCalendarResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetPlanningCenterCalendarResponse parses an HTTP response from a GetPlanningCenterCalendarWithResponse call
+func ParseGetPlanningCenterCalendarResponse(rsp *http.Response) (*GetPlanningCenterCalendarResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPlanningCenterCalendarResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PlanningCenterCalendar `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdatePlanningCenterCalendarResponse parses an HTTP response from a UpdatePlanningCenterCalendarWithResponse call
+func ParseUpdatePlanningCenterCalendarResponse(rsp *http.Response) (*UpdatePlanningCenterCalendarResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdatePlanningCenterCalendarResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PlanningCenterCalendar `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 428:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListPlanningCenterServiceListsResponse parses an HTTP response from a ListPlanningCenterServiceListsWithResponse call
+func ParseListPlanningCenterServiceListsResponse(rsp *http.Response) (*ListPlanningCenterServiceListsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPlanningCenterServiceListsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Items *[]PlanningCenterServiceList `json:"items,omitempty"`
+				Total *int                         `json:"total,omitempty"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePlanningCenterServiceListResponse parses an HTTP response from a CreatePlanningCenterServiceListWithResponse call
+func ParseCreatePlanningCenterServiceListResponse(rsp *http.Response) (*CreatePlanningCenterServiceListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePlanningCenterServiceListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data PlanningCenterServiceList `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDeletePlanningCenterServiceListResponse parses an HTTP response from a DeletePlanningCenterServiceListWithResponse call
+func ParseDeletePlanningCenterServiceListResponse(rsp *http.Response) (*DeletePlanningCenterServiceListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeletePlanningCenterServiceListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetPlanningCenterServiceListResponse parses an HTTP response from a GetPlanningCenterServiceListWithResponse call
+func ParseGetPlanningCenterServiceListResponse(rsp *http.Response) (*GetPlanningCenterServiceListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPlanningCenterServiceListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PlanningCenterServiceList `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdatePlanningCenterServiceListResponse parses an HTTP response from a UpdatePlanningCenterServiceListWithResponse call
+func ParseUpdatePlanningCenterServiceListResponse(rsp *http.Response) (*UpdatePlanningCenterServiceListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdatePlanningCenterServiceListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data PlanningCenterServiceList `json:"data"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

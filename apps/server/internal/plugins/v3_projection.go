@@ -2,6 +2,7 @@ package plugins
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -94,6 +95,30 @@ func (s *Service) invalidateInstance(ctx context.Context, tx pgx.Tx, hosted host
 		return bumpAllScreens(ctx, tx, reason)
 	}
 	return bumpScreens(ctx, tx, screens, reason)
+}
+
+// bumpInstance bumps the screens a host-owned instance reaches, after its
+// plugin changed something the instance projects, such as a stored value.
+// found is false when the resource is not an instance of the plugin, which
+// then owns its targeting itself.
+func (s *Service) bumpInstance(ctx context.Context, tx pgx.Tx, pluginID string, id uuid.UUID, reason string) (notes []note, found bool, err error) {
+	stored, err := scanInstance(tx.QueryRow(ctx, `SELECT `+instanceColumns+` FROM plugin_instances WHERE id=$1 AND plugin_id=$2`, id, pluginID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	hosted, kind, err := s.v3Kind(pluginID, stored.kind)
+	if err != nil {
+		return nil, false, err
+	}
+	if stored.targetIDs, err = readTargets(ctx, tx, id); err != nil {
+		return nil, false, err
+	}
+	target := stored.target()
+	notes, err = s.invalidateInstance(ctx, tx, hosted, kind, nil, &target, reason)
+	return notes, true, err
 }
 
 // resolveTargetScreens resolves targets to live screen IDs. all is true when

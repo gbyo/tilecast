@@ -9,7 +9,9 @@
  */
 export const WIDGET_COMPONENT_CAPABILITIES: Readonly<Record<string, number>> =
   Object.freeze({
+    "widget.bellschedule.bell-schedule": 1,
     "widget.menuboard.menu": 1,
+    "widget.nowserving.now-serving": 1,
     "widget.roomsign.room-sign": 1,
     "widget.tilecast.agenda": 1,
     "widget.tilecast.alert-banner": 1,

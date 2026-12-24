@@ -1,0 +1,68 @@
+---
+title: Planning Center
+description: Show your church's events and service times from Planning Center Calendar and Services.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+**Planning Center** reads events from Planning Center Calendar and service times from Planning Center Services, and publishes them as Data Sources for your Widgets. Tilecast checks every ten minutes and never changes anything in Planning Center.
+
+## Before you start
+
+- Set `TILECAST_PUBLIC_URL` to the `https` address people use to reach Studio. The Planning Center sign-in returns to that address.
+- You need an Organization Administrator in Planning Center to create the application. Tilecast does not ship a shared one.
+- Tilecast sees what the account that signs in can see. Use an account with access to the calendars and service types you want to show.
+
+## Connect Planning Center
+
+<Steps>
+
+1. Install **Planning Center** from **Operations** > **Plugins**, open it, and select **Connections** > **New connection**. Name it, for example "Our church".
+2. Copy the **Redirect URI** from the connection's **Provider account** section.
+3. In your [Planning Center developer account](https://api.planningcenteronline.com/oauth/applications), create an OAuth application and enter the redirect URI as its callback URL.
+4. Back in Tilecast, enter the **Client ID** and **Client secret**, select **Save client**, then select **Connect** and sign in.
+
+</Steps>
+
+Tilecast asks for access to Calendar and Services. Planning Center doesn't offer read-only access, but Tilecast only reads.
+
+## Add an event list
+
+<Steps>
+
+1. On the Planning Center page, select **New event list** and choose the connection.
+2. To show some events only, add the names of their tags, such as **Youth**. With no tags, the list has every event.
+3. Choose how many days ahead to publish.
+4. Save. The events appear within a few seconds.
+
+</Steps>
+
+A list leaves out cancelled events and events that aren't approved. With **Only events published on Church Center** on, it also leaves out internal events such as staff meetings. Turn that off for a screen that only staff see.
+
+Make one list for each audience, for example every event for the lobby and only **Youth** for the student building.
+
+## Add a service list
+
+A service list has the service times of your plans. Its title is the plan's title, or the series when the plan has no title. Rehearsals and other times are left out. To show some services only, enter the names of their service types.
+
+## Show a list
+
+Each list publishes a Data Source with the list's name. Add a Widget and choose that Data Source:
+
+- **Agenda** for the day's or the week's events by time, or the Sunday service times.
+- **Event Scroller** for a wide strip of what is coming up.
+- **Cards** or **Table** when you want to choose the fields yourself.
+
+The Data Source has the title, start, end, and location of an event, its summary from Planning Center, its tag, and its Church Center link. Pictures of events are not included.
+
+You can change a title for your screens only, on the plugin's **Feeds** page. Your wording stays until the title changes in Planning Center.
+
+To try your screens before you connect, turn on **Show sample events** or **Show sample services**.
+
+Turning a list off clears its Data Source, so its events leave your screens.
+
+## When Planning Center can't be reached
+
+Screens keep the last list, and **Content Health** reports the Data Source as not refreshing. If the connection shows **Reconnect required**, open it and select **Reconnect**. Planning Center asks for a new sign-in when Tilecast hasn't connected for 90 days.
+
+Select **Disconnect** on the connection to stop. Tilecast asks Planning Center to revoke its access and deletes its tokens either way.

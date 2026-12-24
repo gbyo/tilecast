@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "save": "Guardar",
+    "cancel": "Cancelar"
+  },
+  "page": {
+    "new": "Nueva cola",
+    "emptyTitle": "Añade tu primera cola",
+    "emptyBody": "Haz coincidir la cola con tu rollo de turnos y llama números desde cualquier ordenador, tableta o teléfono.",
+    "off": "Desactivada",
+    "oneCounter": "Un mostrador",
+    "now": "Atendiendo",
+    "next": "Siguiente",
+    "before": "Llamadas anteriores",
+    "noneBefore": "No hay llamadas anteriores hoy.",
+    "noneToday": "Todavía no hay llamadas hoy.",
+    "openCounter": "Abrir página del mostrador",
+    "addWidget": "Añadir a una pantalla",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}"
+  },
+  "next": {
+    "open": "Cambiar el siguiente número",
+    "body": "{{name}} continúa desde este número.",
+    "number": "Siguiente número",
+    "range": "De {{first}} a {{last}}, sin las letras.",
+    "clear": "Quitar las llamadas anteriores de las pantallas",
+    "saved": "El siguiente es {{number}}."
+  },
+  "counter": {
+    "title": "Turnos",
+    "queue": "Cola",
+    "counter": "Mostrador",
+    "choose": "Elige tu mostrador",
+    "chooseFirst": "Elige tu mostrador arriba para empezar.",
+    "studio": "Volver a Studio",
+    "serving": "Atendiendo",
+    "servingAt": "Atendiendo en {{counter}}",
+    "callNext": "Llamar {{number}}",
+    "again": "Llamar otra vez",
+    "againNamed": "Llamar {{number}} otra vez",
+    "undo": "Deshacer llamada",
+    "other": "Llamar otro número",
+    "call": "Llamar",
+    "recent": "Últimas llamadas",
+    "noneTitle": "No hay ninguna cola activada",
+    "noneBody": "Pide a quien administra Tilecast que añada o active una cola."
+  }
+}

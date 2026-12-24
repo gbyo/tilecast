@@ -1,0 +1,521 @@
+{
+  "name": "Passing period",
+  "description": "Between two classes.",
+  "configuration": {
+    "dataSourceId": "33333333-3333-4333-8333-333333333333",
+    "nameField": "name",
+    "startField": "start",
+    "endField": "end",
+    "kindField": "kind",
+    "dayTypeField": "dayType",
+    "timeZoneField": "timezone",
+    "countdown": "seconds",
+    "showDay": true,
+    "passingLabel": "Passing period",
+    "beforeLabel": "Before school",
+    "afterLabel": "School is out",
+    "nextLabel": "Next",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-16T12:25:09Z",
+    "timeZone": "UTC"
+  },
+  "documents": {
+    "33333333-3333-4333-8333-333333333333": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "periods",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "kind",
+              "label": "Kind",
+              "type": "text"
+            },
+            {
+              "key": "start",
+              "label": "Start",
+              "type": "datetime"
+            },
+            {
+              "key": "end",
+              "label": "End",
+              "type": "datetime"
+            },
+            {
+              "key": "dayType",
+              "label": "Day type",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "2026-12-16-01",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "1st Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T08:00:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T08:47:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-02",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "2nd Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T08:52:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T09:39:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-03",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Advisory"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "activity"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T09:44:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T10:09:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-04",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "3rd Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T10:14:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T11:01:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-05",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Lunch"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "lunch"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T11:01:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T11:31:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-06",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "4th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T11:36:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T12:23:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-07",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "5th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T12:28:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T13:15:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-08",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "6th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T13:20:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T14:07:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-09",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "7th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T14:12:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:00:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-01",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "1st Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T08:00:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T08:47:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-02",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "2nd Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T08:52:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T09:39:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-03",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Advisory"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "activity"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T09:44:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T10:09:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-04",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "3rd Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T10:14:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T11:01:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-05",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Lunch"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "lunch"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T11:01:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T11:31:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-06",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "4th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T11:36:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T12:23:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-07",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "5th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T12:28:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T13:15:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-08",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "6th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T13:20:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T14:07:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-17-09",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "7th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T14:12:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-17T15:00:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "B day"
+                }
+              }
+            }
+          ],
+          "cache": {
+            "usingCachedData": false,
+            "unavailable": false
+          }
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

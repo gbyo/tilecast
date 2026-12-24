@@ -138,14 +138,19 @@
     "scheduleType": ["one_time", "weekly"],
     "reviewPolicy": ["off", "contributors", "everyone"],
     "bundledPlugin": [
+      "bell_schedule",
       "countdown_bar",
       "emergency_alerts",
       "forms",
       "menu_board",
+      "now_serving",
+      "planning_center",
       "room_sign"
     ],
     "widget": [
+      "bell_schedule_bell-schedule",
       "menu_board_menu",
+      "now_serving_now-serving",
       "room_sign_room-sign",
       "text-notice",
       "qr-call-to-action",

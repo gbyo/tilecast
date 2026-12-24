@@ -1,0 +1,96 @@
+{
+  "name": "One counter",
+  "description": "Plain numbers at a single counter.",
+  "configuration": {
+    "dataSourceId": "55555555-5555-4555-8555-555555555555",
+    "ticketField": "ticket",
+    "counterField": "counter",
+    "timeField": "calledAt",
+    "view": "latest",
+    "heading": "Order ready",
+    "showRecent": true,
+    "recentLabel": "Called before",
+    "waitingText": "Please take a number",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-16T15:20:30Z",
+    "timeZone": "UTC"
+  },
+  "documents": {
+    "55555555-5555-4555-8555-555555555555": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "calls",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "ticket",
+              "label": "Number",
+              "type": "text"
+            },
+            {
+              "key": "counter",
+              "label": "Counter",
+              "type": "text"
+            },
+            {
+              "key": "calledAt",
+              "label": "Called at",
+              "type": "datetime"
+            }
+          ],
+          "records": [
+            {
+              "id": "c0",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "128"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:18:40Z"
+                }
+              }
+            },
+            {
+              "id": "c1",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "127"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:16:00Z"
+                }
+              }
+            },
+            {
+              "id": "c2",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "126"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:14:00Z"
+                }
+              }
+            }
+          ],
+          "cache": {
+            "usingCachedData": false,
+            "unavailable": false
+          }
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

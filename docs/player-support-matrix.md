@@ -30,4 +30,4 @@ All platforms have the same 40 capabilities.
 
 ## Widget components
 
-All platforms have the same 32 components.
+All platforms have the same 34 components.

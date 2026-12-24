@@ -30,7 +30,7 @@ const (
 	// be out of date.
 	validFor = 30 * time.Minute
 	// stateRetention matches the feed's seven-day personal retention: a
-	// room whose Google reads keep failing deletes its stored meetings, and
+	// room whose calendar reads keep failing deletes its stored meetings, and
 	// their titles, this long after the last successful read.
 	stateRetention = 7 * 24 * time.Hour
 )
@@ -49,7 +49,7 @@ type roomState struct {
 	// Titles records whether the events keep their titles. A room that
 	// hides titles stores none; turning them on reads in full again.
 	Titles bool `json:"titles,omitempty"`
-	// ReadAt is the last successful Google read, Unix milliseconds.
+	// ReadAt is the last successful calendar read, Unix milliseconds.
 	ReadAt int64 `json:"readAt,omitempty"`
 	// PublishedUntil is when the last publication stops being current, Unix
 	// milliseconds.
@@ -121,6 +121,14 @@ func sortedIDs(events map[string]storedEvent) []string {
 		return ids[i] < ids[j]
 	})
 	return ids
+}
+
+// syncCalendar brings the state up to date from the room's calendar service.
+func syncCalendar(ctx context.Context, client fetcher, config Config, state *roomState, now time.Time) error {
+	if config.microsoft() {
+		return syncMicrosoft(ctx, client, config, state, now)
+	}
+	return syncGoogle(ctx, client, config, state, now)
 }
 
 // syncGoogle brings the state up to date: incrementally with the stored

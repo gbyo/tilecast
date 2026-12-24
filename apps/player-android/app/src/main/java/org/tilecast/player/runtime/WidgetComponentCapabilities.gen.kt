@@ -15,7 +15,9 @@ object WidgetComponentCapabilities {
     val COMPONENT_PRESENTATION_SCHEMAS: List<Int> = listOf(2, 3)
 
     val WIDGET_COMPONENT_CAPABILITIES: Map<String, Int> = mapOf(
+        "widget.bellschedule.bell-schedule" to 1,
         "widget.menuboard.menu" to 1,
+        "widget.nowserving.now-serving" to 1,
         "widget.roomsign.room-sign" to 1,
         "widget.tilecast.agenda" to 1,
         "widget.tilecast.alert-banner" to 1,

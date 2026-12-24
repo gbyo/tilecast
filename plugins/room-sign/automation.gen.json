@@ -57,15 +57,30 @@
               "type": "boolean",
               "description": "Defaults to true on create and keeps its value on update."
             },
+            "provider": {
+              "type": "string",
+              "description": "Calendar service",
+              "default": "google",
+              "enum": ["google", "microsoft"]
+            },
             "connection": {
               "type": "string",
               "format": "uuid",
               "description": "The Google account that can read this room's calendar. The ID of a connection of this plugin (google)."
             },
+            "microsoftConnection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft)."
+            },
             "calendarId": {
               "type": "string",
-              "description": "The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.",
+              "description": "The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.",
               "maxLength": 254
+            },
+            "timezone": {
+              "type": "string",
+              "description": "The room's time zone. It decides when an all-day meeting starts and ends."
             },
             "lookAheadDays": {
               "type": "integer",
@@ -79,7 +94,7 @@
             },
             "sample": {
               "type": "boolean",
-              "description": "Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar."
+              "description": "Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one."
             }
           },
           "additionalProperties": false
@@ -119,15 +134,30 @@
               "type": "boolean",
               "description": "Defaults to true on create and keeps its value on update."
             },
+            "provider": {
+              "type": "string",
+              "description": "Calendar service",
+              "default": "google",
+              "enum": ["google", "microsoft"]
+            },
             "connection": {
               "type": "string",
               "format": "uuid",
               "description": "The Google account that can read this room's calendar. The ID of a connection of this plugin (google)."
             },
+            "microsoftConnection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft)."
+            },
             "calendarId": {
               "type": "string",
-              "description": "The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.",
+              "description": "The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.",
               "maxLength": 254
+            },
+            "timezone": {
+              "type": "string",
+              "description": "The room's time zone. It decides when an all-day meeting starts and ends."
             },
             "lookAheadDays": {
               "type": "integer",
@@ -141,7 +171,7 @@
             },
             "sample": {
               "type": "boolean",
-              "description": "Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar."
+              "description": "Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one."
             },
             "expectedRevision": {
               "type": "integer",

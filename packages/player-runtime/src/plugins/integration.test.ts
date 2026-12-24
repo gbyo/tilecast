@@ -93,6 +93,7 @@ describe("runtime plugin discovery", () => {
         surfaces: declaration.surfaces.map((surface) => surface.tier),
       })),
     ).toEqual([
+      { id: "bell_schedule", v1: [], surfaces: ["scheduled"] },
       {
         id: "countdown_bar",
         v1: ["countdown_bar"],

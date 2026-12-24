@@ -4,10 +4,13 @@ package plugins
 
 import (
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
+	bellschedule "github.com/tilecast/tilecast/plugins/bell-schedule"
 	countdownbar "github.com/tilecast/tilecast/plugins/countdown-bar"
 	emergencyalerts "github.com/tilecast/tilecast/plugins/emergency-alerts"
 	forms "github.com/tilecast/tilecast/plugins/forms"
 	menuboard "github.com/tilecast/tilecast/plugins/menu-board"
+	nowserving "github.com/tilecast/tilecast/plugins/now-serving"
+	planningcenter "github.com/tilecast/tilecast/plugins/planning-center"
 	roomsign "github.com/tilecast/tilecast/plugins/room-sign"
 )
 
@@ -16,10 +19,13 @@ import (
 // list.
 func Bundled() []plugin.Plugin {
 	return []plugin.Plugin{
+		bellschedule.New(),
 		countdownbar.New(),
 		emergencyalerts.New(),
 		forms.New(),
 		menuboard.New(),
+		nowserving.New(),
+		planningcenter.New(),
 		roomsign.New(),
 	}
 }

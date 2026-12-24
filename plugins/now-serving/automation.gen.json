@@ -1,0 +1,208 @@
+{
+  "apiVersion": 1,
+  "plugin": "now_serving",
+  "operations": [
+    {
+      "operationId": "listNowServingQueues",
+      "method": "get",
+      "path": "/api/v1/plugins/now-serving/queues",
+      "risk": "read",
+      "cliPath": ["now-serving", "queue", "list"],
+      "mcpAction": "list_queues",
+      "pathParams": [],
+      "queryParams": [],
+      "description": "List the queues."
+    },
+    {
+      "operationId": "getNowServingQueue",
+      "method": "get",
+      "path": "/api/v1/plugins/now-serving/queues/{id}",
+      "risk": "read",
+      "cliPath": ["now-serving", "queue", "get"],
+      "mcpAction": "get_queue",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Show one queue."
+    },
+    {
+      "operationId": "createNowServingQueue",
+      "method": "post",
+      "path": "/api/v1/plugins/now-serving/queues",
+      "risk": "routine",
+      "cliPath": ["now-serving", "queue", "create"],
+      "mcpAction": "create_queue",
+      "pathParams": [],
+      "queryParams": [],
+      "input": "document",
+      "description": "Create a queue from a JSON document.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name", "timezone"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "prefix": {
+              "type": "string",
+              "description": "For example A, for tickets like A047. Leave empty for plain numbers.",
+              "default": "",
+              "maxLength": 4
+            },
+            "digits": {
+              "type": "integer",
+              "description": "Short numbers get zeros in front, so 7 shows as 007 with three digits.",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "firstNumber": {
+              "type": "integer",
+              "description": "First number",
+              "minimum": 0,
+              "maximum": 9999
+            },
+            "lastNumber": {
+              "type": "integer",
+              "description": "After this number the queue starts again at the first one. Match your ticket roll.",
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "counters": {
+              "type": "array",
+              "description": "Where people go when their number is called, for example Window 1. Leave empty for one counter.",
+              "maxItems": 30,
+              "items": {
+                "type": "string"
+              }
+            },
+            "resetDaily": {
+              "type": "boolean",
+              "description": "At midnight the queue goes back to its first number and screens clear."
+            },
+            "timezone": {
+              "type": "string",
+              "description": "Decides when the day ends."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "updateNowServingQueue",
+      "method": "put",
+      "path": "/api/v1/plugins/now-serving/queues/{id}",
+      "risk": "routine",
+      "cliPath": ["now-serving", "queue", "update"],
+      "mcpAction": "update_queue",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "input": "document",
+      "description": "Replace a queue from a JSON document that names the expectedRevision it read.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name", "expectedRevision", "timezone"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "prefix": {
+              "type": "string",
+              "description": "For example A, for tickets like A047. Leave empty for plain numbers.",
+              "default": "",
+              "maxLength": 4
+            },
+            "digits": {
+              "type": "integer",
+              "description": "Short numbers get zeros in front, so 7 shows as 007 with three digits.",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "firstNumber": {
+              "type": "integer",
+              "description": "First number",
+              "minimum": 0,
+              "maximum": 9999
+            },
+            "lastNumber": {
+              "type": "integer",
+              "description": "After this number the queue starts again at the first one. Match your ticket roll.",
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "counters": {
+              "type": "array",
+              "description": "Where people go when their number is called, for example Window 1. Leave empty for one counter.",
+              "maxItems": 30,
+              "items": {
+                "type": "string"
+              }
+            },
+            "resetDaily": {
+              "type": "boolean",
+              "description": "At midnight the queue goes back to its first number and screens clear."
+            },
+            "timezone": {
+              "type": "string",
+              "description": "Decides when the day ends."
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "description": "The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "deleteNowServingQueue",
+      "method": "delete",
+      "path": "/api/v1/plugins/now-serving/queues/{id}",
+      "risk": "sensitive",
+      "cliPath": ["now-serving", "queue", "delete"],
+      "mcpAction": "delete_queue",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Delete a queue from its target screens."
+    }
+  ],
+  "exclusions": []
+}

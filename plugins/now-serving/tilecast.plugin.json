@@ -1,0 +1,195 @@
+{
+  "$schema": "../../packages/plugin-sdk/schema/tilecast-plugin.schema.json",
+  "apiVersion": 3,
+  "id": "now_serving",
+  "definitionVersion": 1,
+  "name": "Now Serving",
+  "description": "Call the next number from a counter and show it on your screens, with the counter to go to.",
+  "category": "Display",
+  "icon": "ticket",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "queue",
+    "plural": "queues"
+  },
+  "requirements": [],
+  "uses": ["Feeds", "Durable timers", "Staff page"],
+  "server": {
+    "entrypoint": "./plugin.go"
+  },
+  "api": {
+    "basePaths": ["/plugins/now-serving"],
+    "openapi": "./api/openapi.yaml"
+  },
+  "studio": {
+    "route": "/plugins/now-serving",
+    "entrypoint": "./studio/index.tsx",
+    "additionalRoutes": ["/now-serving"]
+  },
+  "access": {
+    "capabilities": [
+      {
+        "name": "call",
+        "title": "Call numbers",
+        "description": "Open the counter page of a queue and call, repeat, or undo a number."
+      },
+      {
+        "name": "reset",
+        "title": "Change the next number",
+        "description": "Set the number a queue calls next, or start it over."
+      }
+    ]
+  },
+  "services": [
+    "storage.kv@1",
+    "timers.schedule@1",
+    "feeds.publish@1",
+    "instances.read@1"
+  ],
+  "instances": [
+    {
+      "kind": "queue",
+      "noun": {
+        "singular": "queue",
+        "plural": "queues"
+      },
+      "path": "queues",
+      "operations": {
+        "singular": "NowServingQueue",
+        "plural": "NowServingQueues"
+      },
+      "targeting": "none",
+      "schedule": "none",
+      "fields": [
+        {
+          "key": "prefix",
+          "label": "Letters before the number",
+          "description": "For example A, for tickets like A047. Leave empty for plain numbers.",
+          "control": "text",
+          "maxLength": 4,
+          "default": "",
+          "ui": {
+            "section": "content",
+            "order": 1
+          }
+        },
+        {
+          "key": "digits",
+          "label": "Digits",
+          "description": "Short numbers get zeros in front, so 7 shows as 007 with three digits.",
+          "control": "integer",
+          "required": true,
+          "default": 2,
+          "minimum": 1,
+          "maximum": 4,
+          "ui": {
+            "section": "content",
+            "order": 2
+          }
+        },
+        {
+          "key": "firstNumber",
+          "label": "First number",
+          "control": "integer",
+          "required": true,
+          "default": 1,
+          "minimum": 0,
+          "maximum": 9999,
+          "ui": {
+            "section": "content",
+            "order": 3
+          }
+        },
+        {
+          "key": "lastNumber",
+          "label": "Last number",
+          "description": "After this number the queue starts again at the first one. Match your ticket roll.",
+          "control": "integer",
+          "required": true,
+          "default": 99,
+          "minimum": 1,
+          "maximum": 9999,
+          "ui": {
+            "section": "content",
+            "order": 4
+          }
+        },
+        {
+          "key": "counters",
+          "label": "Counters",
+          "description": "Where people go when their number is called, for example Window 1. Leave empty for one counter.",
+          "control": "string_list",
+          "maximumItems": 30,
+          "maxLength": 30,
+          "ui": {
+            "section": "content",
+            "order": 5
+          }
+        },
+        {
+          "key": "resetDaily",
+          "label": "Start over each day",
+          "description": "At midnight the queue goes back to its first number and screens clear.",
+          "control": "boolean",
+          "default": true,
+          "ui": {
+            "section": "behavior",
+            "order": 6
+          }
+        },
+        {
+          "key": "timezone",
+          "label": "Time zone",
+          "description": "Decides when the day ends.",
+          "control": "timezone",
+          "required": true,
+          "ui": {
+            "section": "behavior",
+            "order": 7
+          }
+        }
+      ]
+    }
+  ],
+  "feeds": [
+    {
+      "id": "calls",
+      "version": 1,
+      "title": "Called numbers",
+      "description": "The latest calls of a queue, the newest first.",
+      "dataset": "instance",
+      "instanceKind": "queue",
+      "expectedRefreshSeconds": 86400,
+      "fields": [
+        {
+          "key": "ticket",
+          "label": "Number",
+          "control": "text",
+          "maxLength": 16,
+          "required": true
+        },
+        {
+          "key": "counter",
+          "label": "Counter",
+          "control": "text",
+          "maxLength": 30
+        },
+        {
+          "key": "calledAt",
+          "label": "Called at",
+          "control": "datetime",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "docs": {
+    "reference": "docs/plugins.md#now-serving",
+    "pages": [
+      {
+        "source": "./docs/index.mdx",
+        "slug": "operations/plugins/now-serving"
+      }
+    ]
+  }
+}
