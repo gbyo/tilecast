@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"regexp"
 	"sync"
 	"time"
 
@@ -169,9 +170,17 @@ func (s *Service) sourceImageStates(ctx context.Context, sourceID uuid.UUID) (ma
 	return states, rows.Err()
 }
 
+// sourceImageAddress is the shape of a picture address: HTTPS, a DNS name or an
+// IP literal, an optional port, and no user info, fragment or whitespace.
+// validateSourceURL then applies the port and network rules.
+var sourceImageAddress = regexp.MustCompile(`^https://(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?(?:[/?][^\s#]*)?$`)
+
 // fetchSourceImage downloads one picture over HTTPS with the address rules of
 // every other source request, and returns a stable code when it cannot.
 func (s *Service) fetchSourceImage(ctx context.Context, address string) ([]byte, string) {
+	if !sourceImageAddress.MatchString(address) {
+		return nil, "address_refused"
+	}
 	target, err := s.validateSourceURL(ctx, address)
 	if err != nil || target.Scheme != "https" {
 		return nil, "address_refused"
