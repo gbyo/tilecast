@@ -24,7 +24,12 @@ import {
   type WidgetResolution,
 } from "@tilecast/widget-sdk";
 import {
+  authorColors,
+  boardHeading,
+  boardStyles,
   boundText,
+  cssProps,
+  FitController,
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
@@ -215,68 +220,100 @@ export class TilecastTableWidget extends TilecastWidgetElement<
 > {
   static override styles = [
     ...(TilecastWidgetElement.styles as never[]),
+    boardStyles,
     css`
-      .table-wrap {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
+      .scroller {
+        flex: 1 1 0;
+        min-width: 0;
         min-height: 0;
-        padding: var(--tc-gutter);
-      }
-      .heading {
-        font-size: clamp(12px, min(6.5cqh, 4.2cqw), 110px);
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        line-height: 1.2;
-        margin-bottom: min(2cqh, 2cqw);
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        font-size: max(
+          11px,
+          calc(var(--tc-fit, 1) * clamp(14px, min(7.4cqh, 4.6cqw), 140px))
+        );
       }
       table.grid {
-        border-collapse: collapse;
         width: 100%;
-        font-size: clamp(11px, min(4.6cqh, 3.2cqw), 80px);
-        line-height: 1.35;
+        /* A short table spreads its rows, up to a comfortable height. */
+        height: min(100%, calc(var(--lines) * 3.1em));
+        border-collapse: separate;
+        border-spacing: 0;
+        line-height: 1.2;
       }
       .grid th,
       .grid td {
-        padding: min(1.4cqh, 1.4cqw) min(2cqh, 2cqw);
+        padding: 0.42em 0.7em;
+        max-width: 46cqw;
         overflow: hidden;
+        text-align: left;
         text-overflow: ellipsis;
+        vertical-align: middle;
         white-space: nowrap;
-        max-width: 40cqw;
+      }
+      .grid:not([data-stripes]) :is(th, td):first-child {
+        padding-left: 0;
+      }
+      .grid:not([data-stripes]) :is(th, td):last-child {
+        padding-right: 0;
       }
       .grid thead th {
+        height: 1%;
+        /* The same inset as the cells, in this smaller type. */
+        padding: 0.2em 1em 0.55em;
+        font-size: 0.7em;
         font-weight: 600;
         color: var(--tc-color-fg-muted);
-        border-bottom: var(--tc-stroke) solid var(--tc-color-separator);
+        border-bottom: calc(var(--tc-stroke) * 1.5) solid
+          var(--tc-color-separator);
       }
       .grid tbody td {
-        border-bottom: 1px solid var(--tc-color-separator);
+        font-weight: 500;
+        letter-spacing: -0.01em;
       }
-      .grid tbody tr:last-child td {
-        border-bottom: 0;
+      .grid tbody td:first-child:not(.center) {
+        font-weight: 650;
+        letter-spacing: -0.018em;
       }
-      .grid[data-stripes] tbody tr:nth-child(even) td {
-        background: var(--tc-color-surface);
+      .grid:not([data-stripes]) tbody tr + tr td {
+        border-top: var(--tc-stroke) solid var(--tc-color-separator);
       }
-      .grid .numeric {
+      .grid[data-stripes] tbody tr:nth-child(odd) td {
+        background: var(--tc-color-surface-raised);
+      }
+      .grid[data-stripes] tbody td:first-child {
+        border-radius: 0.3em 0 0 0.3em;
+      }
+      .grid[data-stripes] tbody td:last-child {
+        border-radius: 0 0.3em 0.3em 0;
+      }
+      .grid :is(th, td).numeric {
         text-align: right;
-        font-variant-numeric: tabular-nums;
       }
-      .grid .center {
+      .grid :is(th, td).center {
         text-align: center;
       }
-      .table-wrap[data-density="compact"] .grid th,
-      .table-wrap[data-density="compact"] .grid td {
-        padding: min(0.7cqh, 0.7cqw) min(1.4cqh, 1.4cqw);
+      .grid tbody td {
+        font-variant-numeric: tabular-nums lining-nums;
+      }
+      .table-wrap[data-density="compact"] .scroller {
+        font-size: max(
+          10px,
+          calc(var(--tc-fit, 1) * clamp(12px, min(5.4cqh, 3.8cqw), 110px))
+        );
+      }
+      .table-wrap[data-density="compact"] table.grid {
+        height: min(100%, calc(var(--lines) * 2.1em));
+      }
+      .table-wrap[data-density="compact"] .grid :is(th, td) {
+        padding-block: 0.22em;
       }
 
       /* The header stays while a visitor scrolls the rows. */
-      :host([data-interactive]) .heading {
-        flex: none;
+      :host([data-interactive]) .scroller {
+        font-size: clamp(15px, min(5.2cqh, 3.8cqw), 96px);
+      }
+      :host([data-interactive]) table.grid {
+        height: auto;
       }
       :host([data-interactive]) .scroller:has(thead) {
         --before: 0px;
@@ -303,16 +340,31 @@ export class TilecastTableWidget extends TilecastWidgetElement<
           display: none;
         }
       }
-      @container tc-widget (max-height: 150px) {
-        :host(:not([data-interactive])) .grid tbody tr:nth-child(n + 4) {
-          display: none;
+      @container tc-widget (min-aspect-ratio: 3/1) {
+        .scroller {
+          font-size: max(
+            11px,
+            calc(var(--tc-fit, 1) * clamp(12px, 20cqh, 90px))
+          );
         }
       }
     `,
   ];
 
+  private readonly fit = new FitController(this, {
+    // A visitor scrolls the rows, so they keep their size.
+    target: () =>
+      this.interactive
+        ? null
+        : this.renderRoot.querySelector<HTMLElement>(".scroller"),
+    minimum: 0.24,
+    text: "th, td",
+    textMinimum: 0.6,
+    items: "tbody tr",
+  });
+
   protected override themeOverrides(config: TableConfig) {
-    return { background: config.background, foreground: config.foreground };
+    return authorColors(config);
   }
 
   protected override renderEmpty(reason: string): TemplateResult {
@@ -346,14 +398,18 @@ export class TilecastTableWidget extends TilecastWidgetElement<
           locale,
         },
       );
-    return html`<div class="table-wrap" data-density=${this.config.density}>
-      ${
-        this.config.heading
-          ? html`<div class="heading">${this.config.heading}</div>`
-          : nothing
-      }
+    const lines = data.rows.length + (this.config.showHeader ? 0.6 : 0);
+    return html`<div
+      class="table-wrap tc-board"
+      data-density=${this.config.density}
+    >
+      ${boardHeading(this.config.heading)}
       <div class="scroller" data-tc-scroller>
-        <table class="grid" ?data-stripes=${this.config.alternatingRows}>
+        <table
+          class="grid"
+          ?data-stripes=${this.config.alternatingRows}
+          style=${cssProps({ "--lines": `${lines}` })}
+        >
           ${
             this.config.showHeader
               ? html`<thead>

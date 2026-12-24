@@ -7,9 +7,9 @@
  * Managed artwork arrives only through the presentation's media grant, and
  * ready is reported after the image decodes, following Image Notice.
  *
- * Layout is container queries only. Wide space sets artwork beside copy;
- * portrait stacks them; strips and small zones keep the title and drop
- * body and image before shrinking text into uselessness.
+ * Wide space sets artwork beside the copy and portrait stacks them. The
+ * copy starts as large as the design allows and shrinks until all of it
+ * fits; strips and small zones drop the body before the title.
  */
 import {
   css,
@@ -35,9 +35,11 @@ import {
   type WidgetValue,
 } from "@tilecast/widget-sdk";
 import {
+  authorColors,
   badge,
   boundText,
   fieldRef,
+  FitController,
   formatWidgetValue,
   TilecastWidgetElement,
   emptyState,
@@ -176,97 +178,127 @@ export class TilecastSpotlightWidget extends TilecastWidgetElement<
   static override styles = [
     ...(TilecastWidgetElement.styles as never[]),
     css`
-      .spotlight-wrap {
+      .spotlight {
         position: absolute;
         inset: 0;
         display: flex;
         min-height: 0;
         min-width: 0;
-        padding: var(--tc-gutter);
-      }
-      .spotlight {
-        display: flex;
-        gap: min(4cqh, 4cqw);
-        margin: auto;
-        width: 100%;
-        max-width: 1100px;
-        min-height: 0;
-        min-width: 0;
-        align-items: center;
       }
       .spotlight-art {
-        flex: 0 1 46%;
-        min-width: 0;
-        align-self: stretch;
-        border-radius: var(--tc-radius, 4px);
+        flex: none;
+        width: 46cqw;
+        height: 100%;
         object-fit: cover;
-        min-height: 80px;
+        background: var(--tc-color-surface);
       }
       .spotlight-copy {
-        flex: 1 1 auto;
+        flex: 1 1 0;
         min-width: 0;
+        min-height: 0;
+        display: flex;
+        margin: calc(var(--tc-gutter) * 1.25);
+        font-size: max(
+          11px,
+          calc(var(--tc-fit, 1) * clamp(14px, min(7.4cqh, 4.3cqw), 150px))
+        );
+      }
+      .spotlight-text {
+        width: 100%;
+        margin: auto 0;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        gap: min(1.2cqh, 1.2cqw);
+        gap: 0.55em;
+      }
+      .spotlight-art + .spotlight-copy {
+        font-size: max(
+          11px,
+          calc(var(--tc-fit, 1) * clamp(14px, min(5.6cqh, 3cqw), 120px))
+        );
       }
       .spotlight-badge-row {
         display: flex;
-        gap: min(1.6cqh, 1.6cqw);
+        flex-wrap: wrap;
+        gap: 0.4em 0.9em;
         align-items: center;
         min-width: 0;
       }
+      .spotlight-badge-row .tc-badge {
+        padding: 0.42em 0.8em;
+        border-radius: 0.4em;
+        background: var(--tc-color-accent);
+        color: var(--tc-color-on-accent);
+        font-size: 0.72em;
+        letter-spacing: 0;
+      }
       .spotlight-meta {
-        font-size: clamp(10px, min(3.4cqh, 2.6cqw), 28px);
+        font-size: 0.86em;
+        font-weight: 550;
         color: var(--tc-color-fg-muted);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .spotlight-title {
-        font-size: clamp(18px, min(8cqh, 6cqw), 150px);
+        font-size: 2.9em;
         font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.15;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
+        letter-spacing: -0.035em;
+        line-height: 1.02;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
       }
       .spotlight-subtitle {
-        font-size: clamp(12px, min(4.6cqh, 3.4cqw), 60px);
+        font-size: 1.24em;
         font-weight: 600;
-        color: var(--tc-color-fg-muted);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        letter-spacing: -0.012em;
+        line-height: 1.22;
       }
       .spotlight-body {
-        font-size: clamp(11px, min(4cqh, 3cqw), 44px);
-        line-height: 1.4;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 4;
-        -webkit-box-orient: vertical;
+        max-width: 34em;
+        line-height: 1.42;
+        color: var(--tc-color-fg-muted);
       }
-      @container tc-widget (max-width: 560px) {
+
+      /* Tall: the picture on top. */
+      @container tc-widget (max-aspect-ratio: 1/1) {
         .spotlight {
           flex-direction: column;
-          justify-content: center;
         }
         .spotlight-art {
-          flex: none;
           width: 100%;
-          max-height: 38cqh;
+          height: 50cqh;
+        }
+        .spotlight-copy,
+        .spotlight-art + .spotlight-copy {
+          font-size: max(
+            11px,
+            calc(var(--tc-fit, 1) * clamp(14px, min(4.4cqh, 5.6cqw), 130px))
+          );
+        }
+        .spotlight-art + .spotlight-copy > .spotlight-text {
+          margin: 0;
+        }
+      }
+      /* Wide strip: a line of copy, with a small picture. */
+      @container tc-widget (min-aspect-ratio: 3/1) {
+        .spotlight-art {
+          width: min(150cqh, 30cqw);
+        }
+        .spotlight-copy,
+        .spotlight-art + .spotlight-copy {
+          margin-block: calc(var(--tc-gutter) * 0.8);
+          font-size: max(
+            10px,
+            calc(var(--tc-fit, 1) * clamp(12px, 15cqh, 90px))
+          );
+        }
+        .spotlight-title {
+          font-size: 2.2em;
+        }
+        .spotlight-text {
+          gap: 0.35em;
         }
       }
       @container tc-widget (max-height: 170px) {
-        .spotlight-art,
         .spotlight-body {
           display: none;
-        }
-        .spotlight {
-          flex-direction: row;
         }
       }
       @container tc-widget (max-width: 240px) {
@@ -279,10 +311,14 @@ export class TilecastSpotlightWidget extends TilecastWidgetElement<
     `,
   ];
 
+  private readonly fit = new FitController(this, {
+    target: () => this.renderRoot.querySelector<HTMLElement>(".spotlight-copy"),
+    minimum: 0.35,
+  });
   private decoding = 0;
 
   protected override themeOverrides(config: SpotlightConfig) {
-    return { background: config.background, foreground: config.foreground };
+    return authorColors(config);
   }
 
   protected override renderEmpty(reason: string): TemplateResult {
@@ -308,22 +344,26 @@ export class TilecastSpotlightWidget extends TilecastWidgetElement<
     const body = slot(this.config.bodyField);
     const badgeText = slot(this.config.badgeField);
     const metadata = slot(this.config.metadataField);
-    return html`<div class="spotlight-wrap">
-      <div class="spotlight">
-        ${
-          data.src
-            ? html`<img class="spotlight-art" src=${data.src} alt="" />`
-            : nothing
-        }
-        <div class="spotlight-copy">
-          <div class="spotlight-badge-row">
-            ${badgeText ? badge(badgeText) : nothing}
-            ${
-              metadata
-                ? html`<span class="spotlight-meta">${metadata}</span>`
-                : nothing
-            }
-          </div>
+    return html`<div class="spotlight">
+      ${
+        data.src
+          ? html`<img class="spotlight-art" src=${data.src} alt="" />`
+          : nothing
+      }
+      <div class="spotlight-copy">
+        <div class="spotlight-text">
+          ${
+            badgeText || metadata
+              ? html`<div class="spotlight-badge-row">
+                  ${badgeText ? badge(badgeText) : nothing}
+                  ${
+                    metadata
+                      ? html`<span class="spotlight-meta">${metadata}</span>`
+                      : nothing
+                  }
+                </div>`
+              : nothing
+          }
           <div class="spotlight-title">${title}</div>
           ${
             subtitle

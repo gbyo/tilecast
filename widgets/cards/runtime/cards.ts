@@ -6,10 +6,11 @@
  * their typed metadata in the screen locale; the Widget never branches on
  * the source provider.
  *
- * Each card owns a second container query, so cards reflow inside the
- * grid as the zone changes shape. Images render only when the mapped
- * value resolves through the Widget's own media grant; anything else
- * stays hidden, and no column counts or breakpoints are authored.
+ * The cards fill the box: the plan picks the columns that give them the
+ * largest type, and leaves out the last cards when they would be too small
+ * to read. Images render only when the mapped value resolves through the
+ * Widget's own media grant. A card without one shows its initial, so the
+ * titles of a row stay aligned.
  */
 import { css, html, nothing, type TemplateResult } from "lit";
 import {
@@ -26,11 +27,20 @@ import {
   type WidgetValue,
 } from "@tilecast/widget-sdk";
 import {
+  authorColors,
+  boardArea,
+  boardHeading,
+  boardStyles,
   boundText,
+  cssProps,
+  FitController,
   formatWidgetValue,
+  GeometryController,
+  planTiles,
   TilecastWidgetElement,
   emptyState,
   fieldRef,
+  type WidgetSize,
 } from "@tilecast/widget-kit";
 
 export const CARDS_DENSITIES = ["comfortable", "compact"] as const;
@@ -220,100 +230,126 @@ export class TilecastCardsWidget extends TilecastWidgetElement<
 > {
   static override styles = [
     ...(TilecastWidgetElement.styles as never[]),
+    boardStyles,
     css`
-      .cards-wrap {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        padding: var(--tc-gutter);
-      }
-      .heading {
-        font-size: clamp(12px, min(6.5cqh, 4.2cqw), 110px);
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        line-height: 1.2;
-        margin-bottom: min(2cqh, 2cqw);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
       .grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: min(2.4cqh, 2.4cqw);
+        flex: 1 1 0;
         min-height: 0;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        gap: var(--gap);
         overflow: hidden;
+        font-size: max(9px, calc(var(--tc-fit, 1) * var(--unit)));
       }
-      @container tc-widget (min-width: 340px) {
-        .grid {
-          grid-template-columns: repeat(2, 1fr);
-        }
-      }
-      @container tc-widget (min-width: 720px) {
-        .grid {
-          grid-template-columns: repeat(3, 1fr);
-        }
+      .grid[data-scrolls] {
+        grid-auto-rows: var(--row);
       }
       .card {
-        container-type: inline-size;
         display: flex;
         flex-direction: column;
         min-width: 0;
+        min-height: 0;
         background: var(--tc-color-surface);
-        border-radius: min(1.4cqh, 1.4cqw);
+        border-radius: clamp(6px, 0.7em, 36px);
         overflow: hidden;
+      }
+      .media {
+        position: relative;
+        flex: 0 0 46%;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: var(--tc-color-surface-raised);
+        color: var(--tc-color-fg-subtle);
+        font-size: 2.6em;
+        font-weight: 600;
+        line-height: 1;
       }
       .photo {
+        position: absolute;
+        inset: 0;
         width: 100%;
-        height: 22cqw;
-        max-height: 38%;
+        height: 100%;
         object-fit: cover;
-        flex: none;
       }
       .words {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
-        gap: 0.3em;
-        padding: min(2cqh, 2cqw);
-        min-width: 0;
+        gap: 0.32em;
+        padding: 1em 1.1em;
+      }
+      .grid[data-wide] .card:has(.media) {
+        flex-direction: row;
+      }
+      .grid[data-wide] .media {
+        flex: 0 0 38%;
+        min-height: 0;
+      }
+      .grid[data-wide] .media + .words {
+        flex: 1 1 0;
+      }
+      /* Centered, but what does not fit leaves at the bottom only. */
+      .grid[data-wide] .words > :first-child {
+        margin-top: auto;
+      }
+      .grid[data-wide] .words > :last-child {
+        margin-bottom: auto;
+      }
+      /* A line that has no room is left out whole, not squeezed. */
+      .words > * {
+        flex: none;
+      }
+      [data-tc-left-out] {
+        visibility: hidden;
       }
       .title {
-        font-size: clamp(12px, 7cqi, 72px);
-        font-weight: 600;
-        line-height: 1.2;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        font-size: 1.42em;
+        font-weight: 700;
+        letter-spacing: -0.022em;
+        line-height: 1.14;
+        overflow-wrap: anywhere;
       }
       .subtitle {
-        font-size: clamp(10px, 5.4cqi, 48px);
-        font-weight: 600;
+        font-weight: 550;
+        line-height: 1.25;
         color: var(--tc-color-fg-muted);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .body {
-        font-size: clamp(10px, 5cqi, 44px);
-        line-height: 1.4;
+        margin-top: 0.2em;
+        font-size: 0.92em;
+        line-height: 1.38;
         color: var(--tc-color-fg-muted);
+        -webkit-line-clamp: 4;
+      }
+      .title,
+      .subtitle,
+      .body {
         overflow: hidden;
         display: -webkit-box;
-        -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
       }
+      .title,
+      .subtitle {
+        -webkit-line-clamp: 2;
+      }
       .badge {
-        align-self: flex-start;
-        font-size: clamp(9px, 4.6cqi, 36px);
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+        font-size: 0.8em;
+        font-weight: 650;
+        line-height: 1.25;
         color: var(--tc-color-accent);
       }
       .metadata {
-        font-size: clamp(9px, 4.4cqi, 34px);
+        margin-top: auto;
+        padding-top: 0.35em;
+        font-size: 0.8em;
+        font-weight: 500;
         color: var(--tc-color-fg-subtle);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -323,16 +359,8 @@ export class TilecastCardsWidget extends TilecastWidgetElement<
         display: none;
       }
       .cards-wrap[data-density="compact"] .words {
-        gap: 0.15em;
-        padding: min(1.4cqh, 1.4cqw);
-      }
-
-      /* Cards keep their own height, and a visitor scrolls to the rest. */
-      :host([data-interactive]) .heading {
-        flex: none;
-      }
-      :host([data-interactive]) .grid {
-        grid-auto-rows: max-content;
+        gap: 0.2em;
+        padding: 0.75em 0.9em;
       }
 
       /* Small Layout zone: titles carry the grid. */
@@ -346,8 +374,19 @@ export class TilecastCardsWidget extends TilecastWidgetElement<
     `,
   ];
 
+  private readonly geometry = new GeometryController(this);
+  private readonly fit = new FitController(this, {
+    target: () =>
+      this.renderRoot.querySelector<HTMLElement>(".grid:not([data-scrolls])"),
+    minimum: 0.4,
+    within: ".words",
+    items: ".words > *",
+    text: ".title, .subtitle, .body",
+    textMinimum: 0.62,
+  });
+
   protected override themeOverrides(config: CardsConfig) {
-    return { background: config.background, foreground: config.foreground };
+    return authorColors(config);
   }
 
   protected override renderEmpty(reason: string): TemplateResult {
@@ -368,48 +407,169 @@ export class TilecastCardsWidget extends TilecastWidgetElement<
       if (key === "") return "";
       return formatWidgetValue(card.values[key], data.fields[key], { locale });
     };
-    return html`<div class="cards-wrap" data-density=${this.config.density}>
-      ${
-        this.config.heading
-          ? html`<div class="heading">${this.config.heading}</div>`
-          : nothing
-      }
-      <div class="grid" data-tc-scroller>
-        ${data.cards.map((card) => {
-          const title = slot(card, "title");
-          const subtitle = slot(card, "subtitle");
-          const body = slot(card, "body");
-          const badge = slot(card, "badge");
-          const metadata = slot(card, "metadata");
-          return html`<article class="card" data-tc-item=${card.id}>
-            ${
-              card.imageUri
-                ? html`<img
-                    class="photo"
-                    src=${card.imageUri}
-                    alt=""
-                    loading="lazy"
-                  />`
-                : nothing
-            }
-            <div class="words">
-              ${badge ? html`<div class="badge">${badge}</div>` : nothing}
-              ${title ? html`<div class="title">${title}</div>` : nothing}
-              ${
-                subtitle
-                  ? html`<div class="subtitle">${subtitle}</div>`
-                  : nothing
-              }
-              ${body ? html`<div class="body">${body}</div>` : nothing}
-              ${
-                metadata
-                  ? html`<div class="metadata">${metadata}</div>`
-                  : nothing
-              }
-            </div>
-          </article>`;
+    const words = data.cards.map((card) => ({
+      card,
+      title: slot(card, "title"),
+      subtitle: slot(card, "subtitle"),
+      body: this.config.density === "compact" ? "" : slot(card, "body"),
+      badge: slot(card, "badge"),
+      metadata: slot(card, "metadata"),
+    }));
+    const pictures = data.cards.some(({ imageUri }) => imageUri !== "");
+    const plan = planCards(words, {
+      area: boardArea(this.geometry.size, this.config.heading !== ""),
+      pictures,
+      scrolls: this.interactive,
+    });
+    return html`<div
+      class="cards-wrap tc-board"
+      data-density=${this.config.density}
+    >
+      ${boardHeading(this.config.heading)}
+      <div
+        class="grid"
+        data-tc-scroller
+        ?data-wide=${plan.wide}
+        ?data-scrolls=${plan.scrolls}
+        style=${cssProps({
+          "--columns": `${plan.columns}`,
+          "--unit": `${plan.unit.toFixed(2)}px`,
+          "--gap": `${plan.gap.toFixed(1)}px`,
+          "--row": `${plan.row.toFixed(1)}px`,
         })}
+      >
+        ${words.slice(0, plan.shown).map(
+          ({ card, title, subtitle, body, badge, metadata }) =>
+            html`<article class="card" data-tc-item=${card.id}>
+              ${
+                pictures
+                  ? html`<div class="media">
+                      ${
+                        card.imageUri
+                          ? html`<img
+                              class="photo"
+                              src=${card.imageUri}
+                              alt=""
+                            />`
+                          : html`<span aria-hidden="true"
+                              >${[...title][0]?.toLocaleUpperCase(locale)}</span
+                            >`
+                      }
+                    </div>`
+                  : nothing
+              }
+              <div class="words">
+                ${badge ? html`<div class="badge">${badge}</div>` : nothing}
+                ${title ? html`<div class="title">${title}</div>` : nothing}
+                ${
+                  subtitle
+                    ? html`<div class="subtitle">${subtitle}</div>`
+                    : nothing
+                }
+                ${body ? html`<div class="body">${body}</div>` : nothing}
+                ${
+                  metadata
+                    ? html`<div class="metadata">${metadata}</div>`
+                    : nothing
+                }
+              </div>
+            </article>`,
+        )}
       </div>
     </div>`;
   }
+}
+
+type CardWords = Partial<
+  Record<"title" | "subtitle" | "body" | "badge" | "metadata", string>
+>;
+
+export interface CardsPlan {
+  readonly columns: number;
+  readonly shown: number;
+  readonly unit: number;
+  readonly gap: number;
+  /** The height of a row when a visitor scrolls the cards. */
+  readonly row: number;
+  /** The picture is beside the words. */
+  readonly wide: boolean;
+  readonly scrolls: boolean;
+}
+
+/** What a card needs, in multiples of its type size. */
+const CARD_WIDTH = 13;
+const PICTURE_SHARE = 0.46;
+/** Smaller type cannot be read from a distance. */
+const LEGIBLE_PX = 8;
+const TOUCH_PX = 17;
+
+export function planCards(
+  cards: readonly CardWords[],
+  {
+    area,
+    pictures,
+    scrolls = false,
+  }: { area: WidgetSize; pictures: boolean; scrolls?: boolean },
+): CardsPlan {
+  const short = Math.max(0, Math.min(area.width, area.height));
+  const gap = Math.min(40, Math.max(6, short * 0.03));
+  const some = (slot: keyof CardWords) => cards.some((card) => card[slot]);
+  const words =
+    2.3 +
+    (some("badge") ? 1.3 : 0) +
+    (some("title") ? 1.7 : 0) +
+    (some("subtitle") ? 1.5 : 0) +
+    (some("body") ? 2.9 : 0) +
+    (some("metadata") ? 1.5 : 0);
+  const height = pictures ? words / (1 - PICTURE_SHARE) : words;
+  const minimum = Math.max(scrolls ? TOUCH_PX : LEGIBLE_PX, short * 0.018);
+  const tall = planTiles(
+    cards.length,
+    area,
+    { width: CARD_WIDTH, height },
+    { gap, minimum },
+  );
+  const beside = pictures
+    ? planTiles(
+        cards.length,
+        area,
+        { width: CARD_WIDTH / 0.62, height: words },
+        { gap, minimum },
+      )
+    : tall;
+  // Pictures look best on top, so the other form has to be clearly larger.
+  const wide =
+    beside.shown > tall.shown ||
+    (beside.shown === tall.shown && beside.unit > tall.unit * 1.25);
+  const { columns, shown, unit } = wide ? beside : tall;
+  if (scrolls && shown < cards.length) {
+    const across = Math.max(
+      1,
+      Math.floor((area.width + gap) / (minimum * CARD_WIDTH + gap)),
+    );
+    const type = Math.min(
+      minimum * 1.3,
+      (area.width - gap * (across - 1)) / across / CARD_WIDTH,
+    );
+    return {
+      columns: across,
+      shown: cards.length,
+      unit: type,
+      gap,
+      row: type * height,
+      wide: false,
+      scrolls: true,
+    };
+  }
+  return {
+    columns,
+    shown,
+    // The estimate is for long text. Short text can be larger, and the fit
+    // takes back what does not have room.
+    unit: Math.min(unit * 1.4, Math.max(LEGIBLE_PX, short * 0.085)),
+    gap,
+    row: 0,
+    wide,
+    scrolls: false,
+  };
 }

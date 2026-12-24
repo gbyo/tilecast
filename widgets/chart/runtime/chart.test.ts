@@ -4,13 +4,12 @@ import type { WidgetDataDocument } from "@tilecast/widget-sdk";
 import widget from "./index.ts";
 import {
   baselineY,
+  chartDomain,
   computeDomain,
   formatTick,
-  labelRoom,
   niceTicks,
   scaleY,
   seriesPaths,
-  styleDomain,
   barRects,
 } from "./chart-model.ts";
 import {
@@ -131,26 +130,36 @@ describe("Chart domain correctness", () => {
     expect(computeDomain([-4, -4], null, null)).toEqual({ min: -8, max: 0 });
   });
 
+  it("starts the scale of a quantity at zero and ends it at a round number", () => {
+    expect(chartDomain([40, 65, 52], null, null, true)).toEqual({
+      min: 0,
+      max: 80,
+    });
+    expect(chartDomain([-20, 45], null, null, true).min).toBeLessThanOrEqual(
+      -20,
+    );
+    expect(chartDomain([0, 0], null, null, true).min).toBe(0);
+    // A line shows change, so it can start near its lowest value.
+    expect(chartDomain([61, 64, 59], null, null, false)).toEqual({
+      min: 58,
+      max: 64,
+    });
+    // The bounds of the author stay as they are.
+    expect(chartDomain([40, 65], 10, 97, true)).toEqual({ min: 10, max: 97 });
+  });
+
   it.each([
-    ["positive", [3, 9], null, null, [0, 9]],
-    ["negative", [-9, -3], null, null, [-9, 0]],
+    ["positive", [3, 9], null, null, [0, 10]],
+    ["negative", [-9, -3], null, null, [-10, 0]],
     ["all zero", [0, 0], null, null, [0, 1]],
-    ["an explicit minimum", [40, 65], 30, null, [30, 65]],
+    ["an explicit minimum", [40, 65], 30, null, [30, 80]],
     ["an explicit maximum", [0.3, 0.7], null, 1, [0, 1]],
   ] as const)(
-    "starts bars at zero: %s",
+    "starts bars at zero unless the author sets a minimum: %s",
     (_label, values, minimum, maximum, [min, max]) => {
-      expect(styleDomain("bar", values, minimum, maximum)).toEqual({
-        min,
-        max,
-      });
+      expect(chartDomain(values, minimum, maximum, true)).toEqual({ min, max });
     },
   );
-
-  it("gives the labels of a few bars more room", () => {
-    expect(labelRoom(2)).toBeGreaterThan(25);
-    expect(labelRoom(6)).toBe(10);
-  });
 
   it("baselines bars at zero inside the domain and at the edge outside", () => {
     expect(baselineY({ min: -4, max: 8 })).toBe(scaleY(0, { min: -4, max: 8 }));
@@ -286,8 +295,8 @@ describe("Chart data resolution", () => {
       data: {
         style: "bar",
         series: [{ label: "Sales", points: [40, 65, 52] }],
-        // Bars start at zero, so their lengths compare.
-        domain: { min: 0, max: 65 },
+        // A bar shows its value by its size, so the scale starts at zero.
+        domain: { min: 0, max: 80 },
       },
     });
   });
@@ -298,7 +307,7 @@ describe("Chart data resolution", () => {
         { ...base, style: "line" },
         fixtureResources({ documents: recordsDocument(records) }),
       ),
-    ).toMatchObject({ data: { domain: { min: 40, max: 65 } } });
+    ).toMatchObject({ data: { domain: { min: 40, max: 70 } } });
   });
 
   it("reads a time-series single value into the first series", () => {
@@ -465,6 +474,17 @@ describe("Chart rendering", () => {
     expect(
       root.querySelector("svg.chart-svg")?.getAttribute("aria-label"),
     ).toContain("bar chart");
+  });
+
+  it("writes the value of each bar and names the only series", async () => {
+    const { root } = await render({}, recordsDocument(records));
+    expect(
+      [...root.querySelectorAll(".chart-value")].map((value) =>
+        value.textContent?.trim(),
+      ),
+    ).toEqual(["40", "65", "52"]);
+    expect(root.querySelector(".chart-grid")).toBeNull();
+    expect(root.querySelector(".chart-title")?.textContent).toBe("Sales");
   });
 
   it("draws lines and areas as paths", async () => {

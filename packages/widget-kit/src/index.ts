@@ -6,6 +6,14 @@
  * Primitives are added when a real Widget needs them (docs/widgets-v2.md).
  */
 export { TilecastWidgetElement } from "./base.ts";
+export {
+  authorColors,
+  boardArea,
+  boardHeading,
+  boardStyles,
+  planTiles,
+  type TilePlan,
+} from "./board.ts";
 export { cssProps, type CssProps } from "./css-props.ts";
 export {
   ClockController,
