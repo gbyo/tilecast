@@ -223,23 +223,27 @@ export async function presentations(c: Context) {
   const published: Presentation[] = playlist ? s.published : s.publishedLayouts;
   if (!id && method === "GET") {
     if (playlist) return page(s.playlists, q);
+    const templates = q.get("templates") === "true";
     return page(
-      s.layouts.map((l) => ({
-        id: l.id,
-        name: l.name,
-        description: l.description,
-        orientation: l.orientation,
-        canvasWidth: l.canvasWidth,
-        canvasHeight: l.canvasHeight,
-        draftRevision: l.draftRevision,
-        publishedRevision: l.publishedRevision,
-        publishedRevisionId: l.publishedRevisionId,
-        publishedAt: l.publishedAt,
-        hasUnpublishedChanges: l.hasUnpublishedChanges,
-        previewImageUrl: l.previewImageUrl,
-        createdAt: l.createdAt,
-        updatedAt: l.updatedAt,
-      })),
+      s.layouts
+        .filter((l) => Boolean(l.isTemplate) === templates)
+        .map((l) => ({
+          id: l.id,
+          isTemplate: Boolean(l.isTemplate),
+          name: l.name,
+          description: l.description,
+          orientation: l.orientation,
+          canvasWidth: l.canvasWidth,
+          canvasHeight: l.canvasHeight,
+          draftRevision: l.draftRevision,
+          publishedRevision: l.publishedRevision,
+          publishedRevisionId: l.publishedRevisionId,
+          publishedAt: l.publishedAt,
+          hasUnpublishedChanges: l.hasUnpublishedChanges,
+          previewImageUrl: l.previewImageUrl,
+          createdAt: l.createdAt,
+          updatedAt: l.updatedAt,
+        })),
       q,
     );
   }
@@ -247,7 +251,11 @@ export async function presentations(c: Context) {
     const from = id ? structuredClone(find(rows, id)) : undefined;
     const meta = {
       id: uid(),
-      name: from ? from.name + " (copy)" : name(body.name),
+      name: !from
+        ? name(body.name)
+        : body.name
+          ? name(body.name)
+          : from.name + " (copy)",
       description: from?.description ?? text(body.description),
       draftRevision: 1,
       hasUnpublishedChanges: true,
@@ -291,6 +299,11 @@ export async function presentations(c: Context) {
       };
       s.layouts.unshift({
         ...meta,
+        isTemplate: from
+          ? typeof body.template === "boolean"
+            ? body.template
+            : Boolean(copy?.isTemplate)
+          : false,
         orientation: canvas.orientation,
         canvasWidth: canvas.width,
         canvasHeight: canvas.height,
@@ -364,6 +377,8 @@ export async function presentations(c: Context) {
   )
     fail(409, "revision_conflict", "Reload the latest draft.");
   if (action === "publish" && method === "POST") {
+    if ("isTemplate" in p && p.isTemplate)
+      fail(409, "layout_is_template", "A template cannot be published.");
     check(
       "items" in p
         ? p.items.length

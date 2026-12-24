@@ -106,8 +106,9 @@ function renderLayoutEditor(
   assets: Asset[] = [],
   placements?: LayoutPlacement[],
   canvasOverride: Partial<LayoutDocument["canvas"]> = {},
+  extra: Partial<Layout> = {},
 ) {
-  const layout = buildLayout(placements);
+  const layout = { ...buildLayout(placements), ...extra };
   layout.draft.canvas = { ...canvas, ...canvasOverride };
   vi.spyOn(api, "layout").mockResolvedValue(layout);
   // Mirror the server's type filter: the unfiltered resolution page sees
@@ -611,6 +612,26 @@ describe("Layout editor chrome", () => {
     expect(
       screen.getByRole("toolbar", { name: "Selection actions" }),
     ).toBeInTheDocument();
+  });
+
+  it("starts a Layout from a template, which cannot be published", async () => {
+    mockAuth(true);
+    mockDesktop();
+    renderLayoutEditor([], undefined, {}, { isTemplate: true });
+    const duplicate = vi
+      .spyOn(api, "duplicateLayout")
+      .mockResolvedValue({ id: "layout-2" } as never);
+    const use = await screen.findByRole("button", { name: "Use template" });
+    expect(screen.getByText("Template")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Publish/ })).toBeNull();
+    fireEvent.click(use);
+    await vi.waitFor(() =>
+      expect(duplicate).toHaveBeenCalledWith(
+        "layout-1",
+        "tok",
+        expect.objectContaining({ template: false }),
+      ),
+    );
   });
 
   it("groups Undo and Redo and keeps file commands in the Menubar", async () => {
@@ -1529,5 +1550,151 @@ describe("Layout editor styling, animation and reuse", () => {
         shadow: { blur: 9 },
       }),
     );
+  });
+
+  describe("cropping", () => {
+    const photo = {
+      id: "photo",
+      name: "Photo",
+      type: "image",
+      processingStatus: "ready",
+      thumbnailUrl: "/thumbnail/photo",
+      width: 1600,
+      height: 800,
+      variants: [],
+      tags: [],
+      collections: [],
+      metadata: {},
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+    } as unknown as Asset;
+    const open = async (change: Partial<LayoutPlacement> = {}) => {
+      mockAuth();
+      const view = renderLayoutEditor(
+        [photo],
+        [
+          {
+            ...title(),
+            type: "asset",
+            name: "Photo",
+            assetId: "photo",
+            primitive: undefined,
+            x: 600,
+            y: 600,
+            width: 200,
+            height: 200,
+            playback: { fit: "cover", muted: true },
+            ...change,
+          },
+        ],
+      );
+      await waitFor(() =>
+        expect(
+          view.container.querySelector("[data-layout-placement] img"),
+        ).not.toBeNull(),
+      );
+      fireEvent.doubleClick(placed(view.container)[0]!);
+      return view;
+    };
+    const editor = () => screen.queryByRole("group", { name: "Crop Photo" });
+
+    it("reaches a photo through a shape that lies over it", async () => {
+      mockAuth();
+      const { container } = renderLayoutEditor(
+        [photo],
+        [
+          {
+            ...title(),
+            id: "photo-layer",
+            type: "asset",
+            name: "Photo",
+            assetId: "photo",
+            primitive: undefined,
+            playback: { fit: "cover", muted: true },
+          },
+          box(
+            "shade",
+            "rectangle",
+            { x: 0, y: 0, width: 1920, height: 1080 },
+            { layer: 9 },
+          ),
+        ],
+      );
+      await waitFor(() =>
+        expect(
+          container.querySelector("[data-layout-placement] img"),
+        ).not.toBeNull(),
+      );
+      const [under, shade] = ["photo-layer", "shade"].map((id) =>
+        container.querySelector(`[data-layout-placement="${id}"]`)!,
+      );
+      document.elementsFromPoint = () => [shade!, under!];
+      fireEvent.doubleClick(shade!);
+      expect(editor()).toBeInTheDocument();
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    });
+
+    it("crops a picture on the canvas as one undo step", async () => {
+      const { container } = await open();
+      expect(editor()).toHaveFocus();
+      // The picture is 400 wide behind a frame of 200, so 100 is the most.
+      for (let step = 0; step < 6; step++)
+        fireEvent.keyDown(editor()!, { key: "ArrowRight", shiftKey: true });
+      const left = editor()!.querySelector('[data-handle="s"]')!;
+      drag(left, [700, 800], [700, 750]);
+      fireEvent.keyDown(editor()!, { key: "Enter" });
+      expect(editor()).toBeNull();
+      const image = container.querySelector<HTMLImageElement>(
+        "[data-layout-placement] img",
+      )!;
+      expect(image.style.objectPosition).toBe("20% 0%");
+      save();
+      await waitFor(() =>
+        expect(lastSaved().placements[0]).toMatchObject({
+          x: 600,
+          y: 600,
+          width: 200,
+          height: 150,
+          playback: {
+            fit: "cover",
+            muted: true,
+            crop: { x: 0.2, y: 0, zoom: 1.3333 },
+          },
+        }),
+      );
+      fireEvent.keyDown(window, { key: "z", metaKey: true });
+      expect(parseFloat(placed(container)[0]!.style.height)).toBeCloseTo(
+        (200 / 1080) * 100,
+        3,
+      );
+    });
+
+    it("keeps the crop on a press outside, and drops it with Escape", async () => {
+      const { container } = await open();
+      fireEvent.keyDown(editor()!, { key: "+" });
+      fireEvent.keyDown(editor()!, { key: "Escape" });
+      expect(editor()).toBeNull();
+      expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+
+      fireEvent.doubleClick(placed(container)[0]!);
+      fireEvent.keyDown(editor()!, { key: "+" });
+      fireEvent.pointerDown(container.querySelector(".layout-stage-scroll")!, {
+        button: 0,
+        clientX: 5,
+        clientY: 5,
+      });
+      fireEvent.pointerUp(window, { clientX: 5, clientY: 5 });
+      expect(editor()).toBeNull();
+      expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
+    });
+
+    it("leaves a picture alone when nothing moved, or when it is locked", async () => {
+      const { unmount } = await open({ playback: undefined });
+      fireEvent.keyDown(editor()!, { key: "Enter" });
+      expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+      unmount();
+      await open({ locked: true });
+      expect(editor()).toBeNull();
+    });
   });
 });

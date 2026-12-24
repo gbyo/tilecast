@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api/client";
 import { layoutKeys, layoutQueries, playsAlone } from "../data/layouts";
+import { useSaveAsTemplate } from "../components/layout-templates/useSaveAsTemplate";
 import type {
   Layout,
   LayoutDocument,
@@ -53,9 +54,10 @@ import {
   createTouchMenuPages,
   type TouchMenu,
 } from "../components/layout-editor/touchMenuTemplate";
+import { RenameLayoutDialog } from "../components/RenameLayoutDialog";
 import { useConfirm } from "../components/ConfirmDialog";
 import { useLinkedFromNotice } from "../content/useLinkedFromNotice";
-import { Button } from "../components/ui/button";
+import { Button, buttonVariants } from "../components/ui/button";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import {
   ActionContextMenu,
@@ -551,7 +553,6 @@ export function LayoutsPage() {
   const [pendingAnnouncementLayoutId, setPendingAnnouncementLayoutId] =
     useState<string>();
   const [renaming, setRenaming] = useState<LayoutSummary>();
-  const [renameName, setRenameName] = useState("");
   const { confirm, dialog: confirmDialog } = useConfirm();
   const withLinkedFrom = useLinkedFromNotice();
 
@@ -669,7 +670,6 @@ export function LayoutsPage() {
     onSuccess: () => {
       toast.add({ title: t("library.toastRenamed"), type: "success" });
       setRenaming(undefined);
-      setRenameName("");
       void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
     },
     onError: (error) =>
@@ -693,6 +693,7 @@ export function LayoutsPage() {
           : t("library.deleteFailed"),
       ),
   });
+  const saveAsTemplate = useSaveAsTemplate();
   const requestDelete = async (layout: LayoutSummary) => {
     // The list has no usage. Without it, the confirmation is still correct.
     const detail = await queryClient
@@ -800,11 +801,9 @@ export function LayoutsPage() {
   const openRename = (layout: LayoutSummary) => {
     setActionError("");
     setRenaming(layout);
-    setRenameName(layout.name);
   };
   const closeRename = () => {
     setRenaming(undefined);
-    setRenameName("");
     rename.reset();
   };
   const createFieldsDisabled =
@@ -852,6 +851,14 @@ export function LayoutsPage() {
           disabled: duplicate.isPending,
           onSelect: () => duplicate.mutate(layout.id),
         },
+        {
+          id: "save-as-template",
+          label: t("templates.saveAs"),
+          icon: "layouts",
+          disabled: saveAsTemplate.isPending,
+          onSelect: () =>
+            saveAsTemplate.mutate({ id: layout.id, name: layout.name }),
+        },
       );
       danger.push({
         id: "delete",
@@ -880,10 +887,19 @@ export function LayoutsPage() {
   };
 
   const createButton = canManage ? (
-    <Button type="button" className="ms-auto" onClick={() => setCreating(true)}>
-      <Plus aria-hidden="true" />
-      {t("library.createLayout")}
-    </Button>
+    <div className="ms-auto flex flex-wrap items-center gap-2">
+      <Link
+        to="/layouts/templates"
+        className={cn(buttonVariants({ variant: "outline" }))}
+      >
+        <LayoutTemplate aria-hidden="true" />
+        {t("templates.openLibrary")}
+      </Link>
+      <Button type="button" onClick={() => setCreating(true)}>
+        <Plus aria-hidden="true" />
+        {t("library.createLayout")}
+      </Button>
+    </div>
   ) : null;
 
   return (
@@ -1027,9 +1043,17 @@ export function LayoutsPage() {
           </EmptyHeader>
           {canManage && (
             <EmptyContent>
-              <Button type="button" onClick={() => setCreating(true)}>
-                {t("library.createLayout")}
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" onClick={() => setCreating(true)}>
+                  {t("library.createLayout")}
+                </Button>
+                <Link
+                  to="/layouts/templates"
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  {t("templates.browse")}
+                </Link>
+              </div>
             </EmptyContent>
           )}
         </Empty>
@@ -1231,6 +1255,14 @@ export function LayoutsPage() {
                   </Field>
                 </FieldLabel>
               </RadioGroup>
+              {!createFieldsDisabled && (
+                <Link
+                  to="/layouts/templates"
+                  className="w-fit text-sm underline underline-offset-4"
+                >
+                  {t("templates.browse")}
+                </Link>
+              )}
             </fieldset>
             {create.error && (
               <Alert variant="destructive">
@@ -1273,80 +1305,16 @@ export function LayoutsPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={Boolean(renaming)}
-        onOpenChange={(open) => {
-          if (!open) closeRename();
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("library.renameTitle")}</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <Field>
-              <FieldLabel htmlFor="layout-rename-name">
-                {t("library.formName")}
-              </FieldLabel>
-              <Input
-                id="layout-rename-name"
-                autoFocus
-                value={renameName}
-                onChange={(event) => setRenameName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    !event.nativeEvent.isComposing &&
-                    !rename.isPending &&
-                    renaming &&
-                    renameName.trim() &&
-                    renameName.trim() !== renaming.name
-                  ) {
-                    rename.mutate({
-                      layout: renaming,
-                      nextName: renameName.trim(),
-                    });
-                  }
-                }}
-              />
-            </Field>
-            {rename.error && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {rename.error instanceof Error
-                    ? apiErrorMessage(rename.error)
-                    : t("library.renameFailed")}
-                </AlertDescription>
-              </Alert>
-            )}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={closeRename}>
-              {t("common:actions.cancel")}
-            </Button>
-            <Button
-              type="button"
-              disabled={
-                !renaming ||
-                !renameName.trim() ||
-                renameName.trim() === renaming.name ||
-                rename.isPending
-              }
-              onClick={() => {
-                if (!renaming) return;
-                rename.mutate({
-                  layout: renaming,
-                  nextName: renameName.trim(),
-                });
-              }}
-            >
-              {rename.isPending
-                ? t("common:actions.saving")
-                : t("library.renameSave")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {renaming && (
+        <RenameLayoutDialog
+          key={renaming.id}
+          name={renaming.name}
+          pending={rename.isPending}
+          error={rename.error}
+          onRename={(nextName) => rename.mutate({ layout: renaming, nextName })}
+          onClose={closeRename}
+        />
+      )}
       {confirmDialog}
     </section>
   );

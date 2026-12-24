@@ -78,6 +78,7 @@ import { AccountIndexRedirect, MyAccountPage } from "./pages/MyAccountPage";
 import { PreferencesPage } from "./pages/PreferencesPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { LayoutsPage } from "./pages/LayoutsPage";
+import { LayoutTemplatesPage } from "./pages/LayoutTemplatesPage";
 import { LayoutEditorPage } from "./pages/LayoutEditorPage";
 import { LayoutPreviewPage } from "./pages/LayoutPreviewPage";
 import { PlaylistPickerPresentation } from "./components/content-picker/PlaylistPickerPresentation";
@@ -628,6 +629,21 @@ const applicationRoutes: RouteObject[] = [
         },
         children: [
           { index: true, element: <LayoutsPage /> },
+          {
+            path: "templates",
+            element: <LayoutTemplatesPage />,
+            handle: {
+              capabilities: ["layout.edit"],
+              breadcrumb: "Templates",
+              breadcrumbKey: { ns: "layouts", key: "templates.title" },
+              search: search(
+                "Presentations: Layout templates",
+                "Start a Layout from a finished design",
+                "/layouts/templates",
+                ["presentations", "template", "menu", "notice", "sign"],
+              ),
+            },
+          },
           {
             path: ":id",
             element: <LayoutEditorPage />,

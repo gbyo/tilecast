@@ -61,7 +61,8 @@ The API needs no key. Font files come from the fixed prefix
 `https://cdn.jsdelivr.net/fontsource/fonts/` with a pinned package version.
 
 The Server contacts the catalog only when an administrator searches, opens a
-family, or adds a family. Players and Tilecast Studio never contact the
+family, or adds a family. A person who makes a Layout from a built-in template
+also adds the fonts of that template. Players and Tilecast Studio never contact the
 catalog. After a family is stored, no feature depends on the catalog.
 
 `TILECAST_FONT_CATALOG_ENABLED` controls catalog access. The default is
@@ -329,9 +330,14 @@ choices after the library, for example "Player default".
 | `GET /api/v1/fonts/catalog`                    | `settings.manage`        |
 | `GET /api/v1/fonts/catalog/{sourceId}`         | `settings.manage`        |
 | `GET /api/v1/fonts/catalog/{sourceId}/preview` | `settings.manage`        |
-| `POST /api/v1/fonts/google`                    | `settings.manage`, CSRF  |
+| `POST /api/v1/fonts/google`                    | See below, CSRF          |
 | `POST /api/v1/fonts/uploads`                   | `settings.manage`, CSRF  |
 | `DELETE /api/v1/fonts/{id}`                    | `settings.manage`, CSRF  |
+
+A person with `settings.manage` can add each family of the catalog. A person
+with only `layout.edit` can add the families in
+`apps/server/internal/fonts/template_families.json`. The built-in Layout
+templates use these families, so a new Layout has the fonts of its template.
 
 Error codes: `font_not_found`, `font_exists`, `font_in_use`,
 `font_rights_required`, `font_too_large`, `font_unsupported`, `font_invalid`,

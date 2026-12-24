@@ -105,6 +105,7 @@ import {
   createLayout,
   deleteLayout,
   duplicateLayout,
+  listLayoutTemplates,
   getLayout,
   getLayoutPageMap,
   listLayoutRevisions,
@@ -513,6 +514,7 @@ export const api = {
   },
   layouts: listLayouts,
   layoutPage: listLayoutsPage,
+  layoutTemplates: listLayoutTemplates,
   layout: getLayout,
   uploadLayoutPreview: async (
     id: string,
