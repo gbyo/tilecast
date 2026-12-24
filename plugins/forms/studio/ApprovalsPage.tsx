@@ -22,7 +22,12 @@ import {
   ReviewSkeleton,
   type OnDecided,
 } from "./forms/RecordReview";
-import { ReviewLayout, pageOf, useReviewQueue } from "./forms/ReviewLayout";
+import {
+  ReviewLayout,
+  pageOf,
+  useReviewQueue,
+  useValidPage,
+} from "./forms/ReviewLayout";
 import { TimeAgo } from "./forms/TimeAgo";
 import { formQueryKey } from "./forms/useFormDraft";
 import en from "./locales/en.json";
@@ -69,6 +74,16 @@ export function ApprovalsPage() {
   const queue = useReviewQueue(loaded, hrefOf, openId);
   const total = (approvals.data?.total ?? 0) - queue.hidden;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useValidPage(
+    page,
+    PAGE_SIZE,
+    approvals.isPlaceholderData ? undefined : approvals.data?.total,
+    (last) => {
+      const next = new URLSearchParams(params);
+      next.set("page", `${last}`);
+      return `?${next}`;
+    },
+  );
   const turn = (to: number) => void navigate(`?page=${to}`, { replace: true });
 
   return (
@@ -99,6 +114,7 @@ export function ApprovalsPage() {
           ),
         }))}
         loading={approvals.isPending}
+        stale={approvals.isPlaceholderData}
         listKey={`${page}`}
         openId={openId}
         hrefOf={hrefOf}

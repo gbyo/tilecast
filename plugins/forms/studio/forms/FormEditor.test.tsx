@@ -417,7 +417,9 @@ describe("saving", () => {
     await screen.findByText("The Server is busy.", undefined, {
       timeout: 3000,
     });
-    await user.click(screen.getByRole("button", { name: /^Actions for Signup/ }));
+    await user.click(
+      screen.getByRole("button", { name: /^Actions for Signup/ }),
+    );
     await user.click(await screen.findByRole("menuitem", { name: /Delete/ }));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {

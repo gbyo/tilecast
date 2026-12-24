@@ -436,7 +436,7 @@ describe("Responses tab and record review", () => {
     mockResponses([record()]);
     const user = userEvent.setup();
     const router = renderReview(
-      "/plugins/forms/f1?tab=responses&status=review&record=rec1",
+      "/plugins/forms/f1?tab=responses&status=to-review&record=rec1",
     );
     await openResponse("Hello");
     await user.click(screen.getByRole("button", { name: "Approve" }));
@@ -587,6 +587,174 @@ describe("Responses tab and record review", () => {
     await user.click(within(table).getByRole("link", { name: "Ben" }));
     await openResponse("Ben");
     expect(router.state.location.search).toContain("record=b");
+  });
+
+  it("reads an older response with the labels it was given", async () => {
+    wideScreen();
+    const choice = (label: string) => ({
+      fields: [
+        {
+          key: "team",
+          label: "Team",
+          control: "select" as const,
+          options: [{ value: "option_1", label }],
+        },
+      ],
+    });
+    const current = form(["review"]);
+    current.publishedRevision!.schema = choice("Crimson");
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(current);
+    mockResponses([
+      record({ id: "a", displayTitle: "Ava", values: { team: "option_1" } }),
+      record({
+        id: "b",
+        displayTitle: "Ben",
+        revisionId: "r0",
+        values: { team: "option_1" },
+      }),
+    ]);
+    vi.spyOn(formsApi, "getFormRecord").mockResolvedValue(
+      detail({
+        id: "b",
+        revision: { ...detail().revision!, id: "r0", schema: choice("Red") },
+      }),
+    );
+    renderReview("/plugins/forms/f1?tab=responses&view=table");
+    const row = async (name: string) =>
+      (await screen.findByRole("link", { name })).closest("tr")!;
+    await waitFor(async () =>
+      expect(within(await row("Ben")).getByText("Red")).toBeInTheDocument(),
+    );
+    expect(within(await row("Ava")).getByText("Crimson")).toBeInTheDocument();
+  });
+
+  it("opens the first response of the next page, not of the last one", async () => {
+    wideScreen();
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["review"]));
+    vi.spyOn(formsApi, "getFormRecord").mockImplementation((_form, id) =>
+      Promise.resolve(detail(three().find((item) => item.id === id))),
+    );
+    vi.spyOn(formsApi, "listFormRecords").mockImplementation((_id, params) =>
+      Promise.resolve({
+        ...page([three()[params?.page === 2 ? 1 : 0]!], { submitted: 26 }),
+        total: 26,
+      }),
+    );
+    const user = userEvent.setup();
+    renderReview("/plugins/forms/f1?tab=responses");
+    await openResponse("Ava");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await openResponse("Ben");
+    expect(screen.getByRole("link", { name: /Ben/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  it("returns to a page that exists when a decision empties the last one", async () => {
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["approve"]));
+    const transition = mockResponses(three());
+    vi.spyOn(formsApi, "listFormRecords").mockImplementation((_id, params) => {
+      const left = 26 - transition.mock.calls.length;
+      const items =
+        params?.page !== 2 ? [three()[0]!] : left > 25 ? [three()[1]!] : [];
+      return Promise.resolve({
+        ...page(items, { submitted: left }),
+        total: left,
+      });
+    });
+    const user = userEvent.setup();
+    const router = renderReview(
+      "/plugins/forms/f1?tab=responses&page=2&record=b",
+    );
+    await openResponse("Ben");
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    // The response covers the list on a narrow screen.
+    expect(
+      await screen.findByRole("link", { name: /Ava/, hidden: true }),
+    ).toBeInTheDocument();
+    expect(router.state.location.search).not.toContain("page=");
+  });
+
+  it("does not send a note that was canceled with another decision", async () => {
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["approve"]));
+    const transition = mockResponses(three());
+    const user = userEvent.setup();
+    renderReview("/plugins/forms/f1?tab=responses&record=a");
+    await user.click(
+      await screen.findByRole("button", { name: "Request changes" }),
+    );
+    await user.type(await screen.findByRole("textbox", { name: "Note" }), "No");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(transition).toHaveBeenCalled());
+    expect(transition.mock.calls[0]![2].note).toBeUndefined();
+  });
+
+  it("filters by a state called review apart from every state to review", async () => {
+    const base = form(["review"]);
+    base.workflow = {
+      states: [
+        ...workflow.states,
+        { ...workflow.states[1]!, key: "review", label: "Second look" },
+      ],
+      transitions: [
+        ...workflow.transitions,
+        { ...workflow.transitions[0]!, from: "review" },
+      ],
+    };
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(base);
+    mockResponses([
+      record({ id: "a", displayTitle: "Ava" }),
+      record({ id: "b", displayTitle: "Ben", state: "review" }),
+    ]);
+    const user = userEvent.setup();
+    renderReview("/plugins/forms/f1?tab=responses");
+    await screen.findByRole("link", { name: /Ava/ });
+    await user.click(screen.getByRole("button", { name: /^Second look/ }));
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /Ava/ })).toBeNull(),
+    );
+    expect(
+      await screen.findByRole("link", { name: /Ben/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("retries an attachment with the version that a conflict loaded", async () => {
+    const image = { key: "photo", label: "Photo", control: "image" as const };
+    const withPhoto = (version: number) =>
+      detail({
+        canEdit: true,
+        version,
+        revision: {
+          ...detail().revision!,
+          schema: { fields: [...schema.fields, image] },
+        },
+      });
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["review"]));
+    vi.spyOn(formsApi, "listFormRecords").mockResolvedValue(page([record()]));
+    vi.spyOn(formsApi, "getFormRecord")
+      .mockResolvedValueOnce(withPhoto(3))
+      .mockResolvedValue(withPhoto(4));
+    const upload = vi
+      .spyOn(formsApi, "uploadFormRecordAttachment")
+      .mockRejectedValue(new ApiError("conflict", 409, "conflict"));
+    const user = userEvent.setup();
+    renderReview("/plugins/forms/f1?tab=responses&record=rec1");
+    await user.click(
+      await screen.findByRole("button", { name: "Edit answers" }),
+    );
+    const photo = new File(["x"], "x.png", { type: "image/png" });
+    const pick = async () =>
+      user.upload(await screen.findByLabelText(/^Photo/), photo);
+    await pick();
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(formsApi.getFormRecord).toHaveBeenCalledTimes(2),
+    );
+    await pick();
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+    expect(upload.mock.calls.map((call) => call[4])).toEqual([3, 4]);
   });
 
   it("confirms before leaving unsaved edits", async () => {

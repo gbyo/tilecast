@@ -236,19 +236,23 @@ function RecordReviewBody({
     }
   }
 
+  /** Answers to edit, from the response as the Server has it. */
+  const answersOf = (from: FormRecordDetail): Editing => {
+    const values = recordValuesToForm(schema, from.values);
+    return {
+      version: from.version,
+      part: "answers",
+      values,
+      started: JSON.stringify(values),
+    };
+  };
+
   const edit = (part: Editing["part"]) => {
     setError("");
     setNotice("");
     setImageStatus({});
-    const base = { version: detail.version };
     if (part === "answers") {
-      const values = recordValuesToForm(schema, detail.values);
-      setEditing({
-        ...base,
-        part: "answers",
-        values,
-        started: JSON.stringify(values),
-      });
+      setEditing(answersOf(detail));
       return;
     }
     const values = {
@@ -258,7 +262,7 @@ function RecordReviewBody({
       expiresAt: rfc3339ToLocalDateTime(detail.expiresAt ?? ""),
     };
     setEditing({
-      ...base,
+      version: detail.version,
       part: "display",
       values,
       started: JSON.stringify(values),
@@ -351,11 +355,14 @@ function RecordReviewBody({
       });
     } catch (err) {
       const conflict = err instanceof ApiError && err.status === 409;
-      if (conflict) await reload();
+      // The edits belong to the older response, so they start again from the
+      // newer one. A retry then sends its version.
+      const fresh = conflict ? await reload() : undefined;
+      if (fresh) setEditing(answersOf(fresh));
       setImageStatus((current) => ({
         ...current,
         [fieldKey]: {
-          ...savedImage(form.id, detail, fieldKey),
+          ...savedImage(form.id, fresh ?? detail, fieldKey),
           error: conflict
             ? t("review.refreshedConflict")
             : err instanceof Error
@@ -381,6 +388,12 @@ function RecordReviewBody({
       setError("");
       setDeciding(transition);
     } else void decide(transition);
+  };
+
+  // A note that was not sent must not go with another decision.
+  const cancelDecision = () => {
+    setDeciding(null);
+    setNote("");
   };
 
   const failure = error && (
@@ -595,7 +608,7 @@ function RecordReviewBody({
       <Dialog
         open={deciding !== null}
         onOpenChange={(open) => {
-          if (!open) setDeciding(null);
+          if (!open) cancelDecision();
         }}
       >
         <DialogContent>
@@ -626,11 +639,7 @@ function RecordReviewBody({
             <FieldDescription>{t("review.noteHint")}</FieldDescription>
           </Field>
           <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => setDeciding(null)}
-            >
+            <Button variant="outline" disabled={busy} onClick={cancelDecision}>
               {commonT("actions.cancel")}
             </Button>
             <Button

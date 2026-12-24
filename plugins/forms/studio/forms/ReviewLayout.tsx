@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useState,
   type KeyboardEvent,
   type MouseEvent,
@@ -48,6 +49,7 @@ export function ReviewLayout({
   label,
   rows,
   loading,
+  stale = false,
   listKey,
   openId: chosenId,
   hrefOf,
@@ -64,6 +66,8 @@ export function ReviewLayout({
   label: string;
   rows: ReviewRow[];
   loading: boolean;
+  /** Whether the rows are still those of the list before this one. */
+  stale?: boolean;
   /** Names the list. Another list starts at its own first row. */
   listKey: string;
   openId: string | null;
@@ -89,14 +93,14 @@ export function ReviewLayout({
   // Beside the list something is always open: the first row, until the reader
   // picks one. It is kept, so a newer response does not take its place.
   const [first, setFirst] = useState<{ list: string; id: string } | null>(null);
-  const firstId =
+  const kept = first && (stale || first.list === listKey) ? first : null;
+  const picked =
     split && !chosenId && rows.length > 0
-      ? first?.list === listKey
-        ? first.id
-        : rows[0]!.id
+      ? (kept ?? (stale ? null : { list: listKey, id: rows[0]!.id }))
       : null;
-  if (firstId !== (first?.id ?? null) || (first && first.list !== listKey))
-    setFirst(firstId ? { list: listKey, id: firstId } : null);
+  if (picked?.id !== first?.id || picked?.list !== first?.list)
+    setFirst(picked);
+  const firstId = picked?.id ?? null;
   const openId = chosenId ?? firstId;
 
   const index = rows.findIndex((row) => row.id === openId);
@@ -244,7 +248,7 @@ export function ReviewLayout({
             review(openId)
           ) : (
             <p className="m-auto p-6 text-sm text-muted-foreground">
-              {loading ? "" : t("responses.pick")}
+              {loading || stale ? "" : t("responses.pick")}
             </p>
           )}
         </div>
@@ -350,6 +354,26 @@ function ListSkeleton() {
       ))}
     </div>
   );
+}
+
+/**
+ * Moves to the last page when the address asks for one after it, such as when
+ * a decision empties the last page. `total` is what the Server counted, and
+ * undefined until the list loads. It does not count a decision that is still
+ * on its way, because the address changes with that decision too.
+ */
+export function useValidPage(
+  page: number,
+  pageSize: number,
+  total: number | undefined,
+  hrefOf: (page: number) => string,
+) {
+  const navigate = useNavigate();
+  const pages = Math.max(1, Math.ceil((total ?? 0) / pageSize));
+  const href = total !== undefined && page > pages ? hrefOf(pages) : null;
+  useEffect(() => {
+    if (href) void navigate(href, { replace: true });
+  }, [href, navigate]);
 }
 
 /** The page of a list that the address asks for. */

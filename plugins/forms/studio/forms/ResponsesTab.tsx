@@ -51,13 +51,15 @@ import {
   ReviewLayout,
   pageOf,
   useReviewQueue,
+  useValidPage,
   type ReviewRow,
 } from "./ReviewLayout";
 import { TimeAgo } from "./TimeAgo";
 
 const PAGE_SIZE = 25;
-const TO_REVIEW = "review";
-const ALL = "all";
+// A workflow state can be called "review" or "all". Its key never has a "-".
+const TO_REVIEW = "to-review";
+const ALL = "all-states";
 
 type Sort = NonNullable<FormRecordListParams["sort"]>;
 
@@ -140,6 +142,12 @@ export function ResponsesTab({
   );
   const total = (records.data?.total ?? 0) - queue.hidden;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useValidPage(
+    page,
+    PAGE_SIZE,
+    records.isPlaceholderData ? undefined : records.data?.total,
+    (last) => address({ page: last > 1 ? `${last}` : null }),
+  );
   const counts = records.data?.stateCounts;
 
   const mixed = !states || states.length > 1;
@@ -279,6 +287,7 @@ export function ResponsesTab({
         label={t("detail.tabs.responses")}
         rows={rows}
         loading={records.isPending}
+        stale={records.isPlaceholderData}
         listKey={`${status} ${page}`}
         openId={params.get("record")}
         hrefOf={hrefOf}
