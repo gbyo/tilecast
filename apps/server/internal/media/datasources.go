@@ -741,6 +741,9 @@ func (s *Service) GetDataSourceDetail(ctx context.Context, id uuid.UUID) (DataSo
 	}
 	detail.Diagnostics.DataSourceID = id
 	detail.Fields = s.availableDataSourceFields(raw.Provider, raw.Configuration)
+	if detail.Datasets, err = s.dataSourceDatasets(ctx, id); err != nil {
+		return DataSourceDetail{}, err
+	}
 	detail.CachedRecords = detail.Diagnostics.AvailableEventCount + detail.Diagnostics.AvailableItemCount
 	detail.Status = dataSourceStatus(detail.Diagnostics)
 	if raw.Provider == "rss" || raw.Provider == "atom" || raw.Provider == "feed" || raw.Provider == "json" || raw.Provider == "csv" {
@@ -766,6 +769,23 @@ func (s *Service) GetDataSourceDetail(ctx context.Context, id uuid.UUID) (DataSo
 		return DataSourceDetail{}, err
 	}
 	return detail, nil
+}
+
+// dataSourceDatasets lists the datasets of a source's stored data, in the order a Widget sees them.
+// A source that has stored none, or that stores plain records, has an empty list.
+func (s *Service) dataSourceDatasets(ctx context.Context, id uuid.UUID) ([]DataSourceDataset, error) {
+	rows, err := s.db.Query(ctx, `SELECT dataset->>'id', COALESCE(dataset->>'label',''), COALESCE(dataset->>'kind',''),
+			ARRAY(SELECT field->>'key' FROM jsonb_array_elements(CASE jsonb_typeof(dataset->'fields') WHEN 'array' THEN dataset->'fields' ELSE '[]' END) field)
+		FROM data_source_refresh_states, jsonb_array_elements(CASE jsonb_typeof(cached_payload->'datasets') WHEN 'array' THEN cached_payload->'datasets' ELSE '[]' END) WITH ORDINALITY AS entry(dataset,position)
+		WHERE data_source_id=$1 AND dataset->>'id' IS NOT NULL ORDER BY position`, id)
+	if err != nil {
+		return nil, err
+	}
+	datasets, err := pgx.CollectRows(rows, pgx.RowToStructByPos[DataSourceDataset])
+	if datasets == nil {
+		datasets = []DataSourceDataset{}
+	}
+	return datasets, err
 }
 
 func dataSourceStatus(d DataSourceDiagnostics) string {
@@ -825,7 +845,7 @@ func (s *Service) availableDataSourceFields(provider string, raw json.RawMessage
 	fields := []DataSourceField{}
 	if contribution, ok := s.contributedProvider(provider); ok {
 		for _, field := range contribution.FieldsFromConfig(raw) {
-			fields = append(fields, DataSourceField{Key: field.Key, Label: field.Label, Type: field.Type})
+			fields = append(fields, DataSourceField{Key: field.Key, Label: field.Label, Type: field.Type, Role: field.Role})
 		}
 		return fields
 	}

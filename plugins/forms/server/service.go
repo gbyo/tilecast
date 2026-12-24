@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -115,7 +116,7 @@ func (s *Service) userNameInTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID)
 
 // Authorize reports whether userID may perform an action needing capability on form id. The
 // form creator and any global Owner always have full manage access; everyone else needs an
-// explicit grant that satisfies the requested capability.
+// explicit grant that satisfies the requested capability, or a form open to every account.
 func (s *Service) Authorize(ctx context.Context, id, userID uuid.UUID, need Capability) (bool, error) {
 	createdBy, err := s.ensureForm(ctx, id)
 	if err != nil {
@@ -135,21 +136,32 @@ func (s *Service) Authorize(ctx context.Context, id, userID uuid.UUID, need Capa
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var held string
-		if err := rows.Scan(&held); err != nil {
-			return false, err
-		}
-		if capabilitySatisfies(Capability(held), need) {
+	held, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return false, err
+	}
+	for _, capability := range held {
+		if capabilitySatisfies(Capability(capability), need) {
 			return true, nil
 		}
 	}
-	return false, rows.Err()
+	if need == CapSubmit {
+		return s.openToEveryone(ctx, s.db, id)
+	}
+	return false, nil
 }
 
-// CanAccessForm reports whether a user may see a form at all: the creator, a global Owner, or the
-// holder of any grant on it. Used to gate the form-detail read for submitters who lack view_own.
+// openToEveryone reports whether any account may submit to a form. An unpublished form is open to
+// nobody, so a draft never shows up for people it was not shared with.
+func (s *Service) openToEveryone(ctx context.Context, q rowQuerier, id uuid.UUID) (bool, error) {
+	var open bool
+	err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_open_grants WHERE data_source_id=$1 AND capability='submit')
+		AND EXISTS(SELECT 1 FROM form_revisions WHERE data_source_id=$1)`, id).Scan(&open)
+	return open, err
+}
+
+// CanAccessForm reports whether a user may see a form at all: the creator, a global Owner, the
+// holder of any grant on it, or any account when the form is open to everyone. Used to gate the form-detail read for submitters who lack view_own.
 func (s *Service) CanAccessForm(ctx context.Context, id, userID uuid.UUID) (bool, error) {
 	createdBy, err := s.ensureForm(ctx, id)
 	if err != nil {
@@ -167,7 +179,10 @@ func (s *Service) CanAccessForm(ctx context.Context, id, userID uuid.UUID) (bool
 	if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_grants WHERE data_source_id=$1 AND user_id=$2)`, id, userID).Scan(&exists); err != nil {
 		return false, err
 	}
-	return exists, nil
+	if exists {
+		return true, nil
+	}
+	return s.openToEveryone(ctx, s.db, id)
 }
 
 // grantedCapabilities returns every capability userID effectively holds on form id, expanding
@@ -183,16 +198,24 @@ func (s *Service) grantedCapabilities(ctx context.Context, q rowQuerier, id uuid
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	result := []Capability{}
-	for rows.Next() {
-		var held string
-		if err := rows.Scan(&held); err != nil {
+	held, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	result := make([]Capability, 0, len(held)+1)
+	for _, capability := range held {
+		result = append(result, Capability(capability))
+	}
+	if !effectiveHas(result, CapSubmit) {
+		open, err := s.openToEveryone(ctx, q, id)
+		if err != nil {
 			return nil, err
 		}
-		result = append(result, Capability(held))
+		if open {
+			result = append(result, CapSubmit)
+		}
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // syncConfiguration rewrites data_sources.configuration for a form so media's field discovery
@@ -209,6 +232,7 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	}
 	var currentRevisionID *uuid.UUID
 	var schemaRaw []byte
+	var schema FormSchema
 	err = tx.QueryRow(ctx, `SELECT r.id, r.schema FROM form_revisions r
 		WHERE r.data_source_id=$1 ORDER BY r.revision_number DESC LIMIT 1`, id).Scan(&currentRevisionID, &schemaRaw)
 	config := FormSourceConfig{Fields: []FormFieldSpec{}, Views: []FormViewSpec{}}
@@ -218,6 +242,7 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		if json.Unmarshal(existingRaw, &previous) == nil {
 			config.DraftSchema = previous.DraftSchema
 			config.DisplayFieldMappings = previous.DisplayFieldMappings
+			config.OneResponsePerPerson = previous.OneResponsePerPerson
 		}
 	}
 	if draft != nil {
@@ -229,11 +254,9 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	}
 	if err == nil {
 		config.CurrentRevisionID = currentRevisionID.String()
-		var schema FormSchema
 		if len(schemaRaw) > 0 {
 			_ = json.Unmarshal(schemaRaw, &schema)
 		}
-		config.Fields = outputFieldSpecs(schema)
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -247,14 +270,28 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		if err := viewRows.Scan(&spec.Key, &spec.Name, &spec.Fields); err != nil {
 			return err
 		}
+		if currentRevisionID == nil {
+			// config.Fields lists published fields only, so an unpublished form names none here.
+			spec.Fields = nil
+		}
 		config.Views = append(config.Views, spec)
 	}
 	if err := viewRows.Err(); err != nil {
 		return err
 	}
+	if currentRevisionID != nil {
+		config.Fields = configurationFields(schema, len(config.Views))
+	}
 	encoded, err := json.Marshal(config)
 	if err != nil {
 		return err
+	}
+	// A rebuild calls this for every response, so an unchanged summary is not written again.
+	var stored FormSourceConfig
+	if len(existingRaw) > 0 && json.Unmarshal(existingRaw, &stored) == nil {
+		if before, err := json.Marshal(stored); err == nil && bytes.Equal(before, encoded) {
+			return nil
+		}
 	}
 	return s.host.DataSources.SetConfigurationInTx(ctx, tx, id, encoded)
 }

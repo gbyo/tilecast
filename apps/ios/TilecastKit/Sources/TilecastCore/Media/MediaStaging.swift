@@ -153,12 +153,17 @@ public struct MediaStaging: Sendable {
 public protocol MediaIntakeSource: Sendable {
     func materialize(into directory: URL, staging: MediaStaging) async throws -> MediaIntakeFile
 
+    /// The intake recorded the staged copy, so the original may go. An intake
+    /// that ends earlier, in a crash too, leaves the original in place.
+    func staged()
+
     /// Release any unclaimed copies, including loads that finish later.
     /// Must be thread-safe and idempotent; may race with materialization.
     func discard()
 }
 
 public extension MediaIntakeSource {
+    func staged() {}
     func discard() {}
 }
 

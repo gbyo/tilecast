@@ -7,22 +7,23 @@
       "contributor": "Contributeur",
       "viewer": "Visionneuse"
     },
+    "loading": "Accès en cours de chargement…",
+    "loadError": "Impossible de charger l'accès",
+    "changeFailed": "Échec du changement d'accès",
+    "managerCreator": "Gérant (créateur)",
+    "managerOwner": "Gérant (propriétaire)",
     "capabilities": {
       "manage": {
-        "label": "Gérer",
-        "implies": "Contrôle total – inclut toutes les capacités ci-dessous."
+        "label": "Gérer"
       },
       "approve": {
-        "label": "Approuver",
-        "implies": "Approuver ou rejeter : inclut Réviser et Tout afficher."
+        "label": "Approuver"
       },
       "review": {
-        "label": "Examen",
-        "implies": "Demander des modifications : inclut Tout afficher."
+        "label": "Examen"
       },
       "viewAll": {
-        "label": "Afficher toutes les réponses",
-        "implies": "Comprend View propre."
+        "label": "Afficher toutes les réponses"
       },
       "viewOwn": {
         "label": "Afficher vos propres réponses"
@@ -31,137 +32,142 @@
         "label": "Soumettre les réponses"
       }
     },
-    "loading": "Accès en cours de chargement…",
-    "loadError": "Impossible de charger l'accès",
-    "loadRetry": "Veuillez réessayer.",
-    "updateError": "Impossible de mettre à jour l'accès.",
-    "changeFailed": "Échec du changement d'accès",
-    "table": {
-      "user": "Utilisateur",
-      "globalRole": "Rôle mondial",
-      "access": "Accès",
-      "actions": "Actions"
-    },
-    "managerCreator": "Gérant (créateur)",
-    "managerOwner": "Gérant (propriétaire)",
-    "alwaysManager": "Toujours un manager",
-    "editAccess": "Modifier l'accès",
     "grant": {
-      "title": "Accorder l'accès",
-      "findUser": "Trouver un utilisateur",
-      "searchPlaceholder": "Rechercher des utilisateurs",
-      "searchHint": "Recherchez par nom ou nom d'utilisateur.",
-      "grantingTo": "Accorder l'accès à",
       "searching": "Recherche…",
       "noMatch": "Aucun utilisateur correspondant",
-      "noMatchHint": "Essayez une autre recherche.",
       "searchError": "La recherche d'utilisateur a échoué"
-    },
-    "includedByBroader": "Inclus par une capacité plus large.",
-    "saveAccess": "Enregistrer l'accès"
+    }
   },
   "builder": {
     "actions": {
+      "move": "Déplacer",
       "moveUp": "Monter",
       "moveDown": "Descendre",
       "moveTop": "Déplacer vers le haut",
       "moveBottom": "Déplacer vers le bas",
-      "deleteField": "Supprimer le champ",
-      "move": "Déplacer"
+      "duplicate": "Dupliquer",
+      "deleteQuestion": "Supprimer la question"
     },
     "row": {
-      "editField": "Modifier {{name}}",
-      "actionsFor": "Actions pour {{name}}"
+      "edit": "Modifier {{name}}, {{type}}",
+      "editRequired": "Modifier {{name}}, {{type}}, obligatoire",
+      "actionsFor": "Actions pour {{name}}",
+      "reorder": "Réorganiser {{name}}",
+      "reorderHint": "Faites glisser pour réorganiser",
+      "duplicate": "Dupliquer {{name}}",
+      "delete": "Supprimer {{name}}"
     },
-    "fieldsPanel": "Champs de formulaire",
-    "emptyFields": "Aucun champ pour l'instant. Ajoutez le premier ci-dessous.",
-    "previewPanel": "Aperçu du formulaire",
-    "formTitle": "Titre du formulaire",
-    "formDescription": "Description du formulaire",
-    "inspectorPanel": "Paramètres de champ",
-    "inspectorEyebrow": "Inspecteur",
-    "inspectorEmpty": "Sélectionnez un champ pour modifier ses paramètres.",
+    "question": {
+      "label": "Question",
+      "heading": "Titre",
+      "text": "Texte",
+      "textPlaceholder": "Rédigez vos instructions",
+      "untitled": "Question sans titre",
+      "type": "Type : {{type}}",
+      "moreSettings": "Plus de réglages"
+    },
+    "types": {
+      "title": "Types de question",
+      "search": "Rechercher un type de question",
+      "none": "Aucun type correspondant.",
+      "questions": "Questions",
+      "layout": "Mise en page"
+    },
+    "problems": {
+      "summary": "Corrigez d’abord la question signalée.",
+      "sameOption": "Deux options sont identiques.",
+      "range": "Le minimum est supérieur au maximum.",
+      "length": "La longueur minimale est supérieure à la longueur maximale."
+    },
+    "preview": {
+      "open": "Aperçu",
+      "title": "Aperçu",
+      "body": "Voici ce que voient les répondants. Les réponses saisies ici ne sont pas enregistrées."
+    },
+    "state": {
+      "published": "Publié",
+      "changed": "Modifications non publiées"
+    },
     "status": {
       "saving": "Sauvegarde…",
-      "saveFailed": "Échec de l'enregistrement",
-      "unsaved": "Modifications non enregistrées",
+      "saveFailed": "Non enregistré",
       "saved": "Enregistré"
     },
-    "saveDraft": "Enregistrer le brouillon",
-    "publish": "Publier",
+    "questionList": "Questions",
+    "addQuestion": "Ajouter une question",
+    "empty": "Aucune question pour l’instant",
+    "emptyHint": "Ajoutez une question pour commencer le formulaire.",
+    "limit": "Un formulaire peut contenir jusqu’à {{max}} questions.",
+    "deleted": "{{name}} : question supprimée.",
+    "undo": "Annuler",
+    "formTitle": "Titre du formulaire",
+    "formDescription": "Description du formulaire",
+    "descriptionPlaceholder": "Description (facultative)",
     "leave": {
-      "title": "Partir sans économiser ?",
-      "body": "Vous avez des modifications non enregistrées dans ce formulaire. En partant maintenant, vous les éliminerez."
+      "title": "Quitter sans enregistrer ?",
+      "body": "Certaines modifications de ce formulaire n’ont pas pu être enregistrées. Si vous quittez maintenant, elles seront perdues."
     },
     "draftError": "Brouillon non enregistré",
     "draftFallback": "Impossible d'enregistrer le brouillon.",
-    "publishTitle": "Publier une nouvelle révision ?",
-    "publishBody": "La publication crée une nouvelle révision immuable. Les soumissions existantes restent liées à la révision pour laquelle elles ont été créées.",
-    "publishConfirm": "Publier la révision",
-    "publishConflict": "La forme a changé ailleurs. Rechargez et réessayez.",
-    "publishFallback": "Impossible de publier.",
-    "layout": {
-      "group": "Champs de formulaire, aperçu et inspecteur",
-      "fields": "Champs de formulaire",
-      "resizeFieldsPreview": "Redimensionner les champs et les volets d'aperçu",
-      "preview": "Aperçu du formulaire",
-      "resizePreviewInspector": "Redimensionner les volets d'aperçu et d'inspecteur",
-      "inspector": "Paramètres de champ"
-    }
+    "retrySave": "Réessayer",
+    "publish": "Publier",
+    "publishTitle": "Publier ce formulaire ?",
+    "publishAgainTitle": "Publier vos modifications ?",
+    "publishAgainBody": "Les répondants verront la nouvelle version. Les réponses déjà reçues ne changent pas.",
+    "publishFallback": "Impossible de publier le formulaire",
+    "publishedTitle": "Formulaire publié",
+    "publishedEveryone": "Partagez ce lien. Toute personne ayant un compte Tilecast peut se connecter et soumettre.",
+    "publishedChosen": "Partagez ce lien avec les personnes que vous ajoutez dans Paramètres.",
+    "addPeople": "Ajouter des personnes"
   },
   "fieldEditor": {
-    "publishedTitle": "Champ publié",
-    "publishedWithType": "Ce champ fait partie du formulaire publié, sa clé et son type de sortie sont donc verrouillés pour que Widgets et les vues enregistrées fonctionnent. Vous pouvez toujours modifier son étiquette, son texte d'aide, sa validation et son ordre.",
-    "publishedBase": "Ce champ fait partie du formulaire publié, sa clé est donc verrouillée pour que Widgets et les vues enregistrées fonctionnent. Vous pouvez toujours modifier son étiquette, son texte d'aide, sa validation et son ordre.",
-    "label": "Étiquette",
+    "options": "Possibilités",
+    "addOption": "Ajouter une option",
+    "removeOption": "Retirer {{name}}",
+    "optionLabel": "Option {{n}}",
+    "optionValue": "Valeur enregistrée de l’option {{n}}",
+    "storedValues": "Valeurs enregistrées",
+    "storedValuesHint": "Les vues et les Widgets utilisent ces valeurs. Elles sont normalement identiques aux options.",
     "key": "Clé de champ",
-    "keyHint": "Identifiant stable utilisé par Widgets et les vues.",
-    "type": "Type de champ",
+    "keyHint": "Les vues et les Widgets utilisent ce nom pour trouver la réponse.",
+    "keyLocked": "Le formulaire publié ou une vue utilise cette clé. Elle ne peut donc pas changer.",
     "help": "Texte d'aide",
-    "helpHint": "Montré sous le champ.",
     "required": "Obligatoire",
-    "defaultValue": "Valeur par défaut",
+    "defaultValue": "Réponse par défaut",
+    "noDefault": "Aucune",
+    "startsChecked": "Cochée par défaut",
     "minimum": "Minimum",
     "maximum": "Maximale",
     "minLength": "Longueur minimale",
-    "maxLength": "Longueur maximale",
-    "options": "Possibilités",
-    "remove": "Supprimer",
-    "addOption": "Ajouter une option",
-    "optionLabel": "Option Étiquette {{n}}",
-    "optionValue": "Valeur de l'option {{n}}",
-    "newOptionLabel": "Option {{index}}"
-  },
-  "palette": {
-    "title": "Ajouter un champ"
+    "maxLength": "Longueur maximale"
   },
   "controls": {
     "shortText": {
-      "label": "Texte court",
+      "label": "Réponse courte",
       "description": "Une seule ligne de texte."
     },
     "longText": {
-      "label": "Texte long",
-      "description": "Un paragraphe multiligne."
+      "label": "Paragraphe",
+      "description": "Plusieurs lignes de texte."
     },
     "number": {
-      "label": "Numéro",
-      "description": "Un nombre décimal."
+      "label": "Nombre",
+      "description": "Un nombre, avec ou sans décimales."
     },
     "integer": {
-      "label": "Entier",
-      "description": "Un nombre entier."
+      "label": "Nombre entier",
+      "description": "Un nombre sans décimales."
     },
     "boolean": {
-      "label": "Oui/non",
-      "description": "Une case à cocher."
+      "label": "Case à cocher",
+      "description": "Oui ou non."
     },
     "select": {
-      "label": "Sélectionnez",
+      "label": "Choix unique",
       "description": "Choisissez une option."
     },
     "multiSelect": {
-      "label": "Sélection multiple",
+      "label": "Choix multiple",
       "description": "Choisissez une ou plusieurs options."
     },
     "date": {
@@ -173,27 +179,24 @@
       "description": "Un rendez-vous avec une heure."
     },
     "url": {
-      "label": "URL",
+      "label": "Lien",
       "description": "Un lien internet."
     },
     "image": {
-      "label": "Téléchargement d'images",
+      "label": "Photo",
       "description": "Une image téléchargée."
     },
     "section": {
-      "label": "Titre de section",
-      "description": "Un en-tête pour regrouper les champs."
+      "label": "Titre",
+      "description": "Un titre pour un groupe de questions."
     },
     "helpText": {
-      "label": "Texte d'aide",
-      "description": "Conseils présentés aux soumissionnaires."
+      "label": "Texte",
+      "description": "Des instructions pour la personne qui remplit le formulaire."
     }
   },
   "defaults": {
-    "sectionLabel": "Section",
-    "helpTextLabel": "Texte d'aide",
-    "optionLabel": "Option {{n}}",
-    "titleLabel": "Titre"
+    "optionLabel": "Option {{n}}"
   },
   "renderer": {
     "empty": "Ce formulaire n'a pas encore de champs.",
@@ -237,35 +240,35 @@
     "referencedBy": "Référencé par : {{names}}",
     "noRecords": "Aucun enregistrement ne correspond encore à cette vue.",
     "recordCount_many": "Enregistrements {{count}}",
-    "usedByWidgets_many": "Utilisé par les widgets {{count}}"
+    "usedByWidgets_many": "Utilisé par les widgets {{count}}",
+    "resultsTitle": "Résultats",
+    "resultsHint": "Pour afficher ces totaux, choisissez-les dans un Widget Graphique.",
+    "resultsOf": "Résultats de {{question}}",
+    "choice": "Choix",
+    "responses": "Réponses",
+    "percent": "Pourcentage"
   },
   "review": {
     "loading": "Chargement de la soumission…",
     "unavailable": "Soumission indisponible",
     "unavailableBody": "Cette soumission n'a pas pu être chargée ou vous n'y avez plus accès.",
-    "decisionRecorded": "Décision enregistrée.",
     "untitled": "Soumission sans titre",
-    "submittedBy": "Soumis par {{name}}",
     "unknownSubmitter": "Inconnu",
-    "revision": "· Révision {{number}}",
     "actionFailed": "L'action a échoué",
-    "displaySection": "Afficher les métadonnées",
-    "displayTitle": "Paramètres d'affichage",
-    "titleLabel": "Afficher le titre",
+    "displayTitle": "Sur les écrans",
+    "titleLabel": "Titre",
     "priorityLabel": "Priorité",
-    "fromLabel": "Afficher à partir de",
-    "expiresLabel": "Expire à",
-    "displayTime": "Temps d'affichage",
-    "expiryTime": "Heure d'expiration",
+    "fromLabel": "Afficher à partir du",
+    "expiresLabel": "Afficher jusqu’au",
+    "displayTime": "Heure de début",
+    "expiryTime": "Heure de fin",
     "decisionSection": "Décision",
-    "decisionTitle": "{{label}} cette soumission",
-    "decisionFallback": "Enregistrer une décision",
+    "decisionTitle": "{{label}} cette réponse",
     "noteRequired": "Une note est requise pour {{label}}.",
     "noteLabel": "Remarque",
     "notePlaceholder": "Qu’est-ce qui a changé ou que doit corriger l’auteur ?",
     "noteHint": "Enregistré avec la décision et affiché dans l'historique.",
     "commentsSection": "Commentaires",
-    "noComments": "Pas encore de commentaires.",
     "addComment": "Ajouter un commentaire",
     "commentButton": "Commentaire",
     "historySection": "Histoire",
@@ -289,7 +292,23 @@
       "byActor": " par {{name}}"
     },
     "leaveTitle": "Partir sans économiser ?",
-    "leaveBody": "Cet avis comporte des modifications non enregistrées."
+    "leaveBody": "Cet avis comporte des modifications non enregistrées.",
+    "yes": "Oui",
+    "no": "Non",
+    "noAnswer": "Aucune réponse",
+    "decided": "{{title}} : {{state}}",
+    "noteOptional": "La note est facultative. La personne qui a envoyé la réponse peut la lire.",
+    "displayBody": "Choisissez le titre et la période d’affichage de cette réponse.",
+    "changeDisplay": "Modifier",
+    "editAnswers": "Modifier les réponses",
+    "priorityHint": "Les réponses avec un nombre plus élevé s’affichent en premier.",
+    "display": {
+      "always": "Aucune date d’affichage",
+      "from": "Sur les écrans à partir du {{start}}",
+      "until": "Sur les écrans jusqu’au {{end}}",
+      "range": "Sur les écrans du {{start}} au {{end}}",
+      "ended": "Affichage terminé le {{end}}"
+    }
   },
   "editor": {
     "leaveTitle": "Partir sans économiser ?",
@@ -312,7 +331,7 @@
     "viewInUse": "Vue en cours d'utilisation",
     "deleteFallback": "Impossible de supprimer la vue.",
     "noViews": "Aucune vue enregistrée",
-    "noViewsHint": "Créez une vue pour publier un ensemble de données nommé pour Widgets.",
+    "noViewsHint": "Créez une vue pour fournir les réponses aux Widgets. Sans vue, ils reçoivent seulement les résultats des questions à choix.",
     "tableName": "Nom",
     "tableKey": "Clé de l'ensemble de données",
     "tableStates": "États",
@@ -365,86 +384,6 @@
     "copyName": "{{name}} (copie)",
     "previewCount_many": "Enregistrements {{count}}"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "Soumettre"
-      },
-      "review": {
-        "label": "Examen"
-      },
-      "approve": {
-        "label": "Approuver"
-      },
-      "manage": {
-        "label": "Gérer"
-      },
-      "viewAll": {
-        "label": "Voir tout"
-      },
-      "viewOwn": {
-        "label": "Voir propre"
-      }
-    },
-    "leaveTitle": "Partir sans économiser ?",
-    "leaveBody": "Le flux de travail comporte des modifications non enregistrées.",
-    "notSaved": "Flux de travail non enregistré",
-    "saveFallback": "Impossible d'enregistrer le flux de travail.",
-    "fixBefore": "Corrigez-les avant de sauvegarder",
-    "statesSection": "États",
-    "statesTitle": "États",
-    "addState": "Ajouter un état",
-    "stateLabel": "Étiquette",
-    "stateKey": "Clé",
-    "lockedHint": "En cours d'utilisation — verrouillé",
-    "keyHint": "Minuscule, stable",
-    "stateRecords_one": "Enregistrement {{count}}",
-    "stateRecords_other": "Enregistrements {{count}}",
-    "initialOption": "Initiale",
-    "eligibleOption": "Sortie éligible",
-    "terminalOption": "Borne",
-    "moveUp": "Déplacer {{label}} vers le haut",
-    "moveDown": "Déplacer {{label}} vers le bas",
-    "deleteState": "Supprimer {{label}}",
-    "deleteLockedTitle": "Référencé par des enregistrements",
-    "deleteTitle": "Supprimer l'état",
-    "newStateLabel": "Nouvel état",
-    "transitionsSection": "Transitions",
-    "transitionsTitle": "Transitions",
-    "addTransition": "Ajouter une transition",
-    "colFrom": "De",
-    "colTo": "À",
-    "colLabel": "Étiquette",
-    "colCapability": "Capacité requise",
-    "fromStateLabel": "De l'état",
-    "toStateLabel": "Pour déclarer",
-    "capabilityLabel": "Capacité requise",
-    "moveTransitionUp": "Déplacer la transition vers le haut",
-    "moveTransitionDown": "Déplacer la transition vers le bas",
-    "removeTransition": "Supprimer la transition {{label}}",
-    "newTransitionLabel": "Nouvelle transition",
-    "impactTitle": "Ce changement affecte les chemins de sortie ou de soumission",
-    "reviewAgain": "Réviser à nouveau",
-    "saveAnyway": "Enregistrer quand même",
-    "saveWorkflow": "Enregistrer le flux de travail",
-    "validation": {
-      "noStates": "Ajoutez au moins un état.",
-      "invalidStateKey": "La clé d'état \"{{key}}\" n'est pas valide (lettres minuscules, chiffres, traits de soulignement).",
-      "emptyKey": "(vide)",
-      "duplicateStateKey": "Clé d'état en double \"{{key}}\".",
-      "stateNeedsLabel": "Chaque État a besoin d'un label.",
-      "exactlyOneInitial": "Exactement un état doit être l’état initial.",
-      "needEligible": "Au moins un État doit être éligible aux résultats.",
-      "badReference": "Chaque transition doit faire référence aux états existants.",
-      "duplicateTransition": "Transition en double {{from}} → {{to}}."
-    },
-    "warnings": {
-      "lostEligible": "L'état « {{key}} » n'est plus éligible à la sortie ; ses enregistrements laisseront une signalisation.",
-      "gainedEligible": "L'état « {{key}} » est désormais éligible à la sortie ; ses enregistrements peuvent apparaître sur la signalisation.",
-      "submissionPaths": "Les chemins de soumission ont été modifiés ; cela affecte la façon dont les demandeurs déplacent les enregistrements."
-    },
-    "stateRecords_many": "Enregistrements {{count}}"
-  },
   "validation": {
     "imageRequired": "{{label}} nécessite une image.",
     "required": "{{label}} est requis.",
@@ -459,7 +398,7 @@
     "dateInvalid": "{{label}} doit être une date.",
     "keyPattern": "Les clés doivent commencer par une lettre et utiliser uniquement des lettres, des chiffres et des traits de soulignement.",
     "keyReserved": "\"{{key}}\" est une clé réservée.",
-    "keyTaken": "Un autre champ utilise déjà cette clé."
+    "keyTaken": "Une autre question utilise déjà cette clé."
   },
   "outputFields": {
     "synthetic": {
@@ -484,35 +423,29 @@
     "breadcrumb": "Plugins",
     "title": "Formulaires",
     "subtitle": "Créez des formulaires, gérez les réponses et mettez les enregistrements approuvés à disposition pour la signalisation.",
-    "create": "Créer un formulaire",
+    "create": "Nouveau formulaire",
     "loadError": "Impossible de charger les formulaires",
     "loadFallback": "Les formulaires n'ont pas pu être chargés.",
     "empty": "Aucun formulaire pour l'instant",
     "emptyCreate": "Créez un formulaire pour commencer à collecter les soumissions.",
     "emptyDenied": "Vous n’avez accès à aucun formulaire.",
-    "publishedRevision": "Révision publiée {{number}}",
     "draft": "Brouillon",
     "noDescription": "Pas de description",
-    "manage": "Gérer le formulaire"
+    "published": "Publié"
   },
   "detail": {
     "tabs": {
       "responses": "Réponses",
-      "form": "Formulaire",
-      "workflow": "Flux de travail",
+      "form": "Questions",
       "views": "Vues",
       "outputs": "Sorties",
-      "access": "Accès"
+      "settings": "Paramètres"
     },
     "loading": "Chargement du formulaire…",
     "unavailable": "Formulaire indisponible",
     "unavailableBody": "Ce formulaire n'a pas pu être chargé.",
-    "pluginEyebrow": "Plugin de formulaires",
     "sectionsLabel": "Sections du formulaire",
     "filters": {
-      "needsReview": "Besoin d'un examen",
-      "allStates": "Tous les états",
-      "state": "État",
       "search": "Rechercher",
       "searchPlaceholder": "Titre ou émetteur",
       "sort": "Trier"
@@ -529,29 +462,9 @@
     "noResponses": "Aucune réponse",
     "emptyNeedsReview": "Rien n’est en attente d’examen pour le moment.",
     "emptyFiltered": "Aucune soumission ne correspond encore à ces filtres.",
-    "table": {
-      "submission": "Soumission",
-      "submitter": "Auteur",
-      "state": "État",
-      "priority": "Priorité",
-      "updated": "Mis à jour",
-      "window": "Fenêtre d'affichage",
-      "reviewAction": "Examen"
-    },
     "untitled": "Soumission sans titre",
     "unknown": "Inconnu",
-    "reviewLink": "Avis {{title}}",
-    "untitledLink": "soumission sans titre",
-    "pagination": "Page {{page}} de {{totalPages}} · Total {{total}}",
     "pagesLabel": "Pages de réponses",
-    "sheetLabel": "Détails de la réponse",
-    "sheetEyebrow": "Réponse",
-    "sheetTitle": "Examen de la soumission",
-    "sheetBody": "La liste reste en place derrière ce panneau ; la clôture y revient.",
-    "backToResponses": "← Retour aux réponses",
-    "displayWindowRange": "{{start}} → {{end}}",
-    "displayWindowEmpty": "—",
-    "displayWindowNow": "maintenant",
     "editDetails": "Modifier les détails",
     "detailsError": "Détails non enregistrés",
     "detailsFallback": "Impossible de mettre à jour les détails.",
@@ -560,60 +473,15 @@
     "saveDetails": "Enregistrer les détails",
     "readOnlyTitle": "Lecture seule",
     "readOnlyBody": "Vous pouvez consulter ce formulaire mais vous n'êtes pas autorisé à le modifier.",
-    "publishedMeta": "Révision publiée {{revision}} · {{date}}"
+    "publishedMeta": "Révision publiée {{revision}} · {{date}}",
+    "editDetailsHint": "Le nom et la description affichés dans Studio. Les répondants voient le titre du formulaire."
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "A quoi sert ce formulaire ?",
-        "description": "Le nom affiché dans le plugin Forms et lors de la sélection de la sortie du formulaire dans Widgets.",
-        "label": "Nom du formulaire"
-      },
-      "description": {
-        "title": "Décrire le but",
-        "description": "Facultatif. Une courte note pour les autres auteurs de Studio sur ce que ce formulaire collecte.",
-        "label": "Description du formulaire"
-      },
-      "formTitle": {
-        "title": "Que voient les soumissionnaires en premier ?",
-        "description": "Facultatif. Le titre affiché au-dessus du formulaire à la personne qui le remplit.",
-        "label": "Titre destiné à l'expéditeur"
-      },
-      "formDescription": {
-        "title": "Ajouter des conseils pour les soumissionnaires",
-        "description": "Facultatif. Brèves instructions affichées sous le titre sur le formulaire lui-même.",
-        "label": "Description destinée à l'expéditeur"
-      }
-    },
-    "phasePurpose": "Objectif",
-    "phaseDisplay": "Affichage",
-    "phaseReview": "Examen",
-    "starterFieldLabel": "Titre",
-    "createFallback": "Impossible de créer le formulaire.",
-    "nameRequired": "Un nom est requis.",
+    "title": "Nouveau formulaire",
+    "subtitle": "Choisissez un point de départ. Vous pouvez modifier toutes les questions.",
+    "untitled": "Formulaire sans titre",
     "deniedTitle": "Accès insuffisant",
-    "deniedBody": "Vous n'êtes pas autorisé à créer des formulaires.",
-    "reviewEyebrow": "Plugin Forms · Étape 3 sur 3 · Révision",
-    "reviewTitle": "Réviser et créer",
-    "reviewBody": "Vérifiez les détails avant de créer ce formulaire.",
-    "createErrorTitle": "Impossible de créer le formulaire",
-    "summaryName": "Nom du formulaire",
-    "summaryPurpose": "Objectif",
-    "summarySubmitterTitle": "Titre de l'auteur",
-    "summaryGuidance": "Conseils à l'expéditeur",
-    "starterTitle": "Un terrain de démarrage est inclus",
-    "starterBody": "Votre formulaire commence par un champ obligatoire « {{starterLabel}} » et est publié immédiatement. Vous pouvez ajouter des champs et publier de nouvelles révisions à partir du générateur. Qui peut soumettre et les règles de révision sont configurées dans les onglets Accès et Workflow du générateur après la création.",
-    "createButton": "Créer un formulaire",
-    "backToQuestions": "Retour aux questions",
-    "backHint": "Revient à la création guidée sans perdre vos réponses.",
-    "stepHeader": "Plugin de formulaires · Étape {{step}} sur 3 · {{phase}}",
-    "createTitle": "Créer un formulaire",
-    "createSubtitle": "Collectez les soumissions, approuvez-les et publiez les enregistrements sur Widgets.",
-    "progress": "Question {{index}} de {{total}}",
-    "navPrevious": "Précédent",
-    "navSkip": "Sauter",
-    "navNext": "Suivant",
-    "navReview": "Examen"
+    "deniedBody": "Vous n'êtes pas autorisé à créer des formulaires."
   },
   "portal": {
     "loadingIcon": "Chargement",
@@ -660,7 +528,8 @@
       "submissionsPages": "Vos pages de soumissions",
       "pagination": "Page {{page}} de {{totalPages}} · Total {{total}}",
       "updatedAt": "{{date}} mis à jour",
-      "untitled": "Soumission sans titre"
+      "untitled": "Soumission sans titre",
+      "sentLiveBody": "Votre soumission a été acceptée. Vous pouvez suivre son statut ci-dessous."
     },
     "submission": {
       "loading": "Chargement…",
@@ -679,45 +548,303 @@
     "approvals": "Approbations"
   },
   "approvals": {
-    "eyebrow": "Formulaires",
     "title": "Approbations",
     "description": "Soumissions en attente d’une décision de révision dans vos formulaires.",
-    "table": {
-      "form": "Formulaire",
-      "submission": "Soumission",
-      "submitter": "Auteur",
-      "state": "État",
-      "submitted": "Soumis",
-      "displayWindow": "Fenêtre d'affichage",
-      "reviewAction": "Examen"
-    },
-    "untitledSubmission": "Soumission sans titre",
-    "untitledSubmissionInline": "soumission sans titre",
-    "unknownSubmitter": "Inconnu",
-    "reviewActionLabel": "Évaluation {{title}} de {{formName}}",
     "loadErrorTitle": "Impossible de charger les approbations",
     "loadErrorFallback": "Veuillez réessayer.",
-    "loading": "Chargement des approbations",
     "emptyTitle": "Rien à revoir",
     "emptyDescription": "Aucune soumission n’attend votre décision pour le moment.",
-    "paginationLabel": "Pages d'approbations",
-    "paginationStatus": "Page {{page}} de {{totalPages}} · {{total}} en attente",
-    "displayWindow": {
-      "now": "maintenant",
-      "range": "{{start}} → {{end}}"
-    }
+    "paginationLabel": "Pages d'approbations"
   },
   "toasts": {
-    "formCreated": "Formulaire créé.",
     "accessUpdated": "Accès au formulaire mis à jour.",
-    "draftSaved": "Brouillon de formulaire enregistré.",
     "published": "Formulaire publié.",
     "outputsRebuilt": "Sorties de formulaire reconstruites.",
     "submissionUpdated": "Soumission mise à jour.",
-    "commentAdded": "Commentaire ajouté.",
     "attachmentUploaded": "Pièce jointe téléchargée.",
     "attachmentRemoved": "Pièce jointe supprimée.",
-    "viewSaved": "Vue formulaire enregistrée.",
-    "workflowSaved": "Flux de travail du formulaire enregistré."
+    "viewSaved": "Vue formulaire enregistrée."
+  },
+  "templates": {
+    "blank": {
+      "name": "Formulaire vierge",
+      "description": "Commencez sans question."
+    },
+    "announcement": {
+      "name": "Annonce",
+      "headline": "Titre",
+      "message": "Message"
+    },
+    "event": {
+      "name": "Événement",
+      "eventName": "Nom de l’événement",
+      "startsAt": "Date et heure",
+      "location": "Lieu",
+      "details": "Détails"
+    },
+    "shoutout": {
+      "name": "Félicitations",
+      "recipient": "Pour qui ?",
+      "message": "Qu’a fait cette personne ?",
+      "from": "De la part de"
+    },
+    "photo": {
+      "name": "Photo",
+      "caption": "Légende",
+      "takenBy": "Prise par"
+    },
+    "fields": {
+      "photo": "Photo"
+    },
+    "poll": {
+      "name": "Sondage",
+      "description": "Une question, sans relecture, une réponse par personne.",
+      "question": "Êtes-vous d’accord ?",
+      "yes": "Oui",
+      "no": "Non"
+    }
+  },
+  "actions": {
+    "menu": "Actions pour {{name}}",
+    "open": "Modifier",
+    "duplicate": "Dupliquer",
+    "delete": "Supprimer le formulaire",
+    "copyName": "{{name}} (copie)",
+    "duplicateTitle": "Dupliquer {{name}} ?",
+    "duplicateBody": "La copie contient les mêmes questions, étapes de validation et vues. Elle n’a aucune réponse et reste un brouillon jusqu’à sa publication.",
+    "duplicateError": "Impossible de dupliquer le formulaire",
+    "duplicated": "{{name}} créé.",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteBody": "Le formulaire, ses réponses et leurs photos sont supprimés définitivement. Un formulaire utilisé par un Widget ne peut pas être supprimé.",
+    "deleteError": "Impossible de supprimer le formulaire",
+    "deleted": "{{name}} supprimé."
+  },
+  "responses": {
+    "statusLabel": "État de la réponse",
+    "toReview": "À examiner",
+    "all": "Toutes",
+    "viewLabel": "Affichage des réponses",
+    "viewList": "Liste",
+    "viewTable": "Tableau",
+    "emptyAll": "Les réponses apparaissent ici une fois envoyées.",
+    "pick": "Sélectionnez une réponse pour la lire.",
+    "back": "Retour aux réponses",
+    "sheetLabel": "Réponse",
+    "position": "{{position}} sur {{total}}",
+    "previous": "Réponse précédente",
+    "next": "Réponse suivante",
+    "page": "Page {{page}} sur {{pages}}",
+    "priority": "Priorité {{priority}}",
+    "select": "Sélectionner {{title}}",
+    "selectAll": "Tout sélectionner",
+    "clearSelection": "Effacer",
+    "approve": "Approuver",
+    "approveBody": "Les réponses approuvées peuvent s’afficher immédiatement sur les écrans.",
+    "toReviewCount_one": "{{count}} réponse à examiner",
+    "toReviewCount_other": "{{count}} réponses à examiner",
+    "toReviewCount_many": "{{count}} de réponses à examiner",
+    "selected_one": "{{count}} sélectionnée",
+    "selected_other": "{{count}} sélectionnées",
+    "selected_many": "{{count}} sélectionnées",
+    "approveTitle_one": "Approuver {{count}} réponse ?",
+    "approveTitle_other": "Approuver {{count}} réponses ?",
+    "approveTitle_many": "Approuver {{count}} de réponses ?",
+    "approved_one": "{{count}} réponse approuvée.",
+    "approved_other": "{{count}} réponses approuvées.",
+    "approved_many": "{{count}} de réponses approuvées.",
+    "approveFailed_one": "{{count}} réponse n’a pas pu être approuvée. Ouvrez-la pour en voir la raison.",
+    "approveFailed_other": "{{count}} réponses n’ont pas pu être approuvées. Ouvrez-les pour en voir la raison.",
+    "approveFailed_many": "{{count}} de réponses n’ont pas pu être approuvées. Ouvrez-les pour en voir la raison.",
+    "table": {
+      "response": "Réponse",
+      "from": "De",
+      "status": "État",
+      "received": "Reçue"
+    }
+  },
+  "settings": {
+    "submit": {
+      "title": "Qui peut soumettre",
+      "description": "Les personnes se connectent à Tilecast pour soumettre ce formulaire.",
+      "everyone": "Toute personne ayant un compte",
+      "everyoneHint": "Toute personne qui peut se connecter peut soumettre.",
+      "chosen": "Seulement les personnes ajoutées",
+      "chosenHint": "Ajoutez-les sous Personnes, dans Paramètres.",
+      "saved": "Paramètres de soumission enregistrés.",
+      "error": "Paramètres de soumission non enregistrés",
+      "confirmTitle": "Laisser tout le monde soumettre ?",
+      "confirmAction": "Laisser tout le monde soumettre",
+      "noReview": "Ce formulaire n’a pas d’examen, les nouvelles réponses sont donc aussitôt prêtes à l’emploi.",
+      "link": "Lien vers le formulaire",
+      "copy": "Copier le lien",
+      "qr": "Code QR",
+      "qrTitle": "Scannez pour ouvrir le formulaire",
+      "qrFailed": "Impossible de créer le code QR. Utilisez le lien.",
+      "unpublished": "Publiez le formulaire pour obtenir son lien.",
+      "once": "Une réponse par personne",
+      "onceHint": "Une personne qui a déjà une réponse peut l’ouvrir, mais pas en commencer une autre. Supprimez-la pour lui permettre de répondre à nouveau."
+    },
+    "review": {
+      "title": "Examen",
+      "description": "Ce qui se passe quand quelqu’un soumet ce formulaire.",
+      "approval": "Quelqu’un approuve chaque réponse",
+      "approvalHint": "Une réponse est prête à l’emploi après son approbation.",
+      "direct": "Aucun examen requis",
+      "directHint": "Une réponse est prête à l’emploi dès qu’elle est soumise.",
+      "requestChanges": "Demander des modifications pendant l’examen",
+      "requestChangesHint": "Renvoie la réponse à la personne qui l’a soumise, avec une note.",
+      "requestChangesLabel": "Demander des modifications",
+      "approvers_one": "{{count}} personne peut approuver",
+      "approvers_many": "{{count}} de personnes peuvent approuver",
+      "approvers_other": "{{count}} personnes peuvent approuver",
+      "others_one": "{{count}} autre",
+      "others_many": "{{count}} d’autres",
+      "others_other": "{{count}} autres",
+      "waiting_one": "{{count}} réponse attend encore une décision.",
+      "waiting_many": "{{count}} de réponses attendent encore une décision.",
+      "waiting_other": "{{count}} réponses attendent encore une décision.",
+      "openWaiting": "Ouvrir les réponses",
+      "custom": "Ce formulaire a ses propres étapes",
+      "path": "Étapes avant qu’une réponse soit prête à l’emploi",
+      "customize": "Personnaliser les étapes",
+      "saved": "Paramètres d’examen enregistrés.",
+      "error": "Paramètres d’examen non enregistrés",
+      "directTitle": "Désactiver l’examen ?",
+      "directBody": "Les nouvelles réponses sont prêtes à l’emploi sans examen.",
+      "directEveryone": "Toute personne disposant d’un compte peut soumettre ce formulaire.",
+      "directWaiting_one": "{{count}} réponse déjà en attente nécessite toujours une décision.",
+      "directWaiting_many": "{{count}} de réponses déjà en attente nécessitent toujours une décision.",
+      "directWaiting_other": "{{count}} réponses déjà en attente nécessitent toujours une décision.",
+      "directAction": "Désactiver l’examen"
+    },
+    "people": {
+      "title": "Personnes",
+      "description": "Qui peut soumettre, examiner et gérer ce formulaire.",
+      "add": "Ajouter une personne",
+      "addTitle": "Ajouter une personne",
+      "addBody": "Cette personne doit avoir un compte Tilecast.",
+      "addAction": "Ajouter",
+      "addError": "Personne non ajoutée",
+      "person": "Personne",
+      "search": "Rechercher par nom ou identifiant",
+      "role": "Rôle",
+      "roleFor": "Rôle de {{name}}",
+      "custom": "Accès personnalisé",
+      "remove": "Retirer l’accès",
+      "added": "Accès donné à {{name}}.",
+      "removed": "Accès retiré à {{name}}.",
+      "roles": {
+        "manager": "Gérant",
+        "managerHint": "Peut tout faire, y compris modifier le formulaire.",
+        "approver": "Approbateur",
+        "approverHint": "Peut soumettre, examiner et approuver les réponses.",
+        "reviewer": "Évaluateur",
+        "reviewerHint": "Peut soumettre et examiner les réponses, mais pas les approuver.",
+        "reader": "Lecteur",
+        "readerHint": "Peut lire toutes les réponses.",
+        "submitter": "Auteur",
+        "submitterHint": "Peut soumettre des réponses et suivre les siennes."
+      }
+    },
+    "steps": {
+      "title": "Personnaliser les étapes",
+      "description": "Une réponse a un seul statut à la fois. Les boutons la font passer au suivant.",
+      "groups": {
+        "submitter": "Chez l’auteur",
+        "submitterHint": "L’auteur peut modifier la réponse.",
+        "review": "En attente d’examen",
+        "reviewHint": "La réponse reste dans Approbations jusqu’à ce que quelqu’un décide.",
+        "screens": "Prête à l’emploi",
+        "screensHint": "Les widgets et les mises en page peuvent afficher la réponse entre ses dates.",
+        "closed": "Fermée",
+        "closedHint": "Les widgets et les mises en page ne peuvent pas afficher la réponse."
+      },
+      "who": {
+        "submit": "Auteur",
+        "review": "Tout évaluateur",
+        "approve": "Approbateurs",
+        "manage": "Gérants",
+        "viewAll": "Personnes pouvant voir toutes les réponses",
+        "viewOwn": "Personnes pouvant voir leurs propres réponses"
+      },
+      "addStatus": "Ajouter un statut",
+      "addStatusTo": "Ajouter un statut à {{group}}",
+      "edit": "Modifier {{name}}",
+      "newStatus": "Nouveau statut",
+      "name": "Nom du statut",
+      "group": "Où se trouve la réponse",
+      "startsHere": "Commence ici",
+      "responses_one": "{{count}} réponse",
+      "responses_many": "{{count}} de réponses",
+      "responses_other": "{{count}} réponses",
+      "actionsFor": "Actions pour {{name}}",
+      "startHere": "Commencer ici",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "delete": "Supprimer le statut",
+      "done": "Terminé",
+      "buttons": "Boutons",
+      "noButtons": "Aucun bouton",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "Ajouter un bouton",
+      "buttonName": "Nom du bouton",
+      "buttonTo": "Passe à",
+      "buttonWho": "Qui peut l’utiliser",
+      "removeButton": "Retirer le bouton",
+      "newButton": "Suivant",
+      "newSubmit": "Soumettre",
+      "newApprove": "Approuver",
+      "expiredHint": "Une réponse arrive ici quand sa date de fin est passée.",
+      "showInView": "Afficher dans la vue {{view}}",
+      "keepInitial": "Les nouvelles réponses commencent ici, ce statut ne peut donc pas être supprimé.",
+      "keepRecords_one": "{{count}} réponse a ce statut, il ne peut donc pas être supprimé.",
+      "keepRecords_many": "{{count}} de réponses ont ce statut, il ne peut donc pas être supprimé.",
+      "keepRecords_other": "{{count}} réponses ont ce statut, il ne peut donc pas être supprimé.",
+      "keepView": "Une vue utilise ce statut ({{views}}), il ne peut donc pas être supprimé.",
+      "useStandard": "Utiliser les étapes standard",
+      "problems": {
+        "noName": "Saisissez un nom.",
+        "noSubmit": "Ajoutez un bouton pour l’auteur, afin qu’il puisse modifier et envoyer la réponse.",
+        "noButtonName": "Saisissez un nom pour chaque bouton.",
+        "sameTarget": "Deux boutons mènent au même statut.",
+        "noScreens": "Ajoutez au moins un statut à « Prête à l’emploi »."
+      },
+      "warnings": {
+        "stuck": "Les réponses s’arrêtent ici. Ajoutez un bouton pour les faire avancer.",
+        "unreachable": "Aucun bouton ne mène ici.",
+        "noView": "Aucune vue n’affiche ce statut."
+      },
+      "unsaved": "Modifications non enregistrées",
+      "save": "Enregistrer les étapes",
+      "saved": "Étapes enregistrées.",
+      "error": "Étapes non enregistrées",
+      "viewError": "Étapes enregistrées, mais pas la vue",
+      "viewErrorBody": "Ajoutez le nouveau statut à la vue dans l’onglet Vues.",
+      "leaveTitle": "Quitter sans enregistrer ?",
+      "leaveBody": "Vos modifications des étapes ne sont pas enregistrées.",
+      "confirmTitle": "Enregistrer ces étapes ?",
+      "confirmAction": "Enregistrer les étapes",
+      "effects": {
+        "leaves_one": "{{count}} réponse « {{status}} » n’est plus prête à l’emploi.",
+        "leaves_many": "{{count}} de réponses « {{status}} » ne sont plus prêtes à l’emploi.",
+        "leaves_other": "{{count}} réponses « {{status}} » ne sont plus prêtes à l’emploi.",
+        "enters_one": "{{count}} réponse « {{status}} » devient prête à l’emploi.",
+        "enters_many": "{{count}} de réponses « {{status}} » deviennent prêtes à l’emploi.",
+        "enters_other": "{{count}} réponses « {{status}} » deviennent prêtes à l’emploi."
+      },
+      "standard": {
+        "draft": "Brouillon",
+        "submitted": "Soumise",
+        "changesRequested": "Modifications demandées",
+        "approved": "Approuvée",
+        "rejected": "Rejetée",
+        "expired": "Expirée",
+        "submit": "Soumettre",
+        "resubmit": "Soumettre à nouveau",
+        "approve": "Approuver",
+        "reject": "Rejeter",
+        "expire": "Faire expirer"
+      }
+    }
   }
 }

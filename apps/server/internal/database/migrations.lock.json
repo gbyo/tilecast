@@ -1014,8 +1014,44 @@
     "sha256": "0c460aed213d6ccdccb710d758cf28b20bc8632dfa9142da0f0d24f4b6d57ded"
   },
   {
-    "version": 174,
-    "file": "00174_data_source_images.sql",
+    "version": 173,
+    "file": "00173_activity_retention_indexes.sql",
+    "owner": "core",
+    "sha256": "0dee9418ece9e951cccbed0994fc0c16c48cc3ebf75e657038f51c5d2bf984e4"
+  },
+  {
+    "version": 175,
+    "file": "00175_open_submission.sql",
+    "owner": "forms",
+    "sha256": "a11314c091781951eeabdd9c36a280c5dcca126c993aa57841f63b07c8ac654f"
+  },
+  {
+    "version": 176,
+    "file": "00176_republish_dated_responses.sql",
+    "owner": "forms",
+    "sha256": "012ae3c788c11bcdc5fe2cd282953ce8aa914bdde7762082b93b46767ec988c9"
+  },
+  {
+    "version": 177,
+    "file": "00177_data_source_private_assets.sql",
+    "owner": "core",
+    "sha256": "3a276e9f1f4f718ee75186b715194357d9d255605a9bffe9beb9fb099e0aabfa"
+  },
+  {
+    "version": 178,
+    "file": "00178_republish_photos.sql",
+    "owner": "forms",
+    "sha256": "7f70aae2a9500e25e10c4ee1594e410b016db738013c8e13fcef223a6b3df2c8"
+  },
+  {
+    "version": 179,
+    "file": "00179_count_choices.sql",
+    "owner": "forms",
+    "sha256": "bea37f541abd84e9ee6b27beb5f6ba555f3efb3668fd86fd766812b45f611c74"
+  },
+  {
+    "version": 180,
+    "file": "00180_data_source_images.sql",
     "owner": "core",
     "sha256": "844615f1e52f717135d174e989b1106c9c40ad57bcd0818c2a1be956233e45b7"
   }

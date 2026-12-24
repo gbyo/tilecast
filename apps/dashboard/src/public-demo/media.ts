@@ -395,6 +395,7 @@ export async function media(c: Context) {
               usingCachedData: false,
             },
             fields: data.fields,
+            datasets: [],
             widgetUsage: [],
             bindingUsage: [],
           };

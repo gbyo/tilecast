@@ -278,7 +278,7 @@ Screens on an older Player show the Countdown in its earlier style. They keep th
 
 ## Chart values and axes
 
-Chart treats missing or non-numeric values as gaps instead of zero. Bars leave the missing bar empty; lines and areas break at the gap. The value axis comes from the finite values unless you set explicit minimum and maximum bounds. An invalid pair where the minimum is at or above the maximum is ignored, and an all-equal range expands so the chart can still draw it.
+Chart treats missing or non-numeric values as gaps instead of zero. Bars leave the missing bar empty; lines and areas break at the gap. A new Chart shows bars; choose lines or areas on the **Style** tab. Bars start at zero unless you set a minimum, so their lengths compare. For lines and areas, the value axis comes from the finite values unless you set explicit minimum and maximum bounds. An invalid pair where the minimum is at or above the maximum is ignored, and an all-equal range expands so the chart can still draw it.
 
 Axis ticks use up to five rounded steps. Small ranges keep enough decimal places to avoid duplicate labels, while values of 10,000 or more use compact notation such as `10K` when the Widget locale supports it. Data labels and ticks follow the Widget's regional locale.
 

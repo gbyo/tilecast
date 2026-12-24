@@ -2388,6 +2388,11 @@ export type ContentDefinitionField = {
     needs?: string[];
     /** An integer stored in seconds that a person enters in whole minutes. */
     inputUnit?: "minutes";
+    /**
+     * On a `text` control that names a dataset: the key of the `data_source`
+     * control whose datasets Studio offers.
+     */
+    datasetOf?: string;
   };
   mediaTypes?: string[];
   maximumItems?: number;
@@ -2628,6 +2633,7 @@ export type DataSource = {
   updatedAt: string;
   creator?: { id: string; name: string };
 };
+export type DataSourceDataset = components["schemas"]["DataSourceDataset"];
 export type DataSourceDetail = {
   id: string;
   provider: DataSourceProvider;
@@ -2649,6 +2655,8 @@ export type DataSourceDetail = {
   status: string;
   diagnostics: SourceRefreshDiagnostics;
   fields: DataSourceField[];
+  /** The named datasets of the stored data, in the order a Widget sees them. */
+  datasets?: DataSourceDataset[];
   dateSelection?: DateSelection;
   cachedRecordCount: number;
   widgetUsage: { id: string; name: string; provider: WidgetProvider }[];

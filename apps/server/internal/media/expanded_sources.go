@@ -639,7 +639,7 @@ func expiredTypedDatasets(provider string, raw, payload json.RawMessage, definit
 	if len(payload) > 0 && json.Unmarshal(payload, &cached) == nil {
 		for _, dataset := range cached.Datasets {
 			datasets = append(datasets, TypedDataset{
-				ID: dataset.ID, Kind: dataset.Kind, Fields: dataset.Fields,
+				ID: dataset.ID, Label: dataset.Label, Kind: dataset.Kind, Fields: dataset.Fields,
 				CachedAt: dataset.CachedAt, StaleAt: dataset.StaleAt,
 				Attribution: dataset.Attribution, Timezone: dataset.Timezone, Units: dataset.Units,
 			})

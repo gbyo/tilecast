@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,6 +44,9 @@ type RecordPage struct {
 	Total    int      `json:"total"`
 	Page     int      `json:"page"`
 	PageSize int      `json:"pageSize"`
+	// StateCounts holds how many records are in each state, by state key. It follows the caller's
+	// visibility and the search, but not the state filter. A state without records is absent.
+	StateCounts map[string]int `json:"stateCounts"`
 }
 
 // recordMeta is the minimal record identity used for authorization decisions.
@@ -173,10 +177,7 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 	}
 	encoded, _ := json.Marshal(values)
 	recordID := uuid.New()
-	displayTitle := ""
-	if in.DisplayTitle.Set && in.DisplayTitle.Value != nil {
-		displayTitle = strings.TrimSpace(*in.DisplayTitle.Value)
-	}
+	displayTitle, titleByPerson := recordTitle(in.DisplayTitle, "", false, deriveTitle(revision.Schema, values))
 	priority := 0
 	if in.Priority.Set && in.Priority.Value != nil {
 		priority = *in.Priority.Value
@@ -193,10 +194,13 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 		return Record{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := s.refuseSecondResponse(ctx, tx, formID, actor); err != nil {
+		return Record{}, err
+	}
 	submitterName := s.userNameInTx(ctx, tx, actor)
-	if _, err := tx.Exec(ctx, `INSERT INTO form_records(id,data_source_id,revision_id,state_key,values,submitted_by,submitter_name,display_title,priority,display_at,expires_at,eligible,version)
-		VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,FALSE,1)`,
-		recordID, formID, revision.ID, initialState, string(encoded), actor, submitterName, displayTitle, priority, displayAt, expiresAt); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO form_records(id,data_source_id,revision_id,state_key,values,submitted_by,submitter_name,display_title,title_by_person,priority,display_at,expires_at,eligible,version)
+		VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,FALSE,1)`,
+		recordID, formID, revision.ID, initialState, string(encoded), actor, submitterName, displayTitle, titleByPerson, priority, displayAt, expiresAt); err != nil {
 		return Record{}, err
 	}
 	if err := insertEvent(ctx, tx, recordID, formID, "created", "", initialState, actor, submitterName, ""); err != nil {
@@ -206,6 +210,28 @@ func (s *Service) CreateRecord(ctx context.Context, formID, actor uuid.UUID, in 
 		return Record{}, err
 	}
 	return s.getRecordRow(ctx, s.db, recordID)
+}
+
+// refuseSecondResponse enforces the limit of one response per person. A draft counts, because its
+// owner can still send it. A deleted response does not, so a manager can let someone respond again.
+func (s *Service) refuseSecondResponse(ctx context.Context, tx pgx.Tx, formID, actor uuid.UUID) error {
+	// This read locks the form, so two responses sent together cannot both pass the check.
+	raw, err := s.host.DataSources.ConfigurationInTx(ctx, tx, formID)
+	if errors.Is(err, plugin.ErrNotFound) {
+		return ErrNotFound
+	}
+	if err != nil || !oneResponsePerPerson(raw) {
+		return err
+	}
+	var responded bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_records
+		WHERE data_source_id=$1 AND submitted_by=$2 AND deleted_at IS NULL)`, formID, actor).Scan(&responded); err != nil {
+		return err
+	}
+	if responded {
+		return ErrAlreadyResponded
+	}
+	return nil
 }
 
 // UpdateRecord edits a record's values and display metadata under optimistic concurrency. Display
@@ -223,7 +249,9 @@ func (s *Service) UpdateRecord(ctx context.Context, formID, recordID, actor uuid
 	var version int
 	var eligible bool
 	var existingRaw []byte
-	err = tx.QueryRow(ctx, `SELECT revision_id,version,eligible,values FROM form_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, recordID).Scan(&revisionID, &version, &eligible, &existingRaw)
+	var storedTitle string
+	var titleByPerson bool
+	err = tx.QueryRow(ctx, `SELECT revision_id,version,eligible,values,display_title,title_by_person FROM form_records WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, recordID).Scan(&revisionID, &version, &eligible, &existingRaw, &storedTitle, &titleByPerson)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Record{}, ErrNotFound
 	}
@@ -259,13 +287,9 @@ func (s *Service) UpdateRecord(ctx context.Context, formID, recordID, actor uuid
 		args = append(args, val)
 		sets = append(sets, fmt.Sprintf("%s=$%d", col, len(args)))
 	}
-	if in.DisplayTitle.Set {
-		if in.DisplayTitle.Value == nil {
-			sets = append(sets, "display_title=''")
-		} else {
-			addSet("display_title", strings.TrimSpace(*in.DisplayTitle.Value))
-		}
-	}
+	title, byPerson := recordTitle(in.DisplayTitle, storedTitle, titleByPerson, deriveTitle(schema, values))
+	addSet("display_title", title)
+	addSet("title_by_person", byPerson)
 	if in.Priority.Set {
 		if in.Priority.Value == nil {
 			sets = append(sets, "priority=0")
@@ -928,9 +952,6 @@ func (s *Service) ListRecords(ctx context.Context, formID, viewer uuid.UUID, fil
 		args = append(args, value)
 		where = append(where, fmt.Sprintf(clause, len(args)))
 	}
-	if len(filter.States) > 0 {
-		add("state_key = ANY($%d)", filter.States)
-	}
 	if filter.SubmittedBy != nil {
 		add("submitted_by=$%d", *filter.SubmittedBy)
 	}
@@ -938,11 +959,21 @@ func (s *Service) ListRecords(ctx context.Context, formID, viewer uuid.UUID, fil
 		args = append(args, q)
 		where = append(where, fmt.Sprintf("(display_title ILIKE '%%'||$%d||'%%' OR submitter_name ILIKE '%%'||$%d||'%%')", len(args), len(args)))
 	}
-	clause := strings.Join(where, " AND ")
-	var total int
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM form_records WHERE `+clause, args...).Scan(&total); err != nil {
+	// The state filter comes last, so these counts cover every state the same search matches.
+	counts, err := s.countRecordStates(ctx, strings.Join(where, " AND "), args)
+	if err != nil {
 		return RecordPage{}, err
 	}
+	total := 0
+	for state, count := range counts {
+		if len(filter.States) == 0 || slices.Contains(filter.States, state) {
+			total += count
+		}
+	}
+	if len(filter.States) > 0 {
+		add("state_key = ANY($%d)", filter.States)
+	}
+	clause := strings.Join(where, " AND ")
 	order := "created_at DESC,id DESC"
 	switch filter.Sort {
 	case "oldest":
@@ -971,7 +1002,25 @@ func (s *Service) ListRecords(ctx context.Context, formID, viewer uuid.UUID, fil
 	if err := rows.Err(); err != nil {
 		return RecordPage{}, err
 	}
-	return RecordPage{Items: items, Total: total, Page: filter.Page, PageSize: filter.PageSize}, nil
+	return RecordPage{Items: items, Total: total, Page: filter.Page, PageSize: filter.PageSize, StateCounts: counts}, nil
+}
+
+func (s *Service) countRecordStates(ctx context.Context, clause string, args []any) (map[string]int, error) {
+	rows, err := s.db.Query(ctx, `SELECT state_key,count(*) FROM form_records WHERE `+clause+` GROUP BY state_key`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	counts := map[string]int{}
+	for rows.Next() {
+		var state string
+		var count int
+		if err := rows.Scan(&state, &count); err != nil {
+			return nil, err
+		}
+		counts[state] = count
+	}
+	return counts, rows.Err()
 }
 
 // GetRecord returns a record with its history, comments, and attachments, scoped to a form and

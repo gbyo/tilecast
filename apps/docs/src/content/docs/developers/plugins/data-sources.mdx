@@ -21,6 +21,8 @@ A provider plugin receives `Host.DataSources` bound to its provider.
 
 The service handles core `data_sources` rows, refresh-state storage, cached typed datasets, usage checks, and normal manifest invalidation. The plugin owns its domain tables and decides what goes into each projected dataset.
 
+Before you remove an output field, call `FieldUsageInTx` to get the names of the Widgets and Layouts that use it. `DeleteInTx` soft-deletes a row and refuses while content uses it. Both run in your transaction.
+
 The provider is bound by the host, so the plugin cannot use this service to operate on another provider's rows. A plugin without a `DataSourceProvider` cannot use the provider-scoped service.
 
 Data Source fields may include an optional `role` so Widgets can map concepts such as a headline or start time when field keys differ. Use a lowercase identifier of up to 40 characters, beginning with a letter and containing only letters, digits, and underscores. Tilecast carries the role into the Player Data Document. Use the shared vocabulary in the [Widget authoring guide](https://github.com/gbyo/tilecast/blob/main/docs/widget-authoring.md#semantic-field-roles).

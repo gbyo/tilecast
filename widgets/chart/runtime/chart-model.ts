@@ -58,6 +58,33 @@ export function computeDomain(
   return { min, max };
 }
 
+/**
+ * The domain for a chart style. A bar's length is its value, so bars start at
+ * zero unless the author sets a minimum. Bars that are all zero stay flat on
+ * the axis.
+ */
+export function styleDomain(
+  style: "bar" | "line" | "area",
+  values: readonly number[],
+  minimum: number | null,
+  maximum: number | null,
+): ChartDomain {
+  if (style !== "bar" || minimum !== null) {
+    return computeDomain(values, minimum, maximum);
+  }
+  const flat = values.every((value) => value === 0);
+  return computeDomain(flat ? [0, 1] : [0, ...values], null, maximum);
+}
+
+/**
+ * How many characters of a label fit under its own bar, at about six units a
+ * character. A few bars leave room for longer text than many do.
+ */
+export function labelRoom(bars: number): number {
+  const slot = (PLOT_RIGHT - PLOT_LEFT) / Math.max(1, bars);
+  return Math.max(10, Math.floor(slot / 6));
+}
+
 /** Map a value into plot coordinates. The domain never collapses. */
 export function scaleY(value: number, domain: ChartDomain): number {
   const span = domain.max - domain.min;

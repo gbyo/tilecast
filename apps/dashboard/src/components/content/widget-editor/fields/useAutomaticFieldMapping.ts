@@ -12,17 +12,35 @@
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { api } from "@/api/client";
-import type { ContentDefinitionField, DataSourceField } from "@/api/types";
+import type {
+  ContentDefinitionField,
+  DataSourceDetail,
+  DataSourceField,
+} from "@/api/types";
 import { resolveDataSourceKey } from "@/content/dataSourceBindings";
 import type { WidgetConfiguration } from "../widgetEditorModel";
+import { groupItemDefaults } from "./fieldContext";
 import { suggestedSourceField } from "./fieldMapping";
+import {
+  chosenDataset,
+  connectedDataset,
+  datasetControl,
+  selectableFields,
+  type SourceData,
+} from "./sourceDatasets";
 
 type SourceSelection = {
   /** "dataSourceId", or "items.2.dataSourceId" inside a group. */
   readonly path: string;
   readonly key: string;
   readonly id: string;
+  /** The dataset the author named, for a root source that has several. */
+  readonly dataset: string;
 };
+
+/** What a mapping was made for. Another source or dataset maps again. */
+const selectionId = ({ id, dataset }: SourceSelection) =>
+  id && `${id} ${dataset}`;
 
 function text(value: unknown) {
   return typeof value === "string" ? value : "";
@@ -40,6 +58,7 @@ function sourceSelections(
         path: `${prefix}${field.key}`,
         key: field.key,
         id: text(values[field.key]),
+        dataset: prefix ? "" : chosenDataset(fields, values, field.key),
       });
     if (field.control === "repeating_group" && Array.isArray(values[field.key]))
       (values[field.key] as WidgetConfiguration[]).forEach((item, index) => {
@@ -54,6 +73,28 @@ function sourceSelections(
       });
   }
   return out;
+}
+
+/**
+ * The first item of an empty group, when the source declares the role that
+ * the group's slot asks for. Nothing is added on a guess by type.
+ */
+function firstItem(
+  group: ContentDefinitionField,
+  sourceKey: string,
+  sourceFields: readonly DataSourceField[],
+  rootFields: readonly ContentDefinitionField[],
+): WidgetConfiguration[] {
+  const itemFields = group.itemFields ?? [];
+  const declared = itemFields.some(
+    (field) =>
+      field.control === "data_source_field" &&
+      resolveDataSourceKey(field, itemFields, rootFields) === sourceKey &&
+      sourceFields.some(
+        ({ role }) => role !== undefined && role === field.ui?.semanticRole,
+      ),
+  );
+  return declared ? [groupItemDefaults(itemFields)] : [];
 }
 
 /** Remap the slots of one object level that read `sourceKey`. */
@@ -84,7 +125,10 @@ function remapLevel(
       Array.isArray(values[field.key]) &&
       !(field.itemFields ?? []).some((item) => item.control === "data_source")
     ) {
-      const items = values[field.key] as WidgetConfiguration[];
+      const items =
+        (values[field.key] as WidgetConfiguration[]).length > 0
+          ? (values[field.key] as WidgetConfiguration[])
+          : firstItem(field, sourceKey, sourceFields, rootFields);
       const mapped = items.map((item) =>
         remapLevel(
           field.itemFields ?? [],
@@ -95,7 +139,10 @@ function remapLevel(
           false,
         ),
       );
-      if (mapped.some((item, index) => item !== items[index]))
+      if (
+        items !== values[field.key] ||
+        mapped.some((item, index) => item !== items[index])
+      )
         next = { ...next, [field.key]: mapped };
     }
   }
@@ -138,15 +185,41 @@ export function connectDataSource(
   fields: readonly ContentDefinitionField[],
   configuration: WidgetConfiguration,
   sourceKey: string,
-  source: { readonly id: string; readonly fields: readonly DataSourceField[] },
+  source: { readonly id: string } & SourceData,
 ): WidgetConfiguration {
-  return remapLevel(
-    fields,
+  return remapSource(
     { ...configuration, [sourceKey]: source.id },
-    sourceKey,
-    source.fields,
+    { path: sourceKey, key: sourceKey, id: source.id, dataset: "" },
     fields,
-    true,
+    source,
+  );
+}
+
+/**
+ * Maps the fields of the dataset the Widget shows. When a source is connected,
+ * it also names that dataset, when the Widget can. The author's own choice
+ * stays, also when it is to follow the first dataset.
+ */
+function remapSource(
+  configuration: WidgetConfiguration,
+  selection: SourceSelection,
+  fields: readonly ContentDefinitionField[],
+  source: SourceData,
+  connecting = true,
+): WidgetConfiguration {
+  const control = selection.path.includes(".")
+    ? undefined
+    : datasetControl(fields, selection.key);
+  const current = control ? text(configuration[control.key]) : "";
+  const dataset =
+    control && connecting ? connectedDataset(source, current) : current;
+  return remap(
+    control && dataset !== current
+      ? { ...configuration, [control.key]: dataset }
+      : configuration,
+    selection,
+    fields,
+    selectableFields(source, dataset),
   );
 }
 
@@ -220,10 +293,10 @@ export function useAutomaticFieldMapping({
       queryFn: () => api.getDataSource(id),
     })),
   });
-  const sourceFields = new Map(
+  const sources = new Map<string, DataSourceDetail>(
     ids.flatMap((id, index) => {
       const data = details[index]?.data;
-      return data ? [[id, data.fields ?? []] as const] : [];
+      return data ? [[id, data] as const] : [];
     }),
   );
   // What each source control held when the editor opened, or after the
@@ -233,13 +306,15 @@ export function useAutomaticFieldMapping({
   const seen = useRef<Map<string, string> | null>(null);
 
   const selectionKey = JSON.stringify(selections);
-  const loadedKey = [...sourceFields.keys()].join(",");
+  const loadedKey = [...sources.keys()].join(",");
   // An Effect Event always reads the latest fields and loaded sources
   // without making the effect below re-run for them.
   const mapChangedSelections = useEffectEvent(() => {
     const current = JSON.parse(selectionKey) as SourceSelection[];
     if (seen.current === null) {
-      seen.current = new Map(current.map((entry) => [entry.path, entry.id]));
+      seen.current = new Map(
+        current.map((entry) => [entry.path, selectionId(entry)]),
+      );
       return;
     }
     const memory = seen.current;
@@ -248,15 +323,24 @@ export function useAutomaticFieldMapping({
     const pending = current.filter(
       (entry) =>
         entry.id &&
-        memory.get(entry.path) !== entry.id &&
-        sourceFields.has(entry.id),
+        memory.get(entry.path) !== selectionId(entry) &&
+        sources.has(entry.id),
     );
     if (pending.length === 0) return;
-    for (const entry of pending) memory.set(entry.path, entry.id);
+    const kept = new Set(
+      pending.filter(({ id, path }) => memory.get(path)?.startsWith(`${id} `)),
+    );
+    for (const entry of pending) memory.set(entry.path, selectionId(entry));
     updateConfiguration((configuration) =>
       pending.reduce(
         (next, entry) =>
-          remap(next, entry, fields, sourceFields.get(entry.id) ?? []),
+          remapSource(
+            next,
+            entry,
+            fields,
+            sources.get(entry.id) ?? {},
+            !kept.has(entry),
+          ),
         configuration,
       ),
     );

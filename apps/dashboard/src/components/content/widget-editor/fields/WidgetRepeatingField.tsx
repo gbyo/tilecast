@@ -23,7 +23,11 @@ import {
 import type { ContentDefinitionField } from "@/api/types";
 import type { WidgetConfiguration } from "../widgetEditorModel";
 import { WidgetInspectorField } from "./WidgetInspectorField";
-import { fieldDomId, type InspectorFieldProps } from "./fieldContext";
+import {
+  fieldDomId,
+  groupItemDefaults,
+  type InspectorFieldProps,
+} from "./fieldContext";
 import { useDeferredFocus, useStableRowIds } from "./rowIdentity";
 
 const summaryControls = new Set(["text", "multiline_text", "url"]);
@@ -86,12 +90,7 @@ export function WidgetRepeatingField(props: InspectorFieldProps) {
   const add = () => {
     const rowId = rows.append();
     setOpen((current) => [...current, rowId]);
-    const defaults = Object.fromEntries(
-      itemFields
-        .filter((entry) => entry.default !== undefined)
-        .map((entry) => [entry.key, structuredClone(entry.default)]),
-    );
-    onChange([...items, defaults]);
+    onChange([...items, groupItemDefaults(itemFields)]);
   };
 
   return (

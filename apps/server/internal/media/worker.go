@@ -210,7 +210,7 @@ func (p *WorkerPool) fail(ctx context.Context, j job, cause error) {
 		p.logger.Warn("media job failed under a superseded worker; result ignored", "job_id", j.ID)
 		return
 	}
-	if err == nil && status == "failed" && j.AssetID != nil {
+	if err == nil && status == "failed" && j.AssetID != nil && !errors.Is(cause, errAnnounceAsset) {
 		_, err = p.service.db.Exec(ctx, `UPDATE assets SET processing_status='failed',processing_progress=NULL,error_code=$2,error_message=$3,updated_at=now() WHERE id=$1 AND deleted_at IS NULL`, *j.AssetID, code, safe)
 	}
 	p.logger.Error("media job failed", "error", cause, "job_id", j.ID, "kind", j.Kind, "will_retry", status == "queued")
@@ -508,9 +508,41 @@ func (p *WorkerPool) markReadyIfComplete(ctx context.Context, assetID uuid.UUID)
 		return err
 	}
 	if preview && compatible {
-		_, err = p.service.db.Exec(ctx, `UPDATE assets SET processing_status='ready',processing_progress=1,error_code=NULL,error_message=NULL,updated_at=now() WHERE id=$1 AND deleted_at IS NULL`, assetID)
+		if _, err = p.service.db.Exec(ctx, `UPDATE assets SET processing_status='ready',processing_progress=1,error_code=NULL,error_message=NULL,updated_at=now() WHERE id=$1 AND deleted_at IS NULL`, assetID); err != nil {
+			return err
+		}
+		if err = p.announcePrivateAsset(ctx, assetID); err != nil {
+			return fmt.Errorf("%w: %w", errAnnounceAsset, err)
+		}
 	}
-	return err
+	return nil
+}
+
+// errAnnounceAsset means that the asset is ready and only the screens were not
+// told. The job runs again, but its last failure must not take the asset away.
+var errAnnounceAsset = errors.New("announce ready asset")
+
+// announcePrivateAsset tells the screens that show a private plugin image that
+// it is ready. A record can name the image before its processing ends, and the
+// manifest leaves the image out until then.
+func (p *WorkerPool) announcePrivateAsset(ctx context.Context, assetID uuid.UUID) error {
+	if p.service.invalidator == nil {
+		return nil
+	}
+	rows, err := p.service.db.Query(ctx, `SELECT data_source_id FROM data_source_private_assets WHERE asset_id=$1`, assetID)
+	if err != nil {
+		return err
+	}
+	sources, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	for _, source := range sources {
+		if err := p.service.invalidator.DataSourceChanged(ctx, source, "media.asset_ready"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (p *WorkerPool) deleteFiles(ctx context.Context, assetID uuid.UUID) error {
