@@ -7,22 +7,23 @@
       "contributor": "Bijdrager",
       "viewer": "Kijker"
     },
+    "loading": "Toegang laden…",
+    "loadError": "Kan toegang niet laden",
+    "changeFailed": "Toegangswijziging mislukt",
+    "managerCreator": "Beheerder (maker)",
+    "managerOwner": "Beheerder (Eigenaar)",
     "capabilities": {
       "manage": {
-        "label": "Beheer",
-        "implies": "Volledige controle — omvat alle onderstaande mogelijkheden."
+        "label": "Beheer"
       },
       "approve": {
-        "label": "Goedkeuren",
-        "implies": "Goedkeuren of afwijzen: omvat Alles bekijken en Bekijken."
+        "label": "Goedkeuren"
       },
       "review": {
-        "label": "Beoordeling",
-        "implies": "Wijzigingen aanvragen — inclusief Bekijk alles."
+        "label": "Beoordeling"
       },
       "viewAll": {
-        "label": "Bekijk alle reacties",
-        "implies": "Inclusief Bekijk eigen."
+        "label": "Bekijk alle reacties"
       },
       "viewOwn": {
         "label": "Bekijk eigen reacties"
@@ -31,34 +32,11 @@
         "label": "Dien reacties in"
       }
     },
-    "loading": "Toegang laden…",
-    "loadError": "Kan toegang niet laden",
-    "loadRetry": "Probeer het opnieuw.",
-    "updateError": "Kan de toegang niet updaten.",
-    "changeFailed": "Toegangswijziging mislukt",
-    "table": {
-      "user": "Gebruiker",
-      "globalRole": "Mondiale rol",
-      "access": "Toegang",
-      "actions": "Acties"
-    },
-    "managerCreator": "Beheerder (maker)",
-    "managerOwner": "Beheerder (Eigenaar)",
-    "alwaysManager": "Altijd een leidinggevende",
-    "editAccess": "Toegang bewerken",
     "grant": {
-      "title": "Toegang verlenen",
-      "findUser": "Zoek een gebruiker",
-      "searchPlaceholder": "Zoek gebruikers",
-      "searchHint": "Zoek op naam of gebruikersnaam.",
-      "grantingTo": "Toegang verlenen tot",
       "searching": "Zoeken…",
       "noMatch": "Geen overeenkomende gebruikers",
-      "noMatchHint": "Probeer een andere zoekopdracht.",
       "searchError": "Zoeken naar gebruiker is mislukt"
-    },
-    "includedByBroader": "Inbegrepen in een bredere capaciteit.",
-    "saveAccess": "Toegang opslaan"
+    }
   },
   "builder": {
     "actions": {
@@ -134,10 +112,13 @@
     "retrySave": "Opnieuw proberen",
     "publish": "Publiceren",
     "publishTitle": "Dit formulier publiceren?",
-    "publishBody": "Mensen met toegang kunnen het dan indienen. Je kiest ze op het tabblad Toegang.",
     "publishAgainTitle": "Je wijzigingen publiceren?",
     "publishAgainBody": "Indieners zien de nieuwe versie. Reacties die je al hebt, veranderen niet.",
-    "publishFallback": "Kan het formulier niet publiceren"
+    "publishFallback": "Kan het formulier niet publiceren",
+    "publishedTitle": "Formulier gepubliceerd",
+    "publishedEveryone": "Deel deze link. Iedereen met een Tilecast-account kan inloggen en indienen.",
+    "publishedChosen": "Deel deze link met de personen die je toevoegt in Instellingen.",
+    "addPeople": "Personen toevoegen"
   },
   "fieldEditor": {
     "options": "Opties",
@@ -660,6 +641,25 @@
     }
   },
   "settings": {
+    "submit": {
+      "title": "Wie kan indienen",
+      "description": "Personen loggen in bij Tilecast om dit formulier in te dienen.",
+      "everyone": "Iedereen met een account",
+      "everyoneHint": "Iedereen die kan inloggen, kan indienen.",
+      "chosen": "Alleen personen die je toevoegt",
+      "chosenHint": "Voeg ze toe onder Personen in Instellingen.",
+      "saved": "Instellingen voor indienen opgeslagen.",
+      "error": "Instellingen voor indienen niet opgeslagen",
+      "confirmTitle": "Iedereen laten indienen?",
+      "confirmAction": "Iedereen laten indienen",
+      "noReview": "Dit formulier heeft geen beoordeling, dus nieuwe reacties zijn meteen klaar voor gebruik.",
+      "link": "Link naar het formulier",
+      "copy": "Link kopiëren",
+      "qr": "QR-code",
+      "qrTitle": "Scan om het formulier te openen",
+      "qrFailed": "De QR-code kan niet worden gemaakt. Gebruik de link.",
+      "unpublished": "Publiceer het formulier om de link te krijgen."
+    },
     "review": {
       "title": "Beoordeling",
       "description": "Wat er gebeurt nadat iemand dit formulier indient.",
@@ -691,7 +691,32 @@
     },
     "people": {
       "title": "Personen",
-      "description": "Wie dit formulier kan indienen, beoordelen en beheren."
+      "description": "Wie dit formulier kan indienen, beoordelen en beheren.",
+      "add": "Persoon toevoegen",
+      "addTitle": "Een persoon toevoegen",
+      "addBody": "Deze persoon heeft een Tilecast-account nodig.",
+      "addAction": "Toevoegen",
+      "addError": "Persoon niet toegevoegd",
+      "person": "Persoon",
+      "search": "Zoek op naam of gebruikersnaam",
+      "role": "Rol",
+      "roleFor": "Rol van {{name}}",
+      "custom": "Aangepaste toegang",
+      "remove": "Toegang verwijderen",
+      "added": "{{name}} toegevoegd.",
+      "removed": "{{name}} verwijderd.",
+      "roles": {
+        "manager": "Beheerder",
+        "managerHint": "Kan alles, ook het formulier wijzigen.",
+        "approver": "Goedkeurder",
+        "approverHint": "Kan reacties indienen, beoordelen en goedkeuren.",
+        "reviewer": "Beoordelaar",
+        "reviewerHint": "Kan reacties indienen en beoordelen, maar niet goedkeuren.",
+        "reader": "Lezer",
+        "readerHint": "Kan alle reacties lezen.",
+        "submitter": "Indiener",
+        "submitterHint": "Kan reacties indienen en de eigen reacties volgen."
+      }
     },
     "steps": {
       "title": "Stappen aanpassen",

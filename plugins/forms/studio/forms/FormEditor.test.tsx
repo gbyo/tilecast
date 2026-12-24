@@ -106,6 +106,11 @@ function serve(initial = formWith()) {
     metadata: vi
       .spyOn(formsApi, "updateFormMetadata")
       .mockImplementation((_, metadata) => save(metadata)),
+    audience: vi
+      .spyOn(formsApi, "updateFormAudience")
+      .mockImplementation((_, everyoneCanSubmit) =>
+        save({ everyoneCanSubmit }),
+      ),
     publish: vi.spyOn(formsApi, "publishForm").mockImplementation(() => {
       const revision = publishedAs(stored.draftSchema);
       void save({ publishedRevision: revision });
@@ -231,8 +236,47 @@ describe("creating a form", () => {
     );
     await waitFor(() => expect(server.publish).toHaveBeenCalled());
     expect(server.create).toHaveBeenCalledTimes(1);
+    // The choice was left alone, so nothing about access is sent.
+    expect(server.audience).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Done" }));
     expect(await screen.findByText("Published")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+  });
+
+  it("opens the form to everyone before it publishes, then shows the link", async () => {
+    const server = serve();
+    const { user } = open();
+    await user.click(await screen.findByRole("button", { name: "Publish" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(
+      dialog.getByRole("radio", { name: "Everyone with an account" }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Publish" }));
+
+    expect(await screen.findByLabelText("Link to the form")).toHaveValue(
+      `${window.location.origin}/forms/form-1`,
+    );
+    expect(server.audience.mock.calls[0]!.slice(0, 2)).toEqual([
+      "form-1",
+      true,
+    ]);
+    expect(server.audience.mock.invocationCallOrder[0]).toBeLessThan(
+      server.publish.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("does not ask about access again for new questions", async () => {
+    serve(
+      formWith({ publishedRevision: publishedAs({ ...signup, fields: [] }) }),
+    );
+    const { user } = open();
+    await user.click(await screen.findByRole("button", { name: "Publish" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.queryByRole("radio")).not.toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Publish" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 });
 

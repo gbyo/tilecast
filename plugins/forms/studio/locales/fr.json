@@ -7,22 +7,23 @@
       "contributor": "Contributeur",
       "viewer": "Visionneuse"
     },
+    "loading": "Accès en cours de chargement…",
+    "loadError": "Impossible de charger l'accès",
+    "changeFailed": "Échec du changement d'accès",
+    "managerCreator": "Gérant (créateur)",
+    "managerOwner": "Gérant (propriétaire)",
     "capabilities": {
       "manage": {
-        "label": "Gérer",
-        "implies": "Contrôle total – inclut toutes les capacités ci-dessous."
+        "label": "Gérer"
       },
       "approve": {
-        "label": "Approuver",
-        "implies": "Approuver ou rejeter : inclut Réviser et Tout afficher."
+        "label": "Approuver"
       },
       "review": {
-        "label": "Examen",
-        "implies": "Demander des modifications : inclut Tout afficher."
+        "label": "Examen"
       },
       "viewAll": {
-        "label": "Afficher toutes les réponses",
-        "implies": "Comprend View propre."
+        "label": "Afficher toutes les réponses"
       },
       "viewOwn": {
         "label": "Afficher vos propres réponses"
@@ -31,34 +32,11 @@
         "label": "Soumettre les réponses"
       }
     },
-    "loading": "Accès en cours de chargement…",
-    "loadError": "Impossible de charger l'accès",
-    "loadRetry": "Veuillez réessayer.",
-    "updateError": "Impossible de mettre à jour l'accès.",
-    "changeFailed": "Échec du changement d'accès",
-    "table": {
-      "user": "Utilisateur",
-      "globalRole": "Rôle mondial",
-      "access": "Accès",
-      "actions": "Actions"
-    },
-    "managerCreator": "Gérant (créateur)",
-    "managerOwner": "Gérant (propriétaire)",
-    "alwaysManager": "Toujours un manager",
-    "editAccess": "Modifier l'accès",
     "grant": {
-      "title": "Accorder l'accès",
-      "findUser": "Trouver un utilisateur",
-      "searchPlaceholder": "Rechercher des utilisateurs",
-      "searchHint": "Recherchez par nom ou nom d'utilisateur.",
-      "grantingTo": "Accorder l'accès à",
       "searching": "Recherche…",
       "noMatch": "Aucun utilisateur correspondant",
-      "noMatchHint": "Essayez une autre recherche.",
       "searchError": "La recherche d'utilisateur a échoué"
-    },
-    "includedByBroader": "Inclus par une capacité plus large.",
-    "saveAccess": "Enregistrer l'accès"
+    }
   },
   "builder": {
     "actions": {
@@ -134,10 +112,13 @@
     "retrySave": "Réessayer",
     "publish": "Publier",
     "publishTitle": "Publier ce formulaire ?",
-    "publishBody": "Les personnes autorisées pourront alors le remplir. Vous les choisissez dans l’onglet Accès.",
     "publishAgainTitle": "Publier vos modifications ?",
     "publishAgainBody": "Les répondants verront la nouvelle version. Les réponses déjà reçues ne changent pas.",
-    "publishFallback": "Impossible de publier le formulaire"
+    "publishFallback": "Impossible de publier le formulaire",
+    "publishedTitle": "Formulaire publié",
+    "publishedEveryone": "Partagez ce lien. Toute personne ayant un compte Tilecast peut se connecter et soumettre.",
+    "publishedChosen": "Partagez ce lien avec les personnes que vous ajoutez dans Paramètres.",
+    "addPeople": "Ajouter des personnes"
   },
   "fieldEditor": {
     "options": "Possibilités",
@@ -669,6 +650,25 @@
     }
   },
   "settings": {
+    "submit": {
+      "title": "Qui peut soumettre",
+      "description": "Les personnes se connectent à Tilecast pour soumettre ce formulaire.",
+      "everyone": "Toute personne ayant un compte",
+      "everyoneHint": "Toute personne qui peut se connecter peut soumettre.",
+      "chosen": "Seulement les personnes ajoutées",
+      "chosenHint": "Ajoutez-les sous Personnes, dans Paramètres.",
+      "saved": "Paramètres de soumission enregistrés.",
+      "error": "Paramètres de soumission non enregistrés",
+      "confirmTitle": "Laisser tout le monde soumettre ?",
+      "confirmAction": "Laisser tout le monde soumettre",
+      "noReview": "Ce formulaire n’a pas d’examen, les nouvelles réponses sont donc aussitôt prêtes à l’emploi.",
+      "link": "Lien vers le formulaire",
+      "copy": "Copier le lien",
+      "qr": "Code QR",
+      "qrTitle": "Scannez pour ouvrir le formulaire",
+      "qrFailed": "Impossible de créer le code QR. Utilisez le lien.",
+      "unpublished": "Publiez le formulaire pour obtenir son lien."
+    },
     "review": {
       "title": "Examen",
       "description": "Ce qui se passe quand quelqu’un soumet ce formulaire.",
@@ -704,7 +704,32 @@
     },
     "people": {
       "title": "Personnes",
-      "description": "Qui peut soumettre, examiner et gérer ce formulaire."
+      "description": "Qui peut soumettre, examiner et gérer ce formulaire.",
+      "add": "Ajouter une personne",
+      "addTitle": "Ajouter une personne",
+      "addBody": "Cette personne doit avoir un compte Tilecast.",
+      "addAction": "Ajouter",
+      "addError": "Personne non ajoutée",
+      "person": "Personne",
+      "search": "Rechercher par nom ou identifiant",
+      "role": "Rôle",
+      "roleFor": "Rôle de {{name}}",
+      "custom": "Accès personnalisé",
+      "remove": "Retirer l’accès",
+      "added": "Accès donné à {{name}}.",
+      "removed": "Accès retiré à {{name}}.",
+      "roles": {
+        "manager": "Gérant",
+        "managerHint": "Peut tout faire, y compris modifier le formulaire.",
+        "approver": "Approbateur",
+        "approverHint": "Peut soumettre, examiner et approuver les réponses.",
+        "reviewer": "Évaluateur",
+        "reviewerHint": "Peut soumettre et examiner les réponses, mais pas les approuver.",
+        "reader": "Lecteur",
+        "readerHint": "Peut lire toutes les réponses.",
+        "submitter": "Auteur",
+        "submitterHint": "Peut soumettre des réponses et suivre les siennes."
+      }
     },
     "steps": {
       "title": "Personnaliser les étapes",

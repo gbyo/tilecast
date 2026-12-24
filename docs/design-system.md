@@ -472,15 +472,17 @@ Editor, and Data Source editor are composed from the generated components by the
   decision, the next response opens and gets the focus. The confirmation is a
   status line above the decisions, because a toast covers them. A final decision
   or a required note opens a `Dialog`. J and K move through the list.
-- **Form settings.** The Settings tab shows the review choice as `RadioGroup`
-  choice cards. A change saves at once, and a `useConfirm` dialog comes first
-  when responses would skip review. Customize steps replaces the tab content
-  with the step editor. The editor lists the statuses of the form in four
-  groups. One status is open at a time, and its buttons are in it. Problems and
-  warnings are on the status that has them. Save steps is explicit, because a
-  save can change what is on screens. A dialog first states the number of
-  responses that start or stop being ready to use. A form with steps of its own never
-  shows the choice cards, so a preset cannot replace those steps.
+- **Form settings.** The Settings tab shows who can submit and the review
+  choice as `RadioGroup` choice cards. A change saves at once, and a
+  `useConfirm` dialog comes first when responses would skip review. Each person
+  has one role in a `Select`. The first Publish asks who can submit, then shows
+  the link and the QR code. Customize steps replaces the tab content with the
+  step editor. The editor lists the statuses of the form in four groups. One
+  status is open at a time, and its buttons are in it. Problems and warnings
+  are on the status that has them. Save steps is explicit, because a save can
+  change what is on screens. A dialog first states the number of responses that
+  start or stop being ready to use. A form with steps of its own never shows
+  the review choice, so a preset cannot replace those steps.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)
   that uses the Studio editor header. The header holds the save state, Save
