@@ -211,6 +211,26 @@ pub struct Website {
     pub default_fallback_image_id: String,
 }
 
+impl Website {
+    /// The defaults for a Website the Runtime projects itself, inside a
+    /// Playlist that a visitor opens. The names are those of the section.
+    pub fn projection_context(&self) -> serde_json::Value {
+        let mut context = serde_json::Map::new();
+        let values = [
+            ("timeoutSeconds", self.timeout_seconds.map(Into::into)),
+            ("defaultZoomPercent", self.default_zoom_percent.map(Into::into)),
+            ("cookiePolicy", self.cookie_policy.clone().map(Into::into)),
+            ("defaultFailureBehavior", self.default_failure_behavior.clone().map(Into::into)),
+        ];
+        for (name, value) in values {
+            if let Some(value) = value {
+                context.insert(name.to_owned(), value);
+            }
+        }
+        serde_json::Value::Object(context)
+    }
+}
+
 impl Default for Website {
     fn default() -> Self {
         Self {

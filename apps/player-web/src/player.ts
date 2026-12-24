@@ -97,6 +97,7 @@ import {
   TelemetryQueue,
   telemetrySample,
 } from "./telemetry";
+import { VisitorHold, changesOverride } from "./visitor-hold";
 
 declare const __HOST_VERSION__: string;
 
@@ -161,6 +162,7 @@ export class BrowserPlayer {
    */
   private readonly socket: PlayerSocket;
   private readonly progress = new ProgressTracker();
+  private readonly visitor = new VisitorHold();
   private readonly telemetry = new TelemetryAccumulator();
   private readonly telemetryQueue = new TelemetryQueue();
   private reportedCapabilities: string | undefined;
@@ -226,6 +228,17 @@ export class BrowserPlayer {
       result: (value) => this.onResult(value),
       evidence: (value) => this.onEvidence(value),
       error: (value) => this.onPlaybackError(value),
+      interaction: (value) => {
+        if (value.activation?.activationId !== this.active?.activationId)
+          return;
+        this.captureGate.visitor(
+          value.state === "active" && value.privateInput,
+        );
+        this.activity?.proof.visit(value);
+        // Apply a change that waited now, not at the next poll.
+        if (this.visitor.report(value))
+          this.wake.dispatchEvent(new Event("wake"));
+      },
     });
     // Capture policy sees everything the Runtime is asked to show,
     // including the pairing code, before the Runtime shows it.
@@ -372,6 +385,7 @@ export class BrowserPlayer {
       const stop = stopForState(presentation.state);
       this.activity?.proof.deactivate(stop.reason, stop.result);
     }
+    this.visitor.presented();
     this.bridge.send(next.plugins);
     this.bridge.send(next.presentation);
   }
@@ -810,6 +824,10 @@ export class BrowserPlayer {
     );
   }
 
+  private overrideChanges(next: string | undefined): boolean {
+    return changesOverride(this.active?.policy?.selection?.source, next);
+  }
+
   /** One pass: confirm the server, reconcile, report, run commands, upload. */
   private async cycle(): Promise<void> {
     const server = await fetchServerIdentity(this.api);
@@ -906,9 +924,13 @@ export class BrowserPlayer {
           storeOptions: { session: this.session },
           reanchor: !this.state.clockAnchored,
           exclusively: (run) => this.exclusively(run),
+          holdsChange: (next) =>
+            this.visitor.holds(this.overrideChanges(next.selection?.source)),
         },
         this.memory,
       );
+      if (result.changed ? !result.pluginOnly : !result.held)
+        this.visitor.settled();
       if (result.changed) {
         this.active = result.activation;
         this.state.localActivationAuthorized = true;
@@ -1011,6 +1033,12 @@ export class BrowserPlayer {
       this.correctedNow() < Date.parse(first.start)
     )
       return false;
+    const now = this.correctedNow();
+    const due = active.agenda!.intervals.find(
+      ({ start, end }) => Date.parse(start) <= now && now < Date.parse(end),
+    );
+    if (this.visitor.holds(this.overrideChanges(due?.selected?.source)))
+      return false;
     try {
       const next = await this.exclusively(() =>
         advanceAgenda(
@@ -1031,6 +1059,7 @@ export class BrowserPlayer {
       this.active = next;
       this.memory.key = "";
       this.memory.generation = next.generation;
+      this.visitor.settled();
       return true;
     } catch {
       // Retain the last verified activation if the browser evicted a future object.

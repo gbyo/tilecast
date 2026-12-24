@@ -6,6 +6,7 @@ const callbacks = () => ({
   evidence: () => {},
   error: () => {},
   result: () => {},
+  interaction: () => {},
   info: {
     host: "tilecast-player-web",
     hostVersion: "0.1.0",

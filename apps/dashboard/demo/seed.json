@@ -649,7 +649,8 @@
             "name": "Homecoming Week"
           }
         ],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -799,7 +800,8 @@
             "id": "de300008-0000-4000-8000-000000000101",
             "name": "Season of Giving"
           }
-        ]
+        ],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -927,7 +929,8 @@
           }
         ],
         "schedules": [],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -1044,7 +1047,8 @@
             "name": "Friday Night Lights"
           }
         ],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -1172,7 +1176,8 @@
           }
         ],
         "schedules": [],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -1280,7 +1285,8 @@
             "name": "Lunch Service"
           }
         ],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -1409,7 +1415,8 @@
       "usage": {
         "screens": [],
         "schedules": [],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -1563,7 +1570,8 @@
             "name": "Morning Announcements"
           }
         ],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": []
       },
       "dataSourceIds": [],
       "sourceType": "static"
@@ -1747,7 +1755,9 @@
       "usage": {
         "screens": [],
         "schedules": [],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": [],
+        "startPageOf": []
       }
     },
     {
@@ -1911,7 +1921,9 @@
           }
         ],
         "schedules": [],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": [],
+        "startPageOf": []
       }
     },
     {
@@ -2116,7 +2128,9 @@
           }
         ],
         "schedules": [],
-        "campaigns": []
+        "campaigns": [],
+        "linkedFrom": [],
+        "startPageOf": []
       }
     }
   ],

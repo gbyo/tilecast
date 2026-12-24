@@ -214,6 +214,12 @@ const rules = [
     /^packages\/player-contracts\/fixtures\/plugin-events\.json$/,
     ["player_core", "plugins", "runtime"],
   ],
+  // The interaction rules run in the Presentation Model, whose tests are part
+  // of the Runtime lane, and in Player Core.
+  [
+    /^packages\/player-contracts\/fixtures\/interaction\.json$/,
+    ["player_core", "runtime"],
+  ],
   // The generated native contribution registry is linked by every native
   // Player host and regenerated from plugin manifests.
   [/^packages\/plugin-native-registry\//, ["plugins", "player_core"]],

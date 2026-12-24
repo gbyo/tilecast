@@ -155,6 +155,12 @@ impl IpcHandler for DaemonIpc {
                 );
                 self.context.manifest_wake.notify_one();
             }
+            Event::InteractionSession(report) => {
+                // A change may have waited for this visitor.
+                if engine.interaction_reported(session, report) {
+                    self.context.manifest_wake.notify_one();
+                }
+            }
             Event::RendererHealth(health) => {
                 tracing::debug!(component = "renderer", event = "health", state = ?health.state, terminations = health.web_process_terminations);
                 let capability_changed = engine.renderer_health(session, &health);

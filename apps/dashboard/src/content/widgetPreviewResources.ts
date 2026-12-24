@@ -36,6 +36,7 @@ import {
   usePreviewLibraryFonts,
 } from "../fonts/libraryFonts";
 import type { WidgetPreviewAssetField } from "./widgetPreviewSources";
+import { selectedRecordOnly, type SelectedRecord } from "./selectedRecord";
 
 export type SavedSourcePreview =
   StructuredPreview | CalendarPreview | TypedRecordData | TypedDatasetPayload;
@@ -483,6 +484,8 @@ export function useWidgetPreviewResources(
    * generated family the Studio document registered (`tcf-<id>`).
    */
   declaredFonts: readonly string[] = [],
+  /** On a details page: the Widget gets only this item of the source. */
+  record?: SelectedRecord,
 ): PreviewResources {
   // Callers can build equivalent grant arrays on every render. TanStack's
   // combine memoization keeps resources stable until inputs or query results
@@ -495,6 +498,7 @@ export function useWidgetPreviewResources(
     declaredMedia,
     dataSourceAssetFields,
     declaredFonts,
+    record,
   });
   const combine = useCallback(
     (
@@ -508,12 +512,14 @@ export function useWidgetPreviewResources(
         declaredMedia,
         dataSourceAssetFields,
         declaredFonts,
+        record,
       } = JSON.parse(inputKey) as {
         dataSourceIds: string[];
         declaredDataSources: string[];
         declaredMedia: { assetId: string; variantId: string }[];
         dataSourceAssetFields: WidgetPreviewAssetField[];
         declaredFonts: string[];
+        record?: SelectedRecord;
       };
       const documents = new Map<string, WidgetDataDocument>();
       const failedIds: string[] = [];
@@ -527,7 +533,13 @@ export function useWidgetPreviewResources(
           return;
         }
         const document = previewToDataDocument(preview.data);
-        if (document) documents.set(id, document);
+        if (document)
+          documents.set(
+            id,
+            record?.dataSourceId === id
+              ? selectedRecordOnly(document, record.recordId)
+              : document,
+          );
         else if (granted.has(id)) failedIds.push(id);
       });
       const grantedMedia = previewDataSourceMedia(

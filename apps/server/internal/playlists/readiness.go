@@ -69,6 +69,15 @@ func (s *Service) ValidatePresentationInTx(ctx context.Context, tx pgx.Tx, conte
 		}
 		return err
 	}
+	if contentType == "layout" {
+		details, err := isDetailsPage(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if details {
+			return fmt.Errorf("%w: %w", ErrPresentationNotReady, ErrDetailsPageAlone)
+		}
+	}
 	return s.validatePresentationGraph(ctx, tx, contentType, id, at)
 }
 

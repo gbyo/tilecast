@@ -476,6 +476,52 @@ class LabEnvironment(unittest.TestCase):
         self.assertEqual(stopped, [("stop", tool.LAB_UNIT)])
 
 
+    def test_a_cancelled_run_stops_the_lab_before_it_returns(self):
+        with tempfile.TemporaryDirectory() as work:
+            screen = FakeScreen(work)
+            lab = screen.paths.lab / "bin" / "tilecast-wpe-compositor-lab"
+            lab.parent.mkdir(parents=True)
+            lab.write_text("")
+            order = []
+            process = mock.Mock()
+            process.wait.side_effect = lambda: order.append("wait")
+            with mock.patch.object(tool, "systemctl", lambda *args, check=True: order.append(args)), \
+                    mock.patch.object(tool.shutil, "chown"), \
+                    mock.patch.object(tool.subprocess, "Popen", return_value=process), \
+                    mock.patch.object(tool, "watch_lab_environment", side_effect=KeyboardInterrupt), \
+                    self.assertRaises(KeyboardInterrupt):
+                tool.run_lab(screen.paths, "fade", None, 1, {}, None, "none", "t")
+            self.assertEqual(order, [("stop", tool.LAB_UNIT), "wait"])
+
+
+class WpeOverlayRestore(unittest.TestCase):
+    def restore(self, running):
+        """A restore with no drop-in left, while `running` is the loaded WebKit."""
+        with tempfile.TemporaryDirectory() as work:
+            screen = FakeScreen(work)
+            library = screen.paths.release_wpe() / "lib" / "libWPEWebKit-2.0.so.1"
+            library.parent.mkdir(parents=True)
+            library.write_bytes(b"release")
+            with screen.patched():
+                screen.start()
+            digests = [sha(running), sha(b"release")]
+            loaded = lambda pid, proc: ("/lib", digests.pop(0))
+            with mock.patch.object(tool, "loaded_webkit", loaded):
+                output, _ = screen.run(tool.overlay_restore)
+            return output, screen.restart_count()
+
+    def test_nothing_to_do_when_the_release_runs(self):
+        output, restarts = self.restore(b"release")
+        self.assertIn("none installed", output)
+        self.assertEqual(restarts, 0)
+
+    def test_a_restore_after_a_failed_restart_restarts_again(self):
+        output, restarts = self.restore(b"overlay")
+        self.assertIn("restarting it", output)
+        self.assertIn("restored", output)
+        self.assertEqual(restarts, 1)
+
+
 class RealRuntimeTracing(unittest.TestCase):
     def test_trace_refuses_without_the_instrumented_renderer_and_names_the_fix(self):
         with tempfile.TemporaryDirectory() as work:

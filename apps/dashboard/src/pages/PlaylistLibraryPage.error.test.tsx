@@ -45,6 +45,7 @@ describe("PlaylistLibraryPage loading", () => {
       .spyOn(api, "playlistPage")
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 100 });
+    vi.spyOn(api, "packagePlaylists").mockResolvedValue([]);
 
     renderPage();
 

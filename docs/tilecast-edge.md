@@ -384,6 +384,8 @@ The renderer reads media only through `tcmedia://`, and only for objects that th
 
 The renderer reports `renderer.ready` with the features it can show, then acceptance, rejection, progress and item errors. Progress counts only when it is meaningful for the item kind (for example, advancing video time or a painted image). A presentation that needs a feature the renderer does not advertise is not sent; the screen shows an explicit "unavailable" surface and status reports the reason.
 
+The renderer also sends `renderer.interaction_session` when a visitor starts or stops the use of an interactive presentation. The event has a session ID and a limit or a reason. It has no position and no key. Player Core holds an ordinary content change for the session ([Visitor sessions](player-core.md#visitor-sessions)). Content of a different installation never waits. No test on an Edge touchscreen exists.
+
 ### 10.5 Websites
 
 Website and YouTube playback need an isolation design (network policy, permissions, storage partitioning, navigation limits) before the renderer advertises them. Until then they are reported as incompatible, never shown in a weakened form. Website credentials remain out of scope.

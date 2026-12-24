@@ -88,6 +88,12 @@ through this delivery path in WebView2. See the support matrix in
 hardware qualification step that remains, because no hosted Windows 10 runner
 exists.
 
+The trusted Runtime view receives touch, pointer, and keyboard input.
+The bridge sends the start and the end of a visitor session to Player
+Core, which holds an ordinary content change for that time. See
+[Visitor sessions](player-core.md#visitor-sessions). No test on a
+Windows touchscreen exists.
+
 The WebView2 conformance engine runs the shared Runtime fixture
 corpus through this exact production path and compares it with the
 Electron reference. See `player-runtime.md`.

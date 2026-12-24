@@ -5,7 +5,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, EllipsisVertical, Plus } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Database,
+  EllipsisVertical,
+  Plus,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -53,14 +59,14 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import {
-  DataSourceCreateShell,
-  DataSourceProviderGallery,
-} from "../content/DataSourceCreateFlow";
+import { DataSourceProviderGallery } from "../content/DataSourceCreateFlow";
 import { DataSourceEditor } from "../content/data-sources/dispatcher";
 import { providerLabel, sourceIcon } from "../content/dataSourceProviderMeta";
 import { SourceStatus } from "../content/DataSourcePicker";
-import { UsedByPanel } from "../content/UsedByPanel";
+import {
+  EditorProblem,
+  EditorSkeleton,
+} from "../components/content/widget-editor/WidgetEditorProblems";
 import { hasCapability } from "../auth/capabilities";
 
 export function DataSourcesPage() {
@@ -518,8 +524,9 @@ export function DataSourceEditorPage() {
   const dataSource = detail.data;
   const provider = providerParam ?? dataSource?.provider;
   const close = () => void navigate("/data-sources");
+  // A new Data Source moves to its own route; a saved one stays where it is.
   const saved = (value: { id: string }) => {
-    void navigate(`/data-sources/${value.id}`, { replace: true });
+    if (!id) void navigate(`/data-sources/${value.id}`, { replace: true });
   };
   const definition = definitions.data?.dataSources?.find(
     (candidate) => candidate.id === provider,
@@ -557,12 +564,7 @@ export function DataSourceEditorPage() {
     );
   }
   if (id && detail.isLoading)
-    return (
-      <Skeleton
-        className="h-24"
-        aria-label={t("dataSources.detail.loadingSource")}
-      />
-    );
+    return <EditorSkeleton label={t("dataSources.detail.loadingSource")} />;
   const hints = provider ? canonical(provider) : undefined;
   const editor = hints?.canonicalEditor;
   // A plugin's page needs plugins.use. A reader without it stays on the
@@ -573,92 +575,48 @@ export function DataSourceEditorPage() {
     );
   }
   if (definitions.isLoading)
+    return <EditorSkeleton label={t("dataSources.loading.definition")} />;
+  if ((id && !dataSource) || !provider || !definition)
     return (
-      <Skeleton
-        className="h-24"
-        aria-label={t("dataSources.loading.definition")}
+      <EditorProblem
+        icon={<Database aria-hidden="true" />}
+        title={t("dataSources.detail.unavailableTitle")}
+        description={
+          detail.error
+            ? apiErrorMessage(detail.error)
+            : t("dataSources.detail.unavailableDescription")
+        }
+        onBack={close}
+        backLabel={t("dataSources.detail.backButton")}
       />
     );
-  if ((id && !dataSource) || !provider || !definition) {
+  const canEdit = hasCapability(auth.status, "datasource.edit");
+  if (!dataSource && !canEdit)
     return (
-      <section className="w-full min-w-0 space-y-5">
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{t("dataSources.detail.unavailableTitle")}</EmptyTitle>
-            <EmptyDescription>
-              {t("dataSources.detail.unavailableDescription")}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button type="button" onClick={close}>
-              {t("dataSources.detail.backButton")}
-            </Button>
-          </EmptyContent>
-        </Empty>
-      </section>
+      <EditorProblem
+        icon={<Database aria-hidden="true" />}
+        title={t("dataSources.detail.noPermissionTitle")}
+        onBack={close}
+        backLabel={t("dataSources.detail.backButton")}
+      />
     );
-  }
   return (
-    <section className="app-editor-route">
-      {dataSource ? (
-        <DataSourceEditor
-          provider={provider}
-          dataSource={dataSource}
-          csrf={csrf}
-          readOnly={
-            !hasCapability(auth.status, "datasource.edit") ||
-            hints?.library === "managed" ||
-            // Only the provider's own editor saves it; a caller who reaches
-            // this page instead lacks plugin access.
-            editor !== undefined
-          }
-          onClose={close}
-          onSaved={saved}
-          page
-        />
-      ) : hasCapability(auth.status, "datasource.edit") ? (
-        <DataSourceCreateShell
-          provider={provider}
-          definition={definition}
-          csrf={csrf}
-          onClose={close}
-          onSaved={saved}
-        />
-      ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{t("dataSources.detail.noPermissionTitle")}</EmptyTitle>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button type="button" onClick={close}>
-              {t("dataSources.detail.backButton")}
-            </Button>
-          </EmptyContent>
-        </Empty>
-      )}
-      {dataSource && (
-        <UsedByPanel
-          emptyMessage={t("dataSources.detail.usedByEmpty")}
-          groups={[
-            {
-              label: t("dataSources.detail.usedByWidgets"),
-              items: dataSource.widgetUsage,
-              to: (id) => `/widgets/${id}`,
-            },
-            {
-              label: t("dataSources.detail.usedByBindings"),
-              // A Layout may bind several fields of one source, so the field is the hint and the
-              // layout is what the entry links to.
-              items: dataSource.bindingUsage.map((usage) => ({
-                id: usage.layoutId,
-                name: usage.layoutName,
-                hint: usage.field,
-              })),
-              to: (id) => `/layouts/${id}`,
-            },
-          ]}
-        />
-      )}
-    </section>
+    <DataSourceEditor
+      // A duplicate opens on the same route, and is its own editing session.
+      key={dataSource?.id ?? `new:${provider}`}
+      provider={provider}
+      dataSource={dataSource}
+      csrf={csrf}
+      readOnly={
+        !canEdit ||
+        hints?.library === "managed" ||
+        // Only the provider's own editor saves it; a caller who reaches
+        // this page instead lacks plugin access.
+        editor !== undefined
+      }
+      onClose={close}
+      onSaved={saved}
+      page
+    />
   );
 }

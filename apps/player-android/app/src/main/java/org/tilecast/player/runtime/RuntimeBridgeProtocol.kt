@@ -68,6 +68,11 @@ object RuntimeBridgeProtocol {
         "website-loaded", "website-unverifiable", "website-alive", "surface-shown",
     )
 
+    /** What crosses of a visitor session (contract `InteractionSessionReportV1`). */
+    private val interactionSessionFields: Set<String> = setOf(
+        "sessionId", "state", "maxSessionSeconds", "privateInput", "reason", "away", "pages", "actions",
+    )
+
     sealed interface RuntimeReport {
         /** [support] is the Runtime's own `RuntimeSupportV1`, or null when the
          * Runtime sent none. A malformed support report refuses the whole
@@ -80,6 +85,9 @@ object RuntimeBridgeProtocol {
         data class PresentationResult(val activationId: String?, val outcome: String) : RuntimeReport
         data class Evidence(val activationId: String?, val itemId: String?, val kind: String, val zoneId: String?) : RuntimeReport
         data class PlaybackError(val activationId: String?, val itemId: String?, val message: String) : RuntimeReport
+
+        /** A visitor session. Player Core validates [session]. */
+        data class InteractionSession(val activationId: String?, val session: JsonObject) : RuntimeReport
     }
 
     /** Validates one runtime-originated report. Returns null when refused. */
@@ -128,6 +136,10 @@ object RuntimeBridgeProtocol {
                     itemId = obj["itemId"]?.jsonPrimitive?.contentOrNull?.take(128),
                     message = message,
                 )
+            }
+            "interaction-session" -> {
+                val session = JsonObject(obj.filterKeys { it in interactionSessionFields })
+                RuntimeReport.InteractionSession(activationOf(obj), session)
             }
             else -> null
         }

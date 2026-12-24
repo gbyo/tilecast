@@ -49,9 +49,16 @@ tc_trace_writer_open (const char *dir, const char *name, gsize max_bytes, GError
                  previous, g_strerror (saved));
     return NULL;
   }
-  int fd = open (path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+  /* Without O_NONBLOCK, a FIFO here would hold the renderer until it is read. */
+  int fd = open (path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0600);
   if (fd < 0) {
     g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errno), "cannot open %s: %s", path, g_strerror (errno));
+    return NULL;
+  }
+  struct stat opened;
+  if (fstat (fd, &opened) != 0 || !S_ISREG (opened.st_mode)) {
+    close (fd);
+    g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_REGULAR_FILE, "%s is not a regular file", path);
     return NULL;
   }
   FILE *file = fdopen (fd, "w");

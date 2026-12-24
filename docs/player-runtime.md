@@ -100,6 +100,8 @@ A presentation provider is a Runtime service, so it needs no host capability. Th
 
 `externalPresentationVideo` is optional. A host sets it when it relays a connected AirPlay sender's stream to `tcpresent://cap/<sourceId>`. The external-presentation view then shows that stream in a `<video>` element when the presentation has a `sourceId` of 64 lowercase hexadecimal characters. The view mounts the element when the session starts, under the ready page, and shows it when `connected` is true. If a host does not set the capability, or the presentation has no valid `sourceId`, the external receiver owns the screen while a sender is connected. The Edge WPE bridge sets it. See [`tilecast-edge-airplay.md`](tilecast-edge-airplay.md) §5.
 
+`interaction` is optional. A host sets it when it delivers visitor input to the document, holds an ordinary content change until a visitor session ends, and provides `interaction.reportSession`. Only then does the Runtime accept input on an interactive Layout and report `interaction.session@1`. The Edge WPE bridge, the Browser Player host, the shared Windows and macOS host, and the Android install script set it. See section 5.2.
+
 `info` (host name and version, engine name and version) is for diagnostics only.
 
 `RuntimeReadyV1` has optional `support` metadata with separate
@@ -248,6 +250,7 @@ The tests prove the counts of actors, mounts and decoders, the evidence order, t
 
 - **Views** are Lit 3 components in light DOM (`src/views`): `<tc-player>`, `<tc-status-surface>` and `<tc-outside-hours>`. They render the engine's view state and decide nothing about playback. Style bindings use `cssProps` (CSSOM only), because Lit's `styleMap` writes a `style` attribute, which `style-src 'self'` refuses.
   The `status` field of a branded presentation is a reason code for hosts and diagnostics. The status surface writes it to `data-status` and never shows it on the screen.
+- **Touch marks** (`src/views/touch-marks.ts`) are the touch test of `identify`. While the overlay shows, a layer above the content receives pointer input and draws a ring at each touch or click for two seconds. A ring in the wrong position shows an incorrect rotation or calibration. No ring shows that the host does not deliver input. The Runtime does not report or log the positions. A native Website view that the host draws above the document receives its own input, so do the test on other content.
 - **Surfaces** implement `MediaSurface` (`prepare`, `activate`, `pause`, `seek`, `dispose`): `ImageSurface`, `HtmlVideoSurface`, `WidgetSurface`, `LayoutSurface`, the legacy Electron `WebviewWebsiteSurface`, and `HostRemoteWebSurface` for host-owned remote web. Edge supplies that host view through the isolated WPE helper. The engine depends on the interface only, so another native media pipeline, if hardware testing ever justifies one, needs no change to the engine.
 - **The stage** (`surfaces/stage.ts`) owns fullscreen media surfaces. Layout playlist zones own nested instances of the same media, Widget, and host-isolated remote web surfaces. The playback layers carry no Lit bindings, so no reactive update can replace an active `<video>`. An incoming occurrence is prepared on the hidden layer. The outgoing surface is paused and released when the transition finishes, so two full-screen decoders overlap for the transition and no longer.
 - **Transitions** use the Web Animations API (`transitions/crossfade.ts`). A transition has one clock and one `finished` signal. Only the incoming layer fades. It paints above the outgoing layer, which stays fully opaque until the transition ends. Each layer has a black backdrop, so fading both layers makes the picture go dark in the middle of the transition. The incoming layer is held at opacity 0 by an inline style until its fade ends or is cancelled: WebKit composites the animation asynchronously and can show a layer at its resting, opaque style for a frame before the fade applies, which flashed the black backdrop over the outgoing item at every swap. Layout playlist zones use the same fade (`fadeIn`). A takeover, a newer swap, or the staging of the next occurrence cancels the transition, which puts both layers in their resting state at once.
@@ -268,6 +271,42 @@ gives content evidence only when each declared zone sent
 declared zones. A Layout that declares no zones, for example a background-only
 Layout, gives content evidence with `LayoutShown`. A Layout with a zone that
 fails or does not render cannot promote its pending manifest.
+
+### 5.2 Visitor sessions
+
+[Interactive presentations](adr/interactive-presentations.md) defines the behavior. The pure rules are in `packages/presentation-model/src/interaction.ts`. The Runtime adds these parts:
+
+- `engine/interaction.ts` owns one session: the history, the timers, and the controls that the page on screen offers. It publishes an `InteractionView`.
+- `views/interaction-layer.ts` draws that view above the stage and takes the input. The engine receives only the control that a visitor activated, or that there was input. It never receives a position or a key.
+- The controller presents each page. A linked page comes from the projection context of the activation, so navigation needs no request to the host.
+
+A playing presentation can have `interaction.startLayoutId`. Its items are then an attract loop. Any input opens that Layout, which is the start page of the session. Until then, one control covers the page, and the actions of the items do nothing. A native host copies the member from the Playlist in the manifest (`player_core::attract_start_layout`), and always sends the projection context with it. If the Layout is not in the manifest or cannot be projected, the items play without input, and their actions still do nothing. If the host cannot make the projection context and the items do not need it, the host sends the items without `interaction`. A native Website view that the host draws above the document receives its own input, so input on that view does not open the Layout.
+
+A zone can have `widgetInput`: a label, the input kinds of the Widget, and the actions of its events. The projection adds it only when the author turned it on, the Widget declares it, and a visitor can use the page. It leaves out an event whose target is not in the manifest. The layer finds the zone, and `surfaces/layout-surface.ts` changes the point to pixels of the Widget box and gives the message to its `WidgetExecution`. The layer draws no state on the Widget. The Widget shows its own pressed and focused items. With arrow keys, the first Enter goes into the Widget, and Back leaves it.
+
+An action from a Widget is accepted only from the control that received a `tap` or `activate` less than one second before. It never starts a session and never extends one.
+
+A Widget with `text` in its input can ask for the keyboard, by the same rule as an action. `views/keyboard.ts` draws it, and `views/keyboard-layout.ts` has the letters of each language. The text goes from the keyboard to the Widget. The engine knows only that the keyboard is open, which Widget it is for, and if the field is empty when it closes. A key is visitor input. The keyboard closes with Done, with Back, with a touch beside the field, when another page opens, and at the end of the session.
+
+A details page (`interaction.record`) opens only with a record that its Data Source has. The projection then gives the selected record to the text bindings and Widgets with `record: "selected"`. The page is no longer valid when the record is not in the data. The session then ends.
+
+The layer exists only while interactive content shows. Content that is not interactive keeps its current behavior.
+
+During a session, the item of the start page does not complete, and the periodic projection does not change the content. The session ends if the content that shows is no longer valid. At the end, the Runtime projects the start page again, mounts it from the beginning, and continues the Playlist from that item.
+
+A linked page replaces the start page on the stage. The host knows only the root presentation. When a linked page reports progress, the Runtime therefore reports `layout-zone-rendered` and the normal progress evidence of the root item, such as `layout-alive` or `image-shown`, at most one time each 10 seconds. A linked page that stops sends no evidence, so the normal recovery of the host still applies. An error on a linked page is a `page-errors` diagnostic and not a playback error.
+
+A linked page that is not ready after 5 seconds, or that cannot show, gets a message with Back and Home. The same limit applies to each later item of an opened Playlist. If the page becomes ready later, it replaces the message. A Layout inside an opened Playlist is display-only.
+
+A host layer can draw above the document. If a page shows remote web content, the way back gets its own space below the page. The Runtime hides host layers while a message covers the page.
+
+`interaction.reportSession` receives `active` with the session limit, or `ended` with one of these reasons: `idle_timeout`, `session_limit`, `content_ended`, `command`, or `replaced`. Each report also has `pages`, the number of pages that the session showed with the start page included (a page that cannot show does not count), `actions`, the number of times that each tap action was used, `away`, which is `true` while a linked page shows, and, during a session, `privateInput`, which is `true` while the screen shows text that the visitor entered. It stays `true` after the keyboard closes with text in the field, and it is `true` again when Back shows that page. The host must not capture the screen while `privateInput` is `true`. The Runtime sends a report when one of these values changes, and each report replaces the one before it. The host makes one [Activity event](activity-event-contract.md#visitor-sessions) from the last report. A new host presentation, a retry command, and a skip command end a session immediately.
+
+The words that the Runtime draws use the language of the regional format. The languages are the languages of Studio.
+
+The projection context carries the `websites` of the manifest and the Website defaults of the Player configuration (`website`). A Website in a Playlist that a visitor opened uses them.
+
+[Player Core](player-core.md#visitor-sessions) and the Browser Player host decide what a session holds.
 
 ## 6. Compatibility code and the widget seam
 
@@ -385,6 +424,8 @@ npm run build --workspace @tilecast/player-runtime   # dist/runtime, dist/node, 
 ```
 
 `dist/runtime` is the artifact every host serves: `index.html`, `runtime.js` (one classic script with Lit and XState bundled), `runtime.css`, the logo, the font subsets and `runtime-manifest.json` (every file with its size and SHA-256). The Linux release check (`scripts/verify-linux-player-release.mjs`) and `apps/edge/renderer-wpe/assemble-runtime.sh` verify the packaged files against that manifest.
+
+`static/interaction.css` holds the styles of the visitor layer. The build adds them to `runtime.css`. Studio imports the same file and `@tilecast/player-runtime/visitor` for its Layout preview, so the preview and a Player share one visitor session, input layer, and keyboard. `--tc-screen-vmin`, `--tc-screen-vw`, and `--tc-screen-vh` set the units when the layer does not fill the window.
 
 ## Direct Layout lifetime
 

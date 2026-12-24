@@ -1,9 +1,11 @@
 /* Unit tests for src/visual-trace-format.c: no WPE, GLib and json-glib only. */
 #include "visual-trace-format.h"
 
+#include <fcntl.h>
 #include <glib/gstdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 static char *
 temp_dir (void)
@@ -111,6 +113,19 @@ test_writer_keeps_one_previous_and_never_follows_links (void)
   }
   g_autofree char *kept = read_all (target);
   g_assert_cmpstr (kept, ==, "keep");
+
+  /* A FIFO is refused at once, with or without a reader. */
+  g_unlink (current);
+  g_assert_cmpint (mkfifo (current, 0600), ==, 0);
+  g_clear_error (&error);
+  g_assert_null (tc_trace_writer_open (dir, "t.jsonl", 1 << 20, &error));
+  g_assert_nonnull (error);
+  g_clear_error (&error);
+  int reader = open (current, O_RDONLY | O_NONBLOCK);
+  g_assert_cmpint (reader, >=, 0);
+  g_assert_null (tc_trace_writer_open (dir, "t.jsonl", 1 << 20, &error));
+  g_assert_error (error, G_IO_ERROR, G_IO_ERROR_NOT_REGULAR_FILE);
+  close (reader);
 }
 
 static void

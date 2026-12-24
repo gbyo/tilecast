@@ -20,9 +20,11 @@
 #include <json-glib/json-glib.h>
 #include <wpe/webkit.h>
 
+#include "crash-policy.h"
 #include "present-relay.h"
 #include "preview-pixels.h"
 #include "rw-channel.h"
+#include "rw-replies.h"
 #include "visual-trace.h"
 #include "wayland-presentation.h"
 
@@ -96,6 +98,8 @@ struct _TcHost {
   guint runtime_ready_source;
   JsonNode *runtime_support;
   guint web_process_terminations;
+  TcCrashPolicy crash_policy; /* crash-policy.h */
+  guint reload_source;        /* a delayed runtime reload after a termination */
 
   /* IPC. */
   GSocketConnection *connection;
@@ -143,6 +147,11 @@ struct _TcHost {
   guint64 rw_next_clear;
   GHashTable *rw_surfaces; /* surface id -> pending or live surface */
   GHashTable *rw_clears;   /* request id -> clear_website_data command */
+  TcRwStale *rw_stale;     /* late created/rejected replies (rw-replies.h) */
+  gboolean rw_software_frames;  /* the hello asks for software frames */
+  const char *rw_frames_reason; /* why, as a static token */
+  gboolean rw_quiet_reconnect;  /* planned reconnect: no failure report */
+  TcFramesMode rw_frames_mode;  /* TILECAST_REMOTE_WEB_FRAMES */
 
   /* AirPlay (present-relay.c): a private 0700 directory under the unit's
    * private /tmp for the relay sockets, the only path the web process gets. */

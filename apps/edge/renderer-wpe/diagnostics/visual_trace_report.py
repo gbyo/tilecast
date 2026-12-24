@@ -26,6 +26,7 @@ from collections import defaultdict
 CLEANUP = {
     "fade-in": ("fade.unpin",),
     "card-push": ("startup.covered",),
+    "mark-recede": ("startup.covered",),
     "resolve": ("startup.remove", "startup.resolve-end"),
 }
 

@@ -1285,16 +1285,28 @@ def overlay_install(paths, args):
     print(f"overlay: {mapped} is the overlay's build (sha256 {digest[:16]}...). `overlay restore` undoes this.")
 
 
+def release_webkit_running(paths, expected):
+    """Whether the renderer, and the web helper if it runs, use the release's WebKit."""
+    if not unit_active(RENDERER_UNIT):
+        return False
+    units = [unit for unit in (RENDERER_UNIT, WEB_UNIT) if unit_active(unit)]
+    return all(loaded_webkit(main_pid(unit), paths.proc)[1] == expected for unit in units)
+
+
 def overlay_restore(paths, _args):
     require_root()
-    removed = [remove_dropin(paths, unit, OVERLAY_DROPIN) for unit in (RENDERER_UNIT, WEB_UNIT)]
-    if not any(removed):
-        print("overlay: none installed; the renderer runs the release's WPE.")
-        return
-    pid = restart_renderers(paths)
-    _, digest = loaded_webkit(pid, paths.proc)
     release_lib = paths.release_wpe().resolve() / "lib" / "libWPEWebKit-2.0.so.1"
     expected = hashlib.sha256(release_lib.read_bytes()).hexdigest()
+    removed = [remove_dropin(paths, unit, OVERLAY_DROPIN) for unit in (RENDERER_UNIT, WEB_UNIT)]
+    if not any(removed):
+        # An earlier restore may have removed the drop-ins and then failed to
+        # restart the renderer, so look at what runs.
+        if release_webkit_running(paths, expected):
+            print("overlay: none installed; the renderer runs the release's WPE.")
+            return
+        print("overlay: none installed, but the renderer does not run the release's WPE; restarting it.")
+    pid = restart_renderers(paths)
+    _, digest = loaded_webkit(pid, paths.proc)
     if digest != expected:
         raise Refused("the renderer restarted but does not run the release's WebKit; check systemctl cat")
     print(f"overlay: restored; the renderer (pid {pid}) runs the release's own WPE WebKit.")
@@ -1397,8 +1409,15 @@ def run_lab(paths, scene, variant, iterations, env, wpe, inspect, tag):
         args += ["-p", prop]
     args += command
     process = subprocess.Popen(args)
-    check = watch_lab_environment(paths, process, env)
-    status = process.wait()
+    try:
+        check = watch_lab_environment(paths, process, env)
+        status = process.wait()
+    except BaseException:
+        # Ctrl-C ends systemd-run but not the unit, and the renderers start
+        # again as soon as this returns. The stop waits until the lab is gone.
+        systemctl("stop", LAB_UNIT, check=False)
+        process.wait()
+        raise
     # Requested and observed, side by side, in the run's own record.
     run_info.update({"requestedEnv": env, "requestedCompositor": environment.classify_compositor(env),
                      "observed": check["observed"], "observedCompositor": check["compositor"],

@@ -19,10 +19,10 @@
     "jose": "^6.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.11.3",
-    "@cloudflare/workers-types": "^5.20261202.1",
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   }
 }

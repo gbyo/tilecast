@@ -11,6 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useConfirm } from "../ConfirmDialog";
+import { useLinkedFromNotice } from "../../content/useLinkedFromNotice";
 import { Alert, AlertDescription } from "../ui/alert";
 import { useNavigationWarning } from "../../settings/useNavigationWarning";
 import {
@@ -51,6 +52,7 @@ import {
   PlaylistPicker,
   type ContentPickerResult,
 } from "../content-picker";
+import { PlaylistTouchPanel } from "./PlaylistTouchPanel";
 import { PlaylistUsagePanel } from "./PlaylistUsagePanel";
 import { usePlaylistDetailsDraft } from "./usePlaylistDetailsDraft";
 import {
@@ -129,6 +131,7 @@ export function PlaylistEditorPage() {
   const [itemWrites, setItemWrites] = useState(0);
   const [addWrites, setAddWrites] = useState(0);
   const { confirm, dialog: confirmDialog } = useConfirm();
+  const withLinkedFrom = useLinkedFromNotice();
   // The last inspector width a user chose, restored when the pane reopens.
   const inspectorSize = useRef(32);
   const reorderPending = useRef(0);
@@ -160,6 +163,7 @@ export function PlaylistEditorPage() {
     setTagImageSeconds,
     save,
     saveTagRule,
+    saveInteraction,
   } = usePlaylistDetailsDraft({
     id,
     csrf,
@@ -562,6 +566,7 @@ export function PlaylistEditorPage() {
   const savingDraft =
     save.isPending ||
     saveTagRule.isPending ||
+    saveInteraction.isPending ||
     itemWrites > 0 ||
     addWrites > 0 ||
     updateItem.isPending ||
@@ -588,7 +593,10 @@ export function PlaylistEditorPage() {
   const requestDelete = async () => {
     const confirmed = await confirm({
       title: t("editor.deleteTitle", { name: playlist.name }),
-      body: t("editor.deleteDescription"),
+      body: withLinkedFrom(
+        t("editor.deleteDescription"),
+        playlist.usage?.linkedFrom,
+      ),
       action: t("editor.deleteConfirm"),
       destructive: true,
     });
@@ -601,6 +609,7 @@ export function PlaylistEditorPage() {
     !dirty &&
     !save.isPending &&
     !saveTagRule.isPending &&
+    !saveInteraction.isPending &&
     itemDrafts.current.size === 0 &&
     reorderPending.current === 0 &&
     !publish.isPending &&
@@ -970,6 +979,13 @@ export function PlaylistEditorPage() {
         tagIds={tagIds}
         tagImageSeconds={tagImageSeconds}
         tags={tags.data ?? []}
+        touch={
+          <PlaylistTouchPanel
+            playlist={playlist}
+            canManage={canManage}
+            save={saveInteraction}
+          />
+        }
         usage={usage}
         metadataDirty={metadataDirty}
         tagRuleDirty={tagRuleDirty}

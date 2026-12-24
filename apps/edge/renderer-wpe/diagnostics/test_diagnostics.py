@@ -374,6 +374,18 @@ class TraceReport(unittest.TestCase):
         self.assertEqual(transition["timeline"][0]["kind"], "video")
         self.assertEqual(events[-1], "swap.settle")
 
+    def test_the_receding_wordmark_is_watched_until_it_is_covered(self):
+        lines = trace_lines()
+        for line in lines:
+            rec = line.get("rec", {})
+            if rec.get("label") == "fade-in":
+                rec["label"] = "mark-recede"
+            if rec.get("ev") == "swap.settle":
+                rec["ev"] = "startup.covered"
+        (transition,) = report.analyze(lines)["transitions"]
+        (window,) = transition["endWindows"]
+        self.assertAlmostEqual(window["ms"], 40.4, places=1)
+
     def test_text_output(self):
         out = io.StringIO()
         report.render_text(report.analyze(trace_lines()), out)
