@@ -42,8 +42,6 @@ github.com/stretchr/objx v0.5.3/go.mod h1:rDQraq+vQZU7Fde9LOZLr8Tax6zZvy4kuNKF+Q
 github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UVUgZn+9EI=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/tilecast/tilecast/packages/api-client v0.0.0-20261223230852-d0069d7b0a6f h1:bnlsOvKHS0tVsV8sez0gb72j70HX8+5/6s3XXtuqrXw=
-github.com/tilecast/tilecast/packages/api-client v0.0.0-20261223230852-d0069d7b0a6f/go.mod h1:aGCyjmPkTM531vZyogHRnkvnRC1mnZv7MpudsxfR+GA=
 github.com/yosida95/uritemplate/v3 v3.0.2 h1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4=
 github.com/yosida95/uritemplate/v3 v3.0.2/go.mod h1:ILOh0sOhIJR3+L/8afwt/kE++YT040gmv5BQTMR2HP4=
 github.com/zalando/go-keyring v0.2.9 h1:HbBXusirc32tlu/jqAP4fO/oUVsAkNu/CnlPLyoXyrg=

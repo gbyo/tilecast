@@ -53,6 +53,20 @@ test.beforeEach(async ({ page, baseURL }) => {
   await expect(page.getByText("Interactive demo")).toBeVisible();
   expect(external).toEqual([]);
 });
+// Wait until the start page has its data. `networkidle` fires once for a
+// document, and Firefox can report it before the app asks for the Playlists.
+// A request that is open when its document goes away reaches Pages.
+const settled = async (page) => {
+  await expect(
+    page.getByText("Around Campus", { exact: true }).first(),
+  ).toBeVisible();
+  // A resource entry exists only after its response ends.
+  await page.waitForFunction(() =>
+    performance
+      .getEntriesByType("resource")
+      .some((entry) => entry.name.endsWith("/api/v1/package-playlists")),
+  );
+};
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const open = async (page, route) => {
   await page.goto("/demo/#/" + route);
@@ -326,7 +340,7 @@ test("explain memory-only storage and missing workers", async ({ page }) => {
   // Let the current document's mocked requests finish before replacing it.
   // WebKit can reject in-flight Service Worker requests during navigation.
   // This test exercises storage fallback, not interruption of a request.
-  await page.waitForLoadState("networkidle");
+  await settled(page);
   await page.addInitScript(() =>
     Object.defineProperty(window, "indexedDB", { value: undefined }),
   );
@@ -335,11 +349,11 @@ test("explain memory-only storage and missing workers", async ({ page }) => {
   expect(
     (await api(page, "playlists", "POST", { name: "temporary" })).status,
   ).toBe(201);
-  await page.waitForLoadState("networkidle");
+  await settled(page);
   await page.reload();
   await expect(page.getByText("Interactive demo")).toBeVisible();
   expect((await api(page, "playlists?search=temporary")).data.total).toBe(0);
-  await page.waitForLoadState("networkidle");
+  await settled(page);
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "serviceWorker", { value: undefined }),
   );

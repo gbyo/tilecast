@@ -2,6 +2,7 @@ import { useFormatLocale } from "../i18n";
 import { formatBytes } from "../lib/formatBytes";
 import { ClipboardPaste, Link, RotateCcw, UploadCloud } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { cn } from "cn";
 import { useTranslation } from "react-i18next";
 import type { StructuredSourceConfig } from "../api/types";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
@@ -180,10 +181,10 @@ export function CsvSourceInput({
   };
 
   return (
-    <fieldset className="csv-source-input">
-      <legend>{t("widgets.csv.connection.legend")}</legend>
+    <div className="grid gap-4">
       <ToggleGroup
-        className="csv-source-input__modes"
+        className="flex-wrap"
+        variant="outline"
         aria-label={t("widgets.csv.connection.typeLabel")}
         multiple={false}
         value={[mode]}
@@ -207,7 +208,10 @@ export function CsvSourceInput({
 
       {mode === "upload" && !configuration.uploaded && (
         <div
-          className={`csv-dropzone${dragging ? " is-dragging" : ""}`}
+          className={cn(
+            "flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-input p-4 transition-colors",
+            dragging && "border-ring bg-muted",
+          )}
           onDragEnter={(event) => {
             event.preventDefault();
             if (!readOnly) setDragging(true);
@@ -220,10 +224,18 @@ export function CsvSourceInput({
             if (!readOnly) void readFile(event.dataTransfer.files[0]);
           }}
         >
-          <UploadCloud size={24} />
-          <span>
-            <strong>{t("widgets.csv.dropzone.title")}</strong>
-            <small>{t("widgets.csv.dropzone.hint")}</small>
+          <UploadCloud
+            size={20}
+            className="shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span className="grid min-w-40 flex-1 gap-0.5 text-sm">
+            <strong className="font-medium">
+              {t("widgets.csv.dropzone.title")}
+            </strong>
+            <span className="text-muted-foreground">
+              {t("widgets.csv.dropzone.hint")}
+            </span>
           </span>
           <Button
             type="button"
@@ -322,27 +334,11 @@ export function CsvSourceInput({
         </Field>
       )}
 
-      {mode === "paste" && inspection && configuration.uploaded && (
-        <Alert role="status">
-          <AlertTitle>
-            {t("widgets.csv.paste.detected", {
-              count: inspection.columns.length,
-            })}
-          </AlertTitle>
-          <AlertDescription>
-            {t("widgets.csv.paste.summary", {
-              count: inspection.rowCount,
-              columns: inspection.columns.join(", "),
-            })}
-          </AlertDescription>
-        </Alert>
-      )}
-
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{t(error)}</AlertDescription>
         </Alert>
       )}
-    </fieldset>
+    </div>
   );
 }

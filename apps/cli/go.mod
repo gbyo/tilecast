@@ -7,7 +7,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/spf13/cobra v1.10.2
-	github.com/tilecast/tilecast/packages/api-client v0.0.0-20261223230852-d0069d7b0a6f
+	github.com/tilecast/tilecast/packages/api-client v0.0.0
 	github.com/zalando/go-keyring v0.2.9
 )
 
@@ -27,3 +27,5 @@ require (
 	golang.org/x/sys v0.41.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
+
+replace github.com/tilecast/tilecast/packages/api-client => ../../packages/api-client

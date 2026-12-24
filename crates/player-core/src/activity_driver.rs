@@ -149,8 +149,17 @@ async fn persist(db: &StateDb, tracker: &Tracker, alive_at_wall_ms: i64) {
     let _ = db.run(move |c| outbox::set_open_sessions(c, value.as_deref())).await;
 }
 
+/// The result of removing sent or refused rows. A report that stays in the
+/// outbox would be read and sent again at once, so a failure ends the pass.
+fn settled(removal: player_state::Result<()>) -> Result<(), ServerError> {
+    removal.map_err(|error| {
+        tracing::warn!(component = "activity", event = "outbox_update_failed", reason = error.reason_code());
+        ServerError::Decode
+    })
+}
+
 /// Sends what the outbox holds, oldest first. Stops at the first transport
-/// failure and leaves the rest for the next pass.
+/// or storage failure and leaves the rest for the next pass.
 async fn flush(db: &StateDb, server: &AuthenticatedServer, now: Timestamp) -> Result<(), ServerError> {
     loop {
         let rows = db
@@ -165,30 +174,30 @@ async fn flush(db: &StateDb, server: &AuthenticatedServer, now: Timestamp) -> Re
             ActivityBatchOutcome::Taken { .. } => {
                 // Accepted and duplicates alike: the server holds them.
                 let ids: Vec<i64> = rows.iter().map(|row| row.id).collect();
-                let _ = db.run(move |c| outbox::delivered(c, &ids)).await;
+                settled(db.run(move |c| outbox::delivered(c, &ids)).await)?;
             }
             ActivityBatchOutcome::InvalidEvent(index) => {
                 let Some(row) = rows.get(index) else { break };
                 tracing::warn!(component = "activity", event = "event_refused", sequence_row = row.id);
                 let id = row.id;
-                let _ = db.run(move |c| outbox::rejected(c, id)).await;
+                settled(db.run(move |c| outbox::rejected(c, id)).await)?;
             }
             ActivityBatchOutcome::Refused if rows.len() > 1 => {
                 // The server did not name the event: send one at a time.
                 for row in rows {
                     match server.post_activity_events(&[row.body.as_str()]).await? {
                         ActivityBatchOutcome::Taken { .. } => {
-                            let _ = db.run(move |c| outbox::delivered(c, &[row.id])).await;
+                            settled(db.run(move |c| outbox::delivered(c, &[row.id])).await)?;
                         }
                         _ => {
-                            let _ = db.run(move |c| outbox::rejected(c, row.id)).await;
+                            settled(db.run(move |c| outbox::rejected(c, row.id)).await)?;
                         }
                     }
                 }
             }
             ActivityBatchOutcome::Refused => {
                 let id = rows[0].id;
-                let _ = db.run(move |c| outbox::rejected(c, id)).await;
+                settled(db.run(move |c| outbox::rejected(c, id)).await)?;
             }
         }
     }
@@ -204,10 +213,10 @@ async fn flush(db: &StateDb, server: &AuthenticatedServer, now: Timestamp) -> Re
         for row in rows {
             let outcome = server.post_telemetry(&row.body).await?;
             let id = row.id;
-            let _ = match outcome {
-                TelemetryOutcome::Accepted => db.run(move |c| outbox::delivered(c, &[id])).await,
-                TelemetryOutcome::Refused => db.run(move |c| outbox::rejected(c, id)).await,
-            };
+            match outcome {
+                TelemetryOutcome::Accepted => settled(db.run(move |c| outbox::delivered(c, &[id])).await)?,
+                TelemetryOutcome::Refused => settled(db.run(move |c| outbox::rejected(c, id)).await)?,
+            }
         }
     }
     Ok(())
@@ -375,6 +384,74 @@ mod tests {
         let event: serde_json::Value = serde_json::from_str(&rows[0].body).unwrap();
         assert_eq!(event["eventType"], "outbox.overflow");
         assert_eq!(event["metadata"]["droppedEvents"], 1);
+    }
+
+    /// Counts activity uploads and accepts every one.
+    async fn accepting_server(uploads: Arc<AtomicU64>) -> AuthenticatedServer {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let installation = player_types::InstallationId::from_uuid(uuid::Uuid::from_u128(7));
+        tokio::spawn(async move {
+            loop {
+                let Ok((stream, _)) = listener.accept().await else { return };
+                let uploads = uploads.clone();
+                let service = hyper::service::service_fn(move |request: hyper::Request<hyper::body::Incoming>| {
+                    let uploads = uploads.clone();
+                    async move {
+                        let data = if request.uri().path() == "/api/v1/system/identity" {
+                            json!({"product": "tilecast", "installationId": installation,
+                                "organizationName": "Test", "apiVersion": "v1", "pairingEnabled": false})
+                        } else {
+                            uploads.fetch_add(1, Ordering::SeqCst);
+                            json!({"acknowledgedEventIds": []})
+                        };
+                        Ok::<_, std::convert::Infallible>(
+                            hyper::Response::builder()
+                                .header("content-type", "application/json")
+                                .body(http_body_util::Full::new(bytes::Bytes::from(
+                                    json!({ "data": data }).to_string(),
+                                )))
+                                .unwrap(),
+                        )
+                    }
+                });
+                tokio::spawn(async move {
+                    let _ = hyper::server::conn::http1::Builder::new()
+                        .serve_connection(hyper_util::rt::TokioIo::new(stream), service)
+                        .await;
+                });
+            }
+        });
+        let credential = player_client::DeviceCredential::parse(
+            "tc_device_abcdefghijklmnopqrstuvwxyz.abcdefghijklmnopqrstuvwxyz0123456789ABCD",
+        )
+        .unwrap();
+        player_client::client::ServerClient::new(&format!("http://{address}"), "test")
+            .unwrap()
+            .verify_installation(installation, credential)
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_report_that_cannot_be_removed_is_not_sent_again_at_once() {
+        let (_dir, db) = database();
+        let clocks = Clock::new(2000, 42);
+        enqueue(&db, &clocks, "UTC", vec![(1000, Event::new("connection.restored", "connectivity"))]).await;
+        db.run(|c| {
+            c.execute_batch(
+                "CREATE TRIGGER keep_reports BEFORE DELETE ON outbox BEGIN SELECT RAISE(ABORT, 'disk is full'); END",
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+        let uploads = Arc::new(AtomicU64::new(0));
+        let server = accepting_server(uploads.clone()).await;
+        let pass = flush(&db, &server, Timestamp::from_unix_millis(2000).unwrap());
+        let result = tokio::time::timeout(Duration::from_secs(10), pass).await.expect("the pass ends");
+        assert!(result.is_err());
+        assert_eq!(uploads.load(Ordering::SeqCst), 1);
     }
 
     #[tokio::test]
