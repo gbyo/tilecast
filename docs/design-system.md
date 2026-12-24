@@ -431,6 +431,11 @@ Editor, and Data Source editor are composed from the generated components by the
   region, and the inspector pane exists only while an item is selected.
   Playlist details use General, Content source, and Usage tabs; History stays
   a separate surface.
+- **Playlist library.** The grid uses `Card`. The list uses `Table` at desktop width
+  and `Item` in a narrow workspace. A card shows the first item as the cover and
+  the next items in a strip below it. Each tile is 16:9 and shows its item whole,
+  thus items of different shapes do not change the card. A standard, published
+  playlist has no badge.
 - **Content Picker.** One `Dialog` holds Library and Upload tabs, so uploading
   never opens a second dialog. Each grid card or list row is a single checkbox
   whose label covers the entry, so clicking anywhere toggles it without

@@ -1,15 +1,15 @@
 {
   "count": {
     "items_one": "{{count}}টি আইটেম",
-    "items_other": "{{count}}টি আইটেম"
+    "items_other": "{{count}}টি আইটেম",
+    "playlists_one": "{{count}}টি প্লেলিস্ট",
+    "playlists_other": "{{count}}টি প্লেলিস্ট"
   },
   "units": {
     "secondsShort": "সে"
   },
   "library": {
     "title": "প্লেলিস্ট",
-    "noDescription": "কোনো বিবরণ নেই",
-    "subtitle": "স্ক্রিনের পূর্ণস্ক্রিন প্লেব্যাক খুঁজুন, প্রিভিউ দেখুন ও সাজান।",
     "loadError": "প্লেলিস্ট লোড করা যায়নি।",
     "create": "প্লেলিস্ট তৈরি করুন",
     "searchLabel": "প্লেলিস্ট খুঁজুন",
@@ -26,13 +26,8 @@
     "noMatchTitle": "কোনো প্লেলিস্ট মেলেনি",
     "noMatchDescription": "অন্য অনুসন্ধান করুন অথবা প্লেলিস্ট ফিল্টার সরান।",
     "clearFilters": "ফিল্টার মুছুন",
-    "openPlaylist": "{{name}} খুলুন",
-    "tagDrivenBadge": "ট্যাগ-নির্ভর প্লেলিস্ট",
-    "revision": "সংস্করণ {{revision}}",
     "status": {
-      "empty": "ফাঁকা",
-      "tag": "ট্যাগ-নির্ভর",
-      "standard": "সাধারণ"
+      "tag": "ট্যাগ-নির্ভর"
     },
     "filters": {
       "all": "সব প্লেলিস্ট",
@@ -62,7 +57,13 @@
       "open": "প্লেলিস্ট খুলুন",
       "duplicate": "অনুলিপি করুন"
     },
-    "actionsFor": "{{name}}-এর কাজ"
+    "actionsFor": "{{name}}-এর কাজ",
+    "columns": {
+      "name": "নাম",
+      "items": "আইটেম",
+      "updated": "আপডেট হয়েছে",
+      "actions": "কাজ"
+    }
   },
   "preview": {
     "preparingWidget": "Widget প্রস্তুত হচ্ছে…",
