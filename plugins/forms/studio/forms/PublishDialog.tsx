@@ -48,10 +48,17 @@ export function PublishDialog({
     mutationFn: async () => {
       let saved = await flush();
       if (!again && Boolean(saved.everyoneCanSubmit) !== everyone) {
-        saved = await formsApi.updateFormAudience(
+        const { everyoneCanSubmit } = await formsApi.updateFormAudience(
           saved.id,
           { everyoneCanSubmit: everyone },
           csrf,
+        );
+        saved = { ...saved, everyoneCanSubmit };
+        // The Server has it even if publishing fails, so a retry compares
+        // with it.
+        queryClient.setQueryData<FormDataSource>(
+          formQueryKey(saved.id),
+          (current) => current && { ...current, everyoneCanSubmit },
         );
       }
       const revision = await formsApi.publishForm(saved.id, csrf);

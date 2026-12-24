@@ -757,6 +757,50 @@ describe("Responses tab and record review", () => {
     expect(upload.mock.calls.map((call) => call[4])).toEqual([3, 4]);
   });
 
+  it("keeps a response being edited open when a search has no match", async () => {
+    wideScreen();
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["review"]));
+    vi.spyOn(formsApi, "listFormRecords").mockImplementation((_id, params) =>
+      Promise.resolve(page(params?.search ? [] : [record()])),
+    );
+    vi.spyOn(formsApi, "getFormRecord").mockResolvedValue(
+      detail({ canEdit: true }),
+    );
+    const user = userEvent.setup();
+    renderReview("/plugins/forms/f1?tab=responses");
+    await user.click(
+      await screen.findByRole("button", { name: "Edit answers" }),
+    );
+    const answer = await screen.findByLabelText(/^Title/);
+    await user.type(answer, " updated");
+    await user.type(screen.getByRole("searchbox"), "zzz");
+    await waitFor(() =>
+      expect(screen.queryByRole("list", { name: "Responses" })).toBeNull(),
+    );
+    expect(answer).toBeInTheDocument();
+    expect(answer).toHaveValue("Hello updated");
+  });
+
+  it("does not take edits while a save is on its way", async () => {
+    vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["review"]));
+    vi.spyOn(formsApi, "listFormRecords").mockResolvedValue(page([record()]));
+    vi.spyOn(formsApi, "getFormRecord").mockResolvedValue(
+      detail({ canEdit: true }),
+    );
+    vi.spyOn(formsApi, "updateFormRecord").mockReturnValue(
+      new Promise(() => undefined),
+    );
+    const user = userEvent.setup();
+    renderReview("/plugins/forms/f1?tab=responses&record=rec1");
+    await user.click(
+      await screen.findByRole("button", { name: "Edit answers" }),
+    );
+    const answer = await screen.findByLabelText(/^Title/);
+    await user.type(answer, " updated");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(answer).toBeDisabled());
+  });
+
   it("confirms before leaving unsaved edits", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["review"]));
     vi.spyOn(formsApi, "listFormRecords").mockResolvedValue(page([record()]));

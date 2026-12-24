@@ -789,6 +789,7 @@
       "useStandard": "Use the standard steps",
       "problems": {
         "noName": "Enter a name.",
+        "noSubmit": "Add a button for the submitter, so they can edit and send the response.",
         "noButtonName": "Enter a name for each button.",
         "sameTarget": "Two buttons lead to the same status.",
         "noScreens": "Add at least one status to Ready to use."

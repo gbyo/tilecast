@@ -156,6 +156,19 @@ export function submitsToScreens(workflow: FormWorkflow): boolean {
   );
 }
 
+/** The statuses from which a submitter sends a response past review. */
+function submitsPastReview({ states, transitions }: FormWorkflow): string[] {
+  const ready = new Set(
+    states.filter((state) => state.eligibleForOutput).map(({ key }) => key),
+  );
+  return transitions
+    .filter(
+      ({ to, requiredCapability }) =>
+        requiredCapability === "submit" && ready.has(to),
+    )
+    .map(({ from }) => from);
+}
+
 /** The shortest way from a new response to screens, as status names. */
 export function pathToScreens(workflow: FormWorkflow): string[] {
   const start = initialState(workflow);
@@ -514,6 +527,8 @@ export function viewsToSave(
 
 export type StepProblem =
   | { kind: "noName" }
+  /** The submitter cannot edit a response without a button of their own. */
+  | { kind: "noSubmit" }
   | { kind: "noButtonName"; button: string }
   | { kind: "sameTarget"; button: string };
 
@@ -523,6 +538,13 @@ export function stepProblems(steps: StepStatus[]): Map<string, StepProblem[]> {
   for (const status of steps) {
     const found: StepProblem[] = [];
     if (!status.label.trim()) found.push({ kind: "noName" });
+    if (
+      status.group === "submitter" &&
+      !status.initial &&
+      !status.buttons.some(({ who }) => who === "submit")
+    ) {
+      found.push({ kind: "noSubmit" });
+    }
     const targets = new Set<string>();
     for (const button of status.buttons) {
       if (!button.label.trim()) {
@@ -556,7 +578,7 @@ export function stepWarnings(
   const warnings = new Map<string, StepWarning[]>();
   for (const status of steps) {
     const found: StepWarning[] = [];
-    const moves = status.group === "submitter" || status.group === "review";
+    const moves = status.initial || status.group === "review";
     if (moves && status.buttons.length === 0) found.push("stuck");
     if (
       !status.initial &&
@@ -600,7 +622,8 @@ export function stepEffects(
       },
     ];
   });
-  if (!submitsToScreens(before) && submitsToScreens(fromSteps(steps))) {
+  const unreviewed = new Set(submitsPastReview(before));
+  if (submitsPastReview(fromSteps(steps)).some((key) => !unreviewed.has(key))) {
     effects.push({ kind: "unreviewed" });
   }
   return effects;

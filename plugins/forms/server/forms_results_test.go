@@ -325,7 +325,7 @@ func TestResultsCountVotesThatArriveTogether(t *testing.T) {
 // The upgrade counts the answers that a form already has.
 func TestUpgradeCountsExistingAnswers(t *testing.T) {
 	choices, plain := uuid.New(), uuid.New()
-	h := pluginharness.New(t, newTestPlugin(t, formserver.NewService()), pluginharness.UpgradeFrom(177, func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
+	h := pluginharness.New(t, newTestPlugin(t, formserver.NewService()), pluginharness.UpgradeFrom(178, func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
 		org, owner := uuid.New(), uuid.New()
 		exec := func(sql string, args ...any) {
 			t.Helper()
