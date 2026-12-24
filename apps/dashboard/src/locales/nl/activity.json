@@ -28,11 +28,6 @@
       "audit": "Auditlogboek"
     },
     "filtersForTab": "{{tab}}-filters",
-    "moreFilters": "Meer filters",
-    "advancedFilters": "Geavanceerde filters",
-    "advancedFiltersActive": "Geavanceerde filters, {{active}} actief",
-    "advancedHint": "Filter op een exacte resource-ID.",
-    "clear": "Wissen",
     "resourceId": "{{label}}-ID",
     "filters": {
       "searchActivity": "Activiteit zoeken",
@@ -187,6 +182,7 @@
         "hint": "Nog niet genoeg bewijs om te classificeren"
       }
     },
+    "uptimeTitle": "Uptime van de vloot",
     "uptimeDescription": "Player-verbinding en afspeeltijd via een vast venster.",
     "metrics": {
       "confirmedPlayback": "Bevestigde schermweergave",
@@ -430,11 +426,6 @@
       "endedUnexpectedly_other": "{{value}} is onverwacht beëindigd"
     },
     "viewBreakdown": "Bekijk de {{dimension}}-specificatie",
-    "confirmedRecords_one": "{{count}} bevestigd record",
-    "confirmedRecords_other": "{{count}} bevestigde records",
-    "percentCompleted": "{{value}}% voltooid",
-    "failures_one": "{{count}}-fout",
-    "failures_other": "{{count}}-fouten",
     "tableTitle": "Opnames afspelen",
     "headers": {
       "started": "Gestart",

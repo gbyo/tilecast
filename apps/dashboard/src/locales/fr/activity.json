@@ -28,11 +28,6 @@
       "audit": "Journal d'audit"
     },
     "filtersForTab": "Filtres {{tab}}",
-    "moreFilters": "Plus de filtres",
-    "advancedFilters": "Filtres avancés",
-    "advancedFiltersActive": "Filtres avancés, {{active}} actif",
-    "advancedHint": "Filtrez par un ID de ressource exact.",
-    "clear": "Effacer",
     "resourceId": "ID {{label}}",
     "filters": {
       "searchActivity": "Activité de recherche",
@@ -187,6 +182,7 @@
         "hint": "Pas encore assez de preuves pour classer"
       }
     },
+    "uptimeTitle": "Disponibilité de la flotte",
     "uptimeDescription": "Connexion Player et temps de lecture sur une fenêtre fixe.",
     "metrics": {
       "confirmedPlayback": "Lecture d'écran confirmée",
@@ -445,11 +441,6 @@
       "endedUnexpectedly_many": "{{value}} s'est terminé de manière inattendue"
     },
     "viewBreakdown": "Afficher la répartition du {{dimension}}",
-    "confirmedRecords_one": "Enregistrement confirmé {{count}}",
-    "confirmedRecords_other": "Enregistrements confirmés {{count}}",
-    "percentCompleted": "{{value}}% terminé",
-    "failures_one": "Échec {{count}}",
-    "failures_other": "Échecs de {{count}}",
     "tableTitle": "Enregistrements de lecture",
     "headers": {
       "started": "Commencé",
@@ -494,9 +485,7 @@
         "scheduleId": "ID d'horaire",
         "takeoverId": "ID de reprise"
       }
-    },
-    "confirmedRecords_many": "Enregistrements confirmés {{count}}",
-    "failures_many": "Échecs de {{count}}"
+    }
   },
   "visitors": {
     "emptyTitle": "Aucune session de visiteur",

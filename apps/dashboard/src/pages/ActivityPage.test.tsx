@@ -489,6 +489,45 @@ describe("Activity filters", () => {
   });
 });
 
+describe("Activity advanced filters", () => {
+  it("keeps infrequent filters behind More filters and chips the active ones", async () => {
+    const user = userEvent.setup();
+    renderPage(
+      "/activity?tab=proof&screen=screen-1&sessionType=content&terminalReason=takeover&media=asset-1",
+    );
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "More filters, 3 active",
+      }),
+    );
+    const popover = await screen.findByRole("dialog", {
+      name: "More filters",
+    });
+    expect(
+      within(popover).getByRole("combobox", { name: "Session type" }),
+    ).toHaveTextContent("Content");
+    expect(
+      within(popover).getByRole("combobox", { name: "Ended because" }),
+    ).toHaveTextContent("Takeover");
+    expect(screen.queryAllByRole("combobox", { name: "Session type" })).toEqual(
+      [within(popover).getByRole("combobox", { name: "Session type" })],
+    );
+    await user.keyboard("{Escape}");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Remove filter Ended because: Takeover",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "?tab=proof&screen=screen-1&sessionType=content&media=asset-1",
+      ),
+    );
+  });
+});
+
 describe("Activity tabs", () => {
   it("exposes the reports as tabs and switches the panel", async () => {
     mockDesktop();

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -29,7 +30,7 @@ export function NativeDownloadLink({
 
   if (host.status !== "ready" || !host.capabilities.systemFileExport) {
     return (
-      <a className={buttonVariants({ variant })} href={href} title={title}>
+      <a className={cn(buttonVariants({ variant }))} href={href} title={title}>
         {children}
       </a>
     );

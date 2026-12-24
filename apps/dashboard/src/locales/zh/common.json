@@ -47,7 +47,9 @@
   "filters": {
     "active": "已启用的筛选条件",
     "remove": "移除筛选条件 {{label}}：{{value}}",
-    "title": "筛选条件"
+    "title": "筛选条件",
+    "more": "更多筛选条件",
+    "moreActive": "更多筛选条件，{{active}} 个生效"
   },
   "demo": {
     "stop": "停止演示",
