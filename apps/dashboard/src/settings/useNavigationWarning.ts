@@ -80,7 +80,8 @@ export function useNavigationWarning({
   // host's navigation request or the command palette, reaches React Router
   // directly; the blocker gives it the same confirmation.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    const found = [guard, ...guards].find(({ current }) =>
+    // Each guard is asked once: a predicate may use up a pass to leave.
+    const found = [...new Set([guard, ...guards])].find(({ current }) =>
       current.warns(currentLocation, nextLocation),
     );
     if (found) asker.current = found.current;
