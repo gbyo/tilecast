@@ -23278,13 +23278,13 @@ type ClientInterface interface {
 	// UpsertFormViewWithBody performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 	UpsertFormViewWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpsertFormView performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 	UpsertFormView(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PreviewFormView performs a POST /api/v1/data-sources/{id}/views/preview (the `PreviewFormView` operationId) request.
@@ -29470,7 +29470,7 @@ func (c *Client) ListFormViews(ctx context.Context, id openapi_types.UUID, reqEd
 // UpsertFormViewWithBody performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 // with any type of body and a specified content type.
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 func (c *Client) UpsertFormViewWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpsertFormViewRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -29486,7 +29486,7 @@ func (c *Client) UpsertFormViewWithBody(ctx context.Context, id openapi_types.UU
 // UpsertFormView performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 func (c *Client) UpsertFormView(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpsertFormViewRequest(c.Server, id, body)
 	if err != nil {
@@ -66769,7 +66769,7 @@ type ClientWithResponsesInterface interface {
 	// UpsertFormViewWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpsertFormViewWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error)
@@ -66777,7 +66777,7 @@ type ClientWithResponsesInterface interface {
 	// UpsertFormViewWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+	// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 	UpsertFormViewWithResponse(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error)
 
 	// PreviewFormViewWithResponse performs a POST /api/v1/data-sources/{id}/views/preview (the `PreviewFormView` operationId) request.
@@ -97799,7 +97799,7 @@ func (c *ClientWithResponses) ListFormViewsWithResponse(ctx context.Context, id 
 // UpsertFormViewWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request,
 // with any type of body and a specified content type.
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpsertFormViewWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error) {
@@ -97813,7 +97813,7 @@ func (c *ClientWithResponses) UpsertFormViewWithBodyWithResponse(ctx context.Con
 // UpsertFormViewWithResponse performs a PUT /api/v1/data-sources/{id}/views (the `UpsertFormView` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. Requires the manage capability and CSRF.
+// Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
 func (c *ClientWithResponses) UpsertFormViewWithResponse(ctx context.Context, id openapi_types.UUID, body UpsertFormViewJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertFormViewResponse, error) {
 	rsp, err := c.UpsertFormView(ctx, id, body, reqEditors...)
 	if err != nil {

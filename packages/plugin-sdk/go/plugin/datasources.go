@@ -164,6 +164,10 @@ type DataSources interface {
 	ConfigurationInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) (json.RawMessage, error)
 	SetConfigurationInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, configuration json.RawMessage) error
 	RefreshState(ctx context.Context, id uuid.UUID) (DataSourceRefresh, error)
+	// WriteProjectionInTx replaces the cached payload. A private asset of the
+	// calling plugin that a record names in an "asset" field becomes
+	// available to Players, and one that no record names any more stops
+	// being available, in the same transaction.
 	WriteProjectionInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, write ProjectionWrite) error
 	// InvalidateDataSourceInTx runs the normal Data Source revision path
 	// for the row, returning the after-commit notification. Call it inside
@@ -221,7 +225,8 @@ type Users interface {
 
 // PrivateAsset is a plugin-managed upload: record-scoped content that is
 // never part of the Media library, never appears in Media pickers, and is
-// delivered only through the owning plugin's authorized endpoints.
+// delivered only through the owning plugin's authorized endpoints and, while
+// the plugin's projection names it, to Players.
 type PrivateAsset struct {
 	ID uuid.UUID
 }

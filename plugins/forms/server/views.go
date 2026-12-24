@@ -240,6 +240,15 @@ func (s *Service) UpsertView(ctx context.Context, id, actor uuid.UUID, in ViewIn
 	if count >= maxViewsPerForm {
 		return View{}, fmt.Errorf("%w: a form allows at most %d views", ErrValidation, maxViewsPerForm)
 	}
+	// A Widget that names no dataset reads the first one, so a new view always goes after the others.
+	var lastPosition *int
+	if err := tx.QueryRow(ctx, `SELECT max(position) FROM form_views WHERE data_source_id=$1 AND deleted_at IS NULL
+		AND NOT EXISTS (SELECT 1 FROM form_views WHERE data_source_id=$1 AND deleted_at IS NULL AND key=$2)`, id, in.Key).Scan(&lastPosition); err != nil {
+		return View{}, err
+	}
+	if lastPosition != nil && in.Position <= *lastPosition {
+		in.Position = *lastPosition + 1
+	}
 	viewID := uuid.New()
 	err = tx.QueryRow(ctx, `INSERT INTO form_views(id,data_source_id,key,name,included_states,field_filters,time_filter,sort,output_fields,record_limit,position)
 		VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9,$10,$11)

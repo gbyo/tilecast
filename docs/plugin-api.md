@@ -370,6 +370,17 @@ behavioral gain. Per-plugin ownership (`assets.owning_plugin`, backfilled to
 `forms` for existing rows) is the enforced signal. Library assets are never
 claimable as private attachments.
 
+A Player can get a private asset only while the current projection of a Data
+Source names it. `WriteProjectionInTx` reads the `asset` fields of the records
+and stores the assets of the calling plugin that they name in
+`data_source_private_assets`. The manifest grants the image to a Widget from
+the rows of its own Data Source, and the Player asset endpoint refuses a
+private asset that has no row. A projection that no longer names the asset
+removes the row in the same transaction. An asset of another plugin gets no
+row. When the media pipeline finishes an asset that has a row, the host
+invalidates the screens that use the Data Source. A feed keeps its images in
+`plugin_feed_assets` ([Plugin feeds](plugin-feeds.md#private-plugin-assets)).
+
 ### Studio translations
 
 A plugin keeps its Studio strings in `studio/locales/<language>.json`. They
