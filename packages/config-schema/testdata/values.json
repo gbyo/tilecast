@@ -505,5 +505,42 @@
     ],
     "input": {},
     "valid": false
+  },
+  {
+    "name": "preserved whitespace is part of the value",
+    "profile": "widget",
+    "fields": [
+      {
+        "key": "network",
+        "label": "Network",
+        "control": "text",
+        "preserveWhitespace": true,
+        "maxLength": 8
+      }
+    ],
+    "input": {
+      "network": " Guest "
+    },
+    "valid": true,
+    "output": {
+      "network": " Guest "
+    }
+  },
+  {
+    "name": "preserved whitespace counts toward the length",
+    "profile": "widget",
+    "fields": [
+      {
+        "key": "network",
+        "label": "Network",
+        "control": "text",
+        "preserveWhitespace": true,
+        "maxLength": 8
+      }
+    ],
+    "input": {
+      "network": "  Guest  "
+    },
+    "valid": false
   }
 ]

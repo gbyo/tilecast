@@ -97,7 +97,9 @@ func normalizeField(ctx context.Context, field Field, value any, path string, re
 		if !ok {
 			return nil, fmt.Errorf("%s must be text", field.Label)
 		}
-		text = strings.TrimSpace(text)
+		if !field.PreserveWhitespace {
+			text = strings.TrimSpace(text)
+		}
 		if field.MinLength > 0 && len(text) < field.MinLength || field.MaxLength > 0 && len(text) > field.MaxLength {
 			return nil, fmt.Errorf("%s length is outside the allowed range", field.Label)
 		}

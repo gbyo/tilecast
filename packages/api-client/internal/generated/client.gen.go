@@ -10262,16 +10262,19 @@ type ContentDefinitionField struct {
 	Label          string                    `json:"label"`
 
 	// LabelKey A Studio translation key in the definitions namespace for label. Optional; label is the literal fallback and stays the English source.
-	LabelKey       *string                          `json:"labelKey,omitempty"`
-	MaxLength      *int                             `json:"maxLength,omitempty"`
-	Maximum        *float32                         `json:"maximum,omitempty"`
-	MaximumItems   *int                             `json:"maximumItems,omitempty"`
-	MediaTypes     *[]string                        `json:"mediaTypes,omitempty"`
-	MinLength      *int                             `json:"minLength,omitempty"`
-	Minimum        *float32                         `json:"minimum,omitempty"`
-	Options        *[]ContentDefinitionSelectOption `json:"options,omitempty"`
-	Required       *bool                            `json:"required,omitempty"`
-	RequiredFields *map[string]string               `json:"requiredFields,omitempty"`
+	LabelKey     *string                          `json:"labelKey,omitempty"`
+	MaxLength    *int                             `json:"maxLength,omitempty"`
+	Maximum      *float32                         `json:"maximum,omitempty"`
+	MaximumItems *int                             `json:"maximumItems,omitempty"`
+	MediaTypes   *[]string                        `json:"mediaTypes,omitempty"`
+	MinLength    *int                             `json:"minLength,omitempty"`
+	Minimum      *float32                         `json:"minimum,omitempty"`
+	Options      *[]ContentDefinitionSelectOption `json:"options,omitempty"`
+
+	// PreserveWhitespace The Server keeps the spaces around a text value. It trims every other value.
+	PreserveWhitespace *bool              `json:"preserveWhitespace,omitempty"`
+	Required           *bool              `json:"required,omitempty"`
+	RequiredFields     *map[string]string `json:"requiredFields,omitempty"`
 
 	// Ui Release-owned authoring hints of any JSON shape.
 	Ui *map[string]interface{} `json:"ui,omitempty"`

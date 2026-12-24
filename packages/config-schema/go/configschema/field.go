@@ -139,16 +139,19 @@ type Field struct {
 	// LabelKey and DescriptionKey name Studio translation keys for Label and
 	// Description. The literal text always stays the English source and the
 	// fallback, so a client that does not know a key still has readable words.
-	LabelKey                string            `json:"labelKey,omitempty"`
-	Description             string            `json:"description,omitempty"`
-	DescriptionKey          string            `json:"descriptionKey,omitempty"`
-	Control                 string            `json:"control"`
-	Required                bool              `json:"required,omitempty"`
-	Default                 any               `json:"default,omitempty"`
-	Minimum                 *float64          `json:"minimum,omitempty"`
-	Maximum                 *float64          `json:"maximum,omitempty"`
-	MinLength               int               `json:"minLength,omitempty"`
-	MaxLength               int               `json:"maxLength,omitempty"`
+	LabelKey       string   `json:"labelKey,omitempty"`
+	Description    string   `json:"description,omitempty"`
+	DescriptionKey string   `json:"descriptionKey,omitempty"`
+	Control        string   `json:"control"`
+	Required       bool     `json:"required,omitempty"`
+	Default        any      `json:"default,omitempty"`
+	Minimum        *float64 `json:"minimum,omitempty"`
+	Maximum        *float64 `json:"maximum,omitempty"`
+	MinLength      int      `json:"minLength,omitempty"`
+	MaxLength      int      `json:"maxLength,omitempty"`
+	// PreserveWhitespace keeps the spaces around a text value. The normalizer
+	// trims every other value. Widget profile, text control only.
+	PreserveWhitespace      bool              `json:"preserveWhitespace,omitempty"`
 	Options                 []SelectOption    `json:"options,omitempty"`
 	AcceptedDataSourceKinds []string          `json:"acceptedDataSourceKinds,omitempty"`
 	RequiredFields          map[string]string `json:"requiredFields,omitempty"`

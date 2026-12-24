@@ -192,6 +192,11 @@ export interface ConfigField {
   maximum?: number;
   minLength?: number;
   maxLength?: number;
+  /**
+   * Widget profile, `text` control: keep the spaces around the value. The
+   * normalizer trims every other value.
+   */
+  preserveWhitespace?: boolean;
   options?: ConfigSelectOption[];
   acceptedDataSourceKinds?: string[];
   requiredFields?: Record<string, string>;
@@ -242,6 +247,9 @@ export function configFieldSchema(
       maximum: z.number().optional(),
       minLength: z.int().min(0).optional(),
       maxLength: z.int().min(0).optional(),
+      ...(profile === "widget"
+        ? { preserveWhitespace: z.boolean().optional() }
+        : {}),
       options: z
         .array(
           z.strictObject({
@@ -360,6 +368,14 @@ export function configSchemaProblems(
             );
           }
         }
+      }
+      if (
+        field.preserveWhitespace &&
+        (profile !== "widget" || field.control !== "text")
+      ) {
+        problems.push(
+          `field "${field.key}" preserves whitespace but is not a Widget text field`,
+        );
       }
       if (
         field.minimum !== undefined &&

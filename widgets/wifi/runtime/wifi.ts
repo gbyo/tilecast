@@ -173,6 +173,10 @@ export class TilecastWifiWidget extends TilecastWidgetElement<
         letter-spacing: calc(0.03em * var(--tc-tracking-scale));
         overflow-wrap: anywhere;
       }
+      /* A space is part of a name or a password. */
+      .value span {
+        white-space: pre-wrap;
+      }
       .note {
         max-width: 26em;
         font-size: calc(var(--text) * 0.5);
@@ -281,7 +285,7 @@ export class TilecastWifiWidget extends TilecastWidgetElement<
     return html`<div>
       <div class="label">${label}</div>
       <div class="value" style=${cssProps({ "--scale": scale.toFixed(3) })}>
-        ${value}
+        <span>${value}</span>
       </div>
     </div>`;
   }
