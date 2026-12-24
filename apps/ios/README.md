@@ -12,13 +12,13 @@ The app's only packages are Apple's [Swift OpenAPI Generator](https://github.com
 
 ## Build and run
 
-Open `Tilecast.xcodeproj` and run the **Tilecast** scheme. The project uses synchronized folders, so a new file below `Tilecast/`, `TilecastWatch/`, `TilecastWatchWidgets/`, `TilecastWidgets/`, `TilecastUITests/`, or `TilecastKit/` does not change the project file. Put build settings in `Config/*.xcconfig`, not in the project file.
+Open `Tilecast.xcodeproj` and run the **Tilecast** scheme. The project uses synchronized folders, so a new file below `Tilecast/`, `TilecastWatch/`, `TilecastWatchWidgets/`, `TilecastWidgets/`, `TilecastShare/`, `TilecastUITests/`, or `TilecastKit/` does not change the project file. Put build settings in `Config/*.xcconfig`, not in the project file.
 
 To run on a device, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and set your team and a bundle identifier that your team can register. Git ignores `Local.xcconfig`.
 
 To connect to a local development server from the simulator, add `http://127.0.0.1:8080`, or the port your server uses.
 
-The **Tilecast** scheme embeds the Watch app and builds both widget extensions. The **TilecastWatch** scheme builds and runs the Watch app alone. In a Debug build, the launch argument `-TilecastWatchFixture` gives the Watch app one server and sample Server answers, so you can check its screens without a paired iPhone.
+The **Tilecast** scheme embeds the Watch app, both widget extensions and the Share Extension. For signed builds, register the Share Extension bundle ID (`$(TILECAST_BUNDLE_ID).share`) and the App Group (`group.$(TILECAST_BUNDLE_ID).share`); enable the group on both the iOS app and Share Extension App IDs, including their provisioning profiles. For production these are `org.tilecast.app.share` and `group.org.tilecast.app.share`. The **TilecastWatch** scheme builds and runs the Watch app alone. In a Debug build, the launch argument `-TilecastWatchFixture` gives the Watch app one server and sample Server answers, so you can check its screens without a paired iPhone.
 
 ## Test
 
@@ -99,4 +99,4 @@ Tabs, the compact More list, and the adaptable iPad sidebar use Studio's Lucide 
 
 ## Localization
 
-Add user-visible text as a SwiftUI literal or with `String(localized:)`. Then add the key, with Spanish and Russian translations, to the `Localizable.xcstrings` of the target: `Tilecast/Resources/`, `TilecastWatch/Resources/`, `TilecastWatchWidgets/`, or `TilecastWidgets/`. `scripts/check-localization.py` fails when a translation is missing.
+Add user-visible text as a SwiftUI literal or with `String(localized:)`. Then add the key, with Spanish and Russian translations, to the `Localizable.xcstrings` of the target: `Tilecast/Resources/`, `TilecastWatch/Resources/`, `TilecastWatchWidgets/`, `TilecastWidgets/`, or `TilecastShare/`. `scripts/check-localization.py` fails when a translation is missing.
