@@ -260,6 +260,30 @@ export class TilecastListWidget extends TilecastWidgetElement<
         }
       }
 
+      /* A visitor scrolls to the rest, so nothing is hidden or squeezed. */
+      :host([data-interactive]) :is(.row, .heading) {
+        flex: none;
+      }
+      :host([data-selectable]) .row::after {
+        content: "";
+        flex: none;
+        width: 0.5em;
+        height: 0.5em;
+        margin: 0 0.35em;
+        border: solid var(--tc-color-fg-subtle);
+        border-width: max(2px, 0.09em) max(2px, 0.09em) 0 0;
+        transform: rotate(45deg);
+        font-size: clamp(12px, min(5.4cqh, 3.6cqw), 96px);
+      }
+      @container tc-widget (aspect-ratio > 2.4) {
+        :host([data-interactive]) .trailing {
+          max-width: none;
+        }
+        :host([data-selectable]) .row::after {
+          display: none;
+        }
+      }
+
       /* Small Layout zone: the primary value alone, first rows only. */
       @container tc-widget (max-height: 150px) or (max-width: 200px) {
         .secondary,
@@ -267,7 +291,7 @@ export class TilecastListWidget extends TilecastWidgetElement<
         .trailing {
           display: none;
         }
-        .row:nth-child(n + 5) {
+        :host(:not([data-interactive])) .row:nth-child(n + 5) {
           display: none;
         }
         .row {
@@ -303,14 +327,19 @@ export class TilecastListWidget extends TilecastWidgetElement<
           ? html`<div class="heading">${this.config.heading}</div>`
           : nothing
       }
-      <div class="rows" ?data-dividers=${this.config.showDividers}>
+      <div
+        class="rows"
+        data-tc-scroller
+        data-tc-rows
+        ?data-dividers=${this.config.showDividers}
+      >
         ${data.rows.map((record) => {
           const primary = cell(record, this.config.primaryField);
           const secondary = cell(record, this.config.secondaryField);
           const leading = cell(record, this.config.leadingField);
           const trailing = cell(record, this.config.trailingField);
           if (!primary && !secondary && !leading && !trailing) return nothing;
-          return html`<div class="row">
+          return html`<div class="row" data-tc-item=${record.id}>
             ${leading ? html`<div class="leading">${leading}</div>` : nothing}
             <div class="main">
               ${primary ? html`<div class="primary">${primary}</div>` : nothing}

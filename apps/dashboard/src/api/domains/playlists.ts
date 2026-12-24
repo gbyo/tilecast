@@ -324,6 +324,21 @@ export function publishPlaylist(
   });
 }
 
+/** Sets the Layout that the first touch opens, or removes it with null. */
+export async function setPlaylistInteraction(
+  id: string,
+  startLayoutId: string | null,
+  csrfToken: string,
+): Promise<Playlist> {
+  return normalizePlaylist(
+    await apiPut("/api/v1/playlists/{id}/interaction", {
+      params: { path: { id } },
+      body: { startLayoutId },
+      csrfToken,
+    }),
+  );
+}
+
 export async function setPlaylistTagRule(
   id: string,
   input: {

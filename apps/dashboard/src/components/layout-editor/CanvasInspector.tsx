@@ -1,7 +1,26 @@
-import { AlignCenter } from "lucide-react";
+import { useMemo } from "react";
+import {
+  AlignCenter,
+  FileText,
+  PaintBucket,
+  Proportions,
+  Timer,
+  Waypoints,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { LayoutDocument } from "../../api/types";
-import { Field, FieldLabel } from "../ui/field";
+import {
+  resolveInteractionLimits,
+  WAY_BACK_CORNERS,
+  type WayBackCorner,
+} from "@tilecast/presentation-model";
+import type {
+  DataSource,
+  LayoutDocument,
+  LayoutInteractionLimits,
+} from "../../api/types";
+import { DataSourcePicker } from "../../content/DataSourcePicker";
+import { useFormatLocale } from "../../i18n";
+import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { ColorInput } from "../ColorInput";
 import {
   Select,
@@ -11,7 +30,10 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Accordion } from "../ui/accordion";
+import { Button } from "../ui/button";
 import { InspectorSection, NumberField } from "./PlacementInspector";
+import { setDetailsSource } from "./detailsPage";
+import { hasTapActions } from "./tapActions";
 
 const canvasPresetOptions = [
   { value: "1920x1080", label: "1920 × 1080" },
@@ -20,7 +42,41 @@ const canvasPresetOptions = [
   { value: "2160x3840", label: "2160 × 3840" },
 ];
 
-export function CanvasInspector({
+/** The Server accepts 15 to 600, 5 to 30 and 60 to 1,800 seconds. */
+const sessionLimits = [
+  {
+    key: "idleSeconds",
+    labelKey: "tap.idle",
+    hintKey: "tap.idleHint",
+    choices: [15, 30, 60, 120, 300, 600],
+  },
+  {
+    key: "warningSeconds",
+    labelKey: "tap.warning",
+    hintKey: "tap.warningHint",
+    choices: [5, 10, 15, 20, 30],
+  },
+  {
+    key: "maxSessionSeconds",
+    labelKey: "tap.maximum",
+    hintKey: "tap.maximumHint",
+    choices: [60, 300, 600, 1_200, 1_800],
+  },
+] as const satisfies readonly {
+  key: Exclude<keyof LayoutInteractionLimits, "wayBack" | "record">;
+  labelKey: string;
+  hintKey: string;
+  choices: readonly number[];
+}[];
+
+const wayBackCornerKeys = {
+  bottom_left: "tap.wayBackCorners.bottomLeft",
+  bottom_right: "tap.wayBackCorners.bottomRight",
+  top_left: "tap.wayBackCorners.topLeft",
+  top_right: "tap.wayBackCorners.topRight",
+} as const;
+
+function WayBackField({
   document,
   update,
 }: {
@@ -28,6 +84,164 @@ export function CanvasInspector({
   update: (change: (draft: LayoutDocument) => void) => void;
 }) {
   const { t } = useTranslation("layouts");
+  // No stored corner means the one of the first page, which can differ from
+  // every fixed choice here.
+  const options: { value: WayBackCorner | "inherit"; label: string }[] = [
+    { value: "inherit", label: t("tap.wayBackInherit") },
+    ...WAY_BACK_CORNERS.map((corner) => ({
+      value: corner,
+      label: t(wayBackCornerKeys[corner]),
+    })),
+  ];
+  return (
+    <Field>
+      <FieldLabel htmlFor="session-wayBack">{t("tap.wayBack")}</FieldLabel>
+      <Select<WayBackCorner | "inherit">
+        value={document.interaction?.wayBack ?? "inherit"}
+        items={options}
+        onValueChange={(next) =>
+          update((draft) => {
+            const interaction = { ...draft.interaction };
+            if (!next || next === "inherit") delete interaction.wayBack;
+            else interaction.wayBack = next;
+            if (Object.keys(interaction).length)
+              draft.interaction = interaction;
+            else delete draft.interaction;
+          })
+        }
+      >
+        <SelectTrigger id="session-wayBack" aria-label={t("tap.wayBack")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>{t("tap.wayBackHint")}</FieldDescription>
+    </Field>
+  );
+}
+
+function SessionLimitFields({
+  document,
+  update,
+}: {
+  document: LayoutDocument;
+  update: (change: (draft: LayoutDocument) => void) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  const locale = useFormatLocale();
+  const defaults = resolveInteractionLimits();
+  const formats = useMemo(() => {
+    const unit = (name: "minute" | "second") =>
+      new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: name,
+        unitDisplay: "long",
+      });
+    return { minute: unit("minute"), second: unit("second") };
+  }, [locale]);
+  const duration = (seconds: number) =>
+    seconds >= 60 && seconds % 60 === 0
+      ? formats.minute.format(seconds / 60)
+      : formats.second.format(seconds);
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">{t("tap.sessionHint")}</p>
+      {sessionLimits.map(({ key, labelKey, hintKey, choices }) => {
+        const value = document.interaction?.[key] ?? defaults[key];
+        const options = [...new Set([...choices, value])]
+          .sort((a, b) => a - b)
+          .map((seconds) => ({
+            value: String(seconds),
+            label: duration(seconds),
+          }));
+        return (
+          <Field key={key}>
+            <FieldLabel htmlFor={`session-${key}`}>{t(labelKey)}</FieldLabel>
+            <Select
+              value={String(value)}
+              items={options}
+              onValueChange={(next) =>
+                update((draft) => {
+                  const limits = { ...draft.interaction };
+                  if (Number(next) === defaults[key]) delete limits[key];
+                  else limits[key] = Number(next);
+                  if (Object.keys(limits).length) draft.interaction = limits;
+                  else delete draft.interaction;
+                })
+              }
+            >
+              <SelectTrigger id={`session-${key}`} aria-label={t(labelKey)}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>{t(hintKey)}</FieldDescription>
+          </Field>
+        );
+      })}
+    </>
+  );
+}
+
+/** Makes the Layout a page that shows the item a visitor selects. */
+function DetailsPageField({
+  document,
+  sources,
+  update,
+}: {
+  document: LayoutDocument;
+  sources: DataSource[];
+  update: (change: (draft: LayoutDocument) => void) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  return (
+    <DataSourcePicker
+      label={t("details.source")}
+      description={t("details.hint")}
+      value={document.interaction?.record?.dataSourceId ?? ""}
+      sources={sources}
+      allowCreate={false}
+      onChange={(id) =>
+        update((draft) =>
+          setDetailsSource(
+            draft,
+            sources.find((source) => source.id === id),
+          ),
+        )
+      }
+    />
+  );
+}
+
+export function CanvasInspector({
+  document,
+  detailsSources = [],
+  opened = false,
+  update,
+  openPageMap,
+}: {
+  /** The sources whose items a details page can show. */
+  detailsSources?: DataSource[];
+  document: LayoutDocument;
+  /** Another Layout or a playlist opens this one, so a visit can show it. */
+  opened?: boolean;
+  openPageMap?: () => void;
+  update: (change: (draft: LayoutDocument) => void) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  const recordSource = document.interaction?.record?.dataSourceId;
   const presetValue = `${document.canvas.width}x${document.canvas.height}`;
   const orientationName =
     document.canvas.orientation === "landscape"
@@ -35,15 +249,17 @@ export function CanvasInspector({
       : document.canvas.orientation === "portrait"
         ? t("orientation.portrait")
         : t("orientation.custom");
-  const sizeTitle = t("canvas.sizeTitle");
-  const backgroundTitle = t("canvas.backgroundTitle");
   return (
     <Accordion
       multiple
-      defaultValue={[sizeTitle, backgroundTitle]}
+      defaultValue={["size", "background"]}
       className="grid gap-0"
     >
-      <InspectorSection title={sizeTitle}>
+      <InspectorSection
+        value="size"
+        icon={Proportions}
+        title={t("canvas.sizeTitle")}
+      >
         <Field>
           <FieldLabel htmlFor="canvas-preset">
             {t("canvas.presetLabel")}
@@ -112,7 +328,11 @@ export function CanvasInspector({
           />
         </div>
       </InspectorSection>
-      <InspectorSection title={backgroundTitle}>
+      <InspectorSection
+        value="background"
+        icon={PaintBucket}
+        title={t("canvas.backgroundTitle")}
+      >
         <Field>
           <FieldLabel htmlFor="canvas-background">
             {t("inspector.fields.background")}
@@ -148,6 +368,41 @@ export function CanvasInspector({
           </span>
         </div>
       </InspectorSection>
+      {(recordSource || detailsSources.length > 0) && (
+        <InspectorSection
+          value="details"
+          icon={FileText}
+          title={t("details.title")}
+          summary={
+            recordSource
+              ? detailsSources.find((source) => source.id === recordSource)
+                  ?.name
+              : t("details.none")
+          }
+        >
+          <DetailsPageField
+            document={document}
+            sources={detailsSources}
+            update={update}
+          />
+        </InspectorSection>
+      )}
+      {(opened || hasTapActions(document)) && (
+        <InspectorSection
+          value="session"
+          icon={Timer}
+          title={t("tap.sessionTitle")}
+        >
+          {openPageMap && (
+            <Button variant="outline" size="sm" onClick={openPageMap}>
+              <Waypoints aria-hidden="true" />
+              {t("pageMap.open")}
+            </Button>
+          )}
+          <SessionLimitFields document={document} update={update} />
+          <WayBackField document={document} update={update} />
+        </InspectorSection>
+      )}
     </Accordion>
   );
 }

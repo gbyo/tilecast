@@ -132,7 +132,14 @@
     "tabs": {
       "general": "Général",
       "source": "Source du contenu",
+      "touch": "Tactile",
       "usage": "Utilisation"
+    },
+    "touch": {
+      "hint": "Choisissez la mise en page qui s’ouvre quand quelqu’un touche cette liste de lecture. La liste reprend après la visite.",
+      "label": "Le premier appui ouvre",
+      "remove": "Ne rien ouvrir",
+      "limits": "Cela fonctionne quand la liste de lecture remplit l’écran. Les écrans d’un groupe d’affichage ignorent le tactile."
     },
     "descriptionHint": "Enregistré séparément des modifications de la chronologie.",
     "sourceHint": "Choisissez une chronologie manuelle ou laissez les médias prêts correspondants apparaître à partir des balises.",

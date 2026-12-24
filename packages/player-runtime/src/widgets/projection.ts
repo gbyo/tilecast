@@ -15,6 +15,7 @@ import type {
   RuntimeWidgetComponentV1,
   RuntimeWidgetFont,
   RuntimeWidgetSandboxExecutionV1,
+  WidgetInputKind,
 } from "../host/contract";
 import { projectLibraryFont } from "../compat/font-faces";
 import type {
@@ -137,6 +138,28 @@ export interface ComponentProjectionContext {
   assets?: readonly ManifestAsset[];
   regionalFormat: RegionalFormatting;
   at: Date;
+}
+
+const INPUT_KINDS: readonly string[] = ["select", "scroll", "text"];
+/** Mirrors `@tilecast/widget-sdk`'s WIDGET_EVENT_NAME. */
+const EVENT_NAME = /^[a-z][a-z0-9_]{0,39}$/;
+
+/** What a visitor can do in the Widget, or null for a display-only one. */
+export function widgetInteraction(
+  widget: ManifestWidget,
+): { input: WidgetInputKind[]; events: string[] } | null {
+  const declared = widget.presentation?.component?.interaction;
+  if (!declared || !Array.isArray(declared.input)) return null;
+  const input = declared.input.filter((kind): kind is WidgetInputKind =>
+    INPUT_KINDS.includes(kind),
+  );
+  if (input.length === 0) return null;
+  return {
+    input,
+    events: (Array.isArray(declared.events) ? declared.events : []).filter(
+      (event) => typeof event === "string" && EVENT_NAME.test(event),
+    ),
+  };
 }
 
 /** True when a manifest Widget carries a component presentation. */

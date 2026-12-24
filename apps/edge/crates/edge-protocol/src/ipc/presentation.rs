@@ -270,6 +270,9 @@ pub enum PresentationDocument {
         /// [`PresentationFeature`]. At most one of each.
         #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "features")]
         requires: Vec<PresentationFeature>,
+        /// Present when the items are an attract loop.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interaction: Option<AttractLoop>,
     },
     /// Single-screen AirPlay Present (docs/tilecast-edge-airplay.md §6). The
     /// Runtime shows the ready page with the PIN until a sender connects.
@@ -294,6 +297,14 @@ pub enum PresentationDocument {
         #[serde(rename = "sourceId", default, skip_serializing_if = "Option::is_none")]
         source_id: Option<PresentSourceId>,
     },
+}
+
+/// The Layout that the first visitor input on the items opens.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttractLoop {
+    #[serde(rename = "startLayoutId")]
+    pub start_layout_id: uuid::Uuid,
 }
 
 fn features<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<PresentationFeature>, D::Error> {

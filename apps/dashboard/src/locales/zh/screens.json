@@ -412,7 +412,13 @@
     "precedenceTitle": "选择优先级",
     "contentPathTitle": "内容路径",
     "contentPathBody": "{{name}} 背后的演示和数据。",
-    "inspectAnotherTime": "下次再检查一下"
+    "inspectAnotherTime": "下次再检查一下",
+    "touchOffTitle": "访客无法在此处使用此内容",
+    "touchDisplayGroup": "此内容包含点按操作，但 {{group}} 会在所有屏幕上同时播放。显示组中的屏幕会忽略触控。",
+    "touchTurnedOff": "此内容包含点按操作，但此屏幕已关闭“触摸和访客输入”。请在屏幕的设置中开启。",
+    "touchPlayerUnsupported": "此内容包含点按操作，但此屏幕上的 Player 不支持。请更新 Player。",
+    "touchLastUsed": "访客可以触控此内容。上次访问：{{at}}",
+    "touchNotUsed": "访客可以触控此内容。尚无访问记录。要测试触摸屏，请使用“识别屏”。"
   },
   "screenSchedule": {
     "title": "时间表",
@@ -530,7 +536,8 @@
       "fallbackNoMatch": "没有匹配的演示文稿",
       "fallbackHint": "选择“无后备演示”以删除分配。",
       "discardWallTitle": "放弃未保存的墙更改？",
-      "discardWallBody": "您的显示组墙配置有尚未保存的更改。"
+      "discardWallBody": "您的显示组墙配置有尚未保存的更改。",
+      "touchHint": "此内容包含点按操作。显示组中的屏幕会忽略触控，因此访客只能看到第一页。"
     },
     "createShort": "创建群组",
     "updated": "显示组已更新。",

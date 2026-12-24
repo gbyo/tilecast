@@ -127,7 +127,14 @@
     "tabs": {
       "general": "Algemeen",
       "source": "Inhoudsbron",
+      "touch": "Aanraken",
       "usage": "Gebruik"
+    },
+    "touch": {
+      "hint": "Kies de lay-out die opent wanneer iemand deze afspeellijst aanraakt. De afspeellijst gaat verder na het bezoek.",
+      "label": "Eerste aanraking opent",
+      "remove": "Niets openen",
+      "limits": "Dit werkt wanneer de afspeellijst het hele scherm vult. Schermen in een weergavegroep negeren aanraking."
     },
     "descriptionHint": "Afzonderlijk opgeslagen van tijdlijnbewerkingen.",
     "sourceHint": "Kies een handmatige tijdlijn, of laat bijpassende kant-en-klare media uit tags verschijnen.",

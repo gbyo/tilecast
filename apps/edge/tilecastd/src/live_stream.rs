@@ -27,8 +27,7 @@ impl player_core::LiveStreamHost for DaemonContext {
     ) -> Result<Box<dyn player_core::LiveEncoder>, player_core::CaptureError> {
         let session = {
             let engine = self.presentation.lock().await;
-            let current = engine.current().ok_or(player_core::CaptureError::NothingShown)?;
-            current.renderer_metadata.capture_state.check(false)?;
+            engine.capture_state().ok_or(player_core::CaptureError::NothingShown)?.check(false)?;
             engine.ready_session().ok_or(player_core::CaptureError::RendererNotReady)?
         };
         self.live_encoders.start(session, config, sink)
@@ -44,7 +43,7 @@ impl player_core::LiveStreamHost for DaemonContext {
 /// The Edge activation adapter also checks privacy at the actual socket send.
 pub(crate) async fn presentation_protected(context: &DaemonContext) -> bool {
     let engine = context.presentation.lock().await;
-    engine.current().is_some_and(|active| active.renderer_metadata.capture_state.check(false).is_err())
+    engine.capture_state().is_some_and(|state| state.check(false).is_err())
 }
 
 pub async fn run(context: Arc<DaemonContext>) {

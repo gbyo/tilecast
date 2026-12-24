@@ -32,9 +32,9 @@ func snapshotRevision(ctx context.Context, tx pgx.Tx, playlistID uuid.UUID, user
 	_, err := tx.Exec(ctx, `
 		INSERT INTO playlist_revisions(
 			id,playlist_id,revision,name,description,source_type,tag_match,
-			tag_image_duration_ms,items,tag_ids,created_by)
+			tag_image_duration_ms,start_layout_id,items,tag_ids,created_by)
 		SELECT gen_random_uuid(), p.id, p.revision, p.name, p.description,
-		       p.source_type, p.tag_match, p.tag_image_duration_ms,
+		       p.source_type, p.tag_match, p.tag_image_duration_ms, p.start_layout_id,
 		       COALESCE((
 		           SELECT jsonb_agg(item ORDER BY (item->>'position')::int)
 		           FROM (
@@ -191,11 +191,12 @@ func (s *Service) RestoreRevision(ctx context.Context, playlistID uuid.UUID, rev
 	var raw []byte
 	var name, description, sourceType, tagMatch string
 	var tagDuration int64
+	var startLayoutID *uuid.UUID
 	var tagIDs []byte
 	err = tx.QueryRow(ctx, `
-		SELECT items,name,description,source_type,tag_match,tag_image_duration_ms,tag_ids
+		SELECT items,name,description,source_type,tag_match,tag_image_duration_ms,start_layout_id,tag_ids
 		FROM playlist_revisions WHERE playlist_id=$1 AND revision=$2`,
-		playlistID, revision).Scan(&raw, &name, &description, &sourceType, &tagMatch, &tagDuration, &tagIDs)
+		playlistID, revision).Scan(&raw, &name, &description, &sourceType, &tagMatch, &tagDuration, &startLayoutID, &tagIDs)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RestoreResult{}, ErrNotFound
 	}
@@ -273,9 +274,9 @@ func (s *Service) RestoreRevision(ctx context.Context, playlistID uuid.UUID, rev
 	var newRevision int64
 	if err := tx.QueryRow(ctx, `
 		UPDATE playlist_drafts SET name=$2,description=$3,source_type=$4,tag_match=$5,
-			tag_image_duration_ms=$6,revision=revision+1,updated_by=$7,updated_at=now()
+			tag_image_duration_ms=$6,start_layout_id=$8,revision=revision+1,updated_by=$7,updated_at=now()
 		WHERE playlist_id=$1 RETURNING revision`,
-		playlistID, name, description, sourceType, tagMatch, tagDuration, user).Scan(&newRevision); err != nil {
+		playlistID, name, description, sourceType, tagMatch, tagDuration, user, startLayoutID).Scan(&newRevision); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return RestoreResult{}, ErrNotFound
 		}

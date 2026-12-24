@@ -117,6 +117,16 @@ class RuntimeBridgeProtocolTest {
         assertNull(RuntimeBridgeProtocol.parseRuntimeReport("""{"type":"evidence","kind":{}}"""))
     }
 
+    @Test fun aVisitorSessionCrossesWithItsOwnFieldsOnly() {
+        val fields = """"sessionId":"s1","state":"ended","maxSessionSeconds":null,"reason":"idle_timeout",""" +
+            """"away":false,"pages":3,"actions":[{"layoutId":"l1","placementId":"p1","count":2}]"""
+        val report = RuntimeBridgeProtocol.parseRuntimeReport(
+            """{"type":"interaction-session","activation":{"activationId":"a1","generation":2},"x":12,$fields}""",
+        ) as RuntimeReport.InteractionSession
+        assertEquals("a1", report.activationId)
+        assertEquals(Json.parseToJsonElement("{$fields}"), report.session)
+    }
+
     @Test fun pr1AdvertisesNoPresentationCapabilities() {
         val caps = RuntimeBridgeProtocol.pr1Capabilities()
         assertNull(caps["remoteWeb"])

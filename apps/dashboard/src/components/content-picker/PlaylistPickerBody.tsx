@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/client";
 import { hasNextPage } from "../../api/pagination";
 import type { LayoutSummary, Playlist } from "../../api/types";
+import { playsAlone } from "../../data/layouts";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import {
@@ -158,9 +159,8 @@ export function usePlaylistPickerState({
     : [];
   // An unpublished Layout has nothing a player could show, so it is not offerable.
   const layoutItems = canChooseLayouts
-    ? (layouts.data?.pages
-        .flatMap((page) => page.items)
-        .filter((layout) => layout.publishedRevision) ?? [])
+    ? (layouts.data?.pages.flatMap((page) => page.items).filter(playsAlone) ??
+      [])
     : [];
   const choices: PlaylistPickerChoice[] = [
     ...playlistItems.map((playlist) => ({
