@@ -33,6 +33,11 @@ export type StudioRouteHandle = {
   /** The English breadcrumb, and the fallback for breadcrumbKey. */
   breadcrumb?: string;
   /**
+   * The breadcrumb path only forwards to one of its own children, so a Back
+   * link to it from that child would go nowhere.
+   */
+  breadcrumbRedirects?: boolean;
+  /**
    * The breadcrumb's translation, resolved with t() at render so it follows
    * language changes. A plugin route gives a key in its own namespace as a
    * string; the plugin host qualifies it (see plugin-host/routes.tsx).

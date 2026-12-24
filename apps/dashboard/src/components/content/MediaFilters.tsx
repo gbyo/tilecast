@@ -283,7 +283,7 @@ function StatusFacet({
             <Field
               key={option.value}
               orientation="horizontal"
-              className="gap-2"
+              className="gap-2 any-pointer-coarse:min-h-11 any-pointer-coarse:items-center"
             >
               <RadioGroupItem
                 value={option.value}

@@ -656,6 +656,14 @@ content. It contains three stable regions:
   so the header can resolve the name. Pages never render their own
   breadcrumbs. Page headings remain `h1` elements. Breadcrumbs are navigation,
   not headings.
+- Below the `md` breakpoint, the header shows the current page and a Back link
+  to its parent. A page does not show a second link to the same parent at this
+  width. If the parent only redirects, set `breadcrumbRedirects` in its route
+  `handle`, and the header does not show the link.
+- An editor puts its Back control in the `back` slot of `EditorHeaderPortal`.
+  Below the `sm` breakpoint, an editor header shows Back, the title, and the
+  controls of the editor. It does not show navigation, search, or
+  notifications.
 - The center region opens global search with `Command+K` on Apple platforms or
   `Control+K` elsewhere. The implemented search providers cover Studio route
   destinations, settings sections, and screen names. Additional entity
@@ -780,6 +788,12 @@ List and filter toolbars follow the same rules everywhere:
 
 Settings translate bytes, durations, weekdays, enums, colors, and Android
 package lists at the UI boundary without changing stored values.
+
+When the window is 850 px wide or less, `/settings` is a list of the sections
+that the account can open. A wider window shows the section column and opens the
+first section. Studio keeps unsaved organization settings when the user moves
+to a different section, and shows an "Unsaved" badge on the changed section.
+Studio gives a warning before the user leaves Settings with unsaved changes.
 
 ### Status and feedback
 

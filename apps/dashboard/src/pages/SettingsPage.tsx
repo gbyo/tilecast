@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -11,7 +11,8 @@ import { apiErrorMessage } from "../i18n";
 import type { SettingDefinition } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { signalColors } from "@tilecast/design-tokens/values";
-import { SettingsShell } from "../settings/SettingsShell";
+import { SettingsIndex, SettingsShell } from "../settings/SettingsShell";
+import { useMediaQuery } from "../hooks/use-media-query";
 import { SettingsSection } from "../settings/SettingsSection";
 import { SettingsActionBar } from "../settings/SettingsActionBar";
 import { BrandingAssets } from "../settings/BrandingAssets";
@@ -19,7 +20,6 @@ import { FontLibraryPanel } from "../settings/fonts/FontLibraryPanel";
 import { normalizeSettingValues } from "../settings/settingValues";
 import {
   sectionFromPath,
-  settingsItems,
   visibleSettingsNavigation,
   type SettingsSectionId,
 } from "../settings/settingsNavigation";
@@ -27,7 +27,6 @@ import { useCapabilities, type Capabilities } from "../auth/capabilities";
 import { useMyAccess } from "../content/mediaPermissions";
 import { RolesPage } from "./RolesPage";
 import { useNavigationWarning } from "../settings/useNavigationWarning";
-import { useConfirm } from "../components/ConfirmDialog";
 import {
   ImportExportPanel,
   PlayerUpdatesPanel,
@@ -54,21 +53,25 @@ export {
   playerUpdateStateLabel,
 } from "../settings/SettingsOperations";
 
-/**
- * /settings opens the first section the account can see: General for most
- * roles, Users for an account that only manages people.
- */
+/** Opens the first section the account can see: General for most roles. */
 export function SettingsIndexRedirect() {
   const { canAny } = useCapabilities();
   const first = visibleSettingsNavigation(canAny)[0]?.items[0];
   return <Navigate to={`/settings/${first?.path ?? "general"}`} replace />;
 }
 
+/**
+ * One section of Settings, or /settings itself. The index is this same page,
+ * so unsaved drafts survive a trip through the section list. A window with
+ * room for the section column has no use for the list and opens a section.
+ */
 export function SettingsPage() {
   const { t } = useTranslation(["settings", "common"]);
   const auth = useAuth();
   const location = useLocation();
   const active = sectionFromPath(location.pathname);
+  const atIndex = /^\/settings\/?$/.test(location.pathname);
+  const showsList = useMediaQuery("(max-width: 850px)");
   const capabilities = useCapabilities();
   const client = useQueryClient();
   const settings = useQuery(settingsQueries.organization());
@@ -102,23 +105,45 @@ export function SettingsPage() {
   const currentDefinitions = definitionsFor(active, organizationDefinitions);
   const currentValues = draft;
   const currentBaseline = baseline;
-  const currentDirty = dirty.has(active);
   const organizationDirtyHere = organizationDirty.has(active);
+  // This page stays mounted between sections, so a move clears what belonged
+  // to the last one. Without drafts it also takes the current document, which
+  // another panel may have changed.
+  const [path, setPath] = useState(location.pathname);
+  if (path !== location.pathname) {
+    setPath(location.pathname);
+    setSaved(undefined);
+    setRetentionDirty(false);
+    if (settings.data && organizationDirty.size === 0) {
+      const normalized = normalizeSettingValues(
+        settings.data.values,
+        settings.data.definitions ?? [],
+      );
+      setBaseline(normalized);
+      setDraft(normalized);
+      setRevision(settings.data.revision);
+    }
+  }
   const navigationWarning = useNavigationWarning({
     dirty: dirty.size > 0,
-    allowPrefix: "/settings",
+    // Organization drafts survive a move between sections. The retention
+    // panel keeps its own, which leaving that section discards.
+    shouldBlock: (_current, next) =>
+      !next.pathname.startsWith("/settings") ||
+      (retentionDirty && sectionFromPath(next.pathname) !== "retention"),
     title: t("page.leaveWarning"),
   });
-  const navigate = useNavigate();
-  const { confirm, dialog: confirmDialog } = useConfirm();
   // The saved document is written to the cache in the call's onSuccess.
   // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const saveOrganization = useMutation({
     mutationFn: (values: Record<string, unknown>) =>
       api.updateSettings(revision, values, auth.status?.csrfToken ?? ""),
   });
+  const [savedSection, setSavedSection] = useState(active);
+  const failedHere = saveOrganization.isError && savedSection === active;
   const save = () => {
     setSaved(undefined);
+    setSavedSection(active);
     const keys = new Set(
       currentDefinitions.map((definition) => definition.key),
     );
@@ -166,6 +191,15 @@ export function SettingsPage() {
     setSaved(undefined);
     void settings.refetch();
   };
+  if (atIndex)
+    return showsList ? (
+      <>
+        {navigationWarning}
+        <SettingsIndex dirty={dirty} />
+      </>
+    ) : (
+      <SettingsIndexRedirect />
+    );
   if (settings.isLoading)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -198,23 +232,7 @@ export function SettingsPage() {
   return (
     <>
       {navigationWarning}
-      {confirmDialog}
-      <SettingsShell
-        active={active}
-        dirty={dirty}
-        onNavigate={(next) => {
-          setSaved(undefined);
-          if (next === active || !currentDirty) return true;
-          const path = settingsItems.find((item) => item.id === next)?.path;
-          void confirm({
-            title: t("page.leaveSectionTitle"),
-            action: t("page.leaveSectionAction"),
-          }).then((ok) => {
-            if (ok && path) void navigate(`/settings/${path}`);
-          });
-          return false;
-        }}
-      >
+      <SettingsShell active={active} dirty={dirty}>
         <Destination
           active={active}
           capabilities={capabilities}
@@ -230,10 +248,16 @@ export function SettingsPage() {
           dirty={organizationDirtyHere}
           saving={saveOrganization.isPending}
           success={saved}
-          error={errorMessage(saveOrganization.error, t)}
+          error={
+            failedHere ? errorMessage(saveOrganization.error, t) : undefined
+          }
           onCancel={cancel}
           onSave={save}
-          onReload={isConflict(saveOrganization.error) ? reload : undefined}
+          onReload={
+            failedHere && isConflict(saveOrganization.error)
+              ? reload
+              : undefined
+          }
         />
       </SettingsShell>
     </>
@@ -317,7 +341,7 @@ function OrganizationDestination({
   const manageable = can("settings.manage");
   if (active === "backups")
     return (
-      <>
+      <div className="grid gap-4">
         <BackupPanel owner={can("system.backups")} />
         <SettingsSection
           section={active}
@@ -326,11 +350,11 @@ function OrganizationDestination({
           editable={can("system.backups") && manageable}
           onChange={onChange}
         />
-      </>
+      </div>
     );
   if (active === "retention")
     return (
-      <>
+      <div className="grid gap-4">
         <SettingsSection
           section={active}
           definitions={definitions}
@@ -342,11 +366,11 @@ function OrganizationDestination({
           editable={can("activity.manage")}
           onDirtyChange={onRetentionDirtyChange}
         />
-      </>
+      </div>
     );
   if (active === "notifications")
     return (
-      <>
+      <div className="grid gap-4">
         <SettingsSection
           section={active}
           definitions={definitions}
@@ -355,7 +379,7 @@ function OrganizationDestination({
           onChange={onChange}
         />
         <NotificationsPanel manageable={manageable} />
-      </>
+      </div>
     );
   if (active === "content-review")
     return (

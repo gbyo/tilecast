@@ -674,11 +674,11 @@ export function ContentPage() {
           the page padding, which would otherwise show cards above the row. */}
       <div
         className={cn(
-          "-mx-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background px-1 py-2",
+          "-mx-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background px-1 py-2 max-sm:flex-col max-sm:items-stretch",
           selecting && "sticky -top-5 z-20 md:-top-6",
         )}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-sm:justify-between">
           <TabsList aria-label={t("media.library.viewLabel")}>
             <TabsTrigger value="active" className="px-3">
               {t("media.library.viewLibrary")}
@@ -696,7 +696,9 @@ export function ContentPage() {
         <div
           className={cn(
             "flex min-w-0 flex-wrap items-center gap-2",
-            selecting && "flex-1 max-sm:basis-full",
+            selecting
+              ? "flex-1 max-sm:basis-full"
+              : "max-sm:*:flex-1 max-sm:empty:hidden",
           )}
         >
           {(canSelect ||
@@ -1390,11 +1392,11 @@ function ManageOrganizerRow({
         </form>
       ) : (
         <>
-          <span className="text-sm font-medium">
+          <span className="text-sm font-medium max-sm:w-0 max-sm:flex-1 max-sm:wrap-anywhere">
             {name}{" "}
             <span className="font-normal text-muted-foreground">({count})</span>
           </span>
-          <span className="flex flex-wrap items-center gap-1">
+          <span className="flex flex-wrap items-center gap-1 max-sm:flex-nowrap">
             <Button
               type="button"
               variant="ghost"

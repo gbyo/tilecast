@@ -130,7 +130,7 @@ export function RolesPage() {
                       : t("roleAdmin.page.custom")}
                   </Badge>
                 </ItemTitle>
-                <ItemDescription>
+                <ItemDescription className="max-sm:line-clamp-none">
                   {labels.description(role.key)}
                 </ItemDescription>
                 <ItemDescription className="text-xs">
@@ -140,7 +140,8 @@ export function RolesPage() {
                   })}
                 </ItemDescription>
               </ItemContent>
-              <ItemActions className="flex-wrap">
+              {/* A phone row gives the text the full width. */}
+              <ItemActions className="flex-wrap max-sm:basis-full max-sm:justify-end">
                 {role.editable ? (
                   <Button
                     type="button"

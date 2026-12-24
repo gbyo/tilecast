@@ -32,6 +32,7 @@
   },
   "header": {
     "toggleNavigation": "নেভিগেশন টগল করুন",
+    "backTo": "{{name}}-এ ফিরে যান",
     "search": "Tilecast-এ খুঁজুন",
     "notifications": "বিজ্ঞপ্তি",
     "notificationsWithCount_one": "বিজ্ঞপ্তি, {{count}}টি সক্রিয়",

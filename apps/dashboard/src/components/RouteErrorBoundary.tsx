@@ -11,13 +11,21 @@ type State = { error?: Error };
  * so navigating away (including the browser back button) recovers.
  */
 export class RouteErrorBoundary extends Component<
-  { children: ReactNode },
+  {
+    children: ReactNode;
+    /** A new value clears a caught error. */ resetKey?: string;
+  },
   State
 > {
   state: State = {};
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
+  }
+
+  componentDidUpdate(previous: { resetKey?: string }) {
+    if (this.state.error && previous.resetKey !== this.props.resetKey)
+      this.setState({ error: undefined });
   }
 
   componentDidCatch(error: Error) {

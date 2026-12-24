@@ -33,4 +33,19 @@ describe("RouteErrorBoundary", () => {
       screen.queryByText("Sensitive internal exception detail"),
     ).not.toBeInTheDocument();
   });
+
+  it("recovers when the reset key changes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const view = render(
+      <RouteErrorBoundary resetKey="/settings/general">
+        <ThrowingChild />
+      </RouteErrorBoundary>,
+    );
+    view.rerender(
+      <RouteErrorBoundary resetKey="/settings/branding">
+        <p>Branding</p>
+      </RouteErrorBoundary>,
+    );
+    expect(screen.getByText("Branding")).toBeInTheDocument();
+  });
 });

@@ -71,7 +71,8 @@ function RecommendationRow({
           className={buttonVariants({
             variant: "link",
             size: "sm",
-            className: "h-auto w-fit whitespace-normal p-0",
+            className:
+              "h-auto w-fit justify-start p-0 whitespace-normal any-pointer-coarse:-my-1.5",
           })}
         >
           {t("guidance.review")} <ArrowRight aria-hidden="true" />
@@ -80,6 +81,7 @@ function RecommendationRow({
       <Button
         variant="ghost"
         size="icon-sm"
+        className="-me-2 -mt-1 self-start any-pointer-coarse:-mt-2.5"
         aria-label={t("guidance.dismiss", { title })}
         onClick={dismiss}
       >

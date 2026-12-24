@@ -75,7 +75,8 @@ export function DependencyGraphToolbar({
   focused: boolean;
   direction: Direction;
   depth: Depth;
-  view: GraphViewport;
+  /** Absent when no graph is on screen to zoom. */
+  view?: GraphViewport;
   onSelectResource: (node: DependencyNode) => void;
   onDirectionChange: (direction: Direction) => void;
   onDepthChange: (depth: Depth) => void;
@@ -140,23 +141,25 @@ export function DependencyGraphToolbar({
             {t("graph.toolbar.details")}
           </Button>
         )}
-        <ButtonGroup aria-label={t("graph.toolbar.zoom")}>
-          <IconAction
-            label={t("graph.toolbar.zoomOut")}
-            icon={ZoomOut}
-            onClick={view.zoomOut}
-          />
-          <IconAction
-            label={t("graph.toolbar.zoomIn")}
-            icon={ZoomIn}
-            onClick={view.zoomIn}
-          />
-          <IconAction
-            label={t("graph.toolbar.fitGraph")}
-            icon={Maximize}
-            onClick={view.fit}
-          />
-        </ButtonGroup>
+        {view && (
+          <ButtonGroup aria-label={t("graph.toolbar.zoom")}>
+            <IconAction
+              label={t("graph.toolbar.zoomOut")}
+              icon={ZoomOut}
+              onClick={view.zoomOut}
+            />
+            <IconAction
+              label={t("graph.toolbar.zoomIn")}
+              icon={ZoomIn}
+              onClick={view.zoomIn}
+            />
+            <IconAction
+              label={t("graph.toolbar.fitGraph")}
+              icon={Maximize}
+              onClick={view.fit}
+            />
+          </ButtonGroup>
+        )}
       </div>
     </div>
   );

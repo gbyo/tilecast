@@ -32,6 +32,7 @@
   },
   "header": {
     "toggleNavigation": "नेविगेशन टॉगल करें",
+    "backTo": "{{name}} पर वापस जाएँ",
     "search": "Tilecast में खोजें",
     "notifications": "सूचनाएँ",
     "notificationsWithCount_one": "सूचनाएँ, {{count}} सक्रिय",

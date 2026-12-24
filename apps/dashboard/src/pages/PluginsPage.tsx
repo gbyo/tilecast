@@ -240,9 +240,11 @@ function InstalledPackageRow({ entry }: { entry: PluginStoreEntry }) {
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{external.name}</ItemTitle>
-        <ItemDescription>{external.description}</ItemDescription>
+        <ItemDescription className="max-sm:line-clamp-none">
+          {external.description}
+        </ItemDescription>
       </ItemContent>
-      <ItemFooter className="justify-start gap-2 text-sm text-muted-foreground">
+      <ItemFooter className="flex-wrap justify-start gap-2 text-sm text-muted-foreground">
         <PluginSourceBadge source={entry.source} />
         <span className="tabular-nums">
           {t("store.detail.version", {
@@ -269,9 +271,12 @@ function InstalledPlugin({ entry }: { entry: PluginStoreEntry }) {
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{plugin.name}</ItemTitle>
-        <ItemDescription>{plugin.description}</ItemDescription>
+        <ItemDescription className="max-sm:line-clamp-none">
+          {plugin.description}
+        </ItemDescription>
       </ItemContent>
-      <ItemActions>
+      {/* A phone row gives the description the full width. */}
+      <ItemActions className="max-sm:order-1 max-sm:basis-full max-sm:justify-end">
         {hasStudioRoute(plugin.managementPath) && (
           <Link
             to={plugin.managementPath}
@@ -282,10 +287,12 @@ function InstalledPlugin({ entry }: { entry: PluginStoreEntry }) {
           </Link>
         )}
       </ItemActions>
-      <ItemFooter className="justify-start gap-2 text-sm text-muted-foreground">
+      <ItemFooter className="flex-wrap justify-start gap-2 text-sm text-muted-foreground">
         <PluginSourceBadge source={entry.source} />
         <span className="tabular-nums">{instanceSummary(plugin)}</span>
-        <span aria-hidden="true">·</span>
+        <span aria-hidden="true" className="max-sm:hidden">
+          ·
+        </span>
         <Badge
           variant={statusKey === "status.attention" ? "outline" : "secondary"}
         >

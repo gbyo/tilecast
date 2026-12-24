@@ -8,6 +8,7 @@
  * mounted, so no control exists twice.
  */
 import { useTranslation } from "react-i18next";
+import { cn } from "cn";
 import {
   Alert,
   AlertAction,
@@ -193,7 +194,12 @@ export function WidgetEditorWorkspace({
         </ResizablePanelGroup>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="h-[38dvh] min-h-52 shrink-0 border-b border-border">
+          <div
+            className={cn(
+              "shrink-0 border-b border-border",
+              !phone && "h-[38dvh] min-h-52",
+            )}
+          >
             {preview}
           </div>
           <section

@@ -214,7 +214,7 @@ export function ContentReviewPage() {
   });
 
   return (
-    <section className="grid gap-4">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <PageHeader
         title={t("contentReview.title")}
         description={t("contentReview.description")}
@@ -258,6 +258,7 @@ export function ContentReviewPage() {
         variant="outline"
         size="sm"
         spacing={1}
+        className="max-w-full flex-wrap"
         aria-label={t("contentReview.filterLabel")}
       >
         <ToggleGroupItem value="pending">
@@ -400,7 +401,7 @@ export function ContentReviewPage() {
         }}
       >
         {selected && (
-          <SheetContent className="grid gap-4 overflow-y-auto">
+          <SheetContent className="overflow-y-auto">
             <SheetHeader>
               <SheetTitle>{selected.name}</SheetTitle>
               <SheetDescription>
@@ -411,70 +412,72 @@ export function ContentReviewPage() {
                 )}
               </SheetDescription>
             </SheetHeader>
-            <p className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge variant={badgeVariant(selected.state)}>
-                {t(stateLabelKeys[selected.state])}
-              </Badge>
-              {selected.assignedScreens > 0 && (
-                <strong>
-                  {t("contentReview.assignedScreens", {
-                    count: selected.assignedScreens,
-                  })}
-                </strong>
-              )}
-            </p>
-            <PackageNotice packageName={selected.packageName} />
-            {selected.lastNote && (
-              <p className="text-sm text-muted-foreground">
-                {t("contentReview.sheet.lastNote", {
-                  note: selected.lastNote,
-                })}
+            <div className="grid gap-4 px-4 pb-4">
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                <Badge variant={badgeVariant(selected.state)}>
+                  {t(stateLabelKeys[selected.state])}
+                </Badge>
+                {selected.assignedScreens > 0 && (
+                  <strong>
+                    {t("contentReview.assignedScreens", {
+                      count: selected.assignedScreens,
+                    })}
+                  </strong>
+                )}
               </p>
-            )}
-            <p className="text-sm">
-              <Link
-                to={
-                  selected.contentType === "playlist"
-                    ? `/playlists/${selected.contentId}`
-                    : `/layouts/${selected.contentId}`
-                }
-                className="font-medium text-primary hover:underline"
-              >
-                {t("contentReview.sheet.openContent", {
-                  type: t(
+              <PackageNotice packageName={selected.packageName} />
+              {selected.lastNote && (
+                <p className="text-sm text-muted-foreground">
+                  {t("contentReview.sheet.lastNote", {
+                    note: selected.lastNote,
+                  })}
+                </p>
+              )}
+              <p className="text-sm">
+                <Link
+                  to={
                     selected.contentType === "playlist"
-                      ? "contentReview.contentTypeName.playlist"
-                      : "contentReview.contentTypeName.layout",
-                  ),
-                })}
-              </Link>
-            </p>
-            {canDecide && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  disabled={decide.isPending || selected.state === "approved"}
-                  onClick={() =>
-                    decide.mutate({ item: selected, approve: true })
+                      ? `/playlists/${selected.contentId}`
+                      : `/layouts/${selected.contentId}`
                   }
+                  className="font-medium text-primary hover:underline"
                 >
-                  <Check size={15} aria-hidden="true" />{" "}
-                  {t("contentReview.actions.approve")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={decide.isPending}
-                  onClick={() => {
-                    setRejectKey(key(selected));
-                    setRejectNote("");
-                  }}
-                >
-                  <Undo2 size={15} aria-hidden="true" />{" "}
-                  {t("contentReview.actions.sendBack")}
-                </Button>
-              </div>
-            )}
+                  {t("contentReview.sheet.openContent", {
+                    type: t(
+                      selected.contentType === "playlist"
+                        ? "contentReview.contentTypeName.playlist"
+                        : "contentReview.contentTypeName.layout",
+                    ),
+                  })}
+                </Link>
+              </p>
+              {canDecide && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    disabled={decide.isPending || selected.state === "approved"}
+                    onClick={() =>
+                      decide.mutate({ item: selected, approve: true })
+                    }
+                  >
+                    <Check size={15} aria-hidden="true" />{" "}
+                    {t("contentReview.actions.approve")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={decide.isPending}
+                    onClick={() => {
+                      setRejectKey(key(selected));
+                      setRejectNote("");
+                    }}
+                  >
+                    <Undo2 size={15} aria-hidden="true" />{" "}
+                    {t("contentReview.actions.sendBack")}
+                  </Button>
+                </div>
+              )}
+            </div>
           </SheetContent>
         )}
       </Sheet>

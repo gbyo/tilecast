@@ -2189,7 +2189,7 @@ export function ScreenListContent({
                           {group.label}
                         </strong>
                         {group.description && (
-                          <span className="truncate text-xs text-muted-foreground">
+                          <span className="truncate text-xs text-muted-foreground max-sm:hidden">
                             {group.description}
                           </span>
                         )}
@@ -2650,7 +2650,7 @@ export function ScreenGridCard({
         >
           <AspectRatio
             ratio={(screen.screenWidth || 16) / (screen.screenHeight || 9)}
-            className={`grid max-h-52 w-full place-items-center overflow-hidden bg-slate-950 ${portrait ? "mx-auto my-3 w-[min(45%,8rem)] rounded-xl" : ""}`}
+            className={`grid max-h-52 w-full place-items-center overflow-hidden bg-slate-950 ${portrait ? "mx-auto my-3 w-[min(45%,8rem)] rounded-xl max-sm:w-[min(35%,6rem)]" : ""}`}
           >
             {preview.isLoading && visible ? (
               <Skeleton
@@ -3524,10 +3524,10 @@ export function ScreenDetailPage() {
                 <Card size="sm" className="min-w-0">
                   <CardHeader>
                     <CardTitle>{t("detail.factConnectionTitle")}</CardTitle>
-                    <CardDescription>
+                    <CardDescription className="max-sm:col-span-full">
                       {t("detail.overviewBody")}
                     </CardDescription>
-                    <CardAction>
+                    <CardAction className="max-sm:row-end-2">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -3538,7 +3538,7 @@ export function ScreenDetailPage() {
                     </CardAction>
                   </CardHeader>
                   <CardContent>
-                    <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-1">
+                    <dl className="grid grid-cols-2 gap-x-5 gap-y-4 xl:grid-cols-1">
                       <OverviewFact
                         label={t("detail.factConnection")}
                         value={<StatusLabel status={screen.status} />}
@@ -3659,8 +3659,10 @@ export function ScreenDetailPage() {
                 <Card size="sm" className="min-w-0">
                   <CardHeader>
                     <CardTitle>{t("detail.healthTitle")}</CardTitle>
-                    <CardDescription>{t("detail.healthBody")}</CardDescription>
-                    <CardAction>
+                    <CardDescription className="max-sm:col-span-full">
+                      {t("detail.healthBody")}
+                    </CardDescription>
+                    <CardAction className="max-sm:row-end-2">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -3679,7 +3681,7 @@ export function ScreenDetailPage() {
                         {zeroTouchReadiness(reliability.data, t)}
                       </Badge>
                     </div>
-                    <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+                    <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4">
                       <OverviewFact
                         label={t("detail.factReliability")}
                         value={

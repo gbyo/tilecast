@@ -306,7 +306,7 @@ export function UsersPage() {
                 <ItemContent className="min-w-0 gap-0.5">
                   <ItemTitle className="truncate">{user.name}</ItemTitle>
                   <ItemDescription>{user.username}</ItemDescription>
-                  <ItemDescription className="text-xs">
+                  <ItemDescription className="text-xs max-sm:line-clamp-none">
                     {labels.name(user.role)} ·{" "}
                     {user.active
                       ? t("users.list.status.active")
@@ -346,7 +346,7 @@ export function UsersPage() {
                     )}
                   </ItemDescription>
                 </ItemContent>
-                <ItemActions>
+                <ItemActions className="max-sm:basis-full max-sm:justify-end">
                   <Button
                     type="button"
                     variant="secondary"
@@ -891,18 +891,27 @@ function UserEditorDialog({
             <TabsList
               variant="line"
               aria-label={t("users.editDialog.tabsLabel")}
-              className="sticky top-0 z-10 min-h-10 w-full max-w-full justify-start gap-4 overflow-x-auto rounded-none border-b border-border bg-popover p-0"
+              className="sticky top-0 z-10 min-h-10 w-full max-w-full justify-start gap-4 overflow-x-auto rounded-none border-b border-border bg-popover p-0 max-sm:gap-0"
             >
-              <TabsTrigger value="account" className="flex-none px-2">
+              <TabsTrigger
+                value="account"
+                className="flex-none px-2 max-sm:px-1"
+              >
                 {t("users.editDialog.tabs.account")}
               </TabsTrigger>
-              <TabsTrigger value="role" className="flex-none px-2">
+              <TabsTrigger value="role" className="flex-none px-2 max-sm:px-1">
                 {t("users.editDialog.tabs.role")}
               </TabsTrigger>
-              <TabsTrigger value="content" className="flex-none px-2">
+              <TabsTrigger
+                value="content"
+                className="flex-none px-2 max-sm:px-1"
+              >
                 {t("users.editDialog.tabs.content")}
               </TabsTrigger>
-              <TabsTrigger value="screens" className="flex-none px-2">
+              <TabsTrigger
+                value="screens"
+                className="flex-none px-2 max-sm:px-1"
+              >
                 {t("users.editDialog.tabs.screens")}
               </TabsTrigger>
             </TabsList>

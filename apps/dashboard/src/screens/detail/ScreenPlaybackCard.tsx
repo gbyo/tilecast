@@ -427,7 +427,7 @@ function AssignedDefaultContent({
   return (
     <ItemGroup className="mt-1">
       <Item size="sm" className="px-0">
-        <ItemContent>
+        <ItemContent className="max-sm:basis-full">
           <ItemTitle className="line-clamp-none text-base [overflow-wrap:anywhere]">
             {content.name ?? t("playback.missingContent")}
           </ItemTitle>
@@ -591,8 +591,10 @@ export function ScreenPlaybackCard({
     <Card id="screen-content" className="min-w-0 scroll-mt-20">
       <CardHeader>
         <CardTitle>{t("playback.title")}</CardTitle>
-        <CardDescription>{t("playback.body")}</CardDescription>
-        <CardAction>
+        <CardDescription className="max-sm:col-span-full">
+          {t("playback.body")}
+        </CardDescription>
+        <CardAction className="max-sm:row-end-2">
           <Button variant="ghost" size="sm" onClick={onOpenDiagnostics}>
             {t("detail.diagnostics")}
           </Button>

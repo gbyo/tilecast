@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "仅适用于未来处理"
   },
-  "fallback": {
-    "configureSetting": "配置{{title}}为Tilecast。"
-  },
   "shell": {
     "sectionsLabel": "设置部分",
     "sectionLabel": "设置部分",
@@ -1047,7 +1044,7 @@
         "description": "当您不看 Studio 时，Tilecast 会告诉您什么。"
       },
       "appearance": {
-        "title": "外观"
+        "title": "密度与动效"
       },
       "dates": {
         "title": "日期和表格"
@@ -1081,8 +1078,6 @@
     "loading": "正在加载设置...",
     "loadError": "无法加载设置。",
     "leaveWarning": "保留未保存的更改设置吗？",
-    "leaveSectionTitle": "此部分有未保存的更改。保留它们并打开另一个“设置”部分？",
-    "leaveSectionAction": "放弃更改",
     "saved": "设置已保存。",
     "conflict": "这些设置在其他地方发生了变化。保存前重新加载最新设置。",
     "reviewQueue": {

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { SidebarProvider } from "../ui/sidebar";
 import {
+  EditorHeaderPortal,
   EditorHeaderProvider,
   useEditorHeaderRename,
   useEditorHeaderTitle,
@@ -44,6 +45,52 @@ describe("SiteHeader", () => {
       screen.getByText("General", { selector: '[aria-current="page"]' })
         .className,
     ).not.toContain("font-semibold");
+  });
+
+  it("offers Back to the parent page, but not to one that only forwards", () => {
+    const { unmount } = renderHeader([
+      { label: "Playlists", to: "/playlists" },
+      { label: "Morning", to: "/playlists/1" },
+    ]);
+    expect(
+      screen.getByRole("link", { name: "Back to Playlists" }),
+    ).toHaveAttribute("href", "/playlists");
+    unmount();
+
+    renderHeader([
+      { label: "My Account", to: "/account", redirects: true },
+      { label: "Preferences", to: "/account/preferences" },
+    ]);
+    expect(
+      screen.queryByRole("link", { name: "Back to My Account" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves Back to an editor that supplies its own", async () => {
+    render(
+      <MemoryRouter>
+        <SidebarProvider>
+          <EditorHeaderProvider>
+            <SiteHeader
+              editor
+              breadcrumbs={[
+                { label: "Schedules", to: "/schedules" },
+                { label: "Lunch", to: "/schedules/1" },
+              ]}
+              notifications={{ count: 0, items: [], topPriority: null }}
+              onSearch={() => {}}
+            />
+            <EditorHeaderPortal back={<button>Leave editor</button>} />
+          </EditorHeaderProvider>
+        </SidebarProvider>
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("button", { name: "Leave editor" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Back to Schedules" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders a single breadcrumb as the current page", () => {

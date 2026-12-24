@@ -652,6 +652,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
             <Button
               type="button"
               variant="outline"
+              className="max-sm:flex-1 max-sm:basis-2/5"
               onClick={() => void preflightRun.mutate()}
               disabled={dirty || save.isPending || preflightRun.isPending}
             >
@@ -661,6 +662,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
               <Button
                 type="button"
                 variant={canPublish ? "outline" : "default"}
+                className="max-sm:flex-1 max-sm:basis-2/5"
                 onClick={() => save.mutate(draft)}
                 // Saving and publishing both carry the draft revision, so one
                 // waits for the other.
@@ -673,6 +675,7 @@ function CampaignEditor({ campaignId }: { campaignId: string }) {
             {canPublish && (
               <Button
                 type="button"
+                className="max-sm:flex-1 max-sm:basis-3/5"
                 onClick={() => publish.mutate()}
                 disabled={
                   dirty ||

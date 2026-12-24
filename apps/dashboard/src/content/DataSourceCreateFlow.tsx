@@ -166,7 +166,7 @@ export function DataSourceProviderGallery({
           <X size={18} aria-hidden="true" />
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {definitions.offered.map((definition) => {
           const provenance = sourceInfo(definition);
           const disabled = provenance?.unavailable != null;
@@ -175,7 +175,7 @@ export function DataSourceProviderGallery({
               type="button"
               key={definition.id}
               variant="outline"
-              className="h-auto flex-col items-start gap-1 p-4 text-left"
+              className="h-auto min-w-0 flex-col items-start gap-1 whitespace-normal p-4 text-left"
               disabled={disabled}
               aria-describedby={
                 disabled

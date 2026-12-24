@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "S'applique uniquement aux traitements futurs"
   },
-  "fallback": {
-    "configureSetting": "Configurez {{title}} pour Tilecast."
-  },
   "shell": {
     "sectionsLabel": "Sections de paramètres",
     "sectionLabel": "Section Paramètres",
@@ -1047,7 +1044,7 @@
         "description": "Ce que Tilecast vous dit lorsque vous ne regardez pas Studio."
       },
       "appearance": {
-        "title": "Apparence"
+        "title": "Densité et animations"
       },
       "dates": {
         "title": "Dates et tableaux"
@@ -1081,8 +1078,6 @@
     "loading": "Chargement des paramètres…",
     "loadError": "Les paramètres n'ont pas pu être chargés.",
     "leaveWarning": "Laisser les paramètres avec les modifications non enregistrées ?",
-    "leaveSectionTitle": "Cette section comporte des modifications non enregistrées. Les conserver et ouvrir une autre section Paramètres ?",
-    "leaveSectionAction": "Ignorer les modifications",
     "saved": "Paramètres enregistrés.",
     "conflict": "Ces paramètres ont changé ailleurs. Rechargez les derniers paramètres avant de sauvegarder.",
     "reviewQueue": {

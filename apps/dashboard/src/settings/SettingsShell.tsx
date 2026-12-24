@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { PanelLeft } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { ChevronRight, PanelLeft } from "lucide-react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useCapabilities } from "../auth/capabilities";
@@ -11,6 +11,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../components/studio/StudioCollapsible";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemMedia,
+  ItemSeparator,
+  ItemTitle,
+} from "../components/ui/item";
 import {
   Sheet,
   SheetContent,
@@ -43,96 +52,42 @@ function useVisibleSettings() {
 export function SettingsShell({
   active,
   dirty,
-  onNavigate,
   children,
 }: {
   active: SettingsSectionId;
   dirty: Set<SettingsSectionId>;
-  onNavigate: (next: SettingsSectionId) => boolean;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation(["settings", "common"]);
-  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
-  // Confirmed navigation can complete asynchronously after the Sheet link returns.
-  const [previousSection, setPreviousSection] = useState(active);
-  if (previousSection !== active) {
-    setPreviousSection(active);
-    setMobileNavigationOpen(false);
-  }
   const details = sectionDetails[active];
-  const settingsNavigation = useVisibleSettings();
-  const items = settingsNavigation.flatMap((group) => group.items);
-  const activeItem = items.find((item) => item.id === active);
   if (details.workspace)
     return (
-      <SettingsWorkspace active={active} dirty={dirty} onNavigate={onNavigate}>
+      <SettingsWorkspace active={active} dirty={dirty}>
         {children}
       </SettingsWorkspace>
     );
   return (
     <div className="mx-auto grid max-w-[1240px] grid-cols-[208px_minmax(0,1fr)] items-start gap-8 max-[1050px]:grid-cols-[190px_minmax(0,1fr)] max-[1050px]:gap-[22px] max-[850px]:grid-cols-1">
-      <div className="min-w-0 min-[851px]:sticky min-[851px]:top-4">
-        <Sheet
-          open={mobileNavigationOpen}
-          onOpenChange={setMobileNavigationOpen}
-        >
-          <SheetTrigger
-            render={
-              <Button
-                variant="outline"
-                className="hidden w-full justify-between max-[850px]:flex"
-              />
-            }
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <PanelLeft aria-hidden="true" />
-              <span className="truncate">
-                {activeItem ? t(activeItem.labelKey) : t("shell.sectionsLabel")}
-              </span>
-            </span>
-            <span className="text-xs font-normal text-muted-foreground">
-              {t("shell.sectionsLabel")}
-            </span>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-72 gap-0 overflow-y-auto">
-            <SheetHeader>
-              <SheetTitle>{t("shell.sectionsLabel")}</SheetTitle>
-            </SheetHeader>
-            <nav aria-label={t("shell.sectionsLabel")} className="px-2 pb-4">
-              <SettingsSectionsNav
-                active={active}
-                dirty={dirty}
-                onNavigate={(nextSection) => {
-                  const shouldNavigate = onNavigate(nextSection);
-                  if (shouldNavigate) setMobileNavigationOpen(false);
-                  return shouldNavigate;
-                }}
-              />
-            </nav>
-          </SheetContent>
-        </Sheet>
+      {/* A phone opens the section list as a page of its own, at /settings. */}
+      <div className="min-w-0 max-[850px]:hidden min-[851px]:sticky min-[851px]:top-4">
         <nav
           aria-label={t("shell.sectionsLabel")}
-          className="max-h-[calc(var(--studio-content-height,100dvh)-2rem)] overflow-y-auto overscroll-contain max-[850px]:hidden"
+          className="max-h-[calc(var(--studio-content-height,100dvh)-2rem)] overflow-y-auto overscroll-contain"
         >
           {/* A column on the content surface, not a second chrome panel. */}
-          <SettingsSectionsNav
-            active={active}
-            dirty={dirty}
-            onNavigate={onNavigate}
-          />
+          <SettingsSectionsNav active={active} dirty={dirty} />
         </nav>
       </div>
       {/* The Studio shell provides the main landmark; this is a section of it. */}
       <div className="min-w-0" data-slot="settings-content">
-        <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-b border-border pb-[18px] max-[850px]:mt-[18px]">
-          <span className="grid size-[38px] place-items-center rounded-md bg-primary/10 row-span-2 text-primary">
+        <header className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-b border-border pb-[18px] max-sm:grid-cols-1 max-sm:border-b-0 max-sm:pb-0">
+          <span className="row-span-2 grid size-[38px] place-items-center rounded-md bg-primary/10 text-primary max-sm:hidden">
             <details.icon size={20} aria-hidden="true" />
           </span>
-          <h1 className="col-start-2 text-[25px] leading-[1.2] max-[600px]:text-[22px]">
+          <h1 className="text-[25px] sm:col-start-2 leading-[1.2] max-sm:text-2xl max-sm:font-semibold max-sm:tracking-tight">
             {t(details.titleKey)}
           </h1>
-          <p className="col-start-2 mt-1.5 max-w-[760px] text-sm text-muted-foreground">
+          <p className="mt-1.5 max-w-[760px] sm:col-start-2 text-sm text-muted-foreground">
             {t(details.descriptionKey)}
           </p>
         </header>
@@ -150,12 +105,10 @@ export function SettingsShell({
 function SettingsWorkspace({
   active,
   dirty,
-  onNavigate,
   children,
 }: {
   active: SettingsSectionId;
   dirty: Set<SettingsSectionId>;
-  onNavigate: (next: SettingsSectionId) => boolean;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation(["settings", "common"]);
@@ -171,12 +124,12 @@ function SettingsWorkspace({
       className="grid min-w-0 content-start gap-4"
       data-slot="settings-content"
     >
-      <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-border pb-4 max-sm:grid-cols-[auto_minmax(0,1fr)]">
-        <span className="grid size-[38px] place-items-center self-start rounded-md bg-primary/10 text-primary">
+      <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-border pb-4 max-sm:grid-cols-1 max-sm:border-b-0 max-sm:pb-0">
+        <span className="grid size-[38px] place-items-center self-start rounded-md bg-primary/10 text-primary max-sm:hidden">
           <details.icon size={20} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-[25px] leading-[1.2] max-[600px]:text-[22px]">
+          <h1 className="text-[25px] leading-[1.2] max-sm:text-2xl max-sm:font-semibold max-sm:tracking-tight">
             {t(details.titleKey)}
           </h1>
           <p className="mt-1 max-w-[760px] text-sm text-muted-foreground">
@@ -185,12 +138,7 @@ function SettingsWorkspace({
         </div>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
-            render={
-              <Button
-                variant="outline"
-                className="max-sm:col-span-2 max-sm:justify-self-start"
-              />
-            }
+            render={<Button variant="outline" className="max-[850px]:hidden" />}
           >
             <PanelLeft aria-hidden="true" />
             {t("shell.sectionsLabel")}
@@ -203,17 +151,67 @@ function SettingsWorkspace({
               <SettingsSectionsNav
                 active={active}
                 dirty={dirty}
-                onNavigate={(next) => {
-                  const shouldNavigate = onNavigate(next);
-                  if (shouldNavigate) setOpen(false);
-                  return shouldNavigate;
-                }}
+                onNavigate={() => setOpen(false)}
               />
             </nav>
           </SheetContent>
         </Sheet>
       </header>
       {children}
+    </div>
+  );
+}
+
+/** The section list as a page, for a window too narrow to keep it beside a section. */
+export function SettingsIndex({ dirty }: { dirty: Set<SettingsSectionId> }) {
+  const { t } = useTranslation(["settings", "navigation"]);
+  const groups = useVisibleSettings();
+  return (
+    <div className="mx-auto grid w-full max-w-2xl gap-6">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {t("navigation:items.settings")}
+      </h1>
+      <nav aria-label={t("shell.sectionsLabel")} className="grid gap-6">
+        {groups.map((group) => (
+          <section key={group.labelKey} className="grid gap-2">
+            <h2 className="px-1 text-sm font-medium text-muted-foreground">
+              {t(group.labelKey)}
+            </h2>
+            <ItemGroup className="gap-0 overflow-hidden rounded-xl border border-border">
+              {group.items.map((item, index) => {
+                const Icon = sectionDetails[item.id].icon;
+                return (
+                  <Fragment key={item.id}>
+                    {index > 0 && <ItemSeparator className="my-0" />}
+                    <Item
+                      className="min-h-12 flex-nowrap rounded-none"
+                      render={<Link to={`/settings/${item.path}`} />}
+                    >
+                      <ItemMedia variant="icon">
+                        <Icon aria-hidden="true" />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>{t(item.labelKey)}</ItemTitle>
+                      </ItemContent>
+                      <ItemActions>
+                        {dirty.has(item.id) && (
+                          <Badge variant="secondary">
+                            {t("shell.unsavedBadge")}
+                          </Badge>
+                        )}
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-4 text-muted-foreground rtl:rotate-180"
+                        />
+                      </ItemActions>
+                    </Item>
+                  </Fragment>
+                );
+              })}
+            </ItemGroup>
+          </section>
+        ))}
+      </nav>
     </div>
   );
 }
@@ -225,7 +223,7 @@ function SettingsSectionsNav({
 }: {
   active: SettingsSectionId;
   dirty: Set<SettingsSectionId>;
-  onNavigate: (next: SettingsSectionId) => boolean;
+  onNavigate?: () => void;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const settingsNavigation = useVisibleSettings();
@@ -306,10 +304,7 @@ function SettingsSectionsNav({
                                   aria-describedby={
                                     isDirty ? badgeId : undefined
                                   }
-                                  onClick={(event) => {
-                                    if (!onNavigate(item.id))
-                                      event.preventDefault();
-                                  }}
+                                  onClick={onNavigate}
                                 />
                               }
                             >

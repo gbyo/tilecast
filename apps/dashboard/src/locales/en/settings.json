@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "Applies to future processing only"
   },
-  "fallback": {
-    "configureSetting": "Configure {{title}} for Tilecast."
-  },
   "shell": {
     "sectionsLabel": "Settings sections",
     "sectionLabel": "Settings section",
@@ -1047,7 +1044,7 @@
         "description": "What Tilecast tells you about when you are not looking at Studio."
       },
       "appearance": {
-        "title": "Appearance"
+        "title": "Density and motion"
       },
       "dates": {
         "title": "Dates and tables"
@@ -1081,8 +1078,6 @@
     "loading": "Loading settings…",
     "loadError": "Settings could not be loaded.",
     "leaveWarning": "Leave Settings with unsaved changes?",
-    "leaveSectionTitle": "This section has unsaved changes. Keep them and open another Settings section?",
-    "leaveSectionAction": "Discard changes",
     "saved": "Settings saved.",
     "conflict": "These settings changed elsewhere. Reload the latest settings before saving.",
     "reviewQueue": {

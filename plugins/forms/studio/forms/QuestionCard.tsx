@@ -189,7 +189,7 @@ export function QuestionCard(props: QuestionCardProps) {
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="relative z-10 -ms-1.5 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing"
+          className="relative z-10 -ms-1.5 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing max-sm:hidden"
           draggable
           aria-label={t("builder.row.reorder", { name })}
           title={t("builder.row.reorderHint")}

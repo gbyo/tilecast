@@ -75,7 +75,7 @@ export function StoreBackLink() {
       className={buttonVariants({
         variant: "ghost",
         size: "sm",
-        className: "-ml-2 w-fit",
+        className: "-ml-2 w-fit max-md:hidden",
       })}
     >
       <ArrowLeft data-icon="inline-start" aria-hidden="true" />

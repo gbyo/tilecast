@@ -848,6 +848,7 @@ const applicationRoutes: RouteObject[] = [
         element: <MyAccountPage />,
         handle: {
           breadcrumb: "My Account",
+          breadcrumbRedirects: true,
           breadcrumbKey: { ns: "account", key: "myAccount.title" },
           search: search(
             "My Account",
@@ -939,7 +940,7 @@ const applicationRoutes: RouteObject[] = [
           ),
         },
         children: [
-          { index: true, element: <SettingsIndexRedirect /> },
+          { index: true, element: <SettingsPage /> },
           ...settingsItems.map((item) => {
             const entry = settingsSearch[item.id];
             return {

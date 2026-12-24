@@ -14,11 +14,13 @@ export function DemoModeBanner() {
     <Alert
       role="status"
       data-testid="demo-mode-banner"
-      className="rounded-none border-x-0 border-t-0 py-2"
+      className="rounded-none border-x-0 border-t-0 py-2 max-sm:py-1.5"
     >
       <FlaskConical aria-hidden="true" />
       <AlertTitle>{t("demo.title")}</AlertTitle>
-      <AlertDescription>{t("demo.description")}</AlertDescription>
+      <AlertDescription className="max-sm:line-clamp-1 max-sm:text-xs">
+        {t("demo.description")}
+      </AlertDescription>
     </Alert>
   );
 }
