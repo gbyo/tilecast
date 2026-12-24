@@ -1,0 +1,163 @@
+{
+  "name": "Four rooms",
+  "description": "A short list without groups.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "nameField": "title",
+    "detailField": "detail",
+    "locationField": "location",
+    "contactField": "contact",
+    "groupField": "group",
+    "heading": "",
+    "sort": "source",
+    "pageSeconds": 12,
+    "emptyText": "",
+    "backgroundColor": "#22303C",
+    "foregroundColor": "#FFFFFF",
+    "accentColor": "#F5B83D"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "detail",
+              "label": "Role or department",
+              "type": "text"
+            },
+            {
+              "key": "location",
+              "label": "Room or location",
+              "type": "text"
+            },
+            {
+              "key": "contact",
+              "label": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "group",
+              "label": "Group",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Main hall"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Left"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "group": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Chapel"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Upstairs"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "group": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Kitchen"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Right"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "group": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "title": {
+                  "kind": "text",
+                  "text": "Office"
+                },
+                "detail": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "location": {
+                  "kind": "text",
+                  "text": "Room 3"
+                },
+                "contact": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "group": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready"
+}

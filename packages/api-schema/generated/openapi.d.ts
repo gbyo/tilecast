@@ -15347,6 +15347,8 @@ export interface components {
       dateSelection?: components["schemas"]["DataSourceDateSelection"];
       dateField?: string;
       attribution?: string;
+      /** @description Further named datasets beside the records, such as an hourly forecast. */
+      series?: components["schemas"]["TypedPreviewDataset"][];
     };
     TypedPreviewDataset: {
       id: string;
@@ -15390,6 +15392,11 @@ export interface components {
       description?: string;
       source?: string;
       imageUrl?: string;
+      /**
+       * Format: uuid
+       * @description The stored picture of a saved feed source, once processing accepted it.
+       */
+      imageAssetId?: string;
       link?: string;
       values?: {
         [key: string]: string;

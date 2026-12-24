@@ -1704,7 +1704,9 @@
       "extraFields": "Extra velden",
       "extraFieldsHint": "Andere kolommen die een Widget kan gebruiken. Begin- en eindtijden hebben het type Datum en tijd nodig.",
       "addField": "Veld toevoegen",
-      "filters": "Filters"
+      "filters": "Filters",
+      "storePictures": "Afbeeldingen op de server opslaan",
+      "storePicturesHint": "Widgets kunnen dan de afbeeldingen van de eerste 16 items tonen, ook offline. Controleer of de voorwaarden van de uitgever dit toestaan."
     },
     "weather": {
       "contact": "Neem contact op met e-mail of HTTPS URL",

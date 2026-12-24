@@ -14,6 +14,16 @@ export {
   planTiles,
   type TilePlan,
 } from "./board.ts";
+export {
+  addDays,
+  dayKeyToUtc,
+  firstWeekday,
+  minutesOfDay,
+  startOfWeek,
+  utcToDayKey,
+  weekdayOf,
+  zonedMidnight,
+} from "./calendar-days.ts";
 export { cssProps, type CssProps } from "./css-props.ts";
 export {
   ClockController,
@@ -22,6 +32,11 @@ export {
 } from "./controllers/clock.ts";
 export { FitController, type FitControllerOptions } from "./controllers/fit.ts";
 export { GeometryController, type WidgetSize } from "./controllers/geometry.ts";
+export {
+  parseFontId,
+  withLibraryFont,
+  type LibraryFontData,
+} from "./library-font.ts";
 export {
   MOTION_DURATIONS,
   MOTION_EASING,
@@ -32,12 +47,19 @@ export {
   type VisitorControllerOptions,
   type VisitorView,
 } from "./controllers/visitor.ts";
-export { foldText, searchFilter } from "./search.ts";
+export {
+  foldText,
+  searchFilter,
+  searchText,
+  type SearchText,
+} from "./search.ts";
 export { nearestInDirection, type FocusDirection } from "./focus.ts";
 export {
   boundText,
   formatDate,
+  formatDateRange,
   formatDisplayNumber,
+  formatHour,
   formatNumber,
   formatTime,
   formatWidgetValue,

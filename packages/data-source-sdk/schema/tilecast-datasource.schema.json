@@ -108,6 +108,7 @@
       "additionalProperties": false
     },
     "refreshBehavior": { "type": "string", "enum": ["manual", "interval"] },
+    "recordOrder": { "type": "string", "enum": ["next_yearly"] },
     "requiresManifestV13": { "type": "boolean" },
     "setup": {
       "type": "object",

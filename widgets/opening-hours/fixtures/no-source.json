@@ -1,0 +1,23 @@
+{
+  "name": "No Data Source",
+  "description": "Nothing connected yet.",
+  "configuration": {
+    "dataSourceId": "",
+    "dayField": "day",
+    "dateField": "date",
+    "opensField": "opens",
+    "closesField": "closes",
+    "noteField": "note",
+    "heading": "",
+    "showStatus": true,
+    "specialDaysAhead": 30,
+    "format": "locale",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "empty"
+}

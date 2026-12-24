@@ -701,7 +701,7 @@
       },
       "fonts": {
         "title": "Fonts",
-        "description": "Typefaces your organization can choose for Layout text. Players download a font only when published content uses it."
+        "description": "Typefaces your organization can choose for Layout text and Widgets. Players download a font only when published content uses it."
       },
       "users": {
         "title": "Users",
@@ -2097,16 +2097,14 @@
     "upload": "Upload font files",
     "loading": "Loading fonts…",
     "empty": "No organization fonts yet",
-    "emptyHint": "Add a family from Google Fonts or upload your own TTF or OTF files. Layout text can then use it.",
+    "emptyHint": "Add a family from Google Fonts or upload your own TTF or OTF files. Layout text and Widgets can then use it.",
     "sourceGoogle": "Google Fonts",
     "sourceUpload": "Uploaded",
     "sample": "The quick brown fox jumps over the lazy dog 0123456789",
     "licenseAttested": "Rights confirmed at upload",
-    "files_one": "{{count}} file",
-    "files_other": "{{count}} files",
     "deleteFamily": "Remove {{family}}",
     "deleteTitle": "Remove {{family}}?",
-    "deleteDescription": "Layouts that use this font must choose another one first. Screens keep their copy until their next update.",
+    "deleteDescription": "Layouts and Widgets that use this font must choose another one first. Screens keep their copy until their next update.",
     "deleted": "{{family}} removed",
     "added": "{{family}} added",
     "offlineNote": "Tilecast stores every font on this server. Players download a font with the content that uses it and keep it for offline playback. Neither Players nor Studio contact Google.",
@@ -2156,7 +2154,10 @@
       "submit_other": "Upload {{count}} files",
       "uploading": "Uploading…",
       "stored": "Added to {{family}}.",
-      "restricted": "Added to {{family}}. The font's own license flags say it may not be embedded; confirm your license allows display use."
+      "restricted": "Added to {{family}}. The font's own license flags say it may not be embedded; confirm your license allows display use.",
+      "drop": "Drop TTF or OTF files here",
+      "choose": "Choose files",
+      "removeFile": "Remove {{name}}"
     },
     "picker": {
       "libraryGroup": "Organization fonts",
@@ -2165,7 +2166,23 @@
       "manage": "Add or remove organization fonts",
       "missing": "Removed font (uses the fallback)",
       "loadingFont": "Loading font…"
-    }
+    },
+    "weightNames": {
+      "100": "Thin",
+      "200": "Extra light",
+      "300": "Light",
+      "400": "Regular",
+      "500": "Medium",
+      "600": "Semibold",
+      "700": "Bold",
+      "800": "Extra bold",
+      "900": "Black"
+    },
+    "weightRange": "Weights {{min}}–{{max}}",
+    "subsetExtended": "{{name}}, extended",
+    "sampleLabel": "Preview text",
+    "samplePlaceholder": "Type your own text",
+    "noBold": "This font has no bold style. Bold text in it looks regular."
   },
   "mosaic": {
     "title": "Mosaic",

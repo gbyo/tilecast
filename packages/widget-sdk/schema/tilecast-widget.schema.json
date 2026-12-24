@@ -190,6 +190,35 @@
           },
           "required": ["input"],
           "additionalProperties": false
+        },
+        "configVersions": {
+          "description": "The version each configuration needs: base, or the highest version of a rule whose key holds one of equals. Without it, every configuration needs version, so a Player that only renders an earlier version gets no component.",
+          "type": "object",
+          "properties": {
+            "base": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "rules": {
+              "minItems": 1,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "equals": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": { "type": "string", "maxLength": 200 }
+                  },
+                  "version": { "type": "integer", "minimum": 1, "maximum": 100 }
+                },
+                "required": ["key", "equals", "version"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["base", "rules"],
+          "additionalProperties": false
         }
       },
       "required": [

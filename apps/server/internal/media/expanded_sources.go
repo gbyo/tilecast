@@ -18,6 +18,7 @@ import (
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 
 	"github.com/google/uuid"
+	"github.com/nathan-osman/go-sunrise"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	currencydata "golang.org/x/text/currency"
 )
@@ -280,7 +281,7 @@ type metForecast struct {
 }
 
 func (s *Service) refreshWeather(ctx context.Context, id uuid.UUID, c WeatherSourceConfig, lastModified string) (TypedRecordData, DataSourceDiagnostics, string, *time.Time, bool, error) {
-	endpoint := fmt.Sprintf("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%.4f&lon=%.4f", c.Latitude, c.Longitude)
+	endpoint := fmt.Sprintf("https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=%.4f&lon=%.4f", c.Latitude, c.Longitude)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return TypedRecordData{}, DataSourceDiagnostics{}, "", nil, false, err
@@ -381,6 +382,9 @@ func normalizeWeatherForecast(forecast metForecast, c WeatherSourceConfig) (Type
 		{Key: "windUnit", Label: "Wind unit", Type: "text"},
 		{Key: "precipitation", Label: "Precipitation", Type: "number"},
 		{Key: "precipitationUnit", Label: "Precipitation unit", Type: "text"},
+		{Key: "precipitationChance", Label: "Chance of precipitation", Type: "percent"},
+		{Key: "sunrise", Label: "Sunrise", Type: "datetime"},
+		{Key: "sunset", Label: "Sunset", Type: "datetime"},
 	}
 	first := forecast.Properties.Timeseries[0]
 	currentDetails := first.Data.Instant.Details
@@ -403,10 +407,13 @@ func normalizeWeatherForecast(forecast metForecast, c WeatherSourceConfig) (Type
 			"precipitationUnit": unitPrecipitation,
 		},
 	}}
+	rises, sets := sunTimes(c, first.Time.In(location))
+	records[0].Values["sunrise"], records[0].Values["sunset"] = rises, sets
 	type aggregate struct {
 		date, condition   string
 		high, low, precip float64
-		set               bool
+		chance            float64
+		set, hasChance    bool
 	}
 	days := map[string]*aggregate{}
 	order := []string{}
@@ -424,6 +431,13 @@ func normalizeWeatherForecast(forecast metForecast, c WeatherSourceConfig) (Type
 			day.high, day.low, day.set = max(day.high, temp), min(day.low, temp), true
 		}
 		day.precip += point.Data.Next1.Details["precipitation_amount"] * precipMultiplier
+		// MET Norway publishes probabilities for part of the world only.
+		for _, details := range []map[string]float64{point.Data.Next1.Details, point.Data.Next6.Details} {
+			if chance, ok := details["probability_of_precipitation"]; ok {
+				day.chance, day.hasChance = max(day.chance, chance), true
+				break
+			}
+		}
 		localHour := point.Time.In(location).Hour()
 		if day.condition == "" || localHour == 12 {
 			code := point.Data.Next6.Summary.SymbolCode
@@ -444,14 +458,70 @@ func normalizeWeatherForecast(forecast metForecast, c WeatherSourceConfig) (Type
 		if !day.set {
 			continue
 		}
-		records = append(records, TypedRecord{ID: "day-" + date, Values: map[string]string{
+		values := map[string]string{
 			"kind": "forecast", "location": c.LocationLabel, "date": date,
 			"condition": day.condition, "high": formatWeatherNumber(day.high),
 			"low": formatWeatherNumber(day.low), "temperatureUnit": unitTemperature,
 			"precipitation": formatWeatherNumber(day.precip), "precipitationUnit": unitPrecipitation,
+		}
+		if day.hasChance {
+			values["precipitationChance"] = formatWeatherRatio(day.chance)
+		}
+		records = append(records, TypedRecord{ID: "day-" + date, Values: values})
+	}
+	data := TypedRecordData{Fields: fields, Records: records}
+	if hourly := hourlyWeather(forecast, c.Timezone, unitTemperature, unitPrecipitation, func(celsius float64) float64 {
+		return celsius*tempMultiplier + tempOffset
+	}, precipMultiplier); len(hourly.Points) > 0 {
+		data.Series = []TypedDataset{hourly}
+	}
+	return data, nil
+}
+
+// sunTimes returns the sunrise and sunset of a local day, or empty values on a
+// day when the sun does not rise or set there.
+func sunTimes(c WeatherSourceConfig, day time.Time) (string, string) {
+	rise, set := sunrise.SunriseSunset(c.Latitude, c.Longitude, day.Year(), day.Month(), day.Day())
+	if rise.IsZero() || set.IsZero() {
+		return "", ""
+	}
+	return rise.UTC().Format(time.RFC3339), set.UTC().Format(time.RFC3339)
+}
+
+// weatherHourlyPoints is a day and a half: the hours a screen can show, plus
+// enough for a Player that stays offline overnight.
+const weatherHourlyPoints = 36
+
+// hourlyWeather reads the part of the forecast that has one entry for each
+// hour. The later six-hour entries have no next_1_hours summary and are left out.
+func hourlyWeather(forecast metForecast, timezone, unitTemperature, unitPrecipitation string, temperature func(float64) float64, precipitation float64) TypedDataset {
+	dataset := TypedDataset{
+		ID: "hourly", Kind: "time_series", Timezone: timezone,
+		Fields: []DataSourceField{
+			{Key: "condition", Label: "Condition", Type: "text"},
+			{Key: "daylight", Label: "Daylight", Type: "boolean"},
+			{Key: "temperature", Label: "Temperature", Type: "number"},
+			{Key: "precipitation", Label: "Precipitation", Type: "number"},
+		},
+		Units: map[string]string{"temperature": unitTemperature, "precipitation": unitPrecipitation},
+	}
+	for _, point := range forecast.Properties.Timeseries {
+		if len(dataset.Points) == weatherHourlyPoints {
+			break
+		}
+		celsius, ok := point.Data.Instant.Details["air_temperature"]
+		code := point.Data.Next1.Summary.SymbolCode
+		if !ok || code == "" {
+			continue
+		}
+		dataset.Points = append(dataset.Points, TypedPoint{At: point.Time.UTC(), Values: map[string]string{
+			"condition":     weatherConditionLabel(code),
+			"daylight":      strconv.FormatBool(!strings.HasSuffix(code, "_night")),
+			"temperature":   formatWeatherNumber(temperature(celsius)),
+			"precipitation": formatWeatherNumber(point.Data.Next1.Details["precipitation_amount"] * precipitation),
 		}})
 	}
-	return TypedRecordData{Fields: fields, Records: records}, nil
+	return dataset
 }
 
 func formatWeatherNumber(value float64) string {
@@ -731,6 +801,11 @@ func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uui
 				return nil, err
 			}
 			data.UsingCachedData = usingCache
+			for index := range data.Series {
+				data.Series[index].CachedAt, data.Series[index].StaleAt = data.CachedAt, data.StaleAt
+				data.Series[index].UsingCachedData = usingCache
+				data.Series[index].Attribution = "Data from MET Norway"
+			}
 		} else if errorCode != nil {
 			data.Unavailable = true
 		}
@@ -779,15 +854,7 @@ func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uui
 	}
 	records := make([]TypedRecord, 0, len(prepared.Records))
 	for _, record := range prepared.Records {
-		values := map[string]string{
-			"title": record.Title, "subtitle": record.Subtitle, "date": record.Date,
-			"author": record.Author, "description": record.Description, "source": record.Source,
-			"imageUrl": record.ImageURL, "link": record.Link,
-		}
-		for key, value := range record.Values {
-			values[key] = value
-		}
-		records = append(records, TypedRecord{ID: record.ID, Values: values})
+		records = append(records, TypedRecord{ID: record.ID, Values: structuredRecordValues(record)})
 	}
 	var selection *DateSelection
 	maxItems := 0
@@ -802,4 +869,21 @@ func (s *Service) PlayerTypedDataSourceConfiguration(ctx context.Context, id uui
 		CachedAt: &cachedAt, StaleAt: &staleAt, UsingCachedData: prepared.UsingCachedData,
 		Unavailable: prepared.Unavailable, DateSelection: selection, DateField: "date", MaxItems: maxItems,
 	})
+}
+
+// structuredRecordValues adds the picture only once one is stored, so a source
+// that has no pictures keeps the value count it had before feed pictures.
+func structuredRecordValues(record StructuredRecord) map[string]string {
+	values := map[string]string{
+		"title": record.Title, "subtitle": record.Subtitle, "date": record.Date,
+		"author": record.Author, "description": record.Description, "source": record.Source,
+		"imageUrl": record.ImageURL, "link": record.Link,
+	}
+	if record.ImageAssetID != "" {
+		values["picture"] = record.ImageAssetID
+	}
+	for key, value := range record.Values {
+		values[key] = value
+	}
+	return values
 }

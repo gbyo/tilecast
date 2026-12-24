@@ -1,6 +1,7 @@
 package media
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -207,5 +208,28 @@ func TestManualRecordsBoundsTheRowCount(t *testing.T) {
 	projection := manualRecordsPayload(definition, map[string]any{"records": rows}, time.Now())
 	if projection.Visible != manualRecordsMaximumRecords {
 		t.Fatalf("expected the row count to be bounded at %d, got %d", manualRecordsMaximumRecords, projection.Visible)
+	}
+}
+
+// The nearest celebrations come first and the order moves on each day, because only the
+// first records carry their photos to a Player.
+func TestManualRecordsOrdersByTheNextYearlyDate(t *testing.T) {
+	definition, ok := contentdefs.MustLoad().DataSource("celebrations")
+	if !ok || definition.RecordOrder != contentdefs.RecordOrderNextYearly {
+		t.Fatalf("celebrations definition: %t %q", ok, definition.RecordOrder)
+	}
+	row := func(name, date string) map[string]any { return map[string]any{"name": name, "date": date} }
+	configuration := map[string]any{"records": []any{
+		row("March", "1990-03-02"), row("January", "2001-01-04"), row("Last week", "2026-12-20"),
+		row("Two weeks ago", "1988-12-08"), row("Today", "1970-12-22"),
+	}}
+	now := time.Date(2026, 12, 22, 15, 0, 0, 0, time.UTC)
+	projection := manualRecordsPayload(definition, configuration, now)
+	want := []string{"Last week", "Today", "January", "March", "Two weeks ago"}
+	if got := rowValues(projection.Payload, "name"); !slices.Equal(got, want) {
+		t.Fatalf("order %v, want %v", got, want)
+	}
+	if projection.NextBoundary == nil || !projection.NextBoundary.Equal(time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("next projection at %v", projection.NextBoundary)
 	}
 }

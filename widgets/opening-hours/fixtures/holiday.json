@@ -1,0 +1,201 @@
+{
+  "name": "Closed for a holiday",
+  "description": "Christmas Day replaces the usual Friday.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "dayField": "day",
+    "dateField": "date",
+    "opensField": "opens",
+    "closesField": "closes",
+    "noteField": "note",
+    "heading": "Town Library",
+    "showStatus": true,
+    "specialDaysAhead": 0,
+    "format": "locale",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "day",
+              "label": "Day",
+              "type": "text"
+            },
+            {
+              "key": "date",
+              "label": "Date",
+              "type": "date"
+            },
+            {
+              "key": "opens",
+              "label": "Opens",
+              "type": "text"
+            },
+            {
+              "key": "closes",
+              "label": "Closes",
+              "type": "text"
+            },
+            {
+              "key": "note",
+              "label": "Note",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "day": {
+                  "kind": "text",
+                  "text": "weekdays"
+                },
+                "opens": {
+                  "kind": "text",
+                  "text": "09:00"
+                },
+                "closes": {
+                  "kind": "text",
+                  "text": "18:00"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "day": {
+                  "kind": "text",
+                  "text": "friday"
+                },
+                "opens": {
+                  "kind": "text",
+                  "text": "09:00"
+                },
+                "closes": {
+                  "kind": "text",
+                  "text": "20:00"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "day": {
+                  "kind": "text",
+                  "text": "saturday"
+                },
+                "opens": {
+                  "kind": "text",
+                  "text": "10:00"
+                },
+                "closes": {
+                  "kind": "text",
+                  "text": "16:00"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": ""
+                }
+              }
+            },
+            {
+              "id": "r4",
+              "values": {
+                "day": {
+                  "kind": "text",
+                  "text": "date"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-12-24"
+                },
+                "opens": {
+                  "kind": "text",
+                  "text": "09:00"
+                },
+                "closes": {
+                  "kind": "text",
+                  "text": "13:00"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Christmas Eve"
+                }
+              }
+            },
+            {
+              "id": "r5",
+              "values": {
+                "day": {
+                  "kind": "text",
+                  "text": "date"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-12-25"
+                },
+                "opens": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "closes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Christmas Day"
+                }
+              }
+            },
+            {
+              "id": "r6",
+              "values": {
+                "day": {
+                  "kind": "text",
+                  "text": "date"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2027-01-01"
+                },
+                "opens": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "closes": {
+                  "kind": "text",
+                  "text": ""
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "New Year’s Day"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "context": {
+    "now": "2026-12-25T16:50:00Z"
+  },
+  "expect": "ready"
+}

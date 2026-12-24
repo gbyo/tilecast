@@ -10,7 +10,9 @@
  * short binary search, and sets it through the CSSOM.
  *
  * Text metrics change when a web font finishes loading, so the controller
- * also fits again when the document's fonts finish loading.
+ * also fits again then. WebKit sends no `loadingdone` for a face that a
+ * script loaded, which is how library fonts arrive, so a hidden sample of
+ * the Widget's font reports the change through its width.
  *
  * Setting a custom property does not rerender the Lit host, so a fit
  * never loops. Content that still overflows at the minimum scale stays
@@ -23,6 +25,36 @@ import type { ReactiveController, ReactiveControllerHost } from "lit";
 const STEPS = 7;
 /** Marks an item that does not fit. The board styles hide it. */
 const LEFT_OUT = "data-tc-left-out";
+
+/**
+ * Text in the Widget's font, in a regular and a bold weight. It takes no
+ * space, and its closed root keeps it out of the Widget's own text.
+ */
+function createSample(): { box: HTMLElement; text: HTMLElement } {
+  const box = document.createElement("span");
+  box.setAttribute("aria-hidden", "true");
+  Object.assign(box.style, {
+    position: "absolute",
+    width: "0",
+    height: "0",
+    overflow: "hidden",
+    visibility: "hidden",
+  });
+  const text = document.createElement("span");
+  Object.assign(text.style, {
+    display: "inline-block",
+    fontSize: "40px",
+    whiteSpace: "nowrap",
+  });
+  for (const weight of ["400", "700"]) {
+    const part = document.createElement("span");
+    part.style.fontWeight = weight;
+    part.textContent = "HamburgefonstivWQ 0123456789";
+    text.append(part);
+  }
+  box.attachShadow({ mode: "closed" }).append(text);
+  return { box, text };
+}
 
 export interface FitControllerOptions {
   /** The element whose overflow decides the fit. */
@@ -46,6 +78,7 @@ export interface FitControllerOptions {
 
 export class FitController implements ReactiveController {
   private observer: ResizeObserver | null = null;
+  private sample: HTMLElement | null = null;
   /** The last applied scale. */
   scale = 1;
   /** Fits run since creation; for tests and probes. */
@@ -73,6 +106,8 @@ export class FitController implements ReactiveController {
     this.fonts()?.removeEventListener("loadingdone", this.refit);
     this.observer?.disconnect();
     this.observer = null;
+    this.sample?.remove();
+    this.sample = null;
   }
 
   private fonts(): FontFaceSet | null {
@@ -82,7 +117,18 @@ export class FitController implements ReactiveController {
   }
 
   hostUpdated(): void {
+    this.watchFont();
     this.fit();
+  }
+
+  /** The render root exists from the first update on. */
+  private watchFont(): void {
+    const root = this.host.shadowRoot;
+    if (!this.observer || this.sample || !root) return;
+    const { box, text } = createSample();
+    root.append(box);
+    this.sample = box;
+    this.observer.observe(text);
   }
 
   private overflows(target: HTMLElement): boolean {

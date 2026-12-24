@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -59,6 +60,9 @@ type Service struct {
 	// static registry for traits, configuration shape, field discovery,
 	// and authoring-surface metadata; core never names them.
 	contributed map[string]plugin.DataSourceProvider
+	// imageTLS replaces the TLS settings of feed picture downloads. Only tests
+	// set it.
+	imageTLS *tls.Config
 }
 
 // SetDataSourceProviders registers plugin-owned Data Source providers. The
@@ -1418,12 +1422,14 @@ func (s *Service) Delivery(ctx context.Context, assetID, variantID uuid.UUID) (D
 	d.VariantID = variantID
 	var key string
 	// A private plugin asset is deliverable to a Player only while a current
-	// record names it: a feed record (docs/plugin-feeds.md#remote-images) or a
+	// record names it: a feed record (docs/plugin-feeds.md#remote-images), a
 	// record in the projection of a plugin Data Source
-	// (docs/plugin-api.md#private-plugin-assets).
+	// (docs/plugin-api.md#private-plugin-assets), or a feed picture that a Data
+	// Source keeps.
 	err := s.db.QueryRow(ctx, `SELECT v.storage_key,v.mime_type,v.file_size,encode(v.sha256,'hex') FROM asset_variants v JOIN assets a ON a.id=v.asset_id WHERE a.id=$1 AND v.id=$2 AND a.deleted_at IS NULL AND a.processing_status='ready' AND v.deleted_at IS NULL AND v.player_compatible=TRUE
 		AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id)
-			OR EXISTS (SELECT 1 FROM data_source_private_assets p JOIN data_sources ds ON ds.id=p.data_source_id AND ds.deleted_at IS NULL WHERE p.asset_id=a.id))`, assetID, variantID).Scan(&key, &d.MIMEType, &d.Size, &d.HashHex)
+			OR EXISTS (SELECT 1 FROM data_source_private_assets p JOIN data_sources ds ON ds.id=p.data_source_id AND ds.deleted_at IS NULL WHERE p.asset_id=a.id)
+			OR EXISTS (SELECT 1 FROM data_source_images i WHERE i.asset_id=a.id))`, assetID, variantID).Scan(&key, &d.MIMEType, &d.Size, &d.HashHex)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Delivery{}, ErrVariantUnavailable
 	}
@@ -1446,7 +1452,8 @@ func (s *Service) Preview(ctx context.Context, assetID uuid.UUID) (Delivery, err
 	d.AssetID = assetID
 	var key string
 	// Form attachments are excluded: they are served only through the record-scoped endpoint.
-	err := s.db.QueryRow(ctx, `SELECT v.id,v.storage_key,v.mime_type,v.file_size,encode(v.sha256,'hex') FROM asset_variants v JOIN assets a ON a.id=v.asset_id WHERE a.id=$1 AND a.deleted_at IS NULL AND a.origin<>'form_attachment' AND v.deleted_at IS NULL AND v.kind IN ('thumbnail','poster') ORDER BY CASE v.kind WHEN 'thumbnail' THEN 0 ELSE 1 END LIMIT 1`, assetID).Scan(&d.VariantID, &key, &d.MIMEType, &d.Size, &d.HashHex)
+	// A feed picture is public news material, so a Widget preview may show it.
+	err := s.db.QueryRow(ctx, `SELECT v.id,v.storage_key,v.mime_type,v.file_size,encode(v.sha256,'hex') FROM asset_variants v JOIN assets a ON a.id=v.asset_id WHERE a.id=$1 AND a.deleted_at IS NULL AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM data_source_images i WHERE i.asset_id=a.id)) AND v.deleted_at IS NULL AND v.kind IN ('thumbnail','poster') ORDER BY CASE v.kind WHEN 'thumbnail' THEN 0 ELSE 1 END LIMIT 1`, assetID).Scan(&d.VariantID, &key, &d.MIMEType, &d.Size, &d.HashHex)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Delivery{}, ErrVariantUnavailable
 	}

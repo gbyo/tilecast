@@ -1,0 +1,17 @@
+{
+  "name": "Open network",
+  "description": "No password, on a light background.",
+  "configuration": {
+    "network": "Town Library",
+    "security": "open",
+    "password": "",
+    "showPassword": true,
+    "hidden": false,
+    "heading": "",
+    "note": "",
+    "backgroundColor": "#FFFFFF",
+    "foregroundColor": "#1B2430",
+    "accentColor": "#0B6B53"
+  },
+  "expect": "ready"
+}

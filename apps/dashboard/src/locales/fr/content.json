@@ -1750,7 +1750,9 @@
       "extraFields": "Champs supplémentaires",
       "extraFieldsHint": "Autres colonnes qu’un Widget peut utiliser. Les heures de début et de fin doivent être de type Date et heure.",
       "addField": "Ajouter un champ",
-      "filters": "Filtres"
+      "filters": "Filtres",
+      "storePictures": "Stocker les images sur le serveur",
+      "storePicturesHint": "Les widgets peuvent alors afficher les images des 16 premiers éléments, même hors ligne. Vérifiez que les conditions de l'éditeur le permettent."
     },
     "weather": {
       "contact": "E-mail de contact ou HTTPS URL",

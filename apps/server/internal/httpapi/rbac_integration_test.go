@@ -622,6 +622,56 @@ func TestContentAccessRevocationAndUploadRevalidation(t *testing.T) {
 	})
 }
 
+// A feed picture is outside the Media library, so its thumbnail follows Data
+// Source access: the Widget preview shows it, and a Media-only role does not.
+func TestFeedPictureThumbnailFollowsDataSourceAccess(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		ctx := context.Background()
+		role := env.must("create role", env.owner.post("/api/v1/roles", map[string]any{
+			"name": "Media only", "description": "", "capabilities": []string{"media.read"},
+		}), http.StatusCreated).data()["key"].(string)
+		for username, key := range map[string]string{"viewer": "viewer", "media": role} {
+			env.must("create "+username, env.owner.post("/api/v1/users", map[string]any{"name": username, "username": username, "password": env.password, "role": key}), http.StatusCreated)
+		}
+
+		tx, err := env.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx) //nolint:errcheck
+		stored, err := env.media.IngestPluginAssetTx(ctx, tx, media.PluginAssetInput{PluginID: "tilecast.data_sources", Filename: "feed-picture", Data: testPNG(t, 7), AuditAction: "data_source.image_stored"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Media processing adds the thumbnail; the stored original stands in for it.
+		if _, err := tx.Exec(ctx, `UPDATE asset_variants SET kind='thumbnail' WHERE asset_id=$1`, stored.ID); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		path := "/api/v1/assets/" + stored.ID.String() + "/thumbnail"
+		env.must("unowned attachment", env.owner.get(path), http.StatusNotFound)
+
+		source := uuid.New()
+		if _, err := env.pool.Exec(ctx, `INSERT INTO data_sources(id,organization_id,name,provider,configuration,created_by) SELECT $1,id,'News','rss','{"downloadImages":true}'::jsonb,$2 FROM organization_settings`, source, env.ownerID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `INSERT INTO data_source_images(data_source_id,url_sha256,asset_id,byte_size) VALUES($1,sha256('a'),$2,1)`, source, stored.ID); err != nil {
+			t.Fatal(err)
+		}
+		for name, want := range map[string]int{"viewer": http.StatusOK, "media": http.StatusNotFound} {
+			if response := env.login(name).get(path); response.status != want {
+				t.Fatalf("%s thumbnail = %d, want %d", name, response.status, want)
+			}
+		}
+		if response := env.owner.get(path); response.status != http.StatusOK {
+			t.Fatalf("owner thumbnail = %d", response.status)
+		}
+		env.must("full asset stays private", env.owner.get("/api/v1/assets/"+stored.ID.String()), http.StatusNotFound)
+	})
+}
+
 func TestScopedWidgetCreation(t *testing.T) {
 	withRBACEnvironment(t, func(env *rbacEnvironment) {
 		owner := env.owner

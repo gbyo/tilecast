@@ -46,6 +46,10 @@ manifest contains these fields:
 - `fetch`: the bounded fetch input. It is required for `http_records`
   and forbidden for other adapters.
 - `refreshBehavior`: `manual` or `interval`.
+- `recordOrder`: optional, for `manual_records` only. `next_yearly` sorts the
+  rows by the next yearly occurrence of their first date field, so a limited
+  number of grants goes to the nearest dates. Without it, the rows keep the
+  order of the author.
 - `requiresManifestV13`: compatibility metadata. It must be `true` for
   every declarative adapter. Player manifest v11 and v12 accept only
   the built-in provider ids, so the Server uses this flag to block

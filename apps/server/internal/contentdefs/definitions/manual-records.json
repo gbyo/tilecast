@@ -232,6 +232,14 @@
                 "maxLength": 160
               },
               {
+                "key": "group",
+                "label": "Group",
+                "description": "A floor, building or department to list the entry under.",
+                "control": "text",
+                "default": "",
+                "maxLength": 80
+              },
+              {
                 "key": "priority",
                 "label": "Sort priority",
                 "control": "integer",
@@ -257,6 +265,11 @@
           { "key": "detail", "label": "Role or department", "type": "text" },
           { "key": "location", "label": "Room or location", "type": "text" },
           { "key": "contact", "label": "Contact", "type": "text" },
+          {
+            "key": "group",
+            "label": "Group",
+            "type": "text"
+          },
           { "key": "priority", "label": "Sort priority", "type": "integer" }
         ]
       },
@@ -269,7 +282,7 @@
         "steps": [
           "Add a row for each person, room, or department.",
           "Give the entries you want at the top a higher priority.",
-          "Select it from a Table, List, or Cards Widget."
+          "Select it from a Directory, Table, List, or Cards Widget."
         ]
       },
       "deprecation": {}

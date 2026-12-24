@@ -234,7 +234,9 @@ provider. A Widget fits a source when these conditions are true:
 2. Each slot named in the control's `ui.needs` can be filled from the fields of
    the source. A slot is a `data_source_field` control that reads the source. A
    name in `ui.needs` is a slot key. When no slot has that key, it is a field
-   key or a semantic role of the source. Without `ui.needs`, the first slot is
+   key or a semantic role of the source. The comparison of field keys ignores
+   case, spaces, and punctuation. `|` separates names that serve equally well,
+   for example `"headsign|destination"`. Without `ui.needs`, the first slot is
    the one needed.
 3. Each required slot can be filled from the fields of the source, by role,
    `legacyKeys`, or compatible type.
@@ -250,7 +252,9 @@ fields of the source only.
 
 An author who chooses a Widget there opens `/widgets/new/:provider?dataSource=<id>`.
 The editor connects the source and maps the fields as the inspector does when
-the author connects the source. The draft is the saved baseline, so the editor
+the author connects the source. When a `visibleWhen` rule with `equals` hides
+the `data_source` control, the editor also sets the field that the rule names to
+that value. The draft is the saved baseline, so the editor
 does not report unsaved changes. Nothing is created until the author saves.
 
 The author can also turn on **Preview with this data**. The Explorer then

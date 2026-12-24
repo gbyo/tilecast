@@ -68,7 +68,9 @@
       "extraFields": "其他字段",
       "extraFieldsHint": "Widget 可使用的其他列。开始和结束时间需要使用“日期和时间”类型。",
       "addField": "添加字段",
-      "filters": "筛选条件"
+      "filters": "筛选条件",
+      "storePictures": "在服务器上存储图片",
+      "storePicturesHint": "之后小部件可以显示前 16 个条目的图片，离线时也可以。请确认发布者的条款允许这样做。"
     },
     "setup": {
       "airQuality": {

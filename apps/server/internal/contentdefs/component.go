@@ -71,6 +71,41 @@ type ComponentSpec struct {
 	// Interaction declares the visitor input of the component. A component
 	// without it is display-only.
 	Interaction *ComponentInteraction `json:"interaction,omitempty"`
+	// ConfigVersions lets a configuration that uses none of the newer
+	// options run on Players that only render an earlier version.
+	ConfigVersions *ComponentConfigVersions `json:"configVersions,omitempty"`
+}
+
+// ComponentConfigVersions names the component version each configuration
+// needs. A configuration needs Base, or the highest version of a rule it
+// matches. Without it, every configuration needs Version.
+type ComponentConfigVersions struct {
+	Base  int                    `json:"base"`
+	Rules []ComponentVersionRule `json:"rules"`
+}
+
+// ComponentVersionRule raises the version for a configuration whose Key holds
+// one of Equals.
+type ComponentVersionRule struct {
+	Key     string   `json:"key"`
+	Equals  []string `json:"equals"`
+	Version int      `json:"version"`
+}
+
+// RequiredVersion is the component version that a persisted configuration
+// needs a Player to render.
+func (spec ComponentSpec) RequiredVersion(configuration map[string]any) int {
+	if spec.ConfigVersions == nil {
+		return spec.Version
+	}
+	version := spec.ConfigVersions.Base
+	for _, rule := range spec.ConfigVersions.Rules {
+		value, _ := configuration[rule.Key].(string)
+		if rule.Version > version && slices.Contains(rule.Equals, value) {
+			version = rule.Version
+		}
+	}
+	return version
 }
 
 // ComponentInteraction says what a visitor can do in a component and which
@@ -224,6 +259,9 @@ func validateComponent(definition WidgetDefinition) error {
 		}
 	}
 	if err := validateComponentInteraction(*spec); err != nil {
+		return err
+	}
+	if err := validateConfigVersions(*spec, fields); err != nil {
 		return err
 	}
 	if definition.Compatibility == nil {
@@ -454,4 +492,26 @@ func ComponentConfigLimitProblem(config map[string]any) error {
 		return nil
 	}
 	return visit(config, 1)
+}
+
+func validateConfigVersions(spec ComponentSpec, fields map[string]FieldDefinition) error {
+	versions := spec.ConfigVersions
+	if versions == nil {
+		return nil
+	}
+	if versions.Base < 1 || versions.Base >= spec.Version {
+		return errors.New("component configVersions base must be below the component version")
+	}
+	if len(versions.Rules) == 0 || len(versions.Rules) > 8 {
+		return errors.New("component configVersions needs from 1 to 8 rules")
+	}
+	for _, rule := range versions.Rules {
+		if _, declared := fields[rule.Key]; !declared {
+			return fmt.Errorf("component configVersions key %q is not a configuration field", rule.Key)
+		}
+		if len(rule.Equals) == 0 || rule.Version <= versions.Base || rule.Version > spec.Version {
+			return fmt.Errorf("component configVersions rule for %q needs values and a version above base and at most %d", rule.Key, spec.Version)
+		}
+	}
+	return nil
 }

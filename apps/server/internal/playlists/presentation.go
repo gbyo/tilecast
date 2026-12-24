@@ -217,84 +217,95 @@ type typedRecordProjection struct {
 		NoMatchBehavior string `json:"noMatchBehavior"`
 		FallbackText    string `json:"fallbackText"`
 	} `json:"dateSelection"`
-	DateField   string `json:"dateField"`
-	MaxItems    int    `json:"maxItems"`
-	Attribution string `json:"attribution"`
+	DateField   string                   `json:"dateField"`
+	MaxItems    int                      `json:"maxItems"`
+	Attribution string                   `json:"attribution"`
+	Series      []typedDatasetProjection `json:"series"`
+}
+
+type typedDatasetProjection struct {
+	ID     string `json:"id"`
+	Kind   string `json:"kind"`
+	Fields []struct {
+		Key      string `json:"key"`
+		Label    string `json:"label"`
+		Type     string `json:"type"`
+		Currency string `json:"currency,omitempty"`
+		Role     string `json:"role,omitempty"`
+	} `json:"fields"`
+	Records []struct {
+		ID     string            `json:"id"`
+		Values map[string]string `json:"values"`
+	} `json:"records"`
+	Points []struct {
+		At     time.Time         `json:"at"`
+		Values map[string]string `json:"values"`
+	} `json:"points"`
+	Values          map[string]string `json:"values"`
+	CachedAt        *time.Time        `json:"cachedAt"`
+	StaleAt         *time.Time        `json:"staleAt"`
+	ExpiresAt       *time.Time        `json:"expiresAt"`
+	UsingCachedData bool              `json:"usingCachedData"`
+	Unavailable     bool              `json:"unavailable"`
+	Attribution     string            `json:"attribution"`
+	Timezone        string            `json:"timezone"`
+	Units           map[string]string `json:"units"`
+}
+
+func projectTypedDatasets(sources []typedDatasetProjection) ([]DocumentDataset, error) {
+	if len(sources) > 16 {
+		return nil, errors.New("projected data exceeds dataset bounds")
+	}
+	datasets := make([]DocumentDataset, 0, len(sources))
+	for _, source := range sources {
+		if source.ID == "" || len(source.ID) > 80 || (source.Kind != "records" && source.Kind != "time_series" && source.Kind != "object") || len(source.Fields) > 16 || len(source.Records) > 2000 || len(source.Points) > 5000 {
+			return nil, errors.New("projected dataset is invalid")
+		}
+		dataset := DocumentDataset{ID: source.ID, Kind: source.Kind, Cache: DocumentCacheState{CachedAt: source.CachedAt, StaleAt: source.StaleAt, UpstreamExpiry: source.ExpiresAt, UsingCached: source.UsingCachedData, Unavailable: source.Unavailable}, Attribution: source.Attribution, Timezone: source.Timezone, Units: source.Units}
+		fieldTypes := map[string]string{}
+		for _, field := range source.Fields {
+			if !validScalarKind(field.Type) || field.Key == "" || !validSemanticRole(field.Role) {
+				return nil, errors.New("projected dataset field is invalid")
+			}
+			fieldTypes[field.Key] = field.Type
+			dataset.Fields = append(dataset.Fields, DocumentField{Key: field.Key, Label: field.Label, Type: field.Type, Unit: source.Units[field.Key], Currency: field.Currency, Role: field.Role})
+		}
+		for _, record := range source.Records {
+			values := map[string]DocumentValue{}
+			for key, value := range record.Values {
+				values[key] = coerceDocumentValue(fieldTypes[key], value)
+			}
+			dataset.Records = append(dataset.Records, DocumentRecord{ID: record.ID, Values: values})
+		}
+		for _, point := range source.Points {
+			values := map[string]DocumentValue{}
+			for key, value := range point.Values {
+				values[key] = coerceDocumentValue(fieldTypes[key], value)
+			}
+			dataset.Points = append(dataset.Points, DocumentPoint{At: point.At.UTC().Format(time.RFC3339), Values: values})
+		}
+		if source.Kind == "object" {
+			object := map[string]DocumentValue{}
+			for key, value := range source.Values {
+				object[key] = coerceDocumentValue(fieldTypes[key], value)
+			}
+			dataset.Value = &DocumentValue{Kind: "object", Object: object}
+		}
+		datasets = append(datasets, dataset)
+	}
+	return datasets, nil
 }
 
 func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 	var multiple struct {
-		Datasets []struct {
-			ID     string `json:"id"`
-			Kind   string `json:"kind"`
-			Fields []struct {
-				Key      string `json:"key"`
-				Label    string `json:"label"`
-				Type     string `json:"type"`
-				Currency string `json:"currency,omitempty"`
-				Role     string `json:"role,omitempty"`
-			} `json:"fields"`
-			Records []struct {
-				ID     string            `json:"id"`
-				Values map[string]string `json:"values"`
-			} `json:"records"`
-			Points []struct {
-				At     time.Time         `json:"at"`
-				Values map[string]string `json:"values"`
-			} `json:"points"`
-			Values          map[string]string `json:"values"`
-			CachedAt        *time.Time        `json:"cachedAt"`
-			StaleAt         *time.Time        `json:"staleAt"`
-			ExpiresAt       *time.Time        `json:"expiresAt"`
-			UsingCachedData bool              `json:"usingCachedData"`
-			Unavailable     bool              `json:"unavailable"`
-			Attribution     string            `json:"attribution"`
-			Timezone        string            `json:"timezone"`
-			Units           map[string]string `json:"units"`
-		} `json:"datasets"`
+		Datasets []typedDatasetProjection `json:"datasets"`
 	}
 	if json.Unmarshal(raw, &multiple) == nil && len(multiple.Datasets) > 0 {
-		if len(multiple.Datasets) > 16 {
-			return nil, errors.New("projected data exceeds dataset bounds")
+		datasets, err := projectTypedDatasets(multiple.Datasets)
+		if err != nil {
+			return nil, err
 		}
-		document := &DataDocument{SchemaVersion: DataDocumentSchemaVersion, Datasets: make([]DocumentDataset, 0, len(multiple.Datasets))}
-		for _, source := range multiple.Datasets {
-			if source.ID == "" || len(source.ID) > 80 || (source.Kind != "records" && source.Kind != "time_series" && source.Kind != "object") || len(source.Fields) > 16 || len(source.Records) > 2000 || len(source.Points) > 5000 {
-				return nil, errors.New("projected dataset is invalid")
-			}
-			dataset := DocumentDataset{ID: source.ID, Kind: source.Kind, Cache: DocumentCacheState{CachedAt: source.CachedAt, StaleAt: source.StaleAt, UpstreamExpiry: source.ExpiresAt, UsingCached: source.UsingCachedData, Unavailable: source.Unavailable}, Attribution: source.Attribution, Timezone: source.Timezone, Units: source.Units}
-			fieldTypes := map[string]string{}
-			for _, field := range source.Fields {
-				if !validScalarKind(field.Type) || field.Key == "" || !validSemanticRole(field.Role) {
-					return nil, errors.New("projected dataset field is invalid")
-				}
-				fieldTypes[field.Key] = field.Type
-				dataset.Fields = append(dataset.Fields, DocumentField{Key: field.Key, Label: field.Label, Type: field.Type, Unit: source.Units[field.Key], Currency: field.Currency, Role: field.Role})
-			}
-			for _, record := range source.Records {
-				values := map[string]DocumentValue{}
-				for key, value := range record.Values {
-					values[key] = coerceDocumentValue(fieldTypes[key], value)
-				}
-				dataset.Records = append(dataset.Records, DocumentRecord{ID: record.ID, Values: values})
-			}
-			for _, point := range source.Points {
-				values := map[string]DocumentValue{}
-				for key, value := range point.Values {
-					values[key] = coerceDocumentValue(fieldTypes[key], value)
-				}
-				dataset.Points = append(dataset.Points, DocumentPoint{At: point.At.UTC().Format(time.RFC3339), Values: values})
-			}
-			if source.Kind == "object" {
-				object := map[string]DocumentValue{}
-				for key, value := range source.Values {
-					object[key] = coerceDocumentValue(fieldTypes[key], value)
-				}
-				dataset.Value = &DocumentValue{Kind: "object", Object: object}
-			}
-			document.Datasets = append(document.Datasets, dataset)
-		}
-		return document, nil
+		return &DataDocument{SchemaVersion: DataDocumentSchemaVersion, Datasets: datasets}, nil
 	}
 	var projected typedRecordProjection
 	if err := json.Unmarshal(raw, &projected); err != nil {
@@ -342,7 +353,11 @@ func projectDataDocument(raw json.RawMessage) (*DataDocument, error) {
 			dataset.DateSelection.MaxItems = projected.MaxItems
 		}
 	}
-	return &DataDocument{SchemaVersion: DataDocumentSchemaVersion, Datasets: []DocumentDataset{dataset}}, nil
+	series, err := projectTypedDatasets(projected.Series)
+	if err != nil {
+		return nil, err
+	}
+	return &DataDocument{SchemaVersion: DataDocumentSchemaVersion, Datasets: append([]DocumentDataset{dataset}, series...)}, nil
 }
 
 func validScalarKind(kind string) bool {

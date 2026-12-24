@@ -982,8 +982,20 @@ func (s *server) assetThumbnail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, ok := s.authorizeAsset(w, r, id, assetRead, true); !ok {
-		return
+	// A feed picture is not in the Media library. Whoever may read Data Sources
+	// may see it, which is what the Widget preview that shows it requires.
+	feedPicture := false
+	if principal, ok := principalOf(r); ok && principal.Can(auth.CapDataSourceRead) {
+		var err error
+		if feedPicture, err = s.media.IsSourceImage(r.Context(), id); err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+	}
+	if !feedPicture {
+		if _, ok := s.authorizeAsset(w, r, id, assetRead, true); !ok {
+			return
+		}
 	}
 	widgetPreview, widgetErr := s.media.WidgetPreview(r.Context(), id)
 	if widgetErr == nil {

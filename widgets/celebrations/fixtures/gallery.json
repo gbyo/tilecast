@@ -1,0 +1,124 @@
+{
+  "name": "Gallery",
+  "description": "A birthday with two people coming up.",
+  "configuration": {
+    "dataSourceId": "11111111-1111-4111-8111-111111111111",
+    "nameField": "name",
+    "dateField": "date",
+    "typeField": "type",
+    "noteField": "note",
+    "heading": "",
+    "daysAhead": 14,
+    "showYears": true,
+    "emptyText": "",
+    "backgroundColor": "#3B1D4F",
+    "foregroundColor": "#FFF4E8",
+    "accentColor": "#FFB35C"
+  },
+  "documents": {
+    "11111111-1111-4111-8111-111111111111": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "records",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "type",
+              "label": "Occasion",
+              "type": "text"
+            },
+            {
+              "key": "date",
+              "label": "Date",
+              "type": "date"
+            },
+            {
+              "key": "note",
+              "label": "Note",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "r1",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Dana Whitfield"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "birthday"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2000-12-15"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Front office"
+                }
+              }
+            },
+            {
+              "id": "r2",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Marcus Bell"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "anniversary"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2014-12-18"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Facilities"
+                }
+              }
+            },
+            {
+              "id": "r3",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Priya Raman"
+                },
+                "type": {
+                  "kind": "text",
+                  "text": "welcome"
+                },
+                "date": {
+                  "kind": "date",
+                  "date": "2026-12-21"
+                },
+                "note": {
+                  "kind": "text",
+                  "text": "Counseling"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready",
+  "frame": {
+    "width": 480,
+    "height": 300
+  }
+}

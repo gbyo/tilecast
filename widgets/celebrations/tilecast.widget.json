@@ -1,0 +1,317 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "celebrations",
+  "version": 1,
+  "name": "Celebrations",
+  "description": "Celebrate birthdays, work anniversaries and new people.",
+  "category": "Information",
+  "icon": "users",
+  "keywords": [
+    "birthday",
+    "anniversary",
+    "staff",
+    "welcome",
+    "employee",
+    "recognition"
+  ],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "dataSourceId",
+        "label": "Data Source",
+        "labelKey": "definitions:celebrations.fields.dataSourceId.label",
+        "description": "Connect a Celebrations source, or another list with a name and a date.",
+        "descriptionKey": "definitions:celebrations.fields.dataSourceId.description",
+        "control": "data_source",
+        "acceptedDataSourceKinds": ["records"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 1,
+          "needs": ["nameField", "dateField"]
+        }
+      },
+      {
+        "key": "nameField",
+        "label": "Name field",
+        "labelKey": "definitions:celebrations.fields.nameField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 2,
+          "semanticRole": "title",
+          "legacyKeys": ["name", "person", "employee", "title"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "dateField",
+        "label": "Date field",
+        "labelKey": "definitions:celebrations.fields.dateField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["date", "datetime"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 3,
+          "semanticRole": "start",
+          "legacyKeys": ["date", "birthday", "startDate"],
+          "typeFallback": true
+        }
+      },
+      {
+        "key": "typeField",
+        "label": "Occasion field",
+        "labelKey": "definitions:celebrations.fields.typeField.label",
+        "description": "Text such as birthday, anniversary or welcome. Without it, every row is a birthday.",
+        "descriptionKey": "definitions:celebrations.fields.typeField.description",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 4,
+          "semanticRole": "category",
+          "legacyKeys": ["type", "occasion", "kind"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "noteField",
+        "label": "Note field",
+        "labelKey": "definitions:celebrations.fields.noteField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 5,
+          "semanticRole": "description",
+          "legacyKeys": ["note", "team", "department", "role"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "photoField",
+        "label": "Photo field",
+        "labelKey": "definitions:celebrations.fields.photoField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["asset"],
+        "ui": {
+          "section": "data",
+          "order": 6,
+          "semanticRole": "image",
+          "legacyKeys": ["photo", "image", "picture"]
+        },
+        "description": "A picture of the person. Screens receive the photos of the 16 nearest dates; everyone else gets the occasion's icon.",
+        "descriptionKey": "definitions:celebrations.fields.photoField.description"
+      },
+      {
+        "key": "heading",
+        "label": "Heading",
+        "labelKey": "definitions:celebrations.fields.heading.label",
+        "control": "text",
+        "maxLength": 120,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "daysAhead",
+        "label": "Days ahead",
+        "labelKey": "definitions:celebrations.fields.daysAhead.label",
+        "description": "How far ahead to list people. Set 0 to show today only.",
+        "descriptionKey": "definitions:celebrations.fields.daysAhead.description",
+        "control": "integer",
+        "minimum": 0,
+        "maximum": 60,
+        "default": 14,
+        "ui": {
+          "section": "content",
+          "order": 2,
+          "slider": true
+        }
+      },
+      {
+        "key": "showYears",
+        "label": "Show years of service",
+        "labelKey": "definitions:celebrations.fields.showYears.label",
+        "description": "Birthdays never show an age.",
+        "descriptionKey": "definitions:celebrations.fields.showYears.description",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 3
+        }
+      },
+      {
+        "key": "emptyText",
+        "label": "Empty message",
+        "labelKey": "definitions:celebrations.fields.emptyText.label",
+        "description": "Shown when nobody is in range. Playlists can skip the Widget instead.",
+        "descriptionKey": "definitions:celebrations.fields.emptyText.description",
+        "control": "text",
+        "maxLength": 200,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 4
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:celebrations.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:celebrations.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:celebrations.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:celebrations.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:celebrations.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "dataSourceId": "",
+    "nameField": "",
+    "dateField": "",
+    "typeField": "",
+    "noteField": "",
+    "heading": "",
+    "daysAhead": 14,
+    "showYears": true,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": "",
+    "photoField": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "time": true,
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.celebrations",
+    "version": 1,
+    "tagName": "tc-widget-celebrations",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "dataSourceId": {
+        "$config": "dataSourceId",
+        "default": ""
+      },
+      "nameField": {
+        "$config": "nameField",
+        "default": ""
+      },
+      "dateField": {
+        "$config": "dateField",
+        "default": ""
+      },
+      "typeField": {
+        "$config": "typeField",
+        "default": ""
+      },
+      "noteField": {
+        "$config": "noteField",
+        "default": ""
+      },
+      "heading": {
+        "$config": "heading",
+        "default": ""
+      },
+      "daysAhead": {
+        "$config": "daysAhead",
+        "default": 14
+      },
+      "showYears": {
+        "$config": "showYears",
+        "default": true
+      },
+      "emptyText": {
+        "$config": "emptyText",
+        "default": ""
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      },
+      "photoField": {
+        "$config": "photoField",
+        "default": ""
+      }
+    },
+    "dataSourceFields": ["dataSourceId"],
+    "empty": "skip-eligible"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

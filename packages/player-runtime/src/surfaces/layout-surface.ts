@@ -235,6 +235,7 @@ export class LayoutSurface implements MediaSurface {
                   visitor.message(zone.id, {
                     type: "text",
                     value,
+                    // The author's words, so a Widget cannot ask for a PIN.
                     label: zone.widgetInput!.label || label,
                     y: zone.y + (y * zone.height) / (el.offsetHeight || 1),
                   }),
